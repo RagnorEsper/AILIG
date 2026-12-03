@@ -1,0 +1,303 @@
+//! Experimental explicit-scope local patches, replayed through the real frontend.
+use crate::{Result, build_g_structured_source_map_0_3, canonical_hash, compile_g_structured_0_3};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn exact(value: &Value, keys: &[&str]) -> Result<()> {
+    let actual = value
+        .as_object()
+        .ok_or("artifact must be object")?
+        .keys()
+        .map(String::as_str)
+        .collect::<BTreeSet<_>>();
+    if actual != keys.iter().copied().collect() {
+        return Err("artifact members differ".into());
+    }
+    Ok(())
+}
+fn text<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
+    value[key]
+        .as_str()
+        .ok_or_else(|| format!("expected text {key}"))
+}
+fn signed(mut value: Value, key: &str) -> Result<Value> {
+    let hash = canonical_hash(&value)?;
+    value[key] = json!(hash);
+    Ok(value)
+}
+fn check_hash(value: &Value, key: &str) -> Result<()> {
+    let mut unsigned = value.clone();
+    unsigned
+        .as_object_mut()
+        .ok_or("artifact must be object")?
+        .remove(key);
+    if text(value, key)? != canonical_hash(&unsigned)? {
+        return Err("artifact hash mismatch".into());
+    }
+    Ok(())
+}
+fn forbidden(source: &str) -> bool {
+    source.chars().any(|c| {
+        matches!(
+            c,
+            '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+        )
+    })
+}
+fn digest(value: &str) -> Result<()> {
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err("invalid canonical hash".into());
+    }
+    Ok(())
+}
+fn scope(value: &Value) -> Result<BTreeSet<String>> {
+    let ids = value.as_array().ok_or("scope must be array")?;
+    if ids.is_empty() || ids.len() > 64 {
+        return Err("scope must contain 1..64 unique node IDs".into());
+    }
+    let result = ids
+        .iter()
+        .map(|v| {
+            v.as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| "scope ID must be text".to_owned())
+        })
+        .collect::<Result<BTreeSet<_>>>()?;
+    if result.len() != ids.len() {
+        return Err("duplicate scope IDs".into());
+    }
+    for id in &result {
+        digest(id)?;
+    }
+    Ok(result)
+}
+
+pub fn build_snapshot(source: &str, name: &str) -> Result<Value> {
+    if source.len() > 65536 || forbidden(source) {
+        return Err("source exceeds bounded LF contract".into());
+    }
+    let (interface, bodies, linked) =
+        compile_g_structured_0_3(source).map_err(|e| e.to_string())?;
+    let map = build_g_structured_source_map_0_3(source, name)?;
+    let lines = source.lines().collect::<Vec<_>>();
+    let mut nodes = Vec::new();
+    for entry in map["entries"].as_array().ok_or("missing source map")? {
+        if entry["kind"] != "operation" {
+            continue;
+        }
+        let function = text(entry, "function")?;
+        let block = text(entry, "block")?;
+        let operation = text(entry, "identity")?;
+        let body = bodies[function]["blocks"]
+            .as_array()
+            .ok_or("missing blocks")?
+            .iter()
+            .find(|b| b["name"] == block)
+            .ok_or("missing block")?;
+        let cir = body["operations"]
+            .as_array()
+            .ok_or("missing operations")?
+            .iter()
+            .find(|o| o["id"] == operation)
+            .ok_or("missing operation")?;
+        let identity = json!({"namespace":"ailig.ai-node/0.4","module":interface["module"],"function":function,"block":block,"operation":operation});
+        let line = entry["line"].as_u64().ok_or("missing line")? as usize;
+        nodes.push(json!({"node_id":canonical_hash(&identity)?,"function":function,"block":block,"operation":operation,"revision_sha256":canonical_hash(cir)?,"cir":cir,"statement":lines[line-1].trim(),"line":line}));
+    }
+    if nodes.len() > 2048 {
+        return Err("node limit exceeded".into());
+    }
+    nodes.sort_by(|a, b| a["node_id"].as_str().cmp(&b["node_id"].as_str()));
+    signed(
+        json!({"schema":"ailig.ai-snapshot/0.4","source_name":name,"source":source,"linked_sha256":linked["linked_sha256"],"nodes":nodes,"read_only":true}),
+        "snapshot_sha256",
+    )
+}
+pub fn validate_snapshot(value: &Value) -> Result<()> {
+    exact(
+        value,
+        &[
+            "schema",
+            "source_name",
+            "source",
+            "linked_sha256",
+            "nodes",
+            "read_only",
+            "snapshot_sha256",
+        ],
+    )?;
+    check_hash(value, "snapshot_sha256")?;
+    if *value != build_snapshot(text(value, "source")?, text(value, "source_name")?)? {
+        return Err("snapshot replay mismatch".into());
+    }
+    Ok(())
+}
+pub fn project(value: &Value) -> Result<Value> {
+    validate_snapshot(value)?;
+    Ok(value["source"].clone())
+}
+pub fn select(value: &Value, ids: &Value) -> Result<Value> {
+    validate_snapshot(value)?;
+    let ids = scope(ids)?;
+    let nodes = value["nodes"]
+        .as_array()
+        .ok_or("missing nodes")?
+        .iter()
+        .filter(|n| ids.contains(n["node_id"].as_str().unwrap_or("")))
+        .cloned()
+        .collect::<Vec<_>>();
+    if nodes.len() != ids.len() {
+        return Err("unknown node selection".into());
+    }
+    signed(
+        json!({"schema":"ailig.ai-context/0.4","snapshot_sha256":value["snapshot_sha256"],"nodes":nodes,"read_only":true}),
+        "context_sha256",
+    )
+}
+pub fn validate_patch(value: &Value) -> Result<()> {
+    exact(
+        value,
+        &["schema", "base_snapshot_sha256", "edits", "patch_sha256"],
+    )?;
+    check_hash(value, "patch_sha256")?;
+    digest(text(value, "base_snapshot_sha256")?)?;
+    let edits = value["edits"].as_array().ok_or("edits must be array")?;
+    if value["schema"] != "ailig.ai-patch/0.4" || edits.is_empty() || edits.len() > 64 {
+        return Err("invalid patch schema or count".into());
+    }
+    let mut ids = Vec::new();
+    for edit in edits {
+        exact(edit, &["node_id", "expected_revision_sha256", "statement"])?;
+        digest(text(edit, "expected_revision_sha256")?)?;
+        let statement = text(edit, "statement")?;
+        if statement.is_empty()
+            || statement != statement.trim()
+            || statement.len() > 8192
+            || forbidden(statement)
+            || statement.contains('\n')
+        {
+            return Err("statement must be one bounded trimmed line".into());
+        }
+        ids.push(edit["node_id"].clone());
+    }
+    let sorted = scope(&json!(ids))?;
+    if ids != sorted.iter().map(|s| json!(s)).collect::<Vec<_>>() {
+        return Err("patch edits must sort by node ID".into());
+    }
+    Ok(())
+}
+pub fn build_patch(snapshot: &Value, replacements: &Value) -> Result<Value> {
+    validate_snapshot(snapshot)?;
+    let replacements = replacements
+        .as_object()
+        .ok_or("replacements must be object")?;
+    scope(&json!(replacements.keys().collect::<Vec<_>>()))?;
+    let nodes = snapshot["nodes"].as_array().ok_or("missing nodes")?;
+    let mut edits = Vec::new();
+    for (id, statement) in replacements {
+        let node = nodes
+            .iter()
+            .find(|n| n["node_id"] == *id)
+            .ok_or("unknown patch node")?;
+        edits.push(json!({"node_id":id,"expected_revision_sha256":node["revision_sha256"],"statement":statement}));
+    }
+    let patch = signed(
+        json!({"schema":"ailig.ai-patch/0.4","base_snapshot_sha256":snapshot["snapshot_sha256"],"edits":edits}),
+        "patch_sha256",
+    )?;
+    validate_patch(&patch)?;
+    Ok(patch)
+}
+pub fn apply(snapshot: &Value, patch: &Value, allowed: &Value) -> Result<Value> {
+    validate_snapshot(snapshot)?;
+    validate_patch(patch)?;
+    let scope = scope(allowed)?;
+    if patch["base_snapshot_sha256"] != snapshot["snapshot_sha256"] {
+        return Err("stale patch base".into());
+    }
+    let old = snapshot["nodes"]
+        .as_array()
+        .ok_or("missing nodes")?
+        .iter()
+        .map(|n| (n["node_id"].as_str().unwrap(), n))
+        .collect::<BTreeMap<_, _>>();
+    let mut lines = text(snapshot, "source")?
+        .split_inclusive('\n')
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    let mut changed = Vec::new();
+    for edit in patch["edits"].as_array().unwrap() {
+        let id = text(edit, "node_id")?;
+        if !scope.contains(id) {
+            return Err("patch node unknown or outside explicit scope".into());
+        }
+        let node = old
+            .get(id)
+            .ok_or("patch node unknown or outside explicit scope")?;
+        if edit["expected_revision_sha256"] != node["revision_sha256"] {
+            return Err("stale node revision".into());
+        }
+        let line = node["line"].as_u64().unwrap() as usize - 1;
+        let raw = &lines[line];
+        let indent = &raw[..raw.len() - raw.trim_start().len()];
+        lines[line] = format!(
+            "{}{}{}",
+            indent,
+            text(edit, "statement")?,
+            if raw.ends_with('\n') { "\n" } else { "" }
+        );
+        changed.push(id.to_owned());
+    }
+    let updated = build_snapshot(&lines.concat(), text(snapshot, "source_name")?)?;
+    let new = updated["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| (n["node_id"].as_str().unwrap(), n))
+        .collect::<BTreeMap<_, _>>();
+    if old.keys().ne(new.keys()) {
+        return Err("patch changed stable node identities".into());
+    }
+    for (id, node) in &old {
+        if node["cir"]["outputs"] != new[id]["cir"]["outputs"] {
+            return Err("patch changed output types".into());
+        }
+        if !changed.iter().any(|c| c == id) && **node != *new[id] {
+            return Err("patch changed an unselected node".into());
+        }
+    }
+    let receipt = signed(
+        json!({"schema":"ailig.ai-patch-receipt/0.4","before_snapshot_sha256":snapshot["snapshot_sha256"],"after_snapshot_sha256":updated["snapshot_sha256"],"patch_sha256":patch["patch_sha256"],"changed_node_ids":changed,"read_only":true}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"snapshot":updated,"receipt":receipt}))
+}
+
+pub fn repair(snapshot: &Value, candidates: &Value, allowed: &Value) -> Result<Value> {
+    validate_snapshot(snapshot)?;
+    scope(allowed)?;
+    let candidates = candidates.as_array().ok_or("candidates must be array")?;
+    if candidates.len() > 8 {
+        return Err("repair candidate limit is eight".into());
+    }
+    let mut attempts = Vec::new();
+    for patch in candidates {
+        match apply(snapshot, patch, allowed) {
+            Ok(result) => {
+                attempts
+                    .push(json!({"candidate_sha256":canonical_hash(patch)?,"status":"accepted"}));
+                return Ok(
+                    json!({"status":"structurally-valid","attempts":attempts,"result":result}),
+                );
+            }
+            Err(_) => {
+                attempts.push(json!({"candidate_sha256":canonical_hash(patch)?,"status":"rejected","diagnostic":{"code":"patch-rejected","message":"candidate failed structural or scope validation"}}));
+            }
+        }
+    }
+    Ok(json!({"status":"abstained","attempts":attempts}))
+}

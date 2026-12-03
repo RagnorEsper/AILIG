@@ -1,0 +1,240 @@
+{
+  "schema": "ailig.algebraic-value-conformance/0.3",
+  "types": {
+    "array": {
+      "kind": "array",
+      "element": {
+        "kind": "primitive",
+        "name": "u64"
+      },
+      "length": 3
+    },
+    "option": {
+      "kind": "option",
+      "value": {
+        "kind": "primitive",
+        "name": "u64"
+      }
+    },
+    "record": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "count",
+          "type": {
+            "kind": "primitive",
+            "name": "u64"
+          }
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string",
+            "max_utf8_bytes": 8,
+            "normalization": "none"
+          }
+        }
+      ]
+    },
+    "tuple": {
+      "kind": "tuple",
+      "elements": [
+        {
+          "kind": "primitive",
+          "name": "u64"
+        },
+        {
+          "kind": "string",
+          "max_utf8_bytes": 8,
+          "normalization": "none"
+        }
+      ]
+    },
+    "variant": {
+      "kind": "variant",
+      "cases": [
+        {
+          "name": "failed",
+          "type": {
+            "kind": "string",
+            "max_utf8_bytes": 8,
+            "normalization": "none"
+          }
+        },
+        {
+          "name": "ready",
+          "type": {
+            "kind": "primitive",
+            "name": "u64"
+          }
+        }
+      ]
+    }
+  },
+  "valid": [
+    {
+      "id": "array-basic",
+      "type": "array",
+      "value": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "record-basic",
+      "type": "record",
+      "value": {
+        "count": 42,
+        "label": "ok"
+      }
+    },
+    {
+      "id": "tuple-basic",
+      "type": "tuple",
+      "value": [
+        42,
+        "ok"
+      ]
+    },
+    {
+      "id": "variant-ready",
+      "type": "variant",
+      "value": {
+        "case": "ready",
+        "value": 42
+      }
+    },
+    {
+      "id": "variant-failed",
+      "type": "variant",
+      "value": {
+        "case": "failed",
+        "value": "error"
+      }
+    },
+    {
+      "id": "option-none",
+      "type": "option",
+      "value": {
+        "case": "none"
+      }
+    },
+    {
+      "id": "option-some",
+      "type": "option",
+      "value": {
+        "case": "some",
+        "value": 42
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "array-short",
+      "type": "array",
+      "value": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "array-long",
+      "type": "array",
+      "value": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "array-wrong-element",
+      "type": "array",
+      "value": [
+        1,
+        -1,
+        3
+      ]
+    },
+    {
+      "id": "record-missing-field",
+      "type": "record",
+      "value": {
+        "count": 42
+      }
+    },
+    {
+      "id": "record-ambient-field",
+      "type": "record",
+      "value": {
+        "count": 42,
+        "label": "ok",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "record-wrong-field",
+      "type": "record",
+      "value": {
+        "count": -1,
+        "label": "ok"
+      }
+    },
+    {
+      "id": "tuple-short",
+      "type": "tuple",
+      "value": [
+        42
+      ]
+    },
+    {
+      "id": "tuple-wrong-element",
+      "type": "tuple",
+      "value": [
+        42,
+        7
+      ]
+    },
+    {
+      "id": "variant-unknown-case",
+      "type": "variant",
+      "value": {
+        "case": "pending",
+        "value": 42
+      }
+    },
+    {
+      "id": "variant-ambient-field",
+      "type": "variant",
+      "value": {
+        "case": "ready",
+        "value": 42,
+        "metadata": {}
+      }
+    },
+    {
+      "id": "option-none-payload",
+      "type": "option",
+      "value": {
+        "case": "none",
+        "value": 0
+      }
+    },
+    {
+      "id": "option-some-missing",
+      "type": "option",
+      "value": {
+        "case": "some"
+      }
+    },
+    {
+      "id": "option-wrong-payload",
+      "type": "option",
+      "value": {
+        "case": "some",
+        "value": -1
+      }
+    }
+  ]
+}

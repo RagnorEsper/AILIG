@@ -1,0 +1,15 @@
+ailig memory 0.4
+module memory.execution
+profile systems
+type t0000 = {"kind":"primitive","name":"unit"}
+type t0001 = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type t0002 = {"abi":"ailig","effects":["memory"],"kind":"function","parameters":[],"result":{"kind":"primitive","name":"u64"}}
+type t0003 = {"kind":"primitive","name":"u64"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":[],"result":"t0003"}
+block entry = []
+let owner:t0001 = mem.alloc {"capability":null,"effects":["memory"],"inputs":[{"literal":7,"name":"value","type":"t0003"}],"region":"local","representation":"native","storage":"stack"}
+let answer:t0003 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"owner:value","type":"t0001"}]}
+let release:t0000 = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"owner:value","type":"t0001"}]}
+return {"value":{"source":"answer:value","type":"t0003"}}
+endblock
+end

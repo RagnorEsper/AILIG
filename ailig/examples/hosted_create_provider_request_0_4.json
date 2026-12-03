@@ -1,0 +1,7 @@
+{
+  "schema": "ailig.create-provider-request/0.4",
+  "artifact_sha256": "a95396f3e92120efde45518c7e98f607cc89de5204b5c6fd919fa84983e86a71",
+  "session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "intent_sha256": "7e012e927982039388bf3e7624b877786ed111abec872e6156092a5b4545ec62"
+}

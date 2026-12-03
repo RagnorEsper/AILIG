@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/0.1/source-map.schema.json",
+  "title": "AILIG source map 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "module_sha256", "operations"],
+  "properties": {
+    "schema": {"const": "ailig.source-map/0.1"},
+    "source": {"type": "string", "minLength": 1},
+    "module_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "statement"],
+        "properties": {
+          "operation_id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+          "statement": {"$ref": "#/$defs/location"},
+          "expression": {"$ref": "#/$defs/location"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "column", "end_column"],
+      "properties": {
+        "line": {"type": "integer", "minimum": 1},
+        "column": {"type": "integer", "minimum": 1},
+        "end_column": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

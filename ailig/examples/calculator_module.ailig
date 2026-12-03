@@ -1,0 +1,11 @@
+ailig 0.2
+module examples.calculator-module
+profile pure
+fn add(left:i64, right:i64) -> i64
+  let answer:i64 = arith.add left right
+  return answer
+end
+export fn main(left:i64, right:i64) -> i64
+  let answer:i64 = call add left right
+  return answer
+end

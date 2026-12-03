@@ -1,0 +1,77 @@
+name: AILIG CIR structural differential fuzz
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-cir-structural-fuzz.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ailig-cir-structural-fuzz-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  structural-shard:
+    name: structural shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { shard: 0, seed: 2702989824 }
+          - { shard: 1, seed: 2703055361 }
+          - { shard: 2, seed: 2703120898 }
+          - { shard: 3, seed: 2703186435 }
+          - { shard: 4, seed: 2703251972 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Run 1000-case structural Python/Rust differential shard
+        run: python -m ailig.structural_fuzz --seed ${{ matrix.seed }} --cases 1000 > structural-${{ matrix.shard }}.json
+      - name: Upload structural evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-structural-fuzz-shard-${{ matrix.shard }}
+          path: structural-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+
+  structural-gate:
+    name: 5k structural differential fuzz gate
+    needs: structural-shard
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Download all structural evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-structural-fuzz-shard-*
+          path: structural-evidence
+          merge-multiple: true
+      - name: Validate exact structural campaign and build canonical gate
+        run: python -m ailig.structural_fuzz_gate structural-evidence > ailig-structural-fuzz-gate.json
+      - name: Upload canonical structural gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-structural-fuzz-gate
+          path: ailig-structural-fuzz-gate.json
+          if-no-files-found: warn
+          retention-days: 30

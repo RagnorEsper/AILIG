@@ -1,0 +1,1 @@
+{"decision":"retry","delays_ms":[250,500],"outcome_sha256":"bf273e78314542e4871315f86ee59b5ffa191973c49493bb5cd4e55fa46099a0","plan_sha256":"f40222c30b1357722fd1e35556816762d5141db4b5c32bbf64619ad73e5538df","policy_sha256":"7a1fcae1a557dd6d408eae03e008d67db7834dc6c8fb923bd9cec4afc884999a","reason":"transient","schema":"ailig.retry-plan/0.1"}

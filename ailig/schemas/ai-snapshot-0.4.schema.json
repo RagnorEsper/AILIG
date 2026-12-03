@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/ai-snapshot-0.4.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_name",
+    "source",
+    "linked_sha256",
+    "nodes",
+    "read_only",
+    "snapshot_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.ai-snapshot/0.4"
+    },
+    "source_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 65536
+    },
+    "linked_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 2048,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node_id",
+          "function",
+          "block",
+          "operation",
+          "revision_sha256",
+          "cir",
+          "statement",
+          "line"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "function": {
+            "type": "string"
+          },
+          "block": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "revision_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "cir": {
+            "oneOf": [
+              {
+                "$ref": "https://cdbos.dev/schemas/ailig/structured-function-body-0.3.json#/$defs/local-operation"
+              },
+              {
+                "$ref": "https://cdbos.dev/schemas/ailig/structured-function-body-0.3.json#/$defs/call-operation"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "snapshot_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

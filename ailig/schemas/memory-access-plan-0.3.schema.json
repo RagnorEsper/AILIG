@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-access-plan-0.3.json",
+  "title": "AILIG typed memory access plan 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "interface", "program", "allocations", "accesses", "read_only", "plan_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.memory-access-plan/0.3"},
+    "interface": {"$ref": "https://cdbos.dev/schemas/ailig/typed-module-interface-0.2.json"},
+    "program": {"$ref": "https://cdbos.dev/schemas/ailig/memory-program-0.3.json"},
+    "allocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["region", "capacity_bytes", "capability"],
+        "properties": {
+          "region": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+          "capacity_bytes": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+          "capability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "allocator", "max_allocations", "max_bytes", "alignment"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+              "allocator": {"enum": ["stack", "static", "heap", "external"]},
+              "max_allocations": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+              "max_bytes": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+              "alignment": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615}
+            }
+          }
+        }
+      }
+    },
+    "accesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "kind", "loan", "type_sha256", "offset_bytes"],
+        "properties": {
+          "operation_id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+          "kind": {"enum": ["read", "write"]},
+          "loan": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+          "type_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "offset_bytes": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615}
+        }
+      }
+    },
+    "read_only": {"const": true},
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

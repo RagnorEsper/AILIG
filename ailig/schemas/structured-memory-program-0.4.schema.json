@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-memory-program-0.4.json",
+  "title": "Bounded memory program",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "module",
+    "memory",
+    "capabilities",
+    "entrypoint",
+    "arguments",
+    "limits",
+    "read_only",
+    "program_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.structured-memory-program/0.4"
+    },
+    "module": {
+      "type": "object"
+    },
+    "memory": {
+      "type": "object"
+    },
+    "capabilities": {
+      "type": "array"
+    },
+    "entrypoint": {
+      "type": "string"
+    },
+    "arguments": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type_sha256",
+          "value"
+        ],
+        "properties": {
+          "type_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "value": {}
+        }
+      }
+    },
+    "limits": {
+      "type": "object"
+    },
+    "read_only": {
+      "const": true
+    },
+    "program_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

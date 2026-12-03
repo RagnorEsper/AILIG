@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/loop-checkpoint-0.4.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "program_sha256",
+    "arguments",
+    "parent_checkpoint_sha256",
+    "terminal",
+    "read_only",
+    "checkpoint_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.loop-checkpoint/0.4"
+    },
+    "program_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arguments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type_sha256",
+          "value"
+        ],
+        "properties": {
+          "type_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "value": {}
+        }
+      }
+    },
+    "parent_checkpoint_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "terminal": {
+      "type": "boolean"
+    },
+    "read_only": {
+      "const": true
+    },
+    "checkpoint_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

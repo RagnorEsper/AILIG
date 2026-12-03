@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-plan-0.3.json",
+  "title": "AILIG structured memory execution plan 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "binding", "value_program", "entrypoint", "arguments", "limits", "write_sources", "read_only", "execution_plan_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-memory-execution-plan/0.3"},
+    "binding": {"$ref": "https://cdbos.dev/schemas/ailig/structured-memory-binding-0.3.json"},
+    "value_program": {"$ref": "https://cdbos.dev/schemas/ailig/memory-value-program-0.3.json"},
+    "entrypoint": {"$ref": "#/$defs/identifier"},
+    "arguments": {"type": "array", "items": {"type": "object"}},
+    "limits": {"type": "object"},
+    "write_sources": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "source", "type_sha256"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "source": {"const": "return"},
+              "type_sha256": {"$ref": "#/$defs/hash"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "source", "type_sha256", "function", "block", "ssa_operation", "output"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "source": {"const": "operation"},
+              "type_sha256": {"$ref": "#/$defs/hash"},
+              "function": {"$ref": "#/$defs/identifier"},
+              "block": {"$ref": "#/$defs/identifier"},
+              "ssa_operation": {"$ref": "#/$defs/identifier"},
+              "output": {"$ref": "#/$defs/identifier"},
+              "occurrence": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+            }
+          }
+        ]
+      }
+    },
+    "read_targets": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "target", "function", "parameter", "type_sha256"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "target": {"const": "parameter"},
+              "function": {"$ref": "#/$defs/identifier"},
+              "parameter": {"$ref": "#/$defs/identifier"},
+              "type_sha256": {"$ref": "#/$defs/hash"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "target", "function", "block", "ssa_operation", "input", "type_sha256"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "target": {"const": "operation_input"},
+              "function": {"$ref": "#/$defs/identifier"},
+              "block": {"$ref": "#/$defs/identifier"},
+              "ssa_operation": {"$ref": "#/$defs/identifier"},
+              "input": {"$ref": "#/$defs/identifier"},
+              "type_sha256": {"$ref": "#/$defs/hash"},
+              "occurrence": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+            }
+          }
+        ]
+      }
+    },
+    "read_only": {"const": true},
+    "execution_plan_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

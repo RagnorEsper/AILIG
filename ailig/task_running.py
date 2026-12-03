@@ -1,0 +1,23 @@
+"""Backend start evidence and composed claimed-to-running receipt."""
+from __future__ import annotations
+from typing import Any
+from ailig.validator import canonical_hash,validate_task_backend_start_attestation,validate_task_backend_start_evidence,validate_task_backend_trust_evaluation,validate_task_queue_claim,validate_task_running_receipt,validate_task_start_request
+def build_task_backend_start_evidence(request:dict[str,Any],claim:dict[str,Any],*,backend_instance_sha256:str,process_identity_sha256:str,control_channel_sha256:str,observation_sha256:str,started_elapsed_ms:int)->dict[str,Any]:
+ request=validate_task_start_request(request);claim=validate_task_queue_claim(claim)
+ if request["claim_sha256"]!=claim["claim_sha256"] or request["executor_id"]!=claim["executor_id"]:raise ValueError("backend start evidence request binding mismatch")
+ if isinstance(started_elapsed_ms,bool) or not isinstance(started_elapsed_ms,int) or not claim["claimed_elapsed_ms"]<=started_elapsed_ms<claim["lease_deadline_ms"]:raise ValueError("backend start observation outside claim lease")
+ unsigned={"schema":"ailig.task-backend-start-evidence/0.1","request_sha256":request["request_sha256"],"claim_sha256":claim["claim_sha256"],"executor_id":claim["executor_id"],"observed_epoch_sha256":claim["observed_epoch_sha256"],"started_elapsed_ms":started_elapsed_ms,"backend_instance_sha256":backend_instance_sha256,"process_identity_sha256":process_identity_sha256,"control_channel_sha256":control_channel_sha256,"observation_sha256":observation_sha256,"observed_running":True,"exit_observed":False,"read_only":True}
+ return validate_task_backend_start_evidence({**unsigned,"evidence_sha256":canonical_hash(unsigned)})
+def build_task_running_receipt(request:dict[str,Any],claim:dict[str,Any],evidence:dict[str,Any])->dict[str,Any]:
+ request=validate_task_start_request(request);claim=validate_task_queue_claim(claim);evidence=validate_task_backend_start_evidence(evidence)
+ if (evidence["request_sha256"],evidence["claim_sha256"],evidence["executor_id"],evidence["observed_epoch_sha256"])!=(request["request_sha256"],claim["claim_sha256"],claim["executor_id"],claim["observed_epoch_sha256"]):raise ValueError("task running evidence binding mismatch")
+ if not claim["claimed_elapsed_ms"]<=evidence["started_elapsed_ms"]<claim["lease_deadline_ms"]:raise ValueError("task running evidence outside claim lease")
+ unsigned={"schema":"ailig.task-running-receipt/0.1","request_sha256":request["request_sha256"],"claim_sha256":claim["claim_sha256"],"evidence_sha256":evidence["evidence_sha256"],"executor_id":claim["executor_id"],"process_identity_sha256":evidence["process_identity_sha256"],"control_channel_sha256":evidence["control_channel_sha256"],"state":"running","start":True,"apply":False,"read_only":True}
+ return validate_task_running_receipt({**unsigned,"receipt_sha256":canonical_hash(unsigned)})
+def build_trusted_task_running_receipt(request:dict[str,Any],claim:dict[str,Any],attestation:dict[str,Any],evaluation:dict[str,Any])->dict[str,Any]:
+ request=validate_task_start_request(request);claim=validate_task_queue_claim(claim);attestation=validate_task_backend_start_attestation(attestation);evaluation=validate_task_backend_trust_evaluation(evaluation);evidence=attestation["evidence"]
+ if evaluation["status"]!="trusted" or evaluation["attestation_sha256"]!=attestation["attestation_sha256"] or evaluation["public_key"]!=attestation["public_key"] or evaluation["executor_id"]!=evidence["executor_id"]:raise ValueError("trusted running receipt requires matching trusted evaluation")
+ if (evidence["request_sha256"],evidence["claim_sha256"],evidence["executor_id"],evidence["observed_epoch_sha256"])!=(request["request_sha256"],claim["claim_sha256"],claim["executor_id"],claim["observed_epoch_sha256"]):raise ValueError("trusted running evidence binding mismatch")
+ if not claim["claimed_elapsed_ms"]<=evidence["started_elapsed_ms"]<claim["lease_deadline_ms"]:raise ValueError("trusted running evidence outside claim lease")
+ unsigned={"schema":"ailig.task-running-receipt/0.2","request_sha256":request["request_sha256"],"claim_sha256":claim["claim_sha256"],"evidence_sha256":evidence["evidence_sha256"],"attestation_sha256":attestation["attestation_sha256"],"trust_evaluation_sha256":evaluation["evaluation_sha256"],"executor_id":claim["executor_id"],"process_identity_sha256":evidence["process_identity_sha256"],"control_channel_sha256":evidence["control_channel_sha256"],"state":"running","start":True,"trusted":True,"apply":False,"read_only":True}
+ return validate_task_running_receipt({**unsigned,"receipt_sha256":canonical_hash(unsigned)})

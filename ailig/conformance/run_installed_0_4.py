@@ -1,0 +1,45 @@
+"""Run numeric reference conformance from a verified private installation."""
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import sys
+
+
+def main():
+    prefix = Path(sys.argv[1]).resolve(strict=True)
+    if (prefix / 'manifest.json').stat().st_size > 512 * 1024:
+        raise ValueError('installed manifest exceeds limit')
+    manifest = json.loads((prefix / 'manifest.json').read_text(encoding='utf-8'))
+    if not isinstance(manifest['files'], list) or not 1 <= len(manifest['files']) <= 2048:
+        raise ValueError('installed inventory exceeds limit')
+    for item in manifest['files']:
+        name = item['path']
+        parts = PurePosixPath(name)
+        if not re.fullmatch(r'[A-Za-z0-9_./-]+', name) or parts.is_absolute() or any(p in ('', '.', '..') for p in name.split('/')):
+            raise ValueError('invalid installed file path')
+        path = prefix.joinpath(*parts.parts)
+        if path.is_symlink() or not path.resolve(strict=True).is_relative_to(prefix):
+            raise ValueError('installed file escapes private prefix')
+        if not isinstance(item['bytes'], int) or not 0 <= item['bytes'] <= 64 * 1024**2 or path.stat().st_size != item['bytes']:
+            raise ValueError('installed file size mismatch')
+        raw = path.read_bytes()
+        if len(raw) != item['bytes'] or hashlib.sha256(raw).hexdigest() != item['sha256']:
+            raise ValueError('installed file integrity mismatch')
+    # The script is launched as a file in an isolated child process: only this
+    # explicitly bundled reference package supplies AILIG imports.
+    sys.path.insert(0, str(prefix / 'reference'))
+    from ailig.float_native_differential_0_4 import campaign, expected_vectors
+    suffix = '.exe' if os.name == 'nt' else ''
+    rational = prefix / 'bin' / ('ailig-float' + suffix)
+    result = {'schema': 'ailig.installed-numeric-conformance/0.4', 'source_revision': manifest['source_revision'], 'expected_vectors': expected_vectors(prefix / 'conformance/soft_float_candidate_0_4.json', rational)}
+    oracle = prefix / 'conformance' / ('native-float-oracle' + suffix)
+    if oracle.is_file():
+        result['native_campaign'] = campaign(oracle, rational, source_revision=manifest['source_revision'])
+    result['status'] = 'passed'
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == '__main__':
+    main()

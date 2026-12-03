@@ -1,0 +1,208 @@
+{
+  "schema": "ailig.m2-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M2",
+  "implementation_commit": "221afbdd3e207348b512b63e2c870be394345f1f",
+  "repository": "RagnorEsper/CDBOS-Parallel",
+  "branch": "codex/ailig-completion",
+  "criteria": [
+    {
+      "id": "typed-reference-pointer-slice-values-through-source-cir",
+      "status": "met",
+      "implementation": "Typed source compilation and CIR execution cover calls, returns, joins, stored references, initialized raw storage and borrowed slices.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py"
+      ]
+    },
+    {
+      "id": "provenance-target-casts-alignment-initialization",
+      "status": "met",
+      "implementation": "Checked provenance, integer/address conversions, bounds, initialization and alignment are exercised by trace and access-plan negatives.",
+      "tests": [
+        "ailig/tests/test_provenance_trace_0_4.py",
+        "ailig/tests/test_memory_access_plan_0_3.py"
+      ]
+    },
+    {
+      "id": "aggregate-variant-padding-static-region-allocation-layouts",
+      "status": "met",
+      "implementation": "Independent layout and codec vectors cover record and variant padding; typed execution covers shared static storage and stack/heap allocation lifecycle.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_physical_layout_0_4.py",
+        "ailig/tests/test_physical_codec_0_4.py"
+      ]
+    },
+    {
+      "id": "explicit-unsafe-obligations-and-known-violation-rejection",
+      "status": "met",
+      "implementation": "Lexical unsafe records obligations; negative cases cover unauthorized operations, generation, escape, aliasing, use-after-free and double-free.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py",
+        "ailig/tests/test_memory_access_plan_0_3.py"
+      ]
+    },
+    {
+      "id": "independent-python-rust-positive-negative-parity",
+      "status": "met",
+      "implementation": "Independent Python and Rust executors compare canonical receipts and reject invalid inputs; source compilation and maps are compared with the native tool.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py"
+      ]
+    },
+    {
+      "id": "linked-structures-and-borrowed-buffers",
+      "status": "met",
+      "implementation": "The recursive arena survives physical storage and a region-bounded borrowed buffer crosses a call and return.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py"
+      ]
+    },
+    {
+      "id": "normative-gap-promotion-and-exact-revision-ci",
+      "status": "met",
+      "implementation": "The normative matrix promotes the typed reference/pointer/slice subset. All six required workflows and the isolated package smoke passed at the recorded implementation SHA.",
+      "tests": [
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_profile_compatibility_matrix_0_3.py"
+      ]
+    }
+  ],
+  "implemented_foundations": [
+    "physical-layout-0.4 independent Python/Rust derivation",
+    "physical codec aggregate/variant padding and provenance sidecar hook",
+    "Independent opaque-handle dynamic authority contexts and complete conformance trace/state parity, including borrowed slices and guarded variant subobjects; not source/CIR admission",
+    "Typed memory CIR and explicit source with independent Python/Rust executors, ownership calls, joins and recursive arena storage"
+  ],
+  "pending": [],
+  "limits": {
+    "host_pointer_dereference": false,
+    "native_backend_delivered": false,
+    "normative_reference_gap_promoted": true
+  },
+  "workflow_evidence": [
+    {
+      "id": 46666487256,
+      "name": "AILIG CIR 10k differential fuzz",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666487256"
+    },
+    {
+      "id": 46666487166,
+      "name": "AILIG CIR structural differential fuzz",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666487166"
+    },
+    {
+      "id": 46666487121,
+      "name": "AILIG experimental toolchain packages",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666487121"
+    },
+    {
+      "id": 46666486965,
+      "name": "AILIG reproducible Rust build",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666486965"
+    },
+    {
+      "id": 46666486797,
+      "name": "AILIG CIR structural canonical round-trip",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666486797"
+    },
+    {
+      "id": 46666487350,
+      "name": "Parallel hosted vertical slice",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666487350"
+    },
+    {
+      "id": 46666487618,
+      "name": "AILIG conformance",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46666487618"
+    }
+  ],
+  "foundation_local_validation": {
+    "python_passed": 135,
+    "rust_passed": 145,
+    "clippy": "success (-D warnings)",
+    "rustfmt": "success",
+    "lab_passed": 19,
+    "lab_skipped_linux_only": 4,
+    "remote_acceptance": false
+  },
+  "context_local_validation": {
+    "python_passed": 147,
+    "rust_passed": 145,
+    "clippy": "success (-D warnings)",
+    "rustfmt": "success",
+    "lab_passed": 19,
+    "lab_skipped_linux_only": 4,
+    "complete_language_admission": false,
+    "remote_acceptance": false
+  },
+  "metadata_commit_policy": "Acceptance metadata may follow the tested implementation without changing inventoried language inputs. Never transfer CI to modified implementation inputs.",
+  "pull_request": "https://github.com/RagnorEsper/CDBOS-Parallel/pull/1",
+  "required_workflows": [
+    "AILIG CIR 10k differential fuzz",
+    "AILIG CIR structural differential fuzz",
+    "AILIG experimental toolchain packages",
+    "AILIG reproducible Rust build",
+    "AILIG CIR structural canonical round-trip",
+    "AILIG conformance"
+  ],
+  "installed_package_evidence": [
+    {
+      "job_id": 142709721716,
+      "target": "package (ubuntu-24.04, x86_64-unknown-linux-gnu)",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "conclusion": "success",
+      "checks": [
+        "compile packaged AILIG-G source and compare with bundled CIR",
+        "execute typed memory CIR and check result 7 and zero remaining bytes",
+        "validate execution receipt using installed binary"
+      ]
+    },
+    {
+      "job_id": 142709722727,
+      "target": "package (windows-2022, x86_64-pc-windows-msvc, -C target-feature=+crt-static)",
+      "head_revision": "221afbdd3e207348b512b63e2c870be394345f1f",
+      "conclusion": "success",
+      "checks": [
+        "compile packaged AILIG-G source and compare with bundled CIR",
+        "execute typed memory CIR and check result 7 and zero remaining bytes",
+        "validate execution receipt using installed binary"
+      ]
+    }
+  ],
+  "normative_matrix": {
+    "sha256": "f622b5c144b59c03aaaa56c6b4271ab3e88ca02f7dca3e28dd3c95171adaa801",
+    "shared_frozen_operations": 141,
+    "remaining_gaps": [
+      "hosted-capability-abi",
+      "systems-effects",
+      "ai-graph-patch"
+    ],
+    "promotion_state": "blocked"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-promotion-evaluation-0.3.json",
+  "title": "AILIG structured CIR promotion evaluation 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "candidate", "compatibility", "policy", "coverage", "open_blockers", "decision", "blockers", "read_only", "evaluation_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-promotion-evaluation/0.3"},
+    "candidate": {"const": "structured-cir-0.3"},
+    "compatibility": {"const": "cir-0.2"},
+    "policy": {"type": "object"},
+    "coverage": {"type": "object"},
+    "open_blockers": {"type": "array", "items": {"type": "string"}},
+    "decision": {"enum": ["ready", "blocked"]},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "read_only": {"const": true},
+    "evaluation_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

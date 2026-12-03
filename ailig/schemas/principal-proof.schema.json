@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/principal-proof-0.1.json",
+  "title": "AILIG principal proof 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "principal", "algorithm", "public_key", "audience", "action", "nonce", "issued_at", "expires_at", "signature", "proof_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.principal-proof/0.1"},
+    "principal": {"type": "string", "pattern": "^principal\\.[0-9a-f]{32}$"},
+    "algorithm": {"const": "ed25519"},
+    "public_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "audience": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
+    "action": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
+    "nonce": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "issued_at": {"type": "integer", "minimum": 0},
+    "expires_at": {"type": "integer", "minimum": 0},
+    "signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"},
+    "proof_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "ailig.project/0.1",
+  "name": "calculator",
+  "language": "0.2",
+  "profile": "pure",
+  "entry": "src/main.ailig",
+  "entrypoint": "main",
+  "read_only": true,
+  "project_sha256": "a84241e5ced231592ec5efe2b64b7dcb0265ff3a21b7468a6dd3cb09f67bb4c3"
+}

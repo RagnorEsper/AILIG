@@ -1,0 +1,77 @@
+{
+  "schema": "ailig.char-conformance/0.3",
+  "valid": [
+    {
+      "id": "nul",
+      "value": "\u0000",
+      "code_point": 0
+    },
+    {
+      "id": "ascii-a",
+      "value": "A",
+      "code_point": 65
+    },
+    {
+      "id": "latin-small-e-acute",
+      "value": "é",
+      "code_point": 233
+    },
+    {
+      "id": "before-surrogate",
+      "value": "퟿",
+      "code_point": 55295
+    },
+    {
+      "id": "after-surrogate",
+      "value": "",
+      "code_point": 57344
+    },
+    {
+      "id": "emoji-grinning-face",
+      "value": "😀",
+      "code_point": 128512
+    },
+    {
+      "id": "maximum-scalar",
+      "value": "􏿿",
+      "code_point": 1114111
+    }
+  ],
+  "invalid_code_points": [
+    55296,
+    56320,
+    57343,
+    1114112,
+    4294967295
+  ],
+  "comparisons": [
+    {
+      "left": "A",
+      "right": "A",
+      "eq": true,
+      "lt": false,
+      "le": true,
+      "gt": false,
+      "ge": true
+    },
+    {
+      "left": "A",
+      "right": "é",
+      "eq": false,
+      "lt": true,
+      "le": true,
+      "gt": false,
+      "ge": false
+    },
+    {
+      "left": "😀",
+      "right": "",
+      "eq": false,
+      "lt": false,
+      "le": false,
+      "gt": true,
+      "ge": true
+    }
+  ],
+  "vectors_sha256": "d6adf4d2dd078a91a4ff15558864ebe2df3a8b03fb3f488a37fa15315bcae3cb"
+}

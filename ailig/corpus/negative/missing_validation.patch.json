@@ -1,0 +1,8 @@
+{
+  "schema": "ailig.patch/0.1",
+  "base_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "objective": "Patch intentionally requests no validation",
+  "changes": [{"action": "remove", "target": "value"}],
+  "expected_effects": [],
+  "requested_evidence": ["test"]
+}

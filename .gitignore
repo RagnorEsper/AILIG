@@ -1,0 +1,33 @@
+# Heavy/generated VM artifacts
+cogos_audit/raw/
+cogos_vm/build/
+cogos_vm/disks/
+cogos_vm/downloads/
+cogos_vm/iso_extract/
+cogos_vm/logs/
+cogos_vm/persist/
+cogos_baremetal/work/
+cogos_baremetal/out/
+boot/
+logs/
+state/
+staging/
+
+# Local models and virtual environments
+cogos_lab/.venv/
+cogos_lab/models/
+cogos_lab/vendor/
+cogos_lab/state/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Temporary/editor files
+*.tmp
+*.log
+*.iso
+*.qcow2
+*.gguf
+Thumbs.db
+.DS_Store

@@ -1,0 +1,23 @@
+{
+  "schema": "ailig.result-language-conformance-evaluation/0.3",
+  "vectors_sha256": "a00a0e470c071135b14630c92121704a268463c46583ae2868a61143f3267858",
+  "decision": "ready",
+  "blockers": [],
+  "python_projection_sha256": "8f2d4e474171969042ce8b82f0f574a5c446b78f1d061253384ff3b266f6f7ee",
+  "formatted_sha256": "349515363952ad58b928f3169d4b7a3439a848d492c83080b8c96dfdae13bfd8",
+  "source_map_sha256": "3a64efa84f934166cb5a4e679f4538c5365a6b2758ee041bbec29e9479deb22b",
+  "rust_parity": true,
+  "results": [
+    {
+      "id": "error-propagation",
+      "passed": true,
+      "transaction_sha256": "0d13497a2666ba60778da9fac1540700072c9e2c22c1eb521425391a77a30dab"
+    },
+    {
+      "id": "ok-propagation",
+      "passed": true,
+      "transaction_sha256": "82b3547b5363c40dff761072924962fce853efb77a4fcc422ea5428d1a5d7613"
+    }
+  ],
+  "evaluation_sha256": "20236897408bd648d366eb13702900b6283eb182107231c36f3153e1be07f62b"
+}

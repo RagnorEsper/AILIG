@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-linked-execution-receipt-0.3.json",
+  "title": "AILIG structured linked execution receipt 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "linked_sha256",
+    "entrypoint",
+    "arguments",
+    "result",
+    "trace",
+    "effects",
+    "read_only",
+    "execution_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.structured-linked-execution-receipt/0.3"},
+    "linked_sha256": {"$ref": "#/$defs/hash"},
+    "entrypoint": {"$ref": "#/$defs/identifier"},
+    "arguments": {"type": "array", "items": {"$ref": "#/$defs/value"}},
+    "result": {"$ref": "#/$defs/value"},
+    "trace": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "object"}
+    },
+    "effects": {"type": "array", "maxItems": 0},
+    "read_only": {"const": true},
+    "execution_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type_sha256", "value"],
+      "properties": {
+        "type_sha256": {"$ref": "#/$defs/hash"},
+        "value": {"type": ["boolean", "integer"]}
+      }
+    }
+  }
+}

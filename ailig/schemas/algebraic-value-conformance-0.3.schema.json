@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/algebraic-value-conformance-0.3.schema.json",
+  "title": "AILIG algebraic value conformance 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "types", "valid", "invalid"],
+  "properties": {
+    "schema": {"const": "ailig.algebraic-value-conformance/0.3"},
+    "types": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["array", "option", "record", "tuple", "variant"],
+      "properties": {
+        "array": {"$ref": "#/$defs/typeNode"},
+        "option": {"$ref": "#/$defs/typeNode"},
+        "record": {"$ref": "#/$defs/typeNode"},
+        "tuple": {"$ref": "#/$defs/typeNode"},
+        "variant": {"$ref": "#/$defs/typeNode"}
+      }
+    },
+    "valid": {"$ref": "#/$defs/vectors"},
+    "invalid": {"$ref": "#/$defs/vectors"}
+  },
+  "$defs": {
+    "typeNode": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {"kind": {"type": "string"}},
+      "additionalProperties": true
+    },
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "value"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "type": {"enum": ["array", "option", "record", "tuple", "variant"]},
+          "value": true
+        }
+      }
+    }
+  }
+}

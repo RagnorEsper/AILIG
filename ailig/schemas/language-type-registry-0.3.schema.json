@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/language-type-registry-0.3.schema.json",
+  "title": "AILIG language type registry 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "supersedes",
+    "integer_semantics",
+    "primitive_types",
+    "constructors",
+    "layout",
+    "floating_point",
+    "limits",
+    "freeze_candidate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.language-type-registry/0.3"
+    },
+    "supersedes": {
+      "const": "ailig.language-type-registry/0.2"
+    },
+    "integer_semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_overflow",
+        "explicit_modes",
+        "implicit_numeric_conversion"
+      ],
+      "properties": {
+        "default_overflow": {
+          "const": "checked"
+        },
+        "explicit_modes": {
+          "const": [
+            "checked",
+            "saturating",
+            "wrapping"
+          ]
+        },
+        "implicit_numeric_conversion": {
+          "const": false
+        }
+      }
+    },
+    "primitive_types": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/primitive"
+      }
+    },
+    "constructors": {
+      "type": "array",
+      "minItems": 14,
+      "maxItems": 14,
+      "items": {
+        "$ref": "#/$defs/constructor"
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_record_layout",
+        "explicit_layout_profiles",
+        "endianness",
+        "packing",
+        "uninitialized_values"
+      ],
+      "properties": {
+        "default_record_layout": {
+          "const": "semantic"
+        },
+        "explicit_layout_profiles": {
+          "const": [
+            "systems",
+            "freestanding"
+          ]
+        },
+        "endianness": {
+          "const": "target-explicit-at-boundary"
+        },
+        "packing": {
+          "const": "explicit-only"
+        },
+        "uninitialized_values": {
+          "const": "forbidden-by-default"
+        }
+      }
+    },
+    "floating_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "portable_default",
+        "required_modes",
+        "nan_payload_identity"
+      ],
+      "properties": {
+        "portable_default": {
+          "const": "forbidden"
+        },
+        "required_modes": {
+          "const": [
+            "strict-ieee",
+            "reproducible-soft",
+            "target-native"
+          ]
+        },
+        "nan_payload_identity": {
+          "const": false
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximum_type_depth",
+        "maximum_record_fields",
+        "maximum_variant_cases",
+        "maximum_tuple_elements",
+        "maximum_array_length",
+        "maximum_bounded_bytes",
+        "maximum_bounded_string_utf8_bytes"
+      ],
+      "properties": {
+        "maximum_type_depth": {
+          "const": 128
+        },
+        "maximum_record_fields": {
+          "const": 65536
+        },
+        "maximum_variant_cases": {
+          "const": 65536
+        },
+        "maximum_tuple_elements": {
+          "const": 65536
+        },
+        "maximum_array_length": {
+          "const": 18446744073709551615
+        },
+        "maximum_bounded_bytes": {
+          "const": 1048576
+        },
+        "maximum_bounded_string_utf8_bytes": {
+          "const": 1048576
+        }
+      }
+    },
+    "freeze_candidate": {
+      "$ref": "#/$defs/freezeCandidate"
+    }
+  },
+  "$defs": {
+    "profileList": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "pure",
+          "hosted",
+          "systems",
+          "freestanding"
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "primitive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "class",
+        "bits",
+        "signed",
+        "profiles"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "unit",
+            "bool",
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "u128",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "i128",
+            "f32",
+            "f64",
+            "char",
+            "address"
+          ]
+        },
+        "class": {
+          "enum": [
+            "unit",
+            "boolean",
+            "integer",
+            "float",
+            "unicode-scalar",
+            "target-address"
+          ]
+        },
+        "bits": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 128
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "profiles": {
+          "$ref": "#/$defs/profileList"
+        }
+      }
+    },
+    "constructor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "profiles",
+        "parameters",
+        "sized"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "array",
+            "slice",
+            "bytes",
+            "string",
+            "tuple",
+            "record",
+            "variant",
+            "option",
+            "result",
+            "reference",
+            "pointer",
+            "function",
+            "graph",
+            "graph-ref"
+          ]
+        },
+        "profiles": {
+          "$ref": "#/$defs/profileList"
+        },
+        "parameters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "sized": {
+          "type": "boolean"
+        },
+        "resource_bound": {
+          "const": "declared-capacity"
+        }
+      }
+    },
+    "freezePartition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primitive_types",
+        "constructors"
+      ],
+      "properties": {
+        "primitive_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "constructors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "freezeCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "status",
+        "executable",
+        "not_frozen"
+      ],
+      "properties": {
+        "profile": {
+          "const": "pure"
+        },
+        "status": {
+          "const": "ready"
+        },
+        "executable": {
+          "$ref": "#/$defs/freezePartition"
+        },
+        "not_frozen": {
+          "$ref": "#/$defs/freezePartition"
+        }
+      }
+    }
+  }
+}

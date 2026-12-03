@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-stateful-value-program-0.4.json",
+  "title": "AILIG stateful typed memory value program 0.4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "stateful_program",
+    "interface",
+    "allocations",
+    "accesses",
+    "initial_regions",
+    "writes",
+    "read_only",
+    "value_program_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.memory-stateful-value-program/0.4"},
+    "stateful_program": {
+      "$ref": "https://cdbos.dev/schemas/ailig/memory-stateful-program-0.4.json"
+    },
+    "interface": {
+      "$ref": "https://cdbos.dev/schemas/ailig/typed-module-interface-0.2.json"
+    },
+    "allocations": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/allocation"}
+    },
+    "accesses": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/access"}
+    },
+    "initial_regions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/initial-region"}
+    },
+    "writes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/write"}
+    },
+    "read_only": {"const": true},
+    "value_program_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "operation-identifier": {
+      "type": "string",
+      "pattern": "^(?!ailig\\.internal\\.stateful\\.)[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "value": {
+      "oneOf": [
+        {"type": "boolean"},
+        {"type": "integer"},
+        {
+          "type": "array",
+          "items": {"$ref": "#/$defs/value"}
+        },
+        {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/identifier"},
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        }
+      ]
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "allocator",
+        "max_allocations",
+        "max_bytes",
+        "alignment"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "allocator": {"enum": ["stack", "static", "heap", "external"]},
+        "max_allocations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        },
+        "alignment": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "capacity_bytes", "capability"],
+      "properties": {
+        "region": {"$ref": "#/$defs/identifier"},
+        "capacity_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        },
+        "capability": {"$ref": "#/$defs/capability"}
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "kind",
+        "loan",
+        "type_sha256",
+        "offset_bytes"
+      ],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/operation-identifier"},
+        "kind": {"enum": ["read", "write"]},
+        "loan": {"$ref": "#/$defs/identifier"},
+        "type_sha256": {"$ref": "#/$defs/hash"},
+        "offset_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "initial-region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "bytes_hex"],
+      "properties": {
+        "region": {"$ref": "#/$defs/identifier"},
+        "bytes_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{2})*$"
+        }
+      }
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "value"],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/operation-identifier"},
+        "value": {"$ref": "#/$defs/value"}
+      }
+    }
+  }
+}

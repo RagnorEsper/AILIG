@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/g-function-transaction-result-0.2.json",
+  "title": "AILIG-G function transaction total result 0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "status", "transaction", "error", "read_only", "result_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.g-function-transaction-result/0.2"},
+    "status": {"enum": ["succeeded", "failed"]},
+    "transaction": {"type": ["object", "null"]},
+    "error": {"type": ["object", "null"]},
+    "read_only": {"const": true},
+    "result_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

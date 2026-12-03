@@ -1,0 +1,11 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://cdbos.dev/schemas/ailig/project-lock-0.1.json",
+  "title":"AILIG reproducible project lock 0.1","type":"object","additionalProperties":false,
+  "required":["schema","project_sha256","dependencies","read_only","lock_sha256"],
+  "properties":{
+    "schema":{"const":"ailig.project-lock/0.1"},"project_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "dependencies":{"type":"array","maxItems":256,"items":{"type":"object","additionalProperties":false,"required":["name","version","build_sha256"],"properties":{"name":{"type":"string"},"version":{"type":"string"},"build_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}},
+    "read_only":{"const":true},"lock_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+  }
+}

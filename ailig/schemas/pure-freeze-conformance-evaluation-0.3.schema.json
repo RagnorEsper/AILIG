@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/pure-freeze-conformance-evaluation-0.3.schema.json",
+  "title": "AILIG pure freeze conformance evaluation 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "vectors_sha256", "registry_sha256", "decision", "blockers", "results", "evaluation_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.pure-freeze-conformance-evaluation/0.3"},
+    "vectors_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "registry_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "decision": {"enum": ["ready", "blocked"]},
+    "blockers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "passed"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "passed": {"type": "boolean"},
+          "body_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "receipt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "error": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "evaluation_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

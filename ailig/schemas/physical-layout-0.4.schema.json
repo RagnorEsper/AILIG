@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/ailig/schemas/physical-layout-0.4.schema.json",
+  "title": "AILIG experimental physical layout 0.4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile",
+    "target",
+    "type",
+    "representation",
+    "type_sha256",
+    "layout",
+    "unsafe_required",
+    "read_only",
+    "layout_sha256",
+    "value_slots"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.physical-layout/0.4"
+    },
+    "profile": {
+      "enum": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pointer_bits",
+        "endianness",
+        "maximum_alignment"
+      ],
+      "properties": {
+        "pointer_bits": {
+          "enum": [
+            32,
+            64
+          ]
+        },
+        "endianness": {
+          "enum": [
+            "little",
+            "big"
+          ]
+        },
+        "maximum_alignment": {
+          "enum": [
+            1,
+            2,
+            4,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    "type": {
+      "type": "object"
+    },
+    "representation": {
+      "enum": [
+        "native",
+        "packed"
+      ]
+    },
+    "type_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "layout": {
+      "type": "object"
+    },
+    "unsafe_required": {
+      "type": "boolean"
+    },
+    "read_only": {
+      "const": true
+    },
+    "layout_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "value_slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 131072
+    }
+  },
+  "$comment": "Schema checks the envelope. Semantic admission MUST independently rederive all type/layout/unsafe fields; arbitrary layout dictionaries are not executable proof."
+}

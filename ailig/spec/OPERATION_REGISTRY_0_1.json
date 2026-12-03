@@ -1,0 +1,20 @@
+{
+  "schema": "ailig.operation-registry/0.1",
+  "value_types": ["i32", "i64", "bool", "bytes", "string", "unit"],
+  "operations": {
+    "const.int": {"rule": "const_integer", "signature": "() -> T", "constraint": "T in {i32,i64}; output is an in-range literal"},
+    "const.bool": {"rule": "const_bool", "signature": "() -> bool", "constraint": "output is a boolean literal"},
+    "arith.add": {"rule": "binary_same_integer", "signature": "(T,T) -> T", "constraint": "T in {i32,i64}; checked"},
+    "arith.sub": {"rule": "binary_same_integer", "signature": "(T,T) -> T", "constraint": "T in {i32,i64}; checked"},
+    "arith.mul": {"rule": "binary_same_integer", "signature": "(T,T) -> T", "constraint": "T in {i32,i64}; checked"},
+    "cmp.eq": {"rule": "binary_integer_compare", "signature": "(T,T) -> bool", "constraint": "T in {i32,i64}"},
+    "cmp.lt": {"rule": "binary_integer_compare", "signature": "(T,T) -> bool", "constraint": "T in {i32,i64}"},
+    "value.select": {"rule": "select", "signature": "(bool,T,T) -> T", "constraint": "alternatives and output share T; eager pure selection"},
+    "result.return": {"rule": "return", "signature": "(T) -> ()", "constraint": "entrypoint exposes its input as result"},
+    "fs.read": {"rule": "effect", "signature": "effect-defined", "constraint": "filesystem read capability"},
+    "fs.write": {"rule": "effect", "signature": "effect-defined", "constraint": "filesystem write capability"},
+    "net.listen": {"rule": "effect", "signature": "effect-defined", "constraint": "network receive capability"},
+    "http.respond": {"rule": "effect", "signature": "effect-defined", "constraint": "network send capability"},
+    "device.mmio.read": {"rule": "effect", "signature": "effect-defined", "constraint": "device read capability"}
+  }
+}

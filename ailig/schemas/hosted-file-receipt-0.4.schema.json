@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/hosted-file-receipt-0.4.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "artifact_sha256",
+    "arguments",
+    "observations",
+    "terminal_failure",
+    "kernel_outcome",
+    "status",
+    "read_only",
+    "receipt_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.hosted-file-receipt/0.4"
+    },
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arguments": {
+      "type": "array",
+      "maxItems": 63,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type_sha256",
+          "value"
+        ],
+        "properties": {
+          "type_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "value": {}
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "binding",
+          "capability",
+          "operation",
+          "path",
+          "epoch",
+          "value"
+        ],
+        "properties": {
+          "binding": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "operation": {
+            "const": "file.read"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$",
+            "maxLength": 1024
+          },
+          "epoch": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "value": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]*$",
+                "maxLength": 1398102
+              }
+            }
+          }
+        }
+      }
+    },
+    "terminal_failure": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "binding",
+            "code"
+          ],
+          "properties": {
+            "binding": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            },
+            "code": {
+              "enum": [
+                "access_denied",
+                "authority_denied",
+                "backend_protocol_error",
+                "backend_timeout",
+                "backend_unavailable",
+                "byte_budget_exceeded",
+                "call_budget_exceeded",
+                "cancelled",
+                "expired",
+                "io_error",
+                "not_found",
+                "not_regular",
+                "revoked",
+                "size_exceeded"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "kernel_outcome": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "succeeded",
+        "failed"
+      ]
+    },
+    "read_only": {
+      "const": false
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

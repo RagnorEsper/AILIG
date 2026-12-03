@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-value-program-0.3.json",
+  "title": "AILIG memory value program 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "access_plan", "initial_regions", "writes", "read_only", "value_program_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.memory-value-program/0.3"},
+    "access_plan": {"$ref": "https://cdbos.dev/schemas/ailig/memory-access-plan-0.3.json"},
+    "initial_regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["region", "bytes_hex"],
+        "properties": {
+          "region": {"$ref": "#/$defs/identifier"},
+          "bytes_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"}
+        }
+      }
+    },
+    "writes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "value"],
+        "properties": {
+          "operation_id": {"$ref": "#/$defs/identifier"},
+          "value": {"$ref": "#/$defs/value"}
+        }
+      }
+    },
+    "read_only": {"const": true},
+    "value_program_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "value": {
+      "oneOf": [
+        {"type": "boolean"},
+        {"type": "integer"},
+        {
+          "type": "array",
+          "items": {"$ref": "#/$defs/value"}
+        },
+        {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/identifier"},
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        }
+      ]
+    },
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

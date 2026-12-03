@@ -1,0 +1,8 @@
+{
+  "schema": "ailig.patch/0.1",
+  "base_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "objective": "This hash is intentionally noncanonical",
+  "changes": [{"action": "remove", "target": "value"}],
+  "expected_effects": [],
+  "requested_evidence": ["validate"]
+}

@@ -1,0 +1,86 @@
+{
+  "module": "conformance.functions",
+  "functions": [
+    {
+      "name": "helper",
+      "export": false,
+      "parameters": [
+        {"name": "left", "type": "i32"},
+        {"name": "right", "type": "i32"}
+      ],
+      "result": "i32",
+      "operations": [
+        {
+          "id": "value",
+          "op": "arith.add",
+          "inputs": [
+            {"name": "left", "type": "i32", "source": "param:left"},
+            {"name": "right", "type": "i32", "source": "param:right"}
+          ],
+          "outputs": [{"name": "value", "type": "i32"}]
+        },
+        {
+          "id": "return",
+          "op": "result.return",
+          "inputs": [{"name": "value", "type": "i32", "source": "value"}],
+          "outputs": []
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "export": true,
+      "parameters": [
+        {"name": "condition", "type": "bool"},
+        {"name": "no", "type": "i64"},
+        {"name": "yes", "type": "i64"}
+      ],
+      "result": "i64",
+      "operations": [
+        {
+          "id": "value",
+          "op": "value.select",
+          "inputs": [
+            {"name": "condition", "type": "bool", "source": "param:condition"},
+            {"name": "if_true", "type": "i64", "source": "param:yes"},
+            {"name": "if_false", "type": "i64", "source": "param:no"}
+          ],
+          "outputs": [{"name": "value", "type": "i64"}]
+        },
+        {
+          "id": "return",
+          "op": "result.return",
+          "inputs": [{"name": "value", "type": "i64", "source": "value"}],
+          "outputs": []
+        }
+      ]
+    },
+    {
+      "name": "wrapper",
+      "export": true,
+      "parameters": [
+        {"name": "left", "type": "i32"},
+        {"name": "right", "type": "i32"}
+      ],
+      "result": "i32",
+      "operations": [
+        {
+          "id": "value",
+          "op": "call.pure",
+          "callee": "helper",
+          "inputs": [
+            {"name": "left", "type": "i32", "source": "param:left"},
+            {"name": "right", "type": "i32", "source": "param:right"}
+          ],
+          "outputs": [{"name": "value", "type": "i32"}]
+        },
+        {
+          "id": "return",
+          "op": "result.return",
+          "inputs": [{"name": "value", "type": "i32", "source": "value"}],
+          "outputs": []
+        }
+      ]
+    }
+  ]
+}

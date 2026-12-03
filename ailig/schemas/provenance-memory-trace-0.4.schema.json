@@ -1,0 +1,808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/provenance-memory-trace-0.4.json",
+  "title": "AILIG provenance context conformance trace 0.4",
+  "$comment": "Envelope and structural validation only. Full semantic admission requires independent bounded execution/rederivation; a hash or schema grants no memory authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "memory",
+    "capabilities",
+    "events"
+  ],
+  "properties": {
+    "memory": {
+      "$ref": "https://cdbos.dev/schemas/ailig/memory-model-0.3.json"
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "region",
+          "max_allocations",
+          "max_bytes",
+          "alignment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "max_allocations": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "alignment": {
+            "enum": [
+              1,
+              2,
+              4,
+              8,
+              16
+            ]
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "name",
+              "region",
+              "type",
+              "value",
+              "initialized",
+              "capability",
+              "representation",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "allocate"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "type": {
+                "type": "object"
+              },
+              "value": {},
+              "initialized": {
+                "type": "boolean"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "representation": {
+                "enum": [
+                  "native",
+                  "packed"
+                ]
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "allocation",
+              "access",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "borrow"
+              },
+              "allocation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "access": {
+                "enum": [
+                  "shared",
+                  "unique"
+                ]
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "type",
+              "handle",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "read"
+              },
+              "type": {
+                "type": "object"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "type",
+              "handle",
+              "value"
+            ],
+            "properties": {
+              "op": {
+                "const": "write"
+              },
+              "type": {
+                "type": "object"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "value": {}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "type",
+              "handle",
+              "value_register"
+            ],
+            "properties": {
+              "op": {
+                "const": "write-register"
+              },
+              "type": {
+                "type": "object"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "value_register": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "allocation"
+            ],
+            "properties": {
+              "op": {
+                "const": "free"
+              },
+              "allocation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle"
+            ],
+            "properties": {
+              "op": {
+                "const": "end-borrow"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "name",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "field"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "index",
+              "length",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "index"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 18446744073709551615
+              },
+              "length": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 18446744073709551615
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "access",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "reborrow"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "access": {
+                "enum": [
+                  "shared",
+                  "unique"
+                ]
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "start",
+              "length",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "slice"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 18446744073709551615
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 18446744073709551615
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "slice_register",
+              "index",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "slice-index"
+              },
+              "slice_register": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 18446744073709551615
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "name",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "case"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "allocation",
+              "mutable",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "raw"
+              },
+              "allocation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "mutable": {
+                "type": "boolean"
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "to-raw"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "type",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "cast"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "type": {
+                "type": "object"
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handle",
+              "delta",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "offset"
+              },
+              "handle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "delta": {
+                "type": "integer",
+                "minimum": -9223372036854775808,
+                "maximum": 9223372036854775807
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "type",
+              "address",
+              "address_space",
+              "mutable",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "from-address"
+              },
+              "type": {
+                "type": "object"
+              },
+              "address": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 18446744073709551615
+              },
+              "address_space": {
+                "enum": [
+                  "ram",
+                  "device"
+                ]
+              },
+              "mutable": {
+                "type": "boolean"
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "operations",
+              "obligations"
+            ],
+            "properties": {
+              "op": {
+                "const": "unsafe-enter"
+              },
+              "operations": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "memory.assume-initialized",
+                    "memory.pointer-dereference",
+                    "memory.raw-cast",
+                    "memory.volatile-read",
+                    "memory.volatile-write"
+                  ]
+                }
+              },
+              "obligations": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "const": "unsafe-leave"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "handles",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "frame-enter"
+              },
+              "handles": {
+                "type": "array",
+                "maxItems": 8192,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                }
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "returned"
+            ],
+            "properties": {
+              "op": {
+                "const": "frame-leave"
+              },
+              "returned": {
+                "type": "array",
+                "maxItems": 8192,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "register"
+            ],
+            "properties": {
+              "op": {
+                "const": "drop"
+              },
+              "register": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "name",
+              "region",
+              "type",
+              "value_register",
+              "capability",
+              "representation",
+              "result"
+            ],
+            "properties": {
+              "op": {
+                "const": "allocate-register"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "type": {
+                "type": "object"
+              },
+              "value_register": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "representation": {
+                "enum": [
+                  "native",
+                  "packed"
+                ]
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

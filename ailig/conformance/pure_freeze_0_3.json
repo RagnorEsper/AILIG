@@ -1,0 +1,155 @@
+{
+  "schema": "ailig.pure-freeze-conformance-vectors/0.3",
+  "registry": "ailig.language-type-registry/0.3",
+  "required_layers": [
+    "ailig-g",
+    "cir",
+    "descriptor",
+    "execution",
+    "python",
+    "rust"
+  ],
+  "cases": [
+    {
+      "id": "bool-not",
+      "covers": [
+        "primitive:bool",
+        "constructor:function"
+      ],
+      "source": "ailig 0.3\nmodule freeze.bool-not\nprofile pure\nexport fn main(value:bool) -> bool\n  let result:bool = bool.not value\n  return result\nend\n",
+      "function": "main",
+      "arguments": [
+        true
+      ],
+      "expected": {
+        "type": "bool",
+        "value": false,
+        "trace_ops": [
+          "result",
+          "return"
+        ]
+      }
+    },
+    {
+      "id": "u64-add",
+      "covers": [
+        "primitive:u64",
+        "constructor:function"
+      ],
+      "source": "ailig 0.3\nmodule freeze.u64-add\nprofile pure\nexport fn main(left:u64, right:u64) -> u64\n  let result:u64 = u64.add.checked left right\n  return result\nend\n",
+      "function": "main",
+      "arguments": [
+        40,
+        2
+      ],
+      "expected": {
+        "type": "u64",
+        "value": 42,
+        "trace_ops": [
+          "result",
+          "return"
+        ]
+      }
+    },
+    {
+      "id": "i64-sub",
+      "covers": [
+        "primitive:i64",
+        "constructor:function"
+      ],
+      "source": "ailig 0.3\nmodule freeze.i64-sub\nprofile pure\nexport fn main(left:i64, right:i64) -> i64\n  let result:i64 = i64.sub.checked left right\n  return result\nend\n",
+      "function": "main",
+      "arguments": [
+        -9,
+        4
+      ],
+      "expected": {
+        "type": "i64",
+        "value": -13,
+        "trace_ops": [
+          "result",
+          "return"
+        ]
+      }
+    },
+    {
+      "id": "bytes-concat",
+      "covers": [
+        "constructor:bytes",
+        "constructor:function"
+      ],
+      "source": "ailig 0.3\nmodule freeze.bytes-concat\nprofile pure\nexport fn main(left:bytes<4>, right:bytes<4>) -> bytes<8>\n  let result:bytes<8> = bytes.concat left right\n  return result\nend\n",
+      "function": "main",
+      "arguments": [
+        {
+          "bytes": "QQ"
+        },
+        {
+          "bytes": "Qg"
+        }
+      ],
+      "expected": {
+        "type": "bytes",
+        "value": {
+          "bytes": "QUI"
+        },
+        "trace_ops": [
+          "result",
+          "return"
+        ]
+      }
+    },
+    {
+      "id": "string-concat",
+      "covers": [
+        "constructor:string",
+        "constructor:function"
+      ],
+      "source": "ailig 0.3\nmodule freeze.string-concat\nprofile pure\nexport fn main(left:string<8>, right:string<8>) -> string<16>\n  let result:string<16> = string.concat left right\n  return result\nend\n",
+      "function": "main",
+      "arguments": [
+        "olá",
+        " IA"
+      ],
+      "expected": {
+        "type": "string",
+        "value": "olá IA",
+        "trace_ops": [
+          "result",
+          "return"
+        ]
+      }
+    }
+  ],
+  "exclusions": {
+    "primitive_types": [
+      "unit",
+      "u8",
+      "u16",
+      "u32",
+      "u128",
+      "i8",
+      "i16",
+      "i32",
+      "i128",
+      "f32",
+      "f64",
+      "char",
+      "address"
+    ],
+    "constructors": [
+      "array",
+      "slice",
+      "tuple",
+      "record",
+      "variant",
+      "option",
+      "result",
+      "reference",
+      "pointer",
+      "graph",
+      "graph-ref"
+    ]
+  },
+  "vectors_sha256": "7384ed2f8bf03a2e484fc22cd8aa7d717d034cf06108f72cc65fa8c5e3434893"
+}

@@ -1,0 +1,1 @@
+{"capability":"namespace.read","decision_sha256":"11e71f88625bcf3a559306ece3e0c52017fc03cce0efc0dc358e70bfcb6409d6","expires_at":1700000170,"issued_at":1700000110,"namespace":"games.pokemon","principal":"principal.56475aa75463474c0285df5dbf2bcab7","schema":"ailig.authorization-ticket/0.1","ticket_sha256":"c1f6a3617f81aaed852b0e607429ee4242535856a5eccb06ef12c7764f8756b3"}

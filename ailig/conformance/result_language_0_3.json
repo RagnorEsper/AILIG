@@ -1,0 +1,44 @@
+{
+  "schema": "ailig.result-language-conformance-vectors/0.3",
+  "required_layers": [
+    "ailig-g",
+    "cir",
+    "descriptor",
+    "execution",
+    "formatter",
+    "source-map",
+    "python",
+    "rust"
+  ],
+  "source_name": "conformance/result_language_0_3.ailig",
+  "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+  "function": "propagate",
+  "nested_type": "result<result<u64,string<8>>,string<16>>",
+  "cases": [
+    {
+      "id": "error-propagation",
+      "input": {
+        "case": "error",
+        "value": "falha"
+      },
+      "expected_trace_ops": [
+        "result.is-ok",
+        "result.error-value",
+        "result.error"
+      ]
+    },
+    {
+      "id": "ok-propagation",
+      "input": {
+        "case": "ok",
+        "value": 42
+      },
+      "expected_trace_ops": [
+        "result.is-ok",
+        "result.ok-value",
+        "result.ok"
+      ]
+    }
+  ],
+  "vectors_sha256": "a00a0e470c071135b14630c92121704a268463c46583ae2868a61143f3267858"
+}

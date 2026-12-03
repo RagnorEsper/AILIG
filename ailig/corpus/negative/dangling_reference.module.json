@@ -1,0 +1,18 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.dangling_reference",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [
+    {
+      "id": "return",
+      "op": "result.return",
+      "inputs": [{"name": "value", "type": "i64", "from": "missing"}],
+      "outputs": [],
+      "effects": [],
+      "contracts": []
+    }
+  ],
+  "entrypoints": ["return"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

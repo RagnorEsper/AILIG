@@ -1,0 +1,18 @@
+ailig 0.3
+module systems.integer.example
+profile pure
+alias byte = u8
+alias count = u32
+alias signed = i8
+export fn main() -> signed
+  block entry()
+    let a:byte = 250
+    let b:byte = 20
+    let wrapped:byte = u8.add.wrapping a b
+    let saturated:byte = u8.add.saturating a b
+    let combined:byte = u8.and wrapped saturated
+    let count:count = 2
+    let shifted:byte = u8.shl combined count
+    let signed:signed = u8.to-i8.checked shifted
+    return signed
+end

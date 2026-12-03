@@ -1,0 +1,1 @@
+{"effect":null,"error":{"code":"namespace_unbound","retryable":false},"operation":"namespace.read","outcome_sha256":"048cde84083fcf6663ab29f03335b717050c619dbfd998797f02dec1107e9974","request_sha256":"2222222222222222222222222222222222222222222222222222222222222222","schema":"ailig.effect-outcome/0.1","status":"ok"}

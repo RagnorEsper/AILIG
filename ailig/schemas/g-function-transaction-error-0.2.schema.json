@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/g-function-transaction-error-0.2.json",
+  "title": "AILIG-G function transaction error 0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "phase", "code", "message", "diagnostic", "retryable", "read_only", "error_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.g-function-transaction-error/0.2"},
+    "phase": {"type": "string", "minLength": 1},
+    "code": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+    "message": {"type": "string", "minLength": 1},
+    "diagnostic": {"type": ["object", "null"]},
+    "retryable": {"const": false},
+    "read_only": {"const": true},
+    "error_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

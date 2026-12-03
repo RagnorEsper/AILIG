@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-coverage-0.3.json",
+  "title": "AILIG structured semantic coverage 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "opcode_names", "opcode_body_count", "terminator_kinds", "graph_body_count", "graph_path_count", "seeded_body_count", "seeded_execution_count", "negative_case_count", "failure_code_count", "semantic_body_count", "execution_case_count", "campaign_sha256", "read_only", "coverage_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-coverage/0.3"},
+    "opcode_names": {"type": "array", "items": {"type": "string"}},
+    "opcode_body_count": {"type": "integer", "minimum": 0},
+    "terminator_kinds": {"type": "array", "items": {"type": "string"}},
+    "graph_body_count": {"type": "integer", "minimum": 0},
+    "graph_path_count": {"type": "integer", "minimum": 0},
+    "seeded_body_count": {"type": "integer", "minimum": 0},
+    "seeded_execution_count": {"type": "integer", "minimum": 0},
+    "negative_case_count": {"type": "integer", "minimum": 0},
+    "failure_code_count": {"type": "integer", "minimum": 0},
+    "semantic_body_count": {"type": "integer", "minimum": 0},
+    "execution_case_count": {"type": "integer", "minimum": 0},
+    "campaign_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "read_only": {"const": true},
+    "coverage_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

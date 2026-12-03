@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-program-0.3.json",
+  "title": "AILIG temporal memory program 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "memory", "operations", "read_only", "program_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.memory-program/0.3"},
+    "memory": {
+      "$ref": "https://cdbos.dev/schemas/ailig/memory-model-0.3.json"
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100000,
+      "items": {"$ref": "#/$defs/operation"}
+    },
+    "read_only": {"const": true},
+    "program_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "region-operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "op", "region"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "op": {"enum": ["memory.create", "memory.release-region"]},
+        "region": {"$ref": "#/$defs/identifier"}
+      }
+    },
+    "loan-operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "op", "loan"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "op": {
+          "enum": [
+            "memory.borrow",
+            "memory.read",
+            "memory.release-loan",
+            "memory.write"
+          ]
+        },
+        "loan": {"$ref": "#/$defs/identifier"}
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {"$ref": "#/$defs/region-operation"},
+        {"$ref": "#/$defs/loan-operation"}
+      ]
+    }
+  }
+}

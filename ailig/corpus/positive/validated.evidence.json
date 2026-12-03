@@ -1,0 +1,10 @@
+{
+  "schema": "ailig.evidence/0.1",
+  "id": "evidence.validation.one",
+  "subject_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "event": "validated",
+  "status": "passed",
+  "actor": "ailig-reference-validator/0.1",
+  "parents": [],
+  "observations": [{"key": "errors", "value": 0}]
+}

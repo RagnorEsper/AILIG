@@ -1,0 +1,1 @@
+{"dependencies":[{"name":"math","requirement":"^1.0.0"}],"entry_module":"app.main","entrypoint":"main","language":"0.2","name":"application","profile":"pure","project_sha256":"88adbe521b4f875f9707ab702891bb9579dd21406207019cf2fd4a6400c3b54f","read_only":true,"schema":"ailig.project/0.3","sources":["src/main.ailig"],"version":"1.0.0"}

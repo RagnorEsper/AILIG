@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/fixed-width-integer-conformance-0.3.schema.json",
+  "title": "AILIG fixed-width integer conformance vectors 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "required_layers",
+    "types",
+    "valid",
+    "invalid",
+    "aggregates",
+    "operations",
+    "vectors_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.fixed-width-integer-conformance/0.3"
+    },
+    "required_layers": {
+      "const": [
+        "ailig-g",
+        "cir",
+        "descriptor",
+        "execution",
+        "formatter",
+        "source-map",
+        "python",
+        "rust"
+      ]
+    },
+    "types": {
+      "const": [
+        "u8",
+        "u16",
+        "u32",
+        "u64",
+        "u128",
+        "i8",
+        "i16",
+        "i32",
+        "i64",
+        "i128"
+      ]
+    },
+    "valid": {
+      "$ref": "#/$defs/boundaries"
+    },
+    "invalid": {
+      "$ref": "#/$defs/boundaries"
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/operation"
+      }
+    },
+    "vectors_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "aggregates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/aggregate"
+      }
+    }
+  },
+  "$defs": {
+    "type_name": {
+      "enum": [
+        "u8",
+        "u16",
+        "u32",
+        "u64",
+        "u128",
+        "i8",
+        "i16",
+        "i32",
+        "i64",
+        "i128"
+      ]
+    },
+    "integer_transport": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)$"
+        }
+      ]
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "type": {
+          "$ref": "#/$defs/type_name"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/integer_transport"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/boundary"
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "op",
+        "left",
+        "right",
+        "output",
+        "expected_status",
+        "expected",
+        "expected_failure"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "type": {
+          "$ref": "#/$defs/type_name"
+        },
+        "op": {
+          "enum": [
+            "add.checked",
+            "sub.checked",
+            "mul.checked",
+            "div.checked",
+            "eq",
+            "lt",
+            "le",
+            "gt",
+            "ge"
+          ]
+        },
+        "left": {
+          "$ref": "#/$defs/integer_transport"
+        },
+        "right": {
+          "$ref": "#/$defs/integer_transport"
+        },
+        "output": {
+          "enum": [
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "u128",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "i128",
+            "bool"
+          ]
+        },
+        "expected_status": {
+          "enum": [
+            "succeeded",
+            "failed"
+          ]
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/integer_transport"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_failure": {
+          "enum": [
+            "arithmetic_overflow",
+            "division_by_zero",
+            null
+          ]
+        }
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "value",
+        "valid",
+        "expected_width"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "type": {
+          "type": "object"
+        },
+        "value": {},
+        "valid": {
+          "type": "boolean"
+        },
+        "expected_width": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

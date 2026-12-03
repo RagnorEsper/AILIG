@@ -1,0 +1,37 @@
+ailig 0.4
+module machine.nested
+profile pure
+epoch predicate step state state fuel 2
+alias machine = record<i:u32,j:u32,total:u64>
+export fn predicate(cols:u32,rows:u32,state:machine) -> bool
+  block entry(cols:u32,rows:u32,state:machine)
+    let i:u32 = record.get i state
+    let active:bool = u32.lt i rows
+    return active
+end
+export fn step(cols:u32,rows:u32,state:machine) -> machine
+  block entry(cols:u32,rows:u32,state:machine)
+    let j:u32 = record.get j state
+    let inside:bool = u32.lt j cols
+    branch inside then inner(cols,rows,state) else advance(cols,rows,state)
+  block inner(cols:u32,rows:u32,state:machine)
+    let i:u32 = record.get i state
+    let j:u32 = record.get j state
+    let total:u64 = record.get total state
+    let a:u64 = u32.to-u64.checked i
+    let b:u64 = u32.to-u64.checked j
+    let value:u64 = u64.add.checked a b
+    let sum:u64 = u64.add.checked total value
+    let one:u32 = 1
+    let next:u32 = u32.add.checked j one
+    let result:machine = record.make i next sum
+    return result
+  block advance(cols:u32,rows:u32,state:machine)
+    let i:u32 = record.get i state
+    let total:u64 = record.get total state
+    let one:u32 = 1
+    let next:u32 = u32.add.checked i one
+    let zero:u32 = 0
+    let result:machine = record.make next zero total
+    return result
+end

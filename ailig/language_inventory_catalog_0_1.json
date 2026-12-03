@@ -1,0 +1,1411 @@
+{
+  "review_baseline": "3b96383be7cfe0e620b86eb7522389a457b048a7",
+  "features": [
+    {
+      "id": "shared-core",
+      "title": "Frozen effect-free typed core",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "shared-core",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/g_profile_0_4.py"
+      ],
+      "cir": [
+        "ailig/typed_function_body_0_3.py",
+        "ailig/structured_control_flow_0_3.py",
+        "ailig/structured_linked_module_0_3.py"
+      ],
+      "python": [
+        "ailig/structured_executor_0_3.py",
+        "ailig/structured_linked_executor_0_3.py",
+        "ailig/result_value_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/typed_function_body_0_3.rs",
+        "ailig/validator-rs/src/structured_control_flow_0_3.rs",
+        "ailig/validator-rs/src/structured_linked_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_pure_freeze_conformance_0_3.py",
+        "ailig/tests/test_profile_compatibility_matrix_0_3.py",
+        "ailig/tests/test_algebraic_cir_0_3.py",
+        "ailig/tests/test_result_cir_0_3.py",
+        "ailig/tests/test_fixed_width_integer_value_0_3.py",
+        "ailig/tests/test_g_profile_0_4.py",
+        "ailig/tests/test_source_projection_budget_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
+        "ailig/spec/PURE_FREEZE_CONFORMANCE_0_3.md",
+        "ailig/spec/G_PROFILE_0_4.md"
+      ],
+      "limits": "141 effect-free operations; booleans, fixed-width integers, bounded bytes/string and structural products/sums/Result. Shared semantics across profiles does not provide systems effects or native execution. CFG and call graphs are acyclic. Reference linked-call paths are capped at 64 frames by ADR 0014.",
+      "next_action": "Preserve canonical identities and differential evidence while adding versioned systems extensions.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "unicode-char",
+      "title": "Unicode scalar values and operations",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "normative-extension",
+      "source_profiles": [
+        "pure"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py"
+      ],
+      "cir": [
+        "ailig/typed_function_body_0_3.py"
+      ],
+      "python": [
+        "ailig/char_semantics_0_3.py",
+        "ailig/structured_linked_executor_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/char_semantics_0_3.rs",
+        "ailig/validator-rs/src/typed_function_body_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_char_semantics_0_3.py",
+        "ailig/tests/test_char_language_0_3.py"
+      ],
+      "contracts": [
+        "ailig/spec/CHAR_SEMANTICS_0_3.md"
+      ],
+      "limits": "Unicode scalars and explicit conversions execute; char is outside the original shared-core primitive freeze.",
+      "next_action": "Keep frontend, conversion and backend lowering coverage explicit rather than infer promotion from registry availability.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "reproducible-soft-floats",
+      "title": "Reproducible software floating point",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "normative-extension",
+      "source_profiles": [
+        "pure"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py"
+      ],
+      "cir": [
+        "ailig/float_bounded_0_4.py"
+      ],
+      "python": [
+        "ailig/soft_float_0_4.py",
+        "ailig/float_bounded_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/soft_float_0_4.rs",
+        "ailig/validator-rs/src/float_bounded_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_float_structured_0_4.py",
+        "ailig/tests/test_float_conversions_0_4.py",
+        "ailig/tests/test_float_native_differential_0_4.py",
+        "ailig/tests/test_float_profile_conformance_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/FLOATING_POINT_REPRODUCIBLE_0_4.md",
+        "ailig/spec/FLOATING_POINT_CONVERSIONS_0_4.md"
+      ],
+      "limits": "Explicit reproducible-soft f32/f64 arithmetic, predicates and conversions; outside original shared freeze. This is not strict-ieee/target-native backend support.",
+      "next_action": "Retain independent numerical campaigns and specify target lowering and runtime dependencies for native targets.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "memory-lifecycle",
+      "title": "Modeled regions, initialization and loan lifecycle",
+      "milestone": "M2",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/memory_model_0_3.py",
+        "ailig/memory_program_0_3.py"
+      ],
+      "python": [
+        "ailig/memory_model_0_3.py",
+        "ailig/memory_program_0_3.py",
+        "ailig/memory_stateful_program_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/memory_model_0_3.rs",
+        "ailig/validator-rs/src/memory_program_0_3.rs",
+        "ailig/validator-rs/src/memory_stateful_program_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_memory_model_0_3.py",
+        "ailig/tests/test_memory_program_0_3.py",
+        "ailig/tests/test_memory_stateful_program_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/spec/MEMORY_STATEFUL_PROGRAM_0_4.md"
+      ],
+      "limits": "Executable lifetime/initialization/loan checks operate on modeled memory and capability-backed allocation. No physical target access or complete source integration.",
+      "next_action": "Complete path-sensitive ownership/provenance, escape and failure behavior before lowering memory to real targets.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "unsafe-descriptors",
+      "title": "Explicit unsafe and target-bound memory descriptors",
+      "milestone": "M2",
+      "status": "descriptor-only",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/memory_model_0_3.py"
+      ],
+      "python": [
+        "ailig/memory_model_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/memory_model_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_memory_model_0_3.py"
+      ],
+      "contracts": [
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/spec/OPERATION_REGISTRY_0_3.json"
+      ],
+      "limits": "Validation of unsafe operation declarations, raw loans and physical layout boundaries is implemented; registry raw-cast/volatile/pointer names are not real hardware execution.",
+      "next_action": "Version executable unsafe transitions, check provenance/escape and reject unsupported target operations.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "legacy-effect-protocol",
+      "title": "Bootstrap effects, authority and evidence protocol",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/cir_0_1.py",
+        "ailig/effect_context.py"
+      ],
+      "python": [
+        "ailig/authorization.py",
+        "ailig/effect_context.py",
+        "ailig/effect_session.py",
+        "ailig/simulated_effect.py",
+        "ailig/read_effect.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/authorization.rs",
+        "ailig/validator-rs/src/effect_context.rs",
+        "ailig/validator-rs/src/effect_session.rs",
+        "ailig/validator-rs/src/simulated_effect.rs",
+        "ailig/validator-rs/src/read_effect.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_effect_context.py",
+        "ailig/tests/test_effect_session.py",
+        "ailig/tests/test_simulated_effect.py",
+        "ailig/tests/test_read_effect.py"
+      ],
+      "contracts": [
+        "ailig/spec/EFFECT_CONTEXT_0_1.md",
+        "ailig/spec/SIMULATED_EFFECT_0_1.md",
+        "ailig/spec/READ_EFFECT_0_1.md"
+      ],
+      "limits": "Bootstrap contracts and simulated/read effects are not a complete typed hosted ABI or native CDBOS service implementation. Old profile categories do not add normative execution semantics.",
+      "next_action": "Map reusable authority/evidence guarantees into versioned typed profile APIs without treating bootstrap labels as executable support.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "reference-pointer-slice",
+      "title": "Typed references, raw pointers and slices",
+      "milestone": "M2",
+      "status": "executable-subset",
+      "promotion": "normative-extension",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_memory_0_4.py",
+        "ailig/validator-rs/src/g_memory_0_4.rs"
+      ],
+      "cir": [
+        "ailig/type_system_0_2.py",
+        "ailig/type_system_0_3.py",
+        "ailig/memory_access_plan_0_3.py",
+        "ailig/memory_cir_0_4.py",
+        "ailig/memory_operations_0_4.py",
+        "ailig/memory_values_0_4.py"
+      ],
+      "python": [
+        "ailig/validator.py",
+        "ailig/memory_access_plan_0_3.py",
+        "ailig/physical_layout_0_4.py",
+        "ailig/physical_codec_0_4.py",
+        "ailig/provenance_memory_0_4.py",
+        "ailig/provenance_trace_0_4.py",
+        "ailig/memory_execution_0_4.py",
+        "ailig/memory_json_0_4.py",
+        "ailig/structured_linked_executor_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/type_system_0_2.rs",
+        "ailig/validator-rs/src/type_system_0_3.rs",
+        "ailig/validator-rs/src/memory_access_plan_0_3.rs",
+        "ailig/validator-rs/src/physical_layout_0_4.rs",
+        "ailig/validator-rs/src/physical_codec_0_4.rs",
+        "ailig/validator-rs/src/provenance_memory_0_4.rs",
+        "ailig/validator-rs/src/memory_execution_0_4.rs",
+        "ailig/validator-rs/src/memory_json_0_4.rs",
+        "ailig/validator-rs/src/memory_cir_0_4.rs",
+        "ailig/validator-rs/src/memory_operations_0_4.rs",
+        "ailig/validator-rs/src/memory_values_0_4.rs",
+        "ailig/validator-rs/src/structured_linked_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_type_system_0_2.py",
+        "ailig/tests/test_type_system_0_3.py",
+        "ailig/tests/test_memory_access_plan_0_3.py",
+        "ailig/tests/test_physical_layout_0_4.py",
+        "ailig/tests/test_physical_codec_0_4.py",
+        "ailig/tests/test_provenance_memory_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py",
+        "ailig/tests/test_memory_execution_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/TYPE_SYSTEM_0_2.md",
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/spec/LANGUAGE_TYPE_REGISTRY_0_3.json",
+        "ailig/spec/PHYSICAL_LAYOUT_0_4.md",
+        "ailig/adr/0021-explicit-physical-data-layouts.md",
+        "ailig/schemas/physical-layout-0.4.schema.json",
+        "ailig/spec/PROVENANCE_MEMORY_0_4.md",
+        "ailig/schemas/provenance-memory-trace-0.4.schema.json",
+        "ailig/schemas/provenance-memory-state-0.4.schema.json",
+        "ailig/schemas/provenance-memory-receipt-0.4.schema.json",
+        "ailig/spec/MEMORY_EXECUTION_0_4.md",
+        "ailig/spec/G_MEMORY_0_4.md",
+        "ailig/adr/0022-typed-memory-cir-and-source.md",
+        "ailig/schemas/structured-memory-function-body-0.4.schema.json",
+        "ailig/schemas/structured-memory-module-0.4.schema.json",
+        "ailig/schemas/structured-memory-program-0.4.schema.json",
+        "ailig/schemas/structured-memory-execution-receipt-0.4.schema.json",
+        "ailig/schemas/g-memory-source-map-0.4.schema.json"
+      ],
+      "limits": "Bounded interpreted typed memory source/CIR subset: private provenance, references, pointers and slices through calls/storage/joins. Pure permits shared static reads, slices exclude pure, raw pointers require systems/freestanding. Explicit allocation ownership and borrow/move call mode; dynamic loan checks, not a static linear-type proof. No host dereference, native ABI/backend or external hardware validation. Exact-revision CI and installed-package acceptance remain separate from implementation support.",
+      "next_action": "Complete M2 acceptance checks and independent installed package execution before milestone closure.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "unit-address",
+      "title": "Registered unit and target address types",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "normative-extension",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_memory_0_4.py",
+        "ailig/validator-rs/src/g_memory_0_4.rs"
+      ],
+      "cir": [
+        "ailig/memory_access_plan_0_3.py",
+        "ailig/memory_cir_0_4.py",
+        "ailig/memory_operations_0_4.py",
+        "ailig/memory_values_0_4.py",
+        "ailig/type_system_0_2.py",
+        "ailig/type_system_0_3.py"
+      ],
+      "python": [
+        "ailig/memory_access_plan_0_3.py",
+        "ailig/memory_execution_0_4.py",
+        "ailig/memory_json_0_4.py",
+        "ailig/physical_codec_0_4.py",
+        "ailig/physical_layout_0_4.py",
+        "ailig/provenance_memory_0_4.py",
+        "ailig/provenance_trace_0_4.py",
+        "ailig/structured_linked_executor_0_3.py",
+        "ailig/validator.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/memory_access_plan_0_3.rs",
+        "ailig/validator-rs/src/memory_cir_0_4.rs",
+        "ailig/validator-rs/src/memory_execution_0_4.rs",
+        "ailig/validator-rs/src/memory_json_0_4.rs",
+        "ailig/validator-rs/src/memory_operations_0_4.rs",
+        "ailig/validator-rs/src/memory_values_0_4.rs",
+        "ailig/validator-rs/src/physical_codec_0_4.rs",
+        "ailig/validator-rs/src/physical_layout_0_4.rs",
+        "ailig/validator-rs/src/provenance_memory_0_4.rs",
+        "ailig/validator-rs/src/structured_linked_0_3.rs",
+        "ailig/validator-rs/src/type_system_0_2.rs",
+        "ailig/validator-rs/src/type_system_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_memory_access_plan_0_3.py",
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_physical_codec_0_4.py",
+        "ailig/tests/test_physical_layout_0_4.py",
+        "ailig/tests/test_provenance_memory_0_4.py",
+        "ailig/tests/test_provenance_trace_0_4.py",
+        "ailig/tests/test_type_system_0_2.py",
+        "ailig/tests/test_type_system_0_3.py"
+      ],
+      "contracts": [
+        "ailig/adr/0021-explicit-physical-data-layouts.md",
+        "ailig/adr/0022-typed-memory-cir-and-source.md",
+        "ailig/schemas/g-memory-source-map-0.4.schema.json",
+        "ailig/schemas/physical-layout-0.4.schema.json",
+        "ailig/schemas/provenance-memory-receipt-0.4.schema.json",
+        "ailig/schemas/provenance-memory-state-0.4.schema.json",
+        "ailig/schemas/provenance-memory-trace-0.4.schema.json",
+        "ailig/schemas/structured-memory-execution-receipt-0.4.schema.json",
+        "ailig/schemas/structured-memory-function-body-0.4.schema.json",
+        "ailig/schemas/structured-memory-module-0.4.schema.json",
+        "ailig/schemas/structured-memory-program-0.4.schema.json",
+        "ailig/spec/G_MEMORY_0_4.md",
+        "ailig/spec/LANGUAGE_TYPE_REGISTRY_0_3.json",
+        "ailig/spec/MEMORY_EXECUTION_0_4.md",
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/spec/PHYSICAL_LAYOUT_0_4.md",
+        "ailig/spec/PROVENANCE_MEMORY_0_4.md",
+        "ailig/spec/TYPE_SYSTEM_0_2.md"
+      ],
+      "limits": "Unit is null in all profiles; address is target-width unsigned integer in systems/freestanding only. Typed source/CIR constants, conversions, returns and physical storage in memory-0.4; not part of the unchanged shared freeze. No native ABI/backend.",
+      "next_action": "Native lowering is governed by M3/M4; retain profile/target and differential tests.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "systems-integer-operations",
+      "title": "Bit operations and explicit integer modes",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/g_bounded_parser_0_3.py",
+        "ailig/g_profile_0_4.py"
+      ],
+      "cir": [
+        "ailig/typed_function_body_0_3.py",
+        "ailig/structured_control_flow_0_3.py"
+      ],
+      "python": [
+        "ailig/systems_integer_0_4.py",
+        "ailig/structured_linked_executor_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/systems_integer_0_4.rs",
+        "ailig/validator-rs/src/structured_control_flow_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_systems_integer_0_4.py",
+        "ailig/tests/test_systems_integer_language_0_4.py",
+        "ailig/tests/test_g_profile_0_4.py",
+        "ailig/tests/test_source_projection_budget_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/SYSTEMS_INTEGER_0_4.md",
+        "ailig/adr/0009-m1-integer-candidate.md",
+        "ailig/spec/G_PROFILE_0_4.md"
+      ],
+      "limits": "430 experimental integer operations execute in independent Python/Rust runtimes and four-profile value source projections. They do not expand the shared freeze, provide hardware lowering or complete the other M1 obligations.",
+      "next_action": "Require exact-revision CI and retain negative/differential coverage; continue named types, dispatch and long-lived source control flow separately.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "native-codegen",
+      "title": "AILIG to native machine code and object files",
+      "milestone": "M4",
+      "status": "missing",
+      "promotion": "not-implemented",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [],
+      "rust": [],
+      "tests": [],
+      "contracts": [
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/adr/0008-initial-systems-target-and-backend-order.md"
+      ],
+      "limits": "Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.",
+      "next_action": "After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "target-abi",
+      "title": "Initial target, ABI and lowering contract",
+      "milestone": "M3",
+      "status": "missing",
+      "promotion": "not-implemented",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [],
+      "rust": [],
+      "tests": [],
+      "contracts": [
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/adr/0008-initial-systems-target-and-backend-order.md"
+      ],
+      "limits": "Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.",
+      "next_action": "Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "freestanding",
+      "title": "OS-independent build, link and startup",
+      "milestone": "M6",
+      "status": "missing",
+      "promotion": "not-implemented",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [],
+      "rust": [],
+      "tests": [],
+      "contracts": [
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/spec/CHARTER.md"
+      ],
+      "limits": "Profile and release obligations are declared; no AILIG-generated freestanding binary, startup/link pipeline or independent boot evidence exists. Other repository OS experiments are not language backend evidence.",
+      "next_action": "Provide explicit entry/startup/panic/link sections and minimal boot fixtures without mandatory external OS, allocator or rich runtime; do not deliver a production kernel.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "typed-source",
+      "title": "AILIG-G source, formatting and source maps",
+      "milestone": "M1",
+      "status": "partial",
+      "promotion": "tooling",
+      "source_profiles": [
+        "pure"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/g_bounded_parser_0_3.py",
+        "ailig/g_function_parser_0_2.py"
+      ],
+      "cir": [
+        "ailig/g_structured_source_map_0_3.py",
+        "ailig/g_structured_transaction_0_3.py"
+      ],
+      "python": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/g_structured_source_map_0_3.py",
+        "ailig/g_structured_transaction_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/g_structured_parser_0_3.rs",
+        "ailig/validator-rs/src/g_structured_source_map_0_3.rs",
+        "ailig/validator-rs/src/g_structured_transaction_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_g_structured_parser_0_3.py",
+        "ailig/tests/test_rust_g_structured_transaction_batch_cli_0_3.py"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_G_STRUCTURED_0_3.md",
+        "ailig/spec/SOURCE_MAP_0_1.md"
+      ],
+      "limits": "Typed source compiles/formats and maps to canonical structured CIR; structured frontend requires profile pure. No complete systems/freestanding source surface.",
+      "next_action": "Expose admitted profile-specific operations through source and typed graph with lossless projection, diagnostics and source maps.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "bounded-loops",
+      "title": "Fuel-bounded counted, conditional and memory loop plans",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted",
+        "systems",
+        "freestanding",
+        "pure"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/structured_counted_loop_0_4.py",
+        "ailig/structured_conditional_loop_0_4.py",
+        "ailig/structured_memory_conditional_loop_0_4.py"
+      ],
+      "python": [
+        "ailig/structured_counted_loop_0_4.py",
+        "ailig/structured_conditional_loop_0_4.py",
+        "ailig/structured_memory_conditional_loop_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/structured_counted_loop_0_4.rs",
+        "ailig/validator-rs/src/structured_conditional_loop_0_4.rs",
+        "ailig/validator-rs/src/structured_memory_conditional_loop_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_structured_counted_loop_0_4.py",
+        "ailig/tests/test_structured_conditional_loop_0_4.py",
+        "ailig/tests/test_structured_memory_conditional_loop_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/STRUCTURED_COUNTED_LOOP_0_4.md",
+        "ailig/spec/STRUCTURED_CONDITIONAL_LOOP_0_4.md",
+        "ailig/spec/STRUCTURED_MEMORY_CONDITIONAL_LOOP_0_4.md"
+      ],
+      "limits": "External versioned plans compose acyclic step/predicate bodies with fuel <=65536. Legacy raw plans have no direct counted-plan syntax; the coordinated G_EPOCH projection exposes predicate/step loops and explicit state-machine alternatives in source. Memory variants prohibit pure temporal memory.",
+      "next_action": "Integrate explicit loop state/control semantics into source/CIR as a versioned extension while preserving bounded contracts and failure outcomes.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "long-lived-control-flow",
+      "title": "Persistent loops, recursion and indirect dispatch",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_epoch_0_4.py",
+        "ailig/examples/epoch_counter.ailig",
+        "ailig/examples/explicit_stack_factorial.ailig",
+        "ailig/examples/nested_loop_machine.ailig"
+      ],
+      "cir": [
+        "ailig/structured_conditional_loop_0_4.py"
+      ],
+      "python": [
+        "ailig/structured_epoch_0_4.py",
+        "ailig/g_epoch_0_4.py",
+        "ailig/call_graph_0_4.py",
+        "ailig/structured_linked_execution_requirements_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/structured_epoch_0_4.rs",
+        "ailig/validator-rs/src/g_epoch_0_4.rs",
+        "ailig/validator-rs/src/graph_order_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_structured_epoch_0_4.py",
+        "ailig/tests/test_g_epoch_0_4.py",
+        "ailig/tests/test_call_graph_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py",
+        "ailig/tests/test_state_machine_0_4.py",
+        "ailig/tests/test_control_analysis_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/STRUCTURED_EPOCH_0_4.md",
+        "ailig/adr/0011-finite-epochs-without-lifetime-fuel.md",
+        "ailig/spec/G_EPOCH_0_4.md",
+        "ailig/adr/0013-source-projection-for-resumable-epochs.md",
+        "ailig/adr/0014-reference-call-stack-admission.md",
+        "ailig/spec/SOURCE_STATE_MACHINES_0_4.md",
+        "ailig/adr/0017-four-profile-value-control.md",
+        "ailig/adr/0018-explicit-state-stack-control-alternative.md",
+        "ailig/adr/0019-iterative-control-cost-analysis.md",
+        "ailig/adr/0020-budget-preserving-source-formatting.md"
+      ],
+      "limits": "Four-profile effect-free AILIG source epochs and explicit state/activation-stack control execute independently, including nested loops, push/unwind, yield/cancel and whole-epoch checked failure. No total lifetime fuel. All declarations must have empty effects/AILIG ABI. Graph frames are bounded, ordinary call DAG depth<=64, epoch depth<=16. No automatic recursive-source lowering, native cyclic CFG/stack ABI, OS preemption, external effects or systems backend. CFG validation/cost derivation use iterative dependency order and checked u64 metrics; large declared array arity cannot allocate unchecked port names.",
+      "next_action": "Require exact-head M1 gates and preserve bounded contracts; native stack/ABI/memory lowering belongs to M2-M4.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "ai-typed-patches",
+      "title": "Typed graph snapshots, local patches and bounded repair",
+      "milestone": "M8",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure"
+      ],
+      "semantic_profiles": [
+        "pure"
+      ],
+      "source": [
+        "ailig/ai_typed_patch_0_4.py"
+      ],
+      "cir": [
+        "ailig/ai_typed_patch_0_4.py"
+      ],
+      "python": [
+        "ailig/ai_typed_patch_0_4.py",
+        "ailig/ai_patch_benchmark_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/ai_typed_patch_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_ai_typed_patch_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/AI_TYPED_PATCH_0_4.md"
+      ],
+      "limits": "Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality.",
+      "next_action": "Extend typed graph edits with explicit identity policy, behavioral checks, transactional multi-module changes and reproducible model/tokenizer evaluation.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "hosted-clock",
+      "title": "Capability-bound clock capture and replay",
+      "milestone": "M7",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/hosted_clock_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_clock_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/hosted_clock_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_clock_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/HOSTED_CLOCK_ABI_0_4.md"
+      ],
+      "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API.",
+      "next_action": "Promote scoped slice with exact-head evidence and integrate general typed effect sequencing and errors without ambient authority.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "hosted-files",
+      "title": "Handle-anchored bounded file reads",
+      "milestone": "M7",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/hosted_file_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_file_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/hosted_file_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_file_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md"
+      ],
+      "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API.",
+      "next_action": "Complete typed interleaved effects, guest errors, provider lifetime and platform/recovery evidence; retain handle-based path confinement.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "hosted-create",
+      "title": "Operator-approved create-new publication",
+      "milestone": "M7",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/hosted_create_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_create_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/hosted_create_0_4.rs",
+        "ailig/validator-rs/src/hosted_create_store_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_create_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+      ],
+      "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees.",
+      "next_action": "Complete cross-session quota/recovery/trust contracts and promote typed effect integration without enabling guest approval issuance.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "approved-create-provider",
+      "title": "Persistent execution-only approved-create provider",
+      "milestone": "M7",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/hosted_create_provider_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_create_provider_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/hosted_create_provider_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_create_provider_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+      ],
+      "limits": "One preapproved frozen intent, bounded requests and cached outcomes. Guest cannot grant approval/change program or paths. Model/UI tool registration is separate; no automatic reapproval/restart.",
+      "next_action": "Maintain authority separation; verify lifecycle and publication evidence. Application/model integration remains outside language delivery.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "process-bootstrap",
+      "title": "Hosted bootstrap process lifecycle and evidence",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/async_task.py",
+        "ailig/task_process_outcome.py",
+        "ailig/process_identity.py"
+      ],
+      "python": [
+        "ailig/real_process_adapter.py",
+        "ailig/windows_process_adapter.py",
+        "ailig/process_adoption_windows.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/async_task.rs",
+        "ailig/validator-rs/src/task_process_outcome.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_real_process_adapter.py",
+        "ailig/tests/test_windows_process_adapter.py",
+        "ailig/tests/test_process_adoption_windows.py"
+      ],
+      "contracts": [
+        "ailig/spec/REAL_PROCESS_ADAPTER_0_1.md",
+        "ailig/spec/ASYNC_EXECUTION_MODEL_0_1.md",
+        "ailig/spec/TASK_PROCESS_OUTCOME_0_1.md"
+      ],
+      "limits": "Python host adapters and independent Rust contract validation exist. They are not AILIG process syscalls, complete typed hosted ABI, kernel process control or hard per-program OS isolation.",
+      "next_action": "Specify and implement typed scoped launch/wait/cancel/result APIs with owned process identity, quotas, failures and recovery.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "network-abi",
+      "title": "Typed capability-scoped network ABI",
+      "milestone": "M7",
+      "status": "missing",
+      "promotion": "not-implemented",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [],
+      "rust": [],
+      "tests": [],
+      "contracts": [
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md"
+      ],
+      "limits": "No complete typed AILIG networking executor/provider located; web tools elsewhere in CDBOS and registry effect declarations do not supply this ABI.",
+      "next_action": "Define endpoint authority, bounded I/O, cancellation, errors and record/replay trust limits, then implement with positive and adversarial tests.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "project-toolchain",
+      "title": "Modules, packages, lockfiles and interpreted builds",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "tooling",
+      "source_profiles": [
+        "pure"
+      ],
+      "semantic_profiles": [
+        "pure"
+      ],
+      "source": [
+        "ailig/g_module_set_0_2.py",
+        "ailig/g_structured_linker_0_3.py"
+      ],
+      "cir": [
+        "ailig/project_build_0_4.py",
+        "ailig/structured_project_0_3.py",
+        "ailig/structured_resolved_project_0_4.py"
+      ],
+      "python": [
+        "ailig/project_build_0_4.py",
+        "ailig/project_lock_0_1.py",
+        "ailig/structured_dependency_solver_0_4.py",
+        "ailig/structured_package_store_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/project_build_0_4.rs",
+        "ailig/validator-rs/src/project_lock_0_1.rs",
+        "ailig/validator-rs/src/structured_dependency_solver_0_4.rs",
+        "ailig/validator-rs/src/structured_package_store_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_structured_project_0_3.py",
+        "ailig/tests/test_structured_package_store_0_3.py",
+        "ailig/tests/test_structured_resolved_project_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/PROJECT_BUILD_0_4.md",
+        "ailig/spec/MODULE_IMPORTS_0_2.md",
+        "ailig/spec/STRUCTURED_PACKAGES_0_3.md"
+      ],
+      "limits": "Reproducible offline closure and self-contained CIR builds execute through interpreters. This is not a native linker or machine-code program package.",
+      "next_action": "Unify profile-aware build inputs/targets and add object/link artifacts while preserving lock and dependency identity checks.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "distribution",
+      "title": "Experimental toolchain bundles and installed smoke",
+      "milestone": "M9",
+      "status": "partial",
+      "promotion": "tooling",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [
+        "ailig/toolchain_bundle_0_4.py"
+      ],
+      "rust": [],
+      "tests": [
+        "ailig/tests/test_toolchain_bundle_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        ".github/workflows/ailig-toolchain-packages.yml"
+      ],
+      "limits": "Linux/Windows toolchain packages, checksums and isolated install/smoke exist. Bundled host executables are not native AILIG backends; public stable signed release remains open.",
+      "next_action": "Publish supported target/host/version matrix, complete package verification and recovery policy, external conformance and compatibility/security review.",
+      "native_backend": "not-applicable"
+    },
+    {
+      "id": "memory-codecs",
+      "title": "Target-endian primitive and aggregate modeled codecs",
+      "milestone": "M2",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/memory_value_program_0_3.py"
+      ],
+      "python": [
+        "ailig/memory_value_program_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/memory_value_program_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_memory_primitives_0_4.py",
+        "ailig/tests/test_memory_value_program_0_3.py"
+      ],
+      "contracts": [
+        "ailig/spec/MEMORY_PRIMITIVE_CODECS_0_4.md"
+      ],
+      "limits": "Modeled bool/char/integers/floats and existing arrays/semantic records have explicit target-endian codecs/padding. No host pointer dereference or platform C ABI equivalence.",
+      "next_action": "Expand admitted layout/value combinations with roundtrip/negative vectors and bind eventual real target lowering to identical semantics.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "memory-structured",
+      "title": "Structured SSA, joins and temporal memory plans",
+      "milestone": "M2",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/structured_memory_ssa_0_4.py",
+        "ailig/structured_memory_join_0_4.py",
+        "ailig/structured_memory_unified_0_4.py"
+      ],
+      "python": [
+        "ailig/structured_memory_ssa_0_4.py",
+        "ailig/structured_memory_join_0_4.py",
+        "ailig/structured_memory_unified_0_4.py",
+        "ailig/structured_memory_loop_invariant_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/structured_memory_ssa_0_4.rs",
+        "ailig/validator-rs/src/structured_memory_join_0_4.rs",
+        "ailig/validator-rs/src/structured_memory_unified_0_4.rs",
+        "ailig/validator-rs/src/structured_memory_loop_invariant_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_structured_memory_ssa_0_4.py",
+        "ailig/tests/test_structured_memory_join_0_4.py",
+        "ailig/tests/test_structured_memory_unified_0_4.py",
+        "ailig/tests/test_structured_memory_loop_invariant_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md",
+        "ailig/spec/STRUCTURED_MEMORY_JOIN_0_4.md",
+        "ailig/spec/STRUCTURED_MEMORY_UNIFIED_0_4.md"
+      ],
+      "limits": "Versioned modeled plans bridge temporal operations and structured SSA with bounded schedules/invariants. Not arbitrary general language memory operations or physical device memory.",
+      "next_action": "Complete path-sensitive typed memory/call integration, escape and provenance checks; preserve schedule identities before native lowering.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "systems-hardware",
+      "title": "Atomics, volatile, MMIO and processor operations",
+      "milestone": "M5",
+      "status": "descriptor-only",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [],
+      "rust": [],
+      "tests": [],
+      "contracts": [
+        "ailig/spec/OPERATION_REGISTRY_0_3.json",
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md"
+      ],
+      "limits": "Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.",
+      "next_action": "Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "trust-release",
+      "title": "Structured package trust and registry recovery",
+      "milestone": "M9",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [
+        "ailig/structured_release_trust_0_4.py"
+      ],
+      "python": [
+        "ailig/structured_release_trust_0_4.py",
+        "ailig/trusted_release_registry_store_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/structured_release_trust_0_4.rs",
+        "ailig/validator-rs/src/trusted_release_registry_store_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_structured_release_trust_0_4.py",
+        "ailig/tests/test_trusted_release_registry_store_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/STRUCTURED_RELEASE_TRUST_0_4.md"
+      ],
+      "limits": "Threshold Ed25519 verification, authenticated key rotation and content-addressed registry generations execute. Signing/key custody stays outside validator; this is not proof of signed public toolchain distribution.",
+      "next_action": "Integrate release policy with supported distribution and provenance while preserving external hardened key custody and replayable verification.",
+      "native_backend": "not-applicable"
+    },
+    {
+      "id": "conformance",
+      "title": "Differential campaigns, fuzz and external conformance",
+      "milestone": "M9",
+      "status": "partial",
+      "promotion": "tooling",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [
+        "ailig/pure_freeze_conformance_0_3.py",
+        "ailig/float_native_differential_0_4.py",
+        "ailig/structural_fuzz_gate.py",
+        "ailig/conformance_shard.py"
+      ],
+      "rust": [],
+      "tests": [
+        "ailig/tests/test_pure_freeze_conformance_0_3.py",
+        "ailig/tests/test_normative_matrix_0_1.py",
+        "ailig/tests/test_float_native_differential_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/DIFFERENTIAL_TESTING.md",
+        "ailig/spec/COVERAGE_GUIDED_FUZZING.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        ".github/workflows/ailig-conformance.yml"
+      ],
+      "limits": "Existing exact-head differential/fuzz/roundtrip checks and distributable numerical campaign are substantial evidence, not complete third-party conformance for all language/system targets or correctness proof.",
+      "next_action": "Export full versioned conformance with target/backend tests and adversarial corpora; require exact-head evidence for promotion and separate it from inventory completion.",
+      "native_backend": "not-applicable"
+    },
+    {
+      "id": "reference-documentation",
+      "title": "Consolidated normative reference and executable inventory",
+      "milestone": "M0",
+      "status": "partial",
+      "promotion": "tooling",
+      "source_profiles": [],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [],
+      "cir": [],
+      "python": [
+        "ailig/normative_matrix_0_1.py",
+        "ailig/profile_compatibility_matrix_0_3.py",
+        "ailig/language_inventory_0_1.py"
+      ],
+      "rust": [],
+      "tests": [
+        "ailig/tests/test_normative_matrix_0_1.py",
+        "ailig/tests/test_profile_compatibility_matrix_0_3.py",
+        "ailig/tests/test_language_inventory_0_1.py"
+      ],
+      "contracts": [
+        "ailig/spec/CHARTER.md",
+        "ailig/spec/NORMATIVE_MATRIX_0_1.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "AILIG_RESEARCH_AND_ROADMAP.md"
+      ],
+      "limits": "Consolidated capability reference and deterministic source/CIR/executor/test inventory are implemented. Versioned specs retain explicitly qualified historical scope; this is not a complete future language manual or semantic promotion. M0 requires exact-head CI evidence.",
+      "next_action": "Keep source/CIR/reference/backend/test/profile coverage explicit, resolve historical-status ambiguities and update evidence on actual implementation changes.",
+      "native_backend": "not-applicable"
+    },
+    {
+      "id": "named-types-dispatch",
+      "title": "Named recursive types and reusable typed abstractions",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_bounded_parser_0_3.py",
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/examples/systems_integer.ailig",
+        "ailig/g_profile_0_4.py"
+      ],
+      "cir": [],
+      "python": [
+        "ailig/source_alias_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/source_alias_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_source_alias_0_4.py",
+        "ailig/tests/test_g_profile_0_4.py",
+        "ailig/tests/test_recursive_graph_0_4.py",
+        "ailig/tests/test_source_projection_budget_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/SOURCE_ALIAS_0_4.md",
+        "ailig/adr/0010-transparent-aliases-before-recursive-types.md",
+        "ailig/spec/G_PROFILE_0_4.md",
+        "ailig/spec/RECURSIVE_GRAPH_0_4.md"
+      ],
+      "limits": "Transparent aliases and named finite indexed recursive graph bindings execute in source/CIR; indirect tables are a separately scoped pure linked extension. Generative nominal identity, closures and raw recursive pointer ABI remain absent.",
+      "next_action": "Preserve content identity and profile gates; native pointer/function ABI belongs to later milestones.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "indirect-call-tables",
+      "title": "Closed typed indirect call tables",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/examples/indirect_call.ailig"
+      ],
+      "cir": [
+        "ailig/structured_control_flow_0_3.py",
+        "ailig/schemas/structured-function-body-0.3.schema.json"
+      ],
+      "python": [
+        "ailig/indirect_call_0_4.py",
+        "ailig/structured_linked_executor_0_3.py",
+        "ailig/structured_linked_execution_requirements_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/indirect_call_0_4.rs",
+        "ailig/validator-rs/src/structured_linked_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_indirect_call_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/INDIRECT_CALL_0_4.md",
+        "ailig/adr/0012-closed-typed-indirect-call-tables.md",
+        "ailig/adr/0017-four-profile-value-control.md"
+      ],
+      "limits": "Four-profile structured linked value execution; sorted immutable table of 1..64 local targets with identical effect-free AILIG signatures, u32 selector, acyclic union of possible edges and depth<=64. No native addresses, transferable functions, recursive call edges or temporal-memory adapter lowering.",
+      "next_action": "Preserve profile/effect/ABI gates; dynamic memory/effect lowering requires separate contracts.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "profile-value-source",
+      "title": "Explicit four-profile value source projection",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_profile_0_4.py",
+        "ailig/examples/profile_systems_integer.ailig"
+      ],
+      "cir": [
+        "ailig/typed_module_0_3.py",
+        "ailig/structured_linked_module_0_3.py"
+      ],
+      "python": [
+        "ailig/g_profile_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/g_profile_0_4.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_g_profile_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py",
+        "ailig/tests/test_source_projection_budget_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/G_PROFILE_0_4.md",
+        "ailig/adr/0015-explicit-profile-value-source.md",
+        "ailig/adr/0017-four-profile-value-control.md"
+      ],
+      "limits": "Versioned 0.4 effect-free source in four profiles with target-specific type/module identities, opaque literals and coordinated epoch/table control. All 430 experimental integers tested in each profile. No hardware/ambient effects/native backend; temporal memory adapters reject indirect tables/graphs.",
+      "next_action": "Require exact-head M1 acceptance and extend memory/ABI features under their own later contracts.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "recursive-indexed-graphs",
+      "title": "Named finite recursive graphs through typed indexed indirection",
+      "milestone": "M1",
+      "status": "executable-subset",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/g_structured_parser_0_3.py",
+        "ailig/g_profile_0_4.py",
+        "ailig/examples/recursive_graph_cycle.ailig",
+        "ailig/examples/recursive_graph_walk.ailig"
+      ],
+      "cir": [
+        "ailig/recursive_graph_0_4.py",
+        "ailig/schemas/recursive-graph-type-0.4.schema.json"
+      ],
+      "python": [
+        "ailig/recursive_graph_0_4.py",
+        "ailig/result_value_0_3.py",
+        "ailig/structured_linked_executor_0_3.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/recursive_graph_0_4.rs",
+        "ailig/validator-rs/src/structured_linked_0_3.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_recursive_graph_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/RECURSIVE_GRAPH_0_4.md",
+        "ailig/adr/0016-finite-named-indexed-recursive-graphs.md"
+      ],
+      "limits": "Finite name+shape+capacity bindings, graph/ref values and six immutable operations execute in linked four-profile value runtimes. Capacity<=64, node view<=1024 semantic bytes; scoped symbols and relative indices permit sharing/cycles without host recursion. Not raw pointers/provenance, native ABI or generative nominal types; bounded/standalone/temporal-memory paths explicitly reject graphs.",
+      "next_action": "Require exact-head M1 acceptance; native/M2 memory lowering remains separate and explicitly unsupported.",
+      "native_backend": "absent"
+    }
+  ]
+}

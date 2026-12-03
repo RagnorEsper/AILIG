@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/store-recovery-plan.schema.json",
+  "title": "AILIG Store Recovery Plan 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generations_preserved", "temporary_files", "orphan_objects", "plan_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.store-recovery-plan/0.1"},
+    "generations_preserved": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/hash"}},
+    "temporary_files": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^(objects|generations|refs)/\\.[^/]{1,255}$"}},
+    "orphan_objects": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/hash"}},
+    "plan_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {"hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

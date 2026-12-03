@@ -1,0 +1,392 @@
+# AILIG — roadmap ativo da linguagem de sistemas
+
+Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
+Atualização operacional: 2026-12-01, branch `codex/ailig-completion`,
+HEAD inspecionado `c18d646a4cfc33f0d63ce5146d54944671cd3f2d`,
+repositório `RagnorEsper/CDBOS-Parallel`. A implementação M2 ainda não foi
+mesclada em `main`. Os inventários e a CI da revisão original descritos abaixo
+são **baseline histórica**, não o estado de aceite do HEAD atual.
+Este é o plano ativo da **linguagem**. O objetivo está no
+[Charter](ailig/spec/CHARTER.md); a promoção está sujeita à
+[matriz normativa](ailig/evidence/normative_matrix_0_1.json) e aos gates existentes.
+
+O [roadmap anterior](docs/history/AILIG_RESEARCH_AND_ROADMAP_BEFORE_2026_11_01.md)
+foi preservado integralmente como histórico. Suas datas, contas antigas, contagens e
+obrigações de entregar kernel/compatibilidade legado não são o plano ativo da AILIG.
+O [ROADMAP.md](ROADMAP.md) geral também contém fases históricas de OS: elas não são
+condições de conclusão desta linguagem. Este plano substitui a sequência antiga
+R0–R10, sem renumerar ou promover os gates normativos.
+
+## 1. Entrega e limites
+
+Entregar uma linguagem de sistemas para IAs escreverem, analisarem, modificarem,
+compilarem e testarem kernels, drivers, bibliotecas, serviços e aplicativos.
+Inclui semântica, frontend, CIR, backends, ferramentas, biblioteca de base,
+documentação, auditoria e conformance. Não inclui entregar esses produtos de OS,
+integrar o modelo local/UI ou implementar compatibilidade Win32/POSIX/Wine.
+
+Fixtures pequenas de programas, boot e dispositivos demonstram expressividade;
+não devem crescer para um kernel de produção ou uma coleção de drivers.
+Compatibilidade legado não é requisito; contratos físicos do hardware e ABI dos
+alvos suportados continuam necessários. A linguagem deve expressar as operações
+essenciais sem obrigar o autor a implementá-las em outra linguagem. Compiladores
+de bootstrap e ferramentas externas declaradas podem ser usados. Auto-hospedagem
+é evolução opcional, não condição de expressividade nem entrega imediata.
+
+Uma linguagem com perfis `pure`, `hosted`, `systems` e `freestanding`, representação
+estruturada para IA e projeção humana auditável da mesma semântica. Poder expressar
+operação privilegiada não concede autoridade para executá-la. Alterações semânticas
+e revisão da ordem normativa de backends exigem ADR e contratos versionados antes
+da implementação/promoção. Este roadmap não altera esses contratos por si só.
+
+## 2. Inspeção do projeto real
+
+Foram cruzados código Python/Rust, testes, CLI, schemas, especificações, pacotes e
+workflows. Arquivo/schema presente não significa recurso executável. Os números
+são inventário, não percentual de conclusão.
+
+| Área | Implementação encontrada | Limite atual |
+|---|---|---|
+| Fonte/CIR | Parser, formatter, source maps, funções, blocos, branch/jump e ligação pura em Python/Rust | Frontend estruturado exige `profile pure`; systems/freestanding não têm superfície completa |
+| Tipos | Inteiros até 128 bits, bool/char, bytes/string limitados, arrays, records, variants, option/Result e floats reproducible-soft | Referências/pointers/slices incompletos; tipos recursivos e dispatch indireto precisam de contratos |
+| Fluxo | CFG/chamadas acíclicos e planos externos de loops contados, condicionais e com memória | Não são laços gerais na fonte; execução contínua e política de pilha/recursão faltam |
+| Memória | Layout/endian, regiões, loans, inicialização, capacidades de alocação, revogação, joins e SSA | Memória modelada em buffers; não é acesso físico; provenance/escape/unsafe incompletos |
+| Projetos | Módulos/imports, dependências transitivas, locks, build autocontido, store/aliases, check/test/fmt/run/exec | Build contém CIR executada pelo interpretador |
+| Backends | Interpretadores independentes Python/Rust e binários nativos da toolchain | Não foi encontrado gerador AILIG→Wasm, código de máquina, objetos ou imagens freestanding |
+| Hosted | Clock, leitura limitada e create-new autorizado; provider executa uma intenção congelada | Fronteiras especializadas; efeitos intercalados/processos/rede e quotas/recuperação incompletos |
+| IA | Snapshot, seleção e patch tipado por operação, revisão por hash, recompilação e reparo limitado | Não é refatoração geral de CFG/interfaces/múltiplos módulos; benchmark mede bytes, não qualidade do modelo/tokens |
+| Distribuição | Pacotes experimentais Linux/Windows, checksums e instalação/smoke fora do checkout | Não é release pública assinada; conformance externa cobre campanha numérica, não toda a linguagem |
+| Confiabilidade | Differential, fuzz, round-trip, registries e CI Windows/Linux | Promoção bloqueada; não há garantia geral de correção/segurança/desempenho |
+
+### Evidências para retomar o trabalho
+
+- Fonte/execução: `ailig/g_structured_parser_0_3.py`, `typed_function_body_0_3.py`,
+  `structured_control_flow_0_3.py`, `structured_linked_module_0_3.py` e equivalentes
+  em `ailig/validator-rs/src/`; testes `test_g_structured_parser_0_3.py`,
+  `test_g_structured_linker_0_3.py`, `test_profile_compatibility_matrix_0_3.py`.
+- Loops: `ailig/structured_counted_loop_0_4.py`, `structured_conditional_loop_0_4.py`
+  e seus testes. Fuel até 65.536, predicados/passos acíclicos. Não retirar limites
+  desses contratos existentes para simular suporte geral.
+- Memória: `ailig/memory_model_0_3.py`, `memory_value_program_0_3.py`,
+  `structured_memory_ssa_0_4.py` e equivalentes Rust; testes
+  `test_memory_primitives_0_4.py` e `test_structured_memory_*`.
+  `ailig/spec/MEMORY_PRIMITIVE_CODECS_0_4.md` explicita o limite modelado.
+- Build: `ailig/validator-rs/src/project_build_0_1.rs`, `ailig/project_build_0_4.py`
+  e `ailig/validator-rs/src/batch_cli.rs`. Executável Rust da toolchain não é
+  evidência de compilação nativa de um programa AILIG.
+- Hosted: `ailig/hosted_clock_0_4.py`, `hosted_file_0_4.py`, `hosted_create_0_4.py`,
+  `hosted_create_provider_0_4.py`, equivalentes Rust e testes dos mesmos nomes.
+- IA: `ailig/ai_typed_patch_0_4.py`, `ai_patch_benchmark_0_4.py`,
+  `ailig/tests/test_ai_typed_patch_0_4.py`, `ailig/spec/AI_TYPED_PATCH_0_4.md`.
+- Pacotes: `ailig/toolchain_bundle_0_4.py`, `test_toolchain_bundle_0_4.py`,
+  `.github/workflows/ailig-toolchain-packages.yml`; conformance em
+  `.github/workflows/ailig-conformance.yml`.
+
+### Baseline e estado dos gates — retrato de 2026-11-01
+
+Na revisão original inspecionada: 217 schemas, 169 módulos Python `test_*.py`, 162 fontes
+Rust em `src`, 175 artefatos classificados, quatro gaps abertos. Núcleo comum
+congelado: 141 operações sem efeitos externos. Extensões como reproducible-soft
+têm contratos próprios; não ampliar o freeze implicitamente.
+Matriz: `c60aed038f4349c0865b58fd6efef14d59980bab8a561b20c7487e4e6cef9a7e`.
+
+CI consultada nesse SHA: cinco de seis workflows passaram. O
+[agregador estrutural](https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41113359639)
+falhou ao baixar um artefato após cinco tentativas; seus cinco shards passaram.
+Não demonstra divergência semântica, mas o gate permanece sem aprovação. A
+[conformance](https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41113359768)
+passou. Nova revisão precisa de evidência própria; não herda CI verde.
+
+Revalidação local desta auditoria: matriz/registries aprovados; 47 testes focados
+de inventário/perfis, fonte/fluxo, loops, memória, patches e pacote passaram.
+Regressão `cogos_lab`: 19 aprovados, quatro skips existentes por dependerem de Linux.
+Não foi refeita a suíte integral Rust/Python nem toda a campanha numérica.
+Links locais, dez marcos com critérios de saída e cópia histórica byte a byte foram
+verificados. São verificações do planejamento/baseline, não promoção da linguagem.
+
+### Atualização de verificação — 2026-12-01
+
+O HEAD `c18d646a...` contém **719 operações registradas**, **232 schemas**,
+**188 módulos de testes Python**, três gaps semânticos e `promotion_state=blocked`.
+A matriz é `f622b5c144b59c03aaaa56c6b4271ab3e88ca02f7dca3e28dd3c95171adaa801`.
+O núcleo comum preserva 141 operações. `floating-point` foi promovido como
+extensão `reproducible-soft`; `reference-pointer-slice` recebeu um subconjunto
+normativo executável, **sem aceite completo de M2**. Permanecem os gaps
+`hosted-capability-abi`, `systems-effects` e `ai-graph-patch`.
+
+No HEAD de 2026-11-03, os seis workflows falharam com jobs sem runner/steps.
+Em 2026-12-01, o PR #2 identificou desatualização do inventário/referência.
+O gerador oficial executou depois no workflow `46650098478`, identificou a
+divergência no hash deste roadmap e produziu ambos os artefatos sincronizados.
+A revisão documental subsequente preserva o vínculo de hash pelo mesmo gerador.
+**Próximo gate:** revalidar todos os seis workflows e o pacote instalado no
+SHA final. Não concluir M2 nem liberar Developer Preview com gates vermelhos.
+
+## 3. Marcos por capacidade
+
+**Parcial** indica implementação reaproveitável; **pendente** indica ausência de
+entrega integrada demonstrada. **M0 e M1 foram aceitos** somente nos SHAs
+históricos `286e3dad...` e `abc604f...` (seis workflows verdes cada), conforme
+seus registros de aceite. M2 continua `in-progress`; nenhum desses aceites
+confere aprovação automática ao HEAD atual, nem autoriza merge em `main`.
+
+### M0 — Referência consolidada e inventário executável — aceito na revisão M0
+
+Incremento de 2026-11-01: [referência consolidada](docs/AILIG_LANGUAGE_REFERENCE.md),
+catálogo revisado de 31 grupos e inventário determinístico cobrindo 250 operações e
+28 tipos/construtores. Liga fonte/CIR/Python/Rust/testes/contratos a perfis, limites
+e lacunas; hashes de texto normalizam CRLF→LF para portabilidade. Verificação e
+rejeição de evidência desatualizada/tamper integram a CI. O inventário não promove
+semântica nem confunde arquivos de teste com resultados de execução.
+
+[ADR 0008](ailig/adr/0008-initial-systems-target-and-backend-order.md) aceita o alvo
+inicial de trabalho `x86_64-unknown-none`, ELF64, e a sequência de backend voltada
+a systems/freestanding. ABI exata continua pendente em M3; Wasm/Linux são opcionais.
+Notas históricas conflitantes foram qualificadas e a tabela de gaps consolidada.
+Implementação entregue para avaliação; **M0 só fecha com gates aplicáveis
+aprovados no SHA exato**. O [registro de aceitação](docs/AILIG_M0_ACCEPTANCE.json)
+identifica a revisão avaliada, resultados e estado de fechamento. Ele é um registro
+externo dos checks, não uma autoridade semântica nem entrada de seu próprio hash.
+Uma atualização posterior restrita ao registro/handoff não muda a revisão da
+implementação testada; qualquer mudança inventariada exige nova avaliação.
+Nenhuma fase posterior foi promovida.
+
+- Mapear recurso → fonte → CIR → executor → backend → perfil → teste → promoção,
+  incluindo ausências e documentos históricos. Não contar schemas como execução.
+- Registrar ADR do alvo inicial e da revisão da sequência histórica de backends
+  Wasm→Linux→freestanding; integrações legadas não viram requisito do alvo final.
+- Recuperar evidência aprovada do gate estrutural no HEAD; distinguir falha de
+  infraestrutura de falha semântica. Manter a matriz atual reproduzível.
+
+**Saída:** inventário por recurso, ADRs aceitos, referência coerente e gates
+aplicáveis aprovados no SHA exato. O candidato é verificável com
+`python -m ailig.language_inventory_0_1 --check`; a conclusão exige a evidência
+remota do HEAD da implementação, vinculada no registro de aceitação.
+
+### M1 — Expressividade de sistemas na fonte e CIR — aceito na revisão M1
+
+A implementação foi aceita no SHA `abc604f91e4498a43d3317c93f6cea6bf9848866`
+com seis workflows e 64 jobs aprovados. A fonte formal é
+`docs/AILIG_M1_ACCEPTANCE.json`. Os critérios abaixo descrevem o M1 aceito,
+não validam automaticamente o M2 nem o HEAD atual. M0 é pré-requisito atendido
+no próprio SHA histórico `286e3dad...`.
+
+- [x] Bits, shifts, remainder, casts e wrapping/saturating: 430 operações inteiras
+  novas além das checked, com tipos/overflow/shift explícitos Python/Rust. Fonte
+  0.4 e CIR nos quatro perfis; corpus de 1.720 combinações operação/perfil.
+- [x] Aliases, estruturas recursivas por indireção e chamadas indiretas: bindings
+  de grafos finitos nome+corpo+capacidade, índices tipados, compartilhamento/ciclos,
+  e tabelas de 1..64 alvos com assinatura AILIG pura. Identidade por conteúdo
+  definida; índices relativos não são ponteiros nativos/provenance de M2.
+- [x] Laços/chamadas em fonte/CIR e alternativa expressiva documentada à recursão:
+  épocas com estado tipado e pilha explícita de ativações, preservando corpos e
+  chamadas acíclicos. Exemplos reais de dois laços aninhados e factorial com
+  push/unwind executam em ambos os runtimes. Não há transformação automática de
+  funções recursivas nem ABI de pilha nativa; esta é a alternativa permitida no M1.
+- [x] Execução contínua: fuel/budgets por época, yield/cancelamento cooperativo,
+  checkpoints limitados e falha sem estado parcial. Não há fuel total de vida
+  obrigatório ou promessa de decidir terminação. Declarações com efeitos/ABI
+  estrangeira são rejeitadas antes de iniciar/retomar uma época.
+- [x] Recursos computacionais de M1 em forma IA/CIR e AILIG-G nos quatro perfis,
+  com identidades de perfil, formatter idempotente e mapas das posições originais.
+  A fonte 0.4 coordena valores/épocas; a fonte legada 0.3 continua pura. Cabeçalho
+  de perfil não concede hardware, efeitos externos ou backend nativo.
+
+**Saída local:** corpus positivo/negativo/diferencial de inteiros, grafos ligados,
+dispatch e controle duradouro. Análise de CFG/custos iterativa, métricas u64
+checadas, casos de 2.048 blocos e chamadas/blocos compostos. Esgotamento de pilha
+explícita e overflow preservam o checkpoint anterior. Unsupported falha fechado,
+incluindo adapters bounded/standalone/memória temporal sem lowering de grafos/tabelas.
+
+**Aceite:** exige CI dos seis workflows no SHA exato da implementação, inclusive
+todos os shards de conformance; registrar evidência no arquivo de aceite antes de
+marcar conclusão. Limites de bootstrap permanecem explícitos: grafos <=64 nós,
+chamadas possíveis <=64 frames, épocas <=64 passos e limites de bytes/trace/work.
+Isso não altera o freeze comum de 141 operações nem entrega um OS. Há 687 operações
+registradas, 30 tipos/construtores e 223 schemas; extensões novas são experimentais.
+
+Contratos: SYSTEMS_INTEGER_0_4, SOURCE_ALIAS_0_4, RECURSIVE_GRAPH_0_4,
+INDIRECT_CALL_0_4, STRUCTURED_EPOCH_0_4, G_PROFILE_0_4, G_EPOCH_0_4 e
+SOURCE_STATE_MACHINES_0_4; ADRs 0009–0019. Genéricos de usuário e closures só
+entram por necessidade demonstrada/ADR, não como pré-requisitos automáticos.
+Memória real, target ABI/codegen e hardware continuam em M2–M6.
+
+### M2 — Referências, memória e unsafe executáveis — candidato em validação
+
+Integração fonte/CIR, layouts físicos e execução independente Python/Rust
+implementadas em G_MEMORY_0_4/MEMORY_EXECUTION_0_4 (ADR0021/0022).
+Referências/slices atravessam chamadas/retornos/joins; alocações têm posse
+dinâmica, empréstimo/movimento explícito e checagens de escape/alias/unsafe.
+Arenas ligadas e buffers emprestados têm fixtures diferenciais. Promoção do
+subconjunto normativo não substitui aceite formal: faltam CI da revisão exata
+e validação do pacote instalado em docs/AILIG_M2_ACCEPTANCE.json.
+
+- Referência/pointer/slice como valores: passagem, retorno, armazenamento,
+  subobjetos, offsets, limites, lifetime, escape e aliasing.
+- Provenance, largura/espaço de endereço, casts inteiro/endereço, alinhamento,
+  inicialização e comportamento de acessos inválidos por perfil.
+- Layouts de agregados/variantes, padding, dados estáticos, regiões e contratos
+  de alocação/liberação, sem alocador obrigatório.
+- Unsafe com obrigações explícitas; rejeitar violações comprováveis sem alegar
+  prova de toda precondição sobre hardware ou memória externa.
+
+**Saída:** paridade e negativos de use-after-free, double-free, aliasing, escape,
+desalinhamento e casts inválidos; fixtures de estruturas ligadas/buffers emprestados.
+Promover `reference-pointer-slice` somente com seus critérios normativos satisfeitos.
+
+### M3 — Alvo, ABI e contrato de lowering — pendente
+
+Contrato começa com M1/M2; geração depende do subconjunto semântico fechado.
+
+- Escolher por ADR um alvo inicial: arquitetura, endian, tamanhos/alinhamentos,
+  calling conventions, registradores, símbolos, relocations e formato de objeto.
+- Definir agregados, pilha, dispatch indireto, ligação e interop. ABI não obriga
+  compatibilidade com aplicativos legados nem suporte a todo hardware do PC.
+- Contrato CIR→backend com configuração, recursos recusados e hashes do target,
+  toolchain, lowering e mapa de origem; traps, overflow e panic/abort explícitos.
+
+**Saída:** contrato versionado com fixtures de ABI/layout/chamadas checáveis
+independentemente. O backend não pode redefinir a semântica da linguagem.
+
+### M4 — Backend real de código de máquina — pendente
+
+Depende de M3 e do subconjunto fechado em M1/M2; entregar incrementalmente.
+
+- Emitir objetos e executáveis AILIG e ligar módulos; backend externo é permitido,
+  com versão fixada e lowering auditável.
+- Comparar programas compilados com interpretadores: valores, memória, fluxo,
+  erros/traps e otimizações. Inspecionar símbolos/imports/relocations/dependências.
+- Registrar hashes de fonte/CIR/backend/target/configuração/saída e definir
+  reprodutibilidade por alvo, sem confundir repetição de ZIP com compilação correta.
+
+**Saída:** pacote instalado compila/executa fixtures sem interpretar CIR, fora do
+checkout; mapa/desassemblagem e conformance verificam as operações emitidas.
+Wasm/Component/WASI é trilha opcional de portabilidade, não prova de bare metal.
+A revisão da ordem normativa atual exige o ADR de M0.
+
+### M5 — Processador, concorrência e dispositivos — parcial em contratos
+
+Depende de M2/M3; exige M4 para comprovar lowering físico.
+
+- Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
+- MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:
+  ownership/coerência/barreiras e layouts do alvo.
+- Intrínsecos tipados de registradores/instruções privilegiadas, interrupções,
+  traps e operações necessárias à troca de contexto, com convenções explícitas.
+- Conforme o alvo: tabelas de páginas/MMU, permissões e transições de privilégio,
+  invalidação de TLB/cache, máscaras e frames de exceção/interrupção. Exigir
+  expressividade e lowering, não implementar um gerenciador de memória do OS.
+- Extensão de alvo sem texto opaco que burle tipos/efeitos/capacidades/auditoria.
+
+**Saída:** testes de ordenação e fixtures de dispositivo/interrupção e operações
+de MMU/privilégio com simulação ou emulação, inspeção do código e negativos de
+operações ilegais. Declarar limites da evidência de hardware.
+Não entregar drivers de produção.
+
+### M6 — Freestanding na toolchain — pendente
+
+Depende de M4 e da fatia de M5 usada nas fixtures.
+
+- Entry/startup, seções/linker, pilha, dados estáticos/inicialização, imagem
+  carregável e particularidades/TLS do alvo quando suportados.
+- Nenhum OS, GC, scheduler, allocator ou runtime rico obrigatório. Suporte mínimo
+  emitido pelo compilador precisa de especificação e auditoria.
+- Build e inspeção acessíveis pelo pacote instalado, com diagnóstico estruturado.
+
+**Saída:** fixture mínima em AILIG gera imagem que inicia no ambiente de teste,
+emite saída verificável e exercita a fronteira de interrupção/dispositivo suportada.
+Inspeção comprova ausência de imports hosted ocultos. Não é entrega de kernel CDBOS.
+
+### M7 — Efeitos e biblioteca de base por perfil — parcial
+
+Pode avançar junto de M1–M6; não bloquear freestanding por integração de UI/modelo.
+
+- Operações de memória/coleções, utilitários, erros, serialização e interfaces de
+  alocação com disponibilidade explícita por perfil.
+- Hosted: efeitos tipados intercalados em branches/loops/chamadas, processos e
+  rede com ownership/cancelamento/limites, não apenas captura na entrada.
+- Consolidar clock/read/create: resultados incertos, quotas entre sessões,
+  journal/recuperação e confiança da evidência. Replay não concede autorização.
+- Registro em aplicação/IA/UI é integração externa. Se entregue, somente controle
+  confiável emite grants; modelo/web/memória recuperada não concedem autoridade.
+
+**Saída:** programas pequenos usam APIs documentadas; testes de negação, revogação,
+timeout, falhas e recuperação. Não prometer quota hard/sandbox sem mecanismo e
+evidência. Promover `hosted-capability-abi` pelos próprios gates.
+
+### M8 — Desenvolvimento e auditoria nativos para IA — parcial
+
+Evolui dos snapshots atuais junto de M1/M2 e dos backends.
+
+- Patches de CFG, interfaces e múltiplos módulos, identidade em rename/move,
+  dependências, transações e rejeição de revisões obsoletas.
+- Separar editar/validar/testar/implantar; patch não concede autoridade. CAS
+  multiwriter durável é requisito da integração que o utilizar, não deste slice.
+- Interface estruturada estável de compilação/testes/diagnóstico e projeção
+  auditável com origem/efeitos; editor/LSP é melhoria, não substitui contratos.
+- Reparo validado por testes comportamentais e abstenção. Avaliação reproduzível
+  com modelos/tokenizadores fixados: sucesso, erros, regressões, tentativas,
+  tokens, tempo e memória. Bytes não provam economia de tokens ou correção.
+
+**Saída:** tarefas reproduzíveis a partir do pacote com evidência auditável e
+avaliação publicada. `ai-graph-patch` exige promoção própria; validade estrutural
+não equivale a correção do comportamento.
+
+### M9 — Conformance de sistemas e distribuição estável — parcial
+
+Trabalho contínuo desde agora; conclusão depende dos marcos aplicáveis.
+
+- Differential/fuzz/property tests de backend/perfil/alvo: falhas, memória,
+  concorrência, ABI e efeitos. Distribuir conformance completa sem checkout.
+- Instalação em ambiente limpo, referência/tutorial/API/migração, matriz de suporte,
+  versões/depreciação e dependências explícitas.
+- Release com identidade do publicador, assinatura/proveniência, licenças/notices
+  e inventário de dependências. Hash de pacote sozinho não autentica o publicador.
+- Medir recursos do compilador/validador/código emitido para detectar regressões;
+  não prometer desempenho superior sem comparação controlada.
+
+**Saída:** avaliação externa reproduzível e gates de release satisfeitos no SHA
+exato. Developer Preview é subconjunto inicial, não prontidão para kernels.
+Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência do nome.
+
+## 4. Sequência prática e relação com os três gaps ativos
+
+1. M0: inventário/ADRs e CI. Reaproveitar o bootstrap, não recomeçar a linguagem.
+2. M1/M2: expressividade, controle de fluxo e memória; contrato M3 em paralelo.
+3. M4 → M5 → M6: código de máquina, baixo nível e freestanding são o caminho crítico.
+4. M7/M8/M9 crescem junto: não converter legado/UI/modelo em pré-requisito da linguagem.
+
+Próximo incremento: concluir os seis gates de conformance e pacote do candidato
+M2 no SHA exato, revisar os critérios em `docs/AILIG_M2_ACCEPTANCE.json`
+e manter a distinção entre promoção de subconjunto e aceite do marco. Só
+após o aceite M2 iniciar o contrato de ABI/lowering do M3. Não iniciar um
+kernel para compensar lacunas da linguagem.
+
+| Gap canônico | Marcos relacionados | Obrigações além do gap |
+|---|---|---|
+| `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M1/M2 | Aceite M2, ABI, lowering e memória real no alvo ainda pendentes |
+| `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
+| `hosted-capability-abi` | M7 | Distribuição/confiabilidade; integração de aplicação separada |
+| `ai-graph-patch` | M8 | Avaliação com modelos e toolchain auditável completa |
+
+Fechar os quatro itens não conclui automaticamente a linguagem. A matriz permanece
+autoridade sobre seus gaps; este plano não os renomeia nem os promove.
+
+## 5. Regra de conclusão e manutenção
+
+Cada fatia exige contrato versionado, representação tipada, implementação, testes
+positivos/negativos e evidência por perfil/alvo. Preservar freeze ou seguir política
+de evolução. Python/Rust devem concordar no subconjunto interpretável; hardware e
+concorrência precisam também de evidência específica. Não alegar prova geral sobre
+programas arbitrários, unsafe ou hardware externo.
+
+Manter poucos incrementos em progresso com gate explícito por PR. Não estabelecer
+prazos sem capacidade medida. Atualizar este plano/handoff quando capacidades
+mudarem; separar histórico e evitar schemas que apenas declarem progresso.
+Documentação ou contagem de arquivos não conclui marcos.
+
+O objetivo é atingido quando a implementação distribuída permite expressar,
+compilar e verificar os padrões necessários a kernels, drivers e aplicações nos
+alvos declarados, sem lacunas essenciais obrigatoriamente delegadas a outra
+linguagem. Fixtures de memória, dispatch, concorrência, boot e dispositivo são
+evidências; o sistema operacional completo é um projeto consumidor da AILIG.

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/pure-freeze-conformance-vectors-0.3.schema.json",
+  "title": "AILIG pure freeze conformance vectors 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "registry", "required_layers", "cases", "exclusions", "vectors_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.pure-freeze-conformance-vectors/0.3"},
+    "registry": {"const": "ailig.language-type-registry/0.3"},
+    "required_layers": {
+      "const": ["ailig-g", "cir", "descriptor", "execution", "python", "rust"]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "covers", "source", "function", "arguments", "expected"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "covers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^(primitive|constructor):[a-z0-9-]+$"}},
+          "source": {"type": "string", "minLength": 1},
+          "function": {"type": "string", "minLength": 1},
+          "arguments": {"type": "array"},
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "value", "trace_ops"],
+            "properties": {
+              "type": {"type": "string", "minLength": 1},
+              "value": true,
+              "trace_ops": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      }
+    },
+    "exclusions": {"$ref": "language-type-registry-0.3.schema.json#/$defs/freezePartition"},
+    "vectors_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,37 @@
+name: AILIG third-party inventory
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-license-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Verify notice collection and ZIP integrity
+        run: python -m unittest ailig.packaging.test_notices -v
+      - name: Collect notices for all supported Cargo targets
+        run: |
+          for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc x86_64-pc-windows-gnu; do
+            python -m ailig.packaging.third_party "$target" "$RUNNER_TEMP/$target"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-third-party-cargo
+          path: ${{ runner.temp }}/x86_64-*
+          if-no-files-found: error

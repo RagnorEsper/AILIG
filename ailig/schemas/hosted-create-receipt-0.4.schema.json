@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/hosted-create-receipt-0.4.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "artifact_sha256",
+    "arguments",
+    "session",
+    "nonce",
+    "status",
+    "intent_sha256",
+    "kernel_outcome",
+    "read_only",
+    "receipt_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.hosted-create-receipt/0.4"
+    },
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "arguments": {
+      "type": "array"
+    },
+    "session": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "status": {
+      "enum": [
+        "created",
+        "conflict",
+        "uncertain",
+        "kernel_failed"
+      ]
+    },
+    "intent_sha256": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kernel_outcome": {
+      "type": "object"
+    },
+    "read_only": {
+      "const": false
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-receipt-0.4.json",
+  "title": "Memory execution receipt (replay required)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "program_sha256",
+    "memory_module_sha256",
+    "entrypoint",
+    "arguments",
+    "result",
+    "trace",
+    "effects",
+    "memory_state",
+    "read_only",
+    "execution_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.structured-memory-execution-receipt/0.4"
+    },
+    "program_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "memory_module_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "entrypoint": {
+      "type": "string"
+    },
+    "arguments": {
+      "type": "array"
+    },
+    "result": {
+      "type": "object"
+    },
+    "trace": {
+      "type": "array"
+    },
+    "effects": {
+      "type": "array"
+    },
+    "memory_state": {
+      "type": "object"
+    },
+    "read_only": {
+      "const": true
+    },
+    "execution_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

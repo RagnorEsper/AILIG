@@ -1,0 +1,17 @@
+ailig 0.3
+module structured.source
+profile pure
+export fn choose(enabled:bool, value:f32) -> f32
+  block double-path(value:f32)
+    let called:f32 = call double value
+    jump return(called)
+  block entry(enabled:bool, value:f32)
+    branch enabled then double-path(value) else return(value)
+  block return(result:f32)
+    return result
+end
+fn double(value:f32) -> f32
+  block entry(value:f32)
+    let doubled:f32 = float.soft.f32.add value value
+    return doubled
+end

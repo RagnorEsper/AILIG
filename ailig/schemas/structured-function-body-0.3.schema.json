@@ -1,0 +1,1096 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-function-body-0.3.json",
+  "title": "AILIG structured function body 0.3 bootstrap",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "interface",
+    "function",
+    "entry_block",
+    "blocks",
+    "read_only",
+    "body_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.structured-function-body/0.3"
+    },
+    "interface": {
+      "type": "object"
+    },
+    "function": {
+      "$ref": "#/$defs/identifier"
+    },
+    "entry_block": {
+      "$ref": "#/$defs/identifier"
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "parameters",
+          "operations",
+          "terminator"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/identifier"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/parameter"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/operation"
+            }
+          },
+          "terminator": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/return"
+              },
+              {
+                "$ref": "#/$defs/jump"
+              },
+              {
+                "$ref": "#/$defs/branch"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "body_sha256": {
+      "$ref": "#/$defs/hash"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type_sha256"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "type_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "type_sha256"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "type_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^(?:param|[a-z][a-z0-9._-]{0,95}):[a-z][a-z0-9._-]{0,95}$"
+    },
+    "input": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type_sha256",
+            "source"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "type_sha256": {
+              "$ref": "#/$defs/hash"
+            },
+            "source": {
+              "$ref": "#/$defs/source"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type_sha256",
+            "literal"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "type_sha256": {
+              "$ref": "#/$defs/hash"
+            },
+            "literal": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bytes"
+                  ],
+                  "properties": {
+                    "bytes": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]*$"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type_sha256"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "type_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "local-operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "selector": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          ]
+        },
+        "op": {
+          "enum": [
+            "arith.add",
+            "arith.mul",
+            "arith.sub",
+            "array.get",
+            "array.make",
+            "bool.and",
+            "bool.not",
+            "bool.or",
+            "bytes.concat",
+            "bytes.eq",
+            "bytes.length",
+            "char.eq",
+            "char.from-u32",
+            "char.ge",
+            "char.gt",
+            "char.le",
+            "char.lt",
+            "char.to-u32",
+            "cmp.eq",
+            "cmp.lt",
+            "const.bool",
+            "const.bytes",
+            "const.char",
+            "const.f32",
+            "const.f64",
+            "const.i128",
+            "const.i16",
+            "const.i32",
+            "const.i64",
+            "const.i8",
+            "const.int",
+            "const.string",
+            "const.u128",
+            "const.u16",
+            "const.u32",
+            "const.u64",
+            "const.u8",
+            "float.soft.f32.abs",
+            "float.soft.f32.add",
+            "float.soft.f32.div",
+            "float.soft.f32.eq",
+            "float.soft.f32.from-i128",
+            "float.soft.f32.from-i16",
+            "float.soft.f32.from-i32",
+            "float.soft.f32.from-i64",
+            "float.soft.f32.from-i8",
+            "float.soft.f32.from-u128",
+            "float.soft.f32.from-u16",
+            "float.soft.f32.from-u32",
+            "float.soft.f32.from-u64",
+            "float.soft.f32.from-u8",
+            "float.soft.f32.ge",
+            "float.soft.f32.gt",
+            "float.soft.f32.is-finite",
+            "float.soft.f32.is-infinite",
+            "float.soft.f32.is-nan",
+            "float.soft.f32.is-normal",
+            "float.soft.f32.is-sign-negative",
+            "float.soft.f32.is-subnormal",
+            "float.soft.f32.is-zero",
+            "float.soft.f32.le",
+            "float.soft.f32.lt",
+            "float.soft.f32.mul",
+            "float.soft.f32.ne",
+            "float.soft.f32.neg",
+            "float.soft.f32.sub",
+            "float.soft.f32.to-f32",
+            "float.soft.f32.to-f64",
+            "float.soft.f32.to-i128-checked",
+            "float.soft.f32.to-i16-checked",
+            "float.soft.f32.to-i32-checked",
+            "float.soft.f32.to-i64-checked",
+            "float.soft.f32.to-i8-checked",
+            "float.soft.f32.to-u128-checked",
+            "float.soft.f32.to-u16-checked",
+            "float.soft.f32.to-u32-checked",
+            "float.soft.f32.to-u64-checked",
+            "float.soft.f32.to-u8-checked",
+            "float.soft.f64.abs",
+            "float.soft.f64.add",
+            "float.soft.f64.div",
+            "float.soft.f64.eq",
+            "float.soft.f64.from-i128",
+            "float.soft.f64.from-i16",
+            "float.soft.f64.from-i32",
+            "float.soft.f64.from-i64",
+            "float.soft.f64.from-i8",
+            "float.soft.f64.from-u128",
+            "float.soft.f64.from-u16",
+            "float.soft.f64.from-u32",
+            "float.soft.f64.from-u64",
+            "float.soft.f64.from-u8",
+            "float.soft.f64.ge",
+            "float.soft.f64.gt",
+            "float.soft.f64.is-finite",
+            "float.soft.f64.is-infinite",
+            "float.soft.f64.is-nan",
+            "float.soft.f64.is-normal",
+            "float.soft.f64.is-sign-negative",
+            "float.soft.f64.is-subnormal",
+            "float.soft.f64.is-zero",
+            "float.soft.f64.le",
+            "float.soft.f64.lt",
+            "float.soft.f64.mul",
+            "float.soft.f64.ne",
+            "float.soft.f64.neg",
+            "float.soft.f64.sub",
+            "float.soft.f64.to-f32",
+            "float.soft.f64.to-f64",
+            "float.soft.f64.to-i128-checked",
+            "float.soft.f64.to-i16-checked",
+            "float.soft.f64.to-i32-checked",
+            "float.soft.f64.to-i64-checked",
+            "float.soft.f64.to-i8-checked",
+            "float.soft.f64.to-u128-checked",
+            "float.soft.f64.to-u16-checked",
+            "float.soft.f64.to-u32-checked",
+            "float.soft.f64.to-u64-checked",
+            "float.soft.f64.to-u8-checked",
+            "graph.append",
+            "graph.empty",
+            "graph.get",
+            "graph.length",
+            "graph.ref",
+            "graph.set",
+            "i128.add.checked",
+            "i128.add.saturating",
+            "i128.add.wrapping",
+            "i128.and",
+            "i128.div.checked",
+            "i128.eq",
+            "i128.ge",
+            "i128.gt",
+            "i128.le",
+            "i128.lt",
+            "i128.mul.checked",
+            "i128.mul.saturating",
+            "i128.mul.wrapping",
+            "i128.not",
+            "i128.or",
+            "i128.rem",
+            "i128.shl",
+            "i128.shr",
+            "i128.sub.checked",
+            "i128.sub.saturating",
+            "i128.sub.wrapping",
+            "i128.to-i128.checked",
+            "i128.to-i128.saturating",
+            "i128.to-i128.wrapping",
+            "i128.to-i16.checked",
+            "i128.to-i16.saturating",
+            "i128.to-i16.wrapping",
+            "i128.to-i32.checked",
+            "i128.to-i32.saturating",
+            "i128.to-i32.wrapping",
+            "i128.to-i64.checked",
+            "i128.to-i64.saturating",
+            "i128.to-i64.wrapping",
+            "i128.to-i8.checked",
+            "i128.to-i8.saturating",
+            "i128.to-i8.wrapping",
+            "i128.to-u128.checked",
+            "i128.to-u128.saturating",
+            "i128.to-u128.wrapping",
+            "i128.to-u16.checked",
+            "i128.to-u16.saturating",
+            "i128.to-u16.wrapping",
+            "i128.to-u32.checked",
+            "i128.to-u32.saturating",
+            "i128.to-u32.wrapping",
+            "i128.to-u64.checked",
+            "i128.to-u64.saturating",
+            "i128.to-u64.wrapping",
+            "i128.to-u8.checked",
+            "i128.to-u8.saturating",
+            "i128.to-u8.wrapping",
+            "i128.xor",
+            "i16.add.checked",
+            "i16.add.saturating",
+            "i16.add.wrapping",
+            "i16.and",
+            "i16.div.checked",
+            "i16.eq",
+            "i16.ge",
+            "i16.gt",
+            "i16.le",
+            "i16.lt",
+            "i16.mul.checked",
+            "i16.mul.saturating",
+            "i16.mul.wrapping",
+            "i16.not",
+            "i16.or",
+            "i16.rem",
+            "i16.shl",
+            "i16.shr",
+            "i16.sub.checked",
+            "i16.sub.saturating",
+            "i16.sub.wrapping",
+            "i16.to-i128.checked",
+            "i16.to-i128.saturating",
+            "i16.to-i128.wrapping",
+            "i16.to-i16.checked",
+            "i16.to-i16.saturating",
+            "i16.to-i16.wrapping",
+            "i16.to-i32.checked",
+            "i16.to-i32.saturating",
+            "i16.to-i32.wrapping",
+            "i16.to-i64.checked",
+            "i16.to-i64.saturating",
+            "i16.to-i64.wrapping",
+            "i16.to-i8.checked",
+            "i16.to-i8.saturating",
+            "i16.to-i8.wrapping",
+            "i16.to-u128.checked",
+            "i16.to-u128.saturating",
+            "i16.to-u128.wrapping",
+            "i16.to-u16.checked",
+            "i16.to-u16.saturating",
+            "i16.to-u16.wrapping",
+            "i16.to-u32.checked",
+            "i16.to-u32.saturating",
+            "i16.to-u32.wrapping",
+            "i16.to-u64.checked",
+            "i16.to-u64.saturating",
+            "i16.to-u64.wrapping",
+            "i16.to-u8.checked",
+            "i16.to-u8.saturating",
+            "i16.to-u8.wrapping",
+            "i16.xor",
+            "i32.add.checked",
+            "i32.add.saturating",
+            "i32.add.wrapping",
+            "i32.and",
+            "i32.div.checked",
+            "i32.eq",
+            "i32.ge",
+            "i32.gt",
+            "i32.le",
+            "i32.lt",
+            "i32.mul.checked",
+            "i32.mul.saturating",
+            "i32.mul.wrapping",
+            "i32.not",
+            "i32.or",
+            "i32.rem",
+            "i32.shl",
+            "i32.shr",
+            "i32.sub.checked",
+            "i32.sub.saturating",
+            "i32.sub.wrapping",
+            "i32.to-i128.checked",
+            "i32.to-i128.saturating",
+            "i32.to-i128.wrapping",
+            "i32.to-i16.checked",
+            "i32.to-i16.saturating",
+            "i32.to-i16.wrapping",
+            "i32.to-i32.checked",
+            "i32.to-i32.saturating",
+            "i32.to-i32.wrapping",
+            "i32.to-i64.checked",
+            "i32.to-i64.saturating",
+            "i32.to-i64.wrapping",
+            "i32.to-i8.checked",
+            "i32.to-i8.saturating",
+            "i32.to-i8.wrapping",
+            "i32.to-u128.checked",
+            "i32.to-u128.saturating",
+            "i32.to-u128.wrapping",
+            "i32.to-u16.checked",
+            "i32.to-u16.saturating",
+            "i32.to-u16.wrapping",
+            "i32.to-u32.checked",
+            "i32.to-u32.saturating",
+            "i32.to-u32.wrapping",
+            "i32.to-u64.checked",
+            "i32.to-u64.saturating",
+            "i32.to-u64.wrapping",
+            "i32.to-u8.checked",
+            "i32.to-u8.saturating",
+            "i32.to-u8.wrapping",
+            "i32.xor",
+            "i64.add.checked",
+            "i64.add.saturating",
+            "i64.add.wrapping",
+            "i64.and",
+            "i64.div.checked",
+            "i64.eq",
+            "i64.ge",
+            "i64.gt",
+            "i64.le",
+            "i64.lt",
+            "i64.mul.checked",
+            "i64.mul.saturating",
+            "i64.mul.wrapping",
+            "i64.not",
+            "i64.or",
+            "i64.rem",
+            "i64.shl",
+            "i64.shr",
+            "i64.sub.checked",
+            "i64.sub.saturating",
+            "i64.sub.wrapping",
+            "i64.to-i128.checked",
+            "i64.to-i128.saturating",
+            "i64.to-i128.wrapping",
+            "i64.to-i16.checked",
+            "i64.to-i16.saturating",
+            "i64.to-i16.wrapping",
+            "i64.to-i32.checked",
+            "i64.to-i32.saturating",
+            "i64.to-i32.wrapping",
+            "i64.to-i64.checked",
+            "i64.to-i64.saturating",
+            "i64.to-i64.wrapping",
+            "i64.to-i8.checked",
+            "i64.to-i8.saturating",
+            "i64.to-i8.wrapping",
+            "i64.to-u128.checked",
+            "i64.to-u128.saturating",
+            "i64.to-u128.wrapping",
+            "i64.to-u16.checked",
+            "i64.to-u16.saturating",
+            "i64.to-u16.wrapping",
+            "i64.to-u32.checked",
+            "i64.to-u32.saturating",
+            "i64.to-u32.wrapping",
+            "i64.to-u64.checked",
+            "i64.to-u64.saturating",
+            "i64.to-u64.wrapping",
+            "i64.to-u8.checked",
+            "i64.to-u8.saturating",
+            "i64.to-u8.wrapping",
+            "i64.xor",
+            "i8.add.checked",
+            "i8.add.saturating",
+            "i8.add.wrapping",
+            "i8.and",
+            "i8.div.checked",
+            "i8.eq",
+            "i8.ge",
+            "i8.gt",
+            "i8.le",
+            "i8.lt",
+            "i8.mul.checked",
+            "i8.mul.saturating",
+            "i8.mul.wrapping",
+            "i8.not",
+            "i8.or",
+            "i8.rem",
+            "i8.shl",
+            "i8.shr",
+            "i8.sub.checked",
+            "i8.sub.saturating",
+            "i8.sub.wrapping",
+            "i8.to-i128.checked",
+            "i8.to-i128.saturating",
+            "i8.to-i128.wrapping",
+            "i8.to-i16.checked",
+            "i8.to-i16.saturating",
+            "i8.to-i16.wrapping",
+            "i8.to-i32.checked",
+            "i8.to-i32.saturating",
+            "i8.to-i32.wrapping",
+            "i8.to-i64.checked",
+            "i8.to-i64.saturating",
+            "i8.to-i64.wrapping",
+            "i8.to-i8.checked",
+            "i8.to-i8.saturating",
+            "i8.to-i8.wrapping",
+            "i8.to-u128.checked",
+            "i8.to-u128.saturating",
+            "i8.to-u128.wrapping",
+            "i8.to-u16.checked",
+            "i8.to-u16.saturating",
+            "i8.to-u16.wrapping",
+            "i8.to-u32.checked",
+            "i8.to-u32.saturating",
+            "i8.to-u32.wrapping",
+            "i8.to-u64.checked",
+            "i8.to-u64.saturating",
+            "i8.to-u64.wrapping",
+            "i8.to-u8.checked",
+            "i8.to-u8.saturating",
+            "i8.to-u8.wrapping",
+            "i8.xor",
+            "option.is-some",
+            "option.none",
+            "option.some",
+            "option.some-value",
+            "record.get",
+            "record.make",
+            "result.error",
+            "result.error-value",
+            "result.is-ok",
+            "result.ok",
+            "result.ok-value",
+            "string.byte-length",
+            "string.concat",
+            "string.eq",
+            "tuple.get",
+            "tuple.make",
+            "u128.add.checked",
+            "u128.add.saturating",
+            "u128.add.wrapping",
+            "u128.and",
+            "u128.div.checked",
+            "u128.eq",
+            "u128.ge",
+            "u128.gt",
+            "u128.le",
+            "u128.lt",
+            "u128.mul.checked",
+            "u128.mul.saturating",
+            "u128.mul.wrapping",
+            "u128.not",
+            "u128.or",
+            "u128.rem",
+            "u128.shl",
+            "u128.shr",
+            "u128.sub.checked",
+            "u128.sub.saturating",
+            "u128.sub.wrapping",
+            "u128.to-i128.checked",
+            "u128.to-i128.saturating",
+            "u128.to-i128.wrapping",
+            "u128.to-i16.checked",
+            "u128.to-i16.saturating",
+            "u128.to-i16.wrapping",
+            "u128.to-i32.checked",
+            "u128.to-i32.saturating",
+            "u128.to-i32.wrapping",
+            "u128.to-i64.checked",
+            "u128.to-i64.saturating",
+            "u128.to-i64.wrapping",
+            "u128.to-i8.checked",
+            "u128.to-i8.saturating",
+            "u128.to-i8.wrapping",
+            "u128.to-u128.checked",
+            "u128.to-u128.saturating",
+            "u128.to-u128.wrapping",
+            "u128.to-u16.checked",
+            "u128.to-u16.saturating",
+            "u128.to-u16.wrapping",
+            "u128.to-u32.checked",
+            "u128.to-u32.saturating",
+            "u128.to-u32.wrapping",
+            "u128.to-u64.checked",
+            "u128.to-u64.saturating",
+            "u128.to-u64.wrapping",
+            "u128.to-u8.checked",
+            "u128.to-u8.saturating",
+            "u128.to-u8.wrapping",
+            "u128.xor",
+            "u16.add.checked",
+            "u16.add.saturating",
+            "u16.add.wrapping",
+            "u16.and",
+            "u16.div.checked",
+            "u16.eq",
+            "u16.ge",
+            "u16.gt",
+            "u16.le",
+            "u16.lt",
+            "u16.mul.checked",
+            "u16.mul.saturating",
+            "u16.mul.wrapping",
+            "u16.not",
+            "u16.or",
+            "u16.rem",
+            "u16.shl",
+            "u16.shr",
+            "u16.sub.checked",
+            "u16.sub.saturating",
+            "u16.sub.wrapping",
+            "u16.to-i128.checked",
+            "u16.to-i128.saturating",
+            "u16.to-i128.wrapping",
+            "u16.to-i16.checked",
+            "u16.to-i16.saturating",
+            "u16.to-i16.wrapping",
+            "u16.to-i32.checked",
+            "u16.to-i32.saturating",
+            "u16.to-i32.wrapping",
+            "u16.to-i64.checked",
+            "u16.to-i64.saturating",
+            "u16.to-i64.wrapping",
+            "u16.to-i8.checked",
+            "u16.to-i8.saturating",
+            "u16.to-i8.wrapping",
+            "u16.to-u128.checked",
+            "u16.to-u128.saturating",
+            "u16.to-u128.wrapping",
+            "u16.to-u16.checked",
+            "u16.to-u16.saturating",
+            "u16.to-u16.wrapping",
+            "u16.to-u32.checked",
+            "u16.to-u32.saturating",
+            "u16.to-u32.wrapping",
+            "u16.to-u64.checked",
+            "u16.to-u64.saturating",
+            "u16.to-u64.wrapping",
+            "u16.to-u8.checked",
+            "u16.to-u8.saturating",
+            "u16.to-u8.wrapping",
+            "u16.xor",
+            "u32.add.checked",
+            "u32.add.saturating",
+            "u32.add.wrapping",
+            "u32.and",
+            "u32.div.checked",
+            "u32.eq",
+            "u32.ge",
+            "u32.gt",
+            "u32.le",
+            "u32.lt",
+            "u32.mul.checked",
+            "u32.mul.saturating",
+            "u32.mul.wrapping",
+            "u32.not",
+            "u32.or",
+            "u32.rem",
+            "u32.shl",
+            "u32.shr",
+            "u32.sub.checked",
+            "u32.sub.saturating",
+            "u32.sub.wrapping",
+            "u32.to-i128.checked",
+            "u32.to-i128.saturating",
+            "u32.to-i128.wrapping",
+            "u32.to-i16.checked",
+            "u32.to-i16.saturating",
+            "u32.to-i16.wrapping",
+            "u32.to-i32.checked",
+            "u32.to-i32.saturating",
+            "u32.to-i32.wrapping",
+            "u32.to-i64.checked",
+            "u32.to-i64.saturating",
+            "u32.to-i64.wrapping",
+            "u32.to-i8.checked",
+            "u32.to-i8.saturating",
+            "u32.to-i8.wrapping",
+            "u32.to-u128.checked",
+            "u32.to-u128.saturating",
+            "u32.to-u128.wrapping",
+            "u32.to-u16.checked",
+            "u32.to-u16.saturating",
+            "u32.to-u16.wrapping",
+            "u32.to-u32.checked",
+            "u32.to-u32.saturating",
+            "u32.to-u32.wrapping",
+            "u32.to-u64.checked",
+            "u32.to-u64.saturating",
+            "u32.to-u64.wrapping",
+            "u32.to-u8.checked",
+            "u32.to-u8.saturating",
+            "u32.to-u8.wrapping",
+            "u32.xor",
+            "u64.add.checked",
+            "u64.add.saturating",
+            "u64.add.wrapping",
+            "u64.and",
+            "u64.div.checked",
+            "u64.eq",
+            "u64.ge",
+            "u64.gt",
+            "u64.le",
+            "u64.lt",
+            "u64.mul.checked",
+            "u64.mul.saturating",
+            "u64.mul.wrapping",
+            "u64.not",
+            "u64.or",
+            "u64.rem",
+            "u64.shl",
+            "u64.shr",
+            "u64.sub.checked",
+            "u64.sub.saturating",
+            "u64.sub.wrapping",
+            "u64.to-i128.checked",
+            "u64.to-i128.saturating",
+            "u64.to-i128.wrapping",
+            "u64.to-i16.checked",
+            "u64.to-i16.saturating",
+            "u64.to-i16.wrapping",
+            "u64.to-i32.checked",
+            "u64.to-i32.saturating",
+            "u64.to-i32.wrapping",
+            "u64.to-i64.checked",
+            "u64.to-i64.saturating",
+            "u64.to-i64.wrapping",
+            "u64.to-i8.checked",
+            "u64.to-i8.saturating",
+            "u64.to-i8.wrapping",
+            "u64.to-u128.checked",
+            "u64.to-u128.saturating",
+            "u64.to-u128.wrapping",
+            "u64.to-u16.checked",
+            "u64.to-u16.saturating",
+            "u64.to-u16.wrapping",
+            "u64.to-u32.checked",
+            "u64.to-u32.saturating",
+            "u64.to-u32.wrapping",
+            "u64.to-u64.checked",
+            "u64.to-u64.saturating",
+            "u64.to-u64.wrapping",
+            "u64.to-u8.checked",
+            "u64.to-u8.saturating",
+            "u64.to-u8.wrapping",
+            "u64.xor",
+            "u8.add.checked",
+            "u8.add.saturating",
+            "u8.add.wrapping",
+            "u8.and",
+            "u8.div.checked",
+            "u8.eq",
+            "u8.ge",
+            "u8.gt",
+            "u8.le",
+            "u8.lt",
+            "u8.mul.checked",
+            "u8.mul.saturating",
+            "u8.mul.wrapping",
+            "u8.not",
+            "u8.or",
+            "u8.rem",
+            "u8.shl",
+            "u8.shr",
+            "u8.sub.checked",
+            "u8.sub.saturating",
+            "u8.sub.wrapping",
+            "u8.to-i128.checked",
+            "u8.to-i128.saturating",
+            "u8.to-i128.wrapping",
+            "u8.to-i16.checked",
+            "u8.to-i16.saturating",
+            "u8.to-i16.wrapping",
+            "u8.to-i32.checked",
+            "u8.to-i32.saturating",
+            "u8.to-i32.wrapping",
+            "u8.to-i64.checked",
+            "u8.to-i64.saturating",
+            "u8.to-i64.wrapping",
+            "u8.to-i8.checked",
+            "u8.to-i8.saturating",
+            "u8.to-i8.wrapping",
+            "u8.to-u128.checked",
+            "u8.to-u128.saturating",
+            "u8.to-u128.wrapping",
+            "u8.to-u16.checked",
+            "u8.to-u16.saturating",
+            "u8.to-u16.wrapping",
+            "u8.to-u32.checked",
+            "u8.to-u32.saturating",
+            "u8.to-u32.wrapping",
+            "u8.to-u64.checked",
+            "u8.to-u64.saturating",
+            "u8.to-u64.wrapping",
+            "u8.to-u8.checked",
+            "u8.to-u8.saturating",
+            "u8.to-u8.wrapping",
+            "u8.xor",
+            "value.select",
+            "variant.case-value",
+            "variant.is-case",
+            "variant.make"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    "call-operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "callee",
+        "inputs",
+        "outputs",
+        "effects"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "call.pure"
+        },
+        "callee": {
+          "$ref": "#/$defs/identifier"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/local-operation"
+        },
+        {
+          "$ref": "#/$defs/call-operation"
+        },
+        {
+          "$ref": "#/$defs/table-call-operation"
+        }
+      ]
+    },
+    "return": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "return"
+        },
+        "value": {
+          "$ref": "#/$defs/edge"
+        }
+      }
+    },
+    "jump": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target",
+        "arguments"
+      ],
+      "properties": {
+        "kind": {
+          "const": "jump"
+        },
+        "target": {
+          "$ref": "#/$defs/identifier"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        }
+      }
+    },
+    "branch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "condition",
+        "true_target",
+        "true_arguments",
+        "false_target",
+        "false_arguments"
+      ],
+      "properties": {
+        "kind": {
+          "const": "branch"
+        },
+        "condition": {
+          "$ref": "#/$defs/edge"
+        },
+        "true_target": {
+          "$ref": "#/$defs/identifier"
+        },
+        "true_arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        },
+        "false_target": {
+          "$ref": "#/$defs/identifier"
+        },
+        "false_arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        }
+      }
+    },
+    "table-call-operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "callees"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "call.table"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "callees": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        }
+      }
+    }
+  }
+}

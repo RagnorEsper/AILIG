@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/0.1/evidence.schema.json",
+  "title": "AILIG Evidence 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "subject_hash", "event", "status", "actor", "parents", "observations"],
+  "properties": {
+    "schema": {"const": "ailig.evidence/0.1"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "subject_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "event": {"enum": ["validated", "built", "tested", "simulated", "authorized", "executed", "rolled_back"]},
+    "status": {"enum": ["passed", "failed", "blocked"]},
+    "actor": {"type": "string", "minLength": 1, "maxLength": 200},
+    "parents": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"}, "uniqueItems": true},
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value"],
+        "properties": {
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+          "value": {"type": ["string", "integer", "boolean", "null"]}
+        }
+      }
+    }
+  }
+}

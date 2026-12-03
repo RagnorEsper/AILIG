@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.ailig text eol=lf
+*.fragment text eol=lf
+*.patch text eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

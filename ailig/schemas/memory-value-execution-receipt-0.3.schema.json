@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-value-execution-receipt-0.3.json",
+  "title": "AILIG memory value execution receipt 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "value_program_sha256", "capability_events", "reads", "final_regions", "read_only", "execution_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.memory-value-execution-receipt/0.3"},
+    "value_program_sha256": {"$ref": "#/$defs/hash"},
+    "capability_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "capability_id", "allocator", "region", "action", "capacity_bytes", "live_allocations", "live_bytes"],
+        "properties": {
+          "operation_id": {"$ref": "#/$defs/identifier"},
+          "capability_id": {"$ref": "#/$defs/identifier"},
+          "allocator": {"enum": ["stack", "static", "heap", "external"]},
+          "region": {"$ref": "#/$defs/identifier"},
+          "action": {"enum": ["acquired", "revoked"]},
+          "capacity_bytes": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+          "live_allocations": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+          "live_bytes": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615}
+        }
+      }
+    },
+    "reads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "type_sha256", "value"],
+        "properties": {
+          "operation_id": {"$ref": "#/$defs/identifier"},
+          "type_sha256": {"$ref": "#/$defs/hash"},
+          "value": {"$ref": "#/$defs/value"}
+        }
+      }
+    },
+    "final_regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["region", "bytes_hex"],
+        "properties": {
+          "region": {"$ref": "#/$defs/identifier"},
+          "bytes_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"}
+        }
+      }
+    },
+    "read_only": {"const": true},
+    "execution_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "value": {
+      "oneOf": [
+        {"type": "boolean"},
+        {"type": "integer"},
+        {
+          "type": "array",
+          "items": {"$ref": "#/$defs/value"}
+        },
+        {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/identifier"},
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        }
+      ]
+    },
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.dependency_cycle",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [
+    {"id": "a", "op": "arith.add", "inputs": [{"name": "x", "type": "i64", "from": "b"}, {"name": "seed", "type": "i64", "value": 1}], "outputs": [{"name": "x", "type": "i64"}], "effects": [], "contracts": []},
+    {"id": "b", "op": "arith.add", "inputs": [{"name": "x", "type": "i64", "from": "a"}, {"name": "seed", "type": "i64", "value": 1}], "outputs": [{"name": "x", "type": "i64"}], "effects": [], "contracts": []}
+  ],
+  "entrypoints": ["a"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

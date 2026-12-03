@@ -1,0 +1,65 @@
+{
+  "schema": "ailig.m3-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M3",
+  "implementation_commit": "0b2677d9a8df9fddd3925af64e450d376ea98f86",
+  "integration_commit": "40484388d139583ae4130ef70a4bf4a7982cfe60",
+  "repository": "RagnorEsper/CDBOS-Parallel",
+  "branch": "codex/ailig-completion",
+  "pull_request": "https://github.com/RagnorEsper/CDBOS-Parallel/pull/5",
+  "contract": "docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md",
+  "target_descriptor": "docs/fixtures/ailig_m3_target_abi_0_1.json",
+  "criteria": [
+    {
+      "id": "target-data-layout-and-call-abi",
+      "status": "met",
+      "evidence": [
+        "ailig/adr/0008-initial-systems-target-and-backend-order.md",
+        "docs/fixtures/ailig_m3_scalar_call.s",
+        "docs/fixtures/ailig_m3_aggregate_call.s"
+      ]
+    },
+    {
+      "id": "static-linkage-relocations-and-closed-dispatch",
+      "status": "met",
+      "evidence": [
+        "docs/fixtures/check_ailig_m3_abi.sh",
+        "docs/fixtures/test_ailig_m3_plan.py",
+        "docs/fixtures/test_ailig_m3_cir.py"
+      ]
+    },
+    {
+      "id": "cir-lowering-contract-and-evidence",
+      "status": "met",
+      "evidence": [
+        "docs/fixtures/check_ailig_m3_manifest.py",
+        "docs/fixtures/test_ailig_m3_cir.py"
+      ],
+      "scope": "Freestanding straight-line effect-free CIR fixture; plan and manifest checks cover arithmetic policy, direct and closed-table calls, trap admission and source-map identity."
+    }
+  ],
+  "workflow_evidence": [
+    {
+      "id": 46705048572,
+      "name": "AILIG M3 contract",
+      "head_revision": "0b2677d9a8df9fddd3925af64e450d376ea98f86",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/46705048572",
+      "jobs": [
+        {
+          "id": 142848757097,
+          "name": "contract-fixtures",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "native_backend_delivered": false,
+    "toolchain_selected": false,
+    "freestanding_startup_delivered": false,
+    "scope": "Versioned target, ABI and lowering contract with independently checkable fixtures."
+  },
+  "metadata_commit_policy": "Acceptance metadata follows the tested contract without changing contract inputs. The integrated tree matched the tested tree before adding acceptance metadata."
+}

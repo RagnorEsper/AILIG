@@ -1,0 +1,9 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.unbound_input",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [{"id": "return", "op": "result.return", "inputs": [{"name": "value", "type": "i64"}], "outputs": [], "effects": [], "contracts": []}],
+  "entrypoints": ["return"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

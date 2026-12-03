@@ -1,0 +1,11 @@
+ailig 0.1
+module examples.pure_choice
+profile pure
+
+let left:i64 = 7
+let right:i64 = 3
+let condition:bool = cmp.lt right left
+let difference:i64 = arith.sub left right
+let product:i64 = arith.mul left right
+let selected:i64 = value.select condition product difference
+return selected

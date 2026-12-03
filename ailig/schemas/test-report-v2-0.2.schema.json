@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://cdbos.dev/schemas/ailig/test-report-v2-0.2.json",
+  "title":"AILIG multi-source project test report 0.2","type":"object","additionalProperties":false,
+  "required":["schema","project_sha256","build_sha256","status","total","passed","failed","cases","read_only","report_sha256"],
+  "properties":{
+    "schema":{"const":"ailig.test-report/0.2"},
+    "project_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "build_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "status":{"enum":["passed","failed"]},"total":{"type":"integer","minimum":1},"passed":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},
+    "cases":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","test_sha256","status","outcome_sha256"],"properties":{"name":{"type":"string"},"test_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"status":{"enum":["passed","failed"]},"outcome_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}},
+    "read_only":{"const":true},"report_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+  }
+}

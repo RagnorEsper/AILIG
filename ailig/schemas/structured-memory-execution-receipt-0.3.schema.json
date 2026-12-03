@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-receipt-0.3.json",
+  "title": "AILIG structured memory execution receipt 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "execution_plan_sha256", "structured_execution_sha256", "memory_execution_sha256", "result", "reads", "final_regions", "read_bindings", "read_only", "execution_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-memory-execution-receipt/0.3"},
+    "execution_plan_sha256": {"$ref": "#/$defs/hash"},
+    "structured_execution_sha256": {"$ref": "#/$defs/hash"},
+    "memory_execution_sha256": {"$ref": "#/$defs/hash"},
+    "result": {"type": "object"},
+    "reads": {"type": "array", "items": {"type": "object"}},
+    "final_regions": {"type": "array", "items": {"type": "object"}},
+    "read_bindings": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "target", "function", "parameter", "type_sha256", "value"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "target": {"const": "parameter"},
+              "function": {"$ref": "#/$defs/identifier"},
+              "parameter": {"$ref": "#/$defs/identifier"},
+              "type_sha256": {"$ref": "#/$defs/hash"},
+              "value": {"type": ["boolean", "integer"]}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "target", "function", "block", "ssa_operation", "input", "type_sha256", "value"],
+            "properties": {
+              "operation_id": {"$ref": "#/$defs/identifier"},
+              "target": {"const": "operation_input"},
+              "function": {"$ref": "#/$defs/identifier"},
+              "block": {"$ref": "#/$defs/identifier"},
+              "ssa_operation": {"$ref": "#/$defs/identifier"},
+              "input": {"$ref": "#/$defs/identifier"},
+              "type_sha256": {"$ref": "#/$defs/hash"},
+              "value": {"type": ["boolean", "integer"]}
+            }
+          }
+        ]
+      }
+    },
+    "read_only": {"const": true},
+    "execution_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/g-epoch-source-map-0.4.schema.json",
+  "title": "AILIG epoch source map 0.4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_sha256",
+    "body_map",
+    "epoch",
+    "read_only",
+    "source_map_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.g-epoch-source-map/0.4"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_map_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "body_map": {
+      "oneOf": [
+        {
+          "$ref": "g-structured-source-map-0.3.schema.json"
+        },
+        {
+          "$ref": "g-profile-source-map-0.4.schema.json"
+        }
+      ]
+    },
+    "read_only": {
+      "const": true
+    },
+    "epoch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "predicate",
+        "step",
+        "state",
+        "fuel",
+        "line"
+      ],
+      "properties": {
+        "predicate": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "fuel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

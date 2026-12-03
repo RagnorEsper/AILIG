@@ -1,0 +1,9 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.initialized_output",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [{"id": "sum", "op": "arith.add", "inputs": [{"name": "left", "type": "i64", "value": 1}, {"name": "right", "type": "i64", "value": 2}], "outputs": [{"name": "sum", "type": "i64", "value": 3}], "effects": [], "contracts": []}],
+  "entrypoints": ["sum"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

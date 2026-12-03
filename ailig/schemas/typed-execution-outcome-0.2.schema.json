@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/0.2/typed-execution-outcome.schema.json",
+  "title": "AILIG typed execution outcome 0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "subject_sha256",
+    "arguments_sha256",
+    "status",
+    "receipt",
+    "failure",
+    "effects",
+    "read_only",
+    "outcome_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.typed-execution-outcome/0.2"},
+    "subject_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "arguments_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"enum": ["succeeded", "failed"]},
+    "receipt": {"type": ["object", "null"]},
+    "failure": {
+      "type": ["object", "null"],
+      "properties": {
+        "phase": {"enum": ["validation", "argument", "execution"]},
+        "code": {"enum": ["invalid_body", "invalid_arguments", "arithmetic_overflow"]},
+        "operation": {"type": ["string", "null"]}
+      }
+    },
+    "effects": {"const": []},
+    "read_only": {"const": true},
+    "outcome_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

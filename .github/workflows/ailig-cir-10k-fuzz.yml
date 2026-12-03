@@ -1,0 +1,79 @@
+name: AILIG CIR 10k differential fuzz
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-cir-10k-fuzz.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ailig-cir-10k-fuzz-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz-shard:
+    name: fuzz shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { shard: 0, seed: 2703022853 }
+          - { shard: 1, seed: 2703088390 }
+          - { shard: 2, seed: 2703153927 }
+          - { shard: 3, seed: 2703219464 }
+          - { shard: 4, seed: 2703285001 }
+          - { shard: 5, seed: 2703350538 }
+          - { shard: 6, seed: 2703416075 }
+          - { shard: 7, seed: 2703481612 }
+          - { shard: 8, seed: 2703547149 }
+          - { shard: 9, seed: 2703612686 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Run 1000-case Python/Rust differential shard
+        run: python -m ailig.pure_fuzz --seed ${{ matrix.seed }} --cases 1000 > shard-${{ matrix.shard }}.json
+      - name: Upload shard evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-pure-fuzz-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+
+  fuzz-gate:
+    name: 10k differential fuzz gate
+    needs: fuzz-shard
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Download all shard evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-pure-fuzz-shard-*
+          path: fuzz-evidence
+          merge-multiple: true
+      - name: Validate exact 10k campaign and build canonical gate
+        run: python -m ailig.pure_fuzz_gate fuzz-evidence > ailig-pure-fuzz-gate.json
+      - name: Upload canonical gate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-pure-fuzz-gate
+          path: ailig-pure-fuzz-gate.json
+          if-no-files-found: error
+          retention-days: 30

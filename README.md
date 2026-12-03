@@ -1,2 +1,19 @@
 # AILIG
-AILIG — linguagem de programação de sistemas e toolchain. Criada por Renato de Paula Moreira.
+
+AILIG é uma linguagem de programação de sistemas e sua toolchain. Foi criada por
+**Renato de Paula Moreira** para que pessoas e IAs possam escrever, analisar,
+modificar e compilar kernels, drivers, bibliotecas, serviços e aplicativos.
+
+O projeto entrega a linguagem, a toolchain e evidência de conformidade.
+O desenvolvimento está nos marcos M0–M9. O contrato M3 de alvo, ABI e lowering
+já foi aceito. Os binários experimentais estão sujeitos à revisão dos runtimes
+e avisos de redistribuição por alvo.
+
+- [Guia da linguagem e da toolchain](ailig/README.md)
+- [Charter](ailig/spec/CHARTER.md)
+- [Roadmap da linguagem](AILIG_RESEARCH_AND_ROADMAP.md)
+- [Handoff de desenvolvimento](project_memory/ACTIVE_HANDOFF_2026_12_01.md)
+- [Licença](LICENSE), [autoria](AUTHORS.md), [atribuição de copyright](NOTICE) e
+  [avisos de terceiros](ailig/THIRD_PARTY_NOTICES.md)
+
+Para começar a contribuir, consulte [CONTRIBUTING.md](CONTRIBUTING.md).

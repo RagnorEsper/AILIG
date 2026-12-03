@@ -1,0 +1,16 @@
+ailig 0.3
+module epoch.counter
+profile pure
+epoch predicate step state state fuel 2
+alias count = u64
+export fn predicate(limit:count,state:count) -> bool
+  block entry(limit:count,state:count)
+    let condition:bool = u64.lt state limit
+    return condition
+end
+export fn step(limit:count,state:count) -> count
+  block entry(limit:count,state:count)
+    let one:count = 1
+    let next:count = u64.add.checked state one
+    return next
+end

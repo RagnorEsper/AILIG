@@ -1,0 +1,1 @@
+{"capabilities":["namespace.read","quota.evaluate"],"namespace":"games.pokemon","owner":"user.local","policy_sha256":"cdc1a32ccac93c06526d315c7c8a962360eb053e858d62a42c140cb4b8604164","schema":"ailig.namespace-policy/0.1"}

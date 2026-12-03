@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/provenance-memory-state-0.4.json",
+  "title": "AILIG provenance context audit state 0.4",
+  "$comment": "Envelope and structural validation only. Full semantic admission requires independent bounded execution/rederivation; a hash or schema grants no memory authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "memory_sha256",
+    "allocations",
+    "loans",
+    "handles",
+    "types",
+    "scopes",
+    "parents",
+    "protected",
+    "unsafe",
+    "operations",
+    "next_address",
+    "total_bytes",
+    "layout_bytes",
+    "type_bytes",
+    "capabilities",
+    "read_only",
+    "state_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.provenance-memory-state/0.4"
+    },
+    "memory_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "allocations": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "generation",
+          "region",
+          "storage",
+          "scope",
+          "address_space",
+          "base",
+          "layout",
+          "layout_sha256",
+          "layout_cost",
+          "bytes_hex",
+          "initialized_hex",
+          "relocations",
+          "alive",
+          "created_scope"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "storage": {
+            "enum": [
+              "stack",
+              "static",
+              "heap",
+              "device"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "address_space": {
+            "enum": [
+              "ram",
+              "device"
+            ]
+          },
+          "base": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "layout": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "layout_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "layout_cost": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "bytes_hex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})*$",
+            "maxLength": 2097152
+          },
+          "initialized_hex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})*$",
+            "maxLength": 2097152
+          },
+          "relocations": {
+            "type": "array",
+            "maxItems": 8192,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offset_bytes",
+                "handle"
+              ],
+              "properties": {
+                "offset_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                },
+                "handle": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "address"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96
+                    },
+                    "address": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 18446744073709551615
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "alive": {
+            "type": "boolean"
+          },
+          "created_scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "owner_scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          }
+        }
+      }
+    },
+    "loans": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "allocation",
+          "generation",
+          "lower",
+          "upper",
+          "access",
+          "parent",
+          "scope",
+          "active",
+          "protected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "allocation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "lower": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "upper": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "access": {
+            "enum": [
+              "shared",
+              "unique"
+            ]
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "protected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          }
+        }
+      }
+    },
+    "handles": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "allocation",
+          "generation",
+          "address",
+          "offset",
+          "lower",
+          "upper",
+          "loan",
+          "address_space",
+          "type_sha256",
+          "reference",
+          "mutable",
+          "representation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "allocation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "address": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "lower": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "upper": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address_space": {
+            "enum": [
+              "ram",
+              "device"
+            ]
+          },
+          "type_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "reference": {
+            "type": "boolean"
+          },
+          "mutable": {
+            "type": "boolean"
+          },
+          "representation": {
+            "enum": [
+              "native",
+              "packed"
+            ]
+          },
+          "extent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "guards": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offset_bytes",
+                "tag"
+              ],
+              "properties": {
+                "offset_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                },
+                "tag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                }
+              }
+            }
+          },
+          "owner": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "types": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type_sha256",
+          "type"
+        ],
+        "properties": {
+          "type_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "type": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 96
+      }
+    },
+    "parents": {
+      "type": "object",
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "protected": {
+      "type": "object",
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 1024,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        }
+      }
+    },
+    "unsafe": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object"
+      }
+    },
+    "operations": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "next_address": {
+      "type": "object",
+      "maxProperties": 2,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 18446744073709551615
+      }
+    },
+    "total_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "layout_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "type_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object"
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "state_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

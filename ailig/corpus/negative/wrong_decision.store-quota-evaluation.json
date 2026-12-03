@@ -1,0 +1,1 @@
+{"allowed":false,"evaluation_sha256":"a1e39d5f068885f3a43556087b757ddb895aeb32f13735fabba4b60ea45c77ff","limits":{"max_bytes":0,"max_generations":0,"max_objects":0},"observed":{"bytes":0,"generations":0,"objects":0},"schema":"ailig.store-quota-evaluation/0.1","scope":"store","usage_sha256":"6a407e6761046088d8a7a326f7381a5690531ef647e0efae1c18d76ace0cde95","violations":["bytes"]}

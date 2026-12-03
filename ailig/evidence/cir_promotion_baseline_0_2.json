@@ -1,0 +1,17 @@
+{
+  "canonical_parity": true,
+  "diagnostic_parity": true,
+  "dual_bundle_parity": true,
+  "execution_result_parity": true,
+  "full_python_suite": true,
+  "full_rust_suite": true,
+  "tamper_rejection": true,
+  "trace_parity": true,
+  "semantic_cases": 19,
+  "seeded_cases": 100,
+  "open_blockers": [
+    "developer-preview.p0-semantics",
+    "freestanding-backend",
+    "memory-model"
+  ]
+}

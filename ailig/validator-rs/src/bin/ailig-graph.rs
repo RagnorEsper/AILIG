@@ -1,0 +1,46 @@
+use ailig_validator::ai_typed_patch_0_4 as graph;
+use std::io::{Read, Write};
+fn main() {
+    let result = (|| -> Result<serde_json::Value, String> {
+        let mut input = String::new();
+        std::io::stdin()
+            .take(4194305)
+            .read_to_string(&mut input)
+            .map_err(|e| e.to_string())?;
+        if input.len() > 4194304 {
+            return Err("input limit exceeded".into());
+        }
+        let value: serde_json::Value = serde_json::from_str(&input).map_err(|e| e.to_string())?;
+        match value["command"].as_str() {
+            Some("snapshot") => graph::build_snapshot(
+                value["source"].as_str().ok_or("missing source")?,
+                value["source_name"].as_str().ok_or("missing source name")?,
+            ),
+            Some("project") => graph::project(&value["snapshot"]),
+            Some("select") => graph::select(&value["snapshot"], &value["node_ids"]),
+            Some("patch") => graph::build_patch(&value["snapshot"], &value["replacements"]),
+            Some("apply") => graph::apply(
+                &value["snapshot"],
+                &value["patch"],
+                &value["allowed_node_ids"],
+            ),
+            Some("repair") => graph::repair(
+                &value["snapshot"],
+                &value["candidates"],
+                &value["allowed_node_ids"],
+            ),
+            _ => Err("unknown graph command".into()),
+        }
+    })();
+    match result {
+        Ok(value) => {
+            std::io::stdout()
+                .write_all(&serde_json::to_vec(&value).unwrap())
+                .unwrap();
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+    }
+}

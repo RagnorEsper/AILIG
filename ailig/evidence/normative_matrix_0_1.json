@@ -1,0 +1,4851 @@
+{
+  "classification_policy": {
+    "allowed": [
+      "experimental",
+      "informative",
+      "normative",
+      "superseded"
+    ],
+    "default": "experimental",
+    "default_reason": "fail-closed until an explicit status or classification promotes the document",
+    "rules_version": "0.1"
+  },
+  "coverage": {
+    "ailig_examples": 15,
+    "examples": [
+      "examples/bounded_calculator_0_3.ailig",
+      "examples/calculator_add.ailig",
+      "examples/calculator_module.ailig",
+      "examples/epoch_counter.ailig",
+      "examples/explicit_stack_factorial.ailig",
+      "examples/indirect_call.ailig",
+      "examples/memory_owned_stack.ailig",
+      "examples/nested_loop_machine.ailig",
+      "examples/profile_systems_integer.ailig",
+      "examples/pure_choice.ailig",
+      "examples/recursive_graph_cycle.ailig",
+      "examples/recursive_graph_walk.ailig",
+      "examples/soft_float_bounded.ailig",
+      "examples/soft_float_structured.ailig",
+      "examples/systems_integer.ailig"
+    ],
+    "json_schemas": 232,
+    "python_test_modules": 188,
+    "python_tests": [
+      "tests/test_ai_typed_patch_0_4.py",
+      "tests/test_algebraic_cir_0_3.py",
+      "tests/test_algebraic_value_0_3.py",
+      "tests/test_async_task.py",
+      "tests/test_authorization.py",
+      "tests/test_authorization_journal.py",
+      "tests/test_bounded_arithmetic_0_3.py",
+      "tests/test_bounded_execution_outcome_0_3.py",
+      "tests/test_bounded_executor_0_3.py",
+      "tests/test_bounded_project_0_3.py",
+      "tests/test_bounded_runtime_artifact_0_3.py",
+      "tests/test_bounded_signed_arithmetic_0_3.py",
+      "tests/test_bounded_structured_0_3.py",
+      "tests/test_call_graph_0_4.py",
+      "tests/test_canonical_api.py",
+      "tests/test_char_language_0_3.py",
+      "tests/test_char_semantics_0_3.py",
+      "tests/test_cir_0_1_roundtrip.py",
+      "tests/test_content_store.py",
+      "tests/test_control_analysis_0_4.py",
+      "tests/test_ed25519.py",
+      "tests/test_effect_context.py",
+      "tests/test_effect_session.py",
+      "tests/test_execution_outcome_0_2.py",
+      "tests/test_fixed_width_conformance_reuse_0_3.py",
+      "tests/test_fixed_width_division_failure_classification_0_3.py",
+      "tests/test_fixed_width_integer_value_0_3.py",
+      "tests/test_fixed_width_promotion_0_3.py",
+      "tests/test_fixed_width_rust_transaction_batch_0_3.py",
+      "tests/test_float_bounded_0_4.py",
+      "tests/test_float_conversions_0_4.py",
+      "tests/test_float_native_differential_0_4.py",
+      "tests/test_float_profile_conformance_0_4.py",
+      "tests/test_float_structured_0_4.py",
+      "tests/test_g_bounded_parser_0_3.py",
+      "tests/test_g_bounded_transaction_0_3.py",
+      "tests/test_g_epoch_0_4.py",
+      "tests/test_g_function_parser_0_2.py",
+      "tests/test_g_lowering_0_2.py",
+      "tests/test_g_parser.py",
+      "tests/test_g_profile_0_4.py",
+      "tests/test_g_structured_linker_0_3.py",
+      "tests/test_g_structured_parser_0_3.py",
+      "tests/test_hosted_clock_0_4.py",
+      "tests/test_hosted_create_0_4.py",
+      "tests/test_hosted_create_provider_0_4.py",
+      "tests/test_hosted_file_0_4.py",
+      "tests/test_idempotency.py",
+      "tests/test_idempotency_journal.py",
+      "tests/test_indirect_call_0_4.py",
+      "tests/test_interpreter.py",
+      "tests/test_language_inventory_0_1.py",
+      "tests/test_language_profile_registry.py",
+      "tests/test_language_type_registry_0_3.py",
+      "tests/test_linked_execution_outcome_0_2.py",
+      "tests/test_linked_execution_requirements_0_2.py",
+      "tests/test_linked_module_0_2.py",
+      "tests/test_memory_access_plan_0_3.py",
+      "tests/test_memory_execution_0_4.py",
+      "tests/test_memory_model_0_3.py",
+      "tests/test_memory_primitives_0_4.py",
+      "tests/test_memory_program_0_3.py",
+      "tests/test_memory_stateful_program_0_4.py",
+      "tests/test_memory_value_program_0_3.py",
+      "tests/test_mutation_commit.py",
+      "tests/test_mutation_commit_journal.py",
+      "tests/test_mutation_pending_policy.py",
+      "tests/test_mutation_plan.py",
+      "tests/test_mutation_precondition.py",
+      "tests/test_mutation_recovery_audit_trust.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_chain.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_chain_receipt.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_chain_receipt_journal.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_chain_selection_verification.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_chain_selection_verification_journal.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_journal.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_transition.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_checkpoint_transition_journal.py",
+      "tests/test_mutation_recovery_audit_trust_evaluation_journal.py",
+      "tests/test_mutation_recovery_audit_trust_session.py",
+      "tests/test_mutation_recovery_audit_trust_session_journal.py",
+      "tests/test_mutation_recovery_decision.py",
+      "tests/test_mutation_recovery_inventory.py",
+      "tests/test_mutation_recovery_report.py",
+      "tests/test_mutation_recovery_scan.py",
+      "tests/test_mutation_recovery_scan_journal.py",
+      "tests/test_mutation_recovery_simulation_attestation.py",
+      "tests/test_mutation_recovery_simulation_audit.py",
+      "tests/test_mutation_recovery_simulation_audit_journal.py",
+      "tests/test_mutation_recovery_simulation_plan.py",
+      "tests/test_mutation_recovery_simulation_plan_journal.py",
+      "tests/test_mutation_recovery_simulation_receipt.py",
+      "tests/test_mutation_state.py",
+      "tests/test_mutation_state_journal.py",
+      "tests/test_mutation_transcript.py",
+      "tests/test_mutation_transcript_journal.py",
+      "tests/test_mutation_transcript_receipt_journal.py",
+      "tests/test_normative_matrix_0_1.py",
+      "tests/test_operation_registry_0_3.py",
+      "tests/test_physical_codec_0_4.py",
+      "tests/test_physical_layout_0_4.py",
+      "tests/test_principal_acceptor.py",
+      "tests/test_process_adoption_trust.py",
+      "tests/test_process_adoption_windows.py",
+      "tests/test_process_identity.py",
+      "tests/test_process_reconciliation.py",
+      "tests/test_process_watchdog.py",
+      "tests/test_profile_compatibility_matrix_0_3.py",
+      "tests/test_profile_control_0_4.py",
+      "tests/test_project_build_0_3.py",
+      "tests/test_project_build_0_4.py",
+      "tests/test_project_lock_0_1.py",
+      "tests/test_provenance_memory_0_4.py",
+      "tests/test_provenance_trace_0_4.py",
+      "tests/test_pure_freeze_conformance_0_3.py",
+      "tests/test_pure_fuzz_gate.py",
+      "tests/test_pure_semantics_0_2.py",
+      "tests/test_read_effect.py",
+      "tests/test_real_process_adapter.py",
+      "tests/test_recursive_graph_0_4.py",
+      "tests/test_reproducible_build_gate.py",
+      "tests/test_resource_budget.py",
+      "tests/test_result_cir_0_3.py",
+      "tests/test_result_value_0_3.py",
+      "tests/test_retry_plan.py",
+      "tests/test_rust_g_structured_transaction_batch_cli_0_3.py",
+      "tests/test_schema_conformance.py",
+      "tests/test_semantic_functions_0_2.py",
+      "tests/test_semantic_module_order.py",
+      "tests/test_simulated_effect.py",
+      "tests/test_soft_float_0_4.py",
+      "tests/test_soft_float_program_0_4.py",
+      "tests/test_source_alias_0_4.py",
+      "tests/test_source_projection_budget_0_4.py",
+      "tests/test_state_machine_0_4.py",
+      "tests/test_structural_fuzz.py",
+      "tests/test_structural_fuzz_gate.py",
+      "tests/test_structural_roundtrip_gate.py",
+      "tests/test_structured_conditional_loop_0_4.py",
+      "tests/test_structured_control_flow_0_3.py",
+      "tests/test_structured_counted_loop_0_4.py",
+      "tests/test_structured_dependency_solver_0_4.py",
+      "tests/test_structured_epoch_0_4.py",
+      "tests/test_structured_memory_binding_0_3.py",
+      "tests/test_structured_memory_conditional_loop_0_4.py",
+      "tests/test_structured_memory_execution_0_3.py",
+      "tests/test_structured_memory_join_0_4.py",
+      "tests/test_structured_memory_loop_invariant_0_4.py",
+      "tests/test_structured_memory_schedule_0_4.py",
+      "tests/test_structured_memory_ssa_0_4.py",
+      "tests/test_structured_memory_unified_0_4.py",
+      "tests/test_structured_multi_project_0_3.py",
+      "tests/test_structured_package_store_0_3.py",
+      "tests/test_structured_project_0_3.py",
+      "tests/test_structured_project_cli_0_3.py",
+      "tests/test_structured_release_trust_0_4.py",
+      "tests/test_structured_resolved_project_0_4.py",
+      "tests/test_structured_runtime_artifact_0_3.py",
+      "tests/test_systems_integer_0_4.py",
+      "tests/test_systems_integer_language_0_4.py",
+      "tests/test_task_admission.py",
+      "tests/test_task_backend_attestation.py",
+      "tests/test_task_backend_trust.py",
+      "tests/test_task_process_adoption.py",
+      "tests/test_task_process_outcome.py",
+      "tests/test_task_queue.py",
+      "tests/test_task_queue_claim.py",
+      "tests/test_task_queue_claim_inventory.py",
+      "tests/test_task_queue_inventory.py",
+      "tests/test_task_queue_selection.py",
+      "tests/test_task_running.py",
+      "tests/test_task_schedule.py",
+      "tests/test_task_start_request.py",
+      "tests/test_ticket_consumer.py",
+      "tests/test_ticket_verifier.py",
+      "tests/test_toolchain_bundle_0_4.py",
+      "tests/test_trusted_release_registry_store_0_4.py",
+      "tests/test_trusted_task_running.py",
+      "tests/test_type_system_0_2.py",
+      "tests/test_type_system_0_3.py",
+      "tests/test_typed_function_body_0_2.py",
+      "tests/test_typed_function_body_0_3.py",
+      "tests/test_typed_module_0_2.py",
+      "tests/test_typed_module_0_3.py",
+      "tests/test_validator.py",
+      "tests/test_windows_job.py",
+      "tests/test_windows_process_adapter.py"
+    ],
+    "registry_documents": 6,
+    "rust_integration_test_files": 15,
+    "rust_tests": [
+      "validator-rs/tests/ai_typed_patch_0_4.rs",
+      "validator-rs/tests/api_contract_0_1.rs",
+      "validator-rs/tests/char_semantics_0_3.rs",
+      "validator-rs/tests/fixed_width_integer_value_0_3.rs",
+      "validator-rs/tests/float_conversions_0_4.rs",
+      "validator-rs/tests/language_registry_0_2.rs",
+      "validator-rs/tests/language_type_registry_0_3.rs",
+      "validator-rs/tests/library_api.rs",
+      "validator-rs/tests/operation_registry_0_3.rs",
+      "validator-rs/tests/profile_compatibility_matrix_0_3.rs",
+      "validator-rs/tests/pure_freeze_conformance_0_3.rs",
+      "validator-rs/tests/pure_semantics_0_2.rs",
+      "validator-rs/tests/result_value_0_3.rs",
+      "validator-rs/tests/soft_float_0_4.rs",
+      "validator-rs/tests/structured_transaction_batch_0_3.rs"
+    ],
+    "specification_documents": 181
+  },
+  "matrix_sha256": "f622b5c144b59c03aaaa56c6b4271ab3e88ca02f7dca3e28dd3c95171adaa801",
+  "operation_registry": {
+    "classes": {
+      "effect": 5,
+      "legacy-terminator": 1,
+      "memory": 32,
+      "memory-access": 2,
+      "memory-lifecycle": 4,
+      "pure": 631,
+      "pure-bounded": 8,
+      "pure-call": 1,
+      "pure-partial": 27,
+      "terminator": 3,
+      "unsafe-memory": 5
+    },
+    "effects": [
+      "device.mmio.read",
+      "fs.read",
+      "fs.write",
+      "http.respond",
+      "memory.unsafe",
+      "memory.volatile-read",
+      "memory.volatile-write",
+      "net.listen"
+    ],
+    "identity": "ailig.operation-registry/0.3",
+    "operation_count": 719,
+    "supersedes": "ailig.operation-registry/0.1"
+  },
+  "profiles": [
+    {
+      "ambient_authority": false,
+      "id": "pure",
+      "os_required": false,
+      "requires": [],
+      "unsafe_allowed": false
+    },
+    {
+      "ambient_authority": false,
+      "id": "hosted",
+      "os_required": true,
+      "requires": [
+        "pure"
+      ],
+      "unsafe_allowed": false
+    },
+    {
+      "ambient_authority": false,
+      "id": "systems",
+      "os_required": false,
+      "requires": [
+        "pure"
+      ],
+      "unsafe_allowed": true
+    },
+    {
+      "ambient_authority": false,
+      "id": "freestanding",
+      "os_required": false,
+      "requires": [
+        "pure",
+        "systems"
+      ],
+      "unsafe_allowed": true
+    }
+  ],
+  "read_only": true,
+  "registries": [
+    {
+      "classification": "normative",
+      "identity": "ailig.language-profile-registry/0.2",
+      "path": "spec/LANGUAGE_PROFILE_REGISTRY_0_2.json",
+      "rationale": "machine-readable language authority",
+      "replacement": null,
+      "sha256": "750ed898fdb28e50eb7761924cc5443e6c624ae9a54f7beea511a78022d7821e",
+      "version": "0.2"
+    },
+    {
+      "classification": "superseded",
+      "identity": "ailig.language-type-registry/0.2",
+      "path": "spec/LANGUAGE_TYPE_REGISTRY_0_2.json",
+      "rationale": "explicit supersedes relation in the replacement registry",
+      "replacement": "spec/LANGUAGE_TYPE_REGISTRY_0_3.json",
+      "sha256": "3bcd5c5c626678e0af15003af52e193e4562c6b1a6bcae20a74134967f7bdbbd",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "identity": "ailig.language-type-registry/0.3",
+      "path": "spec/LANGUAGE_TYPE_REGISTRY_0_3.json",
+      "rationale": "machine-readable language authority",
+      "replacement": null,
+      "sha256": "06d8f54aee421e93aa5f3ae767cfa3b8a4c42ac6e6e79b2e64200ae2183b618c",
+      "version": "0.3"
+    },
+    {
+      "classification": "superseded",
+      "identity": "ailig.operation-registry/0.1",
+      "path": "spec/OPERATION_REGISTRY_0_1.json",
+      "rationale": "explicit supersedes relation in the replacement registry",
+      "replacement": "spec/OPERATION_REGISTRY_0_3.json",
+      "sha256": "c3d354afc338a708598009d7988910e5f8ac6e64ef3cf48901312bb5b131cfef",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "identity": "ailig.operation-registry/0.3",
+      "path": "spec/OPERATION_REGISTRY_0_3.json",
+      "rationale": "machine-readable language authority",
+      "replacement": null,
+      "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "identity": "ailig.profile-compatibility-matrix/0.3",
+      "path": "spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
+      "rationale": "machine-readable language authority",
+      "replacement": null,
+      "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507",
+      "version": "0.3"
+    }
+  ],
+  "schema": "ailig.normative-matrix/0.1",
+  "schemas": [
+    {
+      "path": "schemas/ai-snapshot-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/ai-snapshot-0.4.json",
+      "semantic_ids": [
+        "ailig.ai-snapshot/0.4"
+      ],
+      "sha256": "a9052edaeb596ccd16812cfec85ff76d106b485beeda4beafc87f3b85d19595f",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/ai-typed-patch-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/ai-typed-patch-0.4.json",
+      "semantic_ids": [
+        "ailig.ai-patch/0.4"
+      ],
+      "sha256": "b873ad5b3529a14fd5aaf602d673ec46280f314a2766ab3d3286a11d3515f590",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/algebraic-language-conformance-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/algebraic-language-conformance-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.algebraic-language-conformance-vectors/0.3"
+      ],
+      "sha256": "f75037a49c8a8960ebc3ed5d1396840421bc1ff8175e3031c2630493c197a326",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/algebraic-value-conformance-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/algebraic-value-conformance-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.algebraic-value-conformance/0.3"
+      ],
+      "sha256": "43b1b008dd472aa1f108ef20098af62ee7200344e974f8a7a8939acd5fd70cfd",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/async-task.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/async-task-0.1.json",
+      "semantic_ids": [
+        "ailig.async-task/0.1"
+      ],
+      "sha256": "9fa09b984813a653c8d30e87332ae25db557d3e8a6b239d76f830b7dcdf1430c",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/authorization-decision.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/authorization-decision-0.1.json",
+      "semantic_ids": [
+        "ailig.authorization-decision/0.1"
+      ],
+      "sha256": "3eb022cacd8d3b7065757e76aefe1a0a9cdbe7f21659eb471b8eeb3ba5be2043",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/authorization-record.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/authorization-record-0.1.json",
+      "semantic_ids": [
+        "ailig.authorization-record/0.1"
+      ],
+      "sha256": "e874d5ae1e25cc38747aad4ba9ce2cb95e2440b9066c4253f84a5169dd934b84",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/authorization-ticket.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/authorization-ticket-0.1.json",
+      "semantic_ids": [
+        "ailig.authorization-ticket/0.1"
+      ],
+      "sha256": "8bed011e62178a8dd7af9092071e0dcd16544a6716823498466f89631c00c1af",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/bounded-execution-outcome-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-execution-outcome-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-execution-outcome/0.3"
+      ],
+      "sha256": "0b7227f8f7e226327dbdbc95abb1f5d3265e568f16cc8ba6eb2df711fbe5457c",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-execution-receipt-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-execution-receipt-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-execution-receipt/0.3"
+      ],
+      "sha256": "61dbc382b85dd29f279793d92b6f077d2fc080d19666c85b8d062b1eb6937846",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-project-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-project-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-project/0.3"
+      ],
+      "sha256": "42b8847855f89fbaf6f785406d0ac434a1bdadad20f3dbb30836947edf45da67",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-project-build-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-project-build-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-project-build/0.3"
+      ],
+      "sha256": "6b2c3fcf9aedd2a4fba343ffa6bc67e3b657b5280670545a5fd68f75906338f1",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-runtime-artifact-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-runtime-artifact-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-runtime-artifact/0.3"
+      ],
+      "sha256": "b0cf8f6f58218c914413f9bf14d4a0259da96f25e5ac63d376f79d2a6cf7a3ea",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-test-case-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-test-case-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-test-case/0.3"
+      ],
+      "sha256": "2ee4370d6ec0a887c24583d7634c70dfb79ca958834aa2934ce3f837c3ba9079",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bounded-test-report-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/bounded-test-report-0.3.json",
+      "semantic_ids": [
+        "ailig.bounded-test-report/0.3"
+      ],
+      "sha256": "fedf36f53dc22fe7140db953d2f8946387040366166bf78bce3b3b33a1533b88",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/bundle-manifest.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/bundle-manifest.schema.json",
+      "semantic_ids": [
+        "ailig.bundle-manifest/0.1"
+      ],
+      "sha256": "081a26e4bdc27480ebe68b28cf575c4b14630d19fd58892ddbaf23ed78acb97d",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/char-conformance-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/char-conformance-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.char-conformance/0.3"
+      ],
+      "sha256": "1d352540b54fb29d08dbf6b929a294c5861ae50fdfcf6cbb1f40d90516df5b7e",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/cir-promotion-evaluation-0.2.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.2/cir-promotion-evaluation.schema.json",
+      "semantic_ids": [
+        "ailig.cir-promotion-evaluation/0.2"
+      ],
+      "sha256": "1213bb928a4c76b4f791a10afe59453620b2a1fe0e1b776fab702d968e685b6f",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/common.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/common.schema.json",
+      "semantic_ids": [],
+      "sha256": "cc95736f3bfdbf589a15ac4db539e75908d8515e421c625f6eaf9a638b99126d",
+      "versions": []
+    },
+    {
+      "path": "schemas/create-provider-request-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/create-provider-request-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.create-provider-request/0.4"
+      ],
+      "sha256": "0a301330c54c61a967e6a7ece28331cc0f3e1969bb01d18e5e04683b059f9692",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/create-provider-response-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/create-provider-response-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.create-provider-response/0.4"
+      ],
+      "sha256": "89c21a3c9b3d9acb4faa394002e9eb7ea43bb9d25520444cc27cece6dbdea01e",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/dual-bundle-manifest-0.2.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.2/dual-bundle-manifest.schema.json",
+      "semantic_ids": [
+        "ailig.dual-bundle-manifest/0.2"
+      ],
+      "sha256": "5af3e6e8e9c14ce71d2b859cd0e6498adbc5c03e50b29a2c0c178bc474028bbe",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/dual-compilation-bundle-0.2.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.2/dual-compilation-bundle.schema.json",
+      "semantic_ids": [
+        "ailig.dual-compilation-bundle/0.2"
+      ],
+      "sha256": "09c3f3e906d97f973d90caec2b2309f424438d6d08590319af7dcdce38902656",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/effect-context.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/effect-context-0.1.json",
+      "semantic_ids": [
+        "ailig.effect-context/0.1"
+      ],
+      "sha256": "b38dc8638320701baa706d548a4f1806a7d4c2fec66fc0fd02368899f3b97030",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/effect-outcome.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/effect-outcome-0.1.json",
+      "semantic_ids": [
+        "ailig.effect-outcome/0.1"
+      ],
+      "sha256": "52a0e4b519c98111cc3ab8549967b3adc9f17d15010528cf535f1ece63a98722",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/effect-session-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/effect-session-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.effect-session-receipt/0.1"
+      ],
+      "sha256": "4f7257fd7d574bda16ba3efbc592741cde24c29d58b5246b513a7e2711dd00d0",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/evidence.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/evidence.schema.json",
+      "semantic_ids": [
+        "ailig.evidence/0.1"
+      ],
+      "sha256": "44e556eee9802dac99d5e17e3b7385f246445dcb2049fedd4801f6d33e96e4bd",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/execution.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/execution.schema.json",
+      "semantic_ids": [
+        "ailig.execution/0.1"
+      ],
+      "sha256": "f25dc9e661e725ca67feb496828033e9a0d68c0e2dce2941d5cfbe9e4e020efd",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/executor-capacity.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/executor-capacity-0.1.json",
+      "semantic_ids": [
+        "ailig.executor-capacity/0.1"
+      ],
+      "sha256": "227321ca807346288df35dcd571c86423840282cf42dc5a75e524a02ac2a68c5",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/fixed-width-integer-conformance-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/fixed-width-integer-conformance-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.fixed-width-integer-conformance/0.3"
+      ],
+      "sha256": "d6cf4177d27a2bf46100ca01dbbc88460faaf7941ea1b891a6be9706136ec5b7",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/function-source-map-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/function-source-map-0.2.json",
+      "semantic_ids": [
+        "ailig.function-source-map/0.2"
+      ],
+      "sha256": "6d32a328f080e66daeb356074ccec363e8142d8a4ecb3e1c4ff9a33021833126",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/g-bounded-source-map-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-bounded-source-map-0.3.json",
+      "semantic_ids": [
+        "ailig.g-bounded-source-map/0.3"
+      ],
+      "sha256": "f8834ea2fb4e475e4c4996832ff49e87ffb381aa10976238aefb7286afb7d260",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/g-bounded-transaction-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-bounded-transaction-0.3.json",
+      "semantic_ids": [
+        "ailig.g-bounded-transaction/0.3"
+      ],
+      "sha256": "9342fab034fc75fc50d86b468a4090a06583de9485c5ac1b05e4314073846a68",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/g-epoch-source-map-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/g-epoch-source-map-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.g-epoch-source-map/0.4"
+      ],
+      "sha256": "1562323f0cdb224757a57dae7158d25c9be58e2d8ed33b74d6f2d2174c5e91ba",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/g-function-transaction-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-function-transaction-0.2.json",
+      "semantic_ids": [
+        "ailig.g-function-transaction/0.2"
+      ],
+      "sha256": "df2776a01abe691be112204fe5096396a65fdf5bb5a527a512a2d8d981736c72",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/g-function-transaction-error-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-function-transaction-error-0.2.json",
+      "semantic_ids": [
+        "ailig.g-function-transaction-error/0.2"
+      ],
+      "sha256": "61e0796ab9b8b9fb217a39a5d125551891c7df6abc7cee175170956733363183",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/g-function-transaction-result-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-function-transaction-result-0.2.json",
+      "semantic_ids": [
+        "ailig.g-function-transaction-result/0.2"
+      ],
+      "sha256": "4800a47ab8f235a66526ed8389e5ce184c34fc163cea13e209efb544e85bdc60",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/g-memory-source-map-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/g-memory-source-map-0.4.json",
+      "semantic_ids": [
+        "ailig.g-memory-source-map/0.4"
+      ],
+      "sha256": "0d52e4e1d89f6ca2884ba6edf8734f53f62e9a7c9ad96d67c9fee8a21651ee08",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/g-profile-source-map-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/g-profile-source-map-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.g-profile-source-map/0.4"
+      ],
+      "sha256": "d0609c57345aa7c344da6c707ede95a64f25d03edb37474629a5e9f5ef9132fe",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/g-structured-source-map-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/g-structured-source-map-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.g-structured-source-map/0.3"
+      ],
+      "sha256": "c7f0eba3c4f5eef35691b5b277cb5b099c8d4a8a80e1661655428f96cf1a619d",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/g-structured-transaction-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/g-structured-transaction-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.g-structured-transaction/0.3"
+      ],
+      "sha256": "41506001b12ca592a16537ab00345f047afd0b1abc321262a785e90facfb4f4f",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/hosted-clock-artifact-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-clock-artifact-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-clock-artifact/0.4"
+      ],
+      "sha256": "6fe12b5c87609fc0e2cc9fc9b9c85fa438530d1b0475e106d663e4e0aeedc773",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/hosted-clock-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-clock-receipt-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-clock-receipt/0.4"
+      ],
+      "sha256": "000942bcb27183a5db4bbc6c08a2cf2d2663ac3179ec29f6cb7c8039c052fb0c",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/hosted-create-artifact-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-create-artifact-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-create-artifact/0.4"
+      ],
+      "sha256": "dbb6ed909a5c9cc71d04fad815ff417ce92610a8f4295c148e1eb53aa45ece12",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/hosted-create-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-create-receipt-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-create-receipt/0.4"
+      ],
+      "sha256": "8e17cc1b032d05121f73ad6b974395ca26d85b42d0f3457351928d3a2e197d00",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/hosted-file-artifact-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-file-artifact-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-file-artifact/0.4"
+      ],
+      "sha256": "f7f342fe57b5dbcfc76b34af1568178d5be005b8ef05497ca2cf6ca50b0b0f8a",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/hosted-file-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/hosted-file-receipt-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.hosted-file-receipt/0.4"
+      ],
+      "sha256": "6babafcdec5ff172fcc61d2f296bf2239f93d4d6e35f6a218548d4874049e4b0",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/idempotency-key.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/idempotency-key-0.1.json",
+      "semantic_ids": [
+        "ailig.idempotency-key/0.1"
+      ],
+      "sha256": "31cc9565ffbf1963a63d7058a5b2b725787809e7ce943760054b9b966f28bdf2",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/idempotency-reservation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/idempotency-reservation-0.1.json",
+      "semantic_ids": [
+        "ailig.idempotency-reservation/0.1"
+      ],
+      "sha256": "41956e3d402cf30312a0f194ddbe244b1a9db6808dc7a0f3a50192899c1278e0",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/idempotency-result.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/idempotency-result-0.1.json",
+      "semantic_ids": [
+        "ailig.idempotency-result/0.1"
+      ],
+      "sha256": "846ad7a6693f0718352abfc119ec8f1458071ccec5a1b992305d43692fddded6",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/language-type-descriptor-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/language-type-descriptor-0.2.json",
+      "semantic_ids": [
+        "ailig.language-type-descriptor/0.2"
+      ],
+      "sha256": "bb85d5d3f749e0ec1e4a0517e22ad97e7e2764e0a57d59a0b007ac6ed7d53104",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/language-type-descriptor-v3-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/language-type-descriptor-v3-0.3.json",
+      "semantic_ids": [
+        "ailig.language-type-descriptor/0.3"
+      ],
+      "sha256": "057428a4364e8f7e188296cc8692b8a985e2324575a868587a04b6c08e5e1ecd",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/language-type-registry-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/language-type-registry-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.language-type-registry/0.2",
+        "ailig.language-type-registry/0.3"
+      ],
+      "sha256": "933bc125b4ecb8614ef7c55bb97e1f8b481181ddaa6f7bc7ceb109bf2036a9f7",
+      "versions": [
+        "0.2",
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/locked-structured-project-build-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/locked-structured-project-build-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.locked-structured-project-build/0.3"
+      ],
+      "sha256": "aa4c4625a2f816e87639b6b3b0e67fafb785e7774e7b244a9943e356eee9f671",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/locked-structured-project-test-report-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/locked-structured-project-test-report-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.locked-structured-project-test-report/0.3"
+      ],
+      "sha256": "fe61a69527bcd0208a0bc4deb2e1f3386efb36eba9a0e3dedf3df0788bf5a2f8",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/loop-checkpoint-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/loop-checkpoint-0.4.json",
+      "semantic_ids": [
+        "ailig.loop-checkpoint/0.4"
+      ],
+      "sha256": "f0ed729173e4e25c0cafbe7b2e9ed437baafa89c705648a36bac185dc3f13de4",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/loop-epoch-outcome-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/loop-epoch-outcome-0.4.json",
+      "semantic_ids": [
+        "ailig.loop-checkpoint/0.4",
+        "ailig.loop-epoch-outcome/0.4"
+      ],
+      "sha256": "7439b302642dc187cf8b6fa985482f567e0cd27ebb5c75d927b116560a17eab2",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/memory-access-plan-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-access-plan-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-access-plan/0.3"
+      ],
+      "sha256": "b987b04fd0d32867648b833cc958b44cf6358552b987bcad205f1a12560764e9",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/memory-execution-receipt-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-execution-receipt-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-execution-receipt/0.3"
+      ],
+      "sha256": "b5f01552b5ff6133ecf88b97f297e20aba771f637077d2eb8f30615e250e2ba4",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/memory-model-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-model-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-model/0.3"
+      ],
+      "sha256": "699cb0587c3878723f18af89030b7c12bfd9014b21c8b24fbb0cc48b6db88afb",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/memory-program-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-program-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-program/0.3"
+      ],
+      "sha256": "acc945b8f979ab8c74a7208b24ed509f2febe4179b6838da5dd66f0dd8a8f81b",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/memory-stateful-execution-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-stateful-execution-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.memory-stateful-execution-receipt/0.4"
+      ],
+      "sha256": "5d15a06de29d36b455847cf2118841304e18bbba8be8b1b9d7fd66c88fed4d73",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/memory-stateful-program-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-stateful-program-0.4.json",
+      "semantic_ids": [
+        "ailig.memory-stateful-program/0.4"
+      ],
+      "sha256": "04d3083860381eae4dae68cae066789d0a78e89a899c1d9b364521d652b750ee",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/memory-stateful-value-program-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-stateful-value-program-0.4.json",
+      "semantic_ids": [
+        "ailig.memory-stateful-value-program/0.4"
+      ],
+      "sha256": "595c0b40464b321b311c4bea4a8ffb7d3a7f1ea15012a3d121713712ad13bce8",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/memory-value-execution-receipt-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-value-execution-receipt-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-value-execution-receipt/0.3"
+      ],
+      "sha256": "c2efe7efbb256a7162d161f7dc5d9d6c6068047c29f4028b9eacbdd20d59d0bb",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/memory-value-program-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/memory-value-program-0.3.json",
+      "semantic_ids": [
+        "ailig.memory-value-program/0.3"
+      ],
+      "sha256": "1f38abb8a0f7c3dbcbf8dc2f35740ef22dae3eb363aaa6ea851079e82daefac4",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/module-set-source-map-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/module-set-source-map-0.2.json",
+      "semantic_ids": [
+        "ailig.module-set-source-map/0.2"
+      ],
+      "sha256": "7d14cd14c16212117212bb056192932181f4cc93618abf8ed0ede3bfc8dfd227",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/module.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/module.schema.json",
+      "semantic_ids": [
+        "ailig.module/0.1"
+      ],
+      "sha256": "f329b7c7b5a71de97d95f11f51070241b7dda9159b5f6556b5d2731e50c3eccb",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-commit-intent.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-commit-intent-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-commit-intent/0.1"
+      ],
+      "sha256": "cc9788d3b4cab9c5984d22fedcb7812cfc3c14eb5c66d62520359ec7945fdfbb",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-commit-outcome.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-commit-outcome-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-commit-outcome/0.1"
+      ],
+      "sha256": "008996fd77db7557f7abdf8a0d7e121d35d30c3c0f38bcf47be1d4bcaf15b038",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-pending-action.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-pending-action-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-pending-action/0.1"
+      ],
+      "sha256": "51ad82a99289872c72437a7ee13776451c023ae954e008be98bcd227b8b7aca1",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-pending-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-pending-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-pending-inventory/0.1"
+      ],
+      "sha256": "31dfcd2bb78226d3b49e8160806cb1facbc8e3f93284496d5400b25b93e3fe19",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-plan.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-plan-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-plan/0.1"
+      ],
+      "sha256": "2c42e7aaa49350432120f0750c11a10782bc22e4ab906787846397bc51dba2cc",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-precondition-evidence.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-precondition-evidence-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-precondition-evidence/0.1"
+      ],
+      "sha256": "bb6e0dad0392387f3a1679e5878ab6dd4026150be953354a68f8fabc61689268",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-inventory/0.1"
+      ],
+      "sha256": "f6c6f0bec040a44622a42259e6321cec2137308b776259228dc43e8b97636513",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-selection.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-selection-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-selection/0.1"
+      ],
+      "sha256": "25659643459d821b8a22b5a2fa14d1a95799440612c5816cfe7ee92c79e86f23",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-receipt/0.1"
+      ],
+      "sha256": "478d3e44f292a995891edb709610eb480b4036f62c70e837045c2965b61593d8",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-inventory/0.1"
+      ],
+      "sha256": "c1896bc5891346e54d01dcfb5638ce430ff41d7755b1255c002fc263c06fa9b9",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-selection.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-selection-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-selection/0.1"
+      ],
+      "sha256": "3c45d35a6225f044acbbcc96167c29aa5af80dbad64f6e5ba06ea91c8bcd8b2d",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-selection-verification/0.1"
+      ],
+      "sha256": "ac7a17c3f5536e563e8b59869fab8854041681f474116206b91fc243df8943bf",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-inventory/0.1"
+      ],
+      "sha256": "e78d57cbb0e3d626e8eef7d54fba58a8ee75c02efd18d27cd0e2ee3e5ce052a4",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-request.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-request-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-request/0.1"
+      ],
+      "sha256": "3727785de41a5ff1f8e2f7a2b5413592d62407b38b0356a4a661a41edabb622f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-result.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-result-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-result/0.1"
+      ],
+      "sha256": "161c5829d6b6e992b5b6da2f4e4f1241dd5b20c138907de4b3497048180e4154",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-selection.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-selection-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain-verification-audit-selection/0.1"
+      ],
+      "sha256": "db3fcaa10f199d83cda289c827b6081c67bcc057059a682c35406c99de0b69ef",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-chain.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-chain-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-chain/0.1"
+      ],
+      "sha256": "21f6dd35b1c8473f339d73e719b81c91c3c3d6f1a444778cd4b7e8438b5bf35f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint-transition.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-transition-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint-transition/0.1"
+      ],
+      "sha256": "451a0b01952af69da0b8acebc54836c0714f233cef0dcd7c54540cd9343dca5e",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-checkpoint.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-checkpoint-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-checkpoint/0.1"
+      ],
+      "sha256": "a39bc25c2df0b0fbaee0316eb397f6693c52f10b3d6f8c5f2fda53ed290a34af",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation-inventory/0.1"
+      ],
+      "sha256": "32be4512f0ef69b6b52c5905ec4bf07a2f07f5a533d25c215ccad78031c8f091",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-evaluation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-evaluation-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-evaluation/0.1"
+      ],
+      "sha256": "b1f36ddb5160521042181bd43c8a97cfa532cfd33ce7bd05c2dcfdc193d5fa26",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-policy.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-policy-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-policy/0.1"
+      ],
+      "sha256": "f381bd60bdaee83c423e04991c767db4a806b94bdf0d3ef55d7ee3130232bec5",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-session-evaluation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-session-evaluation-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-session-evaluation/0.1"
+      ],
+      "sha256": "e997d61c6b8946c8c049563859fcbe7f4833dd4715176a36f597fd291136d020",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-session-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-session-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-session-inventory/0.1"
+      ],
+      "sha256": "ccdf44ee94c590054d66f41a20a4309d866ca6937e55960f85b3bb317314681c",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-audit-trust-session-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-audit-trust-session-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-audit-trust-session-receipt/0.1"
+      ],
+      "sha256": "8e1f44472a051e97a10e48d86b0574701913820a0c87117ef50fd3bc9418191d",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-decision.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-decision-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-decision/0.1"
+      ],
+      "sha256": "81347daa00ba2441a0c1354600bae3efaab454db0128ac5cfe504ecc60652d41",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-inventory/0.1"
+      ],
+      "sha256": "fe487b6275f8b88ef331bcd22b2f7dc18899a8c6fcb45f5560a97b976d4e5b8b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-report.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-report-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-report/0.1"
+      ],
+      "sha256": "984778836ee56979effb8e555f0fd1001e48248ae573a23a8a11511dbe98bd02",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-scan-record.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-scan-record-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-scan-record/0.1"
+      ],
+      "sha256": "b4a6d537b9cd4d612505ce6cade11ae7a262244d55dbaf23d9d85709e1a8b241",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-scan-selection.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-scan-selection-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-scan-selection/0.1"
+      ],
+      "sha256": "c15e5707d56806a334307735d76eb4cf895f1cec4b6981d8dbb887ec6e50157e",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-scan-session.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-scan-session-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-scan-session/0.1"
+      ],
+      "sha256": "bc78369b5a99dd139faf35b311447c1c6f125a1ae758becbd3d3498c1e5405ac",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-scan.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-scan-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-scan/0.1"
+      ],
+      "sha256": "062081cebd9dfaf42588edbe0e5525156ae7b5b96d978e42defb5c25b0ac60df",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-simulation-attestation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-simulation-attestation-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-simulation-attestation/0.1"
+      ],
+      "sha256": "00229ab5561cad55ea1218bc0f726355f7fea853fdea9bcce425e5dfe0e14ec9",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-simulation-audit.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-simulation-audit-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-simulation-audit/0.1"
+      ],
+      "sha256": "7e7440fbd9570996eca81c72a6eb2ca977b499a1094d98d916017aa3ae81b95b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-simulation-plan.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-simulation-plan-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-simulation-plan/0.1"
+      ],
+      "sha256": "c2a009cbda3da6a4653ac928ea7de3ae1e12b9d115e71032737a18b305eaa828",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-recovery-simulation-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-recovery-simulation-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-recovery-simulation-receipt/0.1"
+      ],
+      "sha256": "3dfb40c525044d49be7ccbf1d1dd849a017ed46467076e7d0964540c9700de96",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-state.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-state-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-state/0.1"
+      ],
+      "sha256": "076fc1c20adcff3b04c204bcf9e67f509939eae72712f2cbf72b81d892bcc627",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-transcript-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-transcript-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-transcript-receipt/0.1"
+      ],
+      "sha256": "3cbb1d3800acf324cd38283e28b0430d49d16900496d9d0df842b6535bbb4a0f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/mutation-transcript.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/mutation-transcript-0.1.json",
+      "semantic_ids": [
+        "ailig.mutation-transcript/0.1"
+      ],
+      "sha256": "50c7a84c654e6992ee8a8732027741aa37e5ca80efc30e3dd56c342c986cf13d",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/namespace-policy.schema.json",
+      "schema_id": "https://cdbos.local/ailig/namespace-policy.schema.json",
+      "semantic_ids": [
+        "ailig.namespace-policy/0.1"
+      ],
+      "sha256": "e0573b02b5bb9d11f288a7fd9447a4258f796829c382563f5f12ada9c2987046",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/normative-matrix-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/normative-matrix-0.1.schema.json",
+      "semantic_ids": [
+        "ailig.normative-matrix/0.1"
+      ],
+      "sha256": "db4f2be69d3a5e2032e17b3b7bef927601b7be0c13618a35f04a677a278a1e43",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/patch.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/patch.schema.json",
+      "semantic_ids": [
+        "ailig.patch/0.1"
+      ],
+      "sha256": "c7d5d6c2cfdc1c3b9319dbd9364d540e4007052eef20443fcacfd4388e2c1b39",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/physical-layout-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/ailig/schemas/physical-layout-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.physical-layout/0.4"
+      ],
+      "sha256": "81e3d5678a16ce4b9b0d468c3fb979e3f25f2165d7e194b56e11235231c914dc",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/principal-acceptance.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/principal-acceptance-0.1.json",
+      "semantic_ids": [
+        "ailig.principal-acceptance/0.1"
+      ],
+      "sha256": "5f0e508cc4097f1dc3a70c3c1cc7dfbf50ec5ab30e8c6466e166022760db28da",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/principal-proof.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/principal-proof-0.1.json",
+      "semantic_ids": [
+        "ailig.principal-proof/0.1"
+      ],
+      "sha256": "435f88a0a22ea80077c4417a1949008f26b3395204858b7916fdf13819fcefef",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/principal.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/principal-0.1.json",
+      "semantic_ids": [
+        "ailig.principal/0.1"
+      ],
+      "sha256": "2b5d08cf7bceec6c328c963a511347092d2aed6cc43c64f35b048b123d8cb016",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/profile-compatibility-matrix-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/profile-compatibility-matrix-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.language-profile-registry/0.2",
+        "ailig.language-type-registry/0.3",
+        "ailig.operation-registry/0.3",
+        "ailig.profile-compatibility-matrix/0.3"
+      ],
+      "sha256": "db9f7d31fc923058563c5d0effc19c1a1f4f2f91f69cb236589c2e66692740fe",
+      "versions": [
+        "0.2",
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/project-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-0.1.json",
+      "semantic_ids": [
+        "ailig.project/0.1"
+      ],
+      "sha256": "f55b6268b8f077fe3b3dc13fe9d0d82511b32e11f61b154264ea4b717c4b1c0c",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/project-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-0.2.json",
+      "semantic_ids": [
+        "ailig.project/0.2"
+      ],
+      "sha256": "3065a155383308ff70c5756485b16e879402cb74419de88a72578b6a74452b21",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/project-build-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-build-0.1.json",
+      "semantic_ids": [
+        "ailig.project-build/0.1"
+      ],
+      "sha256": "e5b7fa80716c330413f66ce34be9cfd4f6ecdc6719c9bab34c02da6c425a36b4",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/project-build-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-build-0.2.json",
+      "semantic_ids": [
+        "ailig.project-build/0.2"
+      ],
+      "sha256": "9a6b71e97235e90cac476cb65846b732bdc22eac276253005f87316977581b3c",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/project-build-v3-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-build-v3-0.3.json",
+      "semantic_ids": [
+        "ailig.project-build/0.3"
+      ],
+      "sha256": "8f12f525e45325a2f9c19a0d2d2994677633d686817c1ff93b27cdeab3dd74a2",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/project-build-v4-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-build-v4-0.4.json",
+      "semantic_ids": [
+        "ailig.project-build/0.4"
+      ],
+      "sha256": "fcc2b92a4baa625dc615457bbd9cb7db5f2a108a58afac6f6f3dc97f40babc80",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/project-lock-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-lock-0.1.json",
+      "semantic_ids": [
+        "ailig.project-lock/0.1"
+      ],
+      "sha256": "de13dbe7868589d88c9f06a9e2b3bbad9c2622b0ee2d603fa41ab9f01c7c2bb3",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/project-v3-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/project-v3-0.3.json",
+      "semantic_ids": [
+        "ailig.project/0.3"
+      ],
+      "sha256": "d413533f61a5b10aac26fca47eae521bfb14f276b41262d6ac70e461eab26b6d",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/provenance-memory-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/provenance-memory-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.provenance-memory-receipt/0.4"
+      ],
+      "sha256": "ae47f85c834e81c2ca27089460aa94ce8f839a1e8968770fee83204a9707909d",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/provenance-memory-state-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/provenance-memory-state-0.4.json",
+      "semantic_ids": [
+        "ailig.provenance-memory-state/0.4"
+      ],
+      "sha256": "0738bed435a5f5da7c0905243968a844212876473e31a463777c83b66f1847d0",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/provenance-memory-trace-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/provenance-memory-trace-0.4.json",
+      "semantic_ids": [],
+      "sha256": "1562a5f2169995d0598a57f5315736463c17ef2ef6e564531c915ec23b8c3c62",
+      "versions": []
+    },
+    {
+      "path": "schemas/pure-freeze-conformance-evaluation-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/pure-freeze-conformance-evaluation-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.pure-freeze-conformance-evaluation/0.3"
+      ],
+      "sha256": "fa754894688ce0fe530a71e2c84820b2b52822c3d3a9b2a973300ddb15f335a8",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/pure-freeze-conformance-vectors-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/pure-freeze-conformance-vectors-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.language-type-registry/0.3",
+        "ailig.pure-freeze-conformance-vectors/0.3"
+      ],
+      "sha256": "418cdb94282cda60bd412e4cb62b9ea27567bd494f5f50be577ce65400a0d9c2",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/pure-semantics-vectors-0.2.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.2/pure-semantics-vectors.schema.json",
+      "semantic_ids": [
+        "ailig.pure-semantics-vectors/0.2"
+      ],
+      "sha256": "62b67c4e2c4fce76bb9ab45fdb6bb538e74c20348548096b65eb9b4509f5efae",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/read-effect.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/read-effect-0.1.json",
+      "semantic_ids": [
+        "ailig.read-effect/0.1"
+      ],
+      "sha256": "262996c8858cb83e1fc0738e66e0f7eec55493d3086848b25880f349deb9024f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/recursive-graph-type-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/recursive-graph-type-0.4.schema.json",
+      "semantic_ids": [],
+      "sha256": "846a1a611a4c7029fa0ba49c962834dac8d95b7dbd816df17128362fcfa0995a",
+      "versions": []
+    },
+    {
+      "path": "schemas/resource-budget.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/resource-budget-0.1.json",
+      "semantic_ids": [
+        "ailig.resource-budget/0.1"
+      ],
+      "sha256": "9e500769068e0f11cf22673f3f64758b90c4f12acdfb393d7a5bd1a6ba3fca94",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/result-value-conformance-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/result-value-conformance-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.result-value-conformance/0.3"
+      ],
+      "sha256": "6afe4bca82a40fdb14d9a0fc30b0be1258166cc4fb6ca9d506ce5fd460f6db75",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/retry-plan.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/retry-plan-0.1.json",
+      "semantic_ids": [
+        "ailig.retry-plan/0.1"
+      ],
+      "sha256": "d2c2ee86bbcc89cfe07ee649324b8a75f97e4596a39c6df9cac1b77460ce095a",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/retry-policy.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/retry-policy-0.1.json",
+      "semantic_ids": [
+        "ailig.retry-policy/0.1"
+      ],
+      "sha256": "2b6fc74a91d98402a3b41d45059ef9396e215948ed4dbd47fe8996e5fc737927",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/simulated-effect.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/simulated-effect-0.1.json",
+      "semantic_ids": [
+        "ailig.simulated-effect/0.1"
+      ],
+      "sha256": "42da8223164f7539c17bf256f8dab0e878df12d24175c5ad27e2381f6511dd6f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/source-map.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.1/source-map.schema.json",
+      "semantic_ids": [
+        "ailig.source-map/0.1"
+      ],
+      "sha256": "cfcc63d25a2f8c81336d07f647f82c0f3b98041f3f4526ae640a571d90eeb5c6",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/store-quota-evaluation.schema.json",
+      "schema_id": "https://cdbos.local/ailig/store-quota-evaluation.schema.json",
+      "semantic_ids": [
+        "ailig.store-quota-evaluation/0.1"
+      ],
+      "sha256": "b6690eb7eadf41312131fb7dfc244d625f9f98883cbef3efcb1bb0b1cec289a1",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/store-recovery-plan.schema.json",
+      "schema_id": "https://cdbos.local/ailig/store-recovery-plan.schema.json",
+      "semantic_ids": [
+        "ailig.store-recovery-plan/0.1"
+      ],
+      "sha256": "1d54f96c872e9b619dffa9eb197aefc7edd1175a916ab12df8889b8b226447c9",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/store-usage.schema.json",
+      "schema_id": "https://cdbos.local/ailig/store-usage.schema.json",
+      "semantic_ids": [
+        "ailig.store-usage/0.1"
+      ],
+      "sha256": "8be17ba758aa5cb2b88fff555aa8350554b557a999042f552af181a02b99378e",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/structured-conditional-loop-outcome-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-conditional-loop-outcome-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-conditional-loop-outcome/0.4"
+      ],
+      "sha256": "fdb12312b3cb34b1fd57b214e58746eea51f9db1eebb0331682226a2225daee1",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-conditional-loop-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-conditional-loop-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-conditional-loop-plan/0.4"
+      ],
+      "sha256": "c964fdc692f9b58a78b0f30779e4743b78ad569bef366573c67c2b6734fdbfd8",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-counted-loop-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-counted-loop-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-counted-loop-plan/0.4"
+      ],
+      "sha256": "8101ef9ab1e618f20960bb3044ecfc9a23f851894ac5ad517575e8fc8e6e7de3",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-counted-loop-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-counted-loop-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-counted-loop-receipt/0.4"
+      ],
+      "sha256": "f4aa55bbdad28ad39183d305c5be74e784674d3e174253c296853ca64a8395e3",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-coverage-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-coverage-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-coverage/0.3"
+      ],
+      "sha256": "be89f92d211b8393bcce6411161a49df9dfe7aa7ed5256d18c2dfb3e5d9fdf0d",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-dag-campaign-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-dag-campaign-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-dag-campaign/0.3"
+      ],
+      "sha256": "f9617cb4999d751fde3e378cb356d5280511faa06c8e4eed7cb32c7eba262f18",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-execution-limits-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-execution-limits-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-execution-limits/0.3"
+      ],
+      "sha256": "4c85201cdaf72479ee7cff0b505ca6b27013c14e035968c946e654cbd9a52445",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-execution-outcome-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-execution-outcome-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-execution-outcome/0.3"
+      ],
+      "sha256": "37712b0f6774705bb91e063fab1aec73aa1570dfefeb7b1a09f123ff1dc528ed",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-execution-requirements-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-execution-requirements-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-execution-requirements/0.3"
+      ],
+      "sha256": "f1ac7f1442c739c74c740d751f2c63e5a2bbdf6aef130d6f1ab7860a3628014d",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-function-body-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-function-body-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-function-body/0.3"
+      ],
+      "sha256": "30de0d707e60b759c83d90de879812c2160533cccdd84d7bdf1f91fd11d1047e",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-linked-execution-limits-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-linked-execution-limits-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-linked-execution-limits/0.3"
+      ],
+      "sha256": "9a0c6af69cf2e767ed2023ae5f2dcd19eb5fcb79c4dc7cdb19c1665cd6096f04",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-linked-execution-outcome-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-linked-execution-outcome-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-linked-execution-outcome/0.3"
+      ],
+      "sha256": "6c5f73e7819404a1e4e05fd30f9c1ee54f89c5f33749f2339aad9d1162c154f6",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-linked-execution-receipt-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-linked-execution-receipt-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-linked-execution-receipt/0.3"
+      ],
+      "sha256": "af130d73c2391f8daeaeeff92e39f1f98c6d6d95bd834c5d9bb2ed837f0ccd89",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-linked-execution-requirements-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-linked-execution-requirements-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-linked-execution-requirements/0.3"
+      ],
+      "sha256": "3ae8b58344cd7af97a57dcfd8dc8dd94aaf5b2dfd6061663c2c6eef425f2bbda",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-linked-module-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-linked-module-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-linked-module/0.3"
+      ],
+      "sha256": "5c8427366b84f0a7ccd98d6f617c0ed09ca70b111b44f15cdc350c55248ed183",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-binding-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-binding-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-memory-binding/0.3"
+      ],
+      "sha256": "0229d4969a2335d5468e16cfdf6066cabdc7719fe5c8098128229cf5c12b09cc",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-conditional-loop-outcome-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-conditional-loop-outcome-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-conditional-loop-outcome/0.4"
+      ],
+      "sha256": "1ecc364ea31a3bddac4315f3eb1bf7b49a40bca45972858cc88e40c10ef82be3",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-conditional-loop-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-conditional-loop-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-conditional-loop-plan/0.4"
+      ],
+      "sha256": "b48ad231aa67c1ded2637c74e6cf686026c5f8b359e2cf7068b47af2d25e6448",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-execution-plan-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-plan-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-memory-execution-plan/0.3"
+      ],
+      "sha256": "7514bd61436d2c71abf68d8e7661a3bccba950980f8bd75c413dd295f856d437",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-execution-receipt-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-receipt-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-memory-execution-receipt/0.3"
+      ],
+      "sha256": "e6bb80766f2464a9314e2892abc267ca35bf00f13ba8920f2284f6d2dbf591d3",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-execution-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-execution-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-execution-receipt/0.4"
+      ],
+      "sha256": "0820343f76b5b43016ecae1ec8464f3e85651c97472770c6defddd2f55b0f9a6",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-function-body-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-function-body-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-function-body/0.4"
+      ],
+      "sha256": "0357fe0beccd6bc155d0a8a5d66efca92a3ba6b6a983eaf6e860aa28f7d37409",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-join-proof-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-join-proof-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-join-proof/0.4"
+      ],
+      "sha256": "44ad618fd676518c2d1aea8f076990b0317e658d569da266eb32b0a7e291476c",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-loop-invariant-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-loop-invariant-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-loop-invariant-plan/0.4"
+      ],
+      "sha256": "f513062b55d4d58e1624214f7a035abb2c9be83f91394b481ab37ca9ce273d9d",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-loop-invariant-proof-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-loop-invariant-proof-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-loop-invariant-proof/0.4"
+      ],
+      "sha256": "058c30055fa7a98f6e859931c6949092806bc516ac48f09715b9fee274e3a646",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-module-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-module-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-module/0.4"
+      ],
+      "sha256": "545ce8ae898919dab6f162c7ce42be657bd64bb5217916b3fb7e430185c34183",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-program-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-program-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-program/0.4"
+      ],
+      "sha256": "797d85267df8297d070570fb6009b1295960478f88f12f0835492e9aad12374e",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-schedule-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-schedule-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-schedule/0.4"
+      ],
+      "sha256": "72100ff0685fe849c4fd7fd0237c1e876feea30f406955ca72d03a7557281a48",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-schedule-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-schedule-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-schedule-receipt/0.4"
+      ],
+      "sha256": "4d610db2dc404f0f33dcfd64bc01be3dc5a0edf3a7933aa909877a6f4bf89cbf",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-ssa-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-ssa-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-ssa-plan/0.4"
+      ],
+      "sha256": "bbe603d36065b31a64b5832601c28f049b9f9a69d7b28534d4d5ba4daaa3a884",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-ssa-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-ssa-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-ssa-receipt/0.4"
+      ],
+      "sha256": "f7f0bd7920bf3257834422ec0d3c4fc88a792449bb6f27a6c44d940db1bdb2ef",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-unified-plan-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-unified-plan-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-unified-plan/0.4"
+      ],
+      "sha256": "ade61c9182ab98bcd61ab778619780a4b281bbde2b0ab51b49f889f641c39940",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-memory-unified-receipt-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-memory-unified-receipt-0.4.json",
+      "semantic_ids": [
+        "ailig.structured-memory-unified-receipt/0.4"
+      ],
+      "sha256": "d1a5bf010cd59252a5f9eb30f5e70073c4715ba2fb95a8572cf8a9c50880f3d2",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-package-link-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-package-link-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-package-link/0.3"
+      ],
+      "sha256": "8fb57dfc72b38bc8bf0354c872aae19be90553b275f53a01b5874a14245703d7",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-package-link-outcome-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-package-link-outcome-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-package-link-outcome/0.3"
+      ],
+      "sha256": "da80b51a7f3465e9ade6f13dc7bc212d884157af8534561db072258e504bbe2d",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-package-lock-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-package-lock-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-package-lock/0.3"
+      ],
+      "sha256": "46fe93e20f4cb5e61a87916f6e310b847bbe41b3226187b8a99f59af9ca91660",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-package-lock-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-package-lock-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-package-lock/0.4"
+      ],
+      "sha256": "4b3e57c170f880c7f35c9e1ef204fc771fa948af79909f5a12380e5101d81a08",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-package-release-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-package-release-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-package-release/0.4"
+      ],
+      "sha256": "a58af770b98d213ee1e140ec56cecb59c53378cd6e69d26ccd517cf58ffb47a0",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-project-build-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-project-build-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-project-build/0.3"
+      ],
+      "sha256": "92155592251fec13e32d1f8d40bde14402599fd58da45d8db89f495cca6ed1cb",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-project-manifest-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-project-manifest-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-project-manifest/0.3"
+      ],
+      "sha256": "a85cfc0b3400e305522e9e2d090ff9c80251170ee232ce6204a7277fc3e375d8",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-project-test-report-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-project-test-report-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-project-test-report/0.3"
+      ],
+      "sha256": "5180ce9060882537be6cd2104e5d92ee875a5121df6bb9bbff624ab6e961d568",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-promotion-evaluation-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/structured-promotion-evaluation-0.3.json",
+      "semantic_ids": [
+        "ailig.structured-promotion-evaluation/0.3"
+      ],
+      "sha256": "2f8eaaf78a05791c8ea5ecd312085a57420212082a57229e592afcc8fe7b4dcb",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/structured-release-attestation-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-release-attestation-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-release-attestation/0.4"
+      ],
+      "sha256": "b007af187ddaee580339b6c21021658eacecddfc37a9214a742dbf4d0cfdce9c",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-release-trust-evaluation-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-release-trust-evaluation-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-release-trust-evaluation/0.4"
+      ],
+      "sha256": "c91cec42393146427c367d6d15329c7f9ef73860c8a40435fc285eb94984647b",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-release-trust-policy-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-release-trust-policy-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-release-trust-policy/0.4"
+      ],
+      "sha256": "62405c6b5d3901d129fd24fc6544f81f8d4b66cf02ae69aac301b884a005f28d",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-release-trust-transition-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-release-trust-transition-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-release-trust-transition/0.4"
+      ],
+      "sha256": "9b4d610deaaffee2ddb6abecccd8ab5ae92032e2098285ae9a7b32816f9f916c",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-release-trust-transition-statement-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-release-trust-transition-statement-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.structured-release-trust-transition-statement/0.4"
+      ],
+      "sha256": "10c174b8f874f75b8d12ecd9ec6f3be3c8f46f1b57839c47da5c310b2d50e75a",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/structured-runtime-artifact-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/structured-runtime-artifact-0.3.schema.json",
+      "semantic_ids": [
+        "ailig.structured-runtime-artifact/0.3"
+      ],
+      "sha256": "6aa68f9ef1a8b1deb80fb468f5519b3d34d807bb48047555fa51a11065a31850",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/task-admission-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-admission-0.2.json",
+      "semantic_ids": [
+        "ailig.task-admission/0.2"
+      ],
+      "sha256": "4e2c544421e4e5a3ef69c00b35e79293df7261096ae9c48f109631de47e22175",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/task-admission.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-admission-0.1.json",
+      "semantic_ids": [
+        "ailig.task-admission/0.1"
+      ],
+      "sha256": "68efb88edd6fefbdcfa57a1401fe70da0ab77477c684e1c1313a27fda9c1cc8c",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-adopted-control-receipt-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-adopted-control-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.task-adopted-control-receipt/0.1"
+      ],
+      "sha256": "7738484ced75211545ec735b07bf990cf1fd24d934f47cade3efc1298c0493a9",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-adopted-termination-intent-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-adopted-termination-intent-0.1.json",
+      "semantic_ids": [
+        "ailig.task-adopted-termination-intent/0.1"
+      ],
+      "sha256": "ea9c188ea1523544c8ce578cf4263b8d98c27da4fc449742928d5676e711a6a1",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-adopted-termination-receipt-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-adopted-termination-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.task-adopted-termination-receipt/0.1"
+      ],
+      "sha256": "6181dd3ddfbfa1e050fc1ceb68aa760bbb441e578bfef4f910e8c93da5c9ece9",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-adopted-termination-reconciliation-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-adopted-termination-reconciliation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-adopted-termination-reconciliation/0.1"
+      ],
+      "sha256": "0a70d915c46f411ec0eed1467b8b8c07da0f92b127fc0fe654762aba51de2112",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-adopted-termination-resolution-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-adopted-termination-resolution-0.1.json",
+      "semantic_ids": [
+        "ailig.task-adopted-termination-resolution/0.1"
+      ],
+      "sha256": "2a70bdcfe541246731098daf8b48afb661054b35d48d9c15a5b43ea75281ea63",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-backend-start-attestation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-backend-start-attestation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-backend-start-attestation/0.1"
+      ],
+      "sha256": "3915136a14c5290fff2523f3f0f8183ab0189750dd3787ef1a49600e9328525a",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-backend-start-evidence.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-backend-start-evidence-0.1.json",
+      "semantic_ids": [
+        "ailig.task-backend-start-evidence/0.1"
+      ],
+      "sha256": "53ae4786f5554c22484984fb01ff0875225514baafb245218d2c62566daecc34",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-backend-trust-evaluation.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-backend-trust-evaluation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-backend-trust-evaluation/0.1"
+      ],
+      "sha256": "8ab26aaa3646306986696b48f4a2f01f3d3bda576586dcbd297af2fd836d1a4b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-backend-trust-policy.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-backend-trust-policy-0.1.json",
+      "semantic_ids": [
+        "ailig.task-backend-trust-policy/0.1"
+      ],
+      "sha256": "4f7c1f78743c812cc834c5774100e0fd2ed6ea68ae081946337ab465735d6f3b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-attestation-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-attestation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-attestation/0.1"
+      ],
+      "sha256": "ec70fede2290eb1ba356da549569e1d4daa6ae7f526a20873eebbdeb3a111b34",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-evidence-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-evidence-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-evidence/0.1"
+      ],
+      "sha256": "ac840d9125c1da7d6ae6301e073339b00c49a5cba021e33f260e5389e5e98212",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-inventory-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-inventory/0.1"
+      ],
+      "sha256": "44e8a67c2b29721cd01177c3fcab23965d323dfdc0ca5c6b6c8dccd82b58a2b2",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-inventory-diff-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-inventory-diff-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-inventory-diff/0.1"
+      ],
+      "sha256": "6407ea7a319f772cec294567350171b7f546a5f1d2e6e829e172d2d9c2ada50b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-request-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-request-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-request/0.1"
+      ],
+      "sha256": "9197cf928345a9ee01d1e42c889d1faf372c63281ad6668fd27ffbf90abc0a8a",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-trust-evaluation-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-trust-evaluation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-trust-evaluation/0.1"
+      ],
+      "sha256": "1e9531786b2bbfcd8243344d62c9fcd0752d2e23ccdd9a6cbcfc088d268730bd",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-watchdog-acknowledgement-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-watchdog-acknowledgement-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-watchdog-acknowledgement/0.1"
+      ],
+      "sha256": "b3a4312d51d826b8d1ae6cdb9dcd13704be90bf32c053b23748614fa3fd35a28",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-watchdog-backlog-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-watchdog-backlog-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-watchdog-backlog/0.1"
+      ],
+      "sha256": "dc3f35e7f797a571a8aa27b74b05f561f9be56c7273cc67c1c3b895716aeb508",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-adoption-watchdog-evaluation-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-adoption-watchdog-evaluation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-adoption-watchdog-evaluation/0.1"
+      ],
+      "sha256": "3716b7ae3b54f0231fe599cb1faf8a81de141f7b7cef5382a75160431bd396e2",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-identity-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-identity-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-identity/0.1"
+      ],
+      "sha256": "c5d6db07b2af0892ee5f499c678b2b0c52334a06a5cf3eaf8dcc7307893fe137",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-outcome-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-outcome-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-outcome/0.1"
+      ],
+      "sha256": "4556d4be1d1ef54f2849deb7caa61ac1d96275743f63edc8a3f119a7f9315bed",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-process-reconciliation-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-process-reconciliation-0.1.json",
+      "semantic_ids": [
+        "ailig.task-process-reconciliation/0.1"
+      ],
+      "sha256": "5e5af5307580bf11721c7f564652381ecb34e437fa4cdab3deb65e335e181600",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-queue-claim-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-queue-claim-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.task-queue-claim-inventory/0.1"
+      ],
+      "sha256": "90405d43a18ea8e3c057b5d8271ce91fae2bd7957b4157ed5873af5b88577d46",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-queue-claim.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-queue-claim-0.1.json",
+      "semantic_ids": [
+        "ailig.task-queue-claim/0.1"
+      ],
+      "sha256": "d901711459f08c6fe79fd03bf109af1ef000bf14e8237ccb0e17b202ed7083f3",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-queue-entry.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-queue-entry-0.1.json",
+      "semantic_ids": [
+        "ailig.task-queue-entry/0.1"
+      ],
+      "sha256": "e7a0b9a946017ccb99ee1be7fc082403e56a36c3483b72d38c2a88b058f521ec",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-queue-inventory.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-queue-inventory-0.1.json",
+      "semantic_ids": [
+        "ailig.task-queue-inventory/0.1"
+      ],
+      "sha256": "a325e52fe2774e3f561180e920e38c45b0afbbea58f9a291ecff17641a5fbfe8",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-queue-selection.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-queue-selection-0.1.json",
+      "semantic_ids": [
+        "ailig.task-queue-selection/0.1"
+      ],
+      "sha256": "64c62367215794b98db21d8c75c670d3a3de6c8faba160fb9e51ecffddf3bc5f",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-running-receipt-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-running-receipt-0.2.json",
+      "semantic_ids": [
+        "ailig.task-running-receipt/0.2"
+      ],
+      "sha256": "a7f5c96bd08f7290405c7a76c1efb74d5e6b889c382010f1756d22a515fc91e4",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/task-running-receipt.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-running-receipt-0.1.json",
+      "semantic_ids": [
+        "ailig.task-running-receipt/0.1"
+      ],
+      "sha256": "da1a940f8b8a11fabc03d20e771a9195f269bad3afd3ee851926fb6d703fb64b",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-schedule.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-schedule-0.1.json",
+      "semantic_ids": [
+        "ailig.task-schedule/0.1"
+      ],
+      "sha256": "27a6eb99cacfcedee8f8944d6403d00a926a210e67c11403f198e87b5740b094",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/task-start-request.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/task-start-request-0.1.json",
+      "semantic_ids": [
+        "ailig.task-start-request/0.1"
+      ],
+      "sha256": "af652f5ccb822b4abb53474b8419df488fabc67a58e064b0591c12b4940ab23e",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/test-case-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/test-case-0.1.json",
+      "semantic_ids": [
+        "ailig.test-case/0.1"
+      ],
+      "sha256": "d36ed2aa3e6a4d3552fa53c3343b77e6e607f7191f534b67cf759b6389e53573",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/test-report-0.1.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/test-report-0.1.json",
+      "semantic_ids": [
+        "ailig.test-report/0.1"
+      ],
+      "sha256": "da968db86b64594da8b81651ad84d67f9e65ad97d83758c5ce31f44dd536a215",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/test-report-v2-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/test-report-v2-0.2.json",
+      "semantic_ids": [
+        "ailig.test-report/0.2"
+      ],
+      "sha256": "ada0923b3be38de1f7b1a9cc09b36d448fd35119c0a1dfc2b0b5185aff5d9ed8",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/ticket-consumption.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/ticket-consumption-0.1.json",
+      "semantic_ids": [
+        "ailig.ticket-consumption/0.1"
+      ],
+      "sha256": "e81d05b069567251c5498213ad29fe3313b34bb1fb0fe6b0ac69018c010fdfab",
+      "versions": [
+        "0.1"
+      ]
+    },
+    {
+      "path": "schemas/trusted-resolved-structured-project-build-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/trusted-resolved-structured-project-build-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.trusted-resolved-structured-project-build/0.4"
+      ],
+      "sha256": "8e42b665d28f0b0062f1c2940798fb102a5d2b851ed4cf5966bfd1fb2e1b6d66",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/trusted-structured-release-registry-0.4.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/trusted-structured-release-registry-0.4.schema.json",
+      "semantic_ids": [
+        "ailig.trusted-structured-release-registry/0.4"
+      ],
+      "sha256": "24e7d467a1743a22e5b0cf3c62eb5e722ca23696d88815bfb2d19ff04e9b22d3",
+      "versions": [
+        "0.4"
+      ]
+    },
+    {
+      "path": "schemas/typed-execution-outcome-0.2.schema.json",
+      "schema_id": "https://cdbos.local/ailig/0.2/typed-execution-outcome.schema.json",
+      "semantic_ids": [
+        "ailig.typed-execution-outcome/0.2"
+      ],
+      "sha256": "cb9c196110b7e120b160c6c9d374a3b5fc2dd2dc1feced24f05637d269e8ba0e",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/typed-execution-receipt-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/typed-execution-receipt-0.2.json",
+      "semantic_ids": [
+        "ailig.typed-execution-receipt/0.2"
+      ],
+      "sha256": "70c92fd80a45d8763e0d8bdc777200d2ad1c717c55e4c35441b5e72be9b903ff",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/typed-function-body-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/typed-function-body-0.2.json",
+      "semantic_ids": [
+        "ailig.typed-function-body/0.2"
+      ],
+      "sha256": "01e48119ae7426259205872773ef3438eb3ed44c6f519944dfcc03bb69eb686e",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/typed-function-body-v3-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/typed-function-body-v3-0.3.json",
+      "semantic_ids": [
+        "ailig.typed-function-body/0.3"
+      ],
+      "sha256": "a9273ca5940e0fd785e7e92273197ad6235e9a514d8eaa91b2677bdfa12ee708",
+      "versions": [
+        "0.3"
+      ]
+    },
+    {
+      "path": "schemas/typed-module-interface-0.2.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/typed-module-interface-0.2.json",
+      "semantic_ids": [
+        "ailig.typed-module-interface/0.2"
+      ],
+      "sha256": "78334de9bbd480a6d0866562b2b1f50e264afa8cb022af7a2fc4811fd1c8d47e",
+      "versions": [
+        "0.2"
+      ]
+    },
+    {
+      "path": "schemas/typed-module-interface-v3-0.3.schema.json",
+      "schema_id": "https://cdbos.dev/schemas/ailig/typed-module-interface-v3-0.3.json",
+      "semantic_ids": [
+        "ailig.typed-module-interface/0.3"
+      ],
+      "sha256": "eaf4d3cfa212f707d767e6f9d08ba70a27f6722a307513a403134afc7d27e010",
+      "versions": [
+        "0.3"
+      ]
+    }
+  ],
+  "semantic_gaps": [
+    {
+      "area": "effects",
+      "blocks": [
+        "developer-preview.p0-usable-language"
+      ],
+      "evidence": [
+        "spec/OPERATION_REGISTRY_0_3.json",
+        "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "spec/HOSTED_CLOCK_ABI_0_4.md",
+        "spec/HOSTED_FILE_READ_ABI_0_4.md",
+        "spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+      ],
+      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; complete protected application wiring and recovery/quota contracts, general effect sequencing, scoped process/network interfaces and platform evidence.",
+      "state": "partial",
+      "subject": "hosted-capability-abi"
+    },
+    {
+      "area": "effects",
+      "blocks": [
+        "developer-preview.p1-systems",
+        "freestanding-backend"
+      ],
+      "evidence": [
+        "spec/OPERATION_REGISTRY_0_3.json",
+        "spec/MEMORY_MODEL_0_3.md"
+      ],
+      "required_action": "Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance.",
+      "state": "partial",
+      "subject": "systems-effects"
+    },
+    {
+      "area": "representation",
+      "blocks": [
+        "developer-preview.p0-semantics",
+        "developer-preview.p1-ai-first"
+      ],
+      "evidence": [
+        "spec/AI_TYPED_PATCH_0_4.md",
+        "spec/AILIG_DEVELOPER_PREVIEW_GATES.md"
+      ],
+      "required_action": "Promote the bounded typed operation-patch slice after broader graph/refactoring conformance, behavioral repair evidence and exact-head CI.",
+      "state": "partial",
+      "subject": "ai-graph-patch"
+    }
+  ],
+  "specifications": [
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "47ad2ebd9b1a931e8788d569a88316958d6e372461d27392807290afbddb0c67",
+      "status": "rascunho executavel, nao estavel.",
+      "title": "Especificacao de Bootstrap AILIG 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23",
+      "status": "active release checklist. No public stability claim is allowed until all P0 gates pass.",
+      "title": "AILIG Developer Preview Gates",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_G_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "640209356589bc986ad5de5a352d63645a94d5d4748a2d1f2d3681c7af0721eb",
+      "status": "",
+      "title": "AILIG-G minima 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_G_AST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3e8a4b5feeb116a3ee4cc6698b3cf5c9efe46e614b55bdbcef497c715582a696",
+      "status": "representacao interna experimental, identificada por `ailig.g-ast/0.1`.",
+      "title": "AILIG-G Typed AST 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_G_BOUNDED_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e8ab46056acebbb74c6dceea97ce397cfb067c8e837b8af23be94cbc1d2f9b95",
+      "status": "executable human projection with independent Python/Rust implementations.",
+      "title": "AILIG-G bounded frontend 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_G_FUNCTIONS_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "ac28186185898de803e74fa25e75c10b80d7ab280f9d7c233a1a8c3a345d1205",
+      "status": "bootstrap executável inicial, ainda não promovido a linguagem estável.",
+      "title": "AILIG-G Functions 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_G_STRUCTURED_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e00fc1f74914d874549f74f7c0d9239f4491e3c73d5d9d5387583ce5e03e6b17",
+      "status": "",
+      "title": "AILIG-G structured source 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0",
+      "status": "accepted architecture; the shared four-profile subset is frozen by `PROFILE_COMPATIBILITY_FREEZE_0_3.md`, while profile-specific extensions remain incomplete.",
+      "title": "AILIG Profile Architecture 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_RUST_API_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e91f62059c38a9877cfea012a2e9be06e484b48be3003c432fdc3b03814adff9",
+      "status": "bootstrap experimental, superficie minima versionada.",
+      "title": "AILIG Rust Embedding API 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AI_TYPED_PATCH_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "057a8ba22a4ceb533b820028fcb717d574c6695277d7b56336b11744c211383a",
+      "status": "experimental candidate. This is a bounded executable slice of `ai-graph-patch`, not promotion of that gap or a general refactoring engine.",
+      "title": "Experimental typed local AI patches 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/ALGEBRAIC_VALUE_SEMANTICS_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "54929d178b94e0d8ce35a73d49613fa1511359fa8272e8fd45978e76a9d94a7c",
+      "status": "normative value, structured CIR and AILIG-G source layer; independent conformance execution remains active.",
+      "title": "AILIG Structural and Algebraic Value Semantics 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/ASYNC_EXECUTION_MODEL_0_1.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "593ca6b0684e6ac41c745c4935cb2d53ba0ac2e17cbd7943e73160d11650b6e3",
+      "status": "requisito arquitetural; schemas executaveis ainda serao introduzidos por gates.",
+      "title": "Modelo de execucao assincrona AILIG - direcao 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/ASYNC_TASK_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "35f97203629218fc108c31175f3894a42ef16bddc901e005441ae852bae46e4e",
+      "status": "",
+      "title": "Async task 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AUTHORIZATION_DECISION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "2a9b232390838a84ae21dab19a605c3d99a4a9da2030bae4a5470a317c7c77cd",
+      "status": "",
+      "title": "AILIG Authorization Decision 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AUTHORIZATION_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "519a47d186629ee21b35e009dfa7908391f0e4051bf143aa7ab4ac85d24ed77a",
+      "status": "",
+      "title": "AILIG Authorization Journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/BENCHMARK_BASELINE.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "a6b0f683f662fcf6314ccc84d84317fd06ad818efe1fdb814d3111d3c650e1b9",
+      "status": "",
+      "title": "Benchmark baseline AILIG 0.1",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_ARITHMETIC_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "401e0e0264d29a1f107b7704d0efffe9ebb16710f6f0e07042f3e7eb9b1bb96f",
+      "status": "implemented with independent Python/Rust parity.",
+      "title": "Bounded arithmetic and selection 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/BOUNDED_BYTES_STRING_0_3.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "8385f66cf747a830e624340a9a7ae48a58901252b1b92629db5e630399b0c9fe",
+      "status": "normative design gate for the next executable language increment.",
+      "title": "AILIG bounded bytes and string 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_EXECUTION_OUTCOME_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "484114d78dbb63279b070bac777fe4ffe0ae47184a0384388eaa967caf308fa2",
+      "status": "executable bootstrap implementation with Python/Rust parity.",
+      "title": "AILIG total bounded execution outcome 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_EXECUTION_RECEIPT_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "906542ee556c77a81635f45714d2670b4f3367b7af8e05bf62eeb1db3ab1e3b5",
+      "status": "executable bootstrap implementation with byte-identical Python/Rust output.",
+      "title": "AILIG bounded execution receipt 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_PROJECT_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0365f26af634498ac8adae5755741ce1a52640cdc6399156fb13e93b6eb96125",
+      "status": "implemented with independent Python/Rust parity.",
+      "title": "Bounded AILIG project 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_RUNTIME_ARTIFACT_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "a81b0b3673eb3732e1a0460adc158727471075478140481f551722c5d172c4c2",
+      "status": "implemented and independently executable in Python and Rust.",
+      "title": "Bounded runtime artifact 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/BOUNDED_STRUCTURED_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "68509a723e93d85563071b7d01404cd0e0c38981613abc55deb14813d2b7e98e",
+      "status": "implemented in the structured CIR and linked executors with Python/Rust parity.",
+      "title": "Bounded structured control flow 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/CHARTER.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "71593b85b4353fabe42a7a6241d262a51395894caf44de90c80a8a5fed704fb8",
+      "status": "",
+      "title": "Charter AILIG 0.x",
+      "version": null
+    },
+    {
+      "classification": "normative",
+      "path": "spec/CHAR_SEMANTICS_0_3.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "8d5290e1c08b7ac9d36b7fbda53c0357691bf418d4f20def7fcf40675e55b05c",
+      "status": "normative R1 semantics; Unicode scalar values, canonical literals, comparisons and explicit scalar conversions are defined for Python/Rust conformance.",
+      "title": "AILIG Unicode Scalar `char` Semantics 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/CIR_PROMOTION_POLICY_0_2.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "2463af6e7b29942fbd0f87013bc169dfa2c83a357be751c33bfb8fe865e6e6ad",
+      "status": "active gate; current decision is **blocked**.",
+      "title": "CIR 0.2 Promotion Policy",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/COMPILATION_BUNDLE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "73a1c6e41ddecf9a888cbc56f32c7793a4321fe89c1c227ea5bbbe83144b4ac2",
+      "status": "recibo experimental `ailig.compilation-bundle/0.1` com manifesto `ailig.bundle-manifest/0.1`.",
+      "title": "AILIG Compilation Bundle 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/CONSULTATION_2026-07-29_DUAL_LOWERING.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "b3bc6d98c0dab50133cc851e46f88492ec19c89620b133c2036e03cfbcf5f851",
+      "status": "",
+      "title": "Consultation: dual lowering for CIR 0.1 and CIR 0.2",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/CONTENT_STORE_PROTOTYPE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "da8f8469aa033af0e780a4f1aedc690d1bb676a5af791de5605ce178c38ec8cf",
+      "status": "bancada Python e Rust somente para diretorios temporarios/de teste.",
+      "title": "Content Store Prototype 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/COVERAGE_GUIDED_FUZZING.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "4da0e04ccead8ac69610a36918f2d931db6600cbf449e8b896da916f3a9b475f",
+      "status": "",
+      "title": "Coverage-guided fuzzing da AILIG",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/DIAGNOSTICS_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d5a81de714d47474a5970f4c6558d1918cc2f08aa8bc28e362d4d86a486a55f4",
+      "status": "",
+      "title": "Diagnosticos AILIG bootstrap 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/DIFFERENTIAL_TESTING.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "5751998a78b7c7737bba8855749e4a913137714a3e19dc9000c3ca20d8d3d4b8",
+      "status": "",
+      "title": "Teste diferencial AILIG 0.1",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/DUAL_COMPILATION_BUNDLE_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "f22825002f4c39aafe08e2967e91bb81f45467a8e52ea23a7543a81f1b332cff",
+      "status": "experimental migration contract.",
+      "title": "AILIG Dual Compilation Bundle 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/EFFECT_CONTEXT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d3edc2ab87b453812d1eac1c6368f9855526ce38d8f6bca98deae102626fc635",
+      "status": "",
+      "title": "AILIG Effect Context 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/EFFECT_ROOT_RESOLUTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "42f6959dcd69fe827bf8db5e79be46269f6cb8809fa1206cf00a6ba7cd792f0c",
+      "status": "",
+      "title": "Effect Root Resolution 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/EFFECT_ROOT_SEPARATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "ce2b4db3f7e8b21b7bd896f738f96d8cbbdc39656eed8e4604513aef55a07b19",
+      "status": "",
+      "title": "Effect Root Separation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/EPOCH_BOUNDED_OBSERVABILITY_0_1.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "b3cc5e393fd781d591b8085ce6a4cf766182ddeb63c03ce2d5ec0ebc95e9b47d",
+      "status": "requisito arquitetural; ainda sem schema executavel.",
+      "title": "Observabilidade delimitada por epocas - direcao 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/EXECUTION_DIFFERENTIAL.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "d12afe65777f7325eb5bfd271ff2cf88301c31c3d96275fe9f55e1a535188330",
+      "status": "",
+      "title": "Conformidade diferencial de execucao AILIG 0.1",
+      "version": null
+    },
+    {
+      "classification": "normative",
+      "path": "spec/EXECUTION_OUTCOME_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "bf4c33342bb708b69fc0220528bd695cb3ee5190a08c53d13dfa4d4332ba9708",
+      "status": "normative bootstrap error algebra.",
+      "title": "AILIG Typed Execution Outcome 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/EXECUTOR_CAPACITY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "86865194973b1bd38c9be33643b8e954ebb54ea63346a0619221d38293c849fe",
+      "status": "",
+      "title": "Executor capacity 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/EXTERNAL_AI_CONSULTATION_POLICY.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "a2a205cb1faeb993077bc0d3059ca679c1d6e7b03886f069ab9ba8cb1deaf3ba",
+      "status": "active project policy.",
+      "title": "External AI Consultation Policy",
+      "version": null
+    },
+    {
+      "classification": "normative",
+      "path": "spec/FIXED_WIDTH_INTEGER_SEMANTICS_0_3.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "0f63fe7d55bc3222334d0486457237ece761d9e84362b0240edbd5c6eea595a6",
+      "status": "normative R1 promotion; acceptance remains exact-head CI gated.",
+      "title": "AILIG fixed-width integer semantics 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/FLOATING_POINT_CONVERSIONS_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "5a2dcbd4a465f225ca0d90a6ce471f850acbf4ba75eecb469703995049926de4",
+      "status": "normative core extension for reference execution.",
+      "title": "Reproducible float classification and conversions 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/FLOATING_POINT_REPRODUCIBLE_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "a2d5b314d62133cba4748439c56ec102206dfd979412af5eb7df1bf21e2bf404",
+      "status": "normative core extension for reference execution; release acceptance requires exact-head CI.",
+      "title": "AILIG reproducible floating point 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/FUNCTIONS_AND_SCOPES_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "14758e2909a0bdc2517b0b8c76987a09369c4e086f4fc4df8a7c50f780e9999a",
+      "status": "bootstrap normative subset.",
+      "title": "AILIG functions and scopes 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/FUNCTION_FORMATTING_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "53248f7cd60613f8fdb9f075c389e6a954596e3e74185c98907eb95d6015cb80",
+      "status": "contrato bootstrap normativo de apresentação.",
+      "title": "AILIG-G Function Formatting 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/G_BOUNDED_SOURCE_MAP_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "9ed4b129568b8185768b1b457304c61344e7cc05a237fab6fb9151cba2c152b7",
+      "status": "implemented and parity-tested in Python and Rust.",
+      "title": "AILIG-G bounded source map 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/G_BOUNDED_TRANSACTION_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "76f77b1ceadc7e238156bcbd3fd46fbab84cbcbab0f5548f3e610c4c9da60c85",
+      "status": "implemented and parity-tested in Python and Rust.",
+      "title": "AILIG-G total bounded transaction 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/G_EPOCH_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "4bcee0f9d99d4bd72c13c70ecb224b5e3041f0ddbe6c1b3447f9adde9046e7d5",
+      "status": "experimental effect-free four-profile source projection, no shared-freeze promotion.",
+      "title": "AILIG-G resumable loop projection 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/G_MEMORY_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "a5bdab31cef9500e51f29fa85a0281e9d049d33bbede9032035f9ceb7a30dfa8",
+      "status": "",
+      "title": "AILIG-G explicit memory source 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/G_PROFILE_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "b2433932a4208c3969bd0fa70be7f79f8125a2b3386b4f9406d7a8a597b38609",
+      "status": "experimental frontend; no promotion of profile effects or native backend.",
+      "title": "Four-profile value source projection 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/HOSTED_CLOCK_ABI_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "4e621eac60d148bc8301a494b3419c846af1877f76acc14fc3ce12f49abe5c34",
+      "status": "experimental executable slice; the hosted-capability-abi gap remains open.",
+      "title": "Explicit hosted clock boundary 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/HOSTED_FILE_CREATE_ABI_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "b573f4d3b8af04710769734320c2ada888e593cb63c94c7a45aa6b027c7dc62d",
+      "status": "partial Hosted ABI, explicit trusted operator approval. This does not promote the general Hosted ABI or unblock Developer Preview. The frozen 141-operation core is unchanged. There are no interleaved guest file effects or guest approval issuance. The pure structured executor remains effect-free. A bounded persistent provider accepts execution of one previously approved intent, as specified below.",
+      "title": "Experimental host-approved create-new wrapper 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/HOSTED_FILE_READ_ABI_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "28d61e9f1f7b1e42d3c895699fec82ff91298cd379155cafb96b66f983f1b9a0",
+      "status": "experimental executable slice; hosted-capability-abi remains partial.",
+      "title": "Handle-anchored hosted file reads 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/IDEMPOTENCY_KEY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "6351124f53155c573ad869ec60cd6e363ecd2b7bfc2518d43537413250f03a30",
+      "status": "",
+      "title": "AILIG Idempotency Key 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/INDIRECT_CALL_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "1d80e4c8f5f8227f5ae1e6f7931490bd5b3a1aeedcd0016bc954322f5b3b2201",
+      "status": "experimental effect-free structured extension in all four profiles; not shared freeze.",
+      "title": "Typed indirect-call tables 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/LINKED_EXECUTION_OUTCOME_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "08265d71a525ea879a5dcf640566c575849adaba366da146a0aa8e3936be4314",
+      "status": "normative bootstrap implementation with Python/Rust parity.",
+      "title": "AILIG linked execution outcome 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/LINKED_EXECUTION_REQUIREMENTS_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "dd2ac00cfbceffa54635fdde451b22e0bf9e97aba228e0728e15dfd121391630",
+      "status": "normative bootstrap implementation with Python/Rust parity.",
+      "title": "AILIG linked execution requirements 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/LINKED_MODULE_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "3245ad9e66da4a97c0174d7b32740a8854e6e5e0a2be8ec0961e9056a61f4fae",
+      "status": "normative bootstrap implementation with Python/Rust parity.",
+      "title": "AILIG linked module 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/MEMORY_EXECUTION_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "7d20f7e3e5cbd2213a72f71be1231bc3d53a429f2cf950eb766cbe4bea11f188",
+      "status": "",
+      "title": "Typed memory execution 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MEMORY_MODEL_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "73a87a45f035e3ed52550d27bd3096384b4583613d5151df7848d4bf9aac8138",
+      "status": "executable foundation and linear temporal lifecycle; control-flow integration remains incomplete.",
+      "title": "AILIG memory model 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MEMORY_PRIMITIVE_CODECS_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "f5afcb0f2a6b342a3c130d6fd2739a88d7a3a0a97b2603aa61cdbc442b516904",
+      "status": "experimental extension to the existing memory value program. It adds no opcodes, authority, host pointer dereference or ambient allocation.",
+      "title": "Experimental primitive codecs for modeled memory 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MEMORY_STATEFUL_PROGRAM_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "87b1719663fabd9575567fb2bbe18e015bd23444cfaef37ef82bf3b95ddffafd",
+      "status": "",
+      "title": "Stateful temporal memory program 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MODULE_IMPORTS_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5bf565b6ace3e353a75abed3ce420f35384d28551530faf4c0c1146281ae9f23",
+      "status": "contrato bootstrap executável com implementações independentes Python/Rust.",
+      "title": "AILIG-G Module Imports 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_PLAN_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "58094a3c2b35e9ad3ad39edd0d34c1764343ca3334ac02d0605e0cfae5125d23",
+      "status": "",
+      "title": "AILIG Mutation Plan 0.1 (experimental)",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d32412613d9581dc882a9bc5e4b6760cdebae5fb1435062bbd9849a7ef895c82",
+      "status": "",
+      "title": "AILIG Mutation Recovery Audit Trust 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "368becbbbdf569397aad7bc84ec7003212b4f42e980f5bbd37f6b4eae19245ed",
+      "status": "",
+      "title": "Audit trust evaluation journal checkpoint 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "6875c4f2d32747d4d51d66ee9ac8f0226ca705b7919bf1f5ba494fd8c92b34ff",
+      "status": "",
+      "title": "Explicit audit trust evaluation checkpoint chain 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_RECEIPT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e7b50a03a6f7da6c86424228b331e944e4a32c1e894016403089c792303f0ee0",
+      "status": "",
+      "title": "Compact audit trust checkpoint chain receipt 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_RECEIPT_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "2169f44af5ea4f682e754e8e725b78e0c262816836820c9b29a115666074f36e",
+      "status": "",
+      "title": "Compact checkpoint chain receipt inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_RECEIPT_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "9350e99303c77dc031e202c03d5ecb7decb6e157d7d24679e3b4eb684dcadf08",
+      "status": "",
+      "title": "Compact checkpoint chain receipt journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_RECEIPT_SELECTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "7237289c6e203493e76b7335732d00c6363cecf5f2668555a7557bf37757aa34",
+      "status": "",
+      "title": "Explicit compact checkpoint chain receipt selection 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_SELECTION_VERIFICATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "aef6cfca908bbe0f131ec01d70172a8f7869626b4544740e155d34b693d9a40c",
+      "status": "",
+      "title": "Selected receipt to supplied chain verification 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_SELECTION_VERIFICATION_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0724b2f1c886f0644ea58568734e0d31b0c51a74e9889c2d08421033a5e866a8",
+      "status": "",
+      "title": "Selected-chain verification inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_SELECTION_VERIFICATION_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "4bf3abdb4b82f6536ec1d698f5e30d096b9700d1256751054cdf978d142b36c3",
+      "status": "",
+      "title": "Selected-chain verification journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_SELECTION_VERIFICATION_SELECTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "1508d83baf8b5fdb96270ccddc8068b53d27037d89504c4561e7c172da0da7b9",
+      "status": "",
+      "title": "Exact checkpoint-chain verification selection 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_VERIFICATION_AUDIT_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0260d8c1d22cd1c15635196b15ce9a345138abad55cc26c893ce757de1df3c59",
+      "status": "",
+      "title": "Verification audit inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_VERIFICATION_AUDIT_JOURNALS_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e57c8c19046f3aca819c671b1dc03bf231ce611c49a4f56e8e49ee807f3c9498",
+      "status": "",
+      "title": "Verification audit journals 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_VERIFICATION_AUDIT_REQUEST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "a4d7bddd4be6ae155bde1f67240b2f953fd37b21d9bda33d064b01ca38ac2e31",
+      "status": "",
+      "title": "Checkpoint-chain verification audit request 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_VERIFICATION_AUDIT_RESULT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d831a0a06cdead654b57865c505e52138b3a8144713a87fa7c65cd51058bae93",
+      "status": "",
+      "title": "Checkpoint-chain verification audit result 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_CHAIN_VERIFICATION_AUDIT_SELECTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "77c2965c136c98b57809a9db955abfd08bec1f95c9c0a2f51f7d16d853fa2396",
+      "status": "",
+      "title": "Exact verification audit selection 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "f69ca36d7e3cc392d131f323d5e19930933cbbe17a78602484dc8a3076ee3c12",
+      "status": "",
+      "title": "Audit trust evaluation checkpoint journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_TRANSITION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "18d6a9e15038cebae982ca02af7648b7669960cadcbd5fcc477844c87bdec036",
+      "status": "",
+      "title": "Audit trust evaluation checkpoint transition 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_CHECKPOINT_TRANSITION_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "8de4d80eacddcecf294b39c9ede9f800ab723722926f7d73c955b8d54e573850",
+      "status": "",
+      "title": "Audit trust evaluation checkpoint transition journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "44e7caa5f88d01780462a44cefa8502b3e4d9d499ccb2ea272af0d469fa15e28",
+      "status": "",
+      "title": "Session-bound recovery audit trust evaluation inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_EVALUATION_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "1fa41aae34be54842c914eb8b34fb3fee6a8695d58a37ab1609d1c79c57a28ec",
+      "status": "",
+      "title": "Session-bound recovery audit trust evaluation journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_SESSION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "52e6df315760abf82e86b701984d0e316c548c256b6b5bde37fcdb6a551574cf",
+      "status": "",
+      "title": "AILIG Mutation Recovery Audit Trust Session 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_SESSION_EVALUATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0bac3e32a8f5411fce242f744dba2efd4d32de8bab87424923b8029ceefd9d10",
+      "status": "",
+      "title": "Session-bound recovery audit trust evaluation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_SESSION_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "6a695a028cf8d9dae1b5f1b45b9451949398a501b009a2df0935eaf35aeb2641",
+      "status": "",
+      "title": "AILIG Mutation Recovery Audit Trust Session Inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_SESSION_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "feca1484d0863f13c262c906e7163bc3ba8d31f156ccdbf328f18d68cb088cc5",
+      "status": "",
+      "title": "AILIG Mutation Recovery Audit Trust Session Journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_AUDIT_TRUST_SESSION_RECEIPT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "014eb5fb972b7bd280c0f633017989cf94cbd11d4b53822457b03f6579d317a8",
+      "status": "",
+      "title": "AILIG Mutation Recovery Audit Trust Session Receipt 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_DECISION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "76ebf5678f4491cab027fb7c7482685db4ef63c0e51a0697824628205cacfb64",
+      "status": "",
+      "title": "AILIG Mutation Recovery Decision 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SCAN_RECORD_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "8e457acd63d267839f64e4fab6886837dcdee2a588a0a54bf8c08f379db034f3",
+      "status": "",
+      "title": "AILIG Mutation Recovery Scan Record 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SCAN_SELECTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3bd5d146b4cc1c1605f1121555b3356c8ceeabdba02ebee8ede98482085320a8",
+      "status": "",
+      "title": "AILIG Mutation Recovery Scan Selection 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_ATTESTATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "b6527d81fee0a18e0cf496f8e4aa9e78bb53e131c9563f608cf3cb5834453005",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Attestation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_AUDIT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "551edffd2c532b7a4bd5746af728b25b5ae1d05027190d923c60d590c789c850",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Audit 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_AUDIT_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3f6e8eb4410afc331b3ba3b4099a141b279639140e6198af1b71721773263bc2",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Audit Journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_PLAN_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "bb050fd0dd366a26d20f5eea8b1285a0858ff8de2c31b2beb7800e65e4afe1fa",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Plan 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_PLAN_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "46fa3659e0011fd634c9afef0ac6bbfe3698d12749f64fdc814363c54aa2fa57",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Plan Journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_RECEIPT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "638152255395370aa15ef3042fc3ae3ab66748332cf10dd08edf5a3dc2c673b6",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Receipt 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/MUTATION_RECOVERY_SIMULATION_RECEIPT_JOURNAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "88a846dc87ff65decb6465161b3ff63b83bec9ac8f30b3148da108fdd39af78e",
+      "status": "",
+      "title": "AILIG Mutation Recovery Simulation Receipt Journal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/NAMESPACE_POLICY_0_1.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "880548af8dd234b02c8a559c3bc8f6ef7a1ede0e2a6689a953a5b6ab850d2994",
+      "status": "",
+      "title": "Namespace Policy 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/NORMATIVE_MATRIX_0_1.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "68cac2820334ff3fc551b110ae279d2a61b27799d16433277d98060edffdf3c2",
+      "status": "Informative companion to the machine-generated R1 inventory. It defines the classification procedure and consolidation order, but it does not create language semantics by itself.",
+      "title": "AILIG R1 Normative Matrix 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PHYSICAL_LAYOUT_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "58b691a15b5d0733fb8cd1ffe6d2d4a3cb15777bdefee9bf706a3d68fbf4f5dc",
+      "status": "experimental M2 foundation. This contract is not M2 acceptance, a calling convention, native code generation, or permission to access host memory.",
+      "title": "Physical data layouts 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PRINCIPAL_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "2fa538ffd9995515d4e21c7c5d2dbd60af163f287342622e9ffc3b88feb6fd47",
+      "status": "",
+      "title": "AILIG Principal 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PRINCIPAL_ACCEPTANCE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "27a3d4bfa46552cb731d5f5b52da4874724b7067b2cf02486ebe43df793062f1",
+      "status": "",
+      "title": "AILIG Principal Acceptance 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PRINCIPAL_PROOF_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "b5aeb73f17e09a48ebc79ad5c88309e1f3a3031fe65862220e4761f699ae3520",
+      "status": "",
+      "title": "AILIG Principal Proof 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PROCESS_WATCHDOG_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0ef1455ade4f7798f25093632d031affc6a9a9f7c39f35b3195255851b8d558c",
+      "status": "",
+      "title": "Hosted process deadline watchdog 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "71d0dcaeb5d65bb2f32b8683c6a0e087e74199bd7bd527ec6e6d9686ccc68fe6",
+      "status": "normative profile freeze; implemented by machine-readable compatibility matrix and independent Python/Rust conformance.",
+      "title": "AILIG Profile Compatibility Freeze 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_BUILD_0_1.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "b7f1e374a53b1a896a00264727fbb288cf1f1fdb51c611efc3ee5091ce9f1125",
+      "status": "contrato bootstrap normativo e reproduzível.",
+      "title": "AILIG Project Build 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_BUILD_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "cb9fa0c30250e2e2ea84e0d89954babdc9820047517c7e9c585a4cbe6920bfa8",
+      "status": "contrato bootstrap normativo multifonte.",
+      "title": "AILIG Project Build 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_BUILD_0_3.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "a3338dd7ee27ab6369fcfa851c046b0ecb818d8afbe604365c896bc427855054",
+      "status": "contrato bootstrap normativo para pacotes ligados.",
+      "title": "AILIG Project Build 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PROJECT_BUILD_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0ca9667116ed5353840672ef34d4e3dee7916545fce36220d223163e0ae23385",
+      "status": "bootstrap estável e implementado independentemente em Python e Rust.",
+      "title": "AILIG project build 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PROJECT_BUILD_STORE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0d5858433c45a34731fe558b15b2f709824f4fcd0644eea1d6d010d3718a2e57",
+      "status": "contrato bootstrap de distribuição local.",
+      "title": "AILIG Project Build Store 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_LOCK_0_1.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "7d015cd8cfa2e0cf32833229b00a35860ad08f747f429e8d94582b6ebfa93309",
+      "status": "contrato bootstrap normativo e reproduzível.",
+      "title": "AILIG Project Lock 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_MANIFEST_0_1.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "7cf7d986ce701b5b8cccbae87085055c84879deb2b2d5c584f37739973548e41",
+      "status": "contrato bootstrap normativo.",
+      "title": "AILIG Project Manifest 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_MANIFEST_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "385221b129f1f5e9146a017fcfa79fdb53066c2eb5669f2d6c4212e7ecc50fac",
+      "status": "contrato bootstrap normativo multifonte.",
+      "title": "AILIG Project Manifest 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_MANIFEST_0_3.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "97b22223f4fc68a17d4f8267de05696a8e655d6e47811d2b92e925ab602c4ecb",
+      "status": "contrato bootstrap normativo para dependências.",
+      "title": "AILIG Project Manifest 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_TESTING_0_1.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "5f6d5946b47364144778f70e947f57f26316e453728a237bedfa195cc804ed3b",
+      "status": "contrato bootstrap normativo.",
+      "title": "AILIG Project Testing 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROJECT_TESTING_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "064a292b0234d454156b1b05e95bc8ec87be57ffed5660bc1dd414ccd477684c",
+      "status": "contrato bootstrap normativo multifonte.",
+      "title": "AILIG Project Testing 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROVENANCE_MEMORY_0_4.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "d6170420b064b331a97f96e8704d86716d2e166d1c9ca051460959dc1ccdf69d",
+      "status": "independent Python/Rust contexts with complete trace-receipt parity; typed source/CIR integration and full language admission remain pending. This document does not close M2 or promote the normative reference-pointer-slice gap.",
+      "title": "Provenance memory authority 0.4 — foundation in progress",
+      "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PROVENANCE_POLICY.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "5e12259d69b959a1105980ecbcf554658f9f8be05788bbbea393d56db1d40d44",
+      "status": "",
+      "title": "Politica de proveniencia e licencas AILIG 0.x",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PURE_CALL_ABI_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e38bd5f6a31f9dab56d2d0d4d4b719c2e85846e61148f5d7fb432fad1b299b72",
+      "status": "semantic and emission contract; linked execution pending.",
+      "title": "AILIG pure-call ABI 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/PURE_EXECUTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "bd7d5ab4524210f20fa2b63bbe7e2d45eb1a74266790c20db69f5b38e927c905",
+      "status": "",
+      "title": "Semantica de execucao pura AILIG 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PURE_FREEZE_CONFORMANCE_0_3.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "3b7e5f8b0a2c062240b294d0f211c049770248c3bfc57e604a9f02d4f2bc2617",
+      "status": "normative R1 executable type-freeze gate.",
+      "title": "AILIG Pure Freeze Conformance 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/PURE_FUZZING.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "2c4908f5b74b057e871a58a0a2709fa1b1f819375e52d5db088d79280f47daa2",
+      "status": "",
+      "title": "Fuzzing de propriedades do perfil pure",
+      "version": null
+    },
+    {
+      "classification": "normative",
+      "path": "spec/PURE_SEMANTICS_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "1a2da037568c38ba671ff1a664638322bc1ffda9ab85b2cbd6e74fa4cb35b7cb",
+      "status": "normative core draft with executable conformance vectors.",
+      "title": "AILIG Pure Semantics 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/READ_EFFECT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "247d83678f897a3fbebc990fd0e43d462e5b811f34786da17952627bb8799ed1",
+      "status": "",
+      "title": "AILIG Read Effect 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/REAL_PROCESS_ADAPTER_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "a7c341dfaabcfaec237af1bff659ebed0fc36fc1e080ec381316a37e0f36c96d",
+      "status": "",
+      "title": "Experimental real process adapter 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/RECURSIVE_GRAPH_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "a614397a0315d1d9d46140d385bec43cb519372e546839db97a701e9da74cb07",
+      "status": "experimental structured-linked value extension in all four profiles. No native pointer ABI, temporal-memory lowering or shared-freeze promotion.",
+      "title": "Named recursive indexed graphs 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/RESOURCE_BUDGET_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "78bba300d55ad73b75ffc0a5b7b75cb6f1be0e07f9bc4f59006037b81726a94a",
+      "status": "",
+      "title": "Resource budget 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/RESULT_SEMANTICS_0_3.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "8669c8195e8521c802626b564ab6c406b0226f1a50cc7777306c5647a80bb5f3",
+      "status": "normative R1 semantics; canonical values, matching, structured CIR execution and lossless AILIG-G projection are implemented with Python/Rust conformance.",
+      "title": "AILIG Result Semantics 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/RETRY_POLICY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "36a03b53520b8363a11fc08f950de091e1641f5cdcc3a63ebd9fbf4b17f52d39",
+      "status": "",
+      "title": "AILIG Retry Policy 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/SIMULATED_EFFECT_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "514435cc78106a78b4e0231bf5319956136d6d28d6948e16e3d8dad4d8b55c97",
+      "status": "",
+      "title": "AILIG Simulated Effect 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/SOURCE_ALIAS_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "31178df29e3a53258472c1fcd4b1ea987c67abf5f4c3a05c8c1a6a6a5a7f6e82",
+      "status": "experimental frontend extension; not nominal or recursive type support.",
+      "title": "Experimental transparent source aliases 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/SOURCE_MAP_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "067928d392bf76f6fa8159d15cc0ed994525a1548f274921878520b3c870dc5d",
+      "status": "recibo incorporavel experimental `ailig.source-map/0.1`.",
+      "title": "AILIG Source Map 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/SOURCE_STATE_MACHINES_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d27bb286288918c05710b50877583bc226cec3ccae16c1e66d74d955b2a013ac",
+      "status": "executable experimental M1 control alternative, in all four value profiles. This is the documented alternative to recursive source calls/native stack ABI in M1. It preserves acyclic bounded bodies and does not require a lifetime fuel counter.",
+      "title": "Explicit source state machines and stacks 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_CONDITIONAL_LOOP_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e3487a0a413e60d5a4391620ceff081e5d64f3c669e788aaf64e7d5bd21dd828",
+      "status": "",
+      "title": "Fuel-bounded conditional loop 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_CONTROL_FLOW_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "340021f06ff8c575509c50a36cdc61c566a44a3dc60f4bdaaee68e4652eec23c",
+      "status": "design candidate; implementation and normative corpus are required before promotion.",
+      "title": "AILIG structured control flow 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_COUNTED_LOOP_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "8ae6d136a0abb68c6727ba0775e68e12f4af5046351bfb53feee74de77654bc2",
+      "status": "",
+      "title": "Typed counted loop with explicit fuel 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_DEPENDENCY_SOLVER_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0c437e737d6a6483d49877858bc2c298aac059219da7295287d8a29c253f779a",
+      "status": "",
+      "title": "Structured dependency solver 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_EPOCH_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "92c8ced56cb9b2eba766a0cfc226318121563ff7193ea6ae073663a4036eb169",
+      "status": "experimental value control, coordinated by ADRs 0017/0018; no native ABI/effects.",
+      "title": "Experimental resumable value loop epochs 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_CONDITIONAL_LOOP_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d710636a9e1ce7a97fe8ba760361c330f76f4fb3008e5acf1a26b76ef6e7dd61",
+      "status": "",
+      "title": "Memory-guarded conditional loop 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_JOIN_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "47b0a480897f206c8fc323d74d6bef8add6484db969bb4d7e24de650f85d107d",
+      "status": "",
+      "title": "Static temporal join proof 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_LOOP_INVARIANT_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "f736527ad6dcbc275c0d2aa33425c69ab8ea1035953efc3ca0d78dba90c53afd",
+      "status": "",
+      "title": "Persistent temporal-memory loop invariant 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_SCHEDULE_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "6885494fdab4dcf381ace645faa5de119a5ef5288c802281192de56b33cd4bde",
+      "status": "",
+      "title": "Structured temporal memory schedule 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_SSA_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "32d8bedd970d731cd9203cf13f84a4646b91a84bc5af264dd28cf5bf5d69df65",
+      "status": "",
+      "title": "Fixed-point SSA and physical memory binding 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_MEMORY_UNIFIED_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d6691e58f3505a9b90b34235eea144b2fb81315993a4eb13137056681f061b9a",
+      "status": "",
+      "title": "Unified path-selected memory execution 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_PACKAGES_0_3.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "1f164a6b7667288e4a4ceffe7b334c55afda971227c1c672a51284c9225e1201",
+      "status": "",
+      "title": "Structured packages and typed imports 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_RELEASE_TRUST_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "ff666aa1ecf2836447bd379b28b91a14f1855736e269633d1c1c5c12259528fe",
+      "status": "",
+      "title": "Structured package release trust 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/STRUCTURED_RESOLVED_PROJECT_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "c50e67f9d5fe723cb5bd717a11c810b00641ae3e74793fe566093a279de27887",
+      "status": "",
+      "title": "Structured resolved project workflow 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/SYSTEMS_INTEGER_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "ab6df597a4cc07c1f1f491bc278101fc95233c2d108143028fe44f62ccc035c5",
+      "status": "experimental executable extension; not a shared-core promotion.",
+      "title": "Experimental systems integer extension 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_ADMISSION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "93970789742943ccc8328029757d23e27884bb33b32007764b42681d8fe9cbf7",
+      "status": "",
+      "title": "Task admission 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_ADMISSION_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5a4d66cbcb3b19adf4349d9aac422afa37b5855dfc7d6d3911daed4c8ac9404c",
+      "status": "",
+      "title": "Task admission 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_BACKEND_START_ATTESTATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "31bde3899e45bc8ee4a02dd2449c540293a22d4a292da612133dba551bd75253",
+      "status": "",
+      "title": "Backend start attestation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_BACKEND_TRUST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "7e356536ded4aacb8838c7068893f5d5c521ce837095a770e8566f00978bbcfe",
+      "status": "",
+      "title": "Backend trust policy and evaluation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_ADOPTION_EVIDENCE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3dc27b367e4f5660428c3465209c7d81611ca418c2d6ad42a3185d60a6737f92",
+      "status": "",
+      "title": "Windows task process adoption evidence 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_ADOPTION_REQUEST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "0bf7b89b1a517cb83bb517fd9d746962a87af7a476d523af9de34bd87bfca014",
+      "status": "",
+      "title": "Task process adoption request 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_ADOPTION_TRUST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "25a5f32c8b4e0e29ee8d1f84288998b84ed543516d924442450248e27d44e6b7",
+      "status": "",
+      "title": "Task process adoption attestation and trust 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_IDENTITY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "cd85eb7a2333b6bfdf13ce9bdb6b876137de52ea5fa8e6664d15af16374f0f27",
+      "status": "",
+      "title": "Stable task process identity 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_OUTCOME_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "c662162dbb864386af9719c6475a34f6269a5ab1f58a81835e9da6a055d954a3",
+      "status": "",
+      "title": "Task process outcome 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_PROCESS_RECONCILIATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "bead31b8fedceb0a5d157fa985b42c750ef490cd0884d8136c18108dd2fa1233",
+      "status": "",
+      "title": "Task process reconciliation 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_QUEUE_CLAIM_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "aa25e99c7bb467a33382d63a3976d77ad9728607ba25aa242fdd31d44dc0f1ac",
+      "status": "",
+      "title": "Task queue claim 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_QUEUE_CLAIM_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "8a6e1f8526a088a08fffbb61f41d1c08e0c3c13bc5aace350867ea49980ca845",
+      "status": "",
+      "title": "Task queue claim inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_QUEUE_ENTRY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "98e736f142af86e81ddc7d1396b4825329c06b5e11f4a2b0fc2adac80f109fe4",
+      "status": "",
+      "title": "Task queue entry 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_QUEUE_INVENTORY_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "d20710918855a2a069093ad3f8341329325d7ad04e37f3fe2fd2d25b19dfed5d",
+      "status": "",
+      "title": "Task queue inventory 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_QUEUE_SELECTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3ca9e0d492dccb6cacfd1e0b9c3c409eb70b6b13108fd91c40051ab3a6e8e8e2",
+      "status": "",
+      "title": "Task queue selection 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_RUNNING_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5e437a30d4189331e36ec04a00e5362a00949fbc8f464aefece73de406464b79",
+      "status": "",
+      "title": "Backend start evidence and running receipt 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_RUNNING_RECEIPT_0_2.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5c8bf1cfcca25da6f4433fa40e81016290fcf9048610a922e86a348dd946fc50",
+      "status": "",
+      "title": "Trust-bound task running receipt 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_SCHEDULE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5131c38cc269a67020a1a3cff8cf99baaaa89d5f62619ea3f8ff90d51c600b83",
+      "status": "",
+      "title": "Task schedule 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TASK_START_REQUEST_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "85b8e68b558396c130affbc07aa931fbeef2d3fb756573d6e4ec867c1bb09b72",
+      "status": "",
+      "title": "Task start request 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "informative",
+      "path": "spec/THREAT_MODEL.md",
+      "rationale": "explicit informational/governance document",
+      "replacement": null,
+      "sha256": "50ad2815eab393c60bfbbbfb336278b33ac22868fc53fe426997d90572d686ee",
+      "status": "",
+      "title": "Modelo de ameacas AILIG 0.1",
+      "version": null
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TICKET_CONSUMPTION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "1874d169ac052a11b653ae86a7d51a3f4c5dffe1ca2d729205c8460e75906b88",
+      "status": "",
+      "title": "AILIG Ticket Consumption 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TICKET_VERIFICATION_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "769968c03ff600248a3df5b69af9d58c047642e5e292860cf70092c4cb59a4ab",
+      "status": "",
+      "title": "AILIG Ticket Verification 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/TYPED_CIR_BOOTSTRAP_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "23482a045821e52358d2597c304e860f4d15b904ccff9b483c6c357c42a88a6e",
+      "status": "representacao interna experimental para o subconjunto `profile: pure`.",
+      "title": "Typed CIR Bootstrap 0.1",
+      "version": "0.1"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/TYPED_FUNCTION_BODY_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "b7214063acf777b99b7ca7fe8a032116a0925cd63adb6ce5802a8f6239564771",
+      "status": "normative core draft implemented independently in Python and Rust.",
+      "title": "AILIG Typed Function Body 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/TYPED_FUNCTION_BODY_0_3.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "8705ae030789aad28f41662ca89a19ec7ba49c30e33beb7dc1a3fe1903881245",
+      "status": "normative bootstrap implementation with independent Python/Rust validators.",
+      "title": "AILIG bounded typed function body 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/TYPED_MODULE_INTERFACE_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "999ef13b66e0c68b6b1a92dd7f7066b282a425fd6adbbf6068ecfcfeedfc5ef5",
+      "status": "normative draft implemented independently in Python and Rust.",
+      "title": "AILIG Typed Module Interface 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/TYPED_MODULE_INTERFACE_0_3.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "510d87dc96902735326c373754f874ca5cfc32f8309e54287f484f84fb0ddbf6",
+      "status": "normative bootstrap implementation with Python/Rust parity.",
+      "title": "AILIG typed module interface 0.3",
+      "version": "0.3"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/TYPE_SYSTEM_0_2.md",
+      "rationale": "explicit normative status paragraph",
+      "replacement": null,
+      "sha256": "4108a5e716e586a8658e833d9f871d7cce0ccc9336b5defc12e2f1658ccfd563",
+      "status": "normative draft; registry and canonical structural descriptors implemented independently in Python and Rust. Integration into executable CIR modules is pending.",
+      "title": "AILIG Type System 0.2",
+      "version": "0.2"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/WELL_FORMED_DATAFLOW_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "62932f9305ea2ad73163e9d2657177fe2e92904cab049e62e26d6e85b0c458f2",
+      "status": "",
+      "title": "Boa formacao de dataflow AILIG 0.1",
+      "version": "0.1"
+    }
+  ],
+  "summary": {
+    "classification_counts": {
+      "experimental": 131,
+      "informative": 9,
+      "normative": 45,
+      "superseded": 2
+    },
+    "classified_artifacts": 187,
+    "open_semantic_gaps": 3,
+    "promotion_state": "blocked"
+  },
+  "type_registry": {
+    "constructors": [
+      "array",
+      "slice",
+      "bytes",
+      "string",
+      "tuple",
+      "record",
+      "variant",
+      "option",
+      "result",
+      "reference",
+      "pointer",
+      "function",
+      "graph",
+      "graph-ref"
+    ],
+    "identity": "ailig.language-type-registry/0.3",
+    "primitive_types": [
+      "unit",
+      "bool",
+      "u8",
+      "u16",
+      "u32",
+      "u64",
+      "u128",
+      "i8",
+      "i16",
+      "i32",
+      "i64",
+      "i128",
+      "f32",
+      "f64",
+      "char",
+      "address"
+    ]
+  },
+  "versions": [
+    {
+      "registries": 1,
+      "schemas": 105,
+      "specifications": 93,
+      "version": "0.1"
+    },
+    {
+      "registries": 2,
+      "schemas": 21,
+      "specifications": 21,
+      "version": "0.2"
+    },
+    {
+      "registries": 3,
+      "schemas": 55,
+      "specifications": 24,
+      "version": "0.3"
+    },
+    {
+      "registries": 0,
+      "schemas": 50,
+      "specifications": 32,
+      "version": "0.4"
+    }
+  ]
+}

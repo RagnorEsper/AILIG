@@ -1,0 +1,59 @@
+{
+  "schema": "ailig.algebraic-language-conformance-vectors/0.3",
+  "required_layers": [
+    "ailig-g",
+    "cir",
+    "descriptor",
+    "execution",
+    "formatter",
+    "source-map",
+    "python",
+    "rust"
+  ],
+  "source_name": "conformance/algebraic_language_0_3.ailig",
+  "source": "ailig 0.3\nmodule structured.algebraic.conformance\nprofile pure\nexport fn make-none() -> option<u64>\n  block entry()\n    let absent:option<u64> = option.none\n    return absent\nend\nexport fn pipeline(flag:bool,number:u64) -> u64\n  block entry(flag:bool,number:u64)\n    let numbers:array<u64,2> = array.make number number\n    let array-first:u64 = array.get 0 numbers\n    let payload:record<flag:bool,number:u64> = record.make flag array-first\n    let record-number:u64 = record.get number payload\n    let pair:tuple<u64,bool> = tuple.make record-number flag\n    let first:u64 = tuple.get 0 pair\n    let tagged:variant<failed:string<16>,ready:u64> = variant.make ready first\n    let is-ready:bool = variant.is-case ready tagged\n    let untagged:u64 = variant.case-value ready tagged\n    let optional:option<u64> = option.some untagged\n    let is-some:bool = option.is-some optional\n    let unwrapped:u64 = option.some-value optional\n    return unwrapped\nend\n",
+  "nested_type": "option<record<items:array<u64,3>,status:variant<failed:string<8>,ready:u64>>>",
+  "cases": [
+    {
+      "id": "make-none",
+      "entrypoint": "make-none",
+      "arguments": [],
+      "expected": {
+        "case": "none"
+      },
+      "expected_trace_ops": [
+        "option.none"
+      ]
+    },
+    {
+      "id": "pipeline-roundtrip",
+      "entrypoint": "pipeline",
+      "arguments": [
+        {
+          "type": "bool",
+          "value": true
+        },
+        {
+          "type": "u64",
+          "value": 42
+        }
+      ],
+      "expected": 42,
+      "expected_trace_ops": [
+        "array.make",
+        "array.get",
+        "record.make",
+        "record.get",
+        "tuple.make",
+        "tuple.get",
+        "variant.make",
+        "variant.is-case",
+        "variant.case-value",
+        "option.some",
+        "option.is-some",
+        "option.some-value"
+      ]
+    }
+  ],
+  "vectors_sha256": "db4d86fa32e0c45b57a47cbd7eddceefb0a29add9f5d7dd6c338c90fcdfad4bc"
+}

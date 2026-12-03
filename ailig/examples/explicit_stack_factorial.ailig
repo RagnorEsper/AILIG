@@ -1,0 +1,76 @@
+ailig 0.4
+module machine.factorial
+profile pure
+epoch predicate step state state fuel 2
+alias frames = graph<16,activation,record<n:u64,parent:option<edge>>>
+alias cursor = graphref<frames>
+alias view = graphview<frames>
+alias machine = record<acc:u64,current:option<cursor>,descending:bool,frames:frames,n:u64,stop:bool>
+export fn predicate(state:machine) -> bool
+  block entry(state:machine)
+    let stop:bool = record.get stop state
+    let active:bool = bool.not stop
+    return active
+end
+export fn step(state:machine) -> machine
+  block entry(state:machine)
+    let descending:bool = record.get descending state
+    branch descending then descend(state) else ascend(state)
+  block descend(state:machine)
+    let n:u64 = record.get n state
+    let one:u64 = 1
+    let more:bool = u64.gt n one
+    branch more then push(state) else reverse(state)
+  block push(state:machine)
+    let acc:u64 = record.get acc state
+    let current:option<cursor> = record.get current state
+    let frames:frames = record.get frames state
+    let n:u64 = record.get n state
+    let activation:view = record.make n current
+    let index:u32 = graph.length frames
+    let pushed:frames = graph.append frames activation
+    let reference:cursor = graph.ref pushed index
+    let next:option<cursor> = option.some reference
+    let one:u64 = 1
+    let smaller:u64 = u64.sub.checked n one
+    let yes:bool = true
+    let no:bool = false
+    let result:machine = record.make acc next yes pushed smaller no
+    return result
+  block reverse(state:machine)
+    let acc:u64 = record.get acc state
+    let current:option<cursor> = record.get current state
+    let frames:frames = record.get frames state
+    let n:u64 = record.get n state
+    let no:bool = false
+    let result:machine = record.make acc current no frames n no
+    return result
+  block ascend(state:machine)
+    let current:option<cursor> = record.get current state
+    let some:bool = option.is-some current
+    branch some then pop(state) else finish(state)
+  block pop(state:machine)
+    let acc:u64 = record.get acc state
+    let current:option<cursor> = record.get current state
+    let frames:frames = record.get frames state
+    let n:u64 = record.get n state
+    let reference:cursor = option.some-value current
+    let activation:view = graph.get frames reference
+    let factor:u64 = record.get n activation
+    let parent:option<cursor> = record.get parent activation
+    let product:u64 = u64.mul.checked acc factor
+    let remaining:bool = option.is-some parent
+    let stop:bool = bool.not remaining
+    let no:bool = false
+    let result:machine = record.make product parent no frames n stop
+    return result
+  block finish(state:machine)
+    let acc:u64 = record.get acc state
+    let current:option<cursor> = record.get current state
+    let frames:frames = record.get frames state
+    let n:u64 = record.get n state
+    let yes:bool = true
+    let no:bool = false
+    let result:machine = record.make acc current no frames n yes
+    return result
+end

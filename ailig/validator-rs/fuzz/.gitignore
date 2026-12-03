@@ -1,0 +1,10 @@
+/artifacts/
+/coverage/
+/target/
+/corpus/ailig_json/*
+!/corpus/ailig_json/pure_add.json
+!/corpus/ailig_json/patch.json
+!/corpus/ailig_json/evidence.json
+!/corpus/ailig_json/pure_arithmetic.json
+!/corpus/ailig_json/pure_comparison.json
+!/corpus/ailig_json/pure_select.json

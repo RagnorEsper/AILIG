@@ -1,0 +1,17 @@
+ailig 0.3
+module dispatch
+profile pure
+export fn choose(index:u32,value:u64) -> u64
+  block entry(index:u32,value:u64)
+    let answer:u64 = call.table double,identity index value
+    return answer
+end
+fn double(value:u64) -> u64
+  block entry(value:u64)
+    let answer:u64 = u64.add.checked value value
+    return answer
+end
+fn identity(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end

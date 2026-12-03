@@ -1,0 +1,22 @@
+[package]
+name = "ailig-validator"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Reusable Rust bootstrap parser, validator and interpreter for AILIG 0.1"
+default-run = "ailig-validator"
+
+[dependencies]
+cap-std = "=4.0.3"
+cap-fs-ext = "=4.0.3"
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
+fs2 = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+sha2 = "0.10"
+ed25519-dalek = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }

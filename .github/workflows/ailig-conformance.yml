@@ -1,0 +1,379 @@
+name: AILIG conformance
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-conformance.yml"
+      - ".github/workflows/ailig-toolchain-packages.yml"
+      - ".gitattributes"
+      - "AILIG_RESEARCH_AND_ROADMAP.md"
+      - "docs/AILIG_LANGUAGE_REFERENCE.md"
+      - "docs/history/AILIG_RESEARCH_AND_ROADMAP_BEFORE_2026_11_01.md"
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-conformance.yml"
+      - ".github/workflows/ailig-toolchain-packages.yml"
+      - ".gitattributes"
+      - "AILIG_RESEARCH_AND_ROADMAP.md"
+      - "docs/AILIG_LANGUAGE_REFERENCE.md"
+      - "docs/history/AILIG_RESEARCH_AND_ROADMAP_BEFORE_2026_11_01.md"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ailig-conformance-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  registry-check:
+    name: registry check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Check registries
+        run: |
+          python -m ailig.registry check
+          python -m ailig.operation_registry_0_3
+          python -m ailig.normative_matrix_0_1 --check
+          python -m ailig.language_inventory_0_1 --check
+
+  python-rust-binaries:
+    name: Python Rust binaries (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            suffix: ""
+          - os: windows-2022
+            suffix: ".exe"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Build Rust conformance binaries once
+        run: cargo build --manifest-path ailig/validator-rs/Cargo.toml --bins
+      - name: Freeze Python conformance inventory
+        run: >-
+          python -m ailig.conformance_shard inventory
+          --platform ${{ matrix.os }}
+          --output python-inventory-${{ matrix.os }}.json
+      - name: Upload frozen Python conformance inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-inventory-attempt-${{ github.run_attempt }}-${{ matrix.os }}
+          path: python-inventory-${{ matrix.os }}.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Rust binaries for Python shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-rust-binaries-attempt-${{ github.run_attempt }}-${{ matrix.os }}
+          path: |
+            ailig/validator-rs/target/debug/ailig${{ matrix.suffix }}
+            ailig/validator-rs/target/debug/ailig-validator${{ matrix.suffix }}
+            ailig/validator-rs/target/debug/ailig-float${{ matrix.suffix }}
+            ailig/validator-rs/target/debug/ailig-graph${{ matrix.suffix }}
+          if-no-files-found: error
+          retention-days: 7
+
+  python-conformance:
+    name: python conformance (${{ matrix.os }}, shard ${{ matrix.shard }})
+    needs:
+      - registry-check
+      - python-rust-binaries
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Download prebuilt Rust conformance binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: ailig-python-rust-binaries-attempt-${{ github.run_attempt }}-${{ matrix.os }}
+          path: ailig/validator-rs/target/debug
+      - name: Download frozen Python conformance inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: ailig-python-inventory-attempt-${{ github.run_attempt }}-${{ matrix.os }}
+          path: python-inventory
+      - name: Make Rust binaries executable
+        if: runner.os != 'Windows'
+        run: chmod +x ailig/validator-rs/target/debug/ailig ailig/validator-rs/target/debug/ailig-validator ailig/validator-rs/target/debug/ailig-float ailig/validator-rs/target/debug/ailig-graph
+      - name: Verify downloaded Rust binaries
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          root = Path("ailig/validator-rs/target/debug")
+          suffix = ".exe" if os.name == "nt" else ""
+          missing = [str(root / f"{name}{suffix}") for name in ("ailig", "ailig-validator", "ailig-float", "ailig-graph") if not (root / f"{name}{suffix}").is_file()]
+          if missing:
+              raise SystemExit(f"missing Rust conformance binaries: {missing}")
+      - name: Build internal execution evidence context
+        shell: python
+        env:
+          AILIG_REPOSITORY: ${{ github.repository }}
+          AILIG_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          AILIG_WORKFLOW: ${{ github.workflow }}
+          AILIG_RUN_ID: ${{ github.run_id }}
+          AILIG_RUN_ATTEMPT: ${{ github.run_attempt }}
+          AILIG_SOURCE_TIMESTAMP: ${{ github.event.pull_request.updated_at || github.event.head_commit.timestamp || github.event.repository.updated_at }}
+          AILIG_PLATFORM: ${{ matrix.os }}
+          AILIG_SHARD: ${{ matrix.shard }}
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          platform = os.environ["AILIG_PLATFORM"]
+          shard = os.environ["AILIG_SHARD"]
+          value = {
+              "schema": "ailig.ci-conformance-internal-context/0.1",
+              "repository": os.environ["AILIG_REPOSITORY"],
+              "commit_sha": os.environ["AILIG_COMMIT_SHA"],
+              "workflow": os.environ["AILIG_WORKFLOW"],
+              "workflow_run_id": int(os.environ["AILIG_RUN_ID"]),
+              "run_attempt": int(os.environ["AILIG_RUN_ATTEMPT"]),
+              "workflow_status": "in_progress",
+              "job_name": f"python conformance ({platform}, shard {shard})",
+              "job_status": "in_progress",
+              "source_timestamp": os.environ["AILIG_SOURCE_TIMESTAMP"],
+              "expected_artifact": f"ailig-python-conformance-attempt-{os.environ['AILIG_RUN_ATTEMPT']}-{platform}-{shard}",
+          }
+          Path(f"python-internal-context-{shard}.json").write_text(
+              json.dumps(value, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+      - name: Run deterministic Python conformance shard
+        run: >-
+          python -m ailig.conformance_shard run
+          --shard-index ${{ matrix.shard }}
+          --shard-count 16
+          --platform ${{ matrix.os }}
+          --inventory-file python-inventory/python-inventory-${{ matrix.os }}.json
+          --output python-conformance-${{ matrix.shard }}.json
+          --internal-context-file python-internal-context-${{ matrix.shard }}.json
+          --internal-evidence-output python-execution-evidence-${{ matrix.shard }}.json
+      - name: Upload Python shard evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-conformance-attempt-${{ github.run_attempt }}-${{ matrix.os }}-${{ matrix.shard }}
+          path: python-conformance-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload internal Python execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-execution-evidence-attempt-${{ github.run_attempt }}-${{ matrix.os }}-${{ matrix.shard }}
+          path: python-execution-evidence-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  rust-conformance:
+    name: rust conformance (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          components: clippy, rustfmt
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path ailig/validator-rs/Cargo.toml --all -- --check
+      - name: Lint Rust
+        run: cargo clippy --manifest-path ailig/validator-rs/Cargo.toml --all-targets -- -D warnings
+      - name: Run Rust conformance suite
+        run: cargo test --manifest-path ailig/validator-rs/Cargo.toml
+      - name: Compile fuzz harness
+        run: cargo check --manifest-path ailig/validator-rs/fuzz/Cargo.toml
+
+  python-conformance-gate:
+    name: python conformance gate (${{ matrix.platform }})
+    if: always()
+    needs: python-conformance
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Download Python shard evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-python-conformance-attempt-${{ github.run_attempt }}-${{ matrix.platform }}-*
+          path: python-evidence
+      - name: Download internal Python execution evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-python-execution-evidence-attempt-${{ github.run_attempt }}-${{ matrix.platform }}-*
+          path: python-internal-evidence
+      - name: Download frozen Python conformance inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: ailig-python-inventory-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-inventory
+      - name: Verify exact Python conformance coverage
+        run: >-
+          python -m ailig.conformance_shard verify
+          --evidence-dir python-evidence
+          --shard-count 16
+          --platform ${{ matrix.platform }}
+          --inventory-file python-inventory/python-inventory-${{ matrix.platform }}.json
+          --output python-conformance-gate-${{ matrix.platform }}.json
+      - name: Verify exact internal Python execution evidence
+        run: >-
+          python -m ailig.conformance_shard verify-internal
+          --internal-evidence-dir python-internal-evidence
+          --shard-evidence-dir python-evidence
+          --shard-count 16
+          --platform ${{ matrix.platform }}
+          --repository ${{ github.repository }}
+          --commit-sha ${{ github.event.pull_request.head.sha || github.sha }}
+          --workflow "${{ github.workflow }}"
+          --workflow-run-id ${{ github.run_id }}
+          --run-attempt ${{ github.run_attempt }}
+          --output python-execution-evidence-gate-${{ matrix.platform }}.json
+      - name: Upload internal Python execution evidence gate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-execution-evidence-gate-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-execution-evidence-gate-${{ matrix.platform }}.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Python conformance gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-conformance-gate-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-conformance-gate-${{ matrix.platform }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  python-layered-evidence-gate:
+    name: python layered evidence gate (${{ matrix.platform }})
+    if: always()
+    needs: python-conformance
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Download Python shard semantic evidence for external join
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-python-conformance-attempt-${{ github.run_attempt }}-${{ matrix.platform }}-*
+          path: python-layered-semantic
+      - name: Download internal Python execution evidence for join
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-python-execution-evidence-attempt-${{ github.run_attempt }}-${{ matrix.platform }}-*
+          path: python-layered-internal
+      - name: Collect external execution evidence and join layers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python -m ailig.ci_github_execution_gate_0_1
+          --repository ${{ github.repository }}
+          --run-id ${{ github.run_id }}
+          --run-attempt ${{ github.run_attempt }}
+          --platform ${{ matrix.platform }}
+          --shard-count 16
+          --semantic-evidence-dir python-layered-semantic
+          --internal-evidence-dir python-layered-internal
+          --external-output-dir python-layered-external
+          --pair-output-dir python-layered-pairs
+          --output python-layered-gate-${{ matrix.platform }}.json
+      - name: Upload external Python execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-external-evidence-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-layered-external
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Python layered pair evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-layered-pairs-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-layered-pairs
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Python layered evidence gate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-python-layered-evidence-gate-attempt-${{ github.run_attempt }}-${{ matrix.platform }}
+          path: python-layered-gate-${{ matrix.platform }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  conformance-gate:
+    name: conformance gate
+    if: always()
+    needs:
+      - registry-check
+      - python-conformance-gate
+      - python-layered-evidence-gate
+      - rust-conformance
+    runs-on: ubuntu-24.04
+    env:
+      REGISTRY_RESULT: ${{ needs.registry-check.result }}
+      PYTHON_RESULT: ${{ needs.python-conformance-gate.result }}
+      PYTHON_LAYERED_RESULT: ${{ needs.python-layered-evidence-gate.result }}
+      RUST_RESULT: ${{ needs.rust-conformance.result }}
+    steps:
+      - name: Require all conformance layers
+        run: >-
+          python -c "import os,sys;
+          values=[os.environ['REGISTRY_RESULT'],os.environ['PYTHON_RESULT'],os.environ['PYTHON_LAYERED_RESULT'],os.environ['RUST_RESULT']];
+          print('conformance layers:', values);
+          sys.exit(0 if all(value == 'success' for value in values) else 1)"

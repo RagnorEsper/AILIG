@@ -1,0 +1,108 @@
+import hashlib
+import os
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+import zipfile
+
+from ailig import toolchain_bundle_0_4 as bundle
+
+
+class ToolchainBundleTests(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory(prefix='ailig-bundle-test-');self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name);self.repo=self.root/'repo';self.bin=self.root/'native'
+        self.bin.mkdir()
+        for directory in ['schemas','spec','examples','validator-rs','conformance']:(self.repo/'ailig'/directory).mkdir(parents=True)
+        (self.repo/'ailig/toolchain_bundle_0_4.py').write_bytes(Path(bundle.__file__).read_bytes())
+        for name in bundle.REFERENCE_FILES:(self.repo/'ailig'/name).write_text('# reference fixture\n',encoding='utf-8')
+        for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
+            (self.repo/'ailig/conformance'/name).write_text('reference fixture\n',encoding='utf-8')
+        for name in ['Cargo.toml','Cargo.lock']:(self.repo/'ailig/validator-rs'/name).write_text('test fixture',encoding='utf-8')
+        for name in bundle.BINARIES:(self.bin/(name+'.exe')).write_bytes(b'MZ unit-test executable fixture')
+        for name in ('artifact','arguments','replay'):
+            (self.repo/'ailig/examples'/f'hosted_clock_{name}_0_4.json').write_text('{}',encoding='utf-8')
+        for name in ('artifact','arguments','replay'):
+            (self.repo/'ailig/examples'/f'hosted_file_{name}_0_4.json').write_text('{}',encoding='utf-8')
+        (self.repo/'ailig/examples/hosted_file_root').mkdir()
+        (self.repo/'ailig/examples/hosted_file_root/input.txt').write_bytes(b'hello')
+        for name in ('artifact','arguments','replay'):
+            (self.repo/'ailig/examples'/f'hosted_create_{name}_0_4.json').write_text('{}',encoding='utf-8')
+        for name in ('artifact','arguments','request','response'):
+            (self.repo/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json').write_text('{}',encoding='utf-8')
+        (self.repo/'ailig/examples/memory_owned_stack.program.json').write_text('{}',encoding='utf-8')
+        self.package=self.root/'package.zip'
+
+    def build(self,output=None):
+        return bundle.create_bundle(self.repo,self.bin,output or self.package,target='x86_64-pc-windows-gnu',revision='a'*40)
+
+    def test_identical_inputs_produce_identical_archives_and_verified_install(self):
+        first=self.build();second=self.build(self.root/'second.zip')
+        self.assertEqual(first['sha256'],second['sha256'])
+        self.assertEqual(first['manifest'],bundle.verify(self.package,first['sha256']))
+        prefix=self.root/'installed'
+        bundle.install(self.package,prefix,first['sha256'])
+        for name in bundle.BINARIES:
+            self.assertEqual((self.bin/(name+'.exe')).read_bytes(),(prefix/'bin'/(name+'.exe')).read_bytes())
+        self.assertTrue((prefix/'bundle.py').is_file())
+        self.assertFalse((prefix/'source/.git').exists())
+
+    def test_existing_files_and_installations_are_preserved(self):
+        metadata=self.build()
+        with self.assertRaises(FileExistsError):self.build()
+        prefix=self.root/'installed';prefix.mkdir();sentinel=prefix/'keep';sentinel.write_text('user data')
+        with self.assertRaises(FileExistsError):bundle.install(self.package,prefix,metadata['sha256'])
+        self.assertEqual('user data',sentinel.read_text())
+
+    def test_wrong_expected_hash_and_traversal_fail_before_installation(self):
+        metadata=self.build();prefix=self.root/'installed'
+        with self.assertRaises(ValueError):bundle.install(self.package,prefix,'0'*64)
+        self.assertFalse(prefix.exists())
+        with zipfile.ZipFile(self.package,'a') as archive:
+            info=zipfile.ZipInfo('../escape');info.create_system=3;info.external_attr=(stat.S_IFREG|420)<<16
+            archive.writestr(info,b'outside')
+        changed=hashlib.sha256(self.package.read_bytes()).hexdigest()
+        self.assertNotEqual(metadata['sha256'],changed)
+        with self.assertRaises(ValueError):bundle.install(self.package,prefix,changed)
+        self.assertFalse(prefix.exists());self.assertFalse((self.root/'escape').exists())
+
+    def test_unknown_entries_and_changed_payload_rejected_even_with_new_archive_hash(self):
+        self.build()
+        original=zipfile.ZipFile(self.package)
+        bad=self.root/'bad.zip'
+        with original,zipfile.ZipFile(bad,'w') as archive:
+            for info in original.infolist():
+                data=original.read(info.filename)
+                if info.filename=='bin/ailig.exe':data=b'changed'
+                archive.writestr(info,data)
+        with self.assertRaises(ValueError):bundle.verify(bad,hashlib.sha256(bad.read_bytes()).hexdigest())
+
+    def test_invalid_identity_and_directory_executable_rejected(self):
+        with self.assertRaises(ValueError):bundle.create_bundle(self.repo,self.bin,self.package,target='unknown',revision='a'*40)
+        exe=self.bin/'ailig.exe';exe.unlink();exe.mkdir()
+        with self.assertRaises(ValueError):self.build()
+        self.assertFalse(self.package.exists())
+
+    def test_symlink_archive_entry_is_rejected_without_writes(self):
+        self.build();bad=self.root/'symlink.zip'
+        with zipfile.ZipFile(self.package) as original,zipfile.ZipFile(bad,'w') as archive:
+            for info in original.infolist():
+                data=original.read(info.filename)
+                if info.filename=='bin/ailig.exe':info.external_attr=(stat.S_IFLNK|511)<<16
+                archive.writestr(info,data)
+        prefix=self.root/'installed'
+        with self.assertRaises(ValueError):bundle.install(bad,prefix,hashlib.sha256(bad.read_bytes()).hexdigest())
+        self.assertFalse(prefix.exists())
+
+    def test_reserved_and_case_colliding_names_are_not_portable(self):
+        for name in ['bin/CON','bin/nul.txt','bin/COM1.log','bin/trailing.']:
+            with self.assertRaises(ValueError):bundle._path(name)
+        self.build()
+        with zipfile.ZipFile(self.package,'a') as archive:
+            info=zipfile.ZipInfo('BIN/AILIG.EXE');info.create_system=3;info.external_attr=(stat.S_IFREG|493)<<16
+            archive.writestr(info,b'collision')
+        with self.assertRaises(ValueError):bundle.verify(self.package,hashlib.sha256(self.package.read_bytes()).hexdigest())
+
+
+if __name__=='__main__':unittest.main()

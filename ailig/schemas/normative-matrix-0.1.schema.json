@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/normative-matrix-0.1.schema.json",
+  "title": "AILIG R1 normative matrix 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "classification_policy",
+    "profiles",
+    "type_registry",
+    "operation_registry",
+    "specifications",
+    "registries",
+    "schemas",
+    "coverage",
+    "versions",
+    "semantic_gaps",
+    "summary",
+    "read_only",
+    "matrix_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.normative-matrix/0.1"
+    },
+    "classification_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules_version",
+        "allowed",
+        "default",
+        "default_reason"
+      ],
+      "properties": {
+        "rules_version": {
+          "const": "0.1"
+        },
+        "allowed": {
+          "const": [
+            "experimental",
+            "informative",
+            "normative",
+            "superseded"
+          ]
+        },
+        "default": {
+          "const": "experimental"
+        },
+        "default_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object"
+      }
+    },
+    "type_registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "primitive_types",
+        "constructors"
+      ],
+      "properties": {
+        "identity": {
+          "pattern": "^ailig\\.[a-z0-9_.-]+/0\\.[0-9]+$"
+        },
+        "primitive_types": {
+          "$ref": "#/$defs/nonEmptyUniqueStrings"
+        },
+        "constructors": {
+          "$ref": "#/$defs/nonEmptyUniqueStrings"
+        }
+      }
+    },
+    "operation_registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "supersedes",
+        "operation_count",
+        "classes",
+        "effects"
+      ],
+      "properties": {
+        "identity": {
+          "pattern": "^ailig\\.[a-z0-9_.-]+/0\\.[0-9]+$"
+        },
+        "supersedes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operation_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "classes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "specifications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/specification"
+      }
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/registry"
+      }
+    },
+    "schemas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/schemaEntry"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification_documents",
+        "registry_documents",
+        "json_schemas",
+        "python_test_modules",
+        "rust_integration_test_files",
+        "ailig_examples",
+        "python_tests",
+        "rust_tests",
+        "examples"
+      ],
+      "properties": {
+        "specification_documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registry_documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "json_schemas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "python_test_modules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rust_integration_test_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ailig_examples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "python_tests": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "rust_tests": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "examples": {
+          "$ref": "#/$defs/uniqueStrings"
+        }
+      }
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "specifications",
+          "registries",
+          "schemas"
+        ],
+        "properties": {
+          "version": {
+            "pattern": "^0\\.[0-9]+$"
+          },
+          "specifications": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "registries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "schemas": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "semantic_gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/semanticGap"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification_counts",
+        "classified_artifacts",
+        "open_semantic_gaps",
+        "promotion_state"
+      ],
+      "properties": {
+        "classification_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "experimental",
+            "informative",
+            "normative",
+            "superseded"
+          ],
+          "properties": {
+            "experimental": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "informative": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "normative": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "superseded": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "classified_artifacts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_semantic_gaps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "promotion_state": {
+          "const": "blocked"
+        }
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "matrix_sha256": {
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "uniqueStrings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "nonEmptyUniqueStrings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "nullableVersion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^0\\.[0-9]+$"
+    },
+    "classification": {
+      "enum": [
+        "experimental",
+        "informative",
+        "normative",
+        "superseded"
+      ]
+    },
+    "specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "title",
+        "version",
+        "status",
+        "classification",
+        "rationale",
+        "replacement"
+      ],
+      "properties": {
+        "path": {
+          "pattern": "^spec/.+\\.md$"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/$defs/nullableVersion"
+        },
+        "status": {
+          "type": "string"
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replacement": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "identity",
+        "version",
+        "classification",
+        "rationale",
+        "replacement"
+      ],
+      "properties": {
+        "path": {
+          "pattern": "^spec/.+\\.json$"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "identity": {
+          "pattern": "^ailig\\.[a-z0-9_.-]+/0\\.[0-9]+$"
+        },
+        "version": {
+          "pattern": "^0\\.[0-9]+$"
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replacement": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "schemaEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "schema_id",
+        "semantic_ids",
+        "versions"
+      ],
+      "properties": {
+        "path": {
+          "pattern": "^schemas/.+\\.json$"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "schema_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantic_ids": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "pattern": "^0\\.[0-9]+$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "semanticGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area",
+        "subject",
+        "state",
+        "evidence",
+        "required_action",
+        "blocks"
+      ],
+      "properties": {
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "missing",
+            "partial",
+            "promotion-candidate",
+            "inconsistent",
+            "declared-only",
+            "descriptor-only",
+            "value-and-match-partial",
+            "cir-executable-partial"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/nonEmptyUniqueStrings"
+        },
+        "required_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blocks": {
+          "$ref": "#/$defs/nonEmptyUniqueStrings"
+        }
+      }
+    }
+  }
+}

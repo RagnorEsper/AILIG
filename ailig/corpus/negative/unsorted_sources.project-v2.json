@@ -1,0 +1,1 @@
+{"entry_module":"app.main","entrypoint":"main","language":"0.2","name":"calculator","profile":"pure","project_sha256":"3c3c8569885e44cebdd95ab8fab421cbcab46fcf2edeaccd6c38ef40ce178f00","read_only":true,"schema":"ailig.project/0.2","sources":["src/math.ailig","src/main.ailig"],"version":"1.0.0"}

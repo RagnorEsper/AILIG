@@ -1,0 +1,19 @@
+{
+  "schema": "ailig.result-value-conformance/0.3",
+  "type": {
+    "kind": "result",
+    "ok": {"kind": "primitive", "name": "u64"},
+    "error": {"kind": "string", "max_utf8_bytes": 16, "normalization": "none"}
+  },
+  "valid": [
+    {"id": "ok-zero", "value": {"case": "ok", "value": 0}},
+    {"id": "ok-max", "value": {"case": "ok", "value": 18446744073709551615}},
+    {"id": "error-text", "value": {"case": "error", "value": "falha"}}
+  ],
+  "invalid": [
+    {"id": "unknown-case", "value": {"case": "pending", "value": 0}},
+    {"id": "ok-wrong-domain", "value": {"case": "ok", "value": -1}},
+    {"id": "error-over-capacity", "value": {"case": "error", "value": "12345678901234567"}},
+    {"id": "ambient-field", "value": {"case": "ok", "value": 1, "metadata": {}}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://cdbos.dev/schemas/ailig/test-case-0.1.json",
+  "title":"AILIG project test case 0.1","type":"object","additionalProperties":false,
+  "required":["schema","name","entrypoint","arguments","expected","read_only","test_sha256"],
+  "properties":{
+    "schema":{"const":"ailig.test-case/0.1"},"name":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,63}$"},
+    "entrypoint":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,63}$"},
+    "arguments":{"type":"array","items":{"type":["integer","boolean"]}},
+    "expected":{"type":"object","additionalProperties":false,"required":["status","value"],"properties":{"status":{"const":"succeeded"},"value":{"type":["integer","boolean"]}}},
+    "read_only":{"const":true},"test_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+  }
+}

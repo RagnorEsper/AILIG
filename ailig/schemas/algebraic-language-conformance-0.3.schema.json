@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/algebraic-language-conformance-0.3.schema.json",
+  "title": "AILIG algebraic language conformance vectors 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "required_layers",
+    "source_name",
+    "source",
+    "nested_type",
+    "cases",
+    "vectors_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.algebraic-language-conformance-vectors/0.3"},
+    "required_layers": {
+      "const": [
+        "ailig-g",
+        "cir",
+        "descriptor",
+        "execution",
+        "formatter",
+        "source-map",
+        "python",
+        "rust"
+      ]
+    },
+    "source_name": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "nested_type": {"type": "string", "minLength": 1},
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entrypoint",
+          "arguments",
+          "expected",
+          "expected_trace_ops"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "entrypoint": {"enum": ["make-none", "pipeline"]},
+          "arguments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "value"],
+              "properties": {
+                "type": {"enum": ["bool", "u64"]},
+                "value": true
+              }
+            }
+          },
+          "expected": true,
+          "expected_trace_ops": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "vectors_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

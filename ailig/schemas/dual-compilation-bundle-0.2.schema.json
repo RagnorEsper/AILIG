@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/0.2/dual-compilation-bundle.schema.json",
+  "title": "AILIG dual compilation bundle 0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "legacy_module",
+    "typed_interface",
+    "typed_body",
+    "source_map",
+    "manifest",
+    "bundle_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.dual-compilation-bundle/0.2"},
+    "legacy_module": {"type": "object"},
+    "typed_interface": {"type": "object"},
+    "typed_body": {"type": "object"},
+    "source_map": {"type": "object"},
+    "manifest": {"$ref": "dual-bundle-manifest-0.2.schema.json"},
+    "bundle_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

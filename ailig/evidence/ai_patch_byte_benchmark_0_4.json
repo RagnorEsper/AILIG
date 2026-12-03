@@ -1,0 +1,35 @@
+{
+  "schema": "ailig.ai-patch-byte-benchmark/0.4",
+  "metric": "UTF-8 bytes; not tokens or model quality",
+  "cases": [
+    {
+      "operations": 20,
+      "source_bytes": 1039,
+      "snapshot_bytes": 15306,
+      "selected_context_bytes": 928,
+      "patch_bytes": 442,
+      "before_snapshot_sha256": "9608164615a6ad9af590eb9b337194a6962e68416abd29e863102f473a84d4f0",
+      "after_snapshot_sha256": "65575b7677446704c6647eaaaf2c47a14dbd914c7964410502309e2626127133"
+    },
+    {
+      "operations": 100,
+      "source_bytes": 4799,
+      "snapshot_bytes": 75232,
+      "selected_context_bytes": 930,
+      "patch_bytes": 443,
+      "before_snapshot_sha256": "2b252eacaf1c809cbf690f0500804115520e50373a525de86623fa8bb23ac790",
+      "after_snapshot_sha256": "ea92ed261de923d0e207d9ab69bd34d1e7848eb7c0f3e4d27065a1634988a008"
+    },
+    {
+      "operations": 200,
+      "source_bytes": 9699,
+      "snapshot_bytes": 150930,
+      "selected_context_bytes": 934,
+      "patch_bytes": 444,
+      "before_snapshot_sha256": "0f67b28609a303573bf66a8d29d573e0bbfe73446ee712c7ae1bcbcb9959dbbc",
+      "after_snapshot_sha256": "e4fad50fda9dde63b1cc47b0edbf17fe44378e38be231409849ba40007e98291"
+    }
+  ],
+  "read_only": true,
+  "benchmark_sha256": "140ce7bc145e208e9fadb97c58738bf0a9202be35b4d1f7a421cfffc11a95f46"
+}

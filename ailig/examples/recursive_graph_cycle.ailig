@@ -1,0 +1,23 @@
+ailig 0.3
+module graph.cycle
+profile pure
+alias nodes = graph<4,node,record<next:option<edge>,value:u64>>
+alias cursor = graphref<nodes>
+alias view = graphview<nodes>
+export fn main() -> u64
+  block entry()
+    let empty:nodes = graph.empty
+    let none:option<cursor> = option.none
+    let value:u64 = 7
+    let node:view = record.make none value
+    let first:nodes = graph.append empty node
+    let zero:u32 = 0
+    let reference:cursor = graph.ref first zero
+    let some:option<cursor> = option.some reference
+    let cyclic:view = record.make some value
+    let second:nodes = graph.set first cyclic reference
+    let size:u32 = graph.length second
+    let found:view = graph.get second reference
+    let answer:u64 = record.get value found
+    return answer
+end

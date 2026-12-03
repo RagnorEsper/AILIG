@@ -1,0 +1,12 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.duplicate_operation",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [
+    {"id": "value", "op": "const.int", "inputs": [], "outputs": [{"name": "value", "type": "i64", "value": 1}], "effects": [], "contracts": []},
+    {"id": "value", "op": "const.int", "inputs": [], "outputs": [{"name": "other", "type": "i64", "value": 2}], "effects": [], "contracts": []}
+  ],
+  "entrypoints": ["value"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

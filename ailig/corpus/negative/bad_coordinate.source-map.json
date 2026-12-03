@@ -1,0 +1,6 @@
+{
+  "schema": "ailig.source-map/0.1",
+  "source": "bad.ailig",
+  "module_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "operations": [{"operation_id": "return", "statement": {"line": 4, "column": 9, "end_column": 1}}]
+}

@@ -1,0 +1,110 @@
+name: AILIG experimental toolchain packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-toolchain-packages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            rustflags: ""
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            rustflags: "-C target-feature=+crt-static"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: ${{ matrix.target }}
+          components: rustfmt
+      - name: Build pinned native executables
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: cargo build --release --locked --bins --target ${{ matrix.target }} --manifest-path ailig/validator-rs/Cargo.toml
+      - name: Verify bundle safety tests
+        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 -v
+      - name: Compare rational floats with independent native arithmetic
+        shell: python
+        env:
+          AILIG_PACKAGE_TARGET: ${{ matrix.target }}
+        run: |
+          import os, pathlib, subprocess, sys
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          sys.path.insert(0, str(root))
+          from ailig.float_native_differential_0_4 import campaign
+          import json
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          target = os.environ["AILIG_PACKAGE_TARGET"]
+          suffix = ".exe" if "windows" in target else ""
+          source = root / "ailig/conformance/native_float_oracle_0_4.rs"
+          subprocess.run(["rustfmt", "--edition", "2024", "--check", str(source)], check=True)
+          oracle = temp / ("native-float-oracle" + suffix)
+          args = ["rustc", "-O", "--edition", "2024", "--target", target, str(source), "-o", str(oracle)]
+          if "windows-msvc" in target:
+              args += ["-C", "target-feature=+crt-static"]
+          subprocess.run(args, check=True)
+          rational = root / "ailig/validator-rs/target" / target / "release" / ("ailig-float" + suffix)
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          report = campaign(oracle, rational, source_revision=head)
+          (temp / "native-float-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(report, indent=2))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-native-float-${{ matrix.target }}
+          path: ${{ runner.temp }}/native-float-report.json
+          if-no-files-found: error
+      - name: Package and test from isolated installed directory
+        shell: python
+        env:
+          AILIG_PACKAGE_TARGET: ${{ matrix.target }}
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          # GitHub writes shell:python steps into RUNNER_TEMP, so cwd is not
+          # automatically the script's import root.
+          sys.path.insert(0, str(root))
+          from ailig.packaging.bundle_notices import build_pair
+          from ailig.toolchain_bundle_0_4 import install
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          target = os.environ["AILIG_PACKAGE_TARGET"]
+          output = temp / ("ailig-0.1.0-local-" + target + ".zip")
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          if subprocess.check_output(["git", "status", "--porcelain"], text=True):
+              raise SystemExit("packaging requires a clean checkout")
+          binary = root / "ailig" / "validator-rs" / "target" / target / "release"
+          oracle = temp / ("native-float-oracle.exe" if "windows" in target else "native-float-oracle")
+          package = build_pair(
+              root, binary, output, temp / "repeat.zip",
+              target=target, revision=head, oracle_binary=oracle,
+          )
+          checksum = temp / (output.name + ".sha256")
+          checksum.write_text(package["sha256"] + "  " + output.name + "\n", encoding="utf-8")
+          prefix = temp / "ailig-installed"
+          install(output, prefix, package["sha256"])
+          subprocess.run([sys.executable, str(prefix / "bundle.py"), "smoke", str(prefix)], cwd=temp, check=True)
+          subprocess.run([sys.executable, str(prefix / "bundle.py"), "conformance", str(prefix)], cwd=temp, check=True)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-toolchain-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip
+            ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip.sha256
+          if-no-files-found: error

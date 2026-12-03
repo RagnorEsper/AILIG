@@ -1,0 +1,1 @@
+{"schema":"ailig.test-case/0.1","name":"returns_42","entrypoint":"main","arguments":[],"expected":{"status":"succeeded","value":42},"read_only":true,"test_sha256":"4eccd64285bdfeb4dfccff8aa273c05407f10bb25ce0304a5496bd28c213f413"}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-execution-receipt-0.3.json",
+  "title": "AILIG temporal memory execution receipt 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "program_sha256",
+    "trace",
+    "reads",
+    "writes",
+    "regions",
+    "loans",
+    "read_only",
+    "execution_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "ailig.memory-execution-receipt/0.3"},
+    "program_sha256": {"$ref": "#/$defs/hash"},
+    "trace": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/identifier"}
+    },
+    "reads": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "writes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "regions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/region-state"}
+    },
+    "loans": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/loan-state"}
+    },
+    "read_only": {"const": true},
+    "execution_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "region-state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "state", "initialized"],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "state": {"enum": ["absent", "alive", "released"]},
+        "initialized": {"type": "boolean"}
+      }
+    },
+    "loan-state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "state"],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "state": {"enum": ["inactive", "active", "released"]}
+      }
+    }
+  }
+}

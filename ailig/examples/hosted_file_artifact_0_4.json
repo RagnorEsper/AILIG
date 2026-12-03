@@ -1,0 +1,193 @@
+{
+  "schema": "ailig.hosted-file-artifact/0.4",
+  "kernel": {
+    "schema": "ailig.structured-linked-module/0.3",
+    "interface": {
+      "schema": "ailig.typed-module-interface/0.3",
+      "module": "files.example",
+      "profile": "hosted",
+      "types": [
+        {
+          "schema": "ailig.language-type-descriptor/0.3",
+          "profile": "hosted",
+          "type": {
+            "kind": "function",
+            "parameters": [
+              {
+                "kind": "bytes",
+                "max_bytes": 16
+              }
+            ],
+            "result": {
+              "kind": "primitive",
+              "name": "u64"
+            },
+            "effects": [],
+            "abi": "ailig"
+          },
+          "read_only": true,
+          "type_sha256": "4e15beb8a7b51a5c9c71c666b03095855e688dfde5b26b9104b948a47504d69e"
+        },
+        {
+          "schema": "ailig.language-type-descriptor/0.3",
+          "profile": "hosted",
+          "type": {
+            "kind": "primitive",
+            "name": "u64"
+          },
+          "read_only": true,
+          "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751"
+        },
+        {
+          "schema": "ailig.language-type-descriptor/0.3",
+          "profile": "hosted",
+          "type": {
+            "kind": "bytes",
+            "max_bytes": 16
+          },
+          "read_only": true,
+          "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430"
+        }
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "type_sha256": "4e15beb8a7b51a5c9c71c666b03095855e688dfde5b26b9104b948a47504d69e",
+          "export": true
+        }
+      ],
+      "read_only": true,
+      "module_sha256": "83587b746956bace1f57243358b9395cfc537d7593afa071fc9954e0b49d56e5"
+    },
+    "bodies": [
+      {
+        "schema": "ailig.structured-function-body/0.3",
+        "interface": {
+          "schema": "ailig.typed-module-interface/0.3",
+          "module": "files.example",
+          "profile": "hosted",
+          "types": [
+            {
+              "schema": "ailig.language-type-descriptor/0.3",
+              "profile": "hosted",
+              "type": {
+                "kind": "function",
+                "parameters": [
+                  {
+                    "kind": "bytes",
+                    "max_bytes": 16
+                  }
+                ],
+                "result": {
+                  "kind": "primitive",
+                  "name": "u64"
+                },
+                "effects": [],
+                "abi": "ailig"
+              },
+              "read_only": true,
+              "type_sha256": "4e15beb8a7b51a5c9c71c666b03095855e688dfde5b26b9104b948a47504d69e"
+            },
+            {
+              "schema": "ailig.language-type-descriptor/0.3",
+              "profile": "hosted",
+              "type": {
+                "kind": "primitive",
+                "name": "u64"
+              },
+              "read_only": true,
+              "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751"
+            },
+            {
+              "schema": "ailig.language-type-descriptor/0.3",
+              "profile": "hosted",
+              "type": {
+                "kind": "bytes",
+                "max_bytes": 16
+              },
+              "read_only": true,
+              "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430"
+            }
+          ],
+          "functions": [
+            {
+              "name": "main",
+              "type_sha256": "4e15beb8a7b51a5c9c71c666b03095855e688dfde5b26b9104b948a47504d69e",
+              "export": true
+            }
+          ],
+          "read_only": true,
+          "module_sha256": "83587b746956bace1f57243358b9395cfc537d7593afa071fc9954e0b49d56e5"
+        },
+        "function": "main",
+        "entry_block": "entry",
+        "blocks": [
+          {
+            "name": "entry",
+            "parameters": [
+              {
+                "name": "a_data",
+                "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430"
+              }
+            ],
+            "operations": [
+              {
+                "id": "length",
+                "op": "bytes.length",
+                "inputs": [
+                  {
+                    "name": "value",
+                    "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430",
+                    "source": "param:a_data"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "value",
+                    "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751"
+                  }
+                ],
+                "effects": []
+              }
+            ],
+            "terminator": {
+              "kind": "return",
+              "value": {
+                "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751",
+                "source": "length:value"
+              }
+            }
+          }
+        ],
+        "read_only": true,
+        "body_sha256": "86cf9d3aff19cf7d7fe94e64a87a0513fd6df3082f4d2977e348986dfa8461e7"
+      }
+    ],
+    "entrypoints": [
+      "main"
+    ],
+    "read_only": true,
+    "linked_sha256": "89d05ddd75d0c60f1e3c971989a5514f7dee614ac9c4adeae3686ba6e05df3fb"
+  },
+  "entrypoint": "main",
+  "bindings": [
+    {
+      "kind": "file-read",
+      "capability": "workspace",
+      "path": "input.txt",
+      "max_bytes": 16
+    }
+  ],
+  "limits": {
+    "schema": "ailig.structured-linked-execution-limits/0.3",
+    "max_call_depth": 8,
+    "max_operations": 100,
+    "max_trace_entries": 100,
+    "max_argument_bytes": 4194304,
+    "max_live_value_bytes": 4194304,
+    "read_only": true,
+    "limits_sha256": "7fbf97277171105083f03290853e99b26fe2ea903a6c1997b399ce62046c1f3f"
+  },
+  "read_only": true,
+  "artifact_sha256": "0273c66fd88c72be99790ceb7c6822311861b645d9c2ccc54693f4cb0d1d2c5d"
+}

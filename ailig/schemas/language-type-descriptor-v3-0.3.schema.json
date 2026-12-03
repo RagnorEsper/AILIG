@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/language-type-descriptor-v3-0.3.json",
+  "title": "AILIG canonical structural type descriptor 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile",
+    "type",
+    "read_only",
+    "type_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.language-type-descriptor/0.3"
+    },
+    "profile": {
+      "enum": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ]
+    },
+    "type": {
+      "type": "object",
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "graph",
+              "graph-ref"
+            ]
+          }
+        }
+      },
+      "then": {
+        "$ref": "https://cdbos.dev/schemas/recursive-graph-type-0.4.schema.json"
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "type_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"action_sha256":"76a238b6ab48466d244b5a828f10382dffc032cff59da3e45203c3c9ecf58e8c","allowed":true,"apply":true,"intent_sha256":"4eb17565a6d889a8328233cf9d286f07f178c3249f17c6413a315792e63b7b70","intent_status":"pending","observed_at":210,"reason":null,"requested_action":"inspect","schema":"ailig.mutation-pending-action/0.1"}

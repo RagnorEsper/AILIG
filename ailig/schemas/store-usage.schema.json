@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.local/ailig/store-usage.schema.json",
+  "title": "AILIG Store Usage 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generations", "objects", "object_bytes", "generation_bytes", "current_bundle", "state_sha256", "usage_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.store-usage/0.1"},
+    "generations": {"type": "integer", "minimum": 0},
+    "objects": {"type": "integer", "minimum": 0},
+    "object_bytes": {"type": "integer", "minimum": 0},
+    "generation_bytes": {"type": "integer", "minimum": 0},
+    "current_bundle": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/hash"}]},
+    "state_sha256": {"$ref": "#/$defs/hash"},
+    "usage_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {"hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

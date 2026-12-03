@@ -1,0 +1,1 @@
+{"authorization_root":"auth.main","context_sha256":"913179959a1cd7aaf5c5da30846cf4a1436a826d2c475c28b294bd1f3b82ecd6","operator_config_sha256":"1111111111111111111111111111111111111111111111111111111111111111","receipt_sha256":"dbda5ec2f0a68017cc895203d6bd4198a37792f123d395ee82fc6fbe191fb79a","schema":"ailig.effect-session-receipt/0.1","store_root":"store.main"}

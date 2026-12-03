@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/provenance-memory-receipt-0.4.json",
+  "title": "AILIG provenance conformance trace receipt 0.4",
+  "$comment": "Envelope and structural validation only. Full semantic admission requires independent bounded execution/rederivation; a hash or schema grants no memory authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "memory_sha256",
+    "trace_sha256",
+    "state",
+    "values",
+    "read_only",
+    "receipt_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.provenance-memory-receipt/0.4"
+    },
+    "memory_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "trace_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state": {
+      "$ref": "https://cdbos.dev/schemas/ailig/provenance-memory-state-0.4.json"
+    },
+    "values": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "value": {}
+        }
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

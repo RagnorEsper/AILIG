@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/project-build-0.2.json",
+  "title": "AILIG reproducible multi-source project build 0.2",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "project", "sources", "interface", "bodies", "symbols", "source_map", "read_only", "build_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.project-build/0.2"},
+    "project": {"type": "object"},
+    "sources": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["path", "text", "source_sha256"], "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+    "interface": {"type": "object"},
+    "bodies": {"type": "object"},
+    "symbols": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^f-[0-9a-f]{64}$"}},
+    "source_map": {"type": "object"},
+    "read_only": {"const": true},
+    "build_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

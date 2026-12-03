@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/g-memory-source-map-0.4.json",
+  "title": "Typed memory source map (recompile required)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_name",
+    "source_sha256",
+    "memory_module_sha256",
+    "spans",
+    "read_only",
+    "source_map_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.g-memory-source-map/0.4"
+    },
+    "source_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "memory_module_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "spans": {
+      "type": "array"
+    },
+    "read_only": {
+      "const": true
+    },
+    "source_map_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

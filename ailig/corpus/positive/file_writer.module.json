@@ -1,0 +1,20 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "examples.file_writer",
+  "profile": "system",
+  "capabilities": [
+    {"id": "workspace", "kind": "filesystem", "rights": ["read", "write"], "resource": "/workspace"}
+  ],
+  "operations": [
+    {
+      "id": "write",
+      "op": "fs.write",
+      "inputs": [{"name": "content", "type": "bytes", "value": "AILIG"}],
+      "outputs": [{"name": "result", "type": "unit"}],
+      "effects": [{"kind": "filesystem", "mode": "write", "capability": "workspace"}],
+      "contracts": [{"phase": "ensures", "predicate": "write_is_journaled", "severity": "error"}]
+    }
+  ],
+  "entrypoints": ["write"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "native"}
+}

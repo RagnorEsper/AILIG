@@ -1,0 +1,1 @@
+{"consumption_sha256":"e3a377267a259c4f0fe77284686d4cfa5ff6539a048e495f4ceeb3eec884939a","effect_sha256":"e8527cd28fb748fe012523679b33be82bdeecf22ac562f971d4482a58d25cf6a","generation":"8bcaef373839c6f823df0105224670d5a196795adaa45bbc54ac1e5f3142d028","namespace":"games.pokemon","operation":"namespace.read","read_only":true,"schema":"ailig.read-effect/0.1"}

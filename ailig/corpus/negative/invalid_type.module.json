@@ -1,0 +1,9 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.value_type",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [{"id": "value", "op": "const.int", "inputs": [], "outputs": [{"name": "value", "type": "f64", "value": 1}], "effects": [], "contracts": []}],
+  "entrypoints": ["value"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "ailig.evidence/0.1",
+  "id": "evidence.invalid.empty",
+  "subject_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "event": "validated",
+  "status": "passed",
+  "actor": "negative-test",
+  "parents": [],
+  "observations": []
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.type_mismatch",
+  "profile": "pure",
+  "capabilities": [],
+  "operations": [
+    {"id": "left", "op": "const.int", "inputs": [], "outputs": [{"name": "left", "type": "i64", "value": 1}], "effects": [], "contracts": []},
+    {"id": "right", "op": "const.int", "inputs": [], "outputs": [{"name": "right", "type": "i32", "value": 2}], "effects": [], "contracts": []},
+    {"id": "sum", "op": "arith.add", "inputs": [{"name": "left", "type": "i64", "from": "left"}, {"name": "right", "type": "i32", "from": "right"}], "outputs": [{"name": "sum", "type": "i64"}], "effects": [], "contracts": []}
+  ],
+  "entrypoints": ["sum"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

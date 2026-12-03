@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/profile-compatibility-matrix-0.3.schema.json",
+  "title": "AILIG profile compatibility matrix 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "authorities",
+    "shared_core",
+    "deferred_types",
+    "profiles",
+    "embedding",
+    "freeze_policy"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ailig.profile-compatibility-matrix/0.3"
+    },
+    "status": {
+      "const": "frozen"
+    },
+    "authorities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_registry",
+        "type_registry",
+        "operation_registry"
+      ],
+      "properties": {
+        "profile_registry": {
+          "const": "ailig.language-profile-registry/0.2"
+        },
+        "type_registry": {
+          "const": "ailig.language-type-registry/0.3"
+        },
+        "operation_registry": {
+          "const": "ailig.operation-registry/0.3"
+        }
+      }
+    },
+    "shared_core": {
+      "$ref": "#/$defs/core"
+    },
+    "deferred_types": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primitive_types",
+        "constructors"
+      ],
+      "properties": {
+        "primitive_types": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "constructors": {
+          "$ref": "#/$defs/uniqueStrings"
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "embedding": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "targets"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "pure",
+              "hosted",
+              "systems",
+              "freestanding"
+            ]
+          },
+          "targets": {
+            "$ref": "#/$defs/uniqueStrings"
+          }
+        }
+      }
+    },
+    "freeze_policy": {
+      "const": {
+        "profile_specific_extensions": "deferred-until-separately-promoted",
+        "narrower_semantics": "preserved",
+        "unknown_feature": "rejected"
+      }
+    }
+  },
+  "$defs": {
+    "uniqueStrings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "core": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primitive_types",
+        "constructors",
+        "operation_admission_sets",
+        "operations",
+        "effects"
+      ],
+      "properties": {
+        "primitive_types": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "constructors": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "operation_admission_sets": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "operations": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "requires",
+        "ambient_authority",
+        "os_required",
+        "unsafe_allowed",
+        "frozen_extensions",
+        "deferred_operations",
+        "deferred_effects",
+        "deferred_subjects"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "pure",
+            "hosted",
+            "systems",
+            "freestanding"
+          ]
+        },
+        "requires": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "ambient_authority": {
+          "const": false
+        },
+        "os_required": {
+          "type": "boolean"
+        },
+        "unsafe_allowed": {
+          "type": "boolean"
+        },
+        "frozen_extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primitive_types",
+            "constructors",
+            "operations",
+            "effects"
+          ],
+          "properties": {
+            "primitive_types": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "constructors": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "operations": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "effects": {
+              "type": "array",
+              "maxItems": 0
+            }
+          }
+        },
+        "deferred_operations": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "deferred_effects": {
+          "$ref": "#/$defs/uniqueStrings"
+        },
+        "deferred_subjects": {
+          "$ref": "#/$defs/uniqueStrings"
+        }
+      }
+    }
+  }
+}

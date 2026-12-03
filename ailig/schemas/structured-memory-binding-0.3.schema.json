@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-memory-binding-0.3.json",
+  "title": "AILIG structured memory binding 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "module", "access_plan", "placements", "read_only", "binding_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-memory-binding/0.3"},
+    "module": {"$ref": "https://cdbos.dev/schemas/ailig/structured-linked-module-0.3.json"},
+    "access_plan": {"$ref": "https://cdbos.dev/schemas/ailig/memory-access-plan-0.3.json"},
+    "placements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation_id", "function", "block", "position"],
+        "properties": {
+          "operation_id": {"$ref": "#/$defs/identifier"},
+          "function": {"$ref": "#/$defs/identifier"},
+          "block": {"$ref": "#/$defs/identifier"},
+          "position": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615}
+        }
+      }
+    },
+    "read_only": {"const": true},
+    "binding_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

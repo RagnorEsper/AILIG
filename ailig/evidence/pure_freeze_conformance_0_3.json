@@ -1,0 +1,40 @@
+{
+  "schema": "ailig.pure-freeze-conformance-evaluation/0.3",
+  "vectors_sha256": "7384ed2f8bf03a2e484fc22cd8aa7d717d034cf06108f72cc65fa8c5e3434893",
+  "registry_sha256": "1169dd7ec48f69a4cd91d2636e29b9b4eaa1a5721d90b51578695a406887287a",
+  "decision": "ready",
+  "blockers": [],
+  "results": [
+    {
+      "id": "bool-not",
+      "passed": true,
+      "body_sha256": "dc1b4aa5204f8c6a9cab7443e980bd5dddcb372487e4d65af14341f31e5198ad",
+      "receipt_sha256": "dd5bd26567d50912ae3a1b9a49c9dde4836c98c2f17a2713b99dbff5617b8dab"
+    },
+    {
+      "id": "u64-add",
+      "passed": true,
+      "body_sha256": "6839e7c099104e817ac53e64e02a04090a528228536c8251e5b617028ca8d38d",
+      "receipt_sha256": "73f57b7437e2e70e81b8ae12777b5f97fb9d6708053b29f33eaeccf405f499d2"
+    },
+    {
+      "id": "i64-sub",
+      "passed": true,
+      "body_sha256": "30c37f3971ac06840d5ec0f92c9d7753f2129926d3cadfc73bf0adcaa3fa5c34",
+      "receipt_sha256": "937f48751fa731cce74d14d8b0783bc4dcdcf8815a1c35398320cff96b3739b4"
+    },
+    {
+      "id": "bytes-concat",
+      "passed": true,
+      "body_sha256": "c8c9a50e5405b851662083e3784ae922b4f3dc13a506044998518a250d892882",
+      "receipt_sha256": "15ec51ff76ff1de3ce8d82526a758fb6c4c7b8b7654e22a854f4aa71699ccfdb"
+    },
+    {
+      "id": "string-concat",
+      "passed": true,
+      "body_sha256": "7cc2b67141a01ee818abe90fb0349eaff5452bfef337e704e889a3ce0c6110e3",
+      "receipt_sha256": "ee50bca08f083b882de63dbfd2e9fce71a5a830d93614b47daf40c44fb20a50e"
+    }
+  ],
+  "evaluation_sha256": "56786edf1d3acc37e3075b4bdb6e9973eabf5a4864a0f0eb2783a37c2eeab516"
+}

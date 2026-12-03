@@ -1,0 +1,16 @@
+{
+  "schema": "ailig.source-map/0.1",
+  "source": "examples/basic.ailig",
+  "module_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "operations": [
+    {
+      "operation_id": "value",
+      "statement": {"line": 4, "column": 1, "end_column": 19},
+      "expression": {"line": 4, "column": 17, "end_column": 19}
+    },
+    {
+      "operation_id": "return",
+      "statement": {"line": 5, "column": 1, "end_column": 13}
+    }
+  ]
+}

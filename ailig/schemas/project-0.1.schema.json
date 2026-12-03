@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/project-0.1.json",
+  "title": "AILIG project manifest 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "language", "profile", "entry", "entrypoint", "read_only", "project_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.project/0.1"},
+    "name": {"type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"},
+    "language": {"const": "0.2"},
+    "profile": {"const": "pure"},
+    "entry": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\]+\\.ailig$"},
+    "entrypoint": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+    "read_only": {"const": true},
+    "project_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

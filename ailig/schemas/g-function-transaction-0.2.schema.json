@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/g-function-transaction-0.2.json",
+  "title": "AILIG-G function transaction 0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source_map", "linked", "requirements", "limits", "outcome", "read_only", "transaction_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.g-function-transaction/0.2"},
+    "source_map": {"type": "object"},
+    "linked": {"type": "object"},
+    "requirements": {"type": "object"},
+    "limits": {"type": "object"},
+    "outcome": {"type": "object"},
+    "read_only": {"const": true},
+    "transaction_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

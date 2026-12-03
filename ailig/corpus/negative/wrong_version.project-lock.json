@@ -1,0 +1,1 @@
+{"dependencies":[{"build_sha256":"5bb8129697a5834b7415fd07a7990e0edd70665b32aa7339ecb34463a2a62ade","name":"math","version":"2.0.0"}],"lock_sha256":"cba732b99f734f2b483572c682686ae7f39dab36d931d2e14dfdd1dbafbdad73","project_sha256":"88adbe521b4f875f9707ab702891bb9579dd21406207019cf2fd4a6400c3b54f","read_only":true,"schema":"ailig.project-lock/0.1"}

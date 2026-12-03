@@ -1,0 +1,674 @@
+{
+  "schema": "ailig.m1-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M1",
+  "implementation_commit": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+  "metadata_commit_policy": "Acceptance metadata may follow the tested implementation without changing inventoried language inputs. Never transfer CI to modified implementation inputs.",
+  "repository": "RagnorEsper/CDBOS-Parallel",
+  "branch": "codex/ailig-completion",
+  "pull_request": "https://github.com/RagnorEsper/CDBOS-Parallel/pull/1",
+  "criteria": [
+    {
+      "id": "integers",
+      "implementation": "430 new fixed-width bit/shift/remainder/cast/wrapping/saturating operations; four-profile source/CIR",
+      "tests": [
+        "ailig/tests/test_systems_integer_language_0_4.py",
+        "ailig/tests/test_g_profile_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "named-recursive-data",
+      "implementation": "transparent aliases and finite content-identified graph bindings with typed relative-index indirection, sharing and cycles",
+      "tests": [
+        "ailig/tests/test_source_alias_0_4.py",
+        "ailig/tests/test_recursive_graph_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "indirect-dispatch",
+      "implementation": "closed checked u32 tables, identical effect-free AILIG signatures, all possible edges costed, four-profile value execution",
+      "tests": [
+        "ailig/tests/test_indirect_call_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "source-control-and-stack-alternative",
+      "implementation": "typed source/CIR epoch state machines; explicit bounded activation-stack push/unwind and nested loops (ADR0018)",
+      "tests": [
+        "ailig/tests/test_state_machine_0_4.py",
+        "ailig/tests/test_control_analysis_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "long-lived-execution",
+      "implementation": "per-epoch work/bytes/trace limits, bounded checkpoints, trusted retained anchor, yield/cancel and whole-epoch failure; no mandatory lifetime fuel",
+      "tests": [
+        "ailig/tests/test_structured_epoch_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "four-profile-projection",
+      "implementation": "independent Python/Rust compile/run/format/maps with original source positions and profile-specific identities",
+      "tests": [
+        "ailig/tests/test_g_profile_0_4.py",
+        "ailig/tests/test_g_epoch_0_4.py",
+        "ailig/tests/test_profile_control_0_4.py",
+        "ailig/tests/test_source_projection_budget_0_4.py"
+      ],
+      "status": "met"
+    },
+    {
+      "id": "conformance",
+      "implementation": "positive/negative/differential corpus, registry/schema/inventory consistency and exact-head remote gates",
+      "tests": [
+        "ailig/tests/test_operation_registry_0_3.py",
+        "ailig/tests/test_normative_matrix_0_1.py",
+        "ailig/tests/test_language_inventory_0_1.py"
+      ],
+      "status": "met"
+    }
+  ],
+  "required_workflows": [
+    "AILIG conformance",
+    "AILIG reproducible Rust build",
+    "AILIG experimental toolchain packages",
+    "AILIG CIR structural canonical round-trip",
+    "AILIG CIR structural differential fuzz",
+    "AILIG CIR 10k differential fuzz"
+  ],
+  "workflow_evidence": [
+    {
+      "id": 41511022640,
+      "name": "AILIG CIR structural canonical round-trip",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022640",
+      "jobs": [
+        {
+          "id": 125502572255,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "10k structural canonical round-trip gate",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 41511022656,
+      "name": "AILIG experimental toolchain packages",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022656",
+      "jobs": [
+        {
+          "id": 125502571540,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "package (ubuntu-24.04, x86_64-unknown-linux-gnu)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572244,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "package (windows-2022, x86_64-pc-windows-msvc, -C target-feature=+crt-static)",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 41511022665,
+      "name": "AILIG reproducible Rust build",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022665",
+      "jobs": [
+        {
+          "id": 125502572290,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "reproducible build (windows-2025)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572424,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "reproducible build (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 41511022591,
+      "name": "AILIG CIR 10k differential fuzz",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022591",
+      "jobs": [
+        {
+          "id": 125502572158,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572621,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 9",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572710,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 8",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572744,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 2",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572812,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572855,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 0",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572857,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572886,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 3",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572935,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 6",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572977,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "fuzz shard 1",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125506803473,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "10k differential fuzz gate",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 41511022775,
+      "name": "AILIG CIR structural differential fuzz",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022775",
+      "jobs": [
+        {
+          "id": 125502572982,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "structural shard 0",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502573382,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "structural shard 3",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502573388,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "structural shard 1",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502573544,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "structural shard 2",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502573734,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "structural shard 4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125504452334,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "5k structural differential fuzz gate",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 41511022551,
+      "name": "AILIG conformance",
+      "head_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/CDBOS-Parallel/actions/runs/41511022551",
+      "jobs": [
+        {
+          "id": 125502572094,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "registry check",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572559,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "rust conformance (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572639,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "rust conformance (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572748,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "Python Rust binaries (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125502572758,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "Python Rust binaries (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681260,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 8)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681279,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 5)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681308,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 4)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681317,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 11)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681356,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 3)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681379,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 9)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681419,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 10)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681449,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 2)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681497,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 1)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681503,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 6)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681517,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 12)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681622,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 13)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503681793,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 0)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503682364,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 7)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684185,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 14)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684431,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (ubuntu-24.04, shard 15)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684534,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 0)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684665,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 1)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684885,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 3)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503684906,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 2)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503685032,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 4)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503685055,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 6)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503685058,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 5)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503685117,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 7)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503686891,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 8)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503687303,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 9)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503687695,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 10)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503687792,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 12)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503687805,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 11)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503687849,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 13)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503688001,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 14)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125503688149,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance (windows-2022, shard 15)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125517760959,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance gate (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125517760964,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python layered evidence gate (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125517760998,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python layered evidence gate (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125517761092,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "python conformance gate (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 125518023956,
+          "head_sha": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+          "name": "conformance gate",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "experimental_reference_toolchain": true,
+    "native_backend_delivered": false,
+    "automatic_recursive_source_lowering": false,
+    "control_alternative": "explicit typed state/activation-stack machines (ADR0018)",
+    "graph_nodes_max": 64,
+    "possible_linked_call_frames_max": 64,
+    "epoch_fuel_max": 64,
+    "hard_os_resource_quotas": false,
+    "ambient_authority": false,
+    "shared_freeze_operations": 141,
+    "registered_operations": 687,
+    "declared_types_and_constructors": 30,
+    "schemas": 223,
+    "later_milestones_unchanged": [
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6",
+      "M7",
+      "M8",
+      "M9"
+    ]
+  },
+  "pending": [],
+  "local_validation": {
+    "python": {
+      "passed": 139,
+      "result": "success",
+      "includes_integer_operation_profile_cases": 1720
+    },
+    "rust": {
+      "passed": 143,
+      "result": "success",
+      "command": "cargo test --all-targets"
+    },
+    "clippy": "success (-D warnings)",
+    "rustfmt": "success",
+    "lab": {
+      "passed": 19,
+      "skipped_linux_only": 4,
+      "result": "success"
+    },
+    "registry_schema_inventory_checks": "success",
+    "pure_freeze_evidence_check": "success"
+  },
+  "accepted_at_utc": "2026-11-02T20:03:41.095190+00:00",
+  "total_successful_jobs": 64,
+  "conformance_successful_jobs": 42,
+  "language_inventory_sha256": "bb1e74dd667d5efd6e925a277e66fed177bcbace0b513b3bb9493daaeb8ef721",
+  "normative_matrix_sha256": "b7797da422c95608656232233d6b96d85a5dee9fc197cdcde02214f1fa55ec94",
+  "installed_bundle_validation": {
+    "source_revision": "abc604f91e4498a43d3317c93f6cea6bf9848866",
+    "target": "x86_64-pc-windows-gnu",
+    "package_sha256": "79cb4ba2f54de27de2ac4502c2ab3614da0a21ad53ce66ccc6590d680f6be463",
+    "files": 444,
+    "isolated_smoke": "success",
+    "m1_source_smoke": [
+      {
+        "profile": "pure",
+        "result": 120,
+        "epochs": 5,
+        "status": "succeeded",
+        "isolated_path": true,
+        "checkout_imports": false
+      },
+      {
+        "profile": "freestanding",
+        "result": 120,
+        "epochs": 5,
+        "status": "succeeded",
+        "isolated_path": true,
+        "checkout_imports": false
+      }
+    ],
+    "public_release": false
+  }
+}

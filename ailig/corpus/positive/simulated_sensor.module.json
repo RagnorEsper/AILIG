@@ -1,0 +1,23 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "examples.simulated_sensor",
+  "profile": "device",
+  "capabilities": [
+    {"id": "sensor_registers", "kind": "device", "rights": ["read"], "resource": "simulated:mmio:1000-10ff"}
+  ],
+  "operations": [
+    {
+      "id": "read_temperature",
+      "op": "device.mmio.read",
+      "inputs": [{"name": "offset", "type": "i32", "value": 16}],
+      "outputs": [{"name": "raw_temperature", "type": "i32"}],
+      "effects": [{"kind": "device", "mode": "read", "capability": "sensor_registers"}],
+      "contracts": [
+        {"phase": "requires", "predicate": "offset_aligned_to_4", "severity": "error"},
+        {"phase": "ensures", "predicate": "read_is_evidenced", "severity": "error"}
+      ]
+    }
+  ],
+  "entrypoints": ["read_temperature"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "simulator-only"}
+}

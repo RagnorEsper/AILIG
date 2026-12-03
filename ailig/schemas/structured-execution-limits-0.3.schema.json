@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-execution-limits-0.3.json",
+  "title": "AILIG structured execution limits 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "max_operations", "max_trace_entries", "max_argument_bytes", "max_live_value_bytes", "read_only", "limits_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-execution-limits/0.3"},
+    "max_operations": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "max_trace_entries": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "max_argument_bytes": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "max_live_value_bytes": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "read_only": {"const": true},
+    "limits_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

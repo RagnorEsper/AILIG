@@ -1,0 +1,1 @@
+{"backoff_multiplier":2,"initial_delay_ms":250,"max_attempts":3,"max_delay_ms":2000,"operation":"namespace.read","policy_sha256":"7a1fcae1a557dd6d408eae03e008d67db7834dc6c8fb923bd9cec4afc884999a","require_idempotency_key":false,"retryable_codes":["authorization_unavailable","store_unavailable"],"schema":"ailig.retry-policy/0.1"}

@@ -1,0 +1,59 @@
+{
+  "schema": "ailig.m3-target-abi/0.1",
+  "target": "x86_64-unknown-none",
+  "profile": "freestanding",
+  "architecture": "x86_64",
+  "instruction_policy": "baseline-integer",
+  "additional_cpu_features": [],
+  "data_layout": {
+    "endianness": "little",
+    "pointer_bits": 64,
+    "maximum_alignment_bytes": 16
+  },
+  "calls": {
+    "argument_registers": [
+      "rdi",
+      "rsi",
+      "rdx",
+      "rcx",
+      "r8",
+      "r9"
+    ],
+    "scalar_return_register": "rax",
+    "preserved_registers": [
+      "rbx",
+      "rbp",
+      "r12",
+      "r13",
+      "r14",
+      "r15",
+      "rsp"
+    ],
+    "stack_slot_bytes": 8,
+    "stack_alignment_before_call_bytes": 16,
+    "red_zone_bytes": 0,
+    "narrow_extension": "zero",
+    "aggregate_arguments": "aligned-read-only-copy",
+    "aggregate_return": "hidden-first-slot",
+    "direction_flag": "clear"
+  },
+  "object": {
+    "format": "elf64",
+    "endianness": "little",
+    "machine": "EM_X86_64",
+    "type": "ET_REL",
+    "relocations": [
+      "R_X86_64_PC32"
+    ],
+    "linkage": "static",
+    "allocated_sections": [
+      ".text",
+      ".rodata"
+    ]
+  },
+  "failure": {
+    "mode": "terminal",
+    "unwind": false,
+    "host_runtime": false
+  }
+}

@@ -1,0 +1,15 @@
+# Handoff da AILIG independente
+
+A linha privada de desenvolvimento está em `RagnorEsper/AILIG`. O histórico
+começa neste repositório. A origem da árvore inicial da linguagem é o commit
+`2b15ba06f61f91c275e9a054371f335a25d33a83` do repositório anterior, no PR
+que acrescentou Apache-2.0, autoria e avisos por alvo.
+
+Os aceites M0–M3 em `docs/AILIG_M*_ACCEPTANCE.json` registram a evidência do
+repositório anterior. É necessário rodar os workflows deste checkout para
+atestar sua independência. M4 ainda está em desenvolvimento no PR #6 de
+`RagnorEsper/CDBOS-Parallel` e não compõe a linha inicial.
+
+O inventário Cargo por alvo e a proveniência dos runtimes dos ZIPs precisam de
+validação antes da distribuição pública de binários. A raiz inclui Apache-2.0
+e o aviso de copyright de Renato de Paula Moreira.

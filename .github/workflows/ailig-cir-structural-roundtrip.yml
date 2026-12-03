@@ -1,0 +1,36 @@
+name: AILIG CIR structural canonical round-trip
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-cir-structural-roundtrip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ailig-cir-structural-roundtrip-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  roundtrip-gate:
+    name: 10k structural canonical round-trip gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Run canonical round-trip campaign
+        run: python -m ailig.structural_roundtrip_gate > ailig-structural-roundtrip-gate.json
+      - name: Upload canonical round-trip evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-structural-roundtrip-gate
+          path: ailig-structural-roundtrip-gate.json
+          if-no-files-found: error
+          retention-days: 30

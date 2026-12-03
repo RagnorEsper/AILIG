@@ -1,0 +1,87 @@
+{
+  "schema": "ailig.hosted-file-receipt/0.4",
+  "artifact_sha256": "0273c66fd88c72be99790ceb7c6822311861b645d9c2ccc54693f4cb0d1d2c5d",
+  "arguments": [],
+  "observations": [
+    {
+      "binding": 0,
+      "capability": "workspace",
+      "operation": "file.read",
+      "path": "input.txt",
+      "epoch": "0123456789abcdef0123456789abcdef",
+      "value": {
+        "bytes": "aGVsbG8"
+      }
+    }
+  ],
+  "terminal_failure": null,
+  "kernel_outcome": {
+    "schema": "ailig.structured-linked-execution-outcome/0.3",
+    "linked_input_sha256": "0b1a4660ee043f5110d86c18ef49d52cca23c8acf3c6a226d3b9a57c27774be6",
+    "linked_sha256": "89d05ddd75d0c60f1e3c971989a5514f7dee614ac9c4adeae3686ba6e05df3fb",
+    "entrypoint": "main",
+    "arguments": [
+      {
+        "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430",
+        "value": {
+          "bytes": "aGVsbG8"
+        }
+      }
+    ],
+    "limits": {
+      "schema": "ailig.structured-linked-execution-limits/0.3",
+      "max_call_depth": 8,
+      "max_operations": 100,
+      "max_trace_entries": 100,
+      "max_argument_bytes": 4194304,
+      "max_live_value_bytes": 4194304,
+      "read_only": true,
+      "limits_sha256": "7fbf97277171105083f03290853e99b26fe2ea903a6c1997b399ce62046c1f3f"
+    },
+    "read_only": true,
+    "status": "succeeded",
+    "receipt": {
+      "schema": "ailig.structured-linked-execution-receipt/0.3",
+      "linked_sha256": "89d05ddd75d0c60f1e3c971989a5514f7dee614ac9c4adeae3686ba6e05df3fb",
+      "entrypoint": "main",
+      "arguments": [
+        {
+          "type_sha256": "d370313ba1ae636745a6c5d5b5062887ed96208115ae7109d3e126083396f430",
+          "value": {
+            "bytes": "aGVsbG8"
+          }
+        }
+      ],
+      "result": {
+        "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751",
+        "value": 5
+      },
+      "trace": [
+        {
+          "function": "main",
+          "block": "entry",
+          "operation": "length",
+          "occurrence": 0,
+          "op": "bytes.length",
+          "output": "value",
+          "type_sha256": "6b7f12ab7c1170b1ac3d218d865e60f208cfd8f7e2dd5683c5f3e9d1f8478751",
+          "value": 5
+        },
+        {
+          "function": "main",
+          "block": "entry",
+          "terminator": "return",
+          "target": null
+        }
+      ],
+      "effects": [],
+      "read_only": true,
+      "execution_sha256": "18733571053a3964666af640eb9171a9783720f76024e2151e63803103611b5b"
+    },
+    "failure": null,
+    "outcome_sha256": "3833b6ca6f6640da6829b04e70932be11b99d99aa958fd562f7de9e689860490"
+  },
+  "status": "succeeded",
+  "read_only": false,
+  "receipt_sha256": "1137b55c1ab3945253eb0dabd91ad910557d3923fa614b63191d7105cf84c7f2"
+}

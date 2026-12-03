@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/memory-model-0.3.json",
+  "title": "AILIG memory model 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profile", "target", "regions", "loans", "layouts", "unsafe_operations", "read_only", "memory_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.memory-model/0.3"},
+    "profile": {"enum": ["pure", "hosted", "systems", "freestanding"]},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pointer_bits", "endianness", "maximum_alignment"],
+      "properties": {
+        "pointer_bits": {"enum": [32, 64]},
+        "endianness": {"enum": ["little", "big"]},
+        "maximum_alignment": {"type": "integer", "minimum": 1}
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/region"}
+    },
+    "loans": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/loan"}
+    },
+    "layouts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/layout"}
+    },
+    "unsafe_operations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "memory.assume-initialized",
+          "memory.pointer-dereference",
+          "memory.raw-cast",
+          "memory.volatile-read",
+          "memory.volatile-write"
+        ]
+      }
+    },
+    "read_only": {"const": true},
+    "memory_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "storage",
+        "lifetime",
+        "access",
+        "initialization",
+        "allocation",
+        "unsafe"
+      ],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "storage": {"enum": ["stack", "static", "heap", "device"]},
+        "lifetime": {"enum": ["lexical", "static", "dynamic", "external"]},
+        "access": {"enum": ["shared", "unique"]},
+        "initialization": {
+          "enum": ["initialized", "zeroed", "uninitialized"]
+        },
+        "allocation": {
+          "enum": ["implicit-stack", "static-image", "capability", "external"]
+        },
+        "unsafe": {"type": "boolean"}
+      }
+    },
+    "loan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "region", "access", "lifetime", "unsafe"],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "region": {"$ref": "#/$defs/identifier"},
+        "access": {"enum": ["shared", "unique", "raw"]},
+        "lifetime": {"const": "lexical"},
+        "unsafe": {"type": "boolean"}
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type_sha256",
+        "size_bytes",
+        "alignment",
+        "endianness",
+        "representation",
+        "unsafe"
+      ],
+      "properties": {
+        "type_sha256": {"$ref": "#/$defs/hash"},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "alignment": {"type": "integer", "minimum": 1},
+        "endianness": {"enum": ["not-applicable", "little", "big"]},
+        "representation": {"enum": ["semantic", "c", "packed"]},
+        "unsafe": {"type": "boolean"}
+      }
+    }
+  }
+}

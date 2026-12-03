@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-execution-outcome-0.3.json",
+  "title": "AILIG structured execution outcome 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "body_sha256", "arguments_sha256", "limits", "status", "receipt", "failure", "effects", "read_only", "outcome_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-execution-outcome/0.3"},
+    "body_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "arguments_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "limits": {"type": "object"},
+    "status": {"enum": ["succeeded", "failed"]},
+    "receipt": {"type": ["object", "null"]},
+    "failure": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase", "code"],
+          "properties": {
+            "phase": {"enum": ["validation", "argument", "execution", "resource"]},
+            "code": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "effects": {"const": []},
+    "read_only": {"const": true},
+    "outcome_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

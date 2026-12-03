@@ -1,0 +1,27 @@
+ailig 0.3
+module graph.walk
+profile pure
+epoch predicate step state state fuel 1
+alias nodes = graph<4,node,record<next:option<edge>,value:u64>>
+alias cursor = graphref<nodes>
+alias frame = record<current:option<cursor>,graph:nodes,total:u64>
+alias view = graphview<nodes>
+export fn predicate(state:frame) -> bool
+  block entry(state:frame)
+    let current:option<cursor> = record.get current state
+    let active:bool = option.is-some current
+    return active
+end
+export fn step(state:frame) -> frame
+  block entry(state:frame)
+    let current:option<cursor> = record.get current state
+    let reference:cursor = option.some-value current
+    let graph:nodes = record.get graph state
+    let node:view = graph.get graph reference
+    let next:option<cursor> = record.get next node
+    let value:u64 = record.get value node
+    let total:u64 = record.get total state
+    let sum:u64 = u64.add.checked total value
+    let result:frame = record.make next graph sum
+    return result
+end

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/principal-0.1.json",
+  "title": "AILIG cryptographic principal 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "principal", "algorithm", "public_key", "principal_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.principal/0.1"},
+    "principal": {"type": "string", "pattern": "^principal\\.[0-9a-f]{32}$"},
+    "algorithm": {"const": "ed25519"},
+    "public_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "principal_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

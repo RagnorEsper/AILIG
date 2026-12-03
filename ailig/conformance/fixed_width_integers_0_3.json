@@ -1,0 +1,2018 @@
+{
+  "schema": "ailig.fixed-width-integer-conformance/0.3",
+  "required_layers": [
+    "ailig-g",
+    "cir",
+    "descriptor",
+    "execution",
+    "formatter",
+    "source-map",
+    "python",
+    "rust"
+  ],
+  "types": [
+    "u8",
+    "u16",
+    "u32",
+    "u64",
+    "u128",
+    "i8",
+    "i16",
+    "i32",
+    "i64",
+    "i128"
+  ],
+  "valid": [
+    {
+      "id": "i128-max",
+      "type": "i128",
+      "value": "170141183460469231731687303715884105727"
+    },
+    {
+      "id": "i128-min",
+      "type": "i128",
+      "value": "-170141183460469231731687303715884105728"
+    },
+    {
+      "id": "i16-max",
+      "type": "i16",
+      "value": 32767
+    },
+    {
+      "id": "i16-min",
+      "type": "i16",
+      "value": -32768
+    },
+    {
+      "id": "i32-max",
+      "type": "i32",
+      "value": 2147483647
+    },
+    {
+      "id": "i32-min",
+      "type": "i32",
+      "value": -2147483648
+    },
+    {
+      "id": "i64-max",
+      "type": "i64",
+      "value": "9223372036854775807"
+    },
+    {
+      "id": "i64-min",
+      "type": "i64",
+      "value": "-9223372036854775808"
+    },
+    {
+      "id": "i8-max",
+      "type": "i8",
+      "value": 127
+    },
+    {
+      "id": "i8-min",
+      "type": "i8",
+      "value": -128
+    },
+    {
+      "id": "u128-max",
+      "type": "u128",
+      "value": "340282366920938463463374607431768211455"
+    },
+    {
+      "id": "u128-min",
+      "type": "u128",
+      "value": 0
+    },
+    {
+      "id": "u16-max",
+      "type": "u16",
+      "value": 65535
+    },
+    {
+      "id": "u16-min",
+      "type": "u16",
+      "value": 0
+    },
+    {
+      "id": "u32-max",
+      "type": "u32",
+      "value": 4294967295
+    },
+    {
+      "id": "u32-min",
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "id": "u64-max",
+      "type": "u64",
+      "value": "18446744073709551615"
+    },
+    {
+      "id": "u64-min",
+      "type": "u64",
+      "value": 0
+    },
+    {
+      "id": "u8-max",
+      "type": "u8",
+      "value": 255
+    },
+    {
+      "id": "u8-min",
+      "type": "u8",
+      "value": 0
+    }
+  ],
+  "invalid": [
+    {
+      "id": "bool-not-u8",
+      "type": "u8",
+      "value": true
+    },
+    {
+      "id": "i128-overflow",
+      "type": "i128",
+      "value": "170141183460469231731687303715884105728"
+    },
+    {
+      "id": "i128-underflow",
+      "type": "i128",
+      "value": "-170141183460469231731687303715884105729"
+    },
+    {
+      "id": "i16-overflow",
+      "type": "i16",
+      "value": 32768
+    },
+    {
+      "id": "i16-underflow",
+      "type": "i16",
+      "value": -32769
+    },
+    {
+      "id": "i32-overflow",
+      "type": "i32",
+      "value": 2147483648
+    },
+    {
+      "id": "i32-underflow",
+      "type": "i32",
+      "value": -2147483649
+    },
+    {
+      "id": "i64-overflow",
+      "type": "i64",
+      "value": "9223372036854775808"
+    },
+    {
+      "id": "i64-underflow",
+      "type": "i64",
+      "value": "-9223372036854775809"
+    },
+    {
+      "id": "i8-overflow",
+      "type": "i8",
+      "value": 128
+    },
+    {
+      "id": "i8-underflow",
+      "type": "i8",
+      "value": -129
+    },
+    {
+      "id": "u128-overflow",
+      "type": "u128",
+      "value": "340282366920938463463374607431768211456"
+    },
+    {
+      "id": "u128-underflow",
+      "type": "u128",
+      "value": -1
+    },
+    {
+      "id": "u16-overflow",
+      "type": "u16",
+      "value": 65536
+    },
+    {
+      "id": "u16-underflow",
+      "type": "u16",
+      "value": -1
+    },
+    {
+      "id": "u32-overflow",
+      "type": "u32",
+      "value": 4294967296
+    },
+    {
+      "id": "u32-underflow",
+      "type": "u32",
+      "value": -1
+    },
+    {
+      "id": "u64-overflow",
+      "type": "u64",
+      "value": "18446744073709551616"
+    },
+    {
+      "id": "u64-underflow",
+      "type": "u64",
+      "value": -1
+    },
+    {
+      "id": "u8-overflow",
+      "type": "u8",
+      "value": 256
+    },
+    {
+      "id": "u8-underflow",
+      "type": "u8",
+      "value": -1
+    }
+  ],
+  "operations": [
+    {
+      "id": "edge-i128-add-overflow",
+      "type": "i128",
+      "op": "add.checked",
+      "left": "170141183460469231731687303715884105727",
+      "right": 1,
+      "output": "i128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i128-div-overflow",
+      "type": "i128",
+      "op": "div.checked",
+      "left": "-170141183460469231731687303715884105728",
+      "right": -1,
+      "output": "i128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i128-div-toward-zero",
+      "type": "i128",
+      "op": "div.checked",
+      "left": -7,
+      "right": 2,
+      "output": "i128",
+      "expected_status": "succeeded",
+      "expected": -3,
+      "expected_failure": null
+    },
+    {
+      "id": "edge-i128-div-zero",
+      "type": "i128",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "i128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-i128-mul-overflow",
+      "type": "i128",
+      "op": "mul.checked",
+      "left": "170141183460469231731687303715884105727",
+      "right": 2,
+      "output": "i128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i128-sub-underflow",
+      "type": "i128",
+      "op": "sub.checked",
+      "left": "-170141183460469231731687303715884105728",
+      "right": 1,
+      "output": "i128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i16-add-overflow",
+      "type": "i16",
+      "op": "add.checked",
+      "left": 32767,
+      "right": 1,
+      "output": "i16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i16-div-overflow",
+      "type": "i16",
+      "op": "div.checked",
+      "left": -32768,
+      "right": -1,
+      "output": "i16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i16-div-toward-zero",
+      "type": "i16",
+      "op": "div.checked",
+      "left": -7,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "succeeded",
+      "expected": -3,
+      "expected_failure": null
+    },
+    {
+      "id": "edge-i16-div-zero",
+      "type": "i16",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "i16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-i16-mul-overflow",
+      "type": "i16",
+      "op": "mul.checked",
+      "left": 32767,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i16-sub-underflow",
+      "type": "i16",
+      "op": "sub.checked",
+      "left": -32768,
+      "right": 1,
+      "output": "i16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i32-add-overflow",
+      "type": "i32",
+      "op": "add.checked",
+      "left": 2147483647,
+      "right": 1,
+      "output": "i32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i32-div-overflow",
+      "type": "i32",
+      "op": "div.checked",
+      "left": -2147483648,
+      "right": -1,
+      "output": "i32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i32-div-toward-zero",
+      "type": "i32",
+      "op": "div.checked",
+      "left": -7,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "succeeded",
+      "expected": -3,
+      "expected_failure": null
+    },
+    {
+      "id": "edge-i32-div-zero",
+      "type": "i32",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "i32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-i32-mul-overflow",
+      "type": "i32",
+      "op": "mul.checked",
+      "left": 2147483647,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i32-sub-underflow",
+      "type": "i32",
+      "op": "sub.checked",
+      "left": -2147483648,
+      "right": 1,
+      "output": "i32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i64-add-overflow",
+      "type": "i64",
+      "op": "add.checked",
+      "left": "9223372036854775807",
+      "right": 1,
+      "output": "i64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i64-div-overflow",
+      "type": "i64",
+      "op": "div.checked",
+      "left": "-9223372036854775808",
+      "right": -1,
+      "output": "i64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i64-div-toward-zero",
+      "type": "i64",
+      "op": "div.checked",
+      "left": -7,
+      "right": 2,
+      "output": "i64",
+      "expected_status": "succeeded",
+      "expected": -3,
+      "expected_failure": null
+    },
+    {
+      "id": "edge-i64-div-zero",
+      "type": "i64",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "i64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-i64-mul-overflow",
+      "type": "i64",
+      "op": "mul.checked",
+      "left": "9223372036854775807",
+      "right": 2,
+      "output": "i64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i64-sub-underflow",
+      "type": "i64",
+      "op": "sub.checked",
+      "left": "-9223372036854775808",
+      "right": 1,
+      "output": "i64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i8-add-overflow",
+      "type": "i8",
+      "op": "add.checked",
+      "left": 127,
+      "right": 1,
+      "output": "i8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i8-div-overflow",
+      "type": "i8",
+      "op": "div.checked",
+      "left": -128,
+      "right": -1,
+      "output": "i8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i8-div-toward-zero",
+      "type": "i8",
+      "op": "div.checked",
+      "left": -7,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "succeeded",
+      "expected": -3,
+      "expected_failure": null
+    },
+    {
+      "id": "edge-i8-div-zero",
+      "type": "i8",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "i8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-i8-mul-overflow",
+      "type": "i8",
+      "op": "mul.checked",
+      "left": 127,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-i8-sub-underflow",
+      "type": "i8",
+      "op": "sub.checked",
+      "left": -128,
+      "right": 1,
+      "output": "i8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u128-add-overflow",
+      "type": "u128",
+      "op": "add.checked",
+      "left": "340282366920938463463374607431768211455",
+      "right": 1,
+      "output": "u128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u128-div-zero",
+      "type": "u128",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "u128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-u128-mul-overflow",
+      "type": "u128",
+      "op": "mul.checked",
+      "left": "340282366920938463463374607431768211455",
+      "right": 2,
+      "output": "u128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u128-sub-underflow",
+      "type": "u128",
+      "op": "sub.checked",
+      "left": 0,
+      "right": 1,
+      "output": "u128",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u16-add-overflow",
+      "type": "u16",
+      "op": "add.checked",
+      "left": 65535,
+      "right": 1,
+      "output": "u16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u16-div-zero",
+      "type": "u16",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "u16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-u16-mul-overflow",
+      "type": "u16",
+      "op": "mul.checked",
+      "left": 65535,
+      "right": 2,
+      "output": "u16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u16-sub-underflow",
+      "type": "u16",
+      "op": "sub.checked",
+      "left": 0,
+      "right": 1,
+      "output": "u16",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u32-add-overflow",
+      "type": "u32",
+      "op": "add.checked",
+      "left": 4294967295,
+      "right": 1,
+      "output": "u32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u32-div-zero",
+      "type": "u32",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "u32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-u32-mul-overflow",
+      "type": "u32",
+      "op": "mul.checked",
+      "left": 4294967295,
+      "right": 2,
+      "output": "u32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u32-sub-underflow",
+      "type": "u32",
+      "op": "sub.checked",
+      "left": 0,
+      "right": 1,
+      "output": "u32",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u64-add-overflow",
+      "type": "u64",
+      "op": "add.checked",
+      "left": "18446744073709551615",
+      "right": 1,
+      "output": "u64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u64-div-zero",
+      "type": "u64",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "u64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-u64-mul-overflow",
+      "type": "u64",
+      "op": "mul.checked",
+      "left": "18446744073709551615",
+      "right": 2,
+      "output": "u64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u64-sub-underflow",
+      "type": "u64",
+      "op": "sub.checked",
+      "left": 0,
+      "right": 1,
+      "output": "u64",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u8-add-overflow",
+      "type": "u8",
+      "op": "add.checked",
+      "left": 255,
+      "right": 1,
+      "output": "u8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u8-div-zero",
+      "type": "u8",
+      "op": "div.checked",
+      "left": 1,
+      "right": 0,
+      "output": "u8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "division_by_zero"
+    },
+    {
+      "id": "edge-u8-mul-overflow",
+      "type": "u8",
+      "op": "mul.checked",
+      "left": 255,
+      "right": 2,
+      "output": "u8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "edge-u8-sub-underflow",
+      "type": "u8",
+      "op": "sub.checked",
+      "left": 0,
+      "right": 1,
+      "output": "u8",
+      "expected_status": "failed",
+      "expected": null,
+      "expected_failure": "arithmetic_overflow"
+    },
+    {
+      "id": "matrix-i128-add",
+      "type": "i128",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "i128",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-div",
+      "type": "i128",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "i128",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-eq",
+      "type": "i128",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-ge",
+      "type": "i128",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-gt",
+      "type": "i128",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-le",
+      "type": "i128",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-lt",
+      "type": "i128",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-mul",
+      "type": "i128",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i128",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i128-sub",
+      "type": "i128",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i128",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-add",
+      "type": "i16",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-div",
+      "type": "i16",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-eq",
+      "type": "i16",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-ge",
+      "type": "i16",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-gt",
+      "type": "i16",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-le",
+      "type": "i16",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-lt",
+      "type": "i16",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-mul",
+      "type": "i16",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i16-sub",
+      "type": "i16",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i16",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-add",
+      "type": "i32",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-div",
+      "type": "i32",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-eq",
+      "type": "i32",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-ge",
+      "type": "i32",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-gt",
+      "type": "i32",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-le",
+      "type": "i32",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-lt",
+      "type": "i32",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-mul",
+      "type": "i32",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i32-sub",
+      "type": "i32",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i32",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-add",
+      "type": "i64",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "i64",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-div",
+      "type": "i64",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "i64",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-eq",
+      "type": "i64",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-ge",
+      "type": "i64",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-gt",
+      "type": "i64",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-le",
+      "type": "i64",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-lt",
+      "type": "i64",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-mul",
+      "type": "i64",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i64",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i64-sub",
+      "type": "i64",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i64",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-add",
+      "type": "i8",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-div",
+      "type": "i8",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-eq",
+      "type": "i8",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-ge",
+      "type": "i8",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-gt",
+      "type": "i8",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-le",
+      "type": "i8",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-lt",
+      "type": "i8",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-mul",
+      "type": "i8",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-i8-sub",
+      "type": "i8",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "i8",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-add",
+      "type": "u128",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "u128",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-div",
+      "type": "u128",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "u128",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-eq",
+      "type": "u128",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-ge",
+      "type": "u128",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-gt",
+      "type": "u128",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-le",
+      "type": "u128",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-lt",
+      "type": "u128",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-mul",
+      "type": "u128",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u128",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u128-sub",
+      "type": "u128",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u128",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-add",
+      "type": "u16",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "u16",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-div",
+      "type": "u16",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "u16",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-eq",
+      "type": "u16",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-ge",
+      "type": "u16",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-gt",
+      "type": "u16",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-le",
+      "type": "u16",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-lt",
+      "type": "u16",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-mul",
+      "type": "u16",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u16",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u16-sub",
+      "type": "u16",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u16",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-add",
+      "type": "u32",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "u32",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-div",
+      "type": "u32",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "u32",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-eq",
+      "type": "u32",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-ge",
+      "type": "u32",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-gt",
+      "type": "u32",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-le",
+      "type": "u32",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-lt",
+      "type": "u32",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-mul",
+      "type": "u32",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u32",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u32-sub",
+      "type": "u32",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u32",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-add",
+      "type": "u64",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "u64",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-div",
+      "type": "u64",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "u64",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-eq",
+      "type": "u64",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-ge",
+      "type": "u64",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-gt",
+      "type": "u64",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-le",
+      "type": "u64",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-lt",
+      "type": "u64",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-mul",
+      "type": "u64",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u64",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u64-sub",
+      "type": "u64",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u64",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-add",
+      "type": "u8",
+      "op": "add.checked",
+      "left": 1,
+      "right": 2,
+      "output": "u8",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-div",
+      "type": "u8",
+      "op": "div.checked",
+      "left": 7,
+      "right": 2,
+      "output": "u8",
+      "expected_status": "succeeded",
+      "expected": 3,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-eq",
+      "type": "u8",
+      "op": "eq",
+      "left": 1,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-ge",
+      "type": "u8",
+      "op": "ge",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-gt",
+      "type": "u8",
+      "op": "gt",
+      "left": 2,
+      "right": 1,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-le",
+      "type": "u8",
+      "op": "le",
+      "left": 2,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-lt",
+      "type": "u8",
+      "op": "lt",
+      "left": 1,
+      "right": 2,
+      "output": "bool",
+      "expected_status": "succeeded",
+      "expected": true,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-mul",
+      "type": "u8",
+      "op": "mul.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u8",
+      "expected_status": "succeeded",
+      "expected": 6,
+      "expected_failure": null
+    },
+    {
+      "id": "matrix-u8-sub",
+      "type": "u8",
+      "op": "sub.checked",
+      "left": 3,
+      "right": 2,
+      "output": "u8",
+      "expected_status": "succeeded",
+      "expected": 1,
+      "expected_failure": null
+    }
+  ],
+  "aggregates": [
+    {
+      "id": "nested-error-none",
+      "type": {
+        "kind": "tuple",
+        "elements": [
+          {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "items",
+                "type": {
+                  "kind": "array",
+                  "element": {
+                    "kind": "primitive",
+                    "name": "u8"
+                  },
+                  "length": 2
+                }
+              },
+              {
+                "name": "maybe",
+                "type": {
+                  "kind": "option",
+                  "value": {
+                    "kind": "primitive",
+                    "name": "i128"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "result",
+            "ok": {
+              "kind": "variant",
+              "cases": [
+                {
+                  "name": "narrow",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "i8"
+                  }
+                },
+                {
+                  "name": "wide",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "u128"
+                  }
+                }
+              ]
+            },
+            "error": {
+              "kind": "primitive",
+              "name": "u16"
+            }
+          }
+        ]
+      },
+      "value": [
+        {
+          "items": [
+            0,
+            255
+          ],
+          "maybe": {
+            "case": "none"
+          }
+        },
+        {
+          "case": "error",
+          "value": 65535
+        }
+      ],
+      "valid": true,
+      "expected_width": 37
+    },
+    {
+      "id": "nested-ok-some",
+      "type": {
+        "kind": "tuple",
+        "elements": [
+          {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "items",
+                "type": {
+                  "kind": "array",
+                  "element": {
+                    "kind": "primitive",
+                    "name": "u8"
+                  },
+                  "length": 2
+                }
+              },
+              {
+                "name": "maybe",
+                "type": {
+                  "kind": "option",
+                  "value": {
+                    "kind": "primitive",
+                    "name": "i128"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "result",
+            "ok": {
+              "kind": "variant",
+              "cases": [
+                {
+                  "name": "narrow",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "i8"
+                  }
+                },
+                {
+                  "name": "wide",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "u128"
+                  }
+                }
+              ]
+            },
+            "error": {
+              "kind": "primitive",
+              "name": "u16"
+            }
+          }
+        ]
+      },
+      "value": [
+        {
+          "items": [
+            0,
+            255
+          ],
+          "maybe": {
+            "case": "some",
+            "value": -42
+          }
+        },
+        {
+          "case": "ok",
+          "value": {
+            "case": "wide",
+            "value": 42
+          }
+        }
+      ],
+      "valid": true,
+      "expected_width": 37
+    },
+    {
+      "id": "nested-u8-overflow",
+      "type": {
+        "kind": "tuple",
+        "elements": [
+          {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "items",
+                "type": {
+                  "kind": "array",
+                  "element": {
+                    "kind": "primitive",
+                    "name": "u8"
+                  },
+                  "length": 2
+                }
+              },
+              {
+                "name": "maybe",
+                "type": {
+                  "kind": "option",
+                  "value": {
+                    "kind": "primitive",
+                    "name": "i128"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "result",
+            "ok": {
+              "kind": "variant",
+              "cases": [
+                {
+                  "name": "narrow",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "i8"
+                  }
+                },
+                {
+                  "name": "wide",
+                  "type": {
+                    "kind": "primitive",
+                    "name": "u128"
+                  }
+                }
+              ]
+            },
+            "error": {
+              "kind": "primitive",
+              "name": "u16"
+            }
+          }
+        ]
+      },
+      "value": [
+        {
+          "items": [
+            0,
+            256
+          ],
+          "maybe": {
+            "case": "some",
+            "value": -42
+          }
+        },
+        {
+          "case": "ok",
+          "value": {
+            "case": "narrow",
+            "value": -7
+          }
+        }
+      ],
+      "valid": false,
+      "expected_width": 37
+    }
+  ],
+  "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3"
+}

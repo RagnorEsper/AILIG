@@ -1,0 +1,9 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "invalid.pure_effect",
+  "profile": "pure",
+  "capabilities": [{"id": "disk", "kind": "filesystem", "rights": ["write"], "resource": "/tmp"}],
+  "operations": [{"id": "write", "op": "fs.write", "inputs": [], "outputs": [], "effects": [{"kind": "filesystem", "mode": "write", "capability": "disk"}], "contracts": []}],
+  "entrypoints": ["write"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "negative-test"}
+}

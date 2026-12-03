@@ -1,0 +1,28 @@
+{
+  "schema": "ailig.module/0.1",
+  "module": "examples.http_service",
+  "profile": "web",
+  "capabilities": [
+    {"id": "http_socket", "kind": "network", "rights": ["receive", "send"], "resource": "tcp:8080"}
+  ],
+  "operations": [
+    {
+      "id": "listen",
+      "op": "net.listen",
+      "inputs": [{"name": "port", "type": "i32", "value": 8080}],
+      "outputs": [{"name": "socket", "type": "unit"}],
+      "effects": [{"kind": "network", "mode": "receive", "capability": "http_socket"}],
+      "contracts": []
+    },
+    {
+      "id": "respond",
+      "op": "http.respond",
+      "inputs": [{"name": "body", "type": "bytes", "value": "ok"}],
+      "outputs": [{"name": "sent", "type": "bool"}],
+      "effects": [{"kind": "network", "mode": "send", "capability": "http_socket"}],
+      "contracts": []
+    }
+  ],
+  "entrypoints": ["listen", "respond"],
+  "provenance": {"author": "CDBOS", "license": "Apache-2.0", "source": "native"}
+}

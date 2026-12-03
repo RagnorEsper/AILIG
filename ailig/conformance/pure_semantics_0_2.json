@@ -1,0 +1,24 @@
+{
+  "schema": "ailig.pure-semantics-vectors/0.2",
+  "cases": [
+    {"id":"bool-false","source":"ailig 0.1\nmodule vectors.bool-false\nprofile pure\nlet value:bool = false\nreturn value\n","status":"succeeded","type":"bool","value":false,"trace":["value","return"]},
+    {"id":"bool-true","source":"ailig 0.1\nmodule vectors.bool-true\nprofile pure\nlet value:bool = true\nreturn value\n","status":"succeeded","type":"bool","value":true,"trace":["value","return"]},
+    {"id":"i32-min","source":"ailig 0.1\nmodule vectors.i32-min\nprofile pure\nlet value:i32 = -2147483648\nreturn value\n","status":"succeeded","type":"i32","value":-2147483648,"trace":["value","return"]},
+    {"id":"i32-max","source":"ailig 0.1\nmodule vectors.i32-max\nprofile pure\nlet value:i32 = 2147483647\nreturn value\n","status":"succeeded","type":"i32","value":2147483647,"trace":["value","return"]},
+    {"id":"i64-min","source":"ailig 0.1\nmodule vectors.i64-min\nprofile pure\nlet value:i64 = -9223372036854775808\nreturn value\n","status":"succeeded","type":"i64","value":-9223372036854775808,"trace":["value","return"]},
+    {"id":"i64-max","source":"ailig 0.1\nmodule vectors.i64-max\nprofile pure\nlet value:i64 = 9223372036854775807\nreturn value\n","status":"succeeded","type":"i64","value":9223372036854775807,"trace":["value","return"]},
+    {"id":"add-negative","source":"ailig 0.1\nmodule vectors.add-negative\nprofile pure\nlet left:i32 = -20\nlet right:i32 = 3\nlet value:i32 = arith.add left right\nreturn value\n","status":"succeeded","type":"i32","value":-17,"trace":["left","right","value","return"]},
+    {"id":"subtract","source":"ailig 0.1\nmodule vectors.subtract\nprofile pure\nlet left:i64 = -20\nlet right:i64 = 3\nlet value:i64 = arith.sub left right\nreturn value\n","status":"succeeded","type":"i64","value":-23,"trace":["left","right","value","return"]},
+    {"id":"multiply-zero","source":"ailig 0.1\nmodule vectors.multiply-zero\nprofile pure\nlet left:i32 = -2147483648\nlet right:i32 = 0\nlet value:i32 = arith.mul left right\nreturn value\n","status":"succeeded","type":"i32","value":0,"trace":["left","right","value","return"]},
+    {"id":"equal-true","source":"ailig 0.1\nmodule vectors.equal-true\nprofile pure\nlet left:i64 = -8\nlet right:i64 = -8\nlet value:bool = cmp.eq left right\nreturn value\n","status":"succeeded","type":"bool","value":true,"trace":["left","right","value","return"]},
+    {"id":"equal-false","source":"ailig 0.1\nmodule vectors.equal-false\nprofile pure\nlet left:i64 = -8\nlet right:i64 = 8\nlet value:bool = cmp.eq left right\nreturn value\n","status":"succeeded","type":"bool","value":false,"trace":["left","right","value","return"]},
+    {"id":"less-true","source":"ailig 0.1\nmodule vectors.less-true\nprofile pure\nlet left:i32 = -1\nlet right:i32 = 0\nlet value:bool = cmp.lt left right\nreturn value\n","status":"succeeded","type":"bool","value":true,"trace":["left","right","value","return"]},
+    {"id":"less-false","source":"ailig 0.1\nmodule vectors.less-false\nprofile pure\nlet left:i32 = 0\nlet right:i32 = -1\nlet value:bool = cmp.lt left right\nreturn value\n","status":"succeeded","type":"bool","value":false,"trace":["left","right","value","return"]},
+    {"id":"select-true","source":"ailig 0.1\nmodule vectors.select-true\nprofile pure\nlet condition:bool = true\nlet yes:i32 = 11\nlet no:i32 = 22\nlet value:i32 = value.select condition yes no\nreturn value\n","status":"succeeded","type":"i32","value":11,"trace":["condition","yes","no","value","return"]},
+    {"id":"select-false","source":"ailig 0.1\nmodule vectors.select-false\nprofile pure\nlet condition:bool = false\nlet yes:bool = true\nlet no:bool = false\nlet value:bool = value.select condition yes no\nreturn value\n","status":"succeeded","type":"bool","value":false,"trace":["condition","yes","no","value","return"]},
+    {"id":"dead-code","source":"ailig 0.1\nmodule vectors.dead-code\nprofile pure\nlet unused:bool = true\nlet value:i32 = 42\nreturn value\n","status":"succeeded","type":"i32","value":42,"trace":["value","return"]},
+    {"id":"add-i32-overflow","source":"ailig 0.1\nmodule vectors.add-i32-overflow\nprofile pure\nlet left:i32 = 2147483647\nlet right:i32 = 1\nlet value:i32 = arith.add left right\nreturn value\n","status":"failed","error":"arithmetic_overflow"},
+    {"id":"sub-i64-overflow","source":"ailig 0.1\nmodule vectors.sub-i64-overflow\nprofile pure\nlet left:i64 = -9223372036854775808\nlet right:i64 = 1\nlet value:i64 = arith.sub left right\nreturn value\n","status":"failed","error":"arithmetic_overflow"},
+    {"id":"mul-i32-overflow","source":"ailig 0.1\nmodule vectors.mul-i32-overflow\nprofile pure\nlet left:i32 = 1073741824\nlet right:i32 = 2\nlet value:i32 = arith.mul left right\nreturn value\n","status":"failed","error":"arithmetic_overflow"}
+  ]
+}

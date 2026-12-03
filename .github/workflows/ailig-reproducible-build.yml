@@ -1,0 +1,45 @@
+name: AILIG reproducible Rust build
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - ".github/workflows/ailig-reproducible-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ailig-reproducible-build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  reproducible-build:
+    name: reproducible build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.12.13"
+          - os: windows-2025
+            python-version: "3.12.10"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          check-latest: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Build twice and compare canonical binaries
+        run: python -m ailig.reproducible_build_gate --output ailig-reproducible-build.json
+      - name: Upload reproducibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailig-reproducible-build-${{ matrix.os }}
+          path: ailig-reproducible-build.json
+          if-no-files-found: error
+          retention-days: 30

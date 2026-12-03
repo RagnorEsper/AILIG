@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdbos.dev/schemas/ailig/structured-dag-campaign-0.3.json",
+  "title": "AILIG structured DAG property campaign 0.3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generator", "cases", "case_count", "negative_cases", "negative_count", "read_only", "campaign_sha256"],
+  "properties": {
+    "schema": {"const": "ailig.structured-dag-campaign/0.3"},
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "multiplier", "increment"],
+      "properties": {
+        "algorithm": {"const": "lcg32"},
+        "multiplier": {"const": 1664525},
+        "increment": {"const": 1013904223}
+      }
+    },
+    "cases": {"type": "array", "items": {"type": "object"}},
+    "case_count": {"type": "integer", "minimum": 1},
+    "negative_cases": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object"}},
+    "negative_count": {"const": 3},
+    "read_only": {"const": true},
+    "campaign_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

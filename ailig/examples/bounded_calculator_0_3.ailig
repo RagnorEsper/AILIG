@@ -1,0 +1,9 @@
+ailig 0.3
+module calculator.demo
+profile pure
+export fn calculate(left:u64, right:u64) -> u64
+  let two:u64 = 2
+  let sum:u64 = u64.add.checked left right
+  let scaled:u64 = u64.mul.checked sum two
+  return scaled
+end
