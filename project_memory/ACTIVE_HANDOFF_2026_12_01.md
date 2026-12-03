@@ -7,8 +7,11 @@ que acrescentou Apache-2.0, autoria e avisos por alvo.
 
 Os aceites M0–M3 em `docs/AILIG_M*_ACCEPTANCE.json` registram a evidência do
 repositório anterior. É necessário rodar os workflows deste checkout para
-atestar sua independência. M4 ainda está em desenvolvimento no PR #6 de
-`RagnorEsper/CDBOS-Parallel` e não compõe a linha inicial.
+atestar sua independência. O M4 continua na [branch m4-scalar-elf](https://github.com/RagnorEsper/AILIG/tree/m4-scalar-elf),
+com emissão ELF64 escalar, desvios e chamadas diretas. A base do backend veio
+do PR #6 da origem e os nove testes locais passaram no checkout independente.
+Siga os critérios de saída do [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md) e
+confira o CI do HEAD antes da integração.
 
 O inventário Cargo por alvo e a proveniência dos runtimes dos ZIPs precisam de
 validação antes da distribuição pública de binários. A raiz inclui Apache-2.0
