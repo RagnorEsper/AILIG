@@ -1,0 +1,61 @@
+# AILIG M4 — Primeira emissão ELF64
+
+A fatia experimental usa o [contrato M3 aceito](AILIG_M3_ACCEPTANCE.json).
+O emitter Python valida linked CIR canônico e baixa adições `u64`, comparações, desvios escalares e chamadas diretas
+para instruções inteiras de x86-64. GNU assembler é a
+primeira toolchain de emissão. Cada execução exige um SHA-256 explícito do
+executável do assembler e registra a versão que realizou a emissão. A
+fixture usa GNU ld para verificar ligação e execução no host Linux x86-64.
+
+## Entrada e saída
+
+A entrada é um módulo de perfil freestanding com uma função exportada, um
+grafo acíclico de blocos e dois parâmetros u64. Funções internas podem receber
+até seis parâmetros u64 e devolver u64. As chamadas `call.pure` passam os
+argumentos na ordem CIR por RDI, RSI, RDX, RCX, R8 e R9 e usam RAX para o retorno.
+Cada função realinha a própria pilha antes de emitir chamadas. As referências
+a funções internas são locais ao objeto. O backend admite `jump`,
+`branch`, retorno u64, comparações `u64.eq` e `u64.lt`, além de somas nos modos
+wrapping, saturating e checked. Os resultados e parâmetros de cada bloco
+ocupam slots distintos. Cada aresta copia seus argumentos para o bloco de
+destino antes do salto, na ordem dos parâmetros de destino. As duas entradas ABI chegam em RDI e RSI e o resultado sai em
+RAX. O módulo produz um objeto AMD64 ELF64 little-endian `ET_REL`, com símbolo
+fixo `ailig_entry` global e hidden, sem relocações. O chamador da fixture
+fornece o único ponto de entrada de processo e reporta os valores ao teste.
+
+```sh
+python -m ailig.backends.x86_64_scalar_0_1 input.cir.json \
+  --target-abi docs/fixtures/ailig_m3_target_abi_0_1.json \
+  --assembler /usr/bin/as --assembler-sha256 "$AILIG_AS_SHA256" \
+  --output program.o
+```
+
+`AILIG_AS_SHA256` deve conter o hash da instalação do assembler selecionada.
+Após a emissão, stdout contém um registro com hashes do CIR, descritor de
+alvo, backend, assembler, assembly e objeto. A publicação do arquivo é
+atômica. CIR fora da fatia ou uma identidade incompatível de toolchain
+falham antes de publicar a saída. Para `u64.add.checked`, passe
+`--terminal-traps` apenas se o ambiente tratar `UD2` como falha terminal.
+Overflow checked emite `UD2` e não devolve valor. O registro de emissão
+inclui a opção de falha terminal.
+
+## Verificação
+
+```sh
+python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py' -v
+```
+
+A fixture compila fonte AILIG-G para CIR, invoca o emitter pela CLI, compara
+duas emissões byte a byte e inspeciona cabeçalho, símbolo e relocações. O
+programa ligado fora do checkout executa cinco vetores e compara os
+resultados com os avaliadores de inteiros da AILIG. Também verifica somas
+encadeadas, saturação e overflow checked terminal em Linux. A fixture de fluxo
+compara os valores do objeto executado com o interpretador do módulo CIR.
+O negativo de overflow confirma que apenas o bloco escolhido pode disparar trap.
+A fixture de chamadas aninhadas compara o resultado com o interpretador,
+confere ausência de relocações e rejeita parâmetros por pilha. Inclui negativos
+de seleção do assembler, opcode sem regra e ausência de configuração de trap.
+
+M4 segue em implementação. Faltam suporte a outros opcodes e funções,
+memória, laços, chamadas indiretas e parâmetros por pilha, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
+distribuição do compilador no pacote instalado.

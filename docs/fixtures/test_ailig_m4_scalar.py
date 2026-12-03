@@ -1,0 +1,304 @@
+"""Exercise the M4 object emitter through its CLI and execute the linked code."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+from ailig.g_profile_0_4 import compile as compile_g_profile
+from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
+from ailig.systems_integer_0_4 import evaluate
+from ailig.typed_function_body_0_3 import execute_integer_binary_0_3
+from ailig.validator import ValidationError, canonical_bytes
+
+
+TARGET = Path(__file__).with_name("ailig_m3_target_abi_0_1.json")
+SOURCE = """ailig 0.4
+module m4.scalar
+profile freestanding
+export fn add(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let answer:u64 = u64.add.wrapping a b
+    return answer
+end
+"""
+
+FLOW_SOURCE = """ailig 0.4
+module m4.flow
+profile freestanding
+export fn choose(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let smaller:bool = u64.lt a b
+    branch smaller then low(a,b) else other(b,a)
+  block low(left:u64,right:u64)
+    jump join(left,right)
+  block other(left:u64,right:u64)
+    let equal:bool = u64.eq left right
+    branch equal then join(left,right) else relay(left,right)
+  block relay(first:u64,second:u64)
+    jump join(first,second)
+  block join(first:u64,second:u64)
+    let result:u64 = u64.add.saturating first first
+    return result
+end
+"""
+TRAP_FLOW_SOURCE = """ailig 0.4
+module m4.trapflow
+profile freestanding
+export fn choose(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let equal:bool = u64.eq a b
+    branch equal then safe(a) else trap(a,b)
+  block safe(value:u64)
+    return value
+  block trap(left:u64,right:u64)
+    let result:u64 = u64.add.checked left right
+    return result
+end
+"""
+
+CALL_SOURCE = """ailig 0.4
+module m4.calls
+profile freestanding
+fn inner(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64)
+    let partial:u64 = u64.add.wrapping a f
+    let total:u64 = u64.add.saturating partial c
+    return total
+end
+export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let value:u64 = call middle b a
+    let total:u64 = u64.add.wrapping value b
+    return total
+end
+fn middle(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let first:u64 = u64.add.wrapping a a
+    let value:u64 = call inner first b a b a first
+    return value
+end
+"""
+
+
+class ScalarEmissionTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.assembler = Path(shutil.which("as")).resolve()
+        self.pin = sha256(self.assembler.read_bytes()).hexdigest()
+        self.cir = self.root / "input.json"
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(SOURCE)[2]))
+
+    def run_emitter(self, output, pin=None, *, terminal_traps=False):
+        return subprocess.run(
+            [
+                sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", str(self.cir),
+                "--target-abi", str(TARGET), "--assembler", str(self.assembler),
+                "--assembler-sha256", self.pin if pin is None else pin,
+                "--output", str(output),
+                *(["--terminal-traps"] if terminal_traps else []),
+            ],
+            capture_output=True, timeout=45,
+        )
+
+    def test_reproducible_elf_executes_wrapping_add(self):
+        obj = self.root / "first.o"
+        second = self.root / "second.o"
+        first_run = self.run_emitter(obj)
+        second_run = self.run_emitter(second)
+        for result in (first_run, second_run):
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(obj.read_bytes(), second.read_bytes())
+        self.assertEqual(first_run.stdout, second_run.stdout)
+        receipt = json.loads(first_run.stdout)
+        self.assertEqual(receipt["object_sha256"], sha256(obj.read_bytes()).hexdigest())
+        self.assertEqual(receipt["cir_sha256"], sha256(self.cir.read_bytes()).hexdigest())
+        self.assertEqual(receipt["assembler_sha256"], self.pin)
+        elf = subprocess.check_output(["readelf", "-Whrs", obj], text=True, timeout=10)
+        self.assertIn("ELF64", elf)
+        self.assertIn("REL (Relocatable file)", elf)
+        self.assertIn("There are no relocations", elf)
+        self.assertRegex(elf, r"FUNC\s+GLOBAL\s+HIDDEN\s+\d+\s+ailig_entry")
+
+        cases = [(1, 2), (0, 0), (2**64 - 1, 1), (2**63, 2**63), (2**64 - 1, 2**64 - 1)]
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = [evaluate("u64", "add.wrapping", a, b) for a, b in cases]
+        self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def run_linked(self, obj, cases):
+        harness = self.root / "harness.s"
+        calls = []
+        for left, right in cases:
+            calls.append(f"""
+    movabsq ${left:#x}, %rdi
+    movabsq ${right:#x}, %rsi
+    call ailig_entry
+    movq %rax, (%rsp)
+    movl $1, %eax
+    movl $1, %edi
+    movq %rsp, %rsi
+    movl $8, %edx
+    syscall
+    cmpq $8, %rax
+    jne .Lfailure
+""")
+        harness.write_text(
+            ".text\n.globl _start\n_start:\n    subq $16, %rsp\n"
+            + "".join(calls)
+            + """
+    xorl %edi, %edi
+    jmp .Lexit
+.Lfailure:
+    movl $1, %edi
+.Lexit:
+    movl $60, %eax
+    syscall
+.section .note.GNU-stack,"",@progbits
+""",
+            encoding="ascii",
+        )
+        harness_obj = self.root / "harness.o"
+        executable = self.root / "fixture"
+        subprocess.run([self.assembler, "--64", "-o", harness_obj, harness], check=True, timeout=10)
+        subprocess.run(["ld", "-o", executable, harness_obj, obj], check=True, timeout=10)
+        return subprocess.run(
+            ["sh", "-c", 'ulimit -c 0; exec "$1"', "m4-fixture", str(executable)],
+            capture_output=True, timeout=10,
+        )
+
+    def test_chained_add_uses_prior_value_and_saturates(self):
+        source = SOURCE.replace("    return answer", """    let capped:u64 = u64.add.saturating answer b
+    return capped""")
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / "chain.o"
+        emitted = self.run_emitter(obj)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        cases = [(1, 2), (2**64 - 1, 1), (2**64 - 4, 2), (0, 2**64 - 1)]
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = [
+            evaluate("u64", "add.saturating", evaluate("u64", "add.wrapping", a, b), b)
+            for a, b in cases
+        ]
+        self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_checked_add_requires_terminal_contract_and_traps_on_overflow(self):
+        source = SOURCE.replace("u64.add.wrapping", "u64.add.checked")
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / "checked.o"
+        denied = self.run_emitter(obj)
+        self.assertEqual(denied.returncode, 1)
+        self.assertIn(b"requires a terminal trap environment", denied.stderr)
+        self.assertFalse(obj.exists())
+
+        emitted = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        self.assertTrue(json.loads(emitted.stdout)["terminal_traps"])
+        valid = self.run_linked(obj, [(1, 2)])
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertEqual(valid.stdout, struct.pack("<Q", execute_integer_binary_0_3("u64.add.checked", 1, 2)))
+        with self.assertRaisesRegex(ValidationError, "arithmetic overflow"):
+            execute_integer_binary_0_3("u64.add.checked", 2**64 - 1, 1)
+        invalid = self.run_linked(obj, [(2**64 - 1, 1)])
+        self.assertEqual(invalid.returncode, -signal.SIGILL, invalid.stderr)
+        self.assertFalse(invalid.stdout)
+
+    def test_diamond_flow_matches_interpreter(self):
+        _, _, linked = compile_g_profile(FLOW_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        obj = self.root / "flow.o"
+        emitted = self.run_emitter(obj)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        cases = [(1, 2), (4, 1), (3, 3), (2**64 - 1, 1), (1, 2**64 - 1)]
+        native = self.run_linked(obj, cases)
+        self.assertEqual(native.returncode, 0, native.stderr)
+        u64_type = next(
+            row["type_sha256"] for row in linked["interface"]["types"]
+            if row["type"] == {"kind": "primitive", "name": "u64"}
+        )
+        expected = []
+        for case in cases:
+            arguments = [{"type_sha256": u64_type, "value": value} for value in case]
+            receipt = execute_structured_linked_module_0_3(linked, "choose", arguments)
+            expected.append(receipt["result"]["value"])
+        self.assertEqual(native.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_checked_overflow_only_traps_on_taken_edge(self):
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(TRAP_FLOW_SOURCE)[2]))
+        obj = self.root / "trapflow.o"
+        emitted = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        maximum = 2**64 - 1
+        safe = self.run_linked(obj, [(maximum, maximum)])
+        self.assertEqual(safe.returncode, 0, safe.stderr)
+        self.assertEqual(safe.stdout, struct.pack("<Q", maximum))
+        failed = self.run_linked(obj, [(maximum, 1)])
+        self.assertEqual(failed.returncode, -signal.SIGILL, failed.stderr)
+        self.assertFalse(failed.stdout)
+
+    def test_nested_calls_match_interpreter_and_keep_symbols_local(self):
+        _, _, linked = compile_g_profile(CALL_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        obj = self.root / "calls.o"
+        emitted = self.run_emitter(obj)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        elf = subprocess.check_output(["readelf", "-Wrs", obj], text=True, timeout=10)
+        self.assertIn("There are no relocations", elf)
+        self.assertNotRegex(elf, r"\\b(?:inner|middle)\\b")
+        cases = [(1, 2), (7, 4), (2**64 - 1, 1), (1, 2**64 - 1)]
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        u64_type = next(
+            row["type_sha256"] for row in linked["interface"]["types"]
+            if row["type"] == {"kind": "primitive", "name": "u64"}
+        )
+        expected = []
+        for case in cases:
+            args = [{"type_sha256": u64_type, "value": value} for value in case]
+            receipt = execute_structured_linked_module_0_3(linked, "main", args)
+            expected.append(receipt["result"]["value"])
+        self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_rejects_stack_passed_parameters_before_emitting(self):
+        source = CALL_SOURCE.replace("f:u64)", "f:u64,g:u64)").replace(
+            "call inner first b a b a first", "call inner first b a b a first b"
+        )
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / "stack-args.o"
+        result = self.run_emitter(obj)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"stack-passed arguments", result.stderr)
+        self.assertFalse(obj.exists())
+
+    def test_unsupported_opcode_preserves_existing_output(self):
+        self.cir.write_bytes(canonical_bytes(
+            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.sub.wrapping"))[2]
+        ))
+        output = self.root / "existing.o"
+        output.write_bytes(b"prior output")
+        result = self.run_emitter(output)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"unsupported scalar operation: u64.sub.wrapping", result.stderr)
+        self.assertEqual(output.read_bytes(), b"prior output")
+        self.assertFalse(result.stdout)
+
+    def test_wrong_assembler_pin_publishes_no_output(self):
+        output = self.root / "output.o"
+        result = self.run_emitter(output, "0" * 64)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"assembler digest mismatch", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertFalse(result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
