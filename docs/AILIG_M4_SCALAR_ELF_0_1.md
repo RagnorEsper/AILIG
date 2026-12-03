@@ -11,8 +11,10 @@ fixture usa GNU ld para verificar ligação e execução no host Linux x86-64.
 
 A entrada é um módulo de perfil freestanding com uma função exportada, um
 grafo acíclico de blocos e dois parâmetros u64. Funções internas podem receber
-até seis parâmetros u64 e devolver u64. As chamadas `call.pure` passam os
-argumentos na ordem CIR por RDI, RSI, RDX, RCX, R8 e R9 e usam RAX para o retorno.
+parâmetros u64 e devolver u64. As chamadas `call.pure` passam os
+seis primeiros argumentos por RDI, RSI, RDX, RCX, R8 e R9. Os demais usam
+slots de oito bytes na pilha em ordem CIR. O caller reserva e recupera a área
+de argumentos e mantém alinhamento de 16 bytes antes da chamada. O retorno usa RAX.
 Cada função realinha a própria pilha antes de emitir chamadas. As referências
 a funções internas são locais ao objeto. O backend admite `jump`,
 `branch`, retorno u64, comparações `u64.eq` e `u64.lt`, além de somas nos modos
@@ -53,9 +55,10 @@ encadeadas, saturação e overflow checked terminal em Linux. A fixture de fluxo
 compara os valores do objeto executado com o interpretador do módulo CIR.
 O negativo de overflow confirma que apenas o bloco escolhido pode disparar trap.
 A fixture de chamadas aninhadas compara o resultado com o interpretador,
-confere ausência de relocações e rejeita parâmetros por pilha. Inclui negativos
+confere ausência de relocações e compara chamadas com um, dois e três
+argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
 M4 segue em implementação. Faltam suporte a outros opcodes e funções,
-memória, laços, chamadas indiretas e parâmetros por pilha, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
+memória, laços, chamadas indiretas, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
 distribuição do compilador no pacote instalado.

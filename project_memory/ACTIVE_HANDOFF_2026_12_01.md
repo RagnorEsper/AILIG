@@ -16,3 +16,9 @@ confira o CI do HEAD antes da integração.
 O inventário Cargo por alvo e a proveniência dos runtimes dos ZIPs precisam de
 validação antes da distribuição pública de binários. A raiz inclui Apache-2.0
 e o aviso de copyright de Renato de Paula Moreira.
+
+## Continuação do M4 no repositório independente
+
+A branch M4 passou a baixar argumentos u64 por pilha nas chamadas diretas.
+Os nove testes locais passaram, incluindo casos de 7, 8 e 9 argumentos.
+As chamadas indiretas fechadas são a próxima extensão do backend.

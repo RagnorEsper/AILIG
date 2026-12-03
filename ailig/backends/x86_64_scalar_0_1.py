@@ -44,8 +44,6 @@ def _assembly(raw, *, terminal_traps):
         parameters = signature["parameters"]
         if signature["result"] != u64 or any(param != u64 for param in parameters):
             raise ValueError("expected scalar u64 function signature")
-        if len(parameters) > len(ARGUMENT_REGISTERS):
-            raise ValueError("stack-passed arguments are outside the scalar slice")
         if function["name"] == entrypoint and len(parameters) != 2:
             raise ValueError("expected entry signature (u64, u64) -> u64")
 
@@ -88,9 +86,13 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     entry = body["entry_block"]
     lines = [".type ailig_entry,@function", "ailig_entry:"] if exported else []
     lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
-    for param, register in zip(blocks[entry]["parameters"], ARGUMENT_REGISTERS):
+    for index, param in enumerate(blocks[entry]["parameters"]):
         destination = slots[entry]["param:" + param["name"]]
-        lines.append(f"    movq {register}, {destination}")
+        if index < len(ARGUMENT_REGISTERS):
+            lines.append(f"    movq {ARGUMENT_REGISTERS[index]}, {destination}")
+        else:
+            incoming = frame_bytes + 8 + 8 * (index - len(ARGUMENT_REGISTERS))
+            lines.extend((f"    movq {incoming}(%rsp), %rax", f"    movq %rax, {destination}"))
     lines.append(f"    jmp {labels[entry]}")
 
     for name, block in blocks.items():
@@ -104,10 +106,9 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
             if None in ports.values():
                 raise ValueError("expected parameters or prior values as scalar operands")
             if opcode == "call.pure":
-                for register, argument in zip(ARGUMENT_REGISTERS, sorted(ports)):
-                    lines.append(f"    movq {ports[argument]}, {register}")
+                arguments = [ports[name] for name in sorted(ports)]
                 callee = symbols[operation["callee"]]
-                lines.append(f"    call {callee}")
+                lines.extend(_call(callee, arguments))
             else:
                 instructions = SCALAR_RULES.get(opcode)
                 if instructions is None or set(ports) != {"left", "right"}:
@@ -146,6 +147,25 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     if exported:
         lines.append(".size ailig_entry,.-ailig_entry")
     return lines
+
+
+def _call(callee, arguments):
+    for register, source in zip(ARGUMENT_REGISTERS, arguments):
+        yield f"    movq {source}, {register}"
+    stack_arguments = arguments[len(ARGUMENT_REGISTERS):]
+    if stack_arguments:
+        # The frame is aligned. Round the outgoing area up to keep RSP aligned,
+        # and address caller slots relative to the original frame pointer.
+        outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+        yield "    movq %rsp, %r11"
+        yield f"    subq ${outgoing}, %rsp"
+        for index, source in enumerate(stack_arguments):
+            yield f"    movq {source.replace('%rsp', '%r11')}, %rax"
+            yield f"    movq %rax, {8 * index}(%rsp)"
+        yield f"    call {callee}"
+        yield f"    addq ${outgoing}, %rsp"
+    else:
+        yield f"    call {callee}"
 
 
 def _edge(target, arguments, source_slots, target_slots, label):

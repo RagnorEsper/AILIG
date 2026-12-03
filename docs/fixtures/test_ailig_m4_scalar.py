@@ -268,16 +268,45 @@ class ScalarEmissionTests(unittest.TestCase):
             expected.append(receipt["result"]["value"])
         self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
-    def test_rejects_stack_passed_parameters_before_emitting(self):
-        source = CALL_SOURCE.replace("f:u64)", "f:u64,g:u64)").replace(
-            "call inner first b a b a first", "call inner first b a b a first b"
-        )
-        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
-        obj = self.root / "stack-args.o"
-        result = self.run_emitter(obj)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn(b"stack-passed arguments", result.stderr)
-        self.assertFalse(obj.exists())
+    def test_stack_passed_parameters_match_interpreter(self):
+        cases = [(1, 2), (7, 4), (2**64 - 1, 1)]
+        for count in (1, 2, 3):
+            with self.subTest(stack_parameters=count):
+                names = ("g", "h", "i")[:count]
+                parameters = "".join(f",{name}:u64" for name in names)
+                call_arguments = " ".join(("b", "a", "first")[:count])
+                source = CALL_SOURCE.replace("f:u64)", f"f:u64{parameters})").replace(
+                    "call inner first b a b a first", f"call inner first b a b a first {call_arguments}"
+                )
+                first = "partial"
+                for name in names:
+                    next_value = "sum" + name
+                    source = source.replace(
+                        "    let total:u64 = u64.add.saturating",
+                        f"    let {next_value}:u64 = u64.add.wrapping {first} {name}\n"
+                        "    let total:u64 = u64.add.saturating",
+                        1,
+                    )
+                    first = next_value
+                source = source.replace("u64.add.saturating partial c", f"u64.add.saturating {first} c")
+                _, _, linked = compile_g_profile(source)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / f"stack-{count}.o"
+                result = self.run_emitter(obj)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                native = self.run_linked(obj, cases)
+                self.assertEqual(native.returncode, 0, native.stderr)
+                typ = next(
+                    row["type_sha256"] for row in linked["interface"]["types"]
+                    if row["type"] == {"kind": "primitive", "name": "u64"}
+                )
+                expected = [
+                    execute_structured_linked_module_0_3(
+                        linked, "main", [{"type_sha256": typ, "value": value} for value in case]
+                    )["result"]["value"]
+                    for case in cases
+                ]
+                self.assertEqual(native.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
