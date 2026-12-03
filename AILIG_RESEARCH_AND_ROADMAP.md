@@ -1,11 +1,10 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional: 2026-12-01, branch `codex/ailig-completion`,
-HEAD inspecionado `c18d646a4cfc33f0d63ce5146d54944671cd3f2d`,
-repositório `RagnorEsper/CDBOS-Parallel`. A implementação M2 ainda não foi
-mesclada em `main`. Os inventários e a CI da revisão original descritos abaixo
-são **baseline histórica**, não o estado de aceite do HEAD atual.
+Atualização operacional: 2026-12-02, repositório privado
+`RagnorEsper/AILIG`. O `main` reúne a base até o M3 aceito. O M4 está em
+desenvolvimento na [branch m4-scalar-elf](https://github.com/RagnorEsper/AILIG/tree/m4-scalar-elf).
+As medições e os workflows da revisão original são registros históricos.
 Este é o plano ativo da **linguagem**. O objetivo está no
 [Charter](ailig/spec/CHARTER.md); a promoção está sujeita à
 [matriz normativa](ailig/evidence/normative_matrix_0_1.json) e aos gates existentes.
@@ -13,9 +12,7 @@ Este é o plano ativo da **linguagem**. O objetivo está no
 O [roadmap anterior](docs/history/AILIG_RESEARCH_AND_ROADMAP_BEFORE_2026_11_01.md)
 foi preservado integralmente como histórico. Suas datas, contas antigas, contagens e
 obrigações de entregar kernel/compatibilidade legado não são o plano ativo da AILIG.
-O [ROADMAP.md](ROADMAP.md) geral também contém fases históricas de OS: elas não são
-condições de conclusão desta linguagem. Este plano substitui a sequência antiga
-R0–R10, sem renumerar ou promover os gates normativos.
+Este plano substitui a sequência antiga R0–R10 e preserva os gates normativos.
 
 ## 1. Entrega e limites
 
@@ -104,7 +101,7 @@ Não foi refeita a suíte integral Rust/Python nem toda a campanha numérica.
 Links locais, dez marcos com critérios de saída e cópia histórica byte a byte foram
 verificados. São verificações do planejamento/baseline, não promoção da linguagem.
 
-### Atualização de verificação — 2026-12-01
+### Verificação histórica na origem — 2026-12-01
 
 O HEAD `c18d646a...` contém **719 operações registradas**, **232 schemas**,
 **188 módulos de testes Python**, três gaps semânticos e `promotion_state=blocked`.
@@ -119,16 +116,16 @@ Em 2026-12-01, o PR #2 identificou desatualização do inventário/referência.
 O gerador oficial executou depois no workflow `46650098478`, identificou a
 divergência no hash deste roadmap e produziu ambos os artefatos sincronizados.
 A revisão documental subsequente preserva o vínculo de hash pelo mesmo gerador.
-**Próximo gate:** revalidar todos os seis workflows e o pacote instalado no
-SHA final. Não concluir M2 nem liberar Developer Preview com gates vermelhos.
+O estado de aceite atual consta na seção seguinte.
 
 ## 3. Marcos por capacidade
 
 **Parcial** indica implementação reaproveitável; **pendente** indica ausência de
-entrega integrada demonstrada. **M0 e M1 foram aceitos** somente nos SHAs
-históricos `286e3dad...` e `abc604f...` (seis workflows verdes cada), conforme
-seus registros de aceite. M2 continua `in-progress`; nenhum desses aceites
-confere aprovação automática ao HEAD atual, nem autoriza merge em `main`.
+entrega integrada demonstrada. **M0–M3 foram aceitos** nas revisões registradas
+em [M0](docs/AILIG_M0_ACCEPTANCE.json), [M1](docs/AILIG_M1_ACCEPTANCE.json),
+[M2](docs/AILIG_M2_ACCEPTANCE.json) e [M3](docs/AILIG_M3_ACCEPTANCE.json).
+A evidência desses aceites pertence às revisões testadas na origem. O CI
+completo do novo repositório ainda precisa produzir evidência própria.
 
 ### M0 — Referência consolidada e inventário executável — aceito na revisão M0
 
@@ -211,15 +208,15 @@ SOURCE_STATE_MACHINES_0_4; ADRs 0009–0019. Genéricos de usuário e closures s
 entram por necessidade demonstrada/ADR, não como pré-requisitos automáticos.
 Memória real, target ABI/codegen e hardware continuam em M2–M6.
 
-### M2 — Referências, memória e unsafe executáveis — candidato em validação
+### M2 — Referências, memória e unsafe executáveis — aceito
 
 Integração fonte/CIR, layouts físicos e execução independente Python/Rust
 implementadas em G_MEMORY_0_4/MEMORY_EXECUTION_0_4 (ADR0021/0022).
 Referências/slices atravessam chamadas/retornos/joins; alocações têm posse
 dinâmica, empréstimo/movimento explícito e checagens de escape/alias/unsafe.
-Arenas ligadas e buffers emprestados têm fixtures diferenciais. Promoção do
-subconjunto normativo não substitui aceite formal: faltam CI da revisão exata
-e validação do pacote instalado em docs/AILIG_M2_ACCEPTANCE.json.
+Arenas ligadas e buffers emprestados têm fixtures diferenciais.
+O [aceite M2](docs/AILIG_M2_ACCEPTANCE.json) vincula os sete critérios ao
+SHA `221afbdd`, incluindo CI e pacote instalado no Linux e no Windows.
 
 - Referência/pointer/slice como valores: passagem, retorno, armazenamento,
   subobjetos, offsets, limites, lifetime, escape e aliasing.
@@ -234,9 +231,11 @@ e validação do pacote instalado em docs/AILIG_M2_ACCEPTANCE.json.
 desalinhamento e casts inválidos; fixtures de estruturas ligadas/buffers emprestados.
 Promover `reference-pointer-slice` somente com seus critérios normativos satisfeitos.
 
-### M3 — Alvo, ABI e contrato de lowering — pendente
+### M3 — Alvo, ABI e contrato de lowering — aceito
 
-Contrato começa com M1/M2; geração depende do subconjunto semântico fechado.
+O [aceite M3](docs/AILIG_M3_ACCEPTANCE.json) vincula o contrato 0.1 para
+`x86_64-unknown-none` ao SHA `0b2677d9`, com fixtures independentes de ABI,
+layout, ligação e plano de lowering com CIR compilado.
 
 - Escolher por ADR um alvo inicial: arquitetura, endian, tamanhos/alinhamentos,
   calling conventions, registradores, símbolos, relocations e formato de objeto.
@@ -248,9 +247,12 @@ Contrato começa com M1/M2; geração depende do subconjunto semântico fechado.
 **Saída:** contrato versionado com fixtures de ABI/layout/chamadas checáveis
 independentemente. O backend não pode redefinir a semântica da linguagem.
 
-### M4 — Backend real de código de máquina — pendente
+### M4 — Backend real de código de máquina — em implementação
 
-Depende de M3 e do subconjunto fechado em M1/M2; entregar incrementalmente.
+A [fatia M4](https://github.com/RagnorEsper/AILIG/blob/m4-scalar-elf/docs/AILIG_M4_SCALAR_ELF_0_1.md)
+já emite ELF64 para aritmética `u64`, fluxo acíclico e chamadas diretas
+intramódulo. Os nove testes locais passaram na extração independente.
+O marco continua aberto e a evidência de CI da nova origem está pendente.
 
 - Emitir objetos e executáveis AILIG e ligar módulos; backend externo é permitido,
   com versão fixada e lowering auditável.
@@ -351,25 +353,24 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 
 ## 4. Sequência prática e relação com os três gaps ativos
 
-1. M0: inventário/ADRs e CI. Reaproveitar o bootstrap, não recomeçar a linguagem.
-2. M1/M2: expressividade, controle de fluxo e memória; contrato M3 em paralelo.
-3. M4 → M5 → M6: código de máquina, baixo nível e freestanding são o caminho crítico.
-4. M7/M8/M9 crescem junto: não converter legado/UI/modelo em pré-requisito da linguagem.
+1. M0–M3 aceitos nos SHAs de origem registrados.
+2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
+3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 
-Próximo incremento: concluir os seis gates de conformance e pacote do candidato
-M2 no SHA exato, revisar os critérios em `docs/AILIG_M2_ACCEPTANCE.json`
-e manter a distinção entre promoção de subconjunto e aceite do marco. Só
-após o aceite M2 iniciar o contrato de ABI/lowering do M3. Não iniciar um
-kernel para compensar lacunas da linguagem.
+**Próximo incremento:** validar a branch `m4-scalar-elf` no CI independente.
+Ampliar a fatia emitida com argumentos por pilha e chamadas indiretas fechadas,
+seguida de memória e ligação entre módulos. A aceitação M4 exige execução a
+partir do pacote instalado, conforme os critérios acima. Para distribuição
+pública, fechar o inventário de terceiros e a revisão do runtime por alvo.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
-| `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M1/M2 | Aceite M2, ABI, lowering e memória real no alvo ainda pendentes |
+| `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Lowering e memória real no alvo ainda pendentes |
 | `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
 | `hosted-capability-abi` | M7 | Distribuição/confiabilidade; integração de aplicação separada |
 | `ai-graph-patch` | M8 | Avaliação com modelos e toolchain auditável completa |
 
-Fechar os quatro itens não conclui automaticamente a linguagem. A matriz permanece
+Fechar os três gaps não conclui automaticamente a linguagem. A matriz permanece
 autoridade sobre seus gaps; este plano não os renomeia nem os promove.
 
 ## 5. Regra de conclusão e manutenção
