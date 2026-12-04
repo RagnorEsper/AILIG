@@ -11,6 +11,9 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from ailig import g_memory_0_4, memory_execution_0_4
+from ailig.tests.test_provenance_memory_0_4 import fixture as memory_fixture
+from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
 from ailig.g_profile_0_4 import compile as compile_g_profile
 from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
 from ailig.systems_integer_0_4 import evaluate
@@ -87,6 +90,26 @@ end
 """
 
 
+TABLE_SOURCE = """ailig 0.4
+module m4.dispatch
+profile freestanding
+export fn choose(index:u32,value:u64) -> u64
+  block entry(index:u32,value:u64)
+    let answer:u64 = call.table double,identity index value
+    return answer
+end
+fn double(value:u64) -> u64
+  block entry(value:u64)
+    let answer:u64 = u64.add.wrapping value value
+    return answer
+end
+fn identity(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end
+"""
+
+
 class ScalarEmissionTests(unittest.TestCase):
     def setUp(self):
         self.directory = TemporaryDirectory()
@@ -97,7 +120,7 @@ class ScalarEmissionTests(unittest.TestCase):
         self.cir = self.root / "input.json"
         self.cir.write_bytes(canonical_bytes(compile_g_profile(SOURCE)[2]))
 
-    def run_emitter(self, output, pin=None, *, terminal_traps=False):
+    def run_emitter(self, output, pin=None, *, terminal_traps=False, entry_symbol=None, split=()):
         return subprocess.run(
             [
                 sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", str(self.cir),
@@ -105,6 +128,8 @@ class ScalarEmissionTests(unittest.TestCase):
                 "--assembler-sha256", self.pin if pin is None else pin,
                 "--output", str(output),
                 *(["--terminal-traps"] if terminal_traps else []),
+                *(["--entry-symbol=" + entry_symbol] if entry_symbol is not None else []),
+                *split,
             ],
             capture_output=True, timeout=45,
         )
@@ -134,14 +159,16 @@ class ScalarEmissionTests(unittest.TestCase):
         expected = [evaluate("u64", "add.wrapping", a, b) for a, b in cases]
         self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
-    def run_linked(self, obj, cases):
+    def run_linked(self, obj, cases, *, entry_symbols=None, extra_objects=()):
         harness = self.root / "harness.s"
         calls = []
-        for left, right in cases:
+        if entry_symbols is None:
+            entry_symbols = ["ailig_entry"] * len(cases)
+        for (left, right), entry_symbol in zip(cases, entry_symbols, strict=True):
             calls.append(f"""
     movabsq ${left:#x}, %rdi
     movabsq ${right:#x}, %rsi
-    call ailig_entry
+    call {entry_symbol}
     movq %rax, (%rsp)
     movl $1, %eax
     movl $1, %edi
@@ -169,11 +196,144 @@ class ScalarEmissionTests(unittest.TestCase):
         harness_obj = self.root / "harness.o"
         executable = self.root / "fixture"
         subprocess.run([self.assembler, "--64", "-o", harness_obj, harness], check=True, timeout=10)
-        subprocess.run(["ld", "-o", executable, harness_obj, obj], check=True, timeout=10)
+        subprocess.run(["ld", "-o", executable, harness_obj, obj, *extra_objects], check=True, timeout=10)
         return subprocess.run(
             ["sh", "-c", 'ulimit -c 0; exec "$1"', "m4-fixture", str(executable)],
             capture_output=True, timeout=10,
         )
+
+    def test_two_independent_modules_link_under_distinct_entry_symbols(self):
+        first = self.root / "wrapping.o"
+        second = self.root / "saturating.o"
+        emitted = self.run_emitter(first, entry_symbol="ailig_wrapping")
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        self.assertEqual(json.loads(emitted.stdout)["entry_symbol"], "ailig_wrapping")
+
+        source = SOURCE.replace("m4.scalar", "m4.saturating").replace("add.wrapping", "add.saturating")
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        emitted = self.run_emitter(second, entry_symbol="ailig_saturating")
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+
+        cases = [(2**64 - 1, 1), (2**64 - 1, 1)]
+        result = self.run_linked(
+            first, cases,
+            entry_symbols=["ailig_wrapping", "ailig_saturating"], extra_objects=[second],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<QQ", 0, 2**64 - 1))
+
+    def test_direct_call_between_objects_uses_pc32_and_matches_interpreter(self):
+        _, _, linked = compile_g_profile(CALL_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        receipts = {}
+        for partition in ("caller", "callee"):
+            result = self.run_emitter(
+                self.root / (partition + ".o"),
+                split=("--split-function", "inner", "--partition", partition),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            receipts[partition] = json.loads(result.stdout)["split_binding"]
+
+        binding = receipts["caller"]
+        self.assertEqual({**binding, "partition": "callee"}, receipts["callee"])
+        caller = self.root / "caller.o"
+        callee = self.root / "callee.o"
+        elf = subprocess.check_output(["readelf", "-Wrs", caller], text=True, timeout=10)
+        self.assertRegex(elf, rf"R_X86_64_PC32.*{binding['symbol']} - 4")
+        self.assertNotIn("R_X86_64_PLT32", elf)
+
+        cases = [(7, 4), (2**64 - 1, 1)]
+        result = self.run_linked(caller, cases, extra_objects=[callee])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        u64_type = next(
+            row["type_sha256"] for row in linked["interface"]["types"]
+            if row["type"] == {"kind": "primitive", "name": "u64"}
+        )
+        expected = [
+            execute_structured_linked_module_0_3(linked, "main", [
+                {"type_sha256": u64_type, "value": n} for n in case
+            ])["result"]["value"] for case in cases
+        ]
+        self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
+        missing = subprocess.run(
+            ["ld", "-o", self.root / "missing", self.root / "harness.o", caller],
+            capture_output=True, timeout=10,
+        )
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn(binding["symbol"].encode(), missing.stderr)
+
+    def test_split_rejects_nonleaf_and_entrypoint(self):
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(CALL_SOURCE)[2]))
+        obj = self.root / "invalid.o"
+        for function, diagnostic in (("main", b"internal function"), ("middle", b"must be a leaf")):
+            with self.subTest(function=function):
+                result = self.run_emitter(
+                    obj, split=("--split-function", function, "--partition", "callee")
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertFalse(obj.exists())
+
+    def test_scalar_literals_feed_branch_and_closed_call_table(self):
+        source = """ailig 0.4
+module m4.literals
+profile freestanding
+fn double(value:u64) -> u64
+  block entry(value:u64)
+    let answer:u64 = u64.add.wrapping value value
+    return answer
+end
+fn identity(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end
+export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let condition:bool = false
+    branch condition then low(a) else high(b)
+  block low(value:u64)
+    return value
+  block high(value:u64)
+    let largest:u64 = 18446744073709551615
+    let selector:u32 = 1
+    let selected:u64 = call.table double,identity selector largest
+    let result:u64 = u64.add.wrapping selected value
+    return result
+end
+"""
+        obj = self.root / "literals.o"
+        for condition in ("false", "true"):
+            with self.subTest(condition=condition):
+                _, _, module = compile_g_profile(
+                    source.replace("condition:bool = false", f"condition:bool = {condition}")
+                )
+                self.cir.write_bytes(canonical_bytes(module))
+                emitted = self.run_emitter(obj, terminal_traps=True)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                cases = [(42, 2), (11, 0)]
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                u64_type = next(
+                    row["type_sha256"] for row in module["interface"]["types"]
+                    if row["type"] == {"kind": "primitive", "name": "u64"}
+                )
+                expected = [
+                    execute_structured_linked_module_0_3(module, "main", [
+                        {"type_sha256": u64_type, "value": value} for value in case
+                    ])["result"]["value"] for case in cases
+                ]
+                self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
+    def test_invalid_entry_symbol_preserves_output(self):
+        output = self.root / "existing.o"
+        output.write_bytes(b"original")
+        for symbol in ("", "_start", "ailig_bad-name", "ailig_é", "ailig_" + "x" * 59):
+            with self.subTest(symbol=symbol):
+                emitted = self.run_emitter(output, entry_symbol=symbol)
+                self.assertNotEqual(emitted.returncode, 0)
+                self.assertIn(b"expected an ELF entry symbol", emitted.stderr)
+                self.assertEqual(output.read_bytes(), b"original")
 
     def test_chained_add_uses_prior_value_and_saturates(self):
         source = SOURCE.replace("    return answer", """    let capped:u64 = u64.add.saturating answer b
@@ -308,15 +468,243 @@ class ScalarEmissionTests(unittest.TestCase):
                 ]
                 self.assertEqual(native.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
+    def test_closed_indirect_call_matches_interpreter_and_traps_outside_table(self):
+        _, _, linked = compile_g_profile(TABLE_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        obj = self.root / "table.o"
+        emitted = self.run_emitter(obj)
+        self.assertNotEqual(emitted.returncode, 0)
+        self.assertIn(b"indirect selector requires a terminal trap environment", emitted.stderr)
+        self.assertFalse(obj.exists())
+
+        emitted = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        cases = [(0, 21), (1, 21), (2**32, 2**64 - 1), (2**32 + 1, 42)]
+        types = {
+            row["type"]["name"]: row["type_sha256"]
+            for row in linked["interface"]["types"] if row["type"]["kind"] == "primitive"
+        }
+        expected = []
+        for selector, value in cases:
+            args = [
+                {"type_sha256": types["u32"], "value": selector & 0xffffffff},
+                {"type_sha256": types["u64"], "value": value},
+            ]
+            receipt = execute_structured_linked_module_0_3(linked, "choose", args)
+            expected.append(receipt["result"]["value"])
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+        for selector in (2, 2**32 - 1):
+            with self.subTest(selector=selector):
+                with self.assertRaisesRegex(ValidationError, "indirect selector outside table"):
+                    execute_structured_linked_module_0_3(linked, "choose", [
+                        {"type_sha256": types["u32"], "value": selector},
+                        {"type_sha256": types["u64"], "value": 21},
+                    ])
+                result = self.run_linked(obj, [(selector, 21)])
+                self.assertEqual(result.returncode, -signal.SIGILL)
+                self.assertEqual(result.stdout, b"")
+
+    def test_u64_arithmetic_and_bitwise_operations_match_evaluator(self):
+        largest = 2**64 - 1
+        cases = [
+            (0, 0), (0, 1), (1, 0), (5, 7), (7, 5),
+            (largest, 1), (largest, 2), (largest, largest),
+            (2**32, 2**32), (2**32 - 1, 2**32 + 1),
+            (0xAAAAAAAAAAAAAAAA, 0x5555555555555555),
+        ]
+        for operation in (
+            "sub.wrapping", "sub.saturating", "mul.wrapping", "mul.saturating",
+            "and", "or", "xor",
+        ):
+            with self.subTest(operation=operation):
+                source = SOURCE.replace("u64.add.wrapping", f"u64.{operation}")
+                _, _, linked = compile_g_profile(source)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "arithmetic.o"
+                emitted = self.run_emitter(obj)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = [evaluate("u64", operation, left, right) for left, right in cases]
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_remaining_u64_integer_operations_and_traps(self):
+        largest = 2**64 - 1
+        cases_by_operation = {
+            "sub.checked": ([(0, 0), (largest, 1)], (0, 1)),
+            "mul.checked": ([(largest, 1), (0, largest)], (2**32, 2**32)),
+            "div.checked": ([(largest, 1), (largest, 2), (1, 2)], (1, 0)),
+            "rem": ([(largest, 2), (6, 3), (1, 2)], (1, 0)),
+            "shl": ([(0, largest), (1, largest), (63, 1)], (64, 1)),
+            "shr": ([(0, largest), (1, largest), (63, largest)], (2**32 - 1, 1)),
+            "not": ([(0, 0), (largest, 1)], None),
+        }
+        for operation, (cases, invalid) in cases_by_operation.items():
+            with self.subTest(operation=operation):
+                source = SOURCE.replace("u64.add.wrapping", f"u64.{operation}")
+                if operation in {"shl", "shr"}:
+                    source = source.replace("a:u64", "a:u32").replace(f"u64.{operation} a b", f"u64.{operation} b a")
+                if operation == "not":
+                    source = source.replace("u64.not a b", "u64.not a")
+                _, _, linked = compile_g_profile(source)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "remaining.o"
+                if invalid is not None:
+                    rejected = self.run_emitter(obj)
+                    self.assertNotEqual(rejected.returncode, 0)
+                    self.assertIn(b"requires a terminal trap environment", rejected.stderr)
+                emitted = self.run_emitter(obj, terminal_traps=invalid is not None)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                types = {
+                    row["type"]["name"]: row["type_sha256"]
+                    for row in linked["interface"]["types"] if row["type"]["kind"] == "primitive"
+                }
+                first_type = "u32" if operation in {"shl", "shr"} else "u64"
+
+                def interpret(case):
+                    args = [
+                        {"type_sha256": types[first_type], "value": case[0]},
+                        {"type_sha256": types["u64"], "value": case[1]},
+                    ]
+                    return execute_structured_linked_module_0_3(linked, "add", args)["result"]["value"]
+
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *map(interpret, cases)))
+                if invalid is not None:
+                    with self.assertRaises(ValidationError):
+                        interpret(invalid)
+                    result = self.run_linked(obj, [invalid])
+                    self.assertEqual(result.returncode, -signal.SIGILL)
+                    self.assertEqual(result.stdout, b"")
+
+    def test_u64_order_comparisons_match_evaluator(self):
+        source = FLOW_SOURCE
+        cases = [(0, 0), (1, 0), (0, 1), (2**64 - 1, 0), (0, 2**64 - 1)]
+        for operation in ("eq", "lt", "le", "gt", "ge"):
+            with self.subTest(operation=operation):
+                program = source.replace("u64.lt a b", f"u64.{operation} a b")
+                _, _, linked = compile_g_profile(program)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "cmp.o"
+                emitted = self.run_emitter(obj)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = [
+                    min(2 * (a if execute_integer_binary_0_3(f"u64.{operation}", a, b) else b), 2**64 - 1)
+                    for a, b in cases
+                ]
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_typed_call_links_separately_compiled_provider(self):
+        provider_source = SOURCE.replace("m4.scalar", "m4.provider")
+        caller_source = provider_source.replace("m4.provider", "m4.consumer").replace(
+            "export fn add", "fn add"
+        ) + """export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let answer:u64 = call add a b
+    return answer
+end
+"""
+        provider_raw = canonical_bytes(compile_g_profile(provider_source)[2])
+        self.cir.write_bytes(provider_raw)
+        provider_cir = self.root / "provider.json"
+        provider_cir.write_bytes(provider_raw)
+        callee = self.root / "provider.o"
+        emitted = self.run_emitter(callee, split=("--export-provider",))
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        export = json.loads(emitted.stdout)["split_binding"]
+
+        caller_module = compile_g_profile(caller_source)[2]
+        self.cir.write_bytes(canonical_bytes(caller_module))
+        caller = self.root / "consumer.o"
+        flags = ("--split-function", "add", "--partition", "caller", "--provider-cir", str(provider_cir))
+        emitted = self.run_emitter(caller, split=flags)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        receipt = json.loads(emitted.stdout)
+        self.assertNotEqual(receipt["cir_sha256"], export["provider_cir_sha256"])
+        self.assertEqual({**export, "partition": "caller"}, receipt["split_binding"])
+        cases = [(2, 40), (2**64 - 1, 2)]
+        result = self.run_linked(caller, cases, extra_objects=[callee])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        u64 = next(row["type_sha256"] for row in caller_module["interface"]["types"]
+                   if row["type"] == {"kind": "primitive", "name": "u64"})
+        expected = [
+            execute_structured_linked_module_0_3(caller_module, "main", [
+                {"type_sha256": u64, "value": value} for value in case
+            ])["result"]["value"] for case in cases
+        ]
+        self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
+        original = caller.read_bytes()
+        variants = [
+            (provider_source.replace("u64.add.wrapping", "u64.add.saturating"), b"provider body differs"),
+            (provider_source.replace("a:u64", "a:u32").replace("u64.add.wrapping a b", "u64.add.wrapping b b"),
+             b"provider signature differs"),
+        ]
+        for source, diagnostic in variants:
+            with self.subTest(diagnostic=diagnostic):
+                provider_cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+                rejected = self.run_emitter(caller, split=flags)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(diagnostic, rejected.stderr)
+                self.assertEqual(caller.read_bytes(), original)
+
+    def test_native_stack_round_trip_matches_memory_interpreter(self):
+        path = TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig"
+        source = path.read_bytes()
+        module = g_memory_0_4.compile(source.decode("utf-8"))
+        self.cir.write_bytes(source)
+        obj = self.root / "stack.o"
+        result = self.run_emitter(obj, split=("--source",))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(result.stdout)
+        self.assertEqual(evidence["source_sha256"], sha256(source).hexdigest())
+        g_memory_0_4.validate_source_map(evidence["source_map"], source.decode("utf-8"))
+        self.assertEqual(evidence["cir_sha256"], sha256(canonical_bytes(module)).hexdigest())
+
+        u64 = next(row["type_sha256"] for row in module["interface"]["types"]
+                   if row["type"] == {"kind": "primitive", "name": "u64"})
+        model = memory_fixture("freestanding", 64).model
+        limits = build_structured_linked_execution_limits_0_3(16, 100, 100, 4096, 8192)
+        cases = [(1, 42), (42, 0), (0, 2**64 - 1)]
+        expected = []
+        for case in cases:
+            program = memory_execution_0_4.build_program(
+                module, model, [], "main",
+                [{"type_sha256": u64, "value": value} for value in case], limits,
+            )
+            receipt = memory_execution_0_4.execute(program)
+            self.assertEqual(receipt["memory_state"]["total_bytes"], 0)
+            expected.append(receipt["result"]["value"])
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<QQQ", *expected))
+
+        lines = source.decode("utf-8").splitlines()
+        read_index = next(i for i, line in enumerate(lines) if line.startswith("let answer:"))
+        release_index = next(i for i, line in enumerate(lines) if line.startswith("let released:"))
+        lines[read_index], lines[release_index] = lines[release_index], lines[read_index]
+        self.cir.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        prior = obj.read_bytes()
+        rejected = self.run_emitter(obj, split=("--source",))
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn(b"stack reference is not a live local allocation", rejected.stderr)
+        self.assertEqual(obj.read_bytes(), prior)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
-            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.sub.wrapping"))[2]
+            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]
         ))
         output = self.root / "existing.o"
         output.write_bytes(b"prior output")
         result = self.run_emitter(output)
         self.assertEqual(result.returncode, 1)
-        self.assertIn(b"unsupported scalar operation: u64.sub.wrapping", result.stderr)
+        self.assertIn(b"unsupported scalar operation: u64.to-u64.wrapping", result.stderr)
         self.assertEqual(output.read_bytes(), b"prior output")
         self.assertFalse(result.stdout)
 

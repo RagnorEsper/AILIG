@@ -1,0 +1,137 @@
+{
+  "schema": "ailig.m4-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M4",
+  "repository": "RagnorEsper/AILIG",
+  "implementation_commit": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+  "pull_request": "https://github.com/RagnorEsper/AILIG/pull/2",
+  "target": "x86_64-unknown-linux-gnu",
+  "criteria": [
+    {
+      "id": "elf64-emission-and-static-linkage",
+      "status": "met",
+      "evidence": [
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "docs/fixtures/test_ailig_m4_scalar.py",
+        "https://github.com/RagnorEsper/AILIG/actions/runs/47386283823"
+      ]
+    },
+    {
+      "id": "native-values-memory-control-flow-and-terminal-traps",
+      "status": "met",
+      "evidence": [
+        "ailig/examples/m4_stack_u64.ailig",
+        "docs/fixtures/test_ailig_m4_scalar.py",
+        "https://github.com/RagnorEsper/AILIG/actions/runs/47386283823"
+      ]
+    },
+    {
+      "id": "installed-compiler-and-reproducible-native-emission",
+      "status": "met",
+      "evidence": [
+        "ailig/toolchain_bundle_0_4.py",
+        "https://github.com/RagnorEsper/AILIG/actions/runs/47386283751"
+      ],
+      "scope": "The installed Linux compiler emits byte-identical objects, exposes a source-to-CIR map, and links and executes the disassembled stack fixture outside the checkout."
+    },
+    {
+      "id": "full-conformance",
+      "status": "met",
+      "evidence": [
+        "https://github.com/RagnorEsper/AILIG/actions/runs/47386283916"
+      ]
+    }
+  ],
+  "workflow_evidence": [
+    {
+      "id": 47386283776,
+      "name": "AILIG M3 contract",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283776"
+    },
+    {
+      "id": 47386283768,
+      "name": "AILIG third-party inventory",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283768"
+    },
+    {
+      "id": 47386283823,
+      "name": "AILIG M4 scalar ELF",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283823"
+    },
+    {
+      "id": 47386283981,
+      "name": "AILIG CIR structural canonical round-trip",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283981"
+    },
+    {
+      "id": 47386283751,
+      "name": "AILIG experimental toolchain packages",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283751",
+      "jobs": [
+        {
+          "id": 145227356208,
+          "name": "package (ubuntu-24.04, x86_64-unknown-linux-gnu)",
+          "conclusion": "success",
+          "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283751/job/145227356208"
+        },
+        {
+          "id": 145227356753,
+          "name": "package (windows-2022, x86_64-pc-windows-msvc, -C target-feature=+crt-static)",
+          "conclusion": "success",
+          "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283751/job/145227356753"
+        }
+      ]
+    },
+    {
+      "id": 47386283760,
+      "name": "AILIG CIR 10k differential fuzz",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283760"
+    },
+    {
+      "id": 47386283985,
+      "name": "AILIG CIR structural differential fuzz",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283985"
+    },
+    {
+      "id": 47386283755,
+      "name": "AILIG reproducible Rust build",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283755"
+    },
+    {
+      "id": 47386283916,
+      "name": "AILIG conformance",
+      "head_revision": "176cddbe7ce03b71cb8b0ef0da9c7422070d779c",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/47386283916",
+      "jobs_passed": 42
+    }
+  ],
+  "scope": {
+    "native_memory": "Linear, local, initialized u64 stack slots.",
+    "static_provider": "Distinct CIR for a typed leaf provider. Caller CIR includes a reference body.",
+    "windows": "Experimental bundle validation; native code emission accepted on Linux x86-64 only.",
+    "deferred": [
+      "General memory lowering",
+      "General independent module imports",
+      "Other native targets",
+      "Production freestanding startup"
+    ]
+  },
+  "metadata_commit_policy": "This acceptance record and the project handoff do not change tested implementation files."
+}

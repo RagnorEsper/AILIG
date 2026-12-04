@@ -5,22 +5,50 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4
+from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
 
 
 TARGET_ABI_SHA256 = "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3"
+DEFAULT_ENTRY_SYMBOL = "ailig_entry"
 MAX_CIR_BYTES = 1 << 20
 ARGUMENT_REGISTERS = ("%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9")
+SCALAR_LITERALS = frozenset({"const.u64", "const.u32", "const.bool"})
+TRAPPING_INTEGER_OPS = frozenset({
+    "u64.add.checked", "u64.sub.checked", "u64.mul.checked", "u64.div.checked",
+    "u64.rem", "u64.shl", "u64.shr",
+})
+DIVISION = ("    cmpq $0, {right}", "    je {overflow}", "    xorq %rdx, %rdx", "    divq {right}")
 SCALAR_RULES = {
     "u64.add.wrapping": ("    addq {right}, %rax",),
     "u64.add.saturating": ("    addq {right}, %rax", "    movq $-1, %rdx", "    cmovcq %rdx, %rax"),
     "u64.add.checked": ("    addq {right}, %rax", "    jc {overflow}"),
+    "u64.sub.checked": ("    subq {right}, %rax", "    jc {overflow}"),
+    "u64.mul.checked": ("    mulq {right}", "    jc {overflow}"),
+    "u64.div.checked": DIVISION,
+    "u64.rem": DIVISION + ("    movq %rdx, %rax",),
+    "u64.shl": ("    movl {right}, %ecx", "    cmpl $64, %ecx", "    jae {overflow}", "    shlq %cl, %rax"),
+    "u64.shr": ("    movl {right}, %ecx", "    cmpl $64, %ecx", "    jae {overflow}", "    shrq %cl, %rax"),
+    "u64.sub.wrapping": ("    subq {right}, %rax",),
+    "u64.sub.saturating": ("    subq {right}, %rax", "    movq $0, %rdx", "    cmovcq %rdx, %rax"),
+    "u64.mul.wrapping": ("    imulq {right}, %rax",),
+    "u64.mul.saturating": (
+        "    mulq {right}", "    testq %rdx, %rdx", "    movq $-1, %rdx", "    cmovneq %rdx, %rax",
+    ),
+    "u64.and": ("    andq {right}, %rax",),
+    "u64.or": ("    orq {right}, %rax",),
+    "u64.xor": ("    xorq {right}, %rax",),
     "u64.eq": ("    cmpq {right}, %rax", "    sete %al", "    movzbl %al, %eax"),
     "u64.lt": ("    cmpq {right}, %rax", "    setb %al", "    movzbl %al, %eax"),
+    "u64.le": ("    cmpq {right}, %rax", "    setbe %al", "    movzbl %al, %eax"),
+    "u64.gt": ("    cmpq {right}, %rax", "    seta %al", "    movzbl %al, %eax"),
+    "u64.ge": ("    cmpq {right}, %rax", "    setae %al", "    movzbl %al, %eax"),
 }
 
 
@@ -28,10 +56,98 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _assembly(raw, *, terminal_traps):
+def _memory_assembly(module, entry_symbol):
+    module = memory_cir_0_4.validate(module)
+    interface = module["interface"]
+    if (interface["profile"] != "freestanding" or len(module["bodies"]) != 1
+            or len(module["entrypoints"]) != 1 or module["statics"]):
+        raise ValueError("stack lowering requires one freestanding entry and no statics")
+    body = module["bodies"][0]
+    types = {item["type_sha256"]: item["type"] for item in interface["types"]}
+    signature = types[interface["functions"][0]["type_sha256"]]
+    u64 = {"kind": "primitive", "name": "u64"}
+    if (signature["parameters"] != [u64, u64] or signature["result"] != u64
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
+    block = body["blocks"][0]
+    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
+             f".type {entry_symbol},@function", f"{entry_symbol}:"]
+    frame = (len(block["operations"]) * 8 + 15) // 16 * 16
+    lines.append(f"    subq ${frame}, %rsp")
+    scalars = {f'param:{param["name"]}': register for param, register in zip(
+        block["parameters"], ARGUMENT_REGISTERS, strict=False
+    )}
+    live = {}
+
+    def load_scalar(port):
+        if "literal" in port:
+            lines.append(f'    movabsq ${port["literal"]:#x}, %rax')
+        else:
+            lines.append(f'    movq {scalars[port["source"]]}, %rax')
+
+    for index, op in enumerate(block["operations"]):
+        opcode = op["op"]
+        slot = f"{index * 8}(%rsp)"
+        result = f'{op["id"]}:value'
+        ports = {port["name"]: port for port in op["inputs"]}
+        if opcode == "mem.alloc":
+            node = types[op["outputs"][0]["type_sha256"]]
+            if (op["storage"] != "stack" or node["kind"] != "reference"
+                    or node["target"] != u64):
+                raise ValueError("native memory requires an owned stack u64")
+            load_scalar(ports["value"])
+            lines.append(f"    movq %rax, {slot}")
+            live[result] = slot
+        elif opcode in {"ref.load", "ref.store", "mem.free"}:
+            reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
+            if reference not in live:
+                raise ValueError("stack reference is not a live local allocation")
+            if opcode == "ref.load":
+                lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
+                scalars[result] = slot
+            elif opcode == "ref.store":
+                load_scalar(ports["value"])
+                lines.append(f"    movq %rax, {live[reference]}")
+            else:
+                del live[reference]
+        elif opcode in {"const.u64", "const.value"} and types[op["outputs"][0]["type_sha256"]] == u64:
+            load_scalar(ports["literal"])
+            lines.append(f"    movq %rax, {slot}")
+            scalars[result] = slot
+        else:
+            raise ValueError(f"unsupported native stack operation: {opcode}")
+    terminator = block["terminator"]
+    if terminator["kind"] != "return":
+        raise ValueError("native stack lowering requires a return terminator")
+    load_scalar(terminator["value"])
+    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {entry_symbol},.-{entry_symbol}",
+                  '.section .note.GNU-stack,"",@progbits'))
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _provider(raw):
+    module = validate_structured_linked_module_0_3(json.loads(raw.decode("utf-8")))
+    if canonical_bytes(module) != raw:
+        raise ValueError("expected canonical provider CIR JSON")
+    if (module["interface"]["profile"] != "freestanding"
+            or len(module["bodies"]) != 1 or len(module["entrypoints"]) != 1):
+        raise ValueError("provider CIR requires one freestanding exported function")
+    body = module["bodies"][0]
+    signature = module["interface"]["functions"][0]["type_sha256"]
+    cir_hash = _sha(raw)
+    identity = _sha(canonical_bytes([cir_hash, body["function"], TARGET_ABI_SHA256]))
+    return body, signature, f"ailig_provider_{identity}", cir_hash
+
+
+def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
+              provider_raw, export_provider):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
+        if split_function is not None or export_provider:
+            raise ValueError("native stack lowering does not support split emission")
+        return _memory_assembly(cir, entry_symbol), None
     linked = validate_structured_linked_module_0_3(cir)
     interface = linked["interface"]
     if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:
@@ -39,35 +155,97 @@ def _assembly(raw, *, terminal_traps):
     entrypoint = linked["entrypoints"][0]
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
     u64 = {"kind": "primitive", "name": "u64"}
+    u32 = {"kind": "primitive", "name": "u32"}
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
         parameters = signature["parameters"]
-        if signature["result"] != u64 or any(param != u64 for param in parameters):
-            raise ValueError("expected scalar u64 function signature")
-        if function["name"] == entrypoint and len(parameters) != 2:
-            raise ValueError("expected entry signature (u64, u64) -> u64")
+        if signature["result"] != u64:
+            raise ValueError("expected scalar u64 function result")
+        if function["name"] == entrypoint:
+            if parameters not in ([u64, u64], [u32, u64]):
+                raise ValueError("expected entry signature (u64, u64) or (u32, u64) -> u64")
+        elif any(parameter != u64 for parameter in parameters):
+            raise ValueError("expected scalar u64 function parameters")
 
     symbols = {
         body["function"]: f".Lfunction{index}"
         for index, body in enumerate(linked["bodies"])
     }
-    lines = [".text", ".globl ailig_entry", ".hidden ailig_entry"]
-    for body in linked["bodies"]:
-        exported = body["function"] == entrypoint
-        lines.extend(_function_lines(body, symbols, exported=exported, terminal_traps=terminal_traps))
+    bodies = linked["bodies"]
+    exports = {entrypoint: entry_symbol}
+    imports = {}
+    binding = None
+    if export_provider:
+        provider_body, signature, symbol, provider_hash = _provider(raw)
+        exports = {entrypoint: symbol}
+        binding = {
+            "symbol": symbol, "function": provider_body["function"],
+            "signature_sha256": signature, "provider_cir_sha256": provider_hash,
+            "partition": "provider",
+        }
+    if split_function is not None:
+        selected = next((body for body in bodies if body["function"] == split_function), None)
+        if selected is None or split_function == entrypoint:
+            raise ValueError("split function must be an internal function")
+        operations = [
+            op for body in bodies for block in body["blocks"] for op in block["operations"]
+        ]
+        if any(op["op"].startswith("call.") for block in selected["blocks"] for op in block["operations"]):
+            raise ValueError("split function must be a leaf")
+        if any(op["op"] == "call.table" and split_function in targets(op) for op in operations):
+            raise ValueError("split function may only be called directly")
+        if not any(op["op"] == "call.pure" and op["callee"] == split_function for op in operations):
+            raise ValueError("split function must have a direct caller")
+
+        declaration = next(fn for fn in interface["functions"] if fn["name"] == split_function)
+        identity = _sha(canonical_bytes([_sha(raw), split_function, TARGET_ABI_SHA256]))
+        external_symbol = f"ailig_split_{identity}"
+        binding = {
+            "symbol": external_symbol,
+            "function": split_function,
+            "signature_sha256": declaration["type_sha256"],
+            "partition": partition,
+        }
+        if provider_raw is not None:
+            provider_body, provider_signature, external_symbol, provider_hash = _provider(provider_raw)
+            if provider_signature != declaration["type_sha256"]:
+                raise ValueError("provider signature differs from caller declaration")
+            if any(provider_body[key] != selected[key] for key in ("entry_block", "blocks")):
+                raise ValueError("provider body differs from caller CIR reference")
+            binding.update(symbol=external_symbol, provider_cir_sha256=provider_hash)
+        if partition == "caller":
+            imports[split_function] = external_symbol
+            bodies = [body for body in bodies if body is not selected]
+        else:
+            exports = {split_function: external_symbol}
+            bodies = [selected]
+
+    lines = [".text"]
+    for symbol in exports.values():
+        lines.extend((f".globl {symbol}", f".hidden {symbol}"))
+    for symbol in imports.values():
+        lines.append(f".hidden {symbol}")
+    for body in bodies:
+        lines.extend(_function_lines(
+            body, symbols, imports, export_symbol=exports.get(body["function"]),
+            terminal_traps=terminal_traps,
+        ))
     lines.append('.section .note.GNU-stack,"",@progbits')
-    return ("\n".join(lines) + "\n").encode("ascii")
+    return ("\n".join(lines) + "\n").encode("ascii"), binding
 
 
-def _function_lines(body, symbols, *, exported, terminal_traps):
+def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
-    uses_checked = any(
-        op["op"] == "u64.add.checked"
-        for block in blocks.values() for op in block["operations"]
-    )
-    if uses_checked and not terminal_traps:
-        raise ValueError("checked addition requires a terminal trap environment")
+    opcodes = {op["op"] for block in blocks.values() for op in block["operations"]}
+    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS)
+    uses_table = "call.table" in opcodes
+    if needs_integer_trap and not terminal_traps:
+        if "u64.add.checked" in opcodes:
+            raise ValueError("checked addition requires a terminal trap environment")
+        raise ValueError("trapping integer operation requires a terminal trap environment")
+    if uses_table and not terminal_traps:
+        raise ValueError("indirect selector requires a terminal trap environment")
 
     labels = {name: f"{symbol}_block{index}" for index, name in enumerate(blocks)}
     slots = {}
@@ -84,7 +262,7 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     # CALL pushes a return address. Reserve a frame that realigns RSP before nested calls.
     frame_bytes = (8 * slot + 7) // 16 * 16 + 8
     entry = body["entry_block"]
-    lines = [".type ailig_entry,@function", "ailig_entry:"] if exported else []
+    lines = [f".type {export_symbol},@function", f"{export_symbol}:"] if export_symbol else []
     lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
     for index, param in enumerate(blocks[entry]["parameters"]):
         destination = slots[entry]["param:" + param["name"]]
@@ -98,17 +276,32 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     for name, block in blocks.items():
         locations = slots[name]
         lines.append(labels[name] + ":")
-        for operation in block["operations"]:
+        for index, operation in enumerate(block["operations"]):
             opcode = operation["op"]
             if operation["effects"]:
                 raise ValueError(f"unsupported effectful scalar operation: {opcode}")
+            result = locations[operation["id"] + ":value"]
+            if opcode in SCALAR_LITERALS:
+                # The CIR validator establishes the type and range of the literal.
+                literal = int(operation["inputs"][0]["literal"])
+                lines.extend((f"    movabsq ${literal:#x}, %rax", f"    movq %rax, {result}"))
+                continue
             ports = {item["name"]: locations.get(item.get("source")) for item in operation["inputs"]}
             if None in ports.values():
                 raise ValueError("expected parameters or prior values as scalar operands")
             if opcode == "call.pure":
                 arguments = [ports[name] for name in sorted(ports)]
-                callee = symbols[operation["callee"]]
-                lines.extend(_call(callee, arguments))
+                callee = operation["callee"]
+                lines.extend(_call(imports.get(callee, symbols[callee]), arguments, external=callee in imports))
+            elif opcode == "call.table":
+                label = f"{labels[name]}_table{index}"
+                arguments = [ports[port] for port in sorted(ports) if port != "selector"]
+                callees = [symbols[target] for target in targets(operation)]
+                lines.extend(_call_table(
+                    callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
+                ))
+            elif opcode == "u64.not":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    notq %rax"))
             else:
                 instructions = SCALAR_RULES.get(opcode)
                 if instructions is None or set(ports) != {"left", "right"}:
@@ -118,7 +311,6 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
                     line.format(right=ports["right"], overflow=f"{symbol}_overflow")
                     for line in instructions
                 )
-            result = locations[operation["id"] + ":value"]
             lines.append(f"    movq %rax, {result}")
 
         terminator = block["terminator"]
@@ -142,30 +334,49 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
             raise ValueError("unsupported scalar terminator")
 
     lines.extend((f"{symbol}_return:", f"    addq ${frame_bytes}, %rsp", "    ret"))
-    if uses_checked:
+    if needs_integer_trap:
         lines.extend((f"{symbol}_overflow:", "    ud2"))
-    if exported:
-        lines.append(".size ailig_entry,.-ailig_entry")
+    if uses_table:
+        lines.extend((f"{symbol}_bad_selector:", "    ud2"))
+    if export_symbol:
+        lines.append(f".size {export_symbol},.-{export_symbol}")
     return lines
 
 
-def _call(callee, arguments):
+def _call(callee, arguments, *, external=False):
     for register, source in zip(ARGUMENT_REGISTERS, arguments):
         yield f"    movq {source}, {register}"
     stack_arguments = arguments[len(ARGUMENT_REGISTERS):]
-    if stack_arguments:
-        # The frame is aligned. Round the outgoing area up to keep RSP aligned,
-        # and address caller slots relative to the original frame pointer.
-        outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+    outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+    if outgoing:
+        # Keep the stack aligned and address caller slots via the old RSP.
         yield "    movq %rsp, %r11"
         yield f"    subq ${outgoing}, %rsp"
         for index, source in enumerate(stack_arguments):
             yield f"    movq {source.replace('%rsp', '%r11')}, %rax"
             yield f"    movq %rax, {8 * index}(%rsp)"
-        yield f"    call {callee}"
-        yield f"    addq ${outgoing}, %rsp"
+    if external:
+        # E8 rel32 starts one byte before the relocation field.
+        yield "    .byte 0xe8"
+        yield f"    .reloc ., R_X86_64_PC32, {callee}-4"
+        yield "    .long 0"
     else:
         yield f"    call {callee}"
+    if outgoing:
+        yield f"    addq ${outgoing}, %rsp"
+
+
+def _call_table(callees, arguments, selector, label, trap):
+    # The ABI leaves upper register bits unspecified for a u32 argument.
+    for index in range(len(callees)):
+        yield f"    cmpl ${index}, {selector}"
+        yield f"    je {label}_target{index}"
+    yield f"    jmp {trap}"
+    for index, callee in enumerate(callees):
+        yield f"{label}_target{index}:"
+        yield from _call(callee, arguments)
+        yield f"    jmp {label}_done"
+    yield f"{label}_done:"
 
 
 def _edge(target, arguments, source_slots, target_slots, label):
@@ -179,12 +390,48 @@ def _edge(target, arguments, source_slots, target_slots, label):
     yield f"    jmp {label}"
 
 
-def emit(cir_path, target_path, assembler, assembler_sha256, output, *, terminal_traps=False):
+def emit(
+    cir_path, target_path, assembler, assembler_sha256, output, *,
+    terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL, split_function=None, partition=None,
+    source=False, provider_cir=None, export_provider=False,
+):
+    if not isinstance(entry_symbol, str) or not re.fullmatch(r"ailig_[A-Za-z0-9_]{1,58}", entry_symbol):
+        raise ValueError("expected an ELF entry symbol with the ailig_ prefix and 1–58 ASCII letters, digits or underscores")
+    if (split_function is None) != (partition is None) or partition not in (None, "caller", "callee"):
+        raise ValueError("split function and caller/callee partition must be specified together")
+    if provider_cir is not None and (partition != "caller" or export_provider):
+        raise ValueError("provider CIR requires a split caller partition")
+    if export_provider and split_function is not None:
+        raise ValueError("provider export cannot be combined with split emission")
+    provider_raw = None
+    if provider_cir is not None:
+        with provider_cir.open("rb") as stream:
+            provider_raw = stream.read(MAX_CIR_BYTES + 1)
+        if len(provider_raw) > MAX_CIR_BYTES:
+            raise ValueError("provider CIR exceeds the input limit")
     with cir_path.open("rb") as stream:
         raw = stream.read(MAX_CIR_BYTES + 1)
     if len(raw) > MAX_CIR_BYTES:
         raise ValueError("linked CIR exceeds the input limit")
-    assembly = _assembly(raw, terminal_traps=terminal_traps)
+    source_map = None
+    if source:
+        text = raw.decode("utf-8")
+        first_line = next((line.strip() for line in text.splitlines()
+                           if line.strip() and not line.lstrip().startswith("#")), "")
+        if first_line == "ailig memory 0.4":
+            module = g_memory_0_4.compile(text)
+            source_map = g_memory_0_4.source_map(text, cir_path.name)
+        else:
+            module = g_profile_0_4.compile(text)[2]
+            source_map = g_profile_0_4.source_map(text, cir_path.name)
+        raw = canonical_bytes(module)
+        if len(raw) > MAX_CIR_BYTES:
+            raise ValueError("compiled CIR exceeds the input limit")
+    assembly, binding = _assembly(
+        raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol,
+        split_function=split_function, partition=partition,
+        provider_raw=provider_raw, export_provider=export_provider,
+    )
     target = _sha(target_path.read_bytes())
     if target != TARGET_ABI_SHA256:
         raise ValueError("target ABI descriptor does not match M3 revision 0.1")
@@ -221,8 +468,14 @@ def emit(cir_path, target_path, assembler, assembler_sha256, output, *, terminal
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
+            "entry_symbol": binding["symbol"] if partition == "callee" or export_provider else entry_symbol,
             "object_sha256": _sha(data),
         }
+        if source_map is not None:
+            evidence["source_sha256"] = source_map["source_sha256"]
+            evidence["source_map"] = source_map
+        if binding is not None:
+            evidence["split_binding"] = binding
         os.replace(obj, output)
     return evidence
 
@@ -235,11 +488,19 @@ def main():
     parser.add_argument("--assembler-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--terminal-traps", action="store_true")
+    parser.add_argument("--entry-symbol", default=DEFAULT_ENTRY_SYMBOL)
+    parser.add_argument("--source", action="store_true", help="compile AILIG source instead of reading canonical CIR")
+    parser.add_argument("--split-function")
+    parser.add_argument("--partition", choices=("caller", "callee"))
+    parser.add_argument("--provider-cir", type=Path)
+    parser.add_argument("--export-provider", action="store_true")
     args = parser.parse_args()
     try:
         evidence = emit(
             args.cir, args.target_abi, args.assembler, args.assembler_sha256,
-            args.output, terminal_traps=args.terminal_traps,
+            args.output, terminal_traps=args.terminal_traps, entry_symbol=args.entry_symbol,
+            split_function=args.split_function, partition=args.partition, source=args.source,
+            provider_cir=args.provider_cir, export_provider=args.export_provider,
         )
     except (OSError, ValueError, ValidationError, subprocess.SubprocessError, RecursionError) as error:
         parser.exit(1, f"{error}\n")

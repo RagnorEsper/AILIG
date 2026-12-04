@@ -249,10 +249,12 @@ independentemente. O backend não pode redefinir a semântica da linguagem.
 
 ### M4 — Backend real de código de máquina — em implementação
 
-A [fatia M4](https://github.com/RagnorEsper/AILIG/blob/m4-scalar-elf/docs/AILIG_M4_SCALAR_ELF_0_1.md)
-já emite ELF64 para aritmética `u64`, fluxo acíclico e chamadas diretas
-intramódulo. Os nove testes locais passaram na extração independente.
-O marco continua aberto e a evidência de CI da nova origem está pendente.
+O candidato M4 no PR #2 emite ELF64 para o alvo Linux x86-64, com
+aritmética escalar, chamadas locais e entre objetos, vinculação tipada
+de um provedor compilado separadamente e memória escalar na pilha.
+O pacote Linux inclui a compilação de fonte AILIG e um teste de emissão,
+ligação e execução nativa fora do checkout. O aceite depende do CI do
+candidato, incluindo o pacote com binários reais e a conformance.
 
 - Emitir objetos e executáveis AILIG e ligar módulos; backend externo é permitido,
   com versão fixada e lowering auditável.
@@ -357,10 +359,11 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 
-**Próximo incremento:** validar a branch `m4-scalar-elf` no CI independente.
-Ampliar a fatia emitida com argumentos por pilha e chamadas indiretas fechadas,
-seguida de memória e ligação entre módulos. A aceitação M4 exige execução a
-partir do pacote instalado, conforme os critérios acima. Para distribuição
+A fatia inicial do M4 foi integrada pelo PR #1 com argumentos por pilha.
+Este incremento adiciona lowering de chamadas indiretas fechadas.
+
+**Próximo incremento:** validar o candidato M4 no CI do PR #2, incluindo
+o pacote instalado. Para distribuição
 pública, fechar o inventário de terceiros e a revisão do runtime por alvo.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |

@@ -1,7 +1,7 @@
 # AILIG M4 — Primeira emissão ELF64
 
 A fatia experimental usa o [contrato M3 aceito](AILIG_M3_ACCEPTANCE.json).
-O emitter Python valida linked CIR canônico e baixa adições `u64`, comparações, desvios escalares e chamadas diretas
+O emitter Python valida linked CIR canônico e baixa aritmética `u64`, operações bit a bit, comparações, desvios e chamadas
 para instruções inteiras de x86-64. GNU assembler é a
 primeira toolchain de emissão. Cada execução exige um SHA-256 explícito do
 executável do assembler e registra a versão que realizou a emissão. A
@@ -16,13 +16,16 @@ seis primeiros argumentos por RDI, RSI, RDX, RCX, R8 e R9. Os demais usam
 slots de oito bytes na pilha em ordem CIR. O caller reserva e recupera a área
 de argumentos e mantém alinhamento de 16 bytes antes da chamada. O retorno usa RAX.
 Cada função realinha a própria pilha antes de emitir chamadas. As referências
-a funções internas são locais ao objeto. O backend admite `jump`,
-`branch`, retorno u64, comparações `u64.eq` e `u64.lt`, além de somas nos modos
-wrapping, saturating e checked. Os resultados e parâmetros de cada bloco
+a funções internas são locais ao objeto. O backend admite `jump`, `branch` e retorno `u64`. A cobertura escalar
+inclui adição, subtração e multiplicação nos modos checked, wrapping e
+saturating, divisão checked, resto, deslocamentos lógicos, operações bit a
+bit `and`, `or`, `xor` e `not`, e comparações `eq`, `lt`, `le`, `gt` e
+`ge`. Deslocamentos recebem uma contagem `u32` e a largura é verificada antes
+da instrução x86-64. Literais `u64`, `u32` e `bool` ocupam slots de oito bytes. Os resultados e parâmetros de cada bloco
 ocupam slots distintos. Cada aresta copia seus argumentos para o bloco de
 destino antes do salto, na ordem dos parâmetros de destino. As duas entradas ABI chegam em RDI e RSI e o resultado sai em
 RAX. O módulo produz um objeto AMD64 ELF64 little-endian `ET_REL`, com símbolo
-fixo `ailig_entry` global e hidden, sem relocações. O chamador da fixture
+`ailig_entry` por padrão, global e hidden, sem relocações. O chamador da fixture
 fornece o único ponto de entrada de processo e reporta os valores ao teste.
 
 ```sh
@@ -36,9 +39,10 @@ python -m ailig.backends.x86_64_scalar_0_1 input.cir.json \
 Após a emissão, stdout contém um registro com hashes do CIR, descritor de
 alvo, backend, assembler, assembly e objeto. A publicação do arquivo é
 atômica. CIR fora da fatia ou uma identidade incompatível de toolchain
-falham antes de publicar a saída. Para `u64.add.checked`, passe
-`--terminal-traps` apenas se o ambiente tratar `UD2` como falha terminal.
-Overflow checked emite `UD2` e não devolve valor. O registro de emissão
+falham antes de publicar a saída. Operações que podem falhar exigem `--terminal-traps`.
+Estouro checked, divisor zero, contagem de deslocamento fora da largura e
+seletor fora da tabela emitem `UD2` no caminho que encontra a falha.
+O registro de emissão
 inclui a opção de falha terminal.
 
 ## Verificação
@@ -59,6 +63,65 @@ confere ausência de relocações e compara chamadas com um, dois e três
 argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
-M4 segue em implementação. Faltam suporte a outros opcodes e funções,
-memória, laços, chamadas indiretas, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
-distribuição do compilador no pacote instalado.
+O candidato M4 cobre o alvo Linux x86-64 experimental. Conversões e outros
+tipos escalares, laços e memória além da pilha escalar permanecem fora desta
+fatia.
+
+## Despacho por tabela fechada
+
+O emitter aceita `call.table` com alvos locais validados pela CIR.
+A entrada adicional `(u32, u64) -> u64` recebe o seletor no primeiro
+argumento. O código considera os 32 bits baixos e despacha por comparação
+e chamada direta ao alvo local correspondente. Um seletor fora da tabela
+dispara `UD2`. A emissão exige `--terminal-traps` para esse opcode.
+A fixture exercita um seletor literal definido no próprio CIR, um desvio
+com literal booleano e o valor máximo de `u64`.
+
+## Ligação de objetos independentes
+
+Use `--entry-symbol ailig_nome` para distinguir objetos compilados
+separadamente que serão ligados ao mesmo executável. O símbolo deve ter
+o prefixo `ailig_` e um sufixo de 1 a 58 letras ASCII, dígitos ou
+underscores. O registro de emissão identifica o símbolo escolhido.
+
+A fixture liga dois objetos AILIG à mesma entrada de processo e chama
+cada símbolo pelo ABI M3, verificando resultados diferentes para os mesmos
+argumentos. As chamadas da fixture resolvem símbolos no linker.
+
+### Chamada direta entre objetos do mesmo CIR
+
+Use `--split-function nome --partition caller` para emitir o objeto
+chamador e `--split-function nome --partition callee` para emitir a função
+separada. Forneça o mesmo CIR canônico e o mesmo descritor M3 às duas
+emissões. A função extraída deve ser interna, folha e chamada diretamente.
+O registro informa a partição, o símbolo e o hash da assinatura.
+
+O símbolo hidden deriva da identidade do CIR, da função e do contrato M3.
+A chamada usa `R_X86_64_PC32` com addend -4. O GNU ld resolve esse símbolo
+na ligação estática e rejeita a ausência do objeto callee. A fixture
+compara o executável ligado com o interpretador do CIR.
+
+### Provedor compilado separadamente
+
+Emita um CIR provedor com `--export-provider`. Na emissão do chamador,
+informe `--split-function nome --partition caller --provider-cir provedor.json`.
+O provedor tem uma função exportada. O backend confere a assinatura e o
+corpo CIR contra a função folha de referência do chamador. O nome hidden
+vincula o CIR do provedor ao contrato M3. Essa fatia ainda exige um corpo
+de referência no chamador para validar e interpretar o programa completo.
+
+## Pilha nativa e compilador instalado
+
+A fonte de memória `m4_stack_u64.ailig` usa uma função linear
+`(u64, u64) -> u64`, com alocação de pilha inicializada, gravação, leitura
+e liberação de um `u64` local. O compilador resolve os acessos para slots
+do frame e rejeita uso após a liberação. Heap, estáticos, ponteiros
+brutos e CFG com referências permanecem fora desta fatia nativa.
+
+Use `--source` com AILIG 0.4 escalar ou AILIG memory 0.4. O recibo inclui
+o hash da fonte e seu mapa de origem para o CIR. O pacote Linux
+x86-64 inclui o compilador e o descritor ABI. Execute
+`python PREFIX/bundle.py native-smoke PREFIX` para compilar duas vezes da
+instalação, comparar os objetos, inspecionar a desassemblagem, ligar com
+GNU ld e executar o ELF fora do checkout. O recibo inclui os hashes do
+linker, do executável e da desassemblagem.

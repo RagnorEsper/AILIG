@@ -22,3 +22,53 @@ e o aviso de copyright de Renato de Paula Moreira.
 A branch M4 passou a baixar argumentos u64 por pilha nas chamadas diretas.
 Os nove testes locais passaram, incluindo casos de 7, 8 e 9 argumentos.
 As chamadas indiretas fechadas são a próxima extensão do backend.
+
+O PR #1 foi integrado em `7b840d0` após nove workflows bem-sucedidos no
+seu HEAD. O incremento seguinte acrescenta lowering de `call.table` com
+seletores `u32`, destinos locais tipados e trap terminal fora da tabela.
+A fixture do M4 verifica os destinos válidos contra o interpretador.
+M4 continua em implementação. As próximas frentes são memória e ligação
+entre módulos.
+
+Em 2026-12-04, a segunda tentativa no GitHub Actions passou em ELF64 e M3.
+A conformance detectou o hash desatualizado do roadmap. O inventário e
+a referência foram regenerados e verificados localmente.
+
+O backend também aceita símbolos de entrada distintos para ligar dois objetos
+AILIG independentes ao mesmo executável. A suíte local M4 passou com 12 testes,
+e a validação M3 passou com 15 testes Python e as fixtures de ABI.
+Chamadas AILIG entre módulos via relocações e lowering de memória seguem pendentes.
+
+O incremental seguinte particiona um CIR canônico em chamador e função folha,
+com símbolo hidden vinculado à identidade do CIR e relocação R_X86_64_PC32.
+A suíte ELF64 passou localmente com 14 testes e M3 passou com 15 testes Python
+mais as fixtures de ABI. Ligação tipada de CIR distintos e memória seguem pendentes.
+
+O emissor baixa literais u64, u32 e bool. A fixture confronta os dois braços
+de um desvio literal com o interpretador e usa o maior u64 junto com um
+seletor literal de call.table. Passaram 15 testes locais M4 e 15 M3,
+além das fixtures de ABI.
+
+O emissor ELF64 cobre subtração e multiplicação u64 wrapping/saturating,
+além de and/or/xor. A suíte M4 passou com 16 testes locais, incluindo 77
+comparações com o avaliador. As fixtures de ABI, os 15 testes M3 e o
+inventário da linguagem também passaram.
+
+O backend cobre operações escalares u64 sem conversões, incluindo resto,
+deslocamentos, comparações e traps de aritmética. Foram verificados 18 testes
+M4, 15 M3, fixtures de ABI, registros e inventário. M4 ainda exige memória,
+ligação tipada de CIR distintos e execução a partir do pacote instalado.
+
+O candidato M4 agora compila fonte, baixa acesso a u64 na pilha, liga um
+provedor tipado compilado de CIR separado e inclui o compilador no ZIP
+Linux x86-64. Passaram localmente 20 testes M4, 15 M3, 7 de bundle, ABI,
+matriz, inventário e um smoke instalado com binários auxiliares de teste
+não usados na execução nativa. A aceitação aguarda o CI do candidato,
+incluindo o pacote com binários Rust reais e a conformance.
+
+## Aceite do M4
+
+O M4 foi aceito para o alvo experimental Linux x86-64 no candidato
+`176cddb`, após nove workflows aprovados, incluindo 42 jobs de conformance.
+O registro [AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
+vincula as evidências ao commit testado. O próximo marco do roadmap é M5.
