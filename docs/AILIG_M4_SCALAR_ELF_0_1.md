@@ -60,7 +60,7 @@ argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
 M4 segue em implementação. Faltam suporte a outros opcodes e funções,
-memória, laços, outras causas de trap, mapa de origem, chamadas entre módulos com relocações e
+memória, laços, outras causas de trap, mapa de origem, ligação tipada de módulos compilados a partir de CIR distintos e
 distribuição do compilador no pacote instalado.
 
 ## Despacho por tabela fechada
@@ -80,5 +80,19 @@ underscores. O registro de emissão identifica o símbolo escolhido.
 
 A fixture liga dois objetos AILIG à mesma entrada de processo e chama
 cada símbolo pelo ABI M3, verificando resultados diferentes para os mesmos
-argumentos. As chamadas da fixture resolvem símbolos no linker. Chamadas
-AILIG entre módulos e suas relocações seguem como trabalho do M4.
+argumentos. As chamadas da fixture resolvem símbolos no linker.
+
+### Chamada direta entre objetos do mesmo CIR
+
+Use `--split-function nome --partition caller` para emitir o objeto
+chamador e `--split-function nome --partition callee` para emitir a função
+separada. Forneça o mesmo CIR canônico e o mesmo descritor M3 às duas
+emissões. A função extraída deve ser interna, folha e chamada diretamente.
+O registro informa a partição, o símbolo e o hash da assinatura.
+
+O símbolo hidden deriva da identidade do CIR, da função e do contrato M3.
+A chamada usa `R_X86_64_PC32` com addend -4. O GNU ld resolve esse símbolo
+na ligação estática e rejeita a ausência do objeto callee. A fixture
+compara o executável ligado com o interpretador do CIR. A verificação
+completa de planos e relocações para módulos compilados independentemente
+continua pendente.

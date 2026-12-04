@@ -38,3 +38,8 @@ O backend também aceita símbolos de entrada distintos para ligar dois objetos
 AILIG independentes ao mesmo executável. A suíte local M4 passou com 12 testes,
 e a validação M3 passou com 15 testes Python e as fixtures de ABI.
 Chamadas AILIG entre módulos via relocações e lowering de memória seguem pendentes.
+
+O incremental seguinte particiona um CIR canônico em chamador e função folha,
+com símbolo hidden vinculado à identidade do CIR e relocação R_X86_64_PC32.
+A suíte ELF64 passou localmente com 14 testes e M3 passou com 15 testes Python
+mais as fixtures de ABI. Ligação tipada de CIR distintos e memória seguem pendentes.

@@ -117,7 +117,7 @@ class ScalarEmissionTests(unittest.TestCase):
         self.cir = self.root / "input.json"
         self.cir.write_bytes(canonical_bytes(compile_g_profile(SOURCE)[2]))
 
-    def run_emitter(self, output, pin=None, *, terminal_traps=False, entry_symbol=None):
+    def run_emitter(self, output, pin=None, *, terminal_traps=False, entry_symbol=None, split=()):
         return subprocess.run(
             [
                 sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", str(self.cir),
@@ -126,6 +126,7 @@ class ScalarEmissionTests(unittest.TestCase):
                 "--output", str(output),
                 *(["--terminal-traps"] if terminal_traps else []),
                 *(["--entry-symbol=" + entry_symbol] if entry_symbol is not None else []),
+                *split,
             ],
             capture_output=True, timeout=45,
         )
@@ -217,6 +218,59 @@ class ScalarEmissionTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, struct.pack("<QQ", 0, 2**64 - 1))
+
+    def test_direct_call_between_objects_uses_pc32_and_matches_interpreter(self):
+        _, _, linked = compile_g_profile(CALL_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        receipts = {}
+        for partition in ("caller", "callee"):
+            result = self.run_emitter(
+                self.root / (partition + ".o"),
+                split=("--split-function", "inner", "--partition", partition),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            receipts[partition] = json.loads(result.stdout)["split_binding"]
+
+        binding = receipts["caller"]
+        self.assertEqual({**binding, "partition": "callee"}, receipts["callee"])
+        caller = self.root / "caller.o"
+        callee = self.root / "callee.o"
+        elf = subprocess.check_output(["readelf", "-Wrs", caller], text=True, timeout=10)
+        self.assertRegex(elf, rf"R_X86_64_PC32.*{binding['symbol']} - 4")
+        self.assertNotIn("R_X86_64_PLT32", elf)
+
+        cases = [(7, 4), (2**64 - 1, 1)]
+        result = self.run_linked(caller, cases, extra_objects=[callee])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        u64_type = next(
+            row["type_sha256"] for row in linked["interface"]["types"]
+            if row["type"] == {"kind": "primitive", "name": "u64"}
+        )
+        expected = [
+            execute_structured_linked_module_0_3(linked, "main", [
+                {"type_sha256": u64_type, "value": n} for n in case
+            ])["result"]["value"] for case in cases
+        ]
+        self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
+        missing = subprocess.run(
+            ["ld", "-o", self.root / "missing", self.root / "harness.o", caller],
+            capture_output=True, timeout=10,
+        )
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn(binding["symbol"].encode(), missing.stderr)
+
+    def test_split_rejects_nonleaf_and_entrypoint(self):
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(CALL_SOURCE)[2]))
+        obj = self.root / "invalid.o"
+        for function, diagnostic in (("main", b"internal function"), ("middle", b"must be a leaf")):
+            with self.subTest(function=function):
+                result = self.run_emitter(
+                    obj, split=("--split-function", function, "--partition", "callee")
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertFalse(obj.exists())
 
     def test_invalid_entry_symbol_preserves_output(self):
         output = self.root / "existing.o"

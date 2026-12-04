@@ -31,7 +31,7 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _assembly(raw, *, terminal_traps, entry_symbol):
+def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
@@ -58,17 +58,55 @@ def _assembly(raw, *, terminal_traps, entry_symbol):
         body["function"]: f".Lfunction{index}"
         for index, body in enumerate(linked["bodies"])
     }
-    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
-    for body in linked["bodies"]:
-        export_symbol = entry_symbol if body["function"] == entrypoint else None
+    bodies = linked["bodies"]
+    exports = {entrypoint: entry_symbol}
+    imports = {}
+    binding = None
+    if split_function is not None:
+        selected = next((body for body in bodies if body["function"] == split_function), None)
+        if selected is None or split_function == entrypoint:
+            raise ValueError("split function must be an internal function")
+        operations = [
+            op for body in bodies for block in body["blocks"] for op in block["operations"]
+        ]
+        if any(op["op"].startswith("call.") for block in selected["blocks"] for op in block["operations"]):
+            raise ValueError("split function must be a leaf")
+        if any(op["op"] == "call.table" and split_function in targets(op) for op in operations):
+            raise ValueError("split function may only be called directly")
+        if not any(op["op"] == "call.pure" and op["callee"] == split_function for op in operations):
+            raise ValueError("split function must have a direct caller")
+
+        declaration = next(fn for fn in interface["functions"] if fn["name"] == split_function)
+        identity = _sha(canonical_bytes([_sha(raw), split_function, TARGET_ABI_SHA256]))
+        external_symbol = f"ailig_split_{identity}"
+        binding = {
+            "symbol": external_symbol,
+            "function": split_function,
+            "signature_sha256": declaration["type_sha256"],
+            "partition": partition,
+        }
+        if partition == "caller":
+            imports[split_function] = external_symbol
+            bodies = [body for body in bodies if body is not selected]
+        else:
+            exports = {split_function: external_symbol}
+            bodies = [selected]
+
+    lines = [".text"]
+    for symbol in exports.values():
+        lines.extend((f".globl {symbol}", f".hidden {symbol}"))
+    for symbol in imports.values():
+        lines.append(f".hidden {symbol}")
+    for body in bodies:
         lines.extend(_function_lines(
-            body, symbols, export_symbol=export_symbol, terminal_traps=terminal_traps
+            body, symbols, imports, export_symbol=exports.get(body["function"]),
+            terminal_traps=terminal_traps,
         ))
     lines.append('.section .note.GNU-stack,"",@progbits')
-    return ("\n".join(lines) + "\n").encode("ascii")
+    return ("\n".join(lines) + "\n").encode("ascii"), binding
 
 
-def _function_lines(body, symbols, *, export_symbol, terminal_traps):
+def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
     uses_checked = any(
@@ -122,8 +160,8 @@ def _function_lines(body, symbols, *, export_symbol, terminal_traps):
                 raise ValueError("expected parameters or prior values as scalar operands")
             if opcode == "call.pure":
                 arguments = [ports[name] for name in sorted(ports)]
-                callee = symbols[operation["callee"]]
-                lines.extend(_call(callee, arguments))
+                callee = operation["callee"]
+                lines.extend(_call(imports.get(callee, symbols[callee]), arguments, external=callee in imports))
             elif opcode == "call.table":
                 label = f"{labels[name]}_table{index}"
                 arguments = [ports[port] for port in sorted(ports) if port != "selector"]
@@ -173,23 +211,27 @@ def _function_lines(body, symbols, *, export_symbol, terminal_traps):
     return lines
 
 
-def _call(callee, arguments):
+def _call(callee, arguments, *, external=False):
     for register, source in zip(ARGUMENT_REGISTERS, arguments):
         yield f"    movq {source}, {register}"
     stack_arguments = arguments[len(ARGUMENT_REGISTERS):]
-    if stack_arguments:
-        # The frame is aligned. Round the outgoing area up to keep RSP aligned,
-        # and address caller slots relative to the original frame pointer.
-        outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+    outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+    if outgoing:
+        # Keep the stack aligned and address caller slots via the old RSP.
         yield "    movq %rsp, %r11"
         yield f"    subq ${outgoing}, %rsp"
         for index, source in enumerate(stack_arguments):
             yield f"    movq {source.replace('%rsp', '%r11')}, %rax"
             yield f"    movq %rax, {8 * index}(%rsp)"
-        yield f"    call {callee}"
-        yield f"    addq ${outgoing}, %rsp"
+    if external:
+        # E8 rel32 starts one byte before the relocation field.
+        yield "    .byte 0xe8"
+        yield f"    .reloc ., R_X86_64_PC32, {callee}-4"
+        yield "    .long 0"
     else:
         yield f"    call {callee}"
+    if outgoing:
+        yield f"    addq ${outgoing}, %rsp"
 
 
 def _call_table(callees, arguments, selector, label, trap):
@@ -218,15 +260,20 @@ def _edge(target, arguments, source_slots, target_slots, label):
 
 def emit(
     cir_path, target_path, assembler, assembler_sha256, output, *,
-    terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL,
+    terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL, split_function=None, partition=None,
 ):
     if not isinstance(entry_symbol, str) or not re.fullmatch(r"ailig_[A-Za-z0-9_]{1,58}", entry_symbol):
         raise ValueError("expected an ELF entry symbol with the ailig_ prefix and 1–58 ASCII letters, digits or underscores")
+    if (split_function is None) != (partition is None) or partition not in (None, "caller", "callee"):
+        raise ValueError("split function and caller/callee partition must be specified together")
     with cir_path.open("rb") as stream:
         raw = stream.read(MAX_CIR_BYTES + 1)
     if len(raw) > MAX_CIR_BYTES:
         raise ValueError("linked CIR exceeds the input limit")
-    assembly = _assembly(raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol)
+    assembly, binding = _assembly(
+        raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol,
+        split_function=split_function, partition=partition,
+    )
     target = _sha(target_path.read_bytes())
     if target != TARGET_ABI_SHA256:
         raise ValueError("target ABI descriptor does not match M3 revision 0.1")
@@ -263,9 +310,11 @@ def emit(
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
-            "entry_symbol": entry_symbol,
+            "entry_symbol": binding["symbol"] if partition == "callee" else entry_symbol,
             "object_sha256": _sha(data),
         }
+        if binding is not None:
+            evidence["split_binding"] = binding
         os.replace(obj, output)
     return evidence
 
@@ -279,11 +328,14 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--terminal-traps", action="store_true")
     parser.add_argument("--entry-symbol", default=DEFAULT_ENTRY_SYMBOL)
+    parser.add_argument("--split-function")
+    parser.add_argument("--partition", choices=("caller", "callee"))
     args = parser.parse_args()
     try:
         evidence = emit(
             args.cir, args.target_abi, args.assembler, args.assembler_sha256,
             args.output, terminal_traps=args.terminal_traps, entry_symbol=args.entry_symbol,
+            split_function=args.split_function, partition=args.partition,
         )
     except (OSError, ValueError, ValidationError, subprocess.SubprocessError, RecursionError) as error:
         parser.exit(1, f"{error}\n")
