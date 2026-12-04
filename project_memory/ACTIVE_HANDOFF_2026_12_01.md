@@ -48,3 +48,8 @@ O emissor baixa literais u64, u32 e bool. A fixture confronta os dois braços
 de um desvio literal com o interpretador e usa o maior u64 junto com um
 seletor literal de call.table. Passaram 15 testes locais M4 e 15 M3,
 além das fixtures de ABI.
+
+O emissor ELF64 cobre subtração e multiplicação u64 wrapping/saturating,
+além de and/or/xor. A suíte M4 passou com 16 testes locais, incluindo 77
+comparações com o avaliador. As fixtures de ABI, os 15 testes M3 e o
+inventário da linguagem também passaram.

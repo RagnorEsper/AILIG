@@ -1,7 +1,7 @@
 # AILIG M4 — Primeira emissão ELF64
 
 A fatia experimental usa o [contrato M3 aceito](AILIG_M3_ACCEPTANCE.json).
-O emitter Python valida linked CIR canônico e baixa adições `u64`, comparações, desvios escalares e chamadas diretas
+O emitter Python valida linked CIR canônico e baixa aritmética `u64`, operações bit a bit, comparações, desvios e chamadas
 para instruções inteiras de x86-64. GNU assembler é a
 primeira toolchain de emissão. Cada execução exige um SHA-256 explícito do
 executável do assembler e registra a versão que realizou a emissão. A
@@ -18,7 +18,8 @@ de argumentos e mantém alinhamento de 16 bytes antes da chamada. O retorno usa 
 Cada função realinha a própria pilha antes de emitir chamadas. As referências
 a funções internas são locais ao objeto. O backend admite `jump`,
 `branch`, retorno u64, comparações `u64.eq` e `u64.lt`, além de somas nos modos
-wrapping, saturating e checked. Literais `u64`, `u32` e `bool` ocupam
+wrapping, saturating e checked, subtração e multiplicação wrapping e
+saturating e as operações bit a bit `and`, `or` e `xor`. Literais `u64`, `u32` e `bool` ocupam
 os mesmos slots de oito bytes. Os resultados e parâmetros de cada bloco
 ocupam slots distintos. Cada aresta copia seus argumentos para o bloco de
 destino antes do salto, na ordem dos parâmetros de destino. As duas entradas ABI chegam em RDI e RSI e o resultado sai em

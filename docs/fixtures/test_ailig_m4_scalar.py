@@ -504,15 +504,39 @@ end
                 self.assertEqual(result.returncode, -signal.SIGILL)
                 self.assertEqual(result.stdout, b"")
 
+    def test_u64_arithmetic_and_bitwise_operations_match_evaluator(self):
+        largest = 2**64 - 1
+        cases = [
+            (0, 0), (0, 1), (1, 0), (5, 7), (7, 5),
+            (largest, 1), (largest, 2), (largest, largest),
+            (2**32, 2**32), (2**32 - 1, 2**32 + 1),
+            (0xAAAAAAAAAAAAAAAA, 0x5555555555555555),
+        ]
+        for operation in (
+            "sub.wrapping", "sub.saturating", "mul.wrapping", "mul.saturating",
+            "and", "or", "xor",
+        ):
+            with self.subTest(operation=operation):
+                source = SOURCE.replace("u64.add.wrapping", f"u64.{operation}")
+                _, _, linked = compile_g_profile(source)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "arithmetic.o"
+                emitted = self.run_emitter(obj)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = [evaluate("u64", operation, left, right) for left, right in cases]
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
-            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.sub.wrapping"))[2]
+            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.rem"))[2]
         ))
         output = self.root / "existing.o"
         output.write_bytes(b"prior output")
         result = self.run_emitter(output)
         self.assertEqual(result.returncode, 1)
-        self.assertIn(b"unsupported scalar operation: u64.sub.wrapping", result.stderr)
+        self.assertIn(b"unsupported scalar operation: u64.rem", result.stderr)
         self.assertEqual(output.read_bytes(), b"prior output")
         self.assertFalse(result.stdout)
 

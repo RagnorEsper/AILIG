@@ -23,6 +23,15 @@ SCALAR_RULES = {
     "u64.add.wrapping": ("    addq {right}, %rax",),
     "u64.add.saturating": ("    addq {right}, %rax", "    movq $-1, %rdx", "    cmovcq %rdx, %rax"),
     "u64.add.checked": ("    addq {right}, %rax", "    jc {overflow}"),
+    "u64.sub.wrapping": ("    subq {right}, %rax",),
+    "u64.sub.saturating": ("    subq {right}, %rax", "    movq $0, %rdx", "    cmovcq %rdx, %rax"),
+    "u64.mul.wrapping": ("    imulq {right}, %rax",),
+    "u64.mul.saturating": (
+        "    mulq {right}", "    testq %rdx, %rdx", "    movq $-1, %rdx", "    cmovneq %rdx, %rax",
+    ),
+    "u64.and": ("    andq {right}, %rax",),
+    "u64.or": ("    orq {right}, %rax",),
+    "u64.xor": ("    xorq {right}, %rax",),
     "u64.eq": ("    cmpq {right}, %rax", "    sete %al", "    movzbl %al, %eax"),
     "u64.lt": ("    cmpq {right}, %rax", "    setb %al", "    movzbl %al, %eax"),
 }
