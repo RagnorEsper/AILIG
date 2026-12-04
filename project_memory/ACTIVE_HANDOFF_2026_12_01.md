@@ -29,3 +29,7 @@ seletores `u32`, destinos locais tipados e trap terminal fora da tabela.
 A fixture do M4 verifica os destinos válidos contra o interpretador.
 M4 continua em implementação. As próximas frentes são memória e ligação
 entre módulos.
+
+Em 2026-12-04, a segunda tentativa no GitHub Actions passou em ELF64 e M3.
+A conformance detectou o hash desatualizado do roadmap. O inventário e
+a referência foram regenerados e verificados localmente.
