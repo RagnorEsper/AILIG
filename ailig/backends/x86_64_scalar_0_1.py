@@ -18,6 +18,7 @@ TARGET_ABI_SHA256 = "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece38
 DEFAULT_ENTRY_SYMBOL = "ailig_entry"
 MAX_CIR_BYTES = 1 << 20
 ARGUMENT_REGISTERS = ("%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9")
+SCALAR_LITERALS = frozenset({"const.u64", "const.u32", "const.bool"})
 SCALAR_RULES = {
     "u64.add.wrapping": ("    addq {right}, %rax",),
     "u64.add.saturating": ("    addq {right}, %rax", "    movq $-1, %rdx", "    cmovcq %rdx, %rax"),
@@ -155,6 +156,12 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
             opcode = operation["op"]
             if operation["effects"]:
                 raise ValueError(f"unsupported effectful scalar operation: {opcode}")
+            result = locations[operation["id"] + ":value"]
+            if opcode in SCALAR_LITERALS:
+                # The CIR validator establishes the type and range of the literal.
+                literal = int(operation["inputs"][0]["literal"])
+                lines.extend((f"    movabsq ${literal:#x}, %rax", f"    movq %rax, {result}"))
+                continue
             ports = {item["name"]: locations.get(item.get("source")) for item in operation["inputs"]}
             if None in ports.values():
                 raise ValueError("expected parameters or prior values as scalar operands")
@@ -178,7 +185,6 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
                     line.format(right=ports["right"], overflow=f"{symbol}_overflow")
                     for line in instructions
                 )
-            result = locations[operation["id"] + ":value"]
             lines.append(f"    movq %rax, {result}")
 
         terminator = block["terminator"]

@@ -43,3 +43,8 @@ O incremental seguinte particiona um CIR canônico em chamador e função folha,
 com símbolo hidden vinculado à identidade do CIR e relocação R_X86_64_PC32.
 A suíte ELF64 passou localmente com 14 testes e M3 passou com 15 testes Python
 mais as fixtures de ABI. Ligação tipada de CIR distintos e memória seguem pendentes.
+
+O emissor baixa literais u64, u32 e bool. A fixture confronta os dois braços
+de um desvio literal com o interpretador e usa o maior u64 junto com um
+seletor literal de call.table. Passaram 15 testes locais M4 e 15 M3,
+além das fixtures de ABI.

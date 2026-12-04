@@ -272,6 +272,56 @@ class ScalarEmissionTests(unittest.TestCase):
                 self.assertIn(diagnostic, result.stderr)
                 self.assertFalse(obj.exists())
 
+    def test_scalar_literals_feed_branch_and_closed_call_table(self):
+        source = """ailig 0.4
+module m4.literals
+profile freestanding
+fn double(value:u64) -> u64
+  block entry(value:u64)
+    let answer:u64 = u64.add.wrapping value value
+    return answer
+end
+fn identity(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end
+export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let condition:bool = false
+    branch condition then low(a) else high(b)
+  block low(value:u64)
+    return value
+  block high(value:u64)
+    let largest:u64 = 18446744073709551615
+    let selector:u32 = 1
+    let selected:u64 = call.table double,identity selector largest
+    let result:u64 = u64.add.wrapping selected value
+    return result
+end
+"""
+        obj = self.root / "literals.o"
+        for condition in ("false", "true"):
+            with self.subTest(condition=condition):
+                _, _, module = compile_g_profile(
+                    source.replace("condition:bool = false", f"condition:bool = {condition}")
+                )
+                self.cir.write_bytes(canonical_bytes(module))
+                emitted = self.run_emitter(obj, terminal_traps=True)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                cases = [(42, 2), (11, 0)]
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                u64_type = next(
+                    row["type_sha256"] for row in module["interface"]["types"]
+                    if row["type"] == {"kind": "primitive", "name": "u64"}
+                )
+                expected = [
+                    execute_structured_linked_module_0_3(module, "main", [
+                        {"type_sha256": u64_type, "value": value} for value in case
+                    ])["result"]["value"] for case in cases
+                ]
+                self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
     def test_invalid_entry_symbol_preserves_output(self):
         output = self.root / "existing.o"
         output.write_bytes(b"original")
