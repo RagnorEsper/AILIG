@@ -1,0 +1,250 @@
+"""Experimental M4 ELF64 emitter for scalar freestanding control flow."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
+from ailig.validator import ValidationError, canonical_bytes
+
+
+TARGET_ABI_SHA256 = "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3"
+MAX_CIR_BYTES = 1 << 20
+ARGUMENT_REGISTERS = ("%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9")
+SCALAR_RULES = {
+    "u64.add.wrapping": ("    addq {right}, %rax",),
+    "u64.add.saturating": ("    addq {right}, %rax", "    movq $-1, %rdx", "    cmovcq %rdx, %rax"),
+    "u64.add.checked": ("    addq {right}, %rax", "    jc {overflow}"),
+    "u64.eq": ("    cmpq {right}, %rax", "    sete %al", "    movzbl %al, %eax"),
+    "u64.lt": ("    cmpq {right}, %rax", "    setb %al", "    movzbl %al, %eax"),
+}
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _assembly(raw, *, terminal_traps):
+    cir = json.loads(raw.decode("utf-8"))
+    if canonical_bytes(cir) != raw:
+        raise ValueError("expected canonical linked CIR JSON")
+    linked = validate_structured_linked_module_0_3(cir)
+    interface = linked["interface"]
+    if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:
+        raise ValueError("expected one freestanding entrypoint")
+    entrypoint = linked["entrypoints"][0]
+    types = {item["type_sha256"]: item["type"] for item in interface["types"]}
+    u64 = {"kind": "primitive", "name": "u64"}
+    for function in interface["functions"]:
+        signature = types[function["type_sha256"]]
+        parameters = signature["parameters"]
+        if signature["result"] != u64 or any(param != u64 for param in parameters):
+            raise ValueError("expected scalar u64 function signature")
+        if function["name"] == entrypoint and len(parameters) != 2:
+            raise ValueError("expected entry signature (u64, u64) -> u64")
+
+    symbols = {
+        body["function"]: f".Lfunction{index}"
+        for index, body in enumerate(linked["bodies"])
+    }
+    lines = [".text", ".globl ailig_entry", ".hidden ailig_entry"]
+    for body in linked["bodies"]:
+        exported = body["function"] == entrypoint
+        lines.extend(_function_lines(body, symbols, exported=exported, terminal_traps=terminal_traps))
+    lines.append('.section .note.GNU-stack,"",@progbits')
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _function_lines(body, symbols, *, exported, terminal_traps):
+    symbol = symbols[body["function"]]
+    blocks = {block["name"]: block for block in body["blocks"]}
+    uses_checked = any(
+        op["op"] == "u64.add.checked"
+        for block in blocks.values() for op in block["operations"]
+    )
+    if uses_checked and not terminal_traps:
+        raise ValueError("checked addition requires a terminal trap environment")
+
+    labels = {name: f"{symbol}_block{index}" for index, name in enumerate(blocks)}
+    slots = {}
+    slot = 0
+    for name, block in blocks.items():
+        block_slots = {}
+        for parameter in block["parameters"]:
+            block_slots["param:" + parameter["name"]] = f"{8 * slot}(%rsp)"
+            slot += 1
+        for operation in block["operations"]:
+            block_slots[operation["id"] + ":value"] = f"{8 * slot}(%rsp)"
+            slot += 1
+        slots[name] = block_slots
+    # CALL pushes a return address. Reserve a frame that realigns RSP before nested calls.
+    frame_bytes = (8 * slot + 7) // 16 * 16 + 8
+    entry = body["entry_block"]
+    lines = [".type ailig_entry,@function", "ailig_entry:"] if exported else []
+    lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
+    for index, param in enumerate(blocks[entry]["parameters"]):
+        destination = slots[entry]["param:" + param["name"]]
+        if index < len(ARGUMENT_REGISTERS):
+            lines.append(f"    movq {ARGUMENT_REGISTERS[index]}, {destination}")
+        else:
+            incoming = frame_bytes + 8 + 8 * (index - len(ARGUMENT_REGISTERS))
+            lines.extend((f"    movq {incoming}(%rsp), %rax", f"    movq %rax, {destination}"))
+    lines.append(f"    jmp {labels[entry]}")
+
+    for name, block in blocks.items():
+        locations = slots[name]
+        lines.append(labels[name] + ":")
+        for operation in block["operations"]:
+            opcode = operation["op"]
+            if operation["effects"]:
+                raise ValueError(f"unsupported effectful scalar operation: {opcode}")
+            ports = {item["name"]: locations.get(item.get("source")) for item in operation["inputs"]}
+            if None in ports.values():
+                raise ValueError("expected parameters or prior values as scalar operands")
+            if opcode == "call.pure":
+                arguments = [ports[name] for name in sorted(ports)]
+                callee = symbols[operation["callee"]]
+                lines.extend(_call(callee, arguments))
+            else:
+                instructions = SCALAR_RULES.get(opcode)
+                if instructions is None or set(ports) != {"left", "right"}:
+                    raise ValueError(f"unsupported scalar operation: {opcode}")
+                lines.append(f'    movq {ports["left"]}, %rax')
+                lines.extend(
+                    line.format(right=ports["right"], overflow=f"{symbol}_overflow")
+                    for line in instructions
+                )
+            result = locations[operation["id"] + ":value"]
+            lines.append(f"    movq %rax, {result}")
+
+        terminator = block["terminator"]
+        if terminator["kind"] == "return":
+            value = locations[terminator["value"]["source"]]
+            lines.extend((f"    movq {value}, %rax", f"    jmp {symbol}_return"))
+        elif terminator["kind"] == "jump":
+            target = terminator["target"]
+            lines.extend(_edge(blocks[target], terminator["arguments"], locations, slots[target], labels[target]))
+        elif terminator["kind"] == "branch":
+            condition = locations[terminator["condition"]["source"]]
+            false_edge = labels[name] + "_false"
+            lines.extend((f"    cmpq $0, {condition}", f"    je {false_edge}"))
+            target = terminator["true_target"]
+            lines.extend(_edge(blocks[target], terminator["true_arguments"], locations, slots[target], labels[target]))
+            lines.append(false_edge + ":")
+            target = terminator["false_target"]
+            lines.extend(_edge(blocks[target], terminator["false_arguments"], locations, slots[target], labels[target]))
+
+        else:
+            raise ValueError("unsupported scalar terminator")
+
+    lines.extend((f"{symbol}_return:", f"    addq ${frame_bytes}, %rsp", "    ret"))
+    if uses_checked:
+        lines.extend((f"{symbol}_overflow:", "    ud2"))
+    if exported:
+        lines.append(".size ailig_entry,.-ailig_entry")
+    return lines
+
+
+def _call(callee, arguments):
+    for register, source in zip(ARGUMENT_REGISTERS, arguments):
+        yield f"    movq {source}, {register}"
+    stack_arguments = arguments[len(ARGUMENT_REGISTERS):]
+    if stack_arguments:
+        # The frame is aligned. Round the outgoing area up to keep RSP aligned,
+        # and address caller slots relative to the original frame pointer.
+        outgoing = (8 * len(stack_arguments) + 15) // 16 * 16
+        yield "    movq %rsp, %r11"
+        yield f"    subq ${outgoing}, %rsp"
+        for index, source in enumerate(stack_arguments):
+            yield f"    movq {source.replace('%rsp', '%r11')}, %rax"
+            yield f"    movq %rax, {8 * index}(%rsp)"
+        yield f"    call {callee}"
+        yield f"    addq ${outgoing}, %rsp"
+    else:
+        yield f"    call {callee}"
+
+
+def _edge(target, arguments, source_slots, target_slots, label):
+    # Validated CIR 0.3 is acyclic, so the source and destination blocks have
+    # disjoint slots. Argument order is the target block parameter order.
+    for argument, parameter in zip(arguments, target["parameters"], strict=True):
+        source = source_slots[argument["source"]]
+        destination = target_slots["param:" + parameter["name"]]
+        yield f"    movq {source}, %rax"
+        yield f"    movq %rax, {destination}"
+    yield f"    jmp {label}"
+
+
+def emit(cir_path, target_path, assembler, assembler_sha256, output, *, terminal_traps=False):
+    with cir_path.open("rb") as stream:
+        raw = stream.read(MAX_CIR_BYTES + 1)
+    if len(raw) > MAX_CIR_BYTES:
+        raise ValueError("linked CIR exceeds the input limit")
+    assembly = _assembly(raw, terminal_traps=terminal_traps)
+    target = _sha(target_path.read_bytes())
+    if target != TARGET_ABI_SHA256:
+        raise ValueError("target ABI descriptor does not match M3 revision 0.1")
+    assembler = assembler.resolve(strict=True)
+    with assembler.open("rb") as stream:
+        tool_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+    if tool_hash != assembler_sha256:
+        raise ValueError("assembler digest mismatch")
+
+    env = {"LC_ALL": "C"}
+    version = subprocess.check_output([assembler, "--version"], env=env, timeout=10)
+    tool_version = version.decode("utf-8").splitlines()[0]
+    if not tool_version.startswith("GNU assembler "):
+        raise ValueError("expected GNU assembler")
+    with TemporaryDirectory(dir=output.parent) as directory:
+        root = Path(directory)
+        source, obj = root / "input.s", root / "output.o"
+        source.write_bytes(assembly)
+        result = subprocess.run(
+            [assembler, "--64", "--fatal-warnings", "-o", obj, source],
+            env=env, capture_output=True, timeout=30,
+        )
+        if result.returncode:
+            raise ValueError("assembler failed: " + result.stderr.decode("utf-8", errors="replace").strip())
+        data = obj.read_bytes()
+        if data[:7] != b"\x7fELF\x02\x01\x01" or data[16:20] != b"\x01\x00\x3e\x00":
+            raise ValueError("assembler did not produce a little-endian ELF64 AMD64 relocatable object")
+        evidence = {
+            "schema": "ailig.m4-scalar-emission/0.1",
+            "target_abi_sha256": target,
+            "cir_sha256": _sha(raw),
+            "backend_sha256": _sha(Path(__file__).read_bytes()),
+            "assembler_sha256": tool_hash,
+            "assembler_version": tool_version,
+            "assembly_sha256": _sha(assembly),
+            "terminal_traps": terminal_traps,
+            "object_sha256": _sha(data),
+        }
+        os.replace(obj, output)
+    return evidence
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cir", type=Path)
+    parser.add_argument("--target-abi", type=Path, required=True)
+    parser.add_argument("--assembler", type=Path, required=True)
+    parser.add_argument("--assembler-sha256", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--terminal-traps", action="store_true")
+    args = parser.parse_args()
+    try:
+        evidence = emit(
+            args.cir, args.target_abi, args.assembler, args.assembler_sha256,
+            args.output, terminal_traps=args.terminal_traps,
+        )
+    except (OSError, ValueError, ValidationError, subprocess.SubprocessError, RecursionError) as error:
+        parser.exit(1, f"{error}\n")
+    print(json.dumps(evidence, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

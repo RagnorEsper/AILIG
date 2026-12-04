@@ -1,0 +1,30 @@
+name: AILIG M4 scalar ELF
+
+on:
+  pull_request:
+    paths:
+      - "ailig/**"
+      - "docs/fixtures/ailig_m3_target_abi_0_1.json"
+      - "docs/fixtures/test_ailig_m4_scalar.py"
+      - ".github/workflows/ailig-m4-scalar.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scalar-elf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+          check-latest: false
+      - name: Install Python conformance dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Emit, inspect and execute an ELF64 object
+        run: python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py' -v
