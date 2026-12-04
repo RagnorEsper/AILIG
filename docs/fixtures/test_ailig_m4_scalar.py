@@ -117,7 +117,7 @@ class ScalarEmissionTests(unittest.TestCase):
         self.cir = self.root / "input.json"
         self.cir.write_bytes(canonical_bytes(compile_g_profile(SOURCE)[2]))
 
-    def run_emitter(self, output, pin=None, *, terminal_traps=False):
+    def run_emitter(self, output, pin=None, *, terminal_traps=False, entry_symbol=None):
         return subprocess.run(
             [
                 sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", str(self.cir),
@@ -125,6 +125,7 @@ class ScalarEmissionTests(unittest.TestCase):
                 "--assembler-sha256", self.pin if pin is None else pin,
                 "--output", str(output),
                 *(["--terminal-traps"] if terminal_traps else []),
+                *(["--entry-symbol=" + entry_symbol] if entry_symbol is not None else []),
             ],
             capture_output=True, timeout=45,
         )
@@ -154,14 +155,16 @@ class ScalarEmissionTests(unittest.TestCase):
         expected = [evaluate("u64", "add.wrapping", a, b) for a, b in cases]
         self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
-    def run_linked(self, obj, cases):
+    def run_linked(self, obj, cases, *, entry_symbols=None, extra_objects=()):
         harness = self.root / "harness.s"
         calls = []
-        for left, right in cases:
+        if entry_symbols is None:
+            entry_symbols = ["ailig_entry"] * len(cases)
+        for (left, right), entry_symbol in zip(cases, entry_symbols, strict=True):
             calls.append(f"""
     movabsq ${left:#x}, %rdi
     movabsq ${right:#x}, %rsi
-    call ailig_entry
+    call {entry_symbol}
     movq %rax, (%rsp)
     movl $1, %eax
     movl $1, %edi
@@ -189,11 +192,41 @@ class ScalarEmissionTests(unittest.TestCase):
         harness_obj = self.root / "harness.o"
         executable = self.root / "fixture"
         subprocess.run([self.assembler, "--64", "-o", harness_obj, harness], check=True, timeout=10)
-        subprocess.run(["ld", "-o", executable, harness_obj, obj], check=True, timeout=10)
+        subprocess.run(["ld", "-o", executable, harness_obj, obj, *extra_objects], check=True, timeout=10)
         return subprocess.run(
             ["sh", "-c", 'ulimit -c 0; exec "$1"', "m4-fixture", str(executable)],
             capture_output=True, timeout=10,
         )
+
+    def test_two_independent_modules_link_under_distinct_entry_symbols(self):
+        first = self.root / "wrapping.o"
+        second = self.root / "saturating.o"
+        emitted = self.run_emitter(first, entry_symbol="ailig_wrapping")
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        self.assertEqual(json.loads(emitted.stdout)["entry_symbol"], "ailig_wrapping")
+
+        source = SOURCE.replace("m4.scalar", "m4.saturating").replace("add.wrapping", "add.saturating")
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        emitted = self.run_emitter(second, entry_symbol="ailig_saturating")
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+
+        cases = [(2**64 - 1, 1), (2**64 - 1, 1)]
+        result = self.run_linked(
+            first, cases,
+            entry_symbols=["ailig_wrapping", "ailig_saturating"], extra_objects=[second],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<QQ", 0, 2**64 - 1))
+
+    def test_invalid_entry_symbol_preserves_output(self):
+        output = self.root / "existing.o"
+        output.write_bytes(b"original")
+        for symbol in ("", "_start", "ailig_bad-name", "ailig_é", "ailig_" + "x" * 59):
+            with self.subTest(symbol=symbol):
+                emitted = self.run_emitter(output, entry_symbol=symbol)
+                self.assertNotEqual(emitted.returncode, 0)
+                self.assertIn(b"expected an ELF entry symbol", emitted.stderr)
+                self.assertEqual(output.read_bytes(), b"original")
 
     def test_chained_add_uses_prior_value_and_saturates(self):
         source = SOURCE.replace("    return answer", """    let capped:u64 = u64.add.saturating answer b

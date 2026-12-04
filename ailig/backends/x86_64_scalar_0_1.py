@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -14,6 +15,7 @@ from ailig.validator import ValidationError, canonical_bytes
 
 
 TARGET_ABI_SHA256 = "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3"
+DEFAULT_ENTRY_SYMBOL = "ailig_entry"
 MAX_CIR_BYTES = 1 << 20
 ARGUMENT_REGISTERS = ("%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9")
 SCALAR_RULES = {
@@ -29,7 +31,7 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _assembly(raw, *, terminal_traps):
+def _assembly(raw, *, terminal_traps, entry_symbol):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
@@ -56,15 +58,17 @@ def _assembly(raw, *, terminal_traps):
         body["function"]: f".Lfunction{index}"
         for index, body in enumerate(linked["bodies"])
     }
-    lines = [".text", ".globl ailig_entry", ".hidden ailig_entry"]
+    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
     for body in linked["bodies"]:
-        exported = body["function"] == entrypoint
-        lines.extend(_function_lines(body, symbols, exported=exported, terminal_traps=terminal_traps))
+        export_symbol = entry_symbol if body["function"] == entrypoint else None
+        lines.extend(_function_lines(
+            body, symbols, export_symbol=export_symbol, terminal_traps=terminal_traps
+        ))
     lines.append('.section .note.GNU-stack,"",@progbits')
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def _function_lines(body, symbols, *, exported, terminal_traps):
+def _function_lines(body, symbols, *, export_symbol, terminal_traps):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
     uses_checked = any(
@@ -95,7 +99,7 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     # CALL pushes a return address. Reserve a frame that realigns RSP before nested calls.
     frame_bytes = (8 * slot + 7) // 16 * 16 + 8
     entry = body["entry_block"]
-    lines = [".type ailig_entry,@function", "ailig_entry:"] if exported else []
+    lines = [f".type {export_symbol},@function", f"{export_symbol}:"] if export_symbol else []
     lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
     for index, param in enumerate(blocks[entry]["parameters"]):
         destination = slots[entry]["param:" + param["name"]]
@@ -164,8 +168,8 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
         lines.extend((f"{symbol}_overflow:", "    ud2"))
     if uses_table:
         lines.extend((f"{symbol}_bad_selector:", "    ud2"))
-    if exported:
-        lines.append(".size ailig_entry,.-ailig_entry")
+    if export_symbol:
+        lines.append(f".size {export_symbol},.-{export_symbol}")
     return lines
 
 
@@ -212,12 +216,17 @@ def _edge(target, arguments, source_slots, target_slots, label):
     yield f"    jmp {label}"
 
 
-def emit(cir_path, target_path, assembler, assembler_sha256, output, *, terminal_traps=False):
+def emit(
+    cir_path, target_path, assembler, assembler_sha256, output, *,
+    terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL,
+):
+    if not isinstance(entry_symbol, str) or not re.fullmatch(r"ailig_[A-Za-z0-9_]{1,58}", entry_symbol):
+        raise ValueError("expected an ELF entry symbol with the ailig_ prefix and 1–58 ASCII letters, digits or underscores")
     with cir_path.open("rb") as stream:
         raw = stream.read(MAX_CIR_BYTES + 1)
     if len(raw) > MAX_CIR_BYTES:
         raise ValueError("linked CIR exceeds the input limit")
-    assembly = _assembly(raw, terminal_traps=terminal_traps)
+    assembly = _assembly(raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol)
     target = _sha(target_path.read_bytes())
     if target != TARGET_ABI_SHA256:
         raise ValueError("target ABI descriptor does not match M3 revision 0.1")
@@ -254,6 +263,7 @@ def emit(cir_path, target_path, assembler, assembler_sha256, output, *, terminal
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
+            "entry_symbol": entry_symbol,
             "object_sha256": _sha(data),
         }
         os.replace(obj, output)
@@ -268,11 +278,12 @@ def main():
     parser.add_argument("--assembler-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--terminal-traps", action="store_true")
+    parser.add_argument("--entry-symbol", default=DEFAULT_ENTRY_SYMBOL)
     args = parser.parse_args()
     try:
         evidence = emit(
             args.cir, args.target_abi, args.assembler, args.assembler_sha256,
-            args.output, terminal_traps=args.terminal_traps,
+            args.output, terminal_traps=args.terminal_traps, entry_symbol=args.entry_symbol,
         )
     except (OSError, ValueError, ValidationError, subprocess.SubprocessError, RecursionError) as error:
         parser.exit(1, f"{error}\n")

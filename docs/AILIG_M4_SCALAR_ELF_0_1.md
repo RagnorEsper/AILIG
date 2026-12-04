@@ -22,7 +22,7 @@ wrapping, saturating e checked. Os resultados e parâmetros de cada bloco
 ocupam slots distintos. Cada aresta copia seus argumentos para o bloco de
 destino antes do salto, na ordem dos parâmetros de destino. As duas entradas ABI chegam em RDI e RSI e o resultado sai em
 RAX. O módulo produz um objeto AMD64 ELF64 little-endian `ET_REL`, com símbolo
-fixo `ailig_entry` global e hidden, sem relocações. O chamador da fixture
+`ailig_entry` por padrão, global e hidden, sem relocações. O chamador da fixture
 fornece o único ponto de entrada de processo e reporta os valores ao teste.
 
 ```sh
@@ -60,7 +60,7 @@ argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
 M4 segue em implementação. Faltam suporte a outros opcodes e funções,
-memória, laços, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
+memória, laços, outras causas de trap, mapa de origem, chamadas entre módulos com relocações e
 distribuição do compilador no pacote instalado.
 
 ## Despacho por tabela fechada
@@ -70,3 +70,15 @@ A entrada adicional `(u32, u64) -> u64` recebe o seletor no primeiro
 argumento. O código considera os 32 bits baixos e despacha por comparação
 e chamada direta ao alvo local correspondente. Um seletor fora da tabela
 dispara `UD2`. A emissão exige `--terminal-traps` para esse opcode.
+
+## Ligação de objetos independentes
+
+Use `--entry-symbol ailig_nome` para distinguir objetos compilados
+separadamente que serão ligados ao mesmo executável. O símbolo deve ter
+o prefixo `ailig_` e um sufixo de 1 a 58 letras ASCII, dígitos ou
+underscores. O registro de emissão identifica o símbolo escolhido.
+
+A fixture liga dois objetos AILIG à mesma entrada de processo e chama
+cada símbolo pelo ABI M3, verificando resultados diferentes para os mesmos
+argumentos. As chamadas da fixture resolvem símbolos no linker. Chamadas
+AILIG entre módulos e suas relocações seguem como trabalho do M4.

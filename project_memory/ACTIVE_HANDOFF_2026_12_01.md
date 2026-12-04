@@ -33,3 +33,8 @@ entre módulos.
 Em 2026-12-04, a segunda tentativa no GitHub Actions passou em ELF64 e M3.
 A conformance detectou o hash desatualizado do roadmap. O inventário e
 a referência foram regenerados e verificados localmente.
+
+O backend também aceita símbolos de entrada distintos para ligar dois objetos
+AILIG independentes ao mesmo executável. A suíte local M4 passou com 12 testes,
+e a validação M3 passou com 15 testes Python e as fixtures de ABI.
+Chamadas AILIG entre módulos via relocações e lowering de memória seguem pendentes.
