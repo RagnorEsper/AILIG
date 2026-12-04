@@ -65,3 +65,10 @@ Linux x86-64. Passaram localmente 20 testes M4, 15 M3, 7 de bundle, ABI,
 matriz, inventário e um smoke instalado com binários auxiliares de teste
 não usados na execução nativa. A aceitação aguarda o CI do candidato,
 incluindo o pacote com binários Rust reais e a conformance.
+
+## Aceite do M4
+
+O M4 foi aceito para o alvo experimental Linux x86-64 no candidato
+`176cddb`, após nove workflows aprovados, incluindo 42 jobs de conformance.
+O registro [AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
+vincula as evidências ao commit testado. O próximo marco do roadmap é M5.
