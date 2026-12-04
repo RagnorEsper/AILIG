@@ -63,9 +63,9 @@ confere ausência de relocações e compara chamadas com um, dois e três
 argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
-M4 segue em implementação. Ainda faltam conversões e outros tipos escalares,
-memória, laços, outras causas de trap, mapa de origem, ligação tipada de módulos compilados a partir de CIR distintos e
-distribuição do compilador no pacote instalado.
+O candidato M4 cobre o alvo Linux x86-64 experimental. Conversões e outros
+tipos escalares, laços e memória além da pilha escalar permanecem fora desta
+fatia.
 
 ## Despacho por tabela fechada
 
@@ -99,6 +99,29 @@ O registro informa a partição, o símbolo e o hash da assinatura.
 O símbolo hidden deriva da identidade do CIR, da função e do contrato M3.
 A chamada usa `R_X86_64_PC32` com addend -4. O GNU ld resolve esse símbolo
 na ligação estática e rejeita a ausência do objeto callee. A fixture
-compara o executável ligado com o interpretador do CIR. A verificação
-completa de planos e relocações para módulos compilados independentemente
-continua pendente.
+compara o executável ligado com o interpretador do CIR.
+
+### Provedor compilado separadamente
+
+Emita um CIR provedor com `--export-provider`. Na emissão do chamador,
+informe `--split-function nome --partition caller --provider-cir provedor.json`.
+O provedor tem uma função exportada. O backend confere a assinatura e o
+corpo CIR contra a função folha de referência do chamador. O nome hidden
+vincula o CIR do provedor ao contrato M3. Essa fatia ainda exige um corpo
+de referência no chamador para validar e interpretar o programa completo.
+
+## Pilha nativa e compilador instalado
+
+A fonte de memória `m4_stack_u64.ailig` usa uma função linear
+`(u64, u64) -> u64`, com alocação de pilha inicializada, gravação, leitura
+e liberação de um `u64` local. O compilador resolve os acessos para slots
+do frame e rejeita uso após a liberação. Heap, estáticos, ponteiros
+brutos e CFG com referências permanecem fora desta fatia nativa.
+
+Use `--source` com AILIG 0.4 escalar ou AILIG memory 0.4. O recibo inclui
+o hash da fonte e seu mapa de origem para o CIR. O pacote Linux
+x86-64 inclui o compilador e o descritor ABI. Execute
+`python PREFIX/bundle.py native-smoke PREFIX` para compilar duas vezes da
+instalação, comparar os objetos, inspecionar a desassemblagem, ligar com
+GNU ld e executar o ELF fora do checkout. O recibo inclui os hashes do
+linker, do executável e da desassemblagem.

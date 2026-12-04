@@ -9,6 +9,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4
 from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
@@ -55,10 +56,98 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition):
+def _memory_assembly(module, entry_symbol):
+    module = memory_cir_0_4.validate(module)
+    interface = module["interface"]
+    if (interface["profile"] != "freestanding" or len(module["bodies"]) != 1
+            or len(module["entrypoints"]) != 1 or module["statics"]):
+        raise ValueError("stack lowering requires one freestanding entry and no statics")
+    body = module["bodies"][0]
+    types = {item["type_sha256"]: item["type"] for item in interface["types"]}
+    signature = types[interface["functions"][0]["type_sha256"]]
+    u64 = {"kind": "primitive", "name": "u64"}
+    if (signature["parameters"] != [u64, u64] or signature["result"] != u64
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
+    block = body["blocks"][0]
+    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
+             f".type {entry_symbol},@function", f"{entry_symbol}:"]
+    frame = (len(block["operations"]) * 8 + 15) // 16 * 16
+    lines.append(f"    subq ${frame}, %rsp")
+    scalars = {f'param:{param["name"]}': register for param, register in zip(
+        block["parameters"], ARGUMENT_REGISTERS, strict=False
+    )}
+    live = {}
+
+    def load_scalar(port):
+        if "literal" in port:
+            lines.append(f'    movabsq ${port["literal"]:#x}, %rax')
+        else:
+            lines.append(f'    movq {scalars[port["source"]]}, %rax')
+
+    for index, op in enumerate(block["operations"]):
+        opcode = op["op"]
+        slot = f"{index * 8}(%rsp)"
+        result = f'{op["id"]}:value'
+        ports = {port["name"]: port for port in op["inputs"]}
+        if opcode == "mem.alloc":
+            node = types[op["outputs"][0]["type_sha256"]]
+            if (op["storage"] != "stack" or node["kind"] != "reference"
+                    or node["target"] != u64):
+                raise ValueError("native memory requires an owned stack u64")
+            load_scalar(ports["value"])
+            lines.append(f"    movq %rax, {slot}")
+            live[result] = slot
+        elif opcode in {"ref.load", "ref.store", "mem.free"}:
+            reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
+            if reference not in live:
+                raise ValueError("stack reference is not a live local allocation")
+            if opcode == "ref.load":
+                lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
+                scalars[result] = slot
+            elif opcode == "ref.store":
+                load_scalar(ports["value"])
+                lines.append(f"    movq %rax, {live[reference]}")
+            else:
+                del live[reference]
+        elif opcode in {"const.u64", "const.value"} and types[op["outputs"][0]["type_sha256"]] == u64:
+            load_scalar(ports["literal"])
+            lines.append(f"    movq %rax, {slot}")
+            scalars[result] = slot
+        else:
+            raise ValueError(f"unsupported native stack operation: {opcode}")
+    terminator = block["terminator"]
+    if terminator["kind"] != "return":
+        raise ValueError("native stack lowering requires a return terminator")
+    load_scalar(terminator["value"])
+    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {entry_symbol},.-{entry_symbol}",
+                  '.section .note.GNU-stack,"",@progbits'))
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _provider(raw):
+    module = validate_structured_linked_module_0_3(json.loads(raw.decode("utf-8")))
+    if canonical_bytes(module) != raw:
+        raise ValueError("expected canonical provider CIR JSON")
+    if (module["interface"]["profile"] != "freestanding"
+            or len(module["bodies"]) != 1 or len(module["entrypoints"]) != 1):
+        raise ValueError("provider CIR requires one freestanding exported function")
+    body = module["bodies"][0]
+    signature = module["interface"]["functions"][0]["type_sha256"]
+    cir_hash = _sha(raw)
+    identity = _sha(canonical_bytes([cir_hash, body["function"], TARGET_ABI_SHA256]))
+    return body, signature, f"ailig_provider_{identity}", cir_hash
+
+
+def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
+              provider_raw, export_provider):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
+        if split_function is not None or export_provider:
+            raise ValueError("native stack lowering does not support split emission")
+        return _memory_assembly(cir, entry_symbol), None
     linked = validate_structured_linked_module_0_3(cir)
     interface = linked["interface"]
     if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:
@@ -86,6 +175,14 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition):
     exports = {entrypoint: entry_symbol}
     imports = {}
     binding = None
+    if export_provider:
+        provider_body, signature, symbol, provider_hash = _provider(raw)
+        exports = {entrypoint: symbol}
+        binding = {
+            "symbol": symbol, "function": provider_body["function"],
+            "signature_sha256": signature, "provider_cir_sha256": provider_hash,
+            "partition": "provider",
+        }
     if split_function is not None:
         selected = next((body for body in bodies if body["function"] == split_function), None)
         if selected is None or split_function == entrypoint:
@@ -109,6 +206,13 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition):
             "signature_sha256": declaration["type_sha256"],
             "partition": partition,
         }
+        if provider_raw is not None:
+            provider_body, provider_signature, external_symbol, provider_hash = _provider(provider_raw)
+            if provider_signature != declaration["type_sha256"]:
+                raise ValueError("provider signature differs from caller declaration")
+            if any(provider_body[key] != selected[key] for key in ("entry_block", "blocks")):
+                raise ValueError("provider body differs from caller CIR reference")
+            binding.update(symbol=external_symbol, provider_cir_sha256=provider_hash)
         if partition == "caller":
             imports[split_function] = external_symbol
             bodies = [body for body in bodies if body is not selected]
@@ -289,18 +393,44 @@ def _edge(target, arguments, source_slots, target_slots, label):
 def emit(
     cir_path, target_path, assembler, assembler_sha256, output, *,
     terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL, split_function=None, partition=None,
+    source=False, provider_cir=None, export_provider=False,
 ):
     if not isinstance(entry_symbol, str) or not re.fullmatch(r"ailig_[A-Za-z0-9_]{1,58}", entry_symbol):
         raise ValueError("expected an ELF entry symbol with the ailig_ prefix and 1–58 ASCII letters, digits or underscores")
     if (split_function is None) != (partition is None) or partition not in (None, "caller", "callee"):
         raise ValueError("split function and caller/callee partition must be specified together")
+    if provider_cir is not None and (partition != "caller" or export_provider):
+        raise ValueError("provider CIR requires a split caller partition")
+    if export_provider and split_function is not None:
+        raise ValueError("provider export cannot be combined with split emission")
+    provider_raw = None
+    if provider_cir is not None:
+        with provider_cir.open("rb") as stream:
+            provider_raw = stream.read(MAX_CIR_BYTES + 1)
+        if len(provider_raw) > MAX_CIR_BYTES:
+            raise ValueError("provider CIR exceeds the input limit")
     with cir_path.open("rb") as stream:
         raw = stream.read(MAX_CIR_BYTES + 1)
     if len(raw) > MAX_CIR_BYTES:
         raise ValueError("linked CIR exceeds the input limit")
+    source_map = None
+    if source:
+        text = raw.decode("utf-8")
+        first_line = next((line.strip() for line in text.splitlines()
+                           if line.strip() and not line.lstrip().startswith("#")), "")
+        if first_line == "ailig memory 0.4":
+            module = g_memory_0_4.compile(text)
+            source_map = g_memory_0_4.source_map(text, cir_path.name)
+        else:
+            module = g_profile_0_4.compile(text)[2]
+            source_map = g_profile_0_4.source_map(text, cir_path.name)
+        raw = canonical_bytes(module)
+        if len(raw) > MAX_CIR_BYTES:
+            raise ValueError("compiled CIR exceeds the input limit")
     assembly, binding = _assembly(
         raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol,
         split_function=split_function, partition=partition,
+        provider_raw=provider_raw, export_provider=export_provider,
     )
     target = _sha(target_path.read_bytes())
     if target != TARGET_ABI_SHA256:
@@ -338,9 +468,12 @@ def emit(
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
-            "entry_symbol": binding["symbol"] if partition == "callee" else entry_symbol,
+            "entry_symbol": binding["symbol"] if partition == "callee" or export_provider else entry_symbol,
             "object_sha256": _sha(data),
         }
+        if source_map is not None:
+            evidence["source_sha256"] = source_map["source_sha256"]
+            evidence["source_map"] = source_map
         if binding is not None:
             evidence["split_binding"] = binding
         os.replace(obj, output)
@@ -356,14 +489,18 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--terminal-traps", action="store_true")
     parser.add_argument("--entry-symbol", default=DEFAULT_ENTRY_SYMBOL)
+    parser.add_argument("--source", action="store_true", help="compile AILIG source instead of reading canonical CIR")
     parser.add_argument("--split-function")
     parser.add_argument("--partition", choices=("caller", "callee"))
+    parser.add_argument("--provider-cir", type=Path)
+    parser.add_argument("--export-provider", action="store_true")
     args = parser.parse_args()
     try:
         evidence = emit(
             args.cir, args.target_abi, args.assembler, args.assembler_sha256,
             args.output, terminal_traps=args.terminal_traps, entry_symbol=args.entry_symbol,
-            split_function=args.split_function, partition=args.partition,
+            split_function=args.split_function, partition=args.partition, source=args.source,
+            provider_cir=args.provider_cir, export_provider=args.export_provider,
         )
     except (OSError, ValueError, ValidationError, subprocess.SubprocessError, RecursionError) as error:
         parser.exit(1, f"{error}\n")

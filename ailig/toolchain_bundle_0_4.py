@@ -30,7 +30,7 @@ integrity against your expected package hash; they are not publisher identity.
 The Rust crate declares Apache-2.0 in Cargo.toml. Public redistribution still
 requires the project's provenance/license review and dependency notices.
 
-Python 3.10+ is needed only for bundle verification, installation and smoke test.
+Python 3.10+ supports bundle verification, installation and smoke tests.
 The native binaries do not require Python or the development checkout.
 
 Verify: python bundle.py verify PACKAGE.zip --sha256 EXPECTED_SHA256
@@ -38,6 +38,9 @@ Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
 Run independent numeric conformance: python PREFIX/bundle.py conformance PREFIX
+Linux x86-64 native compiler smoke (GNU as, ld and objdump required):
+  python PREFIX/bundle.py native-smoke PREFIX
+From PREFIX, run python -m ailig.backends.x86_64_scalar_0_1 --help.
 
 Run PREFIX/bin/ailig (ailig.exe on Windows). Commands: new DIR, check DIR,
 test DIR, fmt --check DIR, build DIR. The default project uses the stable
@@ -117,6 +120,14 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     for name in ('artifact','arguments','request','response'):
         path=repository/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json'
         inputs[f'examples/{path.name}']=path
+    if target == 'x86_64-unknown-linux-gnu':
+        for path in sorted((repository / 'ailig').glob('*.py')):
+            inputs[f'ailig/{path.name}'] = path
+        for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json'):
+            inputs[f'ailig/{name}'] = repository / 'ailig' / name
+        inputs['metadata/ailig_m3_target_abi_0_1.json'] = (
+            repository / 'docs/fixtures/ailig_m3_target_abi_0_1.json'
+        )
     inputs['metadata/Cargo.toml']=repository/'ailig/validator-rs/Cargo.toml'
     inputs['metadata/Cargo.lock']=repository/'ailig/validator-rs/Cargo.lock'
     payload={'INSTALL.txt':INSTALL_TEXT.encode()}
@@ -327,6 +338,56 @@ def smoke(prefix:Path):
         return {'status':'passed','project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
+def native_smoke(prefix: Path):
+    prefix = prefix.resolve(strict=True)
+    if json.loads((prefix / 'manifest.json').read_bytes())['target'] != 'x86_64-unknown-linux-gnu':
+        raise ValueError('native compiler smoke requires the Linux x86-64 bundle')
+    assembler, linker, disassembler = (Path('/usr/bin') / name for name in ('as', 'ld', 'objdump'))
+    source = prefix / 'examples/m4_stack_u64.ailig'
+    env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
+    with tempfile.TemporaryDirectory(prefix='ailig-native-smoke-') as directory:
+        work = Path(directory)
+        objects = [work / name for name in ('first.o', 'second.o')]
+        command = [
+            sys.executable, '-E', '-S', '-m', 'ailig.backends.x86_64_scalar_0_1',
+            '--source', str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
+            '--assembler', str(assembler), '--assembler-sha256', _sha(assembler.read_bytes()),
+        ]
+        receipts = [
+            json.loads(subprocess.check_output(
+                command + ['--output', str(obj)], cwd=prefix, env=env, timeout=45
+            )) for obj in objects
+        ]
+        if receipts[0] != receipts[1] or objects[0].read_bytes() != objects[1].read_bytes():
+            raise RuntimeError('installed native compiler emitted different objects')
+        if receipts[0]['source_sha256'] != _sha(source.read_bytes()):
+            raise RuntimeError('installed native compiler source identity differs')
+        harness = work / 'start.s'
+        harness.write_text(
+            '.text\n.globl _start\n_start:\n'
+            '    movq $1, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+            '    movq %rax, %rdi\n    movq $60, %rax\n    syscall\n'
+            '.section .note.GNU-stack,"",@progbits\n', encoding='ascii',
+        )
+        shim = work / 'start.o'
+        executable = work / 'fixture'
+        subprocess.run([assembler, '--64', '-o', shim, harness], cwd=work, env=env, check=True, timeout=10)
+        subprocess.run([linker, '-o', executable, shim, objects[0]], cwd=work, env=env, check=True, timeout=10)
+        disassembly = subprocess.check_output(
+            [disassembler, '-d', objects[0].name], cwd=work, env=env, timeout=10
+        )
+        if b'<ailig_entry>:' not in disassembly or b'(%rsp)' not in disassembly:
+            raise RuntimeError('installed native stack fixture disassembly differs')
+        process = subprocess.run([executable], cwd=work, env=env, timeout=10)
+        if process.returncode != 42:
+            raise RuntimeError('installed native stack fixture did not return 42')
+        return {
+            'status': 'passed', 'result': process.returncode, 'emission': receipts[0],
+            'linker_sha256': _sha(linker.read_bytes()), 'executable_sha256': _sha(executable.read_bytes()),
+            'disassembly_sha256': _sha(disassembly),
+        }
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     build=sub.add_parser('build');build.add_argument('repository',type=Path);build.add_argument('binary_dir',type=Path);build.add_argument('output',type=Path);build.add_argument('--target',required=True);build.add_argument('--revision',required=True);build.add_argument('--oracle-binary',type=Path)
@@ -334,6 +395,7 @@ def main():
         child=sub.add_parser(command);child.add_argument('package',type=Path);child.add_argument('--sha256',required=True)
         if command=='install':child.add_argument('prefix',type=Path)
     check=sub.add_parser('smoke');check.add_argument('prefix',type=Path)
+    native=sub.add_parser('native-smoke');native.add_argument('prefix',type=Path)
     conformance=sub.add_parser('conformance');conformance.add_argument('prefix',type=Path)
     args=parser.parse_args()
     if args.command=='build':
@@ -345,6 +407,7 @@ def main():
     elif args.command=='verify':result=verify(args.package,args.sha256)
     elif args.command=='install':result=install(args.package,args.prefix,args.sha256)
     elif args.command=='smoke':result=smoke(args.prefix)
+    elif args.command=='native-smoke':result=native_smoke(args.prefix)
     else:
         prefix=args.prefix.resolve(strict=True)
         env=dict(os.environ);env.pop('PYTHONPATH',None)

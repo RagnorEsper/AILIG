@@ -11,6 +11,9 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from ailig import g_memory_0_4, memory_execution_0_4
+from ailig.tests.test_provenance_memory_0_4 import fixture as memory_fixture
+from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
 from ailig.g_profile_0_4 import compile as compile_g_profile
 from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
 from ailig.systems_integer_0_4 import evaluate
@@ -596,6 +599,102 @@ end
                     for a, b in cases
                 ]
                 self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_typed_call_links_separately_compiled_provider(self):
+        provider_source = SOURCE.replace("m4.scalar", "m4.provider")
+        caller_source = provider_source.replace("m4.provider", "m4.consumer").replace(
+            "export fn add", "fn add"
+        ) + """export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let answer:u64 = call add a b
+    return answer
+end
+"""
+        provider_raw = canonical_bytes(compile_g_profile(provider_source)[2])
+        self.cir.write_bytes(provider_raw)
+        provider_cir = self.root / "provider.json"
+        provider_cir.write_bytes(provider_raw)
+        callee = self.root / "provider.o"
+        emitted = self.run_emitter(callee, split=("--export-provider",))
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        export = json.loads(emitted.stdout)["split_binding"]
+
+        caller_module = compile_g_profile(caller_source)[2]
+        self.cir.write_bytes(canonical_bytes(caller_module))
+        caller = self.root / "consumer.o"
+        flags = ("--split-function", "add", "--partition", "caller", "--provider-cir", str(provider_cir))
+        emitted = self.run_emitter(caller, split=flags)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        receipt = json.loads(emitted.stdout)
+        self.assertNotEqual(receipt["cir_sha256"], export["provider_cir_sha256"])
+        self.assertEqual({**export, "partition": "caller"}, receipt["split_binding"])
+        cases = [(2, 40), (2**64 - 1, 2)]
+        result = self.run_linked(caller, cases, extra_objects=[callee])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        u64 = next(row["type_sha256"] for row in caller_module["interface"]["types"]
+                   if row["type"] == {"kind": "primitive", "name": "u64"})
+        expected = [
+            execute_structured_linked_module_0_3(caller_module, "main", [
+                {"type_sha256": u64, "value": value} for value in case
+            ])["result"]["value"] for case in cases
+        ]
+        self.assertEqual(result.stdout, struct.pack("<QQ", *expected))
+
+        original = caller.read_bytes()
+        variants = [
+            (provider_source.replace("u64.add.wrapping", "u64.add.saturating"), b"provider body differs"),
+            (provider_source.replace("a:u64", "a:u32").replace("u64.add.wrapping a b", "u64.add.wrapping b b"),
+             b"provider signature differs"),
+        ]
+        for source, diagnostic in variants:
+            with self.subTest(diagnostic=diagnostic):
+                provider_cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+                rejected = self.run_emitter(caller, split=flags)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(diagnostic, rejected.stderr)
+                self.assertEqual(caller.read_bytes(), original)
+
+    def test_native_stack_round_trip_matches_memory_interpreter(self):
+        path = TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig"
+        source = path.read_bytes()
+        module = g_memory_0_4.compile(source.decode("utf-8"))
+        self.cir.write_bytes(source)
+        obj = self.root / "stack.o"
+        result = self.run_emitter(obj, split=("--source",))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(result.stdout)
+        self.assertEqual(evidence["source_sha256"], sha256(source).hexdigest())
+        g_memory_0_4.validate_source_map(evidence["source_map"], source.decode("utf-8"))
+        self.assertEqual(evidence["cir_sha256"], sha256(canonical_bytes(module)).hexdigest())
+
+        u64 = next(row["type_sha256"] for row in module["interface"]["types"]
+                   if row["type"] == {"kind": "primitive", "name": "u64"})
+        model = memory_fixture("freestanding", 64).model
+        limits = build_structured_linked_execution_limits_0_3(16, 100, 100, 4096, 8192)
+        cases = [(1, 42), (42, 0), (0, 2**64 - 1)]
+        expected = []
+        for case in cases:
+            program = memory_execution_0_4.build_program(
+                module, model, [], "main",
+                [{"type_sha256": u64, "value": value} for value in case], limits,
+            )
+            receipt = memory_execution_0_4.execute(program)
+            self.assertEqual(receipt["memory_state"]["total_bytes"], 0)
+            expected.append(receipt["result"]["value"])
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<QQQ", *expected))
+
+        lines = source.decode("utf-8").splitlines()
+        read_index = next(i for i, line in enumerate(lines) if line.startswith("let answer:"))
+        release_index = next(i for i, line in enumerate(lines) if line.startswith("let released:"))
+        lines[read_index], lines[release_index] = lines[release_index], lines[read_index]
+        self.cir.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        prior = obj.read_bytes()
+        rejected = self.run_emitter(obj, split=("--source",))
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn(b"stack reference is not a live local allocation", rejected.stderr)
+        self.assertEqual(obj.read_bytes(), prior)
 
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(

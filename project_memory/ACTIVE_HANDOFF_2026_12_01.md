@@ -58,3 +58,10 @@ O backend cobre operações escalares u64 sem conversões, incluindo resto,
 deslocamentos, comparações e traps de aritmética. Foram verificados 18 testes
 M4, 15 M3, fixtures de ABI, registros e inventário. M4 ainda exige memória,
 ligação tipada de CIR distintos e execução a partir do pacote instalado.
+
+O candidato M4 agora compila fonte, baixa acesso a u64 na pilha, liga um
+provedor tipado compilado de CIR separado e inclui o compilador no ZIP
+Linux x86-64. Passaram localmente 20 testes M4, 15 M3, 7 de bundle, ABI,
+matriz, inventário e um smoke instalado com binários auxiliares de teste
+não usados na execução nativa. A aceitação aguarda o CI do candidato,
+incluindo o pacote com binários Rust reais e a conformance.
