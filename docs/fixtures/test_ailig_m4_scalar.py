@@ -528,15 +528,84 @@ end
                 expected = [evaluate("u64", operation, left, right) for left, right in cases]
                 self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
 
+    def test_remaining_u64_integer_operations_and_traps(self):
+        largest = 2**64 - 1
+        cases_by_operation = {
+            "sub.checked": ([(0, 0), (largest, 1)], (0, 1)),
+            "mul.checked": ([(largest, 1), (0, largest)], (2**32, 2**32)),
+            "div.checked": ([(largest, 1), (largest, 2), (1, 2)], (1, 0)),
+            "rem": ([(largest, 2), (6, 3), (1, 2)], (1, 0)),
+            "shl": ([(0, largest), (1, largest), (63, 1)], (64, 1)),
+            "shr": ([(0, largest), (1, largest), (63, largest)], (2**32 - 1, 1)),
+            "not": ([(0, 0), (largest, 1)], None),
+        }
+        for operation, (cases, invalid) in cases_by_operation.items():
+            with self.subTest(operation=operation):
+                source = SOURCE.replace("u64.add.wrapping", f"u64.{operation}")
+                if operation in {"shl", "shr"}:
+                    source = source.replace("a:u64", "a:u32").replace(f"u64.{operation} a b", f"u64.{operation} b a")
+                if operation == "not":
+                    source = source.replace("u64.not a b", "u64.not a")
+                _, _, linked = compile_g_profile(source)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "remaining.o"
+                if invalid is not None:
+                    rejected = self.run_emitter(obj)
+                    self.assertNotEqual(rejected.returncode, 0)
+                    self.assertIn(b"requires a terminal trap environment", rejected.stderr)
+                emitted = self.run_emitter(obj, terminal_traps=invalid is not None)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                types = {
+                    row["type"]["name"]: row["type_sha256"]
+                    for row in linked["interface"]["types"] if row["type"]["kind"] == "primitive"
+                }
+                first_type = "u32" if operation in {"shl", "shr"} else "u64"
+
+                def interpret(case):
+                    args = [
+                        {"type_sha256": types[first_type], "value": case[0]},
+                        {"type_sha256": types["u64"], "value": case[1]},
+                    ]
+                    return execute_structured_linked_module_0_3(linked, "add", args)["result"]["value"]
+
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *map(interpret, cases)))
+                if invalid is not None:
+                    with self.assertRaises(ValidationError):
+                        interpret(invalid)
+                    result = self.run_linked(obj, [invalid])
+                    self.assertEqual(result.returncode, -signal.SIGILL)
+                    self.assertEqual(result.stdout, b"")
+
+    def test_u64_order_comparisons_match_evaluator(self):
+        source = FLOW_SOURCE
+        cases = [(0, 0), (1, 0), (0, 1), (2**64 - 1, 0), (0, 2**64 - 1)]
+        for operation in ("eq", "lt", "le", "gt", "ge"):
+            with self.subTest(operation=operation):
+                program = source.replace("u64.lt a b", f"u64.{operation} a b")
+                _, _, linked = compile_g_profile(program)
+                self.cir.write_bytes(canonical_bytes(linked))
+                obj = self.root / "cmp.o"
+                emitted = self.run_emitter(obj)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                result = self.run_linked(obj, cases)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = [
+                    min(2 * (a if execute_integer_binary_0_3(f"u64.{operation}", a, b) else b), 2**64 - 1)
+                    for a, b in cases
+                ]
+                self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
-            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.rem"))[2]
+            compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]
         ))
         output = self.root / "existing.o"
         output.write_bytes(b"prior output")
         result = self.run_emitter(output)
         self.assertEqual(result.returncode, 1)
-        self.assertIn(b"unsupported scalar operation: u64.rem", result.stderr)
+        self.assertIn(b"unsupported scalar operation: u64.to-u64.wrapping", result.stderr)
         self.assertEqual(output.read_bytes(), b"prior output")
         self.assertFalse(result.stdout)
 

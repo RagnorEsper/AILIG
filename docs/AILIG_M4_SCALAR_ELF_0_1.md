@@ -16,11 +16,12 @@ seis primeiros argumentos por RDI, RSI, RDX, RCX, R8 e R9. Os demais usam
 slots de oito bytes na pilha em ordem CIR. O caller reserva e recupera a área
 de argumentos e mantém alinhamento de 16 bytes antes da chamada. O retorno usa RAX.
 Cada função realinha a própria pilha antes de emitir chamadas. As referências
-a funções internas são locais ao objeto. O backend admite `jump`,
-`branch`, retorno u64, comparações `u64.eq` e `u64.lt`, além de somas nos modos
-wrapping, saturating e checked, subtração e multiplicação wrapping e
-saturating e as operações bit a bit `and`, `or` e `xor`. Literais `u64`, `u32` e `bool` ocupam
-os mesmos slots de oito bytes. Os resultados e parâmetros de cada bloco
+a funções internas são locais ao objeto. O backend admite `jump`, `branch` e retorno `u64`. A cobertura escalar
+inclui adição, subtração e multiplicação nos modos checked, wrapping e
+saturating, divisão checked, resto, deslocamentos lógicos, operações bit a
+bit `and`, `or`, `xor` e `not`, e comparações `eq`, `lt`, `le`, `gt` e
+`ge`. Deslocamentos recebem uma contagem `u32` e a largura é verificada antes
+da instrução x86-64. Literais `u64`, `u32` e `bool` ocupam slots de oito bytes. Os resultados e parâmetros de cada bloco
 ocupam slots distintos. Cada aresta copia seus argumentos para o bloco de
 destino antes do salto, na ordem dos parâmetros de destino. As duas entradas ABI chegam em RDI e RSI e o resultado sai em
 RAX. O módulo produz um objeto AMD64 ELF64 little-endian `ET_REL`, com símbolo
@@ -38,9 +39,10 @@ python -m ailig.backends.x86_64_scalar_0_1 input.cir.json \
 Após a emissão, stdout contém um registro com hashes do CIR, descritor de
 alvo, backend, assembler, assembly e objeto. A publicação do arquivo é
 atômica. CIR fora da fatia ou uma identidade incompatível de toolchain
-falham antes de publicar a saída. Para `u64.add.checked`, passe
-`--terminal-traps` apenas se o ambiente tratar `UD2` como falha terminal.
-Overflow checked emite `UD2` e não devolve valor. O registro de emissão
+falham antes de publicar a saída. Operações que podem falhar exigem `--terminal-traps`.
+Estouro checked, divisor zero, contagem de deslocamento fora da largura e
+seletor fora da tabela emitem `UD2` no caminho que encontra a falha.
+O registro de emissão
 inclui a opção de falha terminal.
 
 ## Verificação
@@ -61,7 +63,7 @@ confere ausência de relocações e compara chamadas com um, dois e três
 argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
-M4 segue em implementação. Faltam suporte a outros opcodes e funções,
+M4 segue em implementação. Ainda faltam conversões e outros tipos escalares,
 memória, laços, outras causas de trap, mapa de origem, ligação tipada de módulos compilados a partir de CIR distintos e
 distribuição do compilador no pacote instalado.
 

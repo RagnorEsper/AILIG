@@ -53,3 +53,8 @@ O emissor ELF64 cobre subtração e multiplicação u64 wrapping/saturating,
 além de and/or/xor. A suíte M4 passou com 16 testes locais, incluindo 77
 comparações com o avaliador. As fixtures de ABI, os 15 testes M3 e o
 inventário da linguagem também passaram.
+
+O backend cobre operações escalares u64 sem conversões, incluindo resto,
+deslocamentos, comparações e traps de aritmética. Foram verificados 18 testes
+M4, 15 M3, fixtures de ABI, registros e inventário. M4 ainda exige memória,
+ligação tipada de CIR distintos e execução a partir do pacote instalado.

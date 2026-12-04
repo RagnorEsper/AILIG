@@ -19,10 +19,21 @@ DEFAULT_ENTRY_SYMBOL = "ailig_entry"
 MAX_CIR_BYTES = 1 << 20
 ARGUMENT_REGISTERS = ("%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9")
 SCALAR_LITERALS = frozenset({"const.u64", "const.u32", "const.bool"})
+TRAPPING_INTEGER_OPS = frozenset({
+    "u64.add.checked", "u64.sub.checked", "u64.mul.checked", "u64.div.checked",
+    "u64.rem", "u64.shl", "u64.shr",
+})
+DIVISION = ("    cmpq $0, {right}", "    je {overflow}", "    xorq %rdx, %rdx", "    divq {right}")
 SCALAR_RULES = {
     "u64.add.wrapping": ("    addq {right}, %rax",),
     "u64.add.saturating": ("    addq {right}, %rax", "    movq $-1, %rdx", "    cmovcq %rdx, %rax"),
     "u64.add.checked": ("    addq {right}, %rax", "    jc {overflow}"),
+    "u64.sub.checked": ("    subq {right}, %rax", "    jc {overflow}"),
+    "u64.mul.checked": ("    mulq {right}", "    jc {overflow}"),
+    "u64.div.checked": DIVISION,
+    "u64.rem": DIVISION + ("    movq %rdx, %rax",),
+    "u64.shl": ("    movl {right}, %ecx", "    cmpl $64, %ecx", "    jae {overflow}", "    shlq %cl, %rax"),
+    "u64.shr": ("    movl {right}, %ecx", "    cmpl $64, %ecx", "    jae {overflow}", "    shrq %cl, %rax"),
     "u64.sub.wrapping": ("    subq {right}, %rax",),
     "u64.sub.saturating": ("    subq {right}, %rax", "    movq $0, %rdx", "    cmovcq %rdx, %rax"),
     "u64.mul.wrapping": ("    imulq {right}, %rax",),
@@ -34,6 +45,9 @@ SCALAR_RULES = {
     "u64.xor": ("    xorq {right}, %rax",),
     "u64.eq": ("    cmpq {right}, %rax", "    sete %al", "    movzbl %al, %eax"),
     "u64.lt": ("    cmpq {right}, %rax", "    setb %al", "    movzbl %al, %eax"),
+    "u64.le": ("    cmpq {right}, %rax", "    setbe %al", "    movzbl %al, %eax"),
+    "u64.gt": ("    cmpq {right}, %rax", "    seta %al", "    movzbl %al, %eax"),
+    "u64.ge": ("    cmpq {right}, %rax", "    setae %al", "    movzbl %al, %eax"),
 }
 
 
@@ -119,16 +133,13 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition):
 def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
-    uses_checked = any(
-        op["op"] == "u64.add.checked"
-        for block in blocks.values() for op in block["operations"]
-    )
-    uses_table = any(
-        op["op"] == "call.table"
-        for block in blocks.values() for op in block["operations"]
-    )
-    if uses_checked and not terminal_traps:
-        raise ValueError("checked addition requires a terminal trap environment")
+    opcodes = {op["op"] for block in blocks.values() for op in block["operations"]}
+    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS)
+    uses_table = "call.table" in opcodes
+    if needs_integer_trap and not terminal_traps:
+        if "u64.add.checked" in opcodes:
+            raise ValueError("checked addition requires a terminal trap environment")
+        raise ValueError("trapping integer operation requires a terminal trap environment")
     if uses_table and not terminal_traps:
         raise ValueError("indirect selector requires a terminal trap environment")
 
@@ -185,6 +196,8 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
                 lines.extend(_call_table(
                     callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
                 ))
+            elif opcode == "u64.not":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    notq %rax"))
             else:
                 instructions = SCALAR_RULES.get(opcode)
                 if instructions is None or set(ports) != {"left", "right"}:
@@ -217,7 +230,7 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
             raise ValueError("unsupported scalar terminator")
 
     lines.extend((f"{symbol}_return:", f"    addq ${frame_bytes}, %rsp", "    ret"))
-    if uses_checked:
+    if needs_integer_trap:
         lines.extend((f"{symbol}_overflow:", "    ud2"))
     if uses_table:
         lines.extend((f"{symbol}_bad_selector:", "    ud2"))
