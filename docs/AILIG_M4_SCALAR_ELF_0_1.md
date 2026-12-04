@@ -60,5 +60,13 @@ argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
 M4 segue em implementação. Faltam suporte a outros opcodes e funções,
-memória, laços, chamadas indiretas, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
+memória, laços, outras causas de trap, mapa de origem, evidência de ligação entre módulos e
 distribuição do compilador no pacote instalado.
+
+## Despacho por tabela fechada
+
+O emitter aceita `call.table` com alvos locais validados pela CIR.
+A entrada adicional `(u32, u64) -> u64` recebe o seletor no primeiro
+argumento. O código considera os 32 bits baixos e despacha por comparação
+e chamada direta ao alvo local correspondente. Um seletor fora da tabela
+dispara `UD2`. A emissão exige `--terminal-traps` para esse opcode.

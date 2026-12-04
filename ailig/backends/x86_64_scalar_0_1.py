@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
 
@@ -39,13 +40,17 @@ def _assembly(raw, *, terminal_traps):
     entrypoint = linked["entrypoints"][0]
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
     u64 = {"kind": "primitive", "name": "u64"}
+    u32 = {"kind": "primitive", "name": "u32"}
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
         parameters = signature["parameters"]
-        if signature["result"] != u64 or any(param != u64 for param in parameters):
-            raise ValueError("expected scalar u64 function signature")
-        if function["name"] == entrypoint and len(parameters) != 2:
-            raise ValueError("expected entry signature (u64, u64) -> u64")
+        if signature["result"] != u64:
+            raise ValueError("expected scalar u64 function result")
+        if function["name"] == entrypoint:
+            if parameters not in ([u64, u64], [u32, u64]):
+                raise ValueError("expected entry signature (u64, u64) or (u32, u64) -> u64")
+        elif any(parameter != u64 for parameter in parameters):
+            raise ValueError("expected scalar u64 function parameters")
 
     symbols = {
         body["function"]: f".Lfunction{index}"
@@ -66,8 +71,14 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
         op["op"] == "u64.add.checked"
         for block in blocks.values() for op in block["operations"]
     )
+    uses_table = any(
+        op["op"] == "call.table"
+        for block in blocks.values() for op in block["operations"]
+    )
     if uses_checked and not terminal_traps:
         raise ValueError("checked addition requires a terminal trap environment")
+    if uses_table and not terminal_traps:
+        raise ValueError("indirect selector requires a terminal trap environment")
 
     labels = {name: f"{symbol}_block{index}" for index, name in enumerate(blocks)}
     slots = {}
@@ -98,7 +109,7 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     for name, block in blocks.items():
         locations = slots[name]
         lines.append(labels[name] + ":")
-        for operation in block["operations"]:
+        for index, operation in enumerate(block["operations"]):
             opcode = operation["op"]
             if operation["effects"]:
                 raise ValueError(f"unsupported effectful scalar operation: {opcode}")
@@ -109,6 +120,13 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
                 arguments = [ports[name] for name in sorted(ports)]
                 callee = symbols[operation["callee"]]
                 lines.extend(_call(callee, arguments))
+            elif opcode == "call.table":
+                label = f"{labels[name]}_table{index}"
+                arguments = [ports[port] for port in sorted(ports) if port != "selector"]
+                callees = [symbols[target] for target in targets(operation)]
+                lines.extend(_call_table(
+                    callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
+                ))
             else:
                 instructions = SCALAR_RULES.get(opcode)
                 if instructions is None or set(ports) != {"left", "right"}:
@@ -144,6 +162,8 @@ def _function_lines(body, symbols, *, exported, terminal_traps):
     lines.extend((f"{symbol}_return:", f"    addq ${frame_bytes}, %rsp", "    ret"))
     if uses_checked:
         lines.extend((f"{symbol}_overflow:", "    ud2"))
+    if uses_table:
+        lines.extend((f"{symbol}_bad_selector:", "    ud2"))
     if exported:
         lines.append(".size ailig_entry,.-ailig_entry")
     return lines
@@ -166,6 +186,19 @@ def _call(callee, arguments):
         yield f"    addq ${outgoing}, %rsp"
     else:
         yield f"    call {callee}"
+
+
+def _call_table(callees, arguments, selector, label, trap):
+    # The ABI leaves upper register bits unspecified for a u32 argument.
+    for index in range(len(callees)):
+        yield f"    cmpl ${index}, {selector}"
+        yield f"    je {label}_target{index}"
+    yield f"    jmp {trap}"
+    for index, callee in enumerate(callees):
+        yield f"{label}_target{index}:"
+        yield from _call(callee, arguments)
+        yield f"    jmp {label}_done"
+    yield f"{label}_done:"
 
 
 def _edge(target, arguments, source_slots, target_slots, label):

@@ -357,9 +357,10 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 
-**Próximo incremento:** validar a branch `m4-scalar-elf` no CI independente.
-Ampliar a fatia emitida com argumentos por pilha e chamadas indiretas fechadas,
-seguida de memória e ligação entre módulos. A aceitação M4 exige execução a
+A fatia inicial do M4 foi integrada pelo PR #1 com argumentos por pilha.
+Este incremento adiciona lowering de chamadas indiretas fechadas.
+
+**Próximo incremento:** memória e ligação entre módulos. A aceitação M4 exige execução a
 partir do pacote instalado, conforme os critérios acima. Para distribuição
 pública, fechar o inventário de terceiros e a revisão do runtime por alvo.
 

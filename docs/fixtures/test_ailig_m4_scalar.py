@@ -87,6 +87,26 @@ end
 """
 
 
+TABLE_SOURCE = """ailig 0.4
+module m4.dispatch
+profile freestanding
+export fn choose(index:u32,value:u64) -> u64
+  block entry(index:u32,value:u64)
+    let answer:u64 = call.table double,identity index value
+    return answer
+end
+fn double(value:u64) -> u64
+  block entry(value:u64)
+    let answer:u64 = u64.add.wrapping value value
+    return answer
+end
+fn identity(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end
+"""
+
+
 class ScalarEmissionTests(unittest.TestCase):
     def setUp(self):
         self.directory = TemporaryDirectory()
@@ -307,6 +327,45 @@ class ScalarEmissionTests(unittest.TestCase):
                     for case in cases
                 ]
                 self.assertEqual(native.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+    def test_closed_indirect_call_matches_interpreter_and_traps_outside_table(self):
+        _, _, linked = compile_g_profile(TABLE_SOURCE)
+        self.cir.write_bytes(canonical_bytes(linked))
+        obj = self.root / "table.o"
+        emitted = self.run_emitter(obj)
+        self.assertNotEqual(emitted.returncode, 0)
+        self.assertIn(b"indirect selector requires a terminal trap environment", emitted.stderr)
+        self.assertFalse(obj.exists())
+
+        emitted = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        cases = [(0, 21), (1, 21), (2**32, 2**64 - 1), (2**32 + 1, 42)]
+        types = {
+            row["type"]["name"]: row["type_sha256"]
+            for row in linked["interface"]["types"] if row["type"]["kind"] == "primitive"
+        }
+        expected = []
+        for selector, value in cases:
+            args = [
+                {"type_sha256": types["u32"], "value": selector & 0xffffffff},
+                {"type_sha256": types["u64"], "value": value},
+            ]
+            receipt = execute_structured_linked_module_0_3(linked, "choose", args)
+            expected.append(receipt["result"]["value"])
+        result = self.run_linked(obj, cases)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<" + "Q" * len(cases), *expected))
+
+        for selector in (2, 2**32 - 1):
+            with self.subTest(selector=selector):
+                with self.assertRaisesRegex(ValidationError, "indirect selector outside table"):
+                    execute_structured_linked_module_0_3(linked, "choose", [
+                        {"type_sha256": types["u32"], "value": selector},
+                        {"type_sha256": types["u64"], "value": 21},
+                    ])
+                result = self.run_linked(obj, [(selector, 21)])
+                self.assertEqual(result.returncode, -signal.SIGILL)
+                self.assertEqual(result.stdout, b"")
 
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(

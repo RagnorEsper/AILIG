@@ -22,3 +22,10 @@ e o aviso de copyright de Renato de Paula Moreira.
 A branch M4 passou a baixar argumentos u64 por pilha nas chamadas diretas.
 Os nove testes locais passaram, incluindo casos de 7, 8 e 9 argumentos.
 As chamadas indiretas fechadas são a próxima extensão do backend.
+
+O PR #1 foi integrado em `7b840d0` após nove workflows bem-sucedidos no
+seu HEAD. O incremento seguinte acrescenta lowering de `call.table` com
+seletores `u32`, destinos locais tipados e trap terminal fora da tabela.
+A fixture do M4 verifica os destinos válidos contra o interpretador.
+M4 continua em implementação. As próximas frentes são memória e ligação
+entre módulos.
