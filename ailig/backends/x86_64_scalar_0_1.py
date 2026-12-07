@@ -143,7 +143,14 @@ ATOMIC_SCHEMA = "ailig.atomic-u64-cir/0.1"
 ATOMIC_SEQUENCE_SCHEMA = "ailig.atomic-u64-sequence-cir/0.1"
 ATOMIC_U64_RULES = {
     ("load", "acquire"): (["atomic-cell-u64-wb"], "u64", ("movq (%rdi), %rax",)),
+    ("load", "seq_cst"): (["atomic-cell-u64-wb"], "u64", ("mfence", "movq (%rdi), %rax")),
     ("store", "release"): (["atomic-cell-u64-wb", "u64"], "unit", ("movq %rsi, (%rdi)",)),
+    ("store", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "unit", ("xchgq %rsi, (%rdi)",),
+    ),
+    ("exchange", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "xchgq %rax, (%rdi)"),
+    ),
     ("fetch-add", "seq_cst"): (
         ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "lock xaddq %rax, (%rdi)"),
     ),

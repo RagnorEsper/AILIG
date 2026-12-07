@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
@@ -10,6 +11,9 @@ extern uint64_t ailig_load_acquire(const _Atomic uint64_t *);
 extern void ailig_store_release(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_fetch_add_seq_cst(_Atomic uint64_t *, uint64_t);
 extern void ailig_fence_seq_cst(void);
+extern uint64_t ailig_load_seq_cst(const _Atomic uint64_t *);
+extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_atomic_sequence(_Atomic uint64_t *, uint64_t);
 
 enum { workers = 4, increments = 20000, rounds = 2000 };
@@ -49,6 +53,51 @@ static void *consume(void *unused) {
         ailig_store_release(&consumed, i);
     }
     return NULL;
+}
+
+static pthread_barrier_t turn;
+static _Alignas(8) _Atomic uint64_t cells[2];
+static uint64_t observations[2][rounds];
+
+static void synchronize(void) {
+    int status = pthread_barrier_wait(&turn);
+    if (status != 0 && status != PTHREAD_BARRIER_SERIAL_THREAD) {
+        abort();
+    }
+}
+
+static void *store_then_load(void *arg) {
+    unsigned worker = *(const unsigned *)arg;
+    for (unsigned i = 0; i < rounds; ++i) {
+        atomic_store_explicit(&cells[worker], 0, memory_order_relaxed);
+        synchronize();
+        ailig_store_seq_cst(&cells[worker], 1);
+        observations[worker][i] = ailig_load_seq_cst(&cells[1 - worker]);
+        synchronize();
+    }
+    return NULL;
+}
+
+static int check_sequential_consistency(void) {
+    pthread_t pair[2];
+    unsigned roles[2] = {0, 1};
+    if (pthread_barrier_init(&turn, NULL, 2) != 0) {
+        return EXIT_FAILURE;
+    }
+    if (pthread_create(&pair[0], NULL, store_then_load, &roles[0]) != 0 ||
+        pthread_create(&pair[1], NULL, store_then_load, &roles[1]) != 0) {
+        abort();
+    }
+    if (pthread_join(pair[0], NULL) != 0 || pthread_join(pair[1], NULL) != 0 ||
+        pthread_barrier_destroy(&turn) != 0) {
+        return EXIT_FAILURE;
+    }
+    for (unsigned i = 0; i < rounds; ++i) {
+        if (observations[0][i] == 0 && observations[1][i] == 0) {
+            return EXIT_FAILURE;
+        }
+    }
+    return EXIT_SUCCESS;
 }
 
 int main(void) {
@@ -91,10 +140,14 @@ int main(void) {
         ailig_load_acquire(&counter) != UINT64_MAX - 3) {
         return EXIT_FAILURE;
     }
+    ailig_store_seq_cst(&counter, 41);
+    if (ailig_exchange_seq_cst(&counter, 42) != 41 || ailig_load_seq_cst(&counter) != 42) {
+        return EXIT_FAILURE;
+    }
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
         pthread_create(&consumer, NULL, consume, NULL) != 0 ||
         pthread_join(producer, NULL) != 0 || pthread_join(consumer, NULL) != 0) {
         return EXIT_FAILURE;
     }
-    return EXIT_SUCCESS;
+    return check_sequential_consistency();
 }

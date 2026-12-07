@@ -11,13 +11,16 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 | Operação | Ordem admitida nesta revisão | Lowering x86-64 |
 |---|---|---|
 | Load u64 | Acquire | MOV de memória |
+| Load u64 | SeqCst | MFENCE seguida de MOV de memória |
 | Store u64 | Release | MOV para memória |
+| Store u64 | SeqCst | XCHG com memória, descarta o valor anterior |
+| Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
 | Fetch-add u64 | SeqCst | LOCK XADD |
 | Fence | SeqCst | MFENCE |
 
 O fetch-add devolve o valor anterior e soma módulo 2^64. O load acquire
 que observa um store release na mesma célula recebe a publicação das
-operações anteriores ao store. Fetch-add SeqCst e fence SeqCst
+operações anteriores ao store. As operações SeqCst
 participam da ordem total exigida para as operações SeqCst. O lowering
 deve preservar as fronteiras de ordenação ao introduzir otimizações.
 
@@ -72,13 +75,13 @@ pelo mesmo CIR fornecido diretamente e executa os objetos da fonte.
 O CIR canônico `ailig.atomic-u64-sequence-cir/0.1` aceita de 1 a 64
 operações em ordem explícita sobre uma célula. A função recebe a célula
 e um argumento `u64` e retorna o último resultado `u64` observado.
-Cada operação declara `opcode` e `order`. Store e fetch-add exigem `value`
+Cada operação declara `opcode` e `order`. Store, exchange e fetch-add exigem `value`
 igual a `argument` ou `previous`. `previous` referencia o último resultado
 `u64` e precisa estar disponível na execução. Uma barreira ou um store
 preserva esse resultado. O emissor rejeita uma sequência sem resultado.
 A fonte de sequência usa o cabeçalho `ailig atomic sequence 0.1` e
 uma declaração `atomic` por operação, na ordem de execução. Store e
-fetch-add recebem `argument` ou `previous` após a ordem. Exemplo:
+fetch-add e exchange recebem `argument` ou `previous` após a ordem. Exemplo:
 
 ```text
 ailig atomic sequence 0.1
@@ -103,3 +106,7 @@ O último resultado ocupa o operando esquerdo. O direito é `argument` ou
 escalar declara apenas `opcode` e `value`. Ela usa as regras do backend
 escalar e exige um resultado anterior. A ordem das operações atômicas é
 preservada, e a composição não torna a sequência inteira indivisível.
+
+A fixture SeqCst executa 2.000 rodadas em que cada thread armazena 1
+em uma célula e lê a outra. O teste rejeita a observação simultânea de
+dois zeros. A troca é testada pelo valor anterior e pelo conteúdo novo.

@@ -17,6 +17,9 @@ def main():
         ("ailig_load_acquire", "load", "acquire", [cell], "u64"),
         ("ailig_store_release", "store", "release", [cell, "u64"], "unit"),
         ("ailig_fetch_add_seq_cst", "fetch-add", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_load_seq_cst", "load", "seq_cst", [cell], "u64"),
+        ("ailig_store_seq_cst", "store", "seq_cst", [cell, "u64"], "unit"),
+        ("ailig_exchange_seq_cst", "exchange", "seq_cst", [cell, "u64"], "u64"),
         ("ailig_fence_seq_cst", "fence", "seq_cst", [], "unit"),
     )
     source = work / "atomic.cir.json"

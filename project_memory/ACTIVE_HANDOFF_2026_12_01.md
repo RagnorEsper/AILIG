@@ -104,3 +104,7 @@ Sequências atômicas agora incorporam aritmética u64 wrapping e operações
 bit a bit do backend escalar. A fixture compila uma sequência mista, compara
 fonte e CIR e confere retorno e estado final em casos normal e de wraparound.
 O CIR geral segue fora da interface de sequência.
+
+O backend atômico acrescentou load, store e exchange SeqCst, com
+XCHG em memória e validação por teste de ordenação em duas threads.
+A fixture verificou 2.000 rodadas e os 20 testes locais do M4 passaram.
