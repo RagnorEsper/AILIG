@@ -16,7 +16,7 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 | Store u64 | SeqCst | XCHG com memória, descarta o valor anterior |
 | Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
 | Fetch-add u64 | SeqCst | LOCK XADD |
-| Compare-exchange forte u64 | SeqCst | LOCK CMPXCHG |
+| Compare-exchange forte u64 | Pares de sucesso e falha | LOCK CMPXCHG |
 | Fetch-sub u64 | SeqCst | Negação modular seguida de LOCK XADD |
 | Fetch-and, fetch-or, fetch-xor u64 | SeqCst | Tentativas com LOCK CMPXCHG |
 | Fence | Acquire, Release, AcqRel ou SeqCst | MFENCE |
@@ -120,7 +120,7 @@ A assinatura individual é `(atomic-cell-u64-wb, u64, u64) -> u64`, com
 valor esperado e substituto nessa ordem. A operação grava o substituto
 se o valor observado for igual ao esperado e sempre devolve o valor
 observado. O chamador compara esse retorno com o esperado para determinar
-o sucesso. A ordem SeqCst vale para ambos os resultados.
+o sucesso. Sem `failure_order`, a forma original exige SeqCst nos dois resultados.
 
 Em uma sequência, `atomic compare-exchange seq_cst previous argument`
 usa o último resultado como esperado e o argumento como substituto.
@@ -167,6 +167,21 @@ diferentes com `fetch-or` na mesma célula.
 Exchange e todas as operações fetch aceitam `relaxed`, `acquire`, `release`,
 `acq_rel` e `seq_cst`. O backend x86-64 usa a mesma instrução bloqueada
 nessas ordens e pode oferecer ordenação mais forte que a declarada.
-Compare-exchange continua restrito a `seq_cst` para sucesso e falha.
+Compare-exchange valida o par de ordens conforme a tabela abaixo.
 Load release, store acquire, fence relaxed e `consume` são rejeitados.
 O CIR conserva a ordem declarada mesmo quando o código de máquina coincide.
+
+## Pares de ordem do compare-exchange
+
+| Sucesso | Falha admitida |
+|---|---|
+| `relaxed` | `relaxed` |
+| `acquire` | `relaxed`, `acquire` |
+| `release` | `relaxed` |
+| `acq_rel` | `relaxed`, `acquire` |
+| `seq_cst` | `relaxed`, `acquire`, `seq_cst` |
+
+Use `failure_order` no CIR ou `failure=acquire` ao final da linha de fonte.
+Por exemplo, `atomic compare-exchange acq_rel previous argument failure=acquire`.
+O backend preserva as duas ordens no CIR e emite `LOCK CMPXCHG`, com
+ordenação de máquina possivelmente mais forte que a declarada.

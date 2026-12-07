@@ -188,7 +188,7 @@ ATOMIC_ORDER_ALIASES = {
     "fence": ("seq_cst", ("acquire", "release", "acq_rel")),
     **{
         opcode: ("seq_cst", ("relaxed", "acquire", "release", "acq_rel"))
-        for opcode in ("exchange", "fetch-add", "fetch-sub", "fetch-and", "fetch-or", "fetch-xor")
+        for opcode in ("compare-exchange", "exchange", "fetch-add", "fetch-sub", "fetch-and", "fetch-or", "fetch-xor")
     },
 }
 ATOMIC_U64_RULES.update({
@@ -196,6 +196,31 @@ ATOMIC_U64_RULES.update({
     for opcode, (implementation_order, orders) in ATOMIC_ORDER_ALIASES.items()
     for order in orders
 })
+
+
+COMPARE_EXCHANGE_FAILURE_ORDERS = {
+    "relaxed": ("relaxed",),
+    "acquire": ("relaxed", "acquire"),
+    "release": ("relaxed",),
+    "acq_rel": ("relaxed", "acquire"),
+    "seq_cst": ("relaxed", "acquire", "seq_cst"),
+}
+
+
+def _atomic_rule(operation):
+    opcode, order = operation["opcode"], operation["order"]
+    rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
+    if rule is None:
+        raise ValueError("unsupported atomic operation or memory order")
+    if opcode == "compare-exchange":
+        if "failure_order" not in operation and order != "seq_cst":
+            raise ValueError("compare-exchange requires an explicit failure memory order")
+        failure_order = operation.get("failure_order", "seq_cst")
+        if failure_order not in COMPARE_EXCHANGE_FAILURE_ORDERS[order]:
+            raise ValueError("invalid compare-exchange failure memory order")
+    elif "failure_order" in operation:
+        raise ValueError("failure memory order applies only to compare-exchange")
+    return rule
 
 
 ATOMIC_SEQUENCE_SCALAR_OPS = frozenset({
@@ -234,10 +259,10 @@ def _compile_atomic_source(text, source_name):
         if scalar is not None:
             operations.append({"opcode": scalar[1], "value": scalar[2]})
             continue
-        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?(?: cell([01]))?", line)
+        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?(?: cell([01]))?(?: failure=([a-z_]+))?", line)
         if match is None:
             raise ValueError(f"malformed atomic operation on line {number}")
-        opcode, order, operand, replacement, cell = match.groups()
+        opcode, order, operand, replacement, cell, failure_order = match.groups()
         operation = {"opcode": opcode, "order": order}
         if operand is not None:
             if not sequence:
@@ -250,6 +275,8 @@ def _compile_atomic_source(text, source_name):
             if not sequence:
                 raise ValueError(f"explicit cells require sequence source on line {number}")
             operation["cell"] = int(cell)
+        if failure_order is not None:
+            operation["failure_order"] = failure_order
         operations.append(operation)
     cir = {
         "schema": schema,
@@ -280,15 +307,12 @@ def _compile_atomic_source(text, source_name):
 
 
 def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
-    if set(cir) != {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}:
+    fields = {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}
+    if set(cir) - {"failure_order"} != fields:
         raise ValueError("unexpected atomic CIR fields")
     if cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]:
         raise ValueError("atomic CIR requires the freestanding profile and synchronization effect")
-    opcode, order = cir["opcode"], cir["order"]
-    rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
-    if rule is None:
-        raise ValueError("unsupported atomic operation or memory order")
-    parameters, result, instructions = rule
+    parameters, result, instructions = _atomic_rule(cir)
     if cir["parameters"] != parameters or cir["result"] != result:
         raise ValueError("atomic CIR signature does not match the operation")
     cells = ("%rdi",) if parameters else ()
@@ -327,16 +351,14 @@ def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
             continue
         if "order" not in operation:
             raise ValueError("invalid atomic sequence operation")
-        opcode, order = operation["opcode"], operation["order"]
-        rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
-        if rule is None:
-            raise ValueError("unsupported atomic operation or memory order")
-        parameters, result, lowering = rule
+        parameters, result, lowering = _atomic_rule(operation)
         operands = {
             0: (), 1: (), 2: (("value", "%rsi"),),
             3: (("expected", "%rsi"), ("value", "%rdx")),
         }[len(parameters)]
         fields = {"opcode", "order"} | {name for name, _ in operands}
+        if "failure_order" in operation:
+            fields.add("failure_order")
         if two_cells and parameters:
             fields.add("cell")
             cell = operation.get("cell")

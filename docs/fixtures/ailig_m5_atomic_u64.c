@@ -31,6 +31,8 @@ extern uint64_t ailig_load_seq_cst(const _Atomic uint64_t *);
 extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_compare_exchange_seq_cst(_Atomic uint64_t *, uint64_t, uint64_t);
+extern uint64_t ailig_cas_acq_rel(_Atomic uint64_t *, uint64_t, uint64_t);
+extern uint64_t ailig_cas_sequence_acq_rel(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_cas_sequence(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_publish_pair_guarded(void *, void *, uint64_t);
 extern uint64_t ailig_publish_pair(_Atomic uint64_t *, _Atomic uint64_t *, uint64_t);
@@ -260,6 +262,12 @@ int main(void) {
         ailig_fetch_mask_sequence(&counter, 0x05) != 0xaf ||
         ailig_load_seq_cst(&counter) != 0x05 ||
         check_fetch_masks() != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    if (ailig_cas_acq_rel(&counter, 8, 9) != 5 ||
+        ailig_cas_acq_rel(&counter, 5, 19) != 5 ||
+        ailig_cas_sequence_acq_rel(&counter, 42) != 19 ||
+        ailig_load_acquire(&counter) != 42) {
         return EXIT_FAILURE;
     }
     ailig_store_relaxed(&counter, 13);

@@ -255,5 +255,43 @@ def main():
             raise RuntimeError(f"invalid order was accepted for {opcode}: {order}")
 
 
+    cas_rule = {
+        "schema": "ailig.atomic-u64-cir/0.1", "profile": "freestanding",
+        "opcode": "compare-exchange", "order": "acq_rel", "failure_order": "acquire",
+        "parameters": [cell, "u64", "u64"], "result": "u64", "effects": ["synchronization"],
+    }
+    name = "ailig_cas_acq_rel"
+    output = work / f"{name}.o"
+    result, _ = emit(cas_rule, name, output)
+    result.check_returncode()
+    original = output.read_bytes()
+    frontend.write_text(
+        "ailig atomic 0.1\nprofile freestanding\n"
+        f"signature ({cell}, u64, u64) -> u64\neffect synchronization\n"
+        "atomic compare-exchange acq_rel failure=acquire\n",
+        encoding="ascii",
+    )
+    from_source = invoke(frontend, name, output, "--source")
+    from_source.check_returncode()
+    if (output.read_bytes() != original
+            or json.loads(from_source.stdout)["cir_sha256"] != json.loads(result.stdout)["cir_sha256"]):
+        raise RuntimeError("explicit compare-exchange orders differ between source and CIR")
+    for success, failure in (("relaxed", "acquire"), ("release", "acquire"),
+                             ("acq_rel", "seq_cst"), ("seq_cst", "release"),
+                             ("seq_cst", "acq_rel"), ("acq_rel", [])):
+        invalid = {**cas_rule, "order": success, "failure_order": failure}
+        rejection, _ = emit(invalid, name, output)
+        if rejection.returncode == 0 or b"failure memory order" not in rejection.stderr or output.read_bytes() != original:
+            raise RuntimeError("invalid compare-exchange failure order accepted")
+
+    name = "ailig_cas_sequence_acq_rel"
+    output = work / f"{name}.o"
+    frontend.write_text(
+        header + "atomic load acquire\natomic compare-exchange acq_rel previous argument failure=acquire\n",
+        encoding="ascii",
+    )
+    invoke(frontend, name, output, "--source").check_returncode()
+
+
 if __name__ == "__main__":
     main()

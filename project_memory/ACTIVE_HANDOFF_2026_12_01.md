@@ -129,3 +129,7 @@ O CIR atômico agora valida ordens relaxed em load/store, acquire/release/
 acq_rel em fences e todas as cinco ordens em exchange e fetch. Compare-
 exchange segue SeqCst. A fixture cobre emissão da fonte, execução nativa
 e rejeição de combinações inválidas.
+
+Compare-exchange forte agora aceita pares validados de ordens de sucesso
+e falha. A fixture verifica emissão equivalente em fonte e CIR, sucesso,
+falha, composição em sequência e rejeição de pares inválidos.
