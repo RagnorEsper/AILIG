@@ -133,7 +133,10 @@ pub fn signature(
             required = vec!["synchronization".to_owned()];
             names.is_empty()
                 && *out == unit
-                && matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
+                && matches!(
+                    interface["profile"].as_str(),
+                    Some("systems" | "freestanding")
+                )
                 && matches!(
                     operation["order"].as_str(),
                     Some("acquire" | "release" | "acq_rel" | "seq_cst")
@@ -142,15 +145,20 @@ pub fn signature(
 
         "atomic.compare-exchange" => {
             required = vec!["memory".to_owned(), "synchronization".to_owned()];
-            let orders = (operation["order"].as_str(), operation["failure_order"].as_str());
+            let orders = (
+                operation["order"].as_str(),
+                operation["failure_order"].as_str(),
+            );
             let valid_orders = matches!(
                 orders,
                 (Some("relaxed" | "release"), Some("relaxed"))
                     | (Some("acquire" | "acq_rel"), Some("relaxed" | "acquire"))
                     | (Some("seq_cst"), Some("relaxed" | "acquire" | "seq_cst"))
             );
-            matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
-                && names == ["expected", "reference", "value"]
+            matches!(
+                interface["profile"].as_str(),
+                Some("systems" | "freestanding")
+            ) && names == ["expected", "reference", "value"]
                 && *ins[0] == u64_node
                 && reference(ins[1])
                 && ins[1]["access"] == "unique"
@@ -178,9 +186,15 @@ pub fn signature(
             } else {
                 names == ["reference", "value"]
             };
-            let expected_result = if op == "atomic.store" { &unit } else { &u64_node };
-            matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
-                && valid_names
+            let expected_result = if op == "atomic.store" {
+                &unit
+            } else {
+                &u64_node
+            };
+            matches!(
+                interface["profile"].as_str(),
+                Some("systems" | "freestanding")
+            ) && valid_names
                 && reference(ins[0])
                 && ins[0]["access"] == "unique"
                 && ins[0]["target"] == u64_node

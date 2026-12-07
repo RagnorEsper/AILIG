@@ -1908,7 +1908,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/language_inventory_0_1.py",
-            "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
+            "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
           }
         ],
         "rust": [],
@@ -2169,7 +2169,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-            "sha256": "ee6cb9da89775a6a3cc9f90cdfc5ee177689801e2df69f2abfa6cbf1d02706a3"
+            "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2374,7 +2374,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
-            "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507"
+            "sha256": "d6c4d95646b3d99fe1462c9f01e6e32b7f5ce3a54dec892e9350cc4117d4cfb6"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2413,7 +2413,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-            "sha256": "a8227a2230d134b0e5ccba1047dfc1a2d8397736a45bf4b74680feb7c3a1f23b"
+            "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2614,7 +2614,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-            "sha256": "a8227a2230d134b0e5ccba1047dfc1a2d8397736a45bf4b74680feb7c3a1f23b"
+            "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
           }
         ],
         "source": [
@@ -3186,7 +3186,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-            "sha256": "ee6cb9da89775a6a3cc9f90cdfc5ee177689801e2df69f2abfa6cbf1d02706a3"
+            "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3318,7 +3318,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/OPERATION_REGISTRY_0_3.json",
-            "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2"
+            "sha256": "9335b40e677601638576190bc0a2436e532a123920c842da62570067b8e5d06d"
           }
         ],
         "python": [
@@ -3363,7 +3363,7 @@
   "generator": {
     "hash_mode": "utf8-lf",
     "path": "ailig/language_inventory_0_1.py",
-    "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
+    "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
   },
   "historical_scope": [
     {
@@ -3415,8 +3415,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "cb7e20493234e9d93e1b0e2bf007d4d8f9a846351580df06d92d476dd0bd49af",
-  "normative_matrix_sha256": "db484c400369d6d2f544a4dd37b61d34f759c32fc17cdda4e1b3241c987f5d8d",
+  "inventory_sha256": "a932744718d246a740b2fee35fa754954e991fa7c863d0da00524239a40351d8",
+  "normative_matrix_sha256": "98a672ebaff34ec368fb0191f82a476a45ffe93692803816985105791593a03c",
   "operations": [
     {
       "admissions": [
@@ -3521,6 +3521,165 @@
       "feature": "shared-core",
       "frozen": true,
       "id": "array.make"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.compare-exchange"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.exchange"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fence"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-add"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-and"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-or"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-sub"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-xor"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.load"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.store"
     },
     {
       "admissions": [
@@ -15255,7 +15414,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/language_inventory_0_1.py",
-      "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
+      "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17315,7 +17474,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-      "sha256": "ee6cb9da89775a6a3cc9f90cdfc5ee177689801e2df69f2abfa6cbf1d02706a3"
+      "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17670,7 +17829,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-      "sha256": "a8227a2230d134b0e5ccba1047dfc1a2d8397736a45bf4b74680feb7c3a1f23b"
+      "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
     },
     {
       "hash_mode": "utf8-lf",

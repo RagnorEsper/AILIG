@@ -245,12 +245,12 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "db484c400369d6d2f544a4dd37b61d34f759c32fc17cdda4e1b3241c987f5d8d",
+  "matrix_sha256": "98a672ebaff34ec368fb0191f82a476a45ffe93692803816985105791593a03c",
   "operation_registry": {
     "classes": {
       "effect": 5,
       "legacy-terminator": 1,
-      "memory": 32,
+      "memory": 42,
       "memory-access": 2,
       "memory-lifecycle": 4,
       "pure": 631,
@@ -265,13 +265,15 @@
       "fs.read",
       "fs.write",
       "http.respond",
+      "memory",
       "memory.unsafe",
       "memory.volatile-read",
       "memory.volatile-write",
-      "net.listen"
+      "net.listen",
+      "synchronization"
     ],
     "identity": "ailig.operation-registry/0.3",
-    "operation_count": 719,
+    "operation_count": 729,
     "supersedes": "ailig.operation-registry/0.1"
   },
   "profiles": [
@@ -355,7 +357,7 @@
       "path": "spec/OPERATION_REGISTRY_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2",
+      "sha256": "9335b40e677601638576190bc0a2436e532a123920c842da62570067b8e5d06d",
       "version": "0.3"
     },
     {
@@ -364,7 +366,7 @@
       "path": "spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507",
+      "sha256": "d6c4d95646b3d99fe1462c9f01e6e32b7f5ce3a54dec892e9350cc4117d4cfb6",
       "version": "0.3"
     }
   ],

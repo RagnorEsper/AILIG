@@ -110,6 +110,8 @@ def validate_catalog(value: Any) -> dict[str, Any]:
 def _operation_owner(name: str, admissions: dict[str, list[str]], frozen: set[str]) -> str:
     if name in frozen:
         return "shared-core"
+    if name.startswith("atomic.") and name in admissions.get("structured_memory_0_4", []):
+        return "systems-hardware"
     if name in admissions.get("structured_memory_0_4", []):
         return "reference-pointer-slice"
     for admission, owner in (("recursive_graph_0_4", "recursive-indexed-graphs"),

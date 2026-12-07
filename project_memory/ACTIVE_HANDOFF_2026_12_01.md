@@ -174,3 +174,8 @@ final da célula. A emissão ELF64 cobre referências únicas u64 à pilha.
 O smoke Linux instalado passou a compilar e executar o compare-exchange
 do CIR estruturado fora do checkout, com verificação de conteúdo nos
 casos de sucesso e falha e emissão reproduzível.
+
+As oito operações atômicas do CIR estruturado foram inscritas no registro
+0.3 para `systems` e `freestanding`, com os efeitos do modelo de memória.
+A matriz de compatibilidade e o inventário foram regenerados a partir
+do registro atualizado.

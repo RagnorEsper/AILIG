@@ -1350,6 +1350,16 @@
       "deferred_operations": [
         "addr.from-u64",
         "addr.to-u64",
+        "atomic.compare-exchange",
+        "atomic.exchange",
+        "atomic.fence",
+        "atomic.fetch-add",
+        "atomic.fetch-and",
+        "atomic.fetch-or",
+        "atomic.fetch-sub",
+        "atomic.fetch-xor",
+        "atomic.load",
+        "atomic.store",
         "call.memory",
         "call.table",
         "char.eq",
@@ -1925,9 +1935,11 @@
       ],
       "deferred_effects": [
         "device.mmio.read",
+        "memory",
         "memory.unsafe",
         "memory.volatile-read",
-        "memory.volatile-write"
+        "memory.volatile-write",
+        "synchronization"
       ],
       "deferred_subjects": [
         "reference-pointer-slice",
@@ -1952,6 +1964,16 @@
       "deferred_operations": [
         "addr.from-u64",
         "addr.to-u64",
+        "atomic.compare-exchange",
+        "atomic.exchange",
+        "atomic.fence",
+        "atomic.fetch-add",
+        "atomic.fetch-and",
+        "atomic.fetch-or",
+        "atomic.fetch-sub",
+        "atomic.fetch-xor",
+        "atomic.load",
+        "atomic.store",
         "call.memory",
         "call.table",
         "char.eq",
@@ -2527,9 +2549,11 @@
       ],
       "deferred_effects": [
         "device.mmio.read",
+        "memory",
         "memory.unsafe",
         "memory.volatile-read",
-        "memory.volatile-write"
+        "memory.volatile-write",
+        "synchronization"
       ],
       "deferred_subjects": [
         "freestanding-backend",
