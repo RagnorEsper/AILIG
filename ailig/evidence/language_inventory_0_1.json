@@ -281,7 +281,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_normative_matrix_0_1.py",
-            "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+            "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1917,7 +1917,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_normative_matrix_0_1.py",
-            "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+            "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3415,7 +3415,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "efa4d5a0298a5e026c131c0eb54e9f6fb71abbc106f0a137bbe5258130bf9920",
+  "inventory_sha256": "16fcad6f7b1dd4192137f9a398ef63645c566d7453ab4ea215a5bc3b84060cbe",
   "normative_matrix_sha256": "98a672ebaff34ec368fb0191f82a476a45ffe93692803816985105791593a03c",
   "operations": [
     {
@@ -16669,7 +16669,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_normative_matrix_0_1.py",
-      "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+      "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
     },
     {
       "hash_mode": "utf8-lf",

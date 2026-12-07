@@ -191,3 +191,8 @@ Após alterar a fixture nativa, execute
 `python -m ailig.language_inventory_0_1 --write` para atualizar o hash
 da evidência e a referência pública. O job M5 do commit d199568 passou.
 A conformance geral daquele commit parou no inventário desatualizado.
+
+A matriz normativa agora tem um teste de contagem ligado ao registro de
+operações vigente. Os testes de char, arrays e records verificam seus
+contratos específicos. As dez operações atomic do CIR estruturado
+elevaram a contagem do registro de 719 para 729.
