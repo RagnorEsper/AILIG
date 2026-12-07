@@ -151,31 +151,53 @@ ATOMIC_U64_RULES = {
 }
 
 
+ATOMIC_SOURCE_SCHEMAS = {
+    "ailig atomic 0.1": ATOMIC_SCHEMA,
+    "ailig atomic sequence 0.1": ATOMIC_SEQUENCE_SCHEMA,
+}
+
+
 def _compile_atomic_source(text, source_name):
     lines = [
         (number, line.strip()) for number, line in enumerate(text.splitlines(), 1)
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    if len(lines) != 5 or lines[0][1] != "ailig atomic 0.1":
+    if len(lines) < 5 or lines[0][1] not in ATOMIC_SOURCE_SCHEMAS:
         raise ValueError("expected atomic header, profile, signature, effect and operation")
-    profile, signature, effect, operation = (line for _, line in lines[1:])
+    schema = ATOMIC_SOURCE_SCHEMAS[lines[0][1]]
+    sequence = schema == ATOMIC_SEQUENCE_SCHEMA
+    if len(lines) > (68 if sequence else 5):
+        raise ValueError("atomic source operation count exceeds the format limit")
+    profile, signature, effect = (line for _, line in lines[1:4])
     profile_match = re.fullmatch(r"profile ([a-z]+)", profile)
     signature_match = re.fullmatch(r"signature \(([a-z0-9, -]*)\) -> ([a-z0-9]+)", signature)
     effect_match = re.fullmatch(r"effect ([a-z]+)", effect)
-    operation_match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)", operation)
-    if any(match is None for match in (profile_match, signature_match, effect_match, operation_match)):
+    if any(match is None for match in (profile_match, signature_match, effect_match)):
         raise ValueError("malformed atomic source declaration")
     arguments, result = signature_match.groups()
-    opcode, order = operation_match.groups()
+    operations = []
+    for number, line in lines[4:]:
+        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+))?", line)
+        if match is None:
+            raise ValueError(f"malformed atomic operation on line {number}")
+        opcode, order, value = match.groups()
+        operation = {"opcode": opcode, "order": order}
+        if value is not None:
+            if not sequence:
+                raise ValueError(f"explicit operands require sequence source on line {number}")
+            operation["value"] = value
+        operations.append(operation)
     cir = {
-        "schema": ATOMIC_SCHEMA,
+        "schema": schema,
         "profile": profile_match[1],
-        "opcode": opcode,
-        "order": order,
         "parameters": [value.strip() for value in arguments.split(",")] if arguments else [],
         "result": result,
         "effects": [effect_match[1]],
     }
+    if sequence:
+        cir["operations"] = operations
+    else:
+        cir.update(operations[0])
     mapping = {
         "schema": "ailig.g-atomic-source-map/0.1",
         "source_name": source_name,
@@ -184,7 +206,8 @@ def _compile_atomic_source(text, source_name):
         "spans": [
             {"kind": kind, "line": number}
             for kind, (number, _) in zip(
-                ("header", "profile", "signature", "effect", "operation"), lines, strict=True
+                ("header", "profile", "signature", "effect") + ("operation",) * len(operations),
+                lines, strict=True
             )
         ],
     }
@@ -539,7 +562,7 @@ def emit(
         text = raw.decode("utf-8")
         first_line = next((line.strip() for line in text.splitlines()
                            if line.strip() and not line.lstrip().startswith("#")), "")
-        if first_line == "ailig atomic 0.1":
+        if first_line in ATOMIC_SOURCE_SCHEMAS:
             module, source_map = _compile_atomic_source(text, cir_path.name)
         elif first_line == "ailig memory 0.4":
             module = g_memory_0_4.compile(text)

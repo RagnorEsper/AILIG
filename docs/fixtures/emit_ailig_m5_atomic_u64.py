@@ -98,6 +98,34 @@ def main():
     process, _ = emit(seq, name, output)
     process.check_returncode()
     original = output.read_bytes()
+    expected = json.loads(process.stdout)
+    header = (
+        "ailig atomic sequence 0.1\nprofile freestanding\n"
+        "signature (atomic-cell-u64-wb, u64) -> u64\neffect synchronization\n"
+    )
+    source_ops = (
+        "atomic store release argument\n# The following barrier must retain line 7.\n"
+        "atomic fence seq_cst\natomic load acquire\natomic fetch-add seq_cst previous\n"
+    )
+    frontend.write_text(header + source_ops, encoding="ascii")
+    compiled = invoke(frontend, name, output, "--source")
+    compiled.check_returncode()
+    evidence = json.loads(compiled.stdout)
+    if (output.read_bytes() != original or evidence["cir_sha256"] != expected["cir_sha256"]
+            or [span["line"] for span in evidence["source_map"]["spans"] if span["kind"] == "operation"]
+            != [5, 7, 8, 9]):
+        raise RuntimeError("atomic sequence source and canonical CIR differ")
+
+    for invalid_source, diagnostic in (
+        ("atomic fetch-add seq_cst previous\n", b"available previous result"),
+        ("atomic load acquire\n" * 65, b"count exceeds"),
+        ("atomic load\n", b"malformed atomic operation on line 5"),
+    ):
+        frontend.write_text(header + invalid_source, encoding="ascii")
+        rejected = invoke(frontend, name, output, "--source")
+        if rejected.returncode == 0 or diagnostic not in rejected.stderr or output.read_bytes() != original:
+            raise RuntimeError("invalid atomic sequence source was mishandled")
+
     for invalid, diagnostic in (
         ([operations[-1]], b"available previous result"),
         (operations[:2], b"requires a u64 result"),

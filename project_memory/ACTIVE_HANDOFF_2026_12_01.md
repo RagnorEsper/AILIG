@@ -95,3 +95,7 @@ O CIR de sequência atômica encadeia store, fence, load e fetch-add sobre
 uma célula, com o argumento ou o último resultado como operando. A fixture
 valida a execução e rejeita operandos ausentes, indevidos e falta de retorno.
 Composição com o CIR geral e sintaxe de fonte para sequências seguem pendentes.
+
+A fonte `ailig atomic sequence 0.1` aceita a sequência com operandos
+`argument` e `previous`. A fixture verifica a equivalência ELF64 com o
+CIR e as linhas físicas no mapa. Composição com o CIR geral segue pendente.

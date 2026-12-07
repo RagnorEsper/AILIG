@@ -76,4 +76,20 @@ Cada operação declara `opcode` e `order`. Store e fetch-add exigem `value`
 igual a `argument` ou `previous`. `previous` referencia o último resultado
 `u64` e precisa estar disponível na execução. Uma barreira ou um store
 preserva esse resultado. O emissor rejeita uma sequência sem resultado.
-A sintaxe de fonte continua limitada a operações individuais.
+A fonte de sequência usa o cabeçalho `ailig atomic sequence 0.1` e
+uma declaração `atomic` por operação, na ordem de execução. Store e
+fetch-add recebem `argument` ou `previous` após a ordem. Exemplo:
+
+```text
+ailig atomic sequence 0.1
+profile freestanding
+signature (atomic-cell-u64-wb, u64) -> u64
+effect synchronization
+atomic store release argument
+atomic fence seq_cst
+atomic load acquire
+atomic fetch-add seq_cst previous
+```
+
+O mapa de origem inclui todas as operações. A fixture compara os bytes ELF64
+da fonte e do CIR canônico antes de executar o objeto gerado da fonte.
