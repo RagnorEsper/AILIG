@@ -102,11 +102,15 @@ def _memory_assembly(module, entry_symbol):
             load_scalar(ports["value"])
             lines.append(f"    movq %rax, {slot}")
             live[result] = slot
-        elif opcode in {"ref.load", "ref.store", "mem.free"}:
+        elif opcode in {"ref.load", "ref.store", "mem.free", "atomic.fetch-add"}:
             reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
             if reference not in live:
                 raise ValueError("stack reference is not a live local allocation")
-            if opcode == "ref.load":
+            if opcode == "atomic.fetch-add":
+                load_scalar(ports["value"])
+                lines.extend((f"    lock xaddq %rax, {live[reference]}", f"    movq %rax, {slot}"))
+                scalars[result] = slot
+            elif opcode == "ref.load":
                 lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
                 scalars[result] = slot
             elif opcode == "ref.store":

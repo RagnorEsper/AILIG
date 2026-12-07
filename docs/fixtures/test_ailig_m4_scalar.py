@@ -727,6 +727,45 @@ end
             with self.assertRaises(ValidationError):
                 g_memory_0_4.compile(invalid)
 
+    def test_structured_atomic_fetch_add_emits_locked_stack_update(self):
+        source = (TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig").read_text()
+        source = source.replace('fn main = {"effects":["memory"]',
+                                'fn main = {"effects":["memory","synchronization"]')
+        source = "\n".join(
+            'let old:u64 = atomic.fetch-add {"effects":["memory","synchronization"],'
+            '"inputs":[{"name":"reference","source":"cell:value","type":"ref"},'
+            '{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}'
+            if line.startswith("let written:") else line for line in source.splitlines()
+        ) + "\n"
+
+        obj = self.root / "atomic-stack.o"
+        cases = [(1, 42), (2**64 - 1, 2)]
+        for text, expected in (
+            (source, (43, 1)),
+            (source.replace('"source":"answer:value"', '"source":"old:value"'), (1, 2**64 - 1)),
+        ):
+            self.cir.write_text(text, encoding="utf-8")
+            emitted = self.run_emitter(obj, split=("--source",))
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+            self.assertRegex(disassembly, r"lock\s+xadd.*\(%rsp\)")
+            native = self.run_linked(obj, cases)
+            self.assertEqual(native.returncode, 0, native.stderr)
+            self.assertEqual(native.stdout, struct.pack("<QQ", *expected))
+
+        with self.assertRaises(ValidationError):
+            g_memory_0_4.compile(source.replace('"acq_rel"', '"consume"'))
+        lines = source.splitlines()
+        fetch = next(i for i, line in enumerate(lines) if line.startswith("let old:"))
+        release = next(i for i, line in enumerate(lines) if line.startswith("let released:"))
+        lines.insert(fetch, lines.pop(release))
+        self.cir.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        original = obj.read_bytes()
+        rejected = self.run_emitter(obj, split=("--source",))
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn(b"stack reference is not a live local allocation", rejected.stderr)
+        self.assertEqual(obj.read_bytes(), original)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]

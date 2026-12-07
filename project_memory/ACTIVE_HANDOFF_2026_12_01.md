@@ -152,3 +152,8 @@ A integração ao CIR estruturado de memória começou por `atomic.fence`,
 com efeito synchronization, validação Python/Rust e emissão MFENCE.
 A fixture local executou a função e inspecionou a posição da barreira.
 Células atômicas e operações que as acessam seguem no CIR especializado.
+
+O CIR estruturado ganhou `atomic.fetch-add` sobre referência única u64,
+com efeitos memory/synchronization, interpretação sequencial Python/Rust
+e LOCK XADD em alocações de pilha locais no ELF64. Células compartilhadas
+por ABI permanecem no CIR especializado.

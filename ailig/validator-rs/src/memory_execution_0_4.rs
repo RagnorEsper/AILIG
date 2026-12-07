@@ -372,6 +372,14 @@ impl Execution {
         match op {
             "const.value" | "const.address" => Ok(named["literal"].clone()),
             "const.unit" | "atomic.fence" => Ok(Value::Null),
+            "atomic.fetch-add" => {
+                let reference = &named["reference"];
+                let previous = self.memory.read(out, reference)?;
+                let value = uint(&previous)?.wrapping_add(uint(&named["value"])?);
+                self.memory.write(out, reference, &json!(value))?;
+                Ok(previous)
+            }
+
             "addr.from-u64" | "addr.to-u64" => Ok(named["value"].clone()),
             "mem.alloc" | "mem.alloc-uninit" => {
                 let name = format!("a{:04}", self.counter);

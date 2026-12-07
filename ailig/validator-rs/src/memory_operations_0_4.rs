@@ -7,6 +7,7 @@ pub const OPERATIONS: &[&str] = &[
     "const.value",
     "const.unit",
     "atomic.fence",
+    "atomic.fetch-add",
     "const.address",
     "addr.from-u64",
     "addr.to-u64",
@@ -40,7 +41,7 @@ pub const OPERATIONS: &[&str] = &[
 ];
 pub fn extra(op: &str) -> &'static [&'static str] {
     match op {
-        "atomic.fence" => &["order"],
+        "atomic.fence" | "atomic.fetch-add" => &["order"],
         "mem.alloc" | "mem.alloc-uninit" => &["region", "capability", "storage", "representation"],
         "mem.static" => &["static"],
         "ref.field" | "ref.case" => &["selector"],
@@ -128,6 +129,21 @@ pub fn signature(
                 )
         }
 
+        "atomic.fetch-add" => {
+            required = vec!["memory".to_owned(), "synchronization".to_owned()];
+            matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
+                && names == ["reference", "value"]
+                && reference(ins[0])
+                && ins[0]["access"] == "unique"
+                && ins[0]["target"] == u64_node
+                && *ins[1] == u64_node
+                && *out == u64_node
+                && ports[0].get("source").is_some()
+                && matches!(
+                    operation["order"].as_str(),
+                    Some("relaxed" | "acquire" | "release" | "acq_rel" | "seq_cst")
+                )
+        }
         "const.address" => {
             names == ["literal"]
                 && ins == [&address]

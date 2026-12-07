@@ -104,6 +104,24 @@ class MemoryExecutionTests(unittest.TestCase):
                 self.assertIn("synchronization", result["effects"])
                 self.assertIn("atomic.fence", [item.get("op") for item in result["trace"]])
 
+    def test_structured_atomic_fetch_add_reads_previous_and_wraps(self):
+        for source, expected in (("previous:value", 2**64 - 1), ("current:value", 1)):
+            with self.subTest(source=source):
+                builder = Builder("freestanding")
+                ops = [
+                    allocation(builder, value=2**64 - 1),
+                    builder.op("previous", "atomic.fetch-add", U64, [
+                        builder.port("reference", REF, "owner:value"),
+                        builder.port("value", U64, literal=2),
+                    ], ["memory", "synchronization"], order="acq_rel"),
+                    builder.op("current", "ref.load", U64,
+                               [builder.port("reference", REF, "owner:value")], ["memory"]),
+                ]
+                builder.function("main", [], U64, ops, source,
+                                 effects=("memory", "synchronization"))
+                result = self.both(builder.program())
+                self.assertEqual(expected, result["result"]["value"])
+
     def test_owned_stack_free_and_automatic_drop_in_mutable_profiles(self):
         for profile in ('hosted','systems','freestanding'):
             for bits in (32,64):

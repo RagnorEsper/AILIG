@@ -147,6 +147,11 @@ class Execution:
         if op=='const.unit':return None
         # The sequential interpreter records synchronization in the operation trace.
         if op=='atomic.fence':return None
+        if op=='atomic.fetch-add':
+            reference = named['reference']
+            previous = self.memory.read(out, reference)
+            self.memory.write(out, reference, (previous + named['value']) % (1 << 64))
+            return previous
         if op=='const.address':return named['literal']
         if op in ('addr.from-u64','addr.to-u64'):return named['value']
         if op in ('mem.alloc','mem.alloc-uninit'):

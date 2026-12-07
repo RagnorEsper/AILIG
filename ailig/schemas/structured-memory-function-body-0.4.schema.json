@@ -1041,6 +1041,9 @@
         },
         {
           "$ref": "#/$defs/atomic-fence"
+        },
+        {
+          "$ref": "#/$defs/atomic-fetch-add"
         }
       ]
     },
@@ -2626,6 +2629,55 @@
         },
         "order": {
           "enum": [
+            "acquire",
+            "release",
+            "acq_rel",
+            "seq_cst"
+          ]
+        }
+      }
+    },
+    "atomic-fetch-add": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.fetch-add"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "memory",
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "relaxed",
             "acquire",
             "release",
             "acq_rel",

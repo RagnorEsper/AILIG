@@ -36,9 +36,9 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com duas células atômicas. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
-A barreira está disponível também no CIR estruturado de memória. Células
-atômicas, demais operações e proveniência entre funções permanecem
-pendentes nessa representação.
+Barreiras e fetch-add sobre uma referência única u64 estão disponíveis
+no CIR estruturado de memória. Células compartilhadas e proveniência
+entre funções permanecem pendentes nessa representação.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
 
@@ -210,3 +210,17 @@ Os interpretadores sequenciais Python e Rust registram a operação no
 trace e devolvem unit. A execução sequencial não modela interleavings.
 O backend ELF64 preserva a posição da barreira entre operações de pilha
 e emite MFENCE na fatia linear freestanding.
+
+## Fetch-add no CIR estruturado de memória
+
+`atomic.fetch-add` recebe uma referência única a `u64` e um incremento
+`u64`. A função declara `memory` e `synchronization`. A operação aceita as
+cinco ordens de leitura-modificação-escrita e retorna o valor anterior,
+gravando a soma módulo 2^64. Os interpretadores exercitam esse contrato
+sequencialmente. O backend freestanding emite LOCK XADD para um slot
+correspondente a uma alocação de pilha local e viva. Células compartilhadas
+pelo ABI continuam no CIR especializado.
+
+```text
+let old:u64 = atomic.fetch-add {"effects":["memory","synchronization"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"},{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}
+```
