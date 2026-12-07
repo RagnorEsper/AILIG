@@ -30,7 +30,7 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com payload atômico relaxado. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
-A superfície AILIG-G, composição com o CIR geral e a análise de
+A composição com o CIR geral e a análise de
 proveniência entre funções continuam pendentes.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
@@ -49,3 +49,20 @@ sequencialmente consistente usa `seq_cst`. O emissor ELF64 verifica
 os campos, a ordem e a assinatura antes de substituir a saída.
 Ele reutiliza os hashes de CIR, ABI, backend, assembler e objeto.
 A fixture concorrente liga os objetos gerados pelo emissor ao harness C.
+
+## Fonte experimental
+
+O emissor aceita `--source` com uma declaração atômica por arquivo.
+
+```text
+ailig atomic 0.1
+profile freestanding
+signature (atomic-cell-u64-wb, u64) -> u64
+effect synchronization
+atomic fetch-add seq_cst
+```
+
+Use `--entry-symbol` para definir o símbolo ELF. O recibo inclui a identidade
+da fonte e um mapa com as linhas físicas das declarações e o hash do CIR.
+A fixture compara os quatro objetos obtidos a partir da fonte com os gerados
+pelo mesmo CIR fornecido diretamente e executa os objetos da fonte.

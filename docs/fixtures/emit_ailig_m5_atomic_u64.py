@@ -20,17 +20,19 @@ def main():
         ("ailig_fence_seq_cst", "fence", "seq_cst", [], "unit"),
     )
     source = work / "atomic.cir.json"
+    frontend = work / "atomic.ailig"
 
+    def invoke(path, name, output, *flags):
+        return subprocess.run(
+            [sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", path,
+             "--target-abi", target, "--assembler", assembler, "--assembler-sha256", pin,
+             "--entry-symbol", name, "--output", output, *flags],
+            capture_output=True, check=False, timeout=15,
+        )
     def emit(cir, name, output):
         raw = json.dumps(cir, separators=(",", ":"), sort_keys=True).encode("ascii")
         source.write_bytes(raw)
-        process = subprocess.run(
-            [sys.executable, "-m", "ailig.backends.x86_64_scalar_0_1", source,
-             "--target-abi", target, "--assembler", assembler, "--assembler-sha256", pin,
-             "--entry-symbol", name, "--output", output],
-            capture_output=True, check=False, timeout=15,
-        )
-        return process, raw
+        return invoke(source, name, output), raw
 
     for name, opcode, order, parameters, result in functions:
         cir = {
@@ -46,6 +48,28 @@ def main():
             raise RuntimeError("atomic emission receipt differs")
 
         original = output.read_bytes()
+        text = (
+            "ailig atomic 0.1\nprofile freestanding\n"
+            f"signature ({', '.join(parameters)}) -> {result}\n"
+            "effect synchronization\n# Preserve physical line numbers.\n"
+            f"atomic {opcode} {order}\n"
+        )
+        frontend.write_bytes(text.encode("ascii"))
+        compiled = invoke(frontend, name, output, "--source")
+        compiled.check_returncode()
+        evidence = json.loads(compiled.stdout)
+        mapping = evidence["source_map"]
+        if (output.read_bytes() != original or evidence["cir_sha256"] != receipt["cir_sha256"]
+                or mapping["cir_sha256"] != receipt["cir_sha256"]
+                or mapping["source_sha256"] != sha256(frontend.read_bytes()).hexdigest()
+                or mapping["spans"][-1] != {"kind": "operation", "line": 6}):
+            raise RuntimeError("atomic source and canonical CIR differ")
+
+        frontend.write_bytes(text.replace(f"atomic {opcode} {order}", f"atomic {opcode} relaxed").encode("ascii"))
+        rejected = invoke(frontend, name, output, "--source")
+        if rejected.returncode == 0 or b"memory order" not in rejected.stderr or output.read_bytes() != original:
+            raise RuntimeError("atomic source invalid memory order was not rejected")
+
         for patch, diagnostic in (
             ({"effects": []}, b"synchronization effect"),
             ({"order": "relaxed"}, b"memory order"),

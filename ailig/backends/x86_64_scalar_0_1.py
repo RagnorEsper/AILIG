@@ -150,6 +150,47 @@ ATOMIC_U64_RULES = {
 }
 
 
+def _compile_atomic_source(text, source_name):
+    lines = [
+        (number, line.strip()) for number, line in enumerate(text.splitlines(), 1)
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if len(lines) != 5 or lines[0][1] != "ailig atomic 0.1":
+        raise ValueError("expected atomic header, profile, signature, effect and operation")
+    profile, signature, effect, operation = (line for _, line in lines[1:])
+    profile_match = re.fullmatch(r"profile ([a-z]+)", profile)
+    signature_match = re.fullmatch(r"signature \(([a-z0-9, -]*)\) -> ([a-z0-9]+)", signature)
+    effect_match = re.fullmatch(r"effect ([a-z]+)", effect)
+    operation_match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)", operation)
+    if any(match is None for match in (profile_match, signature_match, effect_match, operation_match)):
+        raise ValueError("malformed atomic source declaration")
+    arguments, result = signature_match.groups()
+    opcode, order = operation_match.groups()
+    cir = {
+        "schema": ATOMIC_SCHEMA,
+        "profile": profile_match[1],
+        "opcode": opcode,
+        "order": order,
+        "parameters": [value.strip() for value in arguments.split(",")] if arguments else [],
+        "result": result,
+        "effects": [effect_match[1]],
+    }
+    mapping = {
+        "schema": "ailig.g-atomic-source-map/0.1",
+        "source_name": source_name,
+        "source_sha256": _sha(text.encode("utf-8")),
+        "cir_sha256": _sha(canonical_bytes(cir)),
+        "spans": [
+            {"kind": kind, "line": number}
+            for kind, (number, _) in zip(
+                ("header", "profile", "signature", "effect", "operation"), lines, strict=True
+            )
+        ],
+    }
+    mapping["source_map_sha256"] = _sha(canonical_bytes(mapping))
+    return cir, mapping
+
+
 def _atomic_assembly(cir, entry_symbol):
     if set(cir) != {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}:
         raise ValueError("unexpected atomic CIR fields")
@@ -454,7 +495,9 @@ def emit(
         text = raw.decode("utf-8")
         first_line = next((line.strip() for line in text.splitlines()
                            if line.strip() and not line.lstrip().startswith("#")), "")
-        if first_line == "ailig memory 0.4":
+        if first_line == "ailig atomic 0.1":
+            module, source_map = _compile_atomic_source(text, cir_path.name)
+        elif first_line == "ailig memory 0.4":
             module = g_memory_0_4.compile(text)
             source_map = g_memory_0_4.source_map(text, cir_path.name)
         else:
