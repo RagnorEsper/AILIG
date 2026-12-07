@@ -21,6 +21,10 @@ def main():
         ("ailig_store_seq_cst", "store", "seq_cst", [cell, "u64"], "unit"),
         ("ailig_exchange_seq_cst", "exchange", "seq_cst", [cell, "u64"], "u64"),
         ("ailig_compare_exchange_seq_cst", "compare-exchange", "seq_cst", [cell, "u64", "u64"], "u64"),
+        ("ailig_fetch_sub_seq_cst", "fetch-sub", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_fetch_and_seq_cst", "fetch-and", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_fetch_or_seq_cst", "fetch-or", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_fetch_xor_seq_cst", "fetch-xor", "seq_cst", [cell, "u64"], "u64"),
         ("ailig_fence_seq_cst", "fence", "seq_cst", [], "unit"),
     )
     source = work / "atomic.cir.json"
@@ -209,6 +213,26 @@ def main():
     guarded.check_returncode()
     if json.loads(guarded.stdout)["terminal_traps"] is not True:
         raise RuntimeError("guarded emission did not record terminal traps")
+
+
+    name = "ailig_fetch_mask_sequence"
+    output = work / f"{name}.o"
+    mask_operations = [
+        {"opcode": "fetch-or", "order": "seq_cst", "value": "argument"},
+        {"opcode": "fetch-xor", "order": "seq_cst", "value": "previous"},
+    ]
+    native, _ = emit({**seq, "operations": mask_operations}, name, output)
+    native.check_returncode()
+    original = output.read_bytes()
+    frontend.write_text(
+        header + "atomic fetch-or seq_cst argument\natomic fetch-xor seq_cst previous\n",
+        encoding="ascii",
+    )
+    compiled = invoke(frontend, name, output, "--source")
+    compiled.check_returncode()
+    if (output.read_bytes() != original
+            or json.loads(compiled.stdout)["cir_sha256"] != json.loads(native.stdout)["cir_sha256"]):
+        raise RuntimeError("atomic bitwise sequence source and CIR differ")
 
 
 if __name__ == "__main__":

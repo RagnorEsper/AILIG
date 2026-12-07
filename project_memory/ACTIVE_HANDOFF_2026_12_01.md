@@ -120,3 +120,7 @@ release/acquire. Seleção omissa, fora da assinatura ou em fence é rejeitada.
 O perfil de emissão com `--terminal-traps` valida nulidade e alinhamento
 de todas as células na entrada. A fixture confirma SIGILL sem alteração
 parcial quando a primeira ou segunda célula do ABI é inválida.
+
+O M5 agora emite `fetch-sub`, `fetch-and`, `fetch-or` e `fetch-xor`
+SeqCst em fonte, CIR e sequências. A fixture verifica retornos anteriores,
+wraparound, composição e quatro publicadores concorrentes de bits.

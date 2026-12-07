@@ -17,6 +17,8 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 | Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
 | Fetch-add u64 | SeqCst | LOCK XADD |
 | Compare-exchange forte u64 | SeqCst | LOCK CMPXCHG |
+| Fetch-sub u64 | SeqCst | Negação modular seguida de LOCK XADD |
+| Fetch-and, fetch-or, fetch-xor u64 | SeqCst | Tentativas com LOCK CMPXCHG |
 | Fence | SeqCst | MFENCE |
 
 O fetch-add devolve o valor anterior e soma módulo 2^64. O load acquire
@@ -148,3 +150,14 @@ verifica que as duas células compartilhadas preservam seus valores mesmo
 quando apenas a segunda entrada é inválida. A opção cobre nulidade e
 alinhamento. O chamador continua responsável pela proveniência, pelo
 tempo de vida e pelo tipo físico de memória.
+
+## Operações read-modify-write adicionais
+
+`fetch-sub`, `fetch-and`, `fetch-or` e `fetch-xor` recebem a célula e um
+`u64`, retornam o valor anterior e usam ordem SeqCst. A subtração tem
+wraparound módulo 2^64. As operações bit a bit recalculam o resultado
+quando a comparação falha devido à concorrência. Uma chamada individual
+não tem limite de tentativas. Em sequência, o operando segue a regra
+`argument` ou `previous`. A fixture verifica resultados e conteúdo final,
+duas operações bit a bit na mesma função e quatro threads publicando bits
+diferentes com `fetch-or` na mesma célula.

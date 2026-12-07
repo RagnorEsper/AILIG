@@ -141,6 +141,16 @@ def _provider(raw):
 
 ATOMIC_SCHEMA = "ailig.atomic-u64-cir/0.1"
 ATOMIC_SEQUENCE_SCHEMA = "ailig.atomic-u64-sequence-cir/0.1"
+def _atomic_bitwise_fetch(instruction):
+    return (
+        "movq (%rdi), %rax",
+        "1: movq %rax, %r11",
+        f"{instruction} %rsi, %r11",
+        "lock cmpxchgq %r11, (%rdi)",
+        "jne 1b",
+    )
+
+
 ATOMIC_U64_RULES = {
     ("load", "acquire"): (["atomic-cell-u64-wb"], "u64", ("movq (%rdi), %rax",)),
     ("load", "seq_cst"): (["atomic-cell-u64-wb"], "u64", ("mfence", "movq (%rdi), %rax")),
@@ -158,6 +168,14 @@ ATOMIC_U64_RULES = {
     ("fetch-add", "seq_cst"): (
         ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "lock xaddq %rax, (%rdi)"),
     ),
+    ("fetch-sub", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64",
+        ("movq %rsi, %rax", "negq %rax", "lock xaddq %rax, (%rdi)"),
+    ),
+    **{
+        (operation, "seq_cst"): (["atomic-cell-u64-wb", "u64"], "u64", _atomic_bitwise_fetch(instruction))
+        for operation, instruction in (("fetch-and", "andq"), ("fetch-or", "orq"), ("fetch-xor", "xorq"))
+    },
     ("fence", "seq_cst"): ([], "unit", ("mfence",)),
 }
 

@@ -15,6 +15,11 @@ static _Alignas(8) _Atomic uint64_t counter, published, consumed, payload;
 extern uint64_t ailig_load_acquire(const _Atomic uint64_t *);
 extern void ailig_store_release(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_fetch_add_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_sub_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_and_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_or_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_xor_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_mask_sequence(_Atomic uint64_t *, uint64_t);
 extern void ailig_fence_seq_cst(void);
 extern uint64_t ailig_load_seq_cst(const _Atomic uint64_t *);
 extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
@@ -148,6 +153,46 @@ cleanup:
     return result;
 }
 
+static _Alignas(8) _Atomic uint64_t mask;
+static uint64_t prior_masks[workers];
+
+static void *set_worker_bit(void *arg) {
+    unsigned worker = *(const unsigned *)arg;
+    synchronize();
+    prior_masks[worker] = ailig_fetch_or_seq_cst(&mask, UINT64_C(1) << worker);
+    return NULL;
+}
+
+static int check_fetch_masks(void) {
+    pthread_t pair[workers];
+    unsigned roles[workers];
+    if (pthread_barrier_init(&turn, NULL, workers) != 0) {
+        return EXIT_FAILURE;
+    }
+    unsigned seen_ranks = 0;
+    for (unsigned i = 0; i < workers; ++i) {
+        roles[i] = i;
+        if (pthread_create(&pair[i], NULL, set_worker_bit, &roles[i]) != 0) {
+            abort();
+        }
+    }
+    for (unsigned i = 0; i < workers; ++i) {
+        if (pthread_join(pair[i], NULL) != 0) {
+            abort();
+        }
+        uint64_t prior = prior_masks[i];
+        unsigned rank = (unsigned)__builtin_popcountll(prior);
+        if (rank >= workers || (prior & (UINT64_C(1) << i)) || (seen_ranks & (1u << rank))) {
+            return EXIT_FAILURE;
+        }
+        seen_ranks |= 1u << rank;
+    }
+    if (pthread_barrier_destroy(&turn) != 0) {
+        return EXIT_FAILURE;
+    }
+    return ailig_load_seq_cst(&mask) == (UINT64_C(1) << workers) - 1 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
 int main(void) {
     pthread_t threads[workers], producer, consumer;
     unsigned indices[workers];
@@ -198,6 +243,17 @@ int main(void) {
         ailig_load_seq_cst(&counter) != UINT64_MAX ||
         ailig_cas_sequence(&counter, 7) != UINT64_MAX ||
         ailig_load_seq_cst(&counter) != 7) {
+        return EXIT_FAILURE;
+    }
+    ailig_store_seq_cst(&counter, 0);
+    if (ailig_fetch_sub_seq_cst(&counter, 1) != 0 ||
+        ailig_fetch_and_seq_cst(&counter, 0xf0) != UINT64_MAX ||
+        ailig_fetch_or_seq_cst(&counter, 0x0f) != 0xf0 ||
+        ailig_fetch_xor_seq_cst(&counter, 0x55) != 0xff ||
+        ailig_load_seq_cst(&counter) != 0xaa ||
+        ailig_fetch_mask_sequence(&counter, 0x05) != 0xaf ||
+        ailig_load_seq_cst(&counter) != 0x05 ||
+        check_fetch_masks() != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
