@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `fad2512df836f3bba6ad368e396b00f031f03efe0f973e8c3432041c22842362`. Matriz: `38f101ba729c245ad3ebab036dfdfcd591f29f32feaa143eb9d0ef7fc4eaf6b4`.
+Inventário: `fa6542f4bca9ea8054a1640ecb287ea9ef3c44a63724ecd9473626f83bedb756`. Matriz: `c5d4d7cbe5fc197749106410df640a13376e015c103eb01fbc732308ad4dd842`.
 
 Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 
@@ -40,7 +40,7 @@ Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 | [memory-lifecycle](#memory-lifecycle) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [memory-structured](#memory-structured) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [named-types-dispatch](#named-types-dispatch) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [native-codegen](#native-codegen) | M4 | missing | not-implemented | ausente/não aplicável | systems, freestanding |
+| [native-codegen](#native-codegen) | M4 | partial | experimental | freestanding | systems, freestanding |
 | [network-abi](#network-abi) | M7 | missing | not-implemented | ausente/não aplicável | hosted |
 | [process-bootstrap](#process-bootstrap) | M7 | partial | experimental | ausente/não aplicável | hosted |
 | [profile-value-source](#profile-value-source) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
@@ -50,9 +50,9 @@ Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 | [reference-pointer-slice](#reference-pointer-slice) | M2 | executable-subset | normative-extension | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [reproducible-soft-floats](#reproducible-soft-floats) | M1 | executable-subset | normative-extension | pure | pure, hosted, systems, freestanding |
 | [shared-core](#shared-core) | M1 | executable-subset | shared-core | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [systems-hardware](#systems-hardware) | M5 | descriptor-only | experimental | ausente/não aplicável | systems, freestanding |
+| [systems-hardware](#systems-hardware) | M5 | partial | experimental | freestanding | systems, freestanding |
 | [systems-integer-operations](#systems-integer-operations) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [target-abi](#target-abi) | M3 | missing | not-implemented | ausente/não aplicável | systems, freestanding |
+| [target-abi](#target-abi) | M3 | partial | experimental | ausente/não aplicável | systems, freestanding |
 | [trust-release](#trust-release) | M9 | executable-subset | experimental | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [typed-source](#typed-source) | M1 | partial | tooling | pure | pure, hosted, systems, freestanding |
 | [unicode-char](#unicode-char) | M1 | executable-subset | normative-extension | pure | pure, hosted, systems, freestanding |
@@ -335,18 +335,18 @@ Backend nativo AILIG: `absent`.
 
 AILIG to native machine code and object files
 
-Limite: Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.
+Limite: Accepted experimental ELF64 subset for Linux x86-64. General memory, general imports and other native targets remain outside this subset.
 
-Próximo: After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.
+Próximo: Extend native lowering under the M5 and M6 contracts and retain installed package evidence.
 
-Backend nativo AILIG: `absent`.
+Backend nativo AILIG: `experimental`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
+- source: [ailig/examples/m4_stack_u64.ailig](../ailig/examples/m4_stack_u64.ailig)
+- cir: [ailig/structured_linked_module_0_3.py](../ailig/structured_linked_module_0_3.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/toolchain_bundle_0_4.py](../ailig/toolchain_bundle_0_4.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/adr/0008-initial-systems-target-and-backend-order.md](../ailig/adr/0008-initial-systems-target-and-backend-order.md)
+- tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml)
+- contracts: [docs/AILIG_M4_SCALAR_ELF_0_1.md](../docs/AILIG_M4_SCALAR_ELF_0_1.md), [docs/AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
 
 ## network-abi
 
@@ -505,18 +505,18 @@ Backend nativo AILIG: `absent`.
 
 Atomics, volatile, MMIO and processor operations
 
-Limite: Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.
+Limite: Native atomics are experimental on x86-64 write-back RAM. General CIR integration, physical provenance, volatile, MMIO, DMA and privileged effects remain open.
 
-Próximo: Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.
+Próximo: Integrate atomics with the general CIR and validate device and privilege contracts with emulated fixtures.
 
-Backend nativo AILIG: `absent`.
+Backend nativo AILIG: `experimental`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
+- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig)
+- cir: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/OPERATION_REGISTRY_0_3.json](../ailig/spec/OPERATION_REGISTRY_0_3.json), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md)
+- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c)
+- contracts: [ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md](../ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md)
 
 ## systems-integer-operations
 
@@ -539,9 +539,9 @@ Backend nativo AILIG: `absent`.
 
 Initial target, ABI and lowering contract
 
-Limite: Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.
+Limite: M3 defines accepted target layout, calling convention, relocations and lowering for a bounded x86-64 substrate. General startup and other targets are outside the contract.
 
-Próximo: Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.
+Próximo: Retain M3 ABI fixtures and extend target coverage as required by M5 and M6.
 
 Backend nativo AILIG: `absent`.
 
@@ -549,8 +549,8 @@ Backend nativo AILIG: `absent`.
 - cir: ausente/não aplicável (ver limite)
 - python: ausente/não aplicável (ver limite)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/adr/0008-initial-systems-target-and-backend-order.md](../ailig/adr/0008-initial-systems-target-and-backend-order.md)
+- tests: [docs/fixtures/check_ailig_m3_abi.sh](../docs/fixtures/check_ailig_m3_abi.sh), [docs/fixtures/test_ailig_m3_plan.py](../docs/fixtures/test_ailig_m3_plan.py), [docs/fixtures/test_ailig_m3_cir.py](../docs/fixtures/test_ailig_m3_cir.py)
+- contracts: [docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md](../docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md), [docs/AILIG_M3_ACCEPTANCE.json](../docs/AILIG_M3_ACCEPTANCE.json), [docs/fixtures/ailig_m3_target_abi_0_1.json](../docs/fixtures/ailig_m3_target_abi_0_1.json)
 
 ## trust-release
 

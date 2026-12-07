@@ -276,13 +276,25 @@ def main():
     if (output.read_bytes() != original
             or json.loads(from_source.stdout)["cir_sha256"] != json.loads(result.stdout)["cir_sha256"]):
         raise RuntimeError("explicit compare-exchange orders differ between source and CIR")
-    for success, failure in (("relaxed", "acquire"), ("release", "acquire"),
-                             ("acq_rel", "seq_cst"), ("seq_cst", "release"),
-                             ("seq_cst", "acq_rel"), ("acq_rel", [])):
-        invalid = {**cas_rule, "order": success, "failure_order": failure}
-        rejection, _ = emit(invalid, name, output)
-        if rejection.returncode == 0 or b"failure memory order" not in rejection.stderr or output.read_bytes() != original:
-            raise RuntimeError("invalid compare-exchange failure order accepted")
+    valid_pairs = {
+        ("relaxed", "relaxed"), ("release", "relaxed"),
+        ("acquire", "relaxed"), ("acquire", "acquire"),
+        ("acq_rel", "relaxed"), ("acq_rel", "acquire"),
+        ("seq_cst", "relaxed"), ("seq_cst", "acquire"), ("seq_cst", "seq_cst"),
+    }
+    orders = ("relaxed", "acquire", "release", "acq_rel", "seq_cst")
+    for success in orders:
+        for failure in orders:
+            result, _ = emit({**cas_rule, "order": success, "failure_order": failure}, name, output)
+            if (success, failure) in valid_pairs:
+                result.check_returncode()
+            elif result.returncode == 0 or b"failure memory order" not in result.stderr:
+                raise RuntimeError(f"invalid compare-exchange order: {success}/{failure}")
+            if output.read_bytes() != original:
+                raise RuntimeError(f"unexpected compare-exchange object: {success}/{failure}")
+    result, _ = emit({**cas_rule, "failure_order": []}, name, output)
+    if result.returncode == 0 or b"failure memory order" not in result.stderr or output.read_bytes() != original:
+        raise RuntimeError("invalid compare-exchange failure order accepted")
 
     name = "ailig_cas_sequence_acq_rel"
     output = work / f"{name}.o"

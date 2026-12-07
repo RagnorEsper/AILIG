@@ -1,21 +1,26 @@
 # Handoff da AILIG independente
 
-A linha privada de desenvolvimento está em `RagnorEsper/AILIG`. O histórico
+A linha de desenvolvimento está em `RagnorEsper/AILIG`. O histórico
 começa neste repositório. A origem da árvore inicial da linguagem é o commit
 `2b15ba06f61f91c275e9a054371f335a25d33a83` do repositório anterior, no PR
 que acrescentou Apache-2.0, autoria e avisos por alvo.
 
-Os aceites M0–M3 em `docs/AILIG_M*_ACCEPTANCE.json` registram a evidência do
-repositório anterior. É necessário rodar os workflows deste checkout para
-atestar sua independência. O M4 continua na [branch m4-scalar-elf](https://github.com/RagnorEsper/AILIG/tree/m4-scalar-elf),
-com emissão ELF64 escalar, desvios e chamadas diretas. A base do backend veio
-do PR #6 da origem e os nove testes locais passaram no checkout independente.
-Siga os critérios de saída do [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md) e
-confira o CI do HEAD antes da integração.
+Os registros M0–M3 preservam evidências do repositório de origem.
+O [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md) reúne os critérios de saída
+e o estado do repositório independente.
 
 O inventário Cargo por alvo e a proveniência dos runtimes dos ZIPs precisam de
 validação antes da distribuição pública de binários. A raiz inclui Apache-2.0
 e o aviso de copyright de Renato de Paula Moreira.
+
+## Estado atual em 2026-12-07
+
+O M4 está integrado à `main` em `930bc47`. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
+cobre o backend ELF64 e o pacote Linux x86-64. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
+desenvolve o M5. O subconjunto atômico tipado executa em RAM coerente,
+com validação de ordenação e um smoke instalado. O roadmap ativo lista
+a composição com o CIR geral e as frentes de dispositivo e privilégio.
+Os registros abaixo documentam a evolução das fases.
 
 ## Continuação do M4 no repositório independente
 
@@ -138,3 +143,7 @@ O smoke do pacote Linux agora compila e executa uma sequência atômica
 com duas células fora do checkout e verifica emissão reproduzível e
 conteúdo final. O teste local passou, assim como os sete testes do bundle
 e as verificações de matriz e inventário.
+
+A revisão de 2026-12-07 atualizou guias, roadmap e evidências geradas.
+A fixture do M5 agora verifica todos os 25 pares de ordem do
+compare-exchange, com nove combinações aceitas e 16 rejeitadas.

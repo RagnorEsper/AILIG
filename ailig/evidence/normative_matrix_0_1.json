@@ -244,7 +244,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "38f101ba729c245ad3ebab036dfdfcd591f29f32feaa143eb9d0ef7fc4eaf6b4",
+  "matrix_sha256": "c5d4d7cbe5fc197749106410df640a13376e015c103eb01fbc732308ad4dd842",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3040,7 +3040,7 @@
       "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "fbfe0d8746b9a96b4e8d15c7a779b1746623c7d88dd5f4cdbd2b9b3e257ca3e4",
+      "sha256": "77963072a5bf2be20b0f723c2045ff0799e1c76323d34c54df0a4318fead0fe3",
       "status": "",
       "title": "M5 · Contrato experimental de atomics u64",
       "version": "0.1"

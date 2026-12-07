@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "326121215765de0be67f8fa417f5dbc27dd711070dba547a50c90d7d4844bb02",
+  "catalog_sha256": "ae3b494972899023e17be97ef5c7c68eab187138345bb4dc10a052a3e5466a08",
   "features": [
     {
       "evidence": {
@@ -1339,41 +1339,77 @@
     },
     {
       "evidence": {
-        "cir": [],
+        "cir": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/structured_linked_module_0_3.py",
+            "sha256": "805b6ebca486330c5cb20f0d3a3e849021392f01fc72a4f31f199e2c8e0eb8e9"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/memory_cir_0_4.py",
+            "sha256": "9ad739c466cdb6a4adaae43ad9dd62e069f904eea3a414ebbc304684557eb835"
+          }
+        ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/AILIG_M4_SCALAR_ELF_0_1.md",
+            "sha256": "8562732d5d5d9c2938524e9e1f1cfbaddc7293d077c2310a8242a4171bf7ff7d"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-            "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23"
-          },
-          {
-            "hash_mode": "utf8-lf",
-            "path": "ailig/adr/0008-initial-systems-target-and-backend-order.md",
-            "sha256": "9a51a8146f104cbcfecca527394c3b9a1b263f61157de4f277ae6d4056cbca4b"
+            "path": "docs/AILIG_M4_ACCEPTANCE.json",
+            "sha256": "d77b24451d3c6f1ee7a0c3beecf9c2b7a4480ff1f9a3297eccf378c54c77248e"
           }
         ],
-        "python": [],
+        "python": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "94d7e76ca917e3d4dee661e0086a3eaa98f1ffb6af94d3d0bea765b7dd39ae86"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/toolchain_bundle_0_4.py",
+            "sha256": "dac947a1e61c97ee28e58ecbe126d36bc1570a36c596895c8cd7ea1b5258e1c9"
+          }
+        ],
         "rust": [],
-        "source": [],
-        "tests": []
+        "source": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m4_stack_u64.ailig",
+            "sha256": "1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab"
+          }
+        ],
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m4_scalar.py",
+            "sha256": "aa879765c43a8c7bf844da319c923282cc73fac6569408a2c600260cf5be1671"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": ".github/workflows/ailig-toolchain-packages.yml",
+            "sha256": "0b99a49da317c8322abc6f1809d147baaef996bd7010372023777e8149904698"
+          }
+        ]
       },
       "id": "native-codegen",
-      "limits": "Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.",
+      "limits": "Accepted experimental ELF64 subset for Linux x86-64. General memory, general imports and other native targets remain outside this subset.",
       "milestone": "M4",
-      "native_backend": "absent",
-      "next_action": "After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.",
-      "promotion": "not-implemented",
+      "native_backend": "experimental",
+      "next_action": "Extend native lowering under the M5 and M6 contracts and retain installed package evidence.",
+      "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source_profiles": [],
-      "status": "missing",
+      "source_profiles": [
+        "freestanding"
+      ],
+      "status": "partial",
       "title": "AILIG to native machine code and object files"
     },
     {
@@ -1855,7 +1891,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "7fbd4df4c44e64affa02a6888d98edb119a9acfdd12adea97792e790f11af870"
+            "sha256": "90405ca69c51b6f8eb59ba1e5e8fd95225d4866f500fc3c1440f7ff5aaea24ac"
           }
         ],
         "python": [
@@ -1872,7 +1908,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/language_inventory_0_1.py",
-            "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+            "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
           }
         ],
         "rust": [],
@@ -1891,7 +1927,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_language_inventory_0_1.py",
-            "sha256": "fdedad047342602d2062258b266a02e5fc5f5cd7a56f25b2b5eb5c87d3fbe213"
+            "sha256": "40fa1ca5b12aa91abe2de848e9be23af67e75b372dfb03e450131b22ceec5611"
           }
         ]
       },
@@ -2458,41 +2494,72 @@
     },
     {
       "evidence": {
-        "cir": [],
+        "cir": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "94d7e76ca917e3d4dee661e0086a3eaa98f1ffb6af94d3d0bea765b7dd39ae86"
+          }
+        ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/OPERATION_REGISTRY_0_3.json",
-            "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2"
+            "path": "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
+            "sha256": "77963072a5bf2be20b0f723c2045ff0799e1c76323d34c54df0a4318fead0fe3"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/MEMORY_MODEL_0_3.md",
             "sha256": "73a87a45f035e3ed52550d27bd3096384b4583613d5151df7848d4bf9aac8138"
+          }
+        ],
+        "python": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "94d7e76ca917e3d4dee661e0086a3eaa98f1ffb6af94d3d0bea765b7dd39ae86"
+          }
+        ],
+        "rust": [],
+        "source": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_atomic_u64.ailig",
+            "sha256": "11e3705b7a22ffb16957cb4cd34fc5c7da986a3d5fec78ed32b489fcc9d55f59"
+          }
+        ],
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/check_ailig_m5_atomic_u64.sh",
+            "sha256": "d0356efd0d400d8633a2f3a58087751e13a1369e6869ceb21053fb93c5540c33"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/fixtures/emit_ailig_m5_atomic_u64.py",
+            "sha256": "64bb7d30db223a32f4020b1cc0128fc5574207a8279e35c638e77655f01ab2e3"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/ailig_m5_atomic_u64.c",
+            "sha256": "83604bec89df3c4886daccfb06c6241360222cdd7ec9fbf36b2a0bca55bda2ce"
           }
-        ],
-        "python": [],
-        "rust": [],
-        "source": [],
-        "tests": []
+        ]
       },
       "id": "systems-hardware",
-      "limits": "Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.",
+      "limits": "Native atomics are experimental on x86-64 write-back RAM. General CIR integration, physical provenance, volatile, MMIO, DMA and privileged effects remain open.",
       "milestone": "M5",
-      "native_backend": "absent",
-      "next_action": "Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.",
+      "native_backend": "experimental",
+      "next_action": "Integrate atomics with the general CIR and validate device and privilege contracts with emulated fixtures.",
       "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source_profiles": [],
-      "status": "descriptor-only",
+      "source_profiles": [
+        "freestanding"
+      ],
+      "status": "partial",
       "title": "Atomics, volatile, MMIO and processor operations"
     },
     {
@@ -2617,37 +2684,53 @@
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md",
+            "sha256": "6bd2182fc8b126e8a0f06539d23823cbcb710cffbe720f0c32d67e3d40e40369"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-            "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23"
+            "path": "docs/AILIG_M3_ACCEPTANCE.json",
+            "sha256": "581f9082572fe971fc5efc69e84493bcb27590c71fda07e94958f7c4290bc7d6"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/adr/0008-initial-systems-target-and-backend-order.md",
-            "sha256": "9a51a8146f104cbcfecca527394c3b9a1b263f61157de4f277ae6d4056cbca4b"
+            "path": "docs/fixtures/ailig_m3_target_abi_0_1.json",
+            "sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3"
           }
         ],
         "python": [],
         "rust": [],
         "source": [],
-        "tests": []
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/check_ailig_m3_abi.sh",
+            "sha256": "de116b0b8f7cfcc3fc9f823308332664b817230c72f7dd97a81f909484f740f3"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m3_plan.py",
+            "sha256": "3bbbbd76d095dfaca4d910d5782031418123dcad7f361ac4f1a7f79dd4cb5392"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m3_cir.py",
+            "sha256": "017853045ad341cc82a73f226b435e9c0c3d0aa1d582fa83bad11dc750961164"
+          }
+        ]
       },
       "id": "target-abi",
-      "limits": "Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.",
+      "limits": "M3 defines accepted target layout, calling convention, relocations and lowering for a bounded x86-64 substrate. General startup and other targets are outside the contract.",
       "milestone": "M3",
       "native_backend": "absent",
-      "next_action": "Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.",
-      "promotion": "not-implemented",
+      "next_action": "Retain M3 ABI fixtures and extend target coverage as required by M5 and M6.",
+      "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
       "source_profiles": [],
-      "status": "missing",
+      "status": "partial",
       "title": "Initial target, ABI and lowering contract"
     },
     {
@@ -3280,7 +3363,7 @@
   "generator": {
     "hash_mode": "utf8-lf",
     "path": "ailig/language_inventory_0_1.py",
-    "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+    "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
   },
   "historical_scope": [
     {
@@ -3332,8 +3415,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "fad2512df836f3bba6ad368e396b00f031f03efe0f973e8c3432041c22842362",
-  "normative_matrix_sha256": "38f101ba729c245ad3ebab036dfdfcd591f29f32feaa143eb9d0ef7fc4eaf6b4",
+  "inventory_sha256": "fa6542f4bca9ea8054a1640ecb287ea9ef3c44a63724ecd9473626f83bedb756",
+  "normative_matrix_sha256": "c5d4d7cbe5fc197749106410df640a13376e015c103eb01fbc732308ad4dd842",
   "operations": [
     {
       "admissions": [
@@ -14800,7 +14883,7 @@
   "policy": {
     "ci_status": "external-exact-head-evidence-required",
     "file_hash_mode": "UTF-8 content with CRLF normalized to LF; not raw file attestation",
-    "native_codegen_available": false,
+    "native_codegen_available": true,
     "promotes_semantics": false,
     "registry_admission_proves_execution": false,
     "test_files_are_run_evidence": false
@@ -15172,7 +15255,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/language_inventory_0_1.py",
-      "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+      "sha256": "5a161ae5e92afe86efd682b41ac451b8224fd2556c8635b14e33de301ba9c474"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16192,7 +16275,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_language_inventory_0_1.py",
-      "sha256": "fdedad047342602d2062258b266a02e5fc5f5cd7a56f25b2b5eb5c87d3fbe213"
+      "sha256": "40fa1ca5b12aa91abe2de848e9be23af67e75b372dfb03e450131b22ceec5611"
     },
     {
       "hash_mode": "utf8-lf",

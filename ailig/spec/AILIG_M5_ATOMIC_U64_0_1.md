@@ -14,11 +14,11 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 | Load u64 | SeqCst | MFENCE seguida de MOV de memória |
 | Store u64 | Relaxed ou Release | MOV para memória |
 | Store u64 | SeqCst | XCHG com memória, descarta o valor anterior |
-| Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
-| Fetch-add u64 | SeqCst | LOCK XADD |
+| Exchange u64 | Ordens de leitura-modificação-escrita | XCHG com memória, devolve o valor anterior |
+| Fetch-add u64 | Ordens de leitura-modificação-escrita | LOCK XADD |
 | Compare-exchange forte u64 | Pares de sucesso e falha | LOCK CMPXCHG |
-| Fetch-sub u64 | SeqCst | Negação modular seguida de LOCK XADD |
-| Fetch-and, fetch-or, fetch-xor u64 | SeqCst | Tentativas com LOCK CMPXCHG |
+| Fetch-sub u64 | Ordens de leitura-modificação-escrita | Negação modular seguida de LOCK XADD |
+| Fetch-and, fetch-or, fetch-xor u64 | Ordens de leitura-modificação-escrita | Tentativas com LOCK CMPXCHG |
 | Fence | Acquire, Release, AcqRel ou SeqCst | MFENCE |
 
 O fetch-add devolve o valor anterior e soma módulo 2^64. O load acquire
@@ -34,7 +34,7 @@ contrato próprio. MMIO, DMA, outros tipos de cache, células desalinhadas
 e outras combinações de operação e ordenação estão fora desta revisão.
 
 A fixture registra as instruções e executa contagem concorrente e
-publicação release/acquire com payload atômico relaxado. A revisão 0.1
+publicação release/acquire com duas células atômicas. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
 A composição com o CIR geral e a análise de
 proveniência entre funções continuam pendentes.
