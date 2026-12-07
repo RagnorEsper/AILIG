@@ -82,5 +82,31 @@ def main():
                 raise RuntimeError(f"atomic CIR invalid case mishandled: {patch!r}: {process.stderr!r}")
 
 
+    operations = [
+        {"opcode": "store", "order": "release", "value": "argument"},
+        {"opcode": "fence", "order": "seq_cst"},
+        {"opcode": "load", "order": "acquire"},
+        {"opcode": "fetch-add", "order": "seq_cst", "value": "previous"},
+    ]
+    seq = {
+        "schema": "ailig.atomic-u64-sequence-cir/0.1", "profile": "freestanding",
+        "parameters": [cell, "u64"], "result": "u64",
+        "effects": ["synchronization"], "operations": operations,
+    }
+    name = "ailig_atomic_sequence"
+    output = work / f"{name}.o"
+    process, _ = emit(seq, name, output)
+    process.check_returncode()
+    original = output.read_bytes()
+    for invalid, diagnostic in (
+        ([operations[-1]], b"available previous result"),
+        (operations[:2], b"requires a u64 result"),
+        ([{**operations[1], "value": "argument"}], b"unexpected atomic sequence operands"),
+    ):
+        process, _ = emit({**seq, "operations": invalid}, name, output)
+        if process.returncode == 0 or diagnostic not in process.stderr or output.read_bytes() != original:
+            raise RuntimeError(f"invalid atomic sequence was accepted: {invalid!r}")
+
+
 if __name__ == "__main__":
     main()

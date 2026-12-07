@@ -90,3 +90,8 @@ A fonte experimental `ailig atomic 0.1` gera o mesmo CIR e objeto ELF64
 que a entrada JSON nas quatro operações. O recibo registra um mapa de linhas.
 A fixture concorrente executa os objetos gerados da fonte. Composição com
 CIR geral e proveniência entre funções continuam pendentes.
+
+O CIR de sequência atômica encadeia store, fence, load e fetch-add sobre
+uma célula, com o argumento ou o último resultado como operando. A fixture
+valida a execução e rejeita operandos ausentes, indevidos e falta de retorno.
+Composição com o CIR geral e sintaxe de fonte para sequências seguem pendentes.

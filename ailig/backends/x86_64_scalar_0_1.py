@@ -140,6 +140,7 @@ def _provider(raw):
 
 
 ATOMIC_SCHEMA = "ailig.atomic-u64-cir/0.1"
+ATOMIC_SEQUENCE_SCHEMA = "ailig.atomic-u64-sequence-cir/0.1"
 ATOMIC_U64_RULES = {
     ("load", "acquire"): (["atomic-cell-u64-wb"], "u64", ("movq (%rdi), %rax",)),
     ("store", "release"): (["atomic-cell-u64-wb", "u64"], "unit", ("movq %rsi, (%rdi)",)),
@@ -203,6 +204,48 @@ def _atomic_assembly(cir, entry_symbol):
     parameters, result, instructions = rule
     if cir["parameters"] != parameters or cir["result"] != result:
         raise ValueError("atomic CIR signature does not match the operation")
+    return _atomic_function(entry_symbol, instructions)
+
+
+def _atomic_sequence_assembly(cir, entry_symbol):
+    if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
+        raise ValueError("unexpected atomic sequence CIR fields")
+    if (cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]
+            or cir["parameters"] != ["atomic-cell-u64-wb", "u64"] or cir["result"] != "u64"):
+        raise ValueError("atomic sequence requires the freestanding cell/u64 synchronization signature")
+    operations = cir["operations"]
+    if not isinstance(operations, list) or not 1 <= len(operations) <= 64:
+        raise ValueError("atomic sequence requires 1–64 operations")
+
+    instructions = ["movq %rsi, %r8"]
+    has_previous = False
+    for operation in operations:
+        if not isinstance(operation, dict) or not {"opcode", "order"} <= operation.keys():
+            raise ValueError("invalid atomic sequence operation")
+        opcode, order = operation["opcode"], operation["order"]
+        rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
+        if rule is None:
+            raise ValueError("unsupported atomic operation or memory order")
+        parameters, result, lowering = rule
+        fields = {"opcode", "order", "value"} if len(parameters) == 2 else {"opcode", "order"}
+        if set(operation) != fields:
+            raise ValueError("unexpected atomic sequence operands")
+        if "value" in operation:
+            value = operation["value"]
+            if value == "argument":
+                instructions.append("movq %r8, %rsi")
+            elif value == "previous" and has_previous:
+                instructions.append("movq %rax, %rsi")
+            else:
+                raise ValueError("atomic write requires the argument or an available previous result")
+        instructions.extend(lowering)
+        has_previous |= result == "u64"
+    if not has_previous:
+        raise ValueError("atomic sequence requires a u64 result")
+    return _atomic_function(entry_symbol, instructions)
+
+
+def _atomic_function(entry_symbol, instructions):
     lines = [
         ".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
         f".type {entry_symbol},@function", f"{entry_symbol}:",
@@ -217,10 +260,11 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
-    if isinstance(cir, dict) and cir.get("schema") == ATOMIC_SCHEMA:
+    if isinstance(cir, dict) and cir.get("schema") in (ATOMIC_SCHEMA, ATOMIC_SEQUENCE_SCHEMA):
         if split_function is not None or export_provider:
             raise ValueError("atomic CIR does not support split emission")
-        return _atomic_assembly(cir, entry_symbol), None
+        lower = _atomic_assembly if cir["schema"] == ATOMIC_SCHEMA else _atomic_sequence_assembly
+        return lower(cir, entry_symbol), None
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")

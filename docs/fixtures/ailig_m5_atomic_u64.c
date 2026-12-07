@@ -10,6 +10,7 @@ extern uint64_t ailig_load_acquire(const _Atomic uint64_t *);
 extern void ailig_store_release(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_fetch_add_seq_cst(_Atomic uint64_t *, uint64_t);
 extern void ailig_fence_seq_cst(void);
+extern uint64_t ailig_atomic_sequence(_Atomic uint64_t *, uint64_t);
 
 enum { workers = 4, increments = 20000, rounds = 2000 };
 static uint64_t results[workers][increments];
@@ -82,6 +83,10 @@ int main(void) {
     }
     ailig_fence_seq_cst();
     if (ailig_load_acquire(&counter) != 1) {
+        return EXIT_FAILURE;
+    }
+    if (ailig_atomic_sequence(&counter, UINT64_MAX) != UINT64_MAX ||
+        ailig_load_acquire(&counter) != UINT64_MAX - 1) {
         return EXIT_FAILURE;
     }
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||

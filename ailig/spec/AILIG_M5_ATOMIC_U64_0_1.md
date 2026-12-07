@@ -66,3 +66,14 @@ Use `--entry-symbol` para definir o símbolo ELF. O recibo inclui a identidade
 da fonte e um mapa com as linhas físicas das declarações e o hash do CIR.
 A fixture compara os quatro objetos obtidos a partir da fonte com os gerados
 pelo mesmo CIR fornecido diretamente e executa os objetos da fonte.
+
+## Sequências de operações
+
+O CIR canônico `ailig.atomic-u64-sequence-cir/0.1` aceita de 1 a 64
+operações em ordem explícita sobre uma célula. A função recebe a célula
+e um argumento `u64` e retorna o último resultado `u64` observado.
+Cada operação declara `opcode` e `order`. Store e fetch-add exigem `value`
+igual a `argument` ou `previous`. `previous` referencia o último resultado
+`u64` e precisa estar disponível na execução. Uma barreira ou um store
+preserva esse resultado. O emissor rejeita uma sequência sem resultado.
+A sintaxe de fonte continua limitada a operações individuais.
