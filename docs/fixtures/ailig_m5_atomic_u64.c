@@ -1,0 +1,93 @@
+#include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+static _Alignas(8) _Atomic uint64_t counter, published, consumed, payload;
+
+extern uint64_t ailig_load_acquire(const _Atomic uint64_t *);
+extern void ailig_store_release(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_add_seq_cst(_Atomic uint64_t *, uint64_t);
+extern void ailig_fence_seq_cst(void);
+
+enum { workers = 4, increments = 20000, rounds = 2000 };
+static uint64_t results[workers][increments];
+
+static void *increment(void *arg) {
+    unsigned worker = *(const unsigned *)arg;
+    for (unsigned i = 0; i < increments; ++i) {
+        results[worker][i] = ailig_fetch_add_seq_cst(&counter, 1);
+    }
+    return NULL;
+}
+
+static void wait_for(const _Atomic uint64_t *cell, uint64_t value) {
+    while (ailig_load_acquire(cell) != value) {
+        sched_yield();
+    }
+}
+
+static void *produce(void *unused) {
+    (void)unused;
+    for (uint64_t i = 1; i <= rounds; ++i) {
+        wait_for(&consumed, i - 1);
+        atomic_store_explicit(&payload, i * 7, memory_order_relaxed);
+        ailig_store_release(&published, i);
+    }
+    return NULL;
+}
+
+static void *consume(void *unused) {
+    (void)unused;
+    for (uint64_t i = 1; i <= rounds; ++i) {
+        wait_for(&published, i);
+        if (atomic_load_explicit(&payload, memory_order_relaxed) != i * 7) {
+            abort();
+        }
+        ailig_store_release(&consumed, i);
+    }
+    return NULL;
+}
+
+int main(void) {
+    pthread_t threads[workers], producer, consumer;
+    unsigned indices[workers];
+    for (unsigned i = 0; i < workers; ++i) {
+        indices[i] = i;
+        if (pthread_create(&threads[i], NULL, increment, &indices[i]) != 0) {
+            return EXIT_FAILURE;
+        }
+    }
+    static unsigned char seen[workers * increments];
+    const uint64_t count = workers * increments;
+    for (unsigned i = 0; i < workers; ++i) {
+        if (pthread_join(threads[i], NULL) != 0) {
+            return EXIT_FAILURE;
+        }
+        for (unsigned j = 0; j < increments; ++j) {
+            uint64_t previous = results[i][j];
+            if (previous >= count || seen[previous]) {
+                return EXIT_FAILURE;
+            }
+            seen[previous] = 1;
+        }
+    }
+    if (ailig_load_acquire(&counter) != count) {
+        return EXIT_FAILURE;
+    }
+    ailig_store_release(&counter, UINT64_MAX);
+    if (ailig_fetch_add_seq_cst(&counter, 2) != UINT64_MAX) {
+        return EXIT_FAILURE;
+    }
+    ailig_fence_seq_cst();
+    if (ailig_load_acquire(&counter) != 1) {
+        return EXIT_FAILURE;
+    }
+    if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
+        pthread_create(&consumer, NULL, consume, NULL) != 0 ||
+        pthread_join(producer, NULL) != 0 || pthread_join(consumer, NULL) != 0) {
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}

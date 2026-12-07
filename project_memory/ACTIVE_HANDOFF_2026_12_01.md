@@ -72,3 +72,10 @@ O M4 foi aceito para o alvo experimental Linux x86-64 no candidato
 `176cddb`, após nove workflows aprovados, incluindo 42 jobs de conformance.
 O registro [AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
 vincula as evidências ao commit testado. O próximo marco do roadmap é M5.
+
+## M5 · Atomics u64
+
+A primeira fatia do M5 define células u64 alinhadas em RAM coerente,
+load acquire, store release, fetch-add SeqCst e fence SeqCst. A fixture
+x86-64 inspeciona as instruções e exercita concorrência e publicação.
+A integração dos tipos, efeitos e validação no CIR continua pendente.

@@ -1,0 +1,23 @@
+name: AILIG M5 atomic u64
+
+on:
+  pull_request:
+    paths:
+      - 'ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md'
+      - 'docs/fixtures/*ailig_m5_atomic_u64*'
+      - '.github/workflows/ailig-m5-atomic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  atomic-u64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Inspect and execute x86-64 atomic fixture
+        run: sh docs/fixtures/check_ailig_m5_atomic_u64.sh
