@@ -847,6 +847,91 @@ end
             with self.assertRaises(ValidationError):
                 g_memory_0_4.compile(invalid)
 
+    def test_structured_atomic_borrow_through_nested_native_calls(self):
+        from ailig.tests.test_memory_execution_0_4 import Builder, REF, U64, UNIT
+
+        effects = ("memory", "synchronization")
+
+        def program(invalid=None, arguments=(41, 42)):
+            b = Builder("freestanding")
+
+            def call(name, callee, cell):
+                ports = [b.port("arg0000", U64, "param:b"), b.port("arg0001", REF, cell)]
+                if invalid == "alias":
+                    ports.append(b.port("arg0002", REF, cell))
+                return b.op(
+                    name, "call.memory", U64, ports, effects,
+                    callee=callee, ownership="move" if invalid == "move" else "borrow",
+                )
+
+            params = [("b", U64), ("cell", REF)]
+            if invalid == "alias":
+                params.append(("other", REF))
+            cas = b.op(
+                "old", "atomic.compare-exchange", U64,
+                [b.port("expected", U64, literal=41),
+                 b.port("reference", REF, "param:cell"), b.port("value", U64, "param:b")],
+                effects, order="acq_rel", failure_order="acquire",
+            )
+            leaf = [cas]
+            if invalid == "free-borrow":
+                leaf.append(b.op("released", "mem.free", UNIT,
+                                 [b.port("value", REF, "param:cell")], ["memory"]))
+            b.function("leaf", params, U64, leaf, "old:value", effects, export=False)
+            b.function("relay", params, U64, [call("old", "leaf", "param:cell")],
+                       "old:value", effects, export=False)
+            cell = b.op("cell", "mem.alloc", REF, [b.port("value", U64, "param:a")],
+                        ["memory"], region="local", capability=None, storage="stack",
+                        representation="native")
+            release = b.op("released", "mem.free", UNIT,
+                           [b.port("value", REF, "cell:value")], ["memory"])
+            update = b.op(
+                "update", "atomic.fetch-add", U64,
+                [b.port("reference", REF, "cell:value"), b.port("value", U64, "param:b")],
+                effects, order="relaxed",
+            )
+            answer = b.op("answer", "atomic.load", U64, [b.port("reference", REF, "cell:value")],
+                          effects, order="acquire")
+            ops = [cell, call("previous", "relay", "cell:value"), update, answer, release]
+            if invalid == "dead":
+                ops.insert(1, ops.pop())
+            b.function("main", [("a", U64), ("b", U64)], U64, ops, "answer:value", effects)
+            return b.program(arguments=[{"type_sha256": b.identity(U64), "value": value}
+                                        for value in arguments])
+
+        module = program()["module"]
+        self.cir.write_text(g_memory_0_4.format_module(module), encoding="utf-8")
+        obj = self.root / "borrowed-atomic.o"
+        emitted = self.run_emitter(obj, split=("--source",))
+        self.assertEqual(emitted.returncode, 0, emitted.stderr)
+        original = obj.read_bytes()
+        self.assertEqual(self.run_emitter(obj, split=("--source",)).returncode, 0)
+        self.assertEqual(obj.read_bytes(), original)
+        disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+        self.assertEqual(disassembly.count("call"), 2)
+        self.assertRegex(disassembly, r"lock\s+cmpxchg.*\(%rdi\)")
+        cases = [(41, 42), (40, 42), (41, 2**64 - 1)]
+        native = self.run_linked(obj, cases)
+        self.assertEqual(native.returncode, 0, native.stderr)
+        expected = [memory_execution_0_4.execute(program(arguments=args))["result"]["value"]
+                    for args in cases]
+        self.assertEqual(expected, [84, 82, 2**64 - 2])
+        self.assertEqual(native.stdout, struct.pack("<QQQ", *expected))
+
+        for invalid, diagnostic in (
+            ("move", b"native stack calls require borrowed arguments"),
+            ("free-borrow", b"native stack functions cannot free a borrowed reference"),
+            ("dead", b"native stack call requires a live u64 reference"),
+            ("alias", b"native stack calls cannot alias unique references"),
+        ):
+            with self.subTest(invalid=invalid):
+                self.cir.write_text(g_memory_0_4.format_module(program(invalid)["module"]),
+                                    encoding="utf-8")
+                rejected = self.run_emitter(obj, split=("--source",))
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(diagnostic, rejected.stderr)
+                self.assertEqual(obj.read_bytes(), original)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]

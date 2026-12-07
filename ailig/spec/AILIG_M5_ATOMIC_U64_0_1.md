@@ -266,3 +266,21 @@ O smoke do pacote Linux instalado também compila
 O executável ligado verifica o conteúdo da célula nos caminhos de falha
 e sucesso. O recibo `structured_compare_exchange` vincula a fonte, o
 objeto e a desassemblagem que contém `LOCK CMPXCHG`.
+
+## Empréstimo de células entre funções
+
+O backend ELF64 admite chamadas internas `call.memory` com
+`ownership=borrow` em corpos freestanding lineares. A entrada pública
+continua `(u64, u64) -> u64`. Um chamador pode emprestar uma célula
+`u64` viva da sua pilha por referência única. O receptor pode operar sobre
+a célula e emprestá-la a outra função interna. O endereço continua
+apontando para a alocação original e o chamador recupera seu uso ao
+retorno. A ABI interna admite até seis argumentos escalares ou referências
+únicas `u64`, com resultado `u64` ou `unit`.
+
+A emissão rejeita passagem por movimento, empréstimos duplicados da
+mesma célula na mesma chamada, referências liberadas e liberação de uma
+referência emprestada pelo receptor. Resultados de referência, ponteiros
+brutos, statics e fluxo de múltiplos blocos seguem fora dessa emissão.
+A fixture verifica propagação por duas chamadas, compare-exchange com e
+sem escrita, reutilização da célula no chamador e emissão reproduzível.

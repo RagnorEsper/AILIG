@@ -1367,7 +1367,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "4bedb88f111b8eb450d3d942068f1fa30937dff9e4088fe43f06ba8e51c77998"
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1387,7 +1387,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "4e7c700b6a35f1c0f17428fe59086f5a333a48a6399ac234e153d0bfde92e6bd"
+            "sha256": "23ecb80631768f5e96cfb5789d52f5c871c46bc1b3b103d8a4cc4c513ea82209"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1891,7 +1891,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "2a22f2ae77cd4a83065abf6154325cf48cfbe4b1d3637b789bd2fc55a362c12d"
+            "sha256": "7f361d81dd1fb9ee2f02a567a9b8d49a4ccfc82b585b23aa14b5b7aac3253c39"
           }
         ],
         "python": [
@@ -2498,14 +2498,14 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "4bedb88f111b8eb450d3d942068f1fa30937dff9e4088fe43f06ba8e51c77998"
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
           }
         ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
-            "sha256": "442cf12864deec273cc2533aa655518c1cdb3ec2aef2f5f89dfa997f5a15d88a"
+            "sha256": "5463522361fcf927c030d2b79d0ffdabf5daefc23c50a18619b590fa07161a0b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2517,7 +2517,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "4bedb88f111b8eb450d3d942068f1fa30937dff9e4088fe43f06ba8e51c77998"
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
           }
         ],
         "rust": [],
@@ -3415,8 +3415,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "f6b6d16c7ded733d879d5e8a3c260868198139a50c77c2f7735e3bbf43d8f4a6",
-  "normative_matrix_sha256": "5c1f533beabc1143977cee9bfabe54892c99f2f2d15f551d6af25e68e57424e6",
+  "inventory_sha256": "784a9bfe858bed08dbb65507004a6b0e4ec617cff532d93485077f34b30c7086",
+  "normative_matrix_sha256": "cabdb6d3addb206edcfcdae535b5218c56f37f56a1f414d64de23713fc1ad45a",
   "operations": [
     {
       "admissions": [

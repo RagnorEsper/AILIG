@@ -59,26 +59,49 @@ def _sha(data):
 def _memory_assembly(module, entry_symbol):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
-    if (interface["profile"] != "freestanding" or len(module["bodies"]) != 1
-            or len(module["entrypoints"]) != 1 or module["statics"]):
+    if interface["profile"] != "freestanding" or len(module["entrypoints"]) != 1 or module["statics"]:
         raise ValueError("stack lowering requires one freestanding entry and no statics")
-    body = module["bodies"][0]
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
-    signature = types[interface["functions"][0]["type_sha256"]]
-    u64 = {"kind": "primitive", "name": "u64"}
-    if (signature["parameters"] != [u64, u64] or signature["result"] != u64
-            or signature["effects"] not in (["memory"], ["memory", "synchronization"])
-            or len(body["blocks"]) != 1):
+    signatures = {fn["name"]: types[fn["type_sha256"]] for fn in interface["functions"]}
+    entry = module["entrypoints"][0]
+    symbols = {body["function"]: f".Lmemory{index}" for index, body in enumerate(module["bodies"])}
+    symbols[entry] = entry_symbol
+    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
+    for body in module["bodies"]:
+        function = body["function"]
+        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry))
+    lines.append('.section .note.GNU-stack,"",@progbits')
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _memory_function(body, signature, types, symbols, is_entry):
+    u64 = memory_operations_0_4.U64
+    unit = memory_operations_0_4.UNIT
+    parameters = signature["parameters"]
+    if is_entry and (parameters != [u64, u64] or signature["result"] != u64):
         raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
+    if (len(body["blocks"]) != 1 or len(parameters) > len(ARGUMENT_REGISTERS)
+            or signature["result"] not in (u64, unit)
+            or signature["effects"] not in (["memory"], ["memory", "synchronization"])):
+        raise ValueError("native stack functions require linear memory bodies and scalar results")
+    for node in parameters:
+        if node != u64 and (node["kind"] != "reference" or node["access"] != "unique"
+                            or node["target"] != u64):
+            raise ValueError("native stack parameters require u64 or unique u64 references")
     block = body["blocks"][0]
-    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
-             f".type {entry_symbol},@function", f"{entry_symbol}:"]
-    frame = (len(block["operations"]) * 8 + 15) // 16 * 16
+    symbol = symbols[body["function"]]
+    lines = [f".type {symbol},@function", f"{symbol}:"]
+    # SysV enters with rsp offset by the return address. Align it for any nested call.
+    frame = ((len(block["operations"]) + len(parameters)) * 8 + 15) // 16 * 16 + 8
     lines.append(f"    subq ${frame}, %rsp")
-    scalars = {f'param:{param["name"]}': register for param, register in zip(
-        block["parameters"], ARGUMENT_REGISTERS, strict=False
-    )}
+    scalars = {}
     live = {}
+    borrowed = {}
+    for index, (param, register, node) in enumerate(zip(
+            block["parameters"], ARGUMENT_REGISTERS[:len(parameters)], parameters, strict=True)):
+        slot = f"{index * 8}(%rsp)"
+        lines.append(f"    movq {register}, {slot}")
+        (scalars if node == u64 else borrowed)[f'param:{param["name"]}'] = slot
 
     def load_scalar(port):
         if "literal" in port:
@@ -88,7 +111,7 @@ def _memory_assembly(module, entry_symbol):
 
     for index, op in enumerate(block["operations"]):
         opcode = op["op"]
-        slot = f"{index * 8}(%rsp)"
+        slot = f"{(index + len(parameters)) * 8}(%rsp)"
         result = f'{op["id"]}:value'
         ports = {port["name"]: port for port in op["inputs"]}
         if opcode == "atomic.fence":
@@ -102,9 +125,40 @@ def _memory_assembly(module, entry_symbol):
             load_scalar(ports["value"])
             lines.append(f"    movq %rax, {slot}")
             live[result] = slot
+        elif opcode == "call.memory":
+            if op["ownership"] != "borrow":
+                raise ValueError("native stack calls require borrowed arguments")
+            seen_references = set()
+            for port, register in zip(op["inputs"], ARGUMENT_REGISTERS[:len(op["inputs"])], strict=True):
+                node = types[port["type_sha256"]]
+                source = port.get("source")
+                if node == u64:
+                    load_scalar(port)
+                    lines.append(f"    movq %rax, {register}")
+                elif source in live or source in borrowed:
+                    if source in seen_references:
+                        raise ValueError("native stack calls cannot alias unique references")
+                    seen_references.add(source)
+                    if source in live:
+                        lines.append(f"    leaq {live[source]}, {register}")
+                    else:
+                        lines.append(f"    movq {borrowed[source]}, {register}")
+                else:
+                    raise ValueError("native stack call requires a live u64 reference")
+            lines.append(f'    call {symbols[op["callee"]]}')
+            if types[op["outputs"][0]["type_sha256"]] == u64:
+                lines.append(f"    movq %rax, {slot}")
+                scalars[result] = slot
         elif opcode in {"ref.load", "ref.store", "mem.free"} or opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
             reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
-            if reference not in live:
+            if reference in live:
+                location = live[reference]
+            elif reference in borrowed:
+                if opcode == "mem.free":
+                    raise ValueError("native stack functions cannot free a borrowed reference")
+                lines.append(f"    movq {borrowed[reference]}, %rdi")
+                location = "(%rdi)"
+            else:
                 raise ValueError("stack reference is not a live local allocation")
             if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
                 _, output, lowering = ATOMIC_U64_RULES[opcode.removeprefix("atomic."), op["order"]]
@@ -118,20 +172,22 @@ def _memory_assembly(module, entry_symbol):
                     # Bitwise fetch lowering uses r11 as its CAS scratch register.
                     lines.append("    movq %rax, %rcx")
                 lines.extend(
-                    "    " + instruction.replace("(%rdi)", live[reference]).replace("%rsi", "%rcx")
+                    "    " + instruction.replace("(%rdi)", location).replace("%rsi", "%rcx")
                     for instruction in lowering
                 )
                 if output == "u64":
                     lines.append(f"    movq %rax, {slot}")
                     scalars[result] = slot
             elif opcode == "ref.load":
-                lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
+                lines.extend((f"    movq {location}, %rax", f"    movq %rax, {slot}"))
                 scalars[result] = slot
             elif opcode == "ref.store":
                 load_scalar(ports["value"])
-                lines.append(f"    movq %rax, {live[reference]}")
+                lines.append(f"    movq %rax, {location}")
             else:
                 del live[reference]
+        elif opcode == "const.unit":
+            continue
         elif opcode in {"const.u64", "const.value"} and types[op["outputs"][0]["type_sha256"]] == u64:
             load_scalar(ports["literal"])
             lines.append(f"    movq %rax, {slot}")
@@ -141,10 +197,10 @@ def _memory_assembly(module, entry_symbol):
     terminator = block["terminator"]
     if terminator["kind"] != "return":
         raise ValueError("native stack lowering requires a return terminator")
-    load_scalar(terminator["value"])
-    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {entry_symbol},.-{entry_symbol}",
-                  '.section .note.GNU-stack,"",@progbits'))
-    return ("\n".join(lines) + "\n").encode("ascii")
+    if signature["result"] == u64:
+        load_scalar(terminator["value"])
+    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {symbol},.-{symbol}"))
+    return lines
 
 
 def _provider(raw):

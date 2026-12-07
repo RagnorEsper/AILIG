@@ -276,9 +276,11 @@ compare-exchange e barreiras. A fixture verifica publicação concorrente,
 compare-exchange sob disputa e ordenação SeqCst com operações diretas e
 com barreiras entre acessos relaxed. O CIR estruturado suporta as dez
 operações atômicas registradas, com emissão nativa para células locais
-na pilha. O pacote Linux valida execução fora do checkout. A composição
-geral do CIR, a proveniência entre funções e as frentes de hardware
-abaixo continuam pendentes.
+na pilha. Chamadas internas lineares podem emprestar referências únicas
+a essas células, inclusive por mais de um nível de chamada. O pacote
+Linux valida execução fora do checkout. Fluxo com múltiplos blocos,
+proveniência geral entre funções e as frentes de hardware abaixo
+continuam pendentes.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

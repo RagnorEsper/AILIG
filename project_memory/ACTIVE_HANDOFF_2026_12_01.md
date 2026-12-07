@@ -206,3 +206,10 @@ A observação é específica a Linux x86-64 com RAM coerente.
 A especificação e o roadmap descrevem a cobertura de ordenação nativa,
 a disputa no compare-exchange e o limite atual da emissão estruturada
 para células locais na pilha. O workflow M5 passou no commit 85cdf6d.
+
+O backend ELF64 agora emite chamadas internas de memória lineares com
+empréstimo de referências únicas u64. O endereço da alocação original
+atravessa duas chamadas internas e a célula volta a ser usada pela
+entrada. A fixture compara a execução nativa com o interpretador Python
+e rejeita movimento, alias de referências únicas, uso após liberação e
+liberação pelo receptor do empréstimo.
