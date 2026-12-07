@@ -4,6 +4,7 @@ from ailig.memory_json_0_4 import bounded
 from ailig import memory_cir_0_4 as cir, memory_values_0_4 as values
 from ailig import memory_operations_0_4 as operations, physical_layout_0_4 as physical
 from ailig.provenance_memory_0_4 import Memory
+from ailig.systems_integer_0_4 import evaluate as evaluate_integer
 from ailig.structured_linked_execution_limits_0_3 import validate_structured_linked_execution_limits_0_3
 from ailig.structured_linked_executor_0_3 import semantic_runtime_width_0_3
 from ailig.validator import ValidationError,canonical_bytes,canonical_hash
@@ -145,6 +146,22 @@ class Execution:
         op=operation['op'];out=self.descriptors[operation['outputs'][0]['type_sha256']]
         if op=='const.value':return named['literal']
         if op=='const.unit':return None
+        # The sequential interpreter records synchronization in the operation trace.
+        if op=='atomic.fence':return None
+        if op in operations.ATOMIC_CELL_ORDERS:
+            reference = named['reference']
+            if op=='atomic.store':
+                self.memory.write(operations.U64, reference, named['value'])
+                return None
+            previous = self.memory.read(out, reference)
+            if op=='atomic.exchange':
+                self.memory.write(out, reference, named['value'])
+            elif op=='atomic.compare-exchange' and previous==named['expected']:
+                self.memory.write(out, reference, named['value'])
+            elif op in operations.ATOMIC_FETCH_OPERATIONS:
+                value = evaluate_integer('u64', operations.ATOMIC_FETCH_OPERATIONS[op], previous, named['value'])
+                self.memory.write(out, reference, value)
+            return previous
         if op=='const.address':return named['literal']
         if op in ('addr.from-u64','addr.to-u64'):return named['value']
         if op in ('mem.alloc','mem.alloc-uninit'):

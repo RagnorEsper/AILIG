@@ -1,9 +1,9 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional: 2026-12-02, repositório privado
-`RagnorEsper/AILIG`. O `main` reúne a base até o M3 aceito. O M4 está em
-desenvolvimento na [branch m4-scalar-elf](https://github.com/RagnorEsper/AILIG/tree/m4-scalar-elf).
+Atualização operacional em 2026-12-07 no repositório `RagnorEsper/AILIG`.
+O M4 foi aceito e integrado à `main`. O M5 está em desenvolvimento no
+[PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
 As medições e os workflows da revisão original são registros históricos.
 Este é o plano ativo da **linguagem**. O objetivo está no
 [Charter](ailig/spec/CHARTER.md); a promoção está sujeita à
@@ -44,12 +44,12 @@ são inventário, não percentual de conclusão.
 
 | Área | Implementação encontrada | Limite atual |
 |---|---|---|
-| Fonte/CIR | Parser, formatter, source maps, funções, blocos, branch/jump e ligação pura em Python/Rust | Frontend estruturado exige `profile pure`; systems/freestanding não têm superfície completa |
-| Tipos | Inteiros até 128 bits, bool/char, bytes/string limitados, arrays, records, variants, option/Result e floats reproducible-soft | Referências/pointers/slices incompletos; tipos recursivos e dispatch indireto precisam de contratos |
+| Fonte/CIR | Parser, formatter, source maps, funções, blocos, branch/jump e ligação pura em Python/Rust | O núcleo compartilhado é puro. Superfícies experimentais de systems/freestanding ainda são parciais |
+| Tipos | Inteiros até 128 bits, bool/char, bytes/string limitados, arrays, records, variants, option/Result e floats reproducible-soft | Referências e tipos recursivos têm subconjuntos tipados. Dispatch indireto admite tabelas fechadas |
 | Fluxo | CFG/chamadas acíclicos e planos externos de loops contados, condicionais e com memória | Não são laços gerais na fonte; execução contínua e política de pilha/recursão faltam |
-| Memória | Layout/endian, regiões, loans, inicialização, capacidades de alocação, revogação, joins e SSA | Memória modelada em buffers; não é acesso físico; provenance/escape/unsafe incompletos |
+| Memória | Layout, regiões, empréstimos, inicialização, alocação, revogação, SSA e pilha escalar nativa | A maior parte do modelo continua interpretada. Proveniência física, escape e unsafe seguem parciais |
 | Projetos | Módulos/imports, dependências transitivas, locks, build autocontido, store/aliases, check/test/fmt/run/exec | Build contém CIR executada pelo interpretador |
-| Backends | Interpretadores independentes Python/Rust e binários nativos da toolchain | Não foi encontrado gerador AILIG→Wasm, código de máquina, objetos ou imagens freestanding |
+| Backends | Interpretadores Python/Rust, emissor ELF64 Linux x86-64 e fixtures ligadas fora do checkout | Startup freestanding completo, memória geral e suporte a outros alvos seguem pendentes |
 | Hosted | Clock, leitura limitada e create-new autorizado; provider executa uma intenção congelada | Fronteiras especializadas; efeitos intercalados/processos/rede e quotas/recuperação incompletos |
 | IA | Snapshot, seleção e patch tipado por operação, revisão por hash, recompilação e reparo limitado | Não é refatoração geral de CFG/interfaces/múltiplos módulos; benchmark mede bytes, não qualidade do modelo/tokens |
 | Distribuição | Pacotes experimentais Linux/Windows, checksums e instalação/smoke fora do checkout | Não é release pública assinada; conformance externa cobre campanha numérica, não toda a linguagem |
@@ -247,14 +247,13 @@ layout, ligação e plano de lowering com CIR compilado.
 **Saída:** contrato versionado com fixtures de ABI/layout/chamadas checáveis
 independentemente. O backend não pode redefinir a semântica da linguagem.
 
-### M4 — Backend real de código de máquina — em implementação
+### M4 — Backend real de código de máquina — aceito para Linux x86-64
 
-O candidato M4 no PR #2 emite ELF64 para o alvo Linux x86-64, com
-aritmética escalar, chamadas locais e entre objetos, vinculação tipada
-de um provedor compilado separadamente e memória escalar na pilha.
-O pacote Linux inclui a compilação de fonte AILIG e um teste de emissão,
-ligação e execução nativa fora do checkout. O aceite depende do CI do
-candidato, incluindo o pacote com binários reais e a conformance.
+O [registro de aceite](docs/AILIG_M4_ACCEPTANCE.json) vincula o candidato
+`176cddb` aos nove workflows aprovados e o [PR #2](https://github.com/RagnorEsper/AILIG/pull/2)
+foi integrado em `930bc47`. O backend emite ELF64 com aritmética escalar,
+chamadas, vinculação tipada de provedor e memória escalar na pilha.
+O pacote Linux comprova compilação, ligação e execução fora do checkout.
 
 - Emitir objetos e executáveis AILIG e ligar módulos; backend externo é permitido,
   com versão fixada e lowering auditável.
@@ -268,9 +267,20 @@ checkout; mapa/desassemblagem e conformance verificam as operações emitidas.
 Wasm/Component/WASI é trilha opcional de portabilidade, não prova de bare metal.
 A revisão da ordem normativa atual exige o ADR de M0.
 
-### M5 — Processador, concorrência e dispositivos — parcial em contratos
+### M5 — Processador, concorrência e dispositivos — em implementação
 
-Depende de M2/M3; exige M4 para comprovar lowering físico.
+O [subconjunto atômico u64](ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md)
+já emite instruções x86-64 a partir de fonte e CIR experimental para RAM
+coerente. Cobre sequências de uma ou duas células, ordens de memória,
+compare-exchange e barreiras. A fixture verifica publicação concorrente,
+compare-exchange sob disputa e ordenação SeqCst com operações diretas e
+com barreiras entre acessos relaxed. O CIR estruturado suporta as dez
+operações atômicas registradas, com emissão nativa para células locais
+na pilha. Chamadas internas lineares podem emprestar referências únicas
+a essas células, inclusive por mais de um nível de chamada. O pacote
+Linux valida execução fora do checkout. Fluxo com múltiplos blocos,
+proveniência geral entre funções e as frentes de hardware abaixo
+continuam pendentes.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:
@@ -359,16 +369,16 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 
-A fatia inicial do M4 foi integrada pelo PR #1 com argumentos por pilha.
-Este incremento adiciona lowering de chamadas indiretas fechadas.
+A base M4 foi integrada na `main`. O PR #3 concentra a cobertura
+experimental de sincronização nativa no M5.
 
-**Próximo incremento:** validar o candidato M4 no CI do PR #2, incluindo
-o pacote instalado. Para distribuição
+**Frente atual do M5:** completar a evidência de ordenação e desenvolver
+a composição tipada com o CIR geral. Para distribuição
 pública, fechar o inventário de terceiros e a revisão do runtime por alvo.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
-| `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Lowering e memória real no alvo ainda pendentes |
+| `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Pilha escalar nativa validada no M4. Lowering geral e proveniência física pendentes |
 | `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
 | `hosted-capability-abi` | M7 | Distribuição/confiabilidade; integração de aplicação separada |
 | `ai-graph-patch` | M8 | Avaliação com modelos e toolchain auditável completa |

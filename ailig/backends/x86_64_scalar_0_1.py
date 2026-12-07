@@ -9,7 +9,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4
+from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4, memory_operations_0_4
 from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
@@ -59,25 +59,49 @@ def _sha(data):
 def _memory_assembly(module, entry_symbol):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
-    if (interface["profile"] != "freestanding" or len(module["bodies"]) != 1
-            or len(module["entrypoints"]) != 1 or module["statics"]):
+    if interface["profile"] != "freestanding" or len(module["entrypoints"]) != 1 or module["statics"]:
         raise ValueError("stack lowering requires one freestanding entry and no statics")
-    body = module["bodies"][0]
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
-    signature = types[interface["functions"][0]["type_sha256"]]
-    u64 = {"kind": "primitive", "name": "u64"}
-    if (signature["parameters"] != [u64, u64] or signature["result"] != u64
-            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+    signatures = {fn["name"]: types[fn["type_sha256"]] for fn in interface["functions"]}
+    entry = module["entrypoints"][0]
+    symbols = {body["function"]: f".Lmemory{index}" for index, body in enumerate(module["bodies"])}
+    symbols[entry] = entry_symbol
+    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
+    for body in module["bodies"]:
+        function = body["function"]
+        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry))
+    lines.append('.section .note.GNU-stack,"",@progbits')
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _memory_function(body, signature, types, symbols, is_entry):
+    u64 = memory_operations_0_4.U64
+    unit = memory_operations_0_4.UNIT
+    parameters = signature["parameters"]
+    if is_entry and (parameters != [u64, u64] or signature["result"] != u64):
         raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
+    if (len(body["blocks"]) != 1 or len(parameters) > len(ARGUMENT_REGISTERS)
+            or signature["result"] not in (u64, unit)
+            or signature["effects"] not in (["memory"], ["memory", "synchronization"])):
+        raise ValueError("native stack functions require linear memory bodies and scalar results")
+    for node in parameters:
+        if node != u64 and (node["kind"] != "reference" or node["access"] != "unique"
+                            or node["target"] != u64):
+            raise ValueError("native stack parameters require u64 or unique u64 references")
     block = body["blocks"][0]
-    lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
-             f".type {entry_symbol},@function", f"{entry_symbol}:"]
-    frame = (len(block["operations"]) * 8 + 15) // 16 * 16
+    symbol = symbols[body["function"]]
+    lines = [f".type {symbol},@function", f"{symbol}:"]
+    # SysV enters with rsp offset by the return address. Align it for any nested call.
+    frame = ((len(block["operations"]) + len(parameters)) * 8 + 15) // 16 * 16 + 8
     lines.append(f"    subq ${frame}, %rsp")
-    scalars = {f'param:{param["name"]}': register for param, register in zip(
-        block["parameters"], ARGUMENT_REGISTERS, strict=False
-    )}
+    scalars = {}
     live = {}
+    borrowed = {}
+    for index, (param, register, node) in enumerate(zip(
+            block["parameters"], ARGUMENT_REGISTERS[:len(parameters)], parameters, strict=True)):
+        slot = f"{index * 8}(%rsp)"
+        lines.append(f"    movq {register}, {slot}")
+        (scalars if node == u64 else borrowed)[f'param:{param["name"]}'] = slot
 
     def load_scalar(port):
         if "literal" in port:
@@ -87,10 +111,13 @@ def _memory_assembly(module, entry_symbol):
 
     for index, op in enumerate(block["operations"]):
         opcode = op["op"]
-        slot = f"{index * 8}(%rsp)"
+        slot = f"{(index + len(parameters)) * 8}(%rsp)"
         result = f'{op["id"]}:value'
         ports = {port["name"]: port for port in op["inputs"]}
-        if opcode == "mem.alloc":
+        if opcode == "atomic.fence":
+            _, _, lowering = ATOMIC_U64_RULES["fence", op["order"]]
+            lines.extend(f"    {instruction}" for instruction in lowering)
+        elif opcode == "mem.alloc":
             node = types[op["outputs"][0]["type_sha256"]]
             if (op["storage"] != "stack" or node["kind"] != "reference"
                     or node["target"] != u64):
@@ -98,18 +125,69 @@ def _memory_assembly(module, entry_symbol):
             load_scalar(ports["value"])
             lines.append(f"    movq %rax, {slot}")
             live[result] = slot
-        elif opcode in {"ref.load", "ref.store", "mem.free"}:
+        elif opcode == "call.memory":
+            if op["ownership"] != "borrow":
+                raise ValueError("native stack calls require borrowed arguments")
+            seen_references = set()
+            for port, register in zip(op["inputs"], ARGUMENT_REGISTERS[:len(op["inputs"])], strict=True):
+                node = types[port["type_sha256"]]
+                source = port.get("source")
+                if node == u64:
+                    load_scalar(port)
+                    lines.append(f"    movq %rax, {register}")
+                elif source in live or source in borrowed:
+                    if source in seen_references:
+                        raise ValueError("native stack calls cannot alias unique references")
+                    seen_references.add(source)
+                    if source in live:
+                        lines.append(f"    leaq {live[source]}, {register}")
+                    else:
+                        lines.append(f"    movq {borrowed[source]}, {register}")
+                else:
+                    raise ValueError("native stack call requires a live u64 reference")
+            lines.append(f'    call {symbols[op["callee"]]}')
+            if types[op["outputs"][0]["type_sha256"]] == u64:
+                lines.append(f"    movq %rax, {slot}")
+                scalars[result] = slot
+        elif opcode in {"ref.load", "ref.store", "mem.free"} or opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
             reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
-            if reference not in live:
+            if reference in live:
+                location = live[reference]
+            elif reference in borrowed:
+                if opcode == "mem.free":
+                    raise ValueError("native stack functions cannot free a borrowed reference")
+                lines.append(f"    movq {borrowed[reference]}, %rdi")
+                location = "(%rdi)"
+            else:
                 raise ValueError("stack reference is not a live local allocation")
-            if opcode == "ref.load":
-                lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
+            if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
+                _, output, lowering = ATOMIC_U64_RULES[opcode.removeprefix("atomic."), op["order"]]
+                if "expected" in ports:
+                    load_scalar(ports["expected"])
+                    lines.append("    movq %rax, %rcx")
+                    load_scalar(ports["value"])
+                    lines.append("    movq %rax, %rdx")
+                elif "value" in ports:
+                    load_scalar(ports["value"])
+                    # Bitwise fetch lowering uses r11 as its CAS scratch register.
+                    lines.append("    movq %rax, %rcx")
+                lines.extend(
+                    "    " + instruction.replace("(%rdi)", location).replace("%rsi", "%rcx")
+                    for instruction in lowering
+                )
+                if output == "u64":
+                    lines.append(f"    movq %rax, {slot}")
+                    scalars[result] = slot
+            elif opcode == "ref.load":
+                lines.extend((f"    movq {location}, %rax", f"    movq %rax, {slot}"))
                 scalars[result] = slot
             elif opcode == "ref.store":
                 load_scalar(ports["value"])
-                lines.append(f"    movq %rax, {live[reference]}")
+                lines.append(f"    movq %rax, {location}")
             else:
                 del live[reference]
+        elif opcode == "const.unit":
+            continue
         elif opcode in {"const.u64", "const.value"} and types[op["outputs"][0]["type_sha256"]] == u64:
             load_scalar(ports["literal"])
             lines.append(f"    movq %rax, {slot}")
@@ -119,10 +197,10 @@ def _memory_assembly(module, entry_symbol):
     terminator = block["terminator"]
     if terminator["kind"] != "return":
         raise ValueError("native stack lowering requires a return terminator")
-    load_scalar(terminator["value"])
-    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {entry_symbol},.-{entry_symbol}",
-                  '.section .note.GNU-stack,"",@progbits'))
-    return ("\n".join(lines) + "\n").encode("ascii")
+    if signature["result"] == u64:
+        load_scalar(terminator["value"])
+    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {symbol},.-{symbol}"))
+    return lines
 
 
 def _provider(raw):
@@ -139,11 +217,267 @@ def _provider(raw):
     return body, signature, f"ailig_provider_{identity}", cir_hash
 
 
+ATOMIC_SCHEMA = "ailig.atomic-u64-cir/0.1"
+ATOMIC_SEQUENCE_SCHEMA = "ailig.atomic-u64-sequence-cir/0.1"
+def _atomic_bitwise_fetch(instruction):
+    return (
+        "movq (%rdi), %rax",
+        "1: movq %rax, %r11",
+        f"{instruction} %rsi, %r11",
+        "lock cmpxchgq %r11, (%rdi)",
+        "jne 1b",
+    )
+
+
+ATOMIC_U64_RULES = {
+    ("load", "acquire"): (["atomic-cell-u64-wb"], "u64", ("movq (%rdi), %rax",)),
+    ("load", "seq_cst"): (["atomic-cell-u64-wb"], "u64", ("mfence", "movq (%rdi), %rax")),
+    ("store", "release"): (["atomic-cell-u64-wb", "u64"], "unit", ("movq %rsi, (%rdi)",)),
+    ("store", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "unit", ("xchgq %rsi, (%rdi)",),
+    ),
+    ("exchange", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "xchgq %rax, (%rdi)"),
+    ),
+    ("compare-exchange", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64", "u64"], "u64",
+        ("movq %rsi, %rax", "lock cmpxchgq %rdx, (%rdi)"),
+    ),
+    ("fetch-add", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "lock xaddq %rax, (%rdi)"),
+    ),
+    ("fetch-sub", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64",
+        ("movq %rsi, %rax", "negq %rax", "lock xaddq %rax, (%rdi)"),
+    ),
+    **{
+        (operation, "seq_cst"): (["atomic-cell-u64-wb", "u64"], "u64", _atomic_bitwise_fetch(instruction))
+        for operation, instruction in (("fetch-and", "andq"), ("fetch-or", "orq"), ("fetch-xor", "xorq"))
+    },
+    ("fence", "seq_cst"): ([], "unit", ("mfence",)),
+}
+
+
+# The x86-64 implementation may be stronger than the declared order.
+# Keep all orders explicit in CIR and reuse the existing instruction proofs.
+ATOMIC_ORDER_ALIASES = {
+    "load": ("acquire", ("relaxed",)),
+    "store": ("release", ("relaxed",)),
+    "fence": ("seq_cst", ("acquire", "release", "acq_rel")),
+    **{
+        opcode: ("seq_cst", ("relaxed", "acquire", "release", "acq_rel"))
+        for opcode in ("compare-exchange", "exchange", "fetch-add", "fetch-sub", "fetch-and", "fetch-or", "fetch-xor")
+    },
+}
+ATOMIC_U64_RULES.update({
+    (opcode, order): ATOMIC_U64_RULES[opcode, implementation_order]
+    for opcode, (implementation_order, orders) in ATOMIC_ORDER_ALIASES.items()
+    for order in orders
+})
+
+
+def _atomic_rule(operation):
+    opcode, order = operation["opcode"], operation["order"]
+    rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
+    if rule is None:
+        raise ValueError("unsupported atomic operation or memory order")
+    if opcode == "compare-exchange":
+        if "failure_order" not in operation and order != "seq_cst":
+            raise ValueError("compare-exchange requires an explicit failure memory order")
+        failure_order = operation.get("failure_order", "seq_cst")
+        if failure_order not in memory_operations_0_4.COMPARE_EXCHANGE_FAILURE_ORDERS[order]:
+            raise ValueError("invalid compare-exchange failure memory order")
+    elif "failure_order" in operation:
+        raise ValueError("failure memory order applies only to compare-exchange")
+    return rule
+
+
+ATOMIC_SEQUENCE_SCALAR_OPS = frozenset({
+    "u64.add.wrapping", "u64.sub.wrapping", "u64.mul.wrapping",
+    "u64.and", "u64.or", "u64.xor",
+})
+
+
+ATOMIC_SOURCE_SCHEMAS = {
+    "ailig atomic 0.1": ATOMIC_SCHEMA,
+    "ailig atomic sequence 0.1": ATOMIC_SEQUENCE_SCHEMA,
+}
+
+
+def _compile_atomic_source(text, source_name):
+    lines = [
+        (number, line.strip()) for number, line in enumerate(text.splitlines(), 1)
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if len(lines) < 5 or lines[0][1] not in ATOMIC_SOURCE_SCHEMAS:
+        raise ValueError("expected atomic header, profile, signature, effect and operation")
+    schema = ATOMIC_SOURCE_SCHEMAS[lines[0][1]]
+    sequence = schema == ATOMIC_SEQUENCE_SCHEMA
+    if len(lines) > (68 if sequence else 5):
+        raise ValueError("atomic source operation count exceeds the format limit")
+    profile, signature, effect = (line for _, line in lines[1:4])
+    profile_match = re.fullmatch(r"profile ([a-z]+)", profile)
+    signature_match = re.fullmatch(r"signature \(([a-z0-9, -]*)\) -> ([a-z0-9]+)", signature)
+    effect_match = re.fullmatch(r"effect ([a-z]+)", effect)
+    if any(match is None for match in (profile_match, signature_match, effect_match)):
+        raise ValueError("malformed atomic source declaration")
+    arguments, result = signature_match.groups()
+    operations = []
+    for number, line in lines[4:]:
+        scalar = re.fullmatch(r"scalar (u64\.[a-z.]+) ([a-z]+)", line) if sequence else None
+        if scalar is not None:
+            operations.append({"opcode": scalar[1], "value": scalar[2]})
+            continue
+        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?(?: cell([01]))?(?: failure=([a-z_]+))?", line)
+        if match is None:
+            raise ValueError(f"malformed atomic operation on line {number}")
+        opcode, order, operand, replacement, cell, failure_order = match.groups()
+        operation = {"opcode": opcode, "order": order}
+        if operand is not None:
+            if not sequence:
+                raise ValueError(f"explicit operands require sequence source on line {number}")
+            if replacement is None:
+                operation["value"] = operand
+            else:
+                operation.update(expected=operand, value=replacement)
+        if cell is not None:
+            if not sequence:
+                raise ValueError(f"explicit cells require sequence source on line {number}")
+            operation["cell"] = int(cell)
+        if failure_order is not None:
+            operation["failure_order"] = failure_order
+        operations.append(operation)
+    cir = {
+        "schema": schema,
+        "profile": profile_match[1],
+        "parameters": [value.strip() for value in arguments.split(",")] if arguments else [],
+        "result": result,
+        "effects": [effect_match[1]],
+    }
+    if sequence:
+        cir["operations"] = operations
+    else:
+        cir.update(operations[0])
+    mapping = {
+        "schema": "ailig.g-atomic-source-map/0.1",
+        "source_name": source_name,
+        "source_sha256": _sha(text.encode("utf-8")),
+        "cir_sha256": _sha(canonical_bytes(cir)),
+        "spans": [
+            {"kind": kind, "line": number}
+            for kind, (number, _) in zip(
+                ("header", "profile", "signature", "effect") + ("operation",) * len(operations),
+                lines, strict=True
+            )
+        ],
+    }
+    mapping["source_map_sha256"] = _sha(canonical_bytes(mapping))
+    return cir, mapping
+
+
+def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
+    fields = {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}
+    if set(cir) - {"failure_order"} != fields:
+        raise ValueError("unexpected atomic CIR fields")
+    if cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]:
+        raise ValueError("atomic CIR requires the freestanding profile and synchronization effect")
+    parameters, result, instructions = _atomic_rule(cir)
+    if cir["parameters"] != parameters or cir["result"] != result:
+        raise ValueError("atomic CIR signature does not match the operation")
+    cells = ("%rdi",) if parameters else ()
+    return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
+
+
+def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
+    if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
+        raise ValueError("unexpected atomic sequence CIR fields")
+    cell_type = "atomic-cell-u64-wb"
+    signature = cir["parameters"]
+    two_cells = signature == [cell_type, cell_type, "u64"]
+    if (cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]
+            or (not two_cells and signature != [cell_type, "u64"]) or cir["result"] != "u64"):
+        raise ValueError("atomic sequence requires a freestanding cell/u64 synchronization signature")
+    operations = cir["operations"]
+    if not isinstance(operations, list) or not 1 <= len(operations) <= 64:
+        raise ValueError("atomic sequence requires 1–64 operations")
+
+    instructions = (
+        ["movq %rdx, %r8", "movq %rdi, %r9", "movq %rsi, %r10"]
+        if two_cells else ["movq %rsi, %r8"]
+    )
+    has_previous = False
+    for operation in operations:
+        if not isinstance(operation, dict) or not isinstance(operation.get("opcode"), str):
+            raise ValueError("invalid atomic sequence operation")
+        opcode = operation["opcode"]
+        if opcode in ATOMIC_SEQUENCE_SCALAR_OPS:
+            if set(operation) != {"opcode", "value"} or operation["value"] not in ("argument", "previous"):
+                raise ValueError("invalid scalar sequence operands")
+            if not has_previous:
+                raise ValueError("scalar operation requires a previous result")
+            right = "%r8" if operation["value"] == "argument" else "%rax"
+            instructions.extend(line.format(right=right) for line in SCALAR_RULES[opcode])
+            continue
+        if "order" not in operation:
+            raise ValueError("invalid atomic sequence operation")
+        parameters, result, lowering = _atomic_rule(operation)
+        operands = {
+            0: (), 1: (), 2: (("value", "%rsi"),),
+            3: (("expected", "%rsi"), ("value", "%rdx")),
+        }[len(parameters)]
+        fields = {"opcode", "order"} | {name for name, _ in operands}
+        if "failure_order" in operation:
+            fields.add("failure_order")
+        if two_cells and parameters:
+            fields.add("cell")
+            cell = operation.get("cell")
+            if type(cell) is not int or cell not in (0, 1):
+                raise ValueError("two-cell atomic operation requires cell 0 or 1")
+            instructions.append(f"movq {('%r9', '%r10')[cell]}, %rdi")
+        if set(operation) != fields:
+            raise ValueError("unexpected atomic sequence operands")
+        for name, register in operands:
+            value = operation[name]
+            if value == "argument":
+                instructions.append(f"movq %r8, {register}")
+            elif value == "previous" and has_previous:
+                instructions.append(f"movq %rax, {register}")
+            else:
+                raise ValueError("atomic write requires the argument or an available previous result")
+        instructions.extend(lowering)
+        has_previous |= result == "u64"
+    if not has_previous:
+        raise ValueError("atomic sequence requires a u64 result")
+    cells = ("%rdi", "%rsi") if two_cells else ("%rdi",)
+    return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
+
+
+def _atomic_function(entry_symbol, instructions, checked_cells):
+    guard = []
+    for cell in checked_cells:
+        guard.extend((f"testq {cell}, {cell}", "je .Linvalid_cell",
+                      f"testq $7, {cell}", "jne .Linvalid_cell"))
+    trap = [".Linvalid_cell:", "    ud2"] if checked_cells else []
+
+    lines = [
+        ".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
+        f".type {entry_symbol},@function", f"{entry_symbol}:",
+        *(f"    {instruction}" for instruction in (*guard, *instructions)),
+        "    ret", *trap, f".size {entry_symbol},.-{entry_symbol}", '.section .note.GNU-stack,"",@progbits',
+    ]
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
 def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
               provider_raw, export_provider):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") in (ATOMIC_SCHEMA, ATOMIC_SEQUENCE_SCHEMA):
+        if split_function is not None or export_provider:
+            raise ValueError("atomic CIR does not support split emission")
+        lower = _atomic_assembly if cir["schema"] == ATOMIC_SCHEMA else _atomic_sequence_assembly
+        return lower(cir, entry_symbol, terminal_traps=terminal_traps), None
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")
@@ -418,7 +752,9 @@ def emit(
         text = raw.decode("utf-8")
         first_line = next((line.strip() for line in text.splitlines()
                            if line.strip() and not line.lstrip().startswith("#")), "")
-        if first_line == "ailig memory 0.4":
+        if first_line in ATOMIC_SOURCE_SCHEMAS:
+            module, source_map = _compile_atomic_source(text, cir_path.name)
+        elif first_line == "ailig memory 0.4":
             module = g_memory_0_4.compile(text)
             source_map = g_memory_0_4.source_map(text, cir_path.name)
         else:

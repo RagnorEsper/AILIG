@@ -24,7 +24,7 @@ class LanguageInventoryTests(unittest.TestCase):
         self.assertEqual(first, inventory.validate_language_inventory(observed))
         self.assertEqual(inventory.render_reference(first), inventory.REFERENCE.read_text(encoding="utf-8"))
         self.assertFalse(first["policy"]["promotes_semantics"])
-        self.assertFalse(first["policy"]["native_codegen_available"])
+        self.assertTrue(first["policy"]["native_codegen_available"])
 
     def test_every_declared_operation_and_type_has_an_explicit_owner(self):
         live = inventory.build_language_inventory()
@@ -39,7 +39,11 @@ class LanguageInventoryTests(unittest.TestCase):
     def test_absence_and_bootstrap_are_not_misreported_as_native_execution(self):
         live = inventory.build_language_inventory()
         features = {f["id"]: f for f in live["features"]}
-        for name in ("native-codegen", "freestanding", "network-abi"):
+        for name in ("native-codegen", "systems-hardware"):
+            self.assertEqual("partial", features[name]["status"])
+            self.assertEqual("experimental", features[name]["native_backend"])
+            self.assertTrue(features[name]["evidence"]["tests"])
+        for name in ("freestanding", "network-abi"):
             self.assertEqual("missing", features[name]["status"])
             self.assertEqual("not-implemented", features[name]["promotion"])
         self.assertEqual("partial", features["process-bootstrap"]["status"])
@@ -59,6 +63,11 @@ class LanguageInventoryTests(unittest.TestCase):
         executable = next(f for f in catalog["features"] if f["status"] == "executable-subset")
         executable["tests"] = []
         with self.assertRaisesRegex(ValidationError, "execution claim"):
+            inventory.validate_catalog(catalog)
+        catalog = self.catalog()
+        native = next(f for f in catalog["features"] if f["native_backend"] == "experimental")
+        native["tests"] = []
+        with self.assertRaisesRegex(ValidationError, "native backend requires"):
             inventory.validate_catalog(catalog)
         catalog = self.catalog()
         catalog["features"].append(deepcopy(catalog["features"][0]))
@@ -84,7 +93,7 @@ class LanguageInventoryTests(unittest.TestCase):
 
     def test_hash_tampering_and_false_promotion_do_not_validate(self):
         live = inventory.build_language_inventory()
-        live["policy"]["native_codegen_available"] = True
+        live["policy"]["native_codegen_available"] = False
         with self.assertRaisesRegex(ValidationError, "stale or tampered"):
             inventory.validate_language_inventory(live)
         catalog = self.catalog()

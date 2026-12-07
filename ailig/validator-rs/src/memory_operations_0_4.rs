@@ -6,6 +6,16 @@ use std::collections::BTreeMap;
 pub const OPERATIONS: &[&str] = &[
     "const.value",
     "const.unit",
+    "atomic.fence",
+    "atomic.fetch-add",
+    "atomic.fetch-sub",
+    "atomic.fetch-and",
+    "atomic.fetch-or",
+    "atomic.fetch-xor",
+    "atomic.load",
+    "atomic.store",
+    "atomic.exchange",
+    "atomic.compare-exchange",
     "const.address",
     "addr.from-u64",
     "addr.to-u64",
@@ -39,6 +49,10 @@ pub const OPERATIONS: &[&str] = &[
 ];
 pub fn extra(op: &str) -> &'static [&'static str] {
     match op {
+        "atomic.compare-exchange" => &["order", "failure_order"],
+        "atomic.fence" | "atomic.fetch-add" | "atomic.fetch-sub" => &["order"],
+        "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => &["order"],
+        "atomic.load" | "atomic.store" | "atomic.exchange" => &["order"],
         "mem.alloc" | "mem.alloc-uninit" => &["region", "capability", "storage", "representation"],
         "mem.static" => &["static"],
         "ref.field" | "ref.case" => &["selector"],
@@ -115,6 +129,80 @@ pub fn signature(
                 && ports[0].get("literal").is_some()
         }
         "const.unit" => names.is_empty() && *out == unit,
+        "atomic.fence" => {
+            required = vec!["synchronization".to_owned()];
+            names.is_empty()
+                && *out == unit
+                && matches!(
+                    interface["profile"].as_str(),
+                    Some("systems" | "freestanding")
+                )
+                && matches!(
+                    operation["order"].as_str(),
+                    Some("acquire" | "release" | "acq_rel" | "seq_cst")
+                )
+        }
+
+        "atomic.compare-exchange" => {
+            required = vec!["memory".to_owned(), "synchronization".to_owned()];
+            let orders = (
+                operation["order"].as_str(),
+                operation["failure_order"].as_str(),
+            );
+            let valid_orders = matches!(
+                orders,
+                (Some("relaxed" | "release"), Some("relaxed"))
+                    | (Some("acquire" | "acq_rel"), Some("relaxed" | "acquire"))
+                    | (Some("seq_cst"), Some("relaxed" | "acquire" | "seq_cst"))
+            );
+            matches!(
+                interface["profile"].as_str(),
+                Some("systems" | "freestanding")
+            ) && names == ["expected", "reference", "value"]
+                && *ins[0] == u64_node
+                && reference(ins[1])
+                && ins[1]["access"] == "unique"
+                && ins[1]["target"] == u64_node
+                && *ins[2] == u64_node
+                && *out == u64_node
+                && ports[1].get("source").is_some()
+                && valid_orders
+        }
+        "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add"
+        | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
+            required = vec!["memory".to_owned(), "synchronization".to_owned()];
+            let load = op == "atomic.load";
+            let order = operation["order"].as_str();
+            let valid_order = match op {
+                "atomic.load" => matches!(order, Some("relaxed" | "acquire" | "seq_cst")),
+                "atomic.store" => matches!(order, Some("relaxed" | "release" | "seq_cst")),
+                _ => matches!(
+                    order,
+                    Some("relaxed" | "acquire" | "release" | "acq_rel" | "seq_cst")
+                ),
+            };
+            let valid_names = if load {
+                names == ["reference"]
+            } else {
+                names == ["reference", "value"]
+            };
+            let expected_result = if op == "atomic.store" {
+                &unit
+            } else {
+                &u64_node
+            };
+            matches!(
+                interface["profile"].as_str(),
+                Some("systems" | "freestanding")
+            ) && valid_names
+                && reference(ins[0])
+                && ins[0]["access"] == "unique"
+                && ins[0]["target"] == u64_node
+                && (load || *ins[1] == u64_node)
+                && out == expected_result
+                && ports[0].get("source").is_some()
+                && valid_order
+        }
         "const.address" => {
             names == ["literal"]
                 && ins == [&address]

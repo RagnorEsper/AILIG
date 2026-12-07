@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 16,
+    "ailig_examples": 18,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -20,6 +20,8 @@
       "examples/explicit_stack_factorial.ailig",
       "examples/indirect_call.ailig",
       "examples/m4_stack_u64.ailig",
+      "examples/m5_atomic_u64.ailig",
+      "examples/m5_structured_cas_u64.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
       "examples/profile_systems_integer.ailig",
@@ -241,14 +243,14 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 181
+    "specification_documents": 182
   },
-  "matrix_sha256": "3e387da38aaa808dd41df6565bfdb39e642e72a2d33728313d104f6d54581235",
+  "matrix_sha256": "cabdb6d3addb206edcfcdae535b5218c56f37f56a1f414d64de23713fc1ad45a",
   "operation_registry": {
     "classes": {
       "effect": 5,
       "legacy-terminator": 1,
-      "memory": 32,
+      "memory": 42,
       "memory-access": 2,
       "memory-lifecycle": 4,
       "pure": 631,
@@ -263,13 +265,15 @@
       "fs.read",
       "fs.write",
       "http.respond",
+      "memory",
       "memory.unsafe",
       "memory.volatile-read",
       "memory.volatile-write",
-      "net.listen"
+      "net.listen",
+      "synchronization"
     ],
     "identity": "ailig.operation-registry/0.3",
-    "operation_count": 719,
+    "operation_count": 729,
     "supersedes": "ailig.operation-registry/0.1"
   },
   "profiles": [
@@ -353,7 +357,7 @@
       "path": "spec/OPERATION_REGISTRY_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2",
+      "sha256": "9335b40e677601638576190bc0a2436e532a123920c842da62570067b8e5d06d",
       "version": "0.3"
     },
     {
@@ -362,7 +366,7 @@
       "path": "spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507",
+      "sha256": "d6c4d95646b3d99fe1462c9f01e6e32b7f5ce3a54dec892e9350cc4117d4cfb6",
       "version": "0.3"
     }
   ],
@@ -2141,7 +2145,7 @@
       "semantic_ids": [
         "ailig.structured-memory-function-body/0.4"
       ],
-      "sha256": "0357fe0beccd6bc155d0a8a5d66efca92a3ba6b6a983eaf6e860aa28f7d37409",
+      "sha256": "ce1cdb5ec22768b9c42e93f631e52a9cf327edccb2d908fc35f6055d518477eb",
       "versions": [
         "0.4"
       ]
@@ -3033,6 +3037,16 @@
       "status": "",
       "title": "AILIG-G structured source 0.3",
       "version": "0.3"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5463522361fcf927c030d2b79d0ffdabf5daefc23c50a18619b590fa07161a0b",
+      "status": "",
+      "title": "M5 · Contrato experimental de atomics u64",
+      "version": "0.1"
     },
     {
       "classification": "normative",
@@ -4777,12 +4791,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 131,
+      "experimental": 132,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 187,
+    "classified_artifacts": 188,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4827,7 +4841,7 @@
     {
       "registries": 1,
       "schemas": 105,
-      "specifications": 93,
+      "specifications": 94,
       "version": "0.1"
     },
     {

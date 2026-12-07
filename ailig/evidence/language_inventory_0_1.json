@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "326121215765de0be67f8fa417f5dbc27dd711070dba547a50c90d7d4844bb02",
+  "catalog_sha256": "ae3b494972899023e17be97ef5c7c68eab187138345bb4dc10a052a3e5466a08",
   "features": [
     {
       "evidence": {
@@ -281,7 +281,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_normative_matrix_0_1.py",
-            "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+            "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
           },
           {
             "hash_mode": "utf8-lf",
@@ -325,7 +325,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "9919ab82850a6d85a57afc1a18f23ad9611686ea90748c4635a1286ee4b8ff47"
+            "sha256": "86de05fefcde741f215af597bdb98e9e9067da9b4f0435dcff19a14faf7d9682"
           }
         ],
         "rust": [],
@@ -559,7 +559,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/structured_control_flow_0_3.py",
-            "sha256": "e94cee25d0d1ad77f22285e81dc9c2c96b66fa2537fddd89dc986922f59ea7cd"
+            "sha256": "d03d824fe6aec80fb1e810e163c947b6c2f691dd270aafa9ac1f0ca8ed5174eb"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1339,41 +1339,77 @@
     },
     {
       "evidence": {
-        "cir": [],
+        "cir": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/structured_linked_module_0_3.py",
+            "sha256": "805b6ebca486330c5cb20f0d3a3e849021392f01fc72a4f31f199e2c8e0eb8e9"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/memory_cir_0_4.py",
+            "sha256": "9ad739c466cdb6a4adaae43ad9dd62e069f904eea3a414ebbc304684557eb835"
+          }
+        ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/AILIG_M4_SCALAR_ELF_0_1.md",
+            "sha256": "8562732d5d5d9c2938524e9e1f1cfbaddc7293d077c2310a8242a4171bf7ff7d"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-            "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23"
-          },
-          {
-            "hash_mode": "utf8-lf",
-            "path": "ailig/adr/0008-initial-systems-target-and-backend-order.md",
-            "sha256": "9a51a8146f104cbcfecca527394c3b9a1b263f61157de4f277ae6d4056cbca4b"
+            "path": "docs/AILIG_M4_ACCEPTANCE.json",
+            "sha256": "d77b24451d3c6f1ee7a0c3beecf9c2b7a4480ff1f9a3297eccf378c54c77248e"
           }
         ],
-        "python": [],
+        "python": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/toolchain_bundle_0_4.py",
+            "sha256": "86de05fefcde741f215af597bdb98e9e9067da9b4f0435dcff19a14faf7d9682"
+          }
+        ],
         "rust": [],
-        "source": [],
-        "tests": []
+        "source": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m4_stack_u64.ailig",
+            "sha256": "1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab"
+          }
+        ],
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m4_scalar.py",
+            "sha256": "23ecb80631768f5e96cfb5789d52f5c871c46bc1b3b103d8a4cc4c513ea82209"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": ".github/workflows/ailig-toolchain-packages.yml",
+            "sha256": "0b99a49da317c8322abc6f1809d147baaef996bd7010372023777e8149904698"
+          }
+        ]
       },
       "id": "native-codegen",
-      "limits": "Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.",
+      "limits": "Accepted experimental ELF64 subset for Linux x86-64. General memory, general imports and other native targets remain outside this subset.",
       "milestone": "M4",
-      "native_backend": "absent",
-      "next_action": "After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.",
-      "promotion": "not-implemented",
+      "native_backend": "experimental",
+      "next_action": "Extend native lowering under the M5 and M6 contracts and retain installed package evidence.",
+      "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source_profiles": [],
-      "status": "missing",
+      "source_profiles": [
+        "freestanding"
+      ],
+      "status": "partial",
       "title": "AILIG to native machine code and object files"
     },
     {
@@ -1855,7 +1891,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "7fbd4df4c44e64affa02a6888d98edb119a9acfdd12adea97792e790f11af870"
+            "sha256": "7f361d81dd1fb9ee2f02a567a9b8d49a4ccfc82b585b23aa14b5b7aac3253c39"
           }
         ],
         "python": [
@@ -1872,7 +1908,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/language_inventory_0_1.py",
-            "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+            "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
           }
         ],
         "rust": [],
@@ -1881,7 +1917,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_normative_matrix_0_1.py",
-            "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+            "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1891,7 +1927,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_language_inventory_0_1.py",
-            "sha256": "fdedad047342602d2062258b266a02e5fc5f5cd7a56f25b2b5eb5c87d3fbe213"
+            "sha256": "40fa1ca5b12aa91abe2de848e9be23af67e75b372dfb03e450131b22ceec5611"
           }
         ]
       },
@@ -1937,7 +1973,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/memory_operations_0_4.py",
-            "sha256": "cdce7bfb338011962baa815d146ddc424ebcce54ca777584210285a60cc05b76"
+            "sha256": "4e4709fb99a4b0f16c91cd56513d709d9ee93eaa1febeb5350150e19b1ba0992"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2014,7 +2050,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/schemas/structured-memory-function-body-0.4.schema.json",
-            "sha256": "0357fe0beccd6bc155d0a8a5d66efca92a3ba6b6a983eaf6e860aa28f7d37409"
+            "sha256": "ce1cdb5ec22768b9c42e93f631e52a9cf327edccb2d908fc35f6055d518477eb"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2071,7 +2107,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/memory_execution_0_4.py",
-            "sha256": "a686e30e61f9be815738fb727953e119805a5891e0befa71d2e425332de75742"
+            "sha256": "c7368a0ddcdb2cc8e1f8eba971e8212563bd45e8ec4f0cd3397ff480c831959c"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2118,7 +2154,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_execution_0_4.rs",
-            "sha256": "5789488b75f94a1e6aab66ccd82cf4d91a71032fb7e07f471b8a14291f2a88aa"
+            "sha256": "8cb804de7dd932d37b285439f6837adf5965a20ce84197a42ff0732f7fba3dad"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2133,7 +2169,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-            "sha256": "c20470032b272707d9238664b57a736a971aaec79058a31a695a3ab7d12a2e21"
+            "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2197,7 +2233,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_memory_execution_0_4.py",
-            "sha256": "21e6131d518d047316843f5c9f88144b8f037079190ca6bfa6862cc750b3e265"
+            "sha256": "17c9986ce874575761225fa594802734236dcb49a06ea5ff04087c8435dcad77"
           }
         ]
       },
@@ -2326,7 +2362,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/structured_control_flow_0_3.py",
-            "sha256": "e94cee25d0d1ad77f22285e81dc9c2c96b66fa2537fddd89dc986922f59ea7cd"
+            "sha256": "d03d824fe6aec80fb1e810e163c947b6c2f691dd270aafa9ac1f0ca8ed5174eb"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2338,7 +2374,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
-            "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507"
+            "sha256": "d6c4d95646b3d99fe1462c9f01e6e32b7f5ce3a54dec892e9350cc4117d4cfb6"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2377,7 +2413,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-            "sha256": "38081ad1560f831a5c705fadbeaa9f316b71699ae5123789a399f83ffc3bfddb"
+            "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2458,41 +2494,72 @@
     },
     {
       "evidence": {
-        "cir": [],
+        "cir": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
+          }
+        ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/OPERATION_REGISTRY_0_3.json",
-            "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2"
+            "path": "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
+            "sha256": "5463522361fcf927c030d2b79d0ffdabf5daefc23c50a18619b590fa07161a0b"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/MEMORY_MODEL_0_3.md",
             "sha256": "73a87a45f035e3ed52550d27bd3096384b4583613d5151df7848d4bf9aac8138"
+          }
+        ],
+        "python": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/backends/x86_64_scalar_0_1.py",
+            "sha256": "697f3e52e6ab55ce884902323453acd627d7dc230300cf9932f3ed2085b665a8"
+          }
+        ],
+        "rust": [],
+        "source": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_atomic_u64.ailig",
+            "sha256": "11e3705b7a22ffb16957cb4cd34fc5c7da986a3d5fec78ed32b489fcc9d55f59"
+          }
+        ],
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/check_ailig_m5_atomic_u64.sh",
+            "sha256": "d0356efd0d400d8633a2f3a58087751e13a1369e6869ceb21053fb93c5540c33"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/fixtures/emit_ailig_m5_atomic_u64.py",
+            "sha256": "64bb7d30db223a32f4020b1cc0128fc5574207a8279e35c638e77655f01ab2e3"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/ailig_m5_atomic_u64.c",
+            "sha256": "db6b46490f7d60d194b7def3d02873e9317c83f2579a90a8b20a4ab660c96401"
           }
-        ],
-        "python": [],
-        "rust": [],
-        "source": [],
-        "tests": []
+        ]
       },
       "id": "systems-hardware",
-      "limits": "Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.",
+      "limits": "Native atomics are experimental on x86-64 write-back RAM. General CIR integration, physical provenance, volatile, MMIO, DMA and privileged effects remain open.",
       "milestone": "M5",
-      "native_backend": "absent",
-      "next_action": "Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.",
+      "native_backend": "experimental",
+      "next_action": "Integrate atomics with the general CIR and validate device and privilege contracts with emulated fixtures.",
       "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source_profiles": [],
-      "status": "descriptor-only",
+      "source_profiles": [
+        "freestanding"
+      ],
+      "status": "partial",
       "title": "Atomics, volatile, MMIO and processor operations"
     },
     {
@@ -2506,7 +2573,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/structured_control_flow_0_3.py",
-            "sha256": "e94cee25d0d1ad77f22285e81dc9c2c96b66fa2537fddd89dc986922f59ea7cd"
+            "sha256": "d03d824fe6aec80fb1e810e163c947b6c2f691dd270aafa9ac1f0ca8ed5174eb"
           }
         ],
         "contracts": [
@@ -2547,7 +2614,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-            "sha256": "38081ad1560f831a5c705fadbeaa9f316b71699ae5123789a399f83ffc3bfddb"
+            "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
           }
         ],
         "source": [
@@ -2617,37 +2684,53 @@
         "contracts": [
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-            "sha256": "c831a618616c70017cb55a70c1cee9ae68c800850e6886e5ba85227996aa07c0"
+            "path": "docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md",
+            "sha256": "6bd2182fc8b126e8a0f06539d23823cbcb710cffbe720f0c32d67e3d40e40369"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-            "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23"
+            "path": "docs/AILIG_M3_ACCEPTANCE.json",
+            "sha256": "581f9082572fe971fc5efc69e84493bcb27590c71fda07e94958f7c4290bc7d6"
           },
           {
             "hash_mode": "utf8-lf",
-            "path": "ailig/adr/0008-initial-systems-target-and-backend-order.md",
-            "sha256": "9a51a8146f104cbcfecca527394c3b9a1b263f61157de4f277ae6d4056cbca4b"
+            "path": "docs/fixtures/ailig_m3_target_abi_0_1.json",
+            "sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3"
           }
         ],
         "python": [],
         "rust": [],
         "source": [],
-        "tests": []
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/check_ailig_m3_abi.sh",
+            "sha256": "de116b0b8f7cfcc3fc9f823308332664b817230c72f7dd97a81f909484f740f3"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m3_plan.py",
+            "sha256": "3bbbbd76d095dfaca4d910d5782031418123dcad7f361ac4f1a7f79dd4cb5392"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m3_cir.py",
+            "sha256": "017853045ad341cc82a73f226b435e9c0c3d0aa1d582fa83bad11dc750961164"
+          }
+        ]
       },
       "id": "target-abi",
-      "limits": "Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.",
+      "limits": "M3 defines accepted target layout, calling convention, relocations and lowering for a bounded x86-64 substrate. General startup and other targets are outside the contract.",
       "milestone": "M3",
       "native_backend": "absent",
-      "next_action": "Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.",
-      "promotion": "not-implemented",
+      "next_action": "Retain M3 ABI fixtures and extend target coverage as required by M5 and M6.",
+      "promotion": "experimental",
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
       "source_profiles": [],
-      "status": "missing",
+      "status": "partial",
       "title": "Initial target, ABI and lowering contract"
     },
     {
@@ -2922,7 +3005,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/memory_operations_0_4.py",
-            "sha256": "cdce7bfb338011962baa815d146ddc424ebcce54ca777584210285a60cc05b76"
+            "sha256": "4e4709fb99a4b0f16c91cd56513d709d9ee93eaa1febeb5350150e19b1ba0992"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2984,7 +3067,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/schemas/structured-memory-function-body-0.4.schema.json",
-            "sha256": "0357fe0beccd6bc155d0a8a5d66efca92a3ba6b6a983eaf6e860aa28f7d37409"
+            "sha256": "ce1cdb5ec22768b9c42e93f631e52a9cf327edccb2d908fc35f6055d518477eb"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3041,7 +3124,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/memory_execution_0_4.py",
-            "sha256": "a686e30e61f9be815738fb727953e119805a5891e0befa71d2e425332de75742"
+            "sha256": "c7368a0ddcdb2cc8e1f8eba971e8212563bd45e8ec4f0cd3397ff480c831959c"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3093,7 +3176,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_execution_0_4.rs",
-            "sha256": "5789488b75f94a1e6aab66ccd82cf4d91a71032fb7e07f471b8a14291f2a88aa"
+            "sha256": "8cb804de7dd932d37b285439f6837adf5965a20ce84197a42ff0732f7fba3dad"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3103,7 +3186,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-            "sha256": "c20470032b272707d9238664b57a736a971aaec79058a31a695a3ab7d12a2e21"
+            "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3162,7 +3245,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_memory_execution_0_4.py",
-            "sha256": "21e6131d518d047316843f5c9f88144b8f037079190ca6bfa6862cc750b3e265"
+            "sha256": "17c9986ce874575761225fa594802734236dcb49a06ea5ff04087c8435dcad77"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3235,7 +3318,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/OPERATION_REGISTRY_0_3.json",
-            "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2"
+            "sha256": "9335b40e677601638576190bc0a2436e532a123920c842da62570067b8e5d06d"
           }
         ],
         "python": [
@@ -3280,7 +3363,7 @@
   "generator": {
     "hash_mode": "utf8-lf",
     "path": "ailig/language_inventory_0_1.py",
-    "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+    "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
   },
   "historical_scope": [
     {
@@ -3332,8 +3415,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "b45bd81d0b227484be1f3e30c7ebdb511da6f391b23786a38b56a3d811c72e99",
-  "normative_matrix_sha256": "3e387da38aaa808dd41df6565bfdb39e642e72a2d33728313d104f6d54581235",
+  "inventory_sha256": "784a9bfe858bed08dbb65507004a6b0e4ec617cff532d93485077f34b30c7086",
+  "normative_matrix_sha256": "cabdb6d3addb206edcfcdae535b5218c56f37f56a1f414d64de23713fc1ad45a",
   "operations": [
     {
       "admissions": [
@@ -3438,6 +3521,165 @@
       "feature": "shared-core",
       "frozen": true,
       "id": "array.make"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.compare-exchange"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.exchange"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fence"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-add"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-and"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-or"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-sub"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.fetch-xor"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.load"
+    },
+    {
+      "admissions": [
+        "structured_memory_0_4"
+      ],
+      "declared_profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "feature": "systems-hardware",
+      "frozen": false,
+      "id": "atomic.store"
     },
     {
       "admissions": [
@@ -14800,7 +15042,7 @@
   "policy": {
     "ci_status": "external-exact-head-evidence-required",
     "file_hash_mode": "UTF-8 content with CRLF normalized to LF; not raw file attestation",
-    "native_codegen_available": false,
+    "native_codegen_available": true,
     "promotes_semantics": false,
     "registry_admission_proves_execution": false,
     "test_files_are_run_evidence": false
@@ -15172,7 +15414,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/language_inventory_0_1.py",
-      "sha256": "1ecf2e5042acbdd847e246dae1a47301110fe659d0f93dfa3611db9dba494077"
+      "sha256": "ea889a5d6b85a737251ec79ae6315f2fb2ac5a6f19f0f8d98f50a9ac93289370"
     },
     {
       "hash_mode": "utf8-lf",
@@ -15212,7 +15454,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/memory_execution_0_4.py",
-      "sha256": "a686e30e61f9be815738fb727953e119805a5891e0befa71d2e425332de75742"
+      "sha256": "c7368a0ddcdb2cc8e1f8eba971e8212563bd45e8ec4f0cd3397ff480c831959c"
     },
     {
       "hash_mode": "utf8-lf",
@@ -15227,7 +15469,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/memory_operations_0_4.py",
-      "sha256": "cdce7bfb338011962baa815d146ddc424ebcce54ca777584210285a60cc05b76"
+      "sha256": "4e4709fb99a4b0f16c91cd56513d709d9ee93eaa1febeb5350150e19b1ba0992"
     },
     {
       "hash_mode": "utf8-lf",
@@ -15702,7 +15944,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/structured_control_flow_0_3.py",
-      "sha256": "e94cee25d0d1ad77f22285e81dc9c2c96b66fa2537fddd89dc986922f59ea7cd"
+      "sha256": "d03d824fe6aec80fb1e810e163c947b6c2f691dd270aafa9ac1f0ca8ed5174eb"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16192,7 +16434,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_language_inventory_0_1.py",
-      "sha256": "fdedad047342602d2062258b266a02e5fc5f5cd7a56f25b2b5eb5c87d3fbe213"
+      "sha256": "40fa1ca5b12aa91abe2de848e9be23af67e75b372dfb03e450131b22ceec5611"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16227,7 +16469,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_memory_execution_0_4.py",
-      "sha256": "21e6131d518d047316843f5c9f88144b8f037079190ca6bfa6862cc750b3e265"
+      "sha256": "17c9986ce874575761225fa594802734236dcb49a06ea5ff04087c8435dcad77"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16427,7 +16669,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_normative_matrix_0_1.py",
-      "sha256": "840a792ca860dcfc262187880a3df2c7871eaf153bbb2988f4c2011fdad10e63"
+      "sha256": "067d8e5dc74ae88ef127aad24668a38d601d057b11dbf255d2495451550aceba"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16887,7 +17129,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "9919ab82850a6d85a57afc1a18f23ad9611686ea90748c4635a1286ee4b8ff47"
+      "sha256": "86de05fefcde741f215af597bdb98e9e9067da9b4f0435dcff19a14faf7d9682"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17217,7 +17459,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/memory_execution_0_4.rs",
-      "sha256": "5789488b75f94a1e6aab66ccd82cf4d91a71032fb7e07f471b8a14291f2a88aa"
+      "sha256": "8cb804de7dd932d37b285439f6837adf5965a20ce84197a42ff0732f7fba3dad"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17232,7 +17474,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/memory_operations_0_4.rs",
-      "sha256": "c20470032b272707d9238664b57a736a971aaec79058a31a695a3ab7d12a2e21"
+      "sha256": "2a34332797f03298c8c49364ca22e03ccba2b0bc5834755f2266553dfc45da6b"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17587,7 +17829,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/structured_control_flow_0_3.rs",
-      "sha256": "38081ad1560f831a5c705fadbeaa9f316b71699ae5123789a399f83ffc3bfddb"
+      "sha256": "8b9b918b6c8b5bc3e4ff39dd94a47ce0ff0fad230d932f0d9c8a821c73c2b6b8"
     },
     {
       "hash_mode": "utf8-lf",

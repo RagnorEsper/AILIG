@@ -58,6 +58,12 @@ class NormativeMatrixTests(unittest.TestCase):
         self.assertEqual(first, observed)
         self.assertEqual(first, validate_normative_matrix(observed))
 
+    def test_operation_count_matches_the_current_registry(self) -> None:
+        registry_path = ROOT / "spec" / "OPERATION_REGISTRY_0_3.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        summary = self.matrix()["operation_registry"]
+        self.assertEqual(len(registry["operations"]), summary["operation_count"])
+
     def test_public_schema_accepts_the_live_matrix(self) -> None:
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
@@ -217,8 +223,6 @@ class NormativeMatrixTests(unittest.TestCase):
             "normative",
             specifications["spec/CHAR_SEMANTICS_0_3.md"]["classification"],
         )
-        registry = matrix["operation_registry"]
-        self.assertEqual(719, registry["operation_count"])
         self.assertIn("char", matrix["type_registry"]["primitive_types"])
 
     def test_fixed_width_integers_are_promoted_after_exact_head_evidence(self) -> None:
@@ -240,8 +244,6 @@ class NormativeMatrixTests(unittest.TestCase):
         )
         self.assertIn("Canonical array values", semantics)
         self.assertIn("Canonical record values", semantics)
-        registry = matrix["operation_registry"]
-        self.assertEqual(719, registry["operation_count"])
 
     def test_heavy_fixed_width_live_rust_tests_use_distinct_shards(self) -> None:
         shard_count = 16

@@ -3,14 +3,44 @@ import re
 from ailig.memory_model_0_3 import MEMORY_UNSAFE_OPERATIONS_0_3
 from ailig.validator import canonical_bytes
 
+ATOMIC_FETCH_OPERATIONS = {
+    "atomic.fetch-add": "add.wrapping",
+    "atomic.fetch-sub": "sub.wrapping",
+    "atomic.fetch-and": "and",
+    "atomic.fetch-or": "or",
+    "atomic.fetch-xor": "xor",
+}
+
+COMPARE_EXCHANGE_FAILURE_ORDERS = {
+    "relaxed": ("relaxed",),
+    "acquire": ("relaxed", "acquire"),
+    "release": ("relaxed",),
+    "acq_rel": ("relaxed", "acquire"),
+    "seq_cst": ("relaxed", "acquire", "seq_cst"),
+}
+
+ATOMIC_CELL_ORDERS = {
+    "atomic.compare-exchange": tuple(COMPARE_EXCHANGE_FAILURE_ORDERS),
+    "atomic.load": ("relaxed", "acquire", "seq_cst"),
+    "atomic.store": ("relaxed", "release", "seq_cst"),
+    "atomic.exchange": ("relaxed", "acquire", "release", "acq_rel", "seq_cst"),
+    **{
+        opcode: ("relaxed", "acquire", "release", "acq_rel", "seq_cst")
+        for opcode in ATOMIC_FETCH_OPERATIONS
+    },
+}
+
 OPERATIONS=frozenset({
-    'const.value','const.unit','const.address','addr.from-u64','addr.to-u64',
+    'const.value','const.unit','atomic.fence','const.address','addr.from-u64','addr.to-u64',
     'mem.alloc','mem.alloc-uninit','mem.free','mem.static',
     'ref.load','ref.store','ref.end','ref.field','ref.index','ref.case','ref.reborrow','ref.to-raw',
     'ptr.to-reference','ptr.null','ptr.borrow','ptr.load','ptr.store','ptr.cast','ptr.with-address','ptr.from-address','ptr.address',
     'slice.from-array','slice.index','slice.length','unsafe.begin','unsafe.end','call.memory',
-})
+}) | frozenset(ATOMIC_CELL_ORDERS)
 EXTRA={
+    'atomic.fence':{'order'},
+    **{opcode: {'order'} for opcode in ATOMIC_CELL_ORDERS},
+    'atomic.compare-exchange':{'order','failure_order'},
     'mem.alloc':{'region','capability','storage','representation'},
     'mem.alloc-uninit':{'region','capability','storage','representation'},
     'mem.static':{'static'},'ref.field':{'selector'},'ref.case':{'selector'},
@@ -37,6 +67,25 @@ def signature(operation,interface,descriptors,function_name):
         return ref(parent) and ref(child) and child['region']==parent['region'] and child['access']==parent['access'] and child['target']==target
     if op=='const.value':valid=names==['literal'] and len(ins)==1 and ins[0]==out and 'literal' in ports[0]
     elif op=='const.unit':valid=not names and out==UNIT
+    elif op=='atomic.fence':
+        valid=not names and out==UNIT and profile in ('systems','freestanding') and operation['order'] in ('acquire','release','acq_rel','seq_cst')
+        required=['synchronization']
+    elif op=='atomic.compare-exchange':
+        order = operation['order']
+        failures = COMPARE_EXCHANGE_FAILURE_ORDERS.get(order, ()) if isinstance(order, str) else ()
+        valid=(profile in ('systems','freestanding') and names==['expected','reference','value']
+               and ins[0]==ins[2]==out==U64 and ref(ins[1]) and ins[1]['access']=='unique'
+               and ins[1]['target']==U64 and 'source' in ports[1]
+               and operation['failure_order'] in failures)
+        required=['memory','synchronization']
+    elif op in ATOMIC_CELL_ORDERS:
+        load = op == 'atomic.load'
+        valid=(profile in ('systems','freestanding')
+               and names==(['reference'] if load else ['reference','value'])
+               and ref(ins[0]) and ins[0]['access']=='unique' and ins[0]['target']==U64
+               and (load or ins[1]==U64) and out==(UNIT if op=='atomic.store' else U64)
+               and 'source' in ports[0] and operation['order'] in ATOMIC_CELL_ORDERS[op])
+        required=['memory','synchronization']
     elif op=='const.address':
         valid=names==['literal'] and ins==[ADDRESS] and out==ADDRESS and type(ports[0].get('literal')) is int and 0<=ports[0]['literal']<2**64
     elif op=='addr.from-u64':valid=names==['value'] and ins==[U64] and out==ADDRESS

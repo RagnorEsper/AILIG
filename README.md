@@ -5,8 +5,9 @@ AILIG é uma linguagem de programação de sistemas e sua toolchain. Foi criada 
 modificar e compilar kernels, drivers, bibliotecas, serviços e aplicativos.
 
 O projeto entrega a linguagem, a toolchain e evidência de conformidade.
-O desenvolvimento está nos marcos M0–M9. O contrato M3 de alvo, ABI e lowering
-já foi aceito. Os binários experimentais estão sujeitos à revisão dos runtimes
+O desenvolvimento está nos marcos M0–M9. O [M4 aceito](docs/AILIG_M4_ACCEPTANCE.json)
+entrega o backend ELF64 experimental para Linux x86-64. O M5 está em
+desenvolvimento no [PR #3](https://github.com/RagnorEsper/AILIG/pull/3). Os binários experimentais estão sujeitos à revisão dos runtimes
 e avisos de redistribuição por alvo.
 
 - [Guia da linguagem e da toolchain](ailig/README.md)
