@@ -171,5 +171,38 @@ def main():
         raise RuntimeError("compare-exchange used an unavailable expected value")
 
 
+    pair_ops = [
+        {"opcode": "store", "order": "release", "value": "argument", "cell": 0},
+        {"opcode": "load", "order": "acquire", "cell": 0},
+        {"opcode": "store", "order": "release", "value": "previous", "cell": 1},
+    ]
+    pair = {**seq, "parameters": [cell, cell, "u64"], "operations": pair_ops}
+    name = "ailig_publish_pair"
+    output = work / f"{name}.o"
+    process, _ = emit(pair, name, output)
+    process.check_returncode()
+    original = output.read_bytes()
+    frontend.write_text(
+        header.replace("(atomic-cell-u64-wb, u64)", "(atomic-cell-u64-wb, atomic-cell-u64-wb, u64)")
+        + "atomic store release argument cell0\natomic load acquire cell0\n"
+        + "atomic store release previous cell1\n",
+        encoding="ascii",
+    )
+    compiled = invoke(frontend, name, output, "--source")
+    compiled.check_returncode()
+    if output.read_bytes() != original or json.loads(compiled.stdout)["cir_sha256"] != json.loads(process.stdout)["cir_sha256"]:
+        raise RuntimeError("two-cell sequence source and CIR differ")
+
+    for operation, diagnostic in (
+        ({"opcode": "load", "order": "acquire"}, b"requires cell 0 or 1"),
+        ({**pair_ops[1], "cell": 2}, b"requires cell 0 or 1"),
+        ({**pair_ops[1], "cell": True}, b"requires cell 0 or 1"),
+        ({"opcode": "fence", "order": "seq_cst", "cell": 0}, b"unexpected atomic sequence operands"),
+    ):
+        rejected, _ = emit({**pair, "operations": [operation]}, name, output)
+        if rejected.returncode == 0 or diagnostic not in rejected.stderr or output.read_bytes() != original:
+            raise RuntimeError("invalid two-cell selection was mishandled")
+
+
 if __name__ == "__main__":
     main()

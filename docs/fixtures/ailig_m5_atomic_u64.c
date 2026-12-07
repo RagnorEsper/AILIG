@@ -16,6 +16,7 @@ extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_compare_exchange_seq_cst(_Atomic uint64_t *, uint64_t, uint64_t);
 extern uint64_t ailig_cas_sequence(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_publish_pair(_Atomic uint64_t *, _Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_atomic_sequence(_Atomic uint64_t *, uint64_t);
 
 enum { workers = 4, increments = 20000, rounds = 2000 };
@@ -39,8 +40,9 @@ static void *produce(void *unused) {
     (void)unused;
     for (uint64_t i = 1; i <= rounds; ++i) {
         wait_for(&consumed, i - 1);
-        atomic_store_explicit(&payload, i * 7, memory_order_relaxed);
-        ailig_store_release(&published, i);
+        if (ailig_publish_pair(&payload, &published, i * 7) != i * 7) {
+            abort();
+        }
     }
     return NULL;
 }
@@ -48,7 +50,7 @@ static void *produce(void *unused) {
 static void *consume(void *unused) {
     (void)unused;
     for (uint64_t i = 1; i <= rounds; ++i) {
-        wait_for(&published, i);
+        wait_for(&published, i * 7);
         if (atomic_load_explicit(&payload, memory_order_relaxed) != i * 7) {
             abort();
         }

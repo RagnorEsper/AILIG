@@ -198,10 +198,10 @@ def _compile_atomic_source(text, source_name):
         if scalar is not None:
             operations.append({"opcode": scalar[1], "value": scalar[2]})
             continue
-        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?", line)
+        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?(?: cell([01]))?", line)
         if match is None:
             raise ValueError(f"malformed atomic operation on line {number}")
-        opcode, order, operand, replacement = match.groups()
+        opcode, order, operand, replacement, cell = match.groups()
         operation = {"opcode": opcode, "order": order}
         if operand is not None:
             if not sequence:
@@ -210,6 +210,10 @@ def _compile_atomic_source(text, source_name):
                 operation["value"] = operand
             else:
                 operation.update(expected=operand, value=replacement)
+        if cell is not None:
+            if not sequence:
+                raise ValueError(f"explicit cells require sequence source on line {number}")
+            operation["cell"] = int(cell)
         operations.append(operation)
     cir = {
         "schema": schema,
@@ -257,14 +261,20 @@ def _atomic_assembly(cir, entry_symbol):
 def _atomic_sequence_assembly(cir, entry_symbol):
     if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
         raise ValueError("unexpected atomic sequence CIR fields")
+    cell_type = "atomic-cell-u64-wb"
+    signature = cir["parameters"]
+    two_cells = signature == [cell_type, cell_type, "u64"]
     if (cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]
-            or cir["parameters"] != ["atomic-cell-u64-wb", "u64"] or cir["result"] != "u64"):
-        raise ValueError("atomic sequence requires the freestanding cell/u64 synchronization signature")
+            or (not two_cells and signature != [cell_type, "u64"]) or cir["result"] != "u64"):
+        raise ValueError("atomic sequence requires a freestanding cell/u64 synchronization signature")
     operations = cir["operations"]
     if not isinstance(operations, list) or not 1 <= len(operations) <= 64:
         raise ValueError("atomic sequence requires 1–64 operations")
 
-    instructions = ["movq %rsi, %r8"]
+    instructions = (
+        ["movq %rdx, %r8", "movq %rdi, %r9", "movq %rsi, %r10"]
+        if two_cells else ["movq %rsi, %r8"]
+    )
     has_previous = False
     for operation in operations:
         if not isinstance(operation, dict) or not isinstance(operation.get("opcode"), str):
@@ -289,7 +299,14 @@ def _atomic_sequence_assembly(cir, entry_symbol):
             0: (), 1: (), 2: (("value", "%rsi"),),
             3: (("expected", "%rsi"), ("value", "%rdx")),
         }[len(parameters)]
-        if set(operation) != {"opcode", "order"} | {name for name, _ in operands}:
+        fields = {"opcode", "order"} | {name for name, _ in operands}
+        if two_cells and parameters:
+            fields.add("cell")
+            cell = operation.get("cell")
+            if type(cell) is not int or cell not in (0, 1):
+                raise ValueError("two-cell atomic operation requires cell 0 or 1")
+            instructions.append(f"movq {('%r9', '%r10')[cell]}, %rdi")
+        if set(operation) != fields:
             raise ValueError("unexpected atomic sequence operands")
         for name, register in operands:
             value = operation[name]

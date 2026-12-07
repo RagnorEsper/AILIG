@@ -74,7 +74,7 @@ pelo mesmo CIR fornecido diretamente e executa os objetos da fonte.
 ## Sequências de operações
 
 O CIR canônico `ailig.atomic-u64-sequence-cir/0.1` aceita de 1 a 64
-operações em ordem explícita sobre uma célula. A função recebe a célula
+operações em ordem explícita sobre uma ou duas células. A função recebe as células
 e um argumento `u64` e retorna o último resultado `u64` observado.
 Cada operação declara `opcode` e `order`. Store, exchange e fetch-add exigem `value`
 igual a `argument` ou `previous`. `previous` referencia o último resultado
@@ -126,3 +126,15 @@ No JSON, os campos são `expected` e `value`. Cada um admite `argument`
 ou `previous`. O valor observado passa a ser o novo `previous`.
 A fixture verifica sucesso, falha sem mudança de conteúdo e equivalência
 entre o objeto gerado de fonte e o gerado do CIR para a sequência.
+
+## Sequências com duas células
+
+A assinatura `(atomic-cell-u64-wb, atomic-cell-u64-wb, u64) -> u64`
+identifica as células pelas posições 0 e 1 no ABI. Cada operação que
+acessa RAM seleciona a célula com `cell0` ou `cell1` no fim da linha
+em fonte. No CIR, o campo `cell` contém o índice inteiro. Fences e
+operações escalares não recebem índice. As sequências de uma célula
+continuam usando o destino implícito. Os endereços continuam sujeitos
+ao contrato de alinhamento, proveniência e tempo de vida do chamador.
+A fixture publica um payload e um sinal em células diferentes e verifica
+2.000 handshakes com um consumidor acquire.

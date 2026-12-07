@@ -112,3 +112,7 @@ A fixture verificou 2.000 rodadas e os 20 testes locais do M4 passaram.
 O emissor agora gera compare-exchange forte SeqCst em fonte e CIR,
 individualmente e em sequências. Foram verificados sucesso, falha,
 retorno do valor observado e a instrução LOCK CMPXCHG, além de M4 local.
+
+O CIR e a fonte de sequência passaram a selecionar duas células do ABI.
+A fixture de publicação liga o objeto gerado e verifica 2.000 handshakes
+release/acquire. Seleção omissa, fora da assinatura ou em fence é rejeitada.
