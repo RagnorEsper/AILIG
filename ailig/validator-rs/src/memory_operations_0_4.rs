@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub const OPERATIONS: &[&str] = &[
     "const.value",
     "const.unit",
+    "atomic.fence",
     "const.address",
     "addr.from-u64",
     "addr.to-u64",
@@ -39,6 +40,7 @@ pub const OPERATIONS: &[&str] = &[
 ];
 pub fn extra(op: &str) -> &'static [&'static str] {
     match op {
+        "atomic.fence" => &["order"],
         "mem.alloc" | "mem.alloc-uninit" => &["region", "capability", "storage", "representation"],
         "mem.static" => &["static"],
         "ref.field" | "ref.case" => &["selector"],
@@ -115,6 +117,17 @@ pub fn signature(
                 && ports[0].get("literal").is_some()
         }
         "const.unit" => names.is_empty() && *out == unit,
+        "atomic.fence" => {
+            required = vec!["synchronization".to_owned()];
+            names.is_empty()
+                && *out == unit
+                && matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
+                && matches!(
+                    operation["order"].as_str(),
+                    Some("acquire" | "release" | "acq_rel" | "seq_cst")
+                )
+        }
+
         "const.address" => {
             names == ["literal"]
                 && ins == [&address]

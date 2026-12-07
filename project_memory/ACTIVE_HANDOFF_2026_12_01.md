@@ -147,3 +147,8 @@ e as verificações de matriz e inventário.
 A revisão de 2026-12-07 atualizou guias, roadmap e evidências geradas.
 A fixture do M5 agora verifica todos os 25 pares de ordem do
 compare-exchange, com nove combinações aceitas e 16 rejeitadas.
+
+A integração ao CIR estruturado de memória começou por `atomic.fence`,
+com efeito synchronization, validação Python/Rust e emissão MFENCE.
+A fixture local executou a função e inspecionou a posição da barreira.
+Células atômicas e operações que as acessam seguem no CIR especializado.

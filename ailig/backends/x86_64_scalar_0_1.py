@@ -67,7 +67,8 @@ def _memory_assembly(module, entry_symbol):
     signature = types[interface["functions"][0]["type_sha256"]]
     u64 = {"kind": "primitive", "name": "u64"}
     if (signature["parameters"] != [u64, u64] or signature["result"] != u64
-            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+            or signature["effects"] not in (["memory"], ["memory", "synchronization"])
+            or len(body["blocks"]) != 1):
         raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
     block = body["blocks"][0]
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
@@ -90,7 +91,10 @@ def _memory_assembly(module, entry_symbol):
         slot = f"{index * 8}(%rsp)"
         result = f'{op["id"]}:value'
         ports = {port["name"]: port for port in op["inputs"]}
-        if opcode == "mem.alloc":
+        if opcode == "atomic.fence":
+            _, _, lowering = ATOMIC_U64_RULES["fence", op["order"]]
+            lines.extend(f"    {instruction}" for instruction in lowering)
+        elif opcode == "mem.alloc":
             node = types[op["outputs"][0]["type_sha256"]]
             if (op["storage"] != "stack" or node["kind"] != "reference"
                     or node["target"] != u64):

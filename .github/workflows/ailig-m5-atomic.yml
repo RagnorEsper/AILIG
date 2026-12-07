@@ -6,6 +6,11 @@ on:
       - 'ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md'
       - 'docs/fixtures/*ailig_m5_atomic_u64*'
       - 'ailig/backends/x86_64_scalar_0_1.py'
+      - 'ailig/*memory*_0_4.py'
+      - 'ailig/structured_control_flow_0_3.py'
+      - 'ailig/validator-rs/src/*memory*_0_4.rs'
+      - 'ailig/validator-rs/src/structured_control_flow_0_3.rs'
+      - 'ailig/tests/test_memory_execution_0_4.py'
       - '.github/workflows/ailig-m5-atomic.yml'
 
 permissions:
@@ -25,3 +30,24 @@ jobs:
           python-version: "3.12.13"
       - name: Inspect and execute x86-64 atomic fixture
         run: sh docs/fixtures/check_ailig_m5_atomic_u64.sh
+
+  structured-fence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Install Python validation dependencies
+        run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Build the independent Rust interpreter
+        run: cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig
+      - name: Compare structured fence receipts and native lowering
+        run: |
+          python -m unittest ailig.tests.test_memory_execution_0_4.MemoryExecutionTests.test_structured_atomic_fence_has_a_portable_sequential_receipt
+          python -m unittest discover -s docs/fixtures -p test_ailig_m4_scalar.py -k structured_memory_fence

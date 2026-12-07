@@ -106,10 +106,12 @@ def _validate_structured_body(value: Any, *, memory=False) -> dict[str, Any]:
         _fail("$.function", "function is not declared")
     descriptors = {item["type_sha256"]: item["type"] for item in interface["types"]}
     signature = descriptors[declaration["type_sha256"]]
-    if memory and (signature['abi']!='ailig' or any(effect not in ('memory','memory.unsafe') for effect in signature['effects'])):
+    if memory and (signature['abi']!='ailig' or any(effect not in ('memory','memory.unsafe','synchronization') for effect in signature['effects'])):
         _fail('$.function','memory function has unsupported effects or ABI')
     if memory and 'memory.unsafe' in signature['effects'] and interface['profile'] not in ('systems','freestanding'):
         _fail('$.function','unsafe memory effect is unavailable in this profile')
+    if memory and 'synchronization' in signature['effects'] and interface['profile'] not in ('systems','freestanding'):
+        _fail('$.function','synchronization effect is unavailable in this profile')
     def identity_of(node: dict[str, Any]) -> str:
         return next(identity for identity, candidate in descriptors.items() if candidate == node)
     parameter_types = [identity_of(node) for node in signature["parameters"]]

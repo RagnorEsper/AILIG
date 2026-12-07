@@ -87,6 +87,23 @@ class MemoryExecutionTests(unittest.TestCase):
     def reject(self,program):
         with self.assertRaises(ValidationError):execution.execute(program)
         self.native(program,True)
+    def test_structured_atomic_fence_has_a_portable_sequential_receipt(self):
+        for order in ("acquire", "release", "acq_rel", "seq_cst"):
+            with self.subTest(order=order):
+                builder = Builder("freestanding")
+                ops = [
+                    allocation(builder),
+                    builder.op("fence", "atomic.fence", UNIT, effects=["synchronization"], order=order),
+                    builder.op("answer", "ref.load", U64,
+                               [builder.port("reference", REF, "owner:value")], ["memory"]),
+                ]
+                builder.function("main", [], U64, ops, "answer:value",
+                                 effects=("memory", "synchronization"))
+                result = self.both(builder.program())
+                self.assertEqual(7, result["result"]["value"])
+                self.assertIn("synchronization", result["effects"])
+                self.assertIn("atomic.fence", [item.get("op") for item in result["trace"]])
+
     def test_owned_stack_free_and_automatic_drop_in_mutable_profiles(self):
         for profile in ('hosted','systems','freestanding'):
             for bits in (32,64):

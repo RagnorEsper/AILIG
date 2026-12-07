@@ -371,7 +371,7 @@ impl Execution {
         let out = &self.descriptors[text(&operation["outputs"][0]["type_sha256"])?];
         match op {
             "const.value" | "const.address" => Ok(named["literal"].clone()),
-            "const.unit" => Ok(Value::Null),
+            "const.unit" | "atomic.fence" => Ok(Value::Null),
             "addr.from-u64" | "addr.to-u64" => Ok(named["value"].clone()),
             "mem.alloc" | "mem.alloc-uninit" => {
                 let name = format!("a{:04}", self.counter);

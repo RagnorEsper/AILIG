@@ -4,13 +4,14 @@ from ailig.memory_model_0_3 import MEMORY_UNSAFE_OPERATIONS_0_3
 from ailig.validator import canonical_bytes
 
 OPERATIONS=frozenset({
-    'const.value','const.unit','const.address','addr.from-u64','addr.to-u64',
+    'const.value','const.unit','atomic.fence','const.address','addr.from-u64','addr.to-u64',
     'mem.alloc','mem.alloc-uninit','mem.free','mem.static',
     'ref.load','ref.store','ref.end','ref.field','ref.index','ref.case','ref.reborrow','ref.to-raw',
     'ptr.to-reference','ptr.null','ptr.borrow','ptr.load','ptr.store','ptr.cast','ptr.with-address','ptr.from-address','ptr.address',
     'slice.from-array','slice.index','slice.length','unsafe.begin','unsafe.end','call.memory',
 })
 EXTRA={
+    'atomic.fence':{'order'},
     'mem.alloc':{'region','capability','storage','representation'},
     'mem.alloc-uninit':{'region','capability','storage','representation'},
     'mem.static':{'static'},'ref.field':{'selector'},'ref.case':{'selector'},
@@ -37,6 +38,9 @@ def signature(operation,interface,descriptors,function_name):
         return ref(parent) and ref(child) and child['region']==parent['region'] and child['access']==parent['access'] and child['target']==target
     if op=='const.value':valid=names==['literal'] and len(ins)==1 and ins[0]==out and 'literal' in ports[0]
     elif op=='const.unit':valid=not names and out==UNIT
+    elif op=='atomic.fence':
+        valid=not names and out==UNIT and profile in ('systems','freestanding') and operation['order'] in ('acquire','release','acq_rel','seq_cst')
+        required=['synchronization']
     elif op=='const.address':
         valid=names==['literal'] and ins==[ADDRESS] and out==ADDRESS and type(ports[0].get('literal')) is int and 0<=ports[0]['literal']<2**64
     elif op=='addr.from-u64':valid=names==['value'] and ins==[U64] and out==ADDRESS

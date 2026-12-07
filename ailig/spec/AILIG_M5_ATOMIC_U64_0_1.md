@@ -36,8 +36,9 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com duas células atômicas. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
-A composição com o CIR geral e a análise de
-proveniência entre funções continuam pendentes.
+A barreira está disponível também no CIR estruturado de memória. Células
+atômicas, demais operações e proveniência entre funções permanecem
+pendentes nessa representação.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
 
@@ -193,3 +194,19 @@ fonte `examples/m5_atomic_u64.ailig`. A fixture compila duas vezes, compara
 os bytes dos objetos e verifica `LOCK XADD`, `MFENCE` e `UD2`. Depois liga
 o ELF e verifica o resultado 42 e o conteúdo das duas células. O recibo
 `atomic` registra os hashes de emissão, linker, executável e desassemblagem.
+
+## Barreira no CIR estruturado de memória
+
+Um módulo `ailig memory 0.4` de perfil systems ou freestanding pode usar
+`atomic.fence` quando a assinatura da função declara `synchronization`.
+A operação não recebe entradas, devolve unit e declara esse efeito. O
+campo `order` aceita acquire, release, acq_rel ou seq_cst. Exemplo:
+
+```text
+let barrier:unit = atomic.fence {"effects":["synchronization"],"inputs":[],"order":"acquire"}
+```
+
+Os interpretadores sequenciais Python e Rust registram a operação no
+trace e devolvem unit. A execução sequencial não modela interleavings.
+O backend ELF64 preserva a posição da barreira entre operações de pilha
+e emite MFENCE na fatia linear freestanding.

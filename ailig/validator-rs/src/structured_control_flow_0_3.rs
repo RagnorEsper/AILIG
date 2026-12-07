@@ -1501,7 +1501,9 @@ fn validate_structured_body(value: &Value, memory: bool) -> Result<()> {
         if signature["abi"] != "ailig"
             || effects
                 .iter()
-                .any(|e| !matches!(e.as_str(), Some("memory" | "memory.unsafe")))
+                .any(|e| {
+                    !matches!(e.as_str(), Some("memory" | "memory.unsafe" | "synchronization"))
+                })
         {
             return Err("memory function has unsupported effects or ABI".into());
         }
@@ -1512,6 +1514,11 @@ fn validate_structured_body(value: &Value, memory: bool) -> Result<()> {
             )
         {
             return Err("unsafe memory effect unavailable in profile".into());
+        }
+        if effects.contains(&json!("synchronization"))
+            && !matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
+        {
+            return Err("synchronization effect unavailable in profile".into());
         }
     }
     let parameter_types = array(&signature["parameters"], "$.signature.parameters")?

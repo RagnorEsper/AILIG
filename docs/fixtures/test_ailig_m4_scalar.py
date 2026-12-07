@@ -696,6 +696,37 @@ end
         self.assertIn(b"stack reference is not a live local allocation", rejected.stderr)
         self.assertEqual(obj.read_bytes(), prior)
 
+    def test_structured_memory_fence_lowers_between_stack_accesses(self):
+        source = (TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig").read_text()
+        source = source.replace('fn main = {"effects":["memory"]',
+                                'fn main = {"effects":["memory","synchronization"]')
+        fence = 'let barrier:unit = atomic.fence {"effects":["synchronization"],"inputs":[],"order":"acquire"}'
+        source = source.replace("let answer:", fence + "\nlet answer:")
+        module = g_memory_0_4.compile(source)
+        self.cir.write_text(source, encoding="utf-8")
+        obj = self.root / "fence.o"
+        result = self.run_emitter(obj, split=("--source",))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+        self.assertEqual(disassembly.count("mfence"), 1)
+        before, after = disassembly.split("mfence")
+        self.assertIn("(%rsp)", before)
+        self.assertIn("(%rsp)", after)
+        result = self.run_linked(obj, [(1, 42), (42, 0), (0, 2**64 - 1)])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, struct.pack("<QQQ", 42, 0, 2**64 - 1))
+
+        import jsonschema
+        schema_path = TARGET.parents[2] / "ailig/schemas/structured-memory-function-body-0.4.schema.json"
+        jsonschema.validate(module["bodies"][0], json.loads(schema_path.read_text()))
+        for invalid in (
+            source.replace('"acquire"', '"relaxed"'),
+            source.replace('["memory","synchronization"]', '["memory"]', 1),
+            source.replace("profile freestanding", "profile hosted"),
+        ):
+            with self.assertRaises(ValidationError):
+                g_memory_0_4.compile(invalid)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]

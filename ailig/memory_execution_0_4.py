@@ -145,6 +145,8 @@ class Execution:
         op=operation['op'];out=self.descriptors[operation['outputs'][0]['type_sha256']]
         if op=='const.value':return named['literal']
         if op=='const.unit':return None
+        # The sequential interpreter records synchronization in the operation trace.
+        if op=='atomic.fence':return None
         if op=='const.address':return named['literal']
         if op in ('addr.from-u64','addr.to-u64'):return named['value']
         if op in ('mem.alloc','mem.alloc-uninit'):

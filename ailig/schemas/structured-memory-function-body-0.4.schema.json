@@ -1038,6 +1038,9 @@
         },
         {
           "$ref": "#/$defs/memory-operation-31"
+        },
+        {
+          "$ref": "#/$defs/atomic-fence"
         }
       ]
     },
@@ -1282,7 +1285,8 @@
           "items": {
             "enum": [
               "memory",
-              "memory.unsafe"
+              "memory.unsafe",
+              "synchronization"
             ]
           }
         },
@@ -2584,6 +2588,49 @@
               "memory.unsafe"
             ]
           }
+        }
+      }
+    },
+    "atomic-fence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.fence"
+        },
+        "inputs": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "acquire",
+            "release",
+            "acq_rel",
+            "seq_cst"
+          ]
         }
       }
     }
