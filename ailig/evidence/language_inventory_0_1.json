@@ -2542,7 +2542,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/ailig_m5_atomic_u64.c",
-            "sha256": "83604bec89df3c4886daccfb06c6241360222cdd7ec9fbf36b2a0bca55bda2ce"
+            "sha256": "24040e13589ba55da15f5dfd2198993eea1daf9a43fdd9cb4d00340e1a863eb2"
           }
         ]
       },
@@ -3415,7 +3415,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "a932744718d246a740b2fee35fa754954e991fa7c863d0da00524239a40351d8",
+  "inventory_sha256": "efa4d5a0298a5e026c131c0eb54e9f6fb71abbc106f0a137bbe5258130bf9920",
   "normative_matrix_sha256": "98a672ebaff34ec368fb0191f82a476a45ffe93692803816985105791593a03c",
   "operations": [
     {

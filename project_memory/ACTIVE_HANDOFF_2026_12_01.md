@@ -186,3 +186,8 @@ cada uma de 2.000 rodadas com barreira. O teste exige um vencedor por
 rodada, a observação do valor atualizado pelos demais participantes e
 o contador final exato. A cobertura usa as ordens AcqRel/Acquire do
 CIR especializado e a função emitida para o ABI nativo.
+
+Após alterar a fixture nativa, execute
+`python -m ailig.language_inventory_0_1 --write` para atualizar o hash
+da evidência e a referência pública. O job M5 do commit d199568 passou.
+A conformance geral daquele commit parou no inventário desatualizado.
