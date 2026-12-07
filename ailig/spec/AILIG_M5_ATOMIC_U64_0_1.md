@@ -10,16 +10,16 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 
 | Operação | Ordem admitida nesta revisão | Lowering x86-64 |
 |---|---|---|
-| Load u64 | Acquire | MOV de memória |
+| Load u64 | Relaxed ou Acquire | MOV de memória |
 | Load u64 | SeqCst | MFENCE seguida de MOV de memória |
-| Store u64 | Release | MOV para memória |
+| Store u64 | Relaxed ou Release | MOV para memória |
 | Store u64 | SeqCst | XCHG com memória, descarta o valor anterior |
 | Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
 | Fetch-add u64 | SeqCst | LOCK XADD |
 | Compare-exchange forte u64 | SeqCst | LOCK CMPXCHG |
 | Fetch-sub u64 | SeqCst | Negação modular seguida de LOCK XADD |
 | Fetch-and, fetch-or, fetch-xor u64 | SeqCst | Tentativas com LOCK CMPXCHG |
-| Fence | SeqCst | MFENCE |
+| Fence | Acquire, Release, AcqRel ou SeqCst | MFENCE |
 
 O fetch-add devolve o valor anterior e soma módulo 2^64. O load acquire
 que observa um store release na mesma célula recebe a publicação das
@@ -154,10 +154,19 @@ tempo de vida e pelo tipo físico de memória.
 ## Operações read-modify-write adicionais
 
 `fetch-sub`, `fetch-and`, `fetch-or` e `fetch-xor` recebem a célula e um
-`u64`, retornam o valor anterior e usam ordem SeqCst. A subtração tem
+`u64`, retornam o valor anterior e aceitam as ordens de leitura-modificação-escrita abaixo. A subtração tem
 wraparound módulo 2^64. As operações bit a bit recalculam o resultado
 quando a comparação falha devido à concorrência. Uma chamada individual
 não tem limite de tentativas. Em sequência, o operando segue a regra
 `argument` ou `previous`. A fixture verifica resultados e conteúdo final,
 duas operações bit a bit na mesma função e quatro threads publicando bits
 diferentes com `fetch-or` na mesma célula.
+
+## Ordens de leitura-modificação-escrita
+
+Exchange e todas as operações fetch aceitam `relaxed`, `acquire`, `release`,
+`acq_rel` e `seq_cst`. O backend x86-64 usa a mesma instrução bloqueada
+nessas ordens e pode oferecer ordenação mais forte que a declarada.
+Compare-exchange continua restrito a `seq_cst` para sucesso e falha.
+Load release, store acquire, fence relaxed e `consume` são rejeitados.
+O CIR conserva a ordem declarada mesmo quando o código de máquina coincide.

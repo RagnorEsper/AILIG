@@ -124,3 +124,8 @@ parcial quando a primeira ou segunda célula do ABI é inválida.
 O M5 agora emite `fetch-sub`, `fetch-and`, `fetch-or` e `fetch-xor`
 SeqCst em fonte, CIR e sequências. A fixture verifica retornos anteriores,
 wraparound, composição e quatro publicadores concorrentes de bits.
+
+O CIR atômico agora valida ordens relaxed em load/store, acquire/release/
+acq_rel em fences e todas as cinco ordens em exchange e fetch. Compare-
+exchange segue SeqCst. A fixture cobre emissão da fonte, execução nativa
+e rejeição de combinações inválidas.

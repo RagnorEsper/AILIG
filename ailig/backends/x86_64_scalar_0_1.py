@@ -180,6 +180,24 @@ ATOMIC_U64_RULES = {
 }
 
 
+# The x86-64 implementation may be stronger than the declared order.
+# Keep all orders explicit in CIR and reuse the existing instruction proofs.
+ATOMIC_ORDER_ALIASES = {
+    "load": ("acquire", ("relaxed",)),
+    "store": ("release", ("relaxed",)),
+    "fence": ("seq_cst", ("acquire", "release", "acq_rel")),
+    **{
+        opcode: ("seq_cst", ("relaxed", "acquire", "release", "acq_rel"))
+        for opcode in ("exchange", "fetch-add", "fetch-sub", "fetch-and", "fetch-or", "fetch-xor")
+    },
+}
+ATOMIC_U64_RULES.update({
+    (opcode, order): ATOMIC_U64_RULES[opcode, implementation_order]
+    for opcode, (implementation_order, orders) in ATOMIC_ORDER_ALIASES.items()
+    for order in orders
+})
+
+
 ATOMIC_SEQUENCE_SCALAR_OPS = frozenset({
     "u64.add.wrapping", "u64.sub.wrapping", "u64.mul.wrapping",
     "u64.and", "u64.or", "u64.xor",

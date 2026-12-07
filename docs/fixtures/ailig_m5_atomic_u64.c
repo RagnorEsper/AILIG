@@ -21,6 +21,12 @@ extern uint64_t ailig_fetch_or_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_fetch_xor_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_fetch_mask_sequence(_Atomic uint64_t *, uint64_t);
 extern void ailig_fence_seq_cst(void);
+extern uint64_t ailig_load_relaxed(const _Atomic uint64_t *);
+extern void ailig_store_relaxed(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_fetch_add_acq_rel(_Atomic uint64_t *, uint64_t);
+extern void ailig_fence_release(void);
+extern void ailig_fence_acquire(void);
+extern void ailig_fence_acq_rel(void);
 extern uint64_t ailig_load_seq_cst(const _Atomic uint64_t *);
 extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
@@ -256,6 +262,16 @@ int main(void) {
         check_fetch_masks() != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
+    ailig_store_relaxed(&counter, 13);
+    ailig_fence_release();
+    if (ailig_fetch_add_acq_rel(&counter, 29) != 13) {
+        return EXIT_FAILURE;
+    }
+    ailig_fence_acq_rel();
+    if (ailig_load_relaxed(&counter) != 42) {
+        return EXIT_FAILURE;
+    }
+    ailig_fence_acquire();
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
         pthread_create(&consumer, NULL, consume, NULL) != 0 ||
         pthread_join(producer, NULL) != 0 || pthread_join(consumer, NULL) != 0) {

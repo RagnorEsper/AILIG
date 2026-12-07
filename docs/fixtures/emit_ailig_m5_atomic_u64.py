@@ -25,6 +25,12 @@ def main():
         ("ailig_fetch_and_seq_cst", "fetch-and", "seq_cst", [cell, "u64"], "u64"),
         ("ailig_fetch_or_seq_cst", "fetch-or", "seq_cst", [cell, "u64"], "u64"),
         ("ailig_fetch_xor_seq_cst", "fetch-xor", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_load_relaxed", "load", "relaxed", [cell], "u64"),
+        ("ailig_store_relaxed", "store", "relaxed", [cell, "u64"], "unit"),
+        ("ailig_fetch_add_acq_rel", "fetch-add", "acq_rel", [cell, "u64"], "u64"),
+        ("ailig_fence_release", "fence", "release", [], "unit"),
+        ("ailig_fence_acquire", "fence", "acquire", [], "unit"),
+        ("ailig_fence_acq_rel", "fence", "acq_rel", [], "unit"),
         ("ailig_fence_seq_cst", "fence", "seq_cst", [], "unit"),
     )
     source = work / "atomic.cir.json"
@@ -73,14 +79,14 @@ def main():
                 or mapping["spans"][-1] != {"kind": "operation", "line": 6}):
             raise RuntimeError("atomic source and canonical CIR differ")
 
-        frontend.write_bytes(text.replace(f"atomic {opcode} {order}", f"atomic {opcode} relaxed").encode("ascii"))
+        frontend.write_bytes(text.replace(f"atomic {opcode} {order}", f"atomic {opcode} consume").encode("ascii"))
         rejected = invoke(frontend, name, output, "--source")
         if rejected.returncode == 0 or b"memory order" not in rejected.stderr or output.read_bytes() != original:
             raise RuntimeError("atomic source invalid memory order was not rejected")
 
         for patch, diagnostic in (
             ({"effects": []}, b"synchronization effect"),
-            ({"order": "relaxed"}, b"memory order"),
+            ({"order": "consume"}, b"memory order"),
             ({"order": []}, b"memory order"),
             ({"parameters": ["u64"]}, b"signature"),
             ({"address": 4096}, b"unexpected atomic CIR fields"),
@@ -233,6 +239,20 @@ def main():
     if (output.read_bytes() != original
             or json.loads(compiled.stdout)["cir_sha256"] != json.loads(native.stdout)["cir_sha256"]):
         raise RuntimeError("atomic bitwise sequence source and CIR differ")
+
+
+    by_opcode = {opcode: (parameters, result) for _, opcode, _, parameters, result in functions}
+    for opcode, order in (("load", "release"), ("store", "acquire"),
+                          ("fence", "relaxed"), ("compare-exchange", "acq_rel")):
+        parameters, result = by_opcode[opcode]
+        illegal = {
+            "schema": "ailig.atomic-u64-cir/0.1", "profile": "freestanding",
+            "opcode": opcode, "order": order, "parameters": parameters,
+            "result": result, "effects": ["synchronization"],
+        }
+        process, _ = emit(illegal, name, output)
+        if process.returncode == 0 or b"memory order" not in process.stderr or output.read_bytes() != original:
+            raise RuntimeError(f"invalid order was accepted for {opcode}: {order}")
 
 
 if __name__ == "__main__":
