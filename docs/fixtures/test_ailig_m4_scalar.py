@@ -766,6 +766,45 @@ end
         self.assertIn(b"stack reference is not a live local allocation", rejected.stderr)
         self.assertEqual(obj.read_bytes(), original)
 
+    def test_structured_atomic_load_store_and_exchange_native(self):
+        source = (TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig").read_text()
+        source = source.replace('fn main = {"effects":["memory"]',
+                                'fn main = {"effects":["memory","synchronization"]')
+        effects = '"effects":["memory","synchronization"]'
+        cell = '{"name":"reference","source":"cell:value","type":"ref"}'
+        store = (
+            f'let written:unit = atomic.store {{{effects},"inputs":[{cell},'
+            '{"literal":41,"name":"value","type":"u64"}],"order":"seq_cst"}'
+        )
+        swap = (
+            f'let prior:u64 = atomic.exchange {{{effects},"inputs":[{cell},'
+            '{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}'
+        )
+        load = f'let answer:u64 = atomic.load {{{effects},"inputs":[{cell}],"order":"seq_cst"}}'
+        source = "\n".join(
+            store + "\n" + swap if line.startswith("let written:") else
+            load if line.startswith("let answer:") else line for line in source.splitlines()
+        ) + "\n"
+        obj = self.root / "atomic-local.o"
+        for returned, expected in (("answer", 42), ("prior", 41)):
+            self.cir.write_text(source.replace('"source":"answer:value"', f'"source":"{returned}:value"'))
+            emitted = self.run_emitter(obj, split=("--source",))
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+            self.assertEqual(disassembly.count("xchg"), 2)
+            self.assertIn("mfence", disassembly)
+            native = self.run_linked(obj, [(0, 42)])
+            self.assertEqual(native.returncode, 0, native.stderr)
+            self.assertEqual(native.stdout, struct.pack("<Q", expected))
+
+        for invalid in (
+            source.replace('"seq_cst"', '"acquire"', 1),
+            source.replace(load, load.replace('"seq_cst"', '"release"')),
+            source.replace('"access":"unique"', '"access":"shared"'),
+        ):
+            with self.assertRaises(ValidationError):
+                g_memory_0_4.compile(invalid)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]

@@ -244,7 +244,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "8328932fefdd544052120801f1102a492003ad30fdce42195c3efdf8f764609e",
+  "matrix_sha256": "748da1492a40dda70a192b59f7fd5eb3cfc4330695df4b732fc7be29e6026b16",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2142,7 +2142,7 @@
       "semantic_ids": [
         "ailig.structured-memory-function-body/0.4"
       ],
-      "sha256": "499a84974c5e810fcafca2b225baa6a587364c61736d4617f10e0e9e79a818a6",
+      "sha256": "1a6f1223b4205a0d916904064377b9516648dab45e279cbd0bc383183209b8a4",
       "versions": [
         "0.4"
       ]
@@ -3040,7 +3040,7 @@
       "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "2345b03174374b682445ef32a34a99fd839dbb48edb573f215cc2f0f2ae2c27b",
+      "sha256": "0032ab48ef8eb0cfbbfebb16559443a3094e747c9b06168a9a0f4fe808153ee1",
       "status": "",
       "title": "M5 · Contrato experimental de atomics u64",
       "version": "0.1"

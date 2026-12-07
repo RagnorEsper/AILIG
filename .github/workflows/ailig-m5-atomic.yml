@@ -51,4 +51,5 @@ jobs:
         run: |
           python -m unittest ailig.tests.test_memory_execution_0_4.MemoryExecutionTests.test_structured_atomic_fence_has_a_portable_sequential_receipt
           python -m unittest ailig.tests.test_memory_execution_0_4.MemoryExecutionTests.test_structured_atomic_fetch_add_reads_previous_and_wraps
+          python -m unittest ailig.tests.test_memory_execution_0_4.MemoryExecutionTests.test_structured_atomic_load_store_and_exchange
           python -m unittest discover -s docs/fixtures -p test_ailig_m4_scalar.py -k structured

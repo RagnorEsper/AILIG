@@ -157,3 +157,7 @@ O CIR estruturado ganhou `atomic.fetch-add` sobre referência única u64,
 com efeitos memory/synchronization, interpretação sequencial Python/Rust
 e LOCK XADD em alocações de pilha locais no ELF64. Células compartilhadas
 por ABI permanecem no CIR especializado.
+
+O CIR estruturado agora também inclui `atomic.load`, `atomic.store` e
+`atomic.exchange` sobre referências únicas u64. A fixture nativa verifica
+retorno anterior, conteúdo final e instruções XCHG e MFENCE.

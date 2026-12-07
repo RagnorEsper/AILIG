@@ -122,6 +122,26 @@ class MemoryExecutionTests(unittest.TestCase):
                 result = self.both(builder.program())
                 self.assertEqual(expected, result["result"]["value"])
 
+    def test_structured_atomic_load_store_and_exchange(self):
+        for source, expected in (("previous:value", 41), ("current:value", 42)):
+            with self.subTest(source=source):
+                builder = Builder("freestanding")
+                reference = builder.port("reference", REF, "owner:value")
+                effects = ["memory", "synchronization"]
+                ops = [
+                    allocation(builder),
+                    builder.op("stored", "atomic.store", UNIT, [
+                        reference, builder.port("value", U64, literal=41),
+                    ], effects, order="release"),
+                    builder.op("previous", "atomic.exchange", U64, [
+                        reference, builder.port("value", U64, literal=42),
+                    ], effects, order="acq_rel"),
+                    builder.op("current", "atomic.load", U64, [reference], effects, order="acquire"),
+                ]
+                builder.function("main", [], U64, ops, source, effects=tuple(effects))
+                receipt = self.both(builder.program())
+                self.assertEqual(expected, receipt["result"]["value"])
+
     def test_owned_stack_free_and_automatic_drop_in_mutable_profiles(self):
         for profile in ('hosted','systems','freestanding'):
             for bits in (32,64):

@@ -36,8 +36,8 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com duas células atômicas. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
-Barreiras e fetch-add sobre uma referência única u64 estão disponíveis
-no CIR estruturado de memória. Células compartilhadas e proveniência
+Barreiras, load, store, exchange e fetch-add sobre uma referência única
+`u64` estão disponíveis no CIR estruturado de memória. Células compartilhadas e proveniência
 entre funções permanecem pendentes nessa representação.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
@@ -224,3 +224,14 @@ pelo ABI continuam no CIR especializado.
 ```text
 let old:u64 = atomic.fetch-add {"effects":["memory","synchronization"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"},{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}
 ```
+
+## Leitura, escrita e troca no CIR estruturado
+
+`atomic.load`, `atomic.store` e `atomic.exchange` usam a mesma referência
+única `u64` e os efeitos `memory` e `synchronization`. A leitura recebe
+somente a referência e retorna o conteúdo. A escrita recebe também um
+`u64` e devolve unit. A troca grava o operando e retorna o valor anterior.
+A ordem de cada operação segue a tabela do contrato. O backend aplica as
+mesmas regras da emissão especializada a slots locais vivos na pilha.
+A fixture verifica a escrita e a troca SeqCst/AcqRel, a leitura e a
+rejeição de ordens incompatíveis.

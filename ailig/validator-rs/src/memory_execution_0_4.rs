@@ -372,14 +372,24 @@ impl Execution {
         match op {
             "const.value" | "const.address" => Ok(named["literal"].clone()),
             "const.unit" | "atomic.fence" => Ok(Value::Null),
-            "atomic.fetch-add" => {
+            "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add" => {
                 let reference = &named["reference"];
+                if op == "atomic.store" {
+                    let u64_type = json!({"kind":"primitive","name":"u64"});
+                    self.memory.write(&u64_type, reference, &named["value"])?;
+                    return Ok(Value::Null);
+                }
                 let previous = self.memory.read(out, reference)?;
-                let value = uint(&previous)?.wrapping_add(uint(&named["value"])?);
-                self.memory.write(out, reference, &json!(value))?;
+                match op {
+                    "atomic.exchange" => self.memory.write(out, reference, &named["value"])?,
+                    "atomic.fetch-add" => {
+                        let value = uint(&previous)?.wrapping_add(uint(&named["value"])?);
+                        self.memory.write(out, reference, &json!(value))?;
+                    }
+                    _ => (),
+                }
                 Ok(previous)
             }
-
             "addr.from-u64" | "addr.to-u64" => Ok(named["value"].clone()),
             "mem.alloc" | "mem.alloc-uninit" => {
                 let name = format!("a{:04}", self.counter);

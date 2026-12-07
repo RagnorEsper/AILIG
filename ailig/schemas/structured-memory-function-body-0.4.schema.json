@@ -1044,6 +1044,15 @@
         },
         {
           "$ref": "#/$defs/atomic-fetch-add"
+        },
+        {
+          "$ref": "#/$defs/atomic-load"
+        },
+        {
+          "$ref": "#/$defs/atomic-store"
+        },
+        {
+          "$ref": "#/$defs/atomic-exchange"
         }
       ]
     },
@@ -2654,6 +2663,149 @@
         },
         "op": {
           "const": "atomic.fetch-add"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "memory",
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "relaxed",
+            "acquire",
+            "release",
+            "acq_rel",
+            "seq_cst"
+          ]
+        }
+      }
+    },
+    "atomic-load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.load"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "memory",
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "relaxed",
+            "acquire",
+            "seq_cst"
+          ]
+        }
+      }
+    },
+    "atomic-store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.store"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "memory",
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "relaxed",
+            "release",
+            "seq_cst"
+          ]
+        }
+      }
+    },
+    "atomic-exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.exchange"
         },
         "inputs": {
           "type": "array",

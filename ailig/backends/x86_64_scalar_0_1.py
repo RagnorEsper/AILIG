@@ -9,7 +9,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4
+from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4, memory_operations_0_4
 from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
@@ -102,14 +102,22 @@ def _memory_assembly(module, entry_symbol):
             load_scalar(ports["value"])
             lines.append(f"    movq %rax, {slot}")
             live[result] = slot
-        elif opcode in {"ref.load", "ref.store", "mem.free", "atomic.fetch-add"}:
+        elif opcode in {"ref.load", "ref.store", "mem.free"} or opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
             reference = ports["value" if opcode == "mem.free" else "reference"].get("source")
             if reference not in live:
                 raise ValueError("stack reference is not a live local allocation")
-            if opcode == "atomic.fetch-add":
-                load_scalar(ports["value"])
-                lines.extend((f"    lock xaddq %rax, {live[reference]}", f"    movq %rax, {slot}"))
-                scalars[result] = slot
+            if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
+                _, output, lowering = ATOMIC_U64_RULES[opcode.removeprefix("atomic."), op["order"]]
+                if "value" in ports:
+                    load_scalar(ports["value"])
+                    lines.append("    movq %rax, %r11")
+                lines.extend(
+                    "    " + instruction.replace("(%rdi)", live[reference]).replace("%rsi", "%r11")
+                    for instruction in lowering
+                )
+                if output == "u64":
+                    lines.append(f"    movq %rax, {slot}")
+                    scalars[result] = slot
             elif opcode == "ref.load":
                 lines.extend((f"    movq {live[reference]}, %rax", f"    movq %rax, {slot}"))
                 scalars[result] = slot
