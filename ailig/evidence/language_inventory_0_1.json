@@ -1891,7 +1891,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "90405ca69c51b6f8eb59ba1e5e8fd95225d4866f500fc3c1440f7ff5aaea24ac"
+            "sha256": "2a22f2ae77cd4a83065abf6154325cf48cfbe4b1d3637b789bd2fc55a362c12d"
           }
         ],
         "python": [
@@ -2505,7 +2505,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
-            "sha256": "e4ca22a2e67a10509025ef99d7bd5ed15f1226a0d68741f33bd607af53e769e4"
+            "sha256": "442cf12864deec273cc2533aa655518c1cdb3ec2aef2f5f89dfa997f5a15d88a"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3415,8 +3415,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "99ca4737e77c4195d9372d49e080620990333fd79594be543008c9187337fea5",
-  "normative_matrix_sha256": "98a672ebaff34ec368fb0191f82a476a45ffe93692803816985105791593a03c",
+  "inventory_sha256": "f6b6d16c7ded733d879d5e8a3c260868198139a50c77c2f7735e3bbf43d8f4a6",
+  "normative_matrix_sha256": "5c1f533beabc1143977cee9bfabe54892c99f2f2d15f551d6af25e68e57424e6",
   "operations": [
     {
       "admissions": [

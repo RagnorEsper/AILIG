@@ -272,10 +272,13 @@ A revisão da ordem normativa atual exige o ADR de M0.
 O [subconjunto atômico u64](ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md)
 já emite instruções x86-64 a partir de fonte e CIR experimental para RAM
 coerente. Cobre sequências de uma ou duas células, ordens de memória,
-compare-exchange e barreiras. A fixture verifica publicação concorrente
-e o pacote Linux valida execução fora do checkout. Integração com CIR
-geral, proveniência entre funções e as frentes de hardware abaixo
-continuam pendentes.
+compare-exchange e barreiras. A fixture verifica publicação concorrente,
+compare-exchange sob disputa e ordenação SeqCst com operações diretas e
+com barreiras entre acessos relaxed. O CIR estruturado suporta as dez
+operações atômicas registradas, com emissão nativa para células locais
+na pilha. O pacote Linux valida execução fora do checkout. A composição
+geral do CIR, a proveniência entre funções e as frentes de hardware
+abaixo continuam pendentes.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

@@ -111,9 +111,15 @@ escalar declara apenas `opcode` e `value`. Ela usa as regras do backend
 escalar e exige um resultado anterior. A ordem das operações atômicas é
 preservada, e a composição não torna a sequência inteira indivisível.
 
-A fixture SeqCst executa 2.000 rodadas em que cada thread armazena 1
-em uma célula e lê a outra. O teste rejeita a observação simultânea de
-dois zeros. A troca é testada pelo valor anterior e pelo conteúdo novo.
+## Evidência nativa de ordenação
+
+A fixture de store buffering executa 2.000 rodadas por variante. Duas
+threads escrevem 1 na própria célula e leem a célula da outra thread.
+Uma variante usa escritas e leituras SeqCst. A segunda usa acessos
+relaxed com uma barreira SeqCst emitida pelo AILIG entre a escrita e a
+leitura. Ambas rejeitam a observação de dois zeros na mesma rodada.
+A evidência é empírica e se limita a Linux x86-64 com RAM coerente.
+A troca é testada pelo valor anterior e pelo conteúdo novo.
 
 ## Compare-exchange forte
 

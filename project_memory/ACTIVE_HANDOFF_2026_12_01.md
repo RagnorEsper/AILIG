@@ -202,3 +202,7 @@ threads e 2.000 rodadas por variante. Uma usa stores e loads SeqCst.
 A outra intercala uma fence SeqCst emitida pelo AILIG entre store e
 load relaxed. Ambas rejeitam duas leituras de zero na mesma rodada.
 A observação é específica a Linux x86-64 com RAM coerente.
+
+A especificação e o roadmap descrevem a cobertura de ordenação nativa,
+a disputa no compare-exchange e o limite atual da emissão estruturada
+para células locais na pilha. O workflow M5 passou no commit 85cdf6d.
