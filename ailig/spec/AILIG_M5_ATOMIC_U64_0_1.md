@@ -4,9 +4,9 @@ Alvo inicial: x86-64, endianness little-endian e RAM coerente write-back.
 Uma célula ocupa oito bytes e tem alinhamento mínimo de oito bytes. A
 célula começa inicializada e permanece viva até que todos os participantes
 tenham terminado de acessá-la. O ambiente de execução fornece a célula à
-fixture pelo primeiro argumento do ABI x86-64. Na futura integração CIR,
-o verificador deverá exigir um tipo de célula atômica e preservar sua
-proveniência e o efeito de sincronização.
+fixture pelo primeiro argumento do ABI x86-64. A entrada CIR exige uma célula atômica tipada e o efeito de
+sincronização. O chamador nativo é responsável pela validade do endereço,
+pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 
 | Operação | Ordem admitida nesta revisão | Lowering x86-64 |
 |---|---|---|
@@ -29,9 +29,23 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com payload atômico relaxado. A revisão 0.1
-fornece uma referência de ABI e instruções. Verificação de tipos,
-efeitos e ordenação no compilador permanece como trabalho do M5.
+fornece um CIR experimental para emissão de funções ABI individuais.
+A superfície AILIG-G, composição com o CIR geral e a análise de
+proveniência entre funções continuam pendentes.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
 
 Execute: `sh docs/fixtures/check_ailig_m5_atomic_u64.sh`.
+
+
+## Entrada do emissor
+
+O formato canônico `ailig.atomic-u64-cir/0.1` tem os campos `schema`,
+`profile`, `opcode`, `order`, `parameters`, `result` e `effects`.
+O perfil é `freestanding` e o efeito declarado é `synchronization`.
+A assinatura de cada opcode usa `atomic-cell-u64-wb` para a célula,
+`u64` para valores e `unit` para operações sem retorno. A ordem
+sequencialmente consistente usa `seq_cst`. O emissor ELF64 verifica
+os campos, a ordem e a assinatura antes de substituir a saída.
+Ele reutiliza os hashes de CIR, ABI, backend, assembler e objeto.
+A fixture concorrente liga os objetos gerados pelo emissor ao harness C.

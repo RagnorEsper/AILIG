@@ -139,11 +139,47 @@ def _provider(raw):
     return body, signature, f"ailig_provider_{identity}", cir_hash
 
 
+ATOMIC_SCHEMA = "ailig.atomic-u64-cir/0.1"
+ATOMIC_U64_RULES = {
+    ("load", "acquire"): (["atomic-cell-u64-wb"], "u64", ("movq (%rdi), %rax",)),
+    ("store", "release"): (["atomic-cell-u64-wb", "u64"], "unit", ("movq %rsi, (%rdi)",)),
+    ("fetch-add", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "lock xaddq %rax, (%rdi)"),
+    ),
+    ("fence", "seq_cst"): ([], "unit", ("mfence",)),
+}
+
+
+def _atomic_assembly(cir, entry_symbol):
+    if set(cir) != {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}:
+        raise ValueError("unexpected atomic CIR fields")
+    if cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]:
+        raise ValueError("atomic CIR requires the freestanding profile and synchronization effect")
+    opcode, order = cir["opcode"], cir["order"]
+    rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
+    if rule is None:
+        raise ValueError("unsupported atomic operation or memory order")
+    parameters, result, instructions = rule
+    if cir["parameters"] != parameters or cir["result"] != result:
+        raise ValueError("atomic CIR signature does not match the operation")
+    lines = [
+        ".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
+        f".type {entry_symbol},@function", f"{entry_symbol}:",
+        *(f"    {instruction}" for instruction in instructions),
+        "    ret", f".size {entry_symbol},.-{entry_symbol}", '.section .note.GNU-stack,"",@progbits',
+    ]
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
 def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
               provider_raw, export_provider):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") == ATOMIC_SCHEMA:
+        if split_function is not None or export_provider:
+            raise ValueError("atomic CIR does not support split emission")
+        return _atomic_assembly(cir, entry_symbol), None
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")

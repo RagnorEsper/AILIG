@@ -79,3 +79,9 @@ A primeira fatia do M5 define células u64 alinhadas em RAM coerente,
 load acquire, store release, fetch-add SeqCst e fence SeqCst. A fixture
 x86-64 inspeciona as instruções e exercita concorrência e publicação.
 A integração dos tipos, efeitos e validação no CIR continua pendente.
+
+O emissor ELF64 agora aceita `ailig.atomic-u64-cir/0.1`, valida tipo,
+ordem e efeito e produz os quatro objetos ligados pela fixture concorrente.
+Passaram os negativos de assinatura, ordem, efeito e endereço literal,
+os 20 testes M4 e as verificações de matriz e inventário. Composição com
+CIR geral, sintaxe de fonte e proveniência entre funções seguem pendentes.
