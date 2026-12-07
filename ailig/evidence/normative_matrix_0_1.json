@@ -242,9 +242,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 181
+    "specification_documents": 182
   },
-  "matrix_sha256": "8ec8d602caa5db093e0542c781b93034253029733896b7886f7609b7fc7f0c3e",
+  "matrix_sha256": "38f101ba729c245ad3ebab036dfdfcd591f29f32feaa143eb9d0ef7fc4eaf6b4",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3036,6 +3036,16 @@
       "version": "0.3"
     },
     {
+      "classification": "experimental",
+      "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "fbfe0d8746b9a96b4e8d15c7a779b1746623c7d88dd5f4cdbd2b9b3e257ca3e4",
+      "status": "",
+      "title": "M5 · Contrato experimental de atomics u64",
+      "version": "0.1"
+    },
+    {
       "classification": "normative",
       "path": "spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
       "rationale": "explicit R1 authority",
@@ -4778,12 +4788,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 131,
+      "experimental": 132,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 187,
+    "classified_artifacts": 188,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4828,7 +4838,7 @@
     {
       "registries": 1,
       "schemas": 105,
-      "specifications": 93,
+      "specifications": 94,
       "version": "0.1"
     },
     {
