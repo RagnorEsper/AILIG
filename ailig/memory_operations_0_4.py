@@ -3,11 +3,22 @@ import re
 from ailig.memory_model_0_3 import MEMORY_UNSAFE_OPERATIONS_0_3
 from ailig.validator import canonical_bytes
 
+ATOMIC_FETCH_OPERATIONS = {
+    "atomic.fetch-add": "add.wrapping",
+    "atomic.fetch-sub": "sub.wrapping",
+    "atomic.fetch-and": "and",
+    "atomic.fetch-or": "or",
+    "atomic.fetch-xor": "xor",
+}
+
 ATOMIC_CELL_ORDERS = {
     "atomic.load": ("relaxed", "acquire", "seq_cst"),
     "atomic.store": ("relaxed", "release", "seq_cst"),
     "atomic.exchange": ("relaxed", "acquire", "release", "acq_rel", "seq_cst"),
-    "atomic.fetch-add": ("relaxed", "acquire", "release", "acq_rel", "seq_cst"),
+    **{
+        opcode: ("relaxed", "acquire", "release", "acq_rel", "seq_cst")
+        for opcode in ATOMIC_FETCH_OPERATIONS
+    },
 }
 
 OPERATIONS=frozenset({

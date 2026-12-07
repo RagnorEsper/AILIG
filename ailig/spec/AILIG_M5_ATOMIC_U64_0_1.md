@@ -235,3 +235,13 @@ A ordem de cada operação segue a tabela do contrato. O backend aplica as
 mesmas regras da emissão especializada a slots locais vivos na pilha.
 A fixture verifica a escrita e a troca SeqCst/AcqRel, a leitura e a
 rejeição de ordens incompatíveis.
+
+## Operações fetch adicionais no CIR estruturado
+
+`atomic.fetch-sub`, `atomic.fetch-and`, `atomic.fetch-or` e
+`atomic.fetch-xor` têm a mesma assinatura e os mesmos efeitos de
+`atomic.fetch-add`. As cinco ordens do contrato são aceitas. Os
+interpretadores compartilham as regras de atualização escalar u64.
+O backend ELF64 reutiliza as regras de emissão atômica em slots locais
+vivos. A fixture compara o valor anterior e o conteúdo final da célula,
+incluindo subtração com wraparound e operações sobre máscaras distintas.

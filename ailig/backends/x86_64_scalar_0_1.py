@@ -110,9 +110,10 @@ def _memory_assembly(module, entry_symbol):
                 _, output, lowering = ATOMIC_U64_RULES[opcode.removeprefix("atomic."), op["order"]]
                 if "value" in ports:
                     load_scalar(ports["value"])
-                    lines.append("    movq %rax, %r11")
+                    # Bitwise fetch lowering uses r11 as its CAS scratch register.
+                    lines.append("    movq %rax, %rcx")
                 lines.extend(
-                    "    " + instruction.replace("(%rdi)", live[reference]).replace("%rsi", "%r11")
+                    "    " + instruction.replace("(%rdi)", live[reference]).replace("%rsi", "%rcx")
                     for instruction in lowering
                 )
                 if output == "u64":

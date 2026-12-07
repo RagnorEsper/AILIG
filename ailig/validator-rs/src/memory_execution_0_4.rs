@@ -372,7 +372,8 @@ impl Execution {
         match op {
             "const.value" | "const.address" => Ok(named["literal"].clone()),
             "const.unit" | "atomic.fence" => Ok(Value::Null),
-            "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add" => {
+            "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add"
+            | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
                 let reference = &named["reference"];
                 if op == "atomic.store" {
                     let u64_type = json!({"kind":"primitive","name":"u64"});
@@ -380,13 +381,20 @@ impl Execution {
                     return Ok(Value::Null);
                 }
                 let previous = self.memory.read(out, reference)?;
-                match op {
-                    "atomic.exchange" => self.memory.write(out, reference, &named["value"])?,
-                    "atomic.fetch-add" => {
-                        let value = uint(&previous)?.wrapping_add(uint(&named["value"])?);
-                        self.memory.write(out, reference, &json!(value))?;
-                    }
-                    _ => (),
+                let scalar = match op {
+                    "atomic.fetch-add" => Some("u64.add.wrapping"),
+                    "atomic.fetch-sub" => Some("u64.sub.wrapping"),
+                    "atomic.fetch-and" => Some("u64.and"),
+                    "atomic.fetch-or" => Some("u64.or"),
+                    "atomic.fetch-xor" => Some("u64.xor"),
+                    _ => None,
+                };
+                if let Some(scalar) = scalar {
+                    let value =
+                        crate::systems_integer_0_4::evaluate(scalar, &previous, &named["value"])?;
+                    self.memory.write(out, reference, &value)?;
+                } else if op == "atomic.exchange" {
+                    self.memory.write(out, reference, &named["value"])?;
                 }
                 Ok(previous)
             }

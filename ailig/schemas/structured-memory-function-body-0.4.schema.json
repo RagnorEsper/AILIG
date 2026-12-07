@@ -2662,7 +2662,13 @@
           "$ref": "#/$defs/identifier"
         },
         "op": {
-          "const": "atomic.fetch-add"
+          "enum": [
+            "atomic.fetch-add",
+            "atomic.fetch-sub",
+            "atomic.fetch-and",
+            "atomic.fetch-or",
+            "atomic.fetch-xor"
+          ]
         },
         "inputs": {
           "type": "array",

@@ -739,19 +739,29 @@ end
         ) + "\n"
 
         obj = self.root / "atomic-stack.o"
-        cases = [(1, 42), (2**64 - 1, 2)]
-        for text, expected in (
-            (source, (43, 1)),
-            (source.replace('"source":"answer:value"', '"source":"old:value"'), (1, 2**64 - 1)),
-        ):
-            self.cir.write_text(text, encoding="utf-8")
-            emitted = self.run_emitter(obj, split=("--source",))
-            self.assertEqual(emitted.returncode, 0, emitted.stderr)
-            disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
-            self.assertRegex(disassembly, r"lock\s+xadd.*\(%rsp\)")
-            native = self.run_linked(obj, cases)
-            self.assertEqual(native.returncode, 0, native.stderr)
-            self.assertEqual(native.stdout, struct.pack("<QQ", *expected))
+        cases = [(0xAA, 0x0F), (2**64 - 1, 2), (0, 1)]
+        results = {
+            "add": ((185, 1, 1), "xadd"),
+            "sub": ((155, 2**64 - 3, 2**64 - 1), "xadd"),
+            "and": ((0x0A, 2, 0), "cmpxchg"),
+            "or": ((0xAF, 2**64 - 1, 1), "cmpxchg"),
+            "xor": ((0xA5, 2**64 - 3, 1), "cmpxchg"),
+        }
+        for operation, (updated, instruction) in results.items():
+            program = source.replace("atomic.fetch-add", f"atomic.fetch-{operation}")
+            for returned, expected in (("answer", updated), ("old", tuple(left for left, _ in cases))):
+                with self.subTest(operation=operation, returned=returned):
+                    self.cir.write_text(
+                        program.replace('"source":"answer:value"', f'"source":"{returned}:value"'),
+                        encoding="utf-8",
+                    )
+                    emitted = self.run_emitter(obj, split=("--source",))
+                    self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                    disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+                    self.assertRegex(disassembly, rf"lock\s+{instruction}.*\(%rsp\)")
+                    native = self.run_linked(obj, cases)
+                    self.assertEqual(native.returncode, 0, native.stderr)
+                    self.assertEqual(native.stdout, struct.pack("<QQQ", *expected))
 
         with self.assertRaises(ValidationError):
             g_memory_0_4.compile(source.replace('"acq_rel"', '"consume"'))

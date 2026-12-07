@@ -105,22 +105,31 @@ class MemoryExecutionTests(unittest.TestCase):
                 self.assertIn("atomic.fence", [item.get("op") for item in result["trace"]])
 
     def test_structured_atomic_fetch_add_reads_previous_and_wraps(self):
-        for source, expected in (("previous:value", 2**64 - 1), ("current:value", 1)):
-            with self.subTest(source=source):
-                builder = Builder("freestanding")
-                ops = [
-                    allocation(builder, value=2**64 - 1),
-                    builder.op("previous", "atomic.fetch-add", U64, [
-                        builder.port("reference", REF, "owner:value"),
-                        builder.port("value", U64, literal=2),
-                    ], ["memory", "synchronization"], order="acq_rel"),
-                    builder.op("current", "ref.load", U64,
-                               [builder.port("reference", REF, "owner:value")], ["memory"]),
-                ]
-                builder.function("main", [], U64, ops, source,
-                                 effects=("memory", "synchronization"))
-                result = self.both(builder.program())
-                self.assertEqual(expected, result["result"]["value"])
+        largest = 2**64 - 1
+        cases = (
+            ("fetch-add", largest, 2, 1),
+            ("fetch-sub", 0, 2, largest - 1),
+            ("fetch-and", 0xAA, 0x0F, 0x0A),
+            ("fetch-or", 0xAA, 0x0F, 0xAF),
+            ("fetch-xor", 0xAA, 0x0F, 0xA5),
+        )
+        for opcode, initial, operand, updated in cases:
+            for source, expected in (("previous:value", initial), ("current:value", updated)):
+                with self.subTest(opcode=opcode, source=source):
+                    builder = Builder("freestanding")
+                    ops = [
+                        allocation(builder, value=initial),
+                        builder.op("previous", f"atomic.{opcode}", U64, [
+                            builder.port("reference", REF, "owner:value"),
+                            builder.port("value", U64, literal=operand),
+                        ], ["memory", "synchronization"], order="acq_rel"),
+                        builder.op("current", "ref.load", U64,
+                                   [builder.port("reference", REF, "owner:value")], ["memory"]),
+                    ]
+                    builder.function("main", [], U64, ops, source,
+                                     effects=("memory", "synchronization"))
+                    result = self.both(builder.program())
+                    self.assertEqual(expected, result["result"]["value"])
 
     def test_structured_atomic_load_store_and_exchange(self):
         for source, expected in (("previous:value", 41), ("current:value", 42)):

@@ -8,6 +8,10 @@ pub const OPERATIONS: &[&str] = &[
     "const.unit",
     "atomic.fence",
     "atomic.fetch-add",
+    "atomic.fetch-sub",
+    "atomic.fetch-and",
+    "atomic.fetch-or",
+    "atomic.fetch-xor",
     "atomic.load",
     "atomic.store",
     "atomic.exchange",
@@ -44,7 +48,8 @@ pub const OPERATIONS: &[&str] = &[
 ];
 pub fn extra(op: &str) -> &'static [&'static str] {
     match op {
-        "atomic.fence" | "atomic.fetch-add" => &["order"],
+        "atomic.fence" | "atomic.fetch-add" | "atomic.fetch-sub" => &["order"],
+        "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => &["order"],
         "atomic.load" | "atomic.store" | "atomic.exchange" => &["order"],
         "mem.alloc" | "mem.alloc-uninit" => &["region", "capability", "storage", "representation"],
         "mem.static" => &["static"],
@@ -133,7 +138,8 @@ pub fn signature(
                 )
         }
 
-        "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add" => {
+        "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add"
+        | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
             required = vec!["memory".to_owned(), "synchronization".to_owned()];
             let load = op == "atomic.load";
             let order = operation["order"].as_str();

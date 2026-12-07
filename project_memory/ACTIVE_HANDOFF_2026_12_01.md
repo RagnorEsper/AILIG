@@ -161,3 +161,8 @@ por ABI permanecem no CIR especializado.
 O CIR estruturado agora também inclui `atomic.load`, `atomic.store` e
 `atomic.exchange` sobre referências únicas u64. A fixture nativa verifica
 retorno anterior, conteúdo final e instruções XCHG e MFENCE.
+
+O CIR estruturado agora aceita fetch-sub, fetch-and, fetch-or e
+fetch-xor em células u64 locais. A fixture verifica valor anterior e
+conteúdo final. As operações bit a bit mantêm o operando em RCX e usam
+R11 para o candidato do compare-exchange.

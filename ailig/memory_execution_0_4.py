@@ -4,6 +4,7 @@ from ailig.memory_json_0_4 import bounded
 from ailig import memory_cir_0_4 as cir, memory_values_0_4 as values
 from ailig import memory_operations_0_4 as operations, physical_layout_0_4 as physical
 from ailig.provenance_memory_0_4 import Memory
+from ailig.systems_integer_0_4 import evaluate as evaluate_integer
 from ailig.structured_linked_execution_limits_0_3 import validate_structured_linked_execution_limits_0_3
 from ailig.structured_linked_executor_0_3 import semantic_runtime_width_0_3
 from ailig.validator import ValidationError,canonical_bytes,canonical_hash
@@ -155,8 +156,9 @@ class Execution:
             previous = self.memory.read(out, reference)
             if op=='atomic.exchange':
                 self.memory.write(out, reference, named['value'])
-            elif op=='atomic.fetch-add':
-                self.memory.write(out, reference, (previous + named['value']) % (1 << 64))
+            elif op in operations.ATOMIC_FETCH_OPERATIONS:
+                value = evaluate_integer('u64', operations.ATOMIC_FETCH_OPERATIONS[op], previous, named['value'])
+                self.memory.write(out, reference, value)
             return previous
         if op=='const.address':return named['literal']
         if op in ('addr.from-u64','addr.to-u64'):return named['value']
