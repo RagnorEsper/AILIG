@@ -179,3 +179,10 @@ As oito operações atômicas do CIR estruturado foram inscritas no registro
 0.3 para `systems` e `freestanding`, com os efeitos do modelo de memória.
 A matriz de compatibilidade e o inventário foram regenerados a partir
 do registro atualizado.
+
+A fixture nativa do M5 verifica compare-exchange forte sob disputa em RAM
+coerente no Linux x86-64. Quatro threads tentam a mesma transição em
+cada uma de 2.000 rodadas com barreira. O teste exige um vencedor por
+rodada, a observação do valor atualizado pelos demais participantes e
+o contador final exato. A cobertura usa as ordens AcqRel/Acquire do
+CIR especializado e a função emitida para o ABI nativo.

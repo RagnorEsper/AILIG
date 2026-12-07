@@ -201,6 +201,56 @@ static int check_fetch_masks(void) {
     return ailig_load_seq_cst(&mask) == (UINT64_C(1) << workers) - 1 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
+static _Alignas(8) _Atomic uint64_t cas_counter;
+static uint64_t cas_observed[workers][rounds];
+
+static void *race_compare_exchange(void *arg) {
+    unsigned worker = *(const unsigned *)arg;
+    for (uint64_t expected = 0; expected < rounds; ++expected) {
+        synchronize();
+        cas_observed[worker][expected] =
+            ailig_cas_acq_rel(&cas_counter, expected, expected + 1);
+    }
+    return NULL;
+}
+
+static int check_compare_exchange_contention(void) {
+    pthread_t threads[workers];
+    unsigned roles[workers];
+    if (pthread_barrier_init(&turn, NULL, workers) != 0) {
+        return EXIT_FAILURE;
+    }
+    for (unsigned worker = 0; worker < workers; ++worker) {
+        roles[worker] = worker;
+        if (pthread_create(&threads[worker], NULL, race_compare_exchange, &roles[worker]) != 0) {
+            abort();
+        }
+    }
+    for (unsigned worker = 0; worker < workers; ++worker) {
+        if (pthread_join(threads[worker], NULL) != 0) {
+            abort();
+        }
+    }
+    if (pthread_barrier_destroy(&turn) != 0 || ailig_load_acquire(&cas_counter) != rounds) {
+        return EXIT_FAILURE;
+    }
+    for (uint64_t expected = 0; expected < rounds; ++expected) {
+        unsigned winners = 0;
+        for (unsigned worker = 0; worker < workers; ++worker) {
+            uint64_t observed = cas_observed[worker][expected];
+            if (observed == expected) {
+                ++winners;
+            } else if (observed != expected + 1) {
+                return EXIT_FAILURE;
+            }
+        }
+        if (winners != 1) {
+            return EXIT_FAILURE;
+        }
+    }
+    return EXIT_SUCCESS;
+}
+
 int main(void) {
     pthread_t threads[workers], producer, consumer;
     unsigned indices[workers];
@@ -285,7 +335,8 @@ int main(void) {
         pthread_join(producer, NULL) != 0 || pthread_join(consumer, NULL) != 0) {
         return EXIT_FAILURE;
     }
-    if (check_address_guards() != EXIT_SUCCESS) {
+    if (check_address_guards() != EXIT_SUCCESS ||
+        check_compare_exchange_contention() != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
     return check_sequential_consistency();
