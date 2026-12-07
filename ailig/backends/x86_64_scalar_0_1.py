@@ -151,6 +151,10 @@ ATOMIC_U64_RULES = {
     ("exchange", "seq_cst"): (
         ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "xchgq %rax, (%rdi)"),
     ),
+    ("compare-exchange", "seq_cst"): (
+        ["atomic-cell-u64-wb", "u64", "u64"], "u64",
+        ("movq %rsi, %rax", "lock cmpxchgq %rdx, (%rdi)"),
+    ),
     ("fetch-add", "seq_cst"): (
         ["atomic-cell-u64-wb", "u64"], "u64", ("movq %rsi, %rax", "lock xaddq %rax, (%rdi)"),
     ),
@@ -194,15 +198,18 @@ def _compile_atomic_source(text, source_name):
         if scalar is not None:
             operations.append({"opcode": scalar[1], "value": scalar[2]})
             continue
-        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+))?", line)
+        match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+)(?: ([a-z]+))?)?", line)
         if match is None:
             raise ValueError(f"malformed atomic operation on line {number}")
-        opcode, order, value = match.groups()
+        opcode, order, operand, replacement = match.groups()
         operation = {"opcode": opcode, "order": order}
-        if value is not None:
+        if operand is not None:
             if not sequence:
                 raise ValueError(f"explicit operands require sequence source on line {number}")
-            operation["value"] = value
+            if replacement is None:
+                operation["value"] = operand
+            else:
+                operation.update(expected=operand, value=replacement)
         operations.append(operation)
     cir = {
         "schema": schema,
@@ -278,15 +285,18 @@ def _atomic_sequence_assembly(cir, entry_symbol):
         if rule is None:
             raise ValueError("unsupported atomic operation or memory order")
         parameters, result, lowering = rule
-        fields = {"opcode", "order", "value"} if len(parameters) == 2 else {"opcode", "order"}
-        if set(operation) != fields:
+        operands = {
+            0: (), 1: (), 2: (("value", "%rsi"),),
+            3: (("expected", "%rsi"), ("value", "%rdx")),
+        }[len(parameters)]
+        if set(operation) != {"opcode", "order"} | {name for name, _ in operands}:
             raise ValueError("unexpected atomic sequence operands")
-        if "value" in operation:
-            value = operation["value"]
+        for name, register in operands:
+            value = operation[name]
             if value == "argument":
-                instructions.append("movq %r8, %rsi")
+                instructions.append(f"movq %r8, {register}")
             elif value == "previous" and has_previous:
-                instructions.append("movq %rax, %rsi")
+                instructions.append(f"movq %rax, {register}")
             else:
                 raise ValueError("atomic write requires the argument or an available previous result")
         instructions.extend(lowering)

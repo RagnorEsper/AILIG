@@ -108,3 +108,7 @@ O CIR geral segue fora da interface de sequência.
 O backend atômico acrescentou load, store e exchange SeqCst, com
 XCHG em memória e validação por teste de ordenação em duas threads.
 A fixture verificou 2.000 rodadas e os 20 testes locais do M4 passaram.
+
+O emissor agora gera compare-exchange forte SeqCst em fonte e CIR,
+individualmente e em sequências. Foram verificados sucesso, falha,
+retorno do valor observado e a instrução LOCK CMPXCHG, além de M4 local.

@@ -6,6 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 python "$fixtures/emit_ailig_m5_atomic_u64.py" "$work"
 objdump -d "$work"/ailig_*.o > "$work/disassembly"
+grep -Eq 'lock[[:space:]]+cmpxchg' "$work/disassembly"
 grep -Eq 'lock[[:space:]]+xadd' "$work/disassembly"
 grep -Eq '[[:space:]]xchg[[:space:]].*\(%rdi\)' "$work/disassembly"
 grep -Eq '[[:space:]]mfence([[:space:]]|$)' "$work/disassembly"

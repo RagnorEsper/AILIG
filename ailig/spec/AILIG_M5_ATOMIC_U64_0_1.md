@@ -16,6 +16,7 @@ pela proveniência, pelo alinhamento e pelo tempo de vida físico da célula.
 | Store u64 | SeqCst | XCHG com memória, descarta o valor anterior |
 | Exchange u64 | SeqCst | XCHG com memória, devolve o valor anterior |
 | Fetch-add u64 | SeqCst | LOCK XADD |
+| Compare-exchange forte u64 | SeqCst | LOCK CMPXCHG |
 | Fence | SeqCst | MFENCE |
 
 O fetch-add devolve o valor anterior e soma módulo 2^64. O load acquire
@@ -110,3 +111,18 @@ preservada, e a composição não torna a sequência inteira indivisível.
 A fixture SeqCst executa 2.000 rodadas em que cada thread armazena 1
 em uma célula e lê a outra. O teste rejeita a observação simultânea de
 dois zeros. A troca é testada pelo valor anterior e pelo conteúdo novo.
+
+## Compare-exchange forte
+
+A assinatura individual é `(atomic-cell-u64-wb, u64, u64) -> u64`, com
+valor esperado e substituto nessa ordem. A operação grava o substituto
+se o valor observado for igual ao esperado e sempre devolve o valor
+observado. O chamador compara esse retorno com o esperado para determinar
+o sucesso. A ordem SeqCst vale para ambos os resultados.
+
+Em uma sequência, `atomic compare-exchange seq_cst previous argument`
+usa o último resultado como esperado e o argumento como substituto.
+No JSON, os campos são `expected` e `value`. Cada um admite `argument`
+ou `previous`. O valor observado passa a ser o novo `previous`.
+A fixture verifica sucesso, falha sem mudança de conteúdo e equivalência
+entre o objeto gerado de fonte e o gerado do CIR para a sequência.

@@ -20,6 +20,7 @@ def main():
         ("ailig_load_seq_cst", "load", "seq_cst", [cell], "u64"),
         ("ailig_store_seq_cst", "store", "seq_cst", [cell, "u64"], "unit"),
         ("ailig_exchange_seq_cst", "exchange", "seq_cst", [cell, "u64"], "u64"),
+        ("ailig_compare_exchange_seq_cst", "compare-exchange", "seq_cst", [cell, "u64", "u64"], "u64"),
         ("ailig_fence_seq_cst", "fence", "seq_cst", [], "unit"),
     )
     source = work / "atomic.cir.json"
@@ -142,6 +143,32 @@ def main():
         process, _ = emit({**seq, "operations": invalid}, name, output)
         if process.returncode == 0 or diagnostic not in process.stderr or output.read_bytes() != original:
             raise RuntimeError(f"invalid atomic sequence was accepted: {invalid!r}")
+
+
+    cas = {
+        **seq,
+        "operations": [
+            {"opcode": "load", "order": "acquire"},
+            {"opcode": "compare-exchange", "order": "seq_cst", "expected": "previous", "value": "argument"},
+        ],
+    }
+    name = "ailig_cas_sequence"
+    output = work / f"{name}.o"
+    process, _ = emit(cas, name, output)
+    process.check_returncode()
+    original = output.read_bytes()
+    frontend.write_text(
+        header + "atomic load acquire\natomic compare-exchange seq_cst previous argument\n",
+        encoding="ascii",
+    )
+    compiled = invoke(frontend, name, output, "--source")
+    compiled.check_returncode()
+    if output.read_bytes() != original or json.loads(compiled.stdout)["cir_sha256"] != json.loads(process.stdout)["cir_sha256"]:
+        raise RuntimeError("compare-exchange sequence source and CIR differ")
+    frontend.write_text(header + "atomic compare-exchange seq_cst previous argument\n", encoding="ascii")
+    rejected = invoke(frontend, name, output, "--source")
+    if rejected.returncode == 0 or b"available previous result" not in rejected.stderr or output.read_bytes() != original:
+        raise RuntimeError("compare-exchange used an unavailable expected value")
 
 
 if __name__ == "__main__":

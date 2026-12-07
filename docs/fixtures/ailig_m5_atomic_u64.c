@@ -14,6 +14,8 @@ extern void ailig_fence_seq_cst(void);
 extern uint64_t ailig_load_seq_cst(const _Atomic uint64_t *);
 extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_compare_exchange_seq_cst(_Atomic uint64_t *, uint64_t, uint64_t);
+extern uint64_t ailig_cas_sequence(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_atomic_sequence(_Atomic uint64_t *, uint64_t);
 
 enum { workers = 4, increments = 20000, rounds = 2000 };
@@ -142,6 +144,14 @@ int main(void) {
     }
     ailig_store_seq_cst(&counter, 41);
     if (ailig_exchange_seq_cst(&counter, 42) != 41 || ailig_load_seq_cst(&counter) != 42) {
+        return EXIT_FAILURE;
+    }
+    if (ailig_compare_exchange_seq_cst(&counter, 41, 9) != 42 ||
+        ailig_load_seq_cst(&counter) != 42 ||
+        ailig_compare_exchange_seq_cst(&counter, 42, UINT64_MAX) != 42 ||
+        ailig_load_seq_cst(&counter) != UINT64_MAX ||
+        ailig_cas_sequence(&counter, 7) != UINT64_MAX ||
+        ailig_load_seq_cst(&counter) != 7) {
         return EXIT_FAILURE;
     }
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
