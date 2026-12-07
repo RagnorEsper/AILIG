@@ -170,3 +170,7 @@ R11 para o candidato do compare-exchange.
 O compare-exchange forte integra o CIR estruturado com ordens explícitas
 de sucesso e falha. As fixtures comparam o valor observado e o estado
 final da célula. A emissão ELF64 cobre referências únicas u64 à pilha.
+
+O smoke Linux instalado passou a compilar e executar o compare-exchange
+do CIR estruturado fora do checkout, com verificação de conteúdo nos
+casos de sucesso e falha e emissão reproduzível.

@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 17,
+    "ailig_examples": 18,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -21,6 +21,7 @@
       "examples/indirect_call.ailig",
       "examples/m4_stack_u64.ailig",
       "examples/m5_atomic_u64.ailig",
+      "examples/m5_structured_cas_u64.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
       "examples/profile_systems_integer.ailig",
@@ -244,7 +245,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "9c330026a894c6ad370d485e72bf8d3038429415040246acace5e58e6c936d5d",
+  "matrix_sha256": "db484c400369d6d2f544a4dd37b61d34f759c32fc17cdda4e1b3241c987f5d8d",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3040,7 +3041,7 @@
       "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "9240c8ae7eb4bd82b3cea6703a5191b051ccf2e6f58253478cc926be783bbfa6",
+      "sha256": "e4ca22a2e67a10509025ef99d7bd5ed15f1226a0d68741f33bd607af53e769e4",
       "status": "",
       "title": "M5 · Contrato experimental de atomics u64",
       "version": "0.1"

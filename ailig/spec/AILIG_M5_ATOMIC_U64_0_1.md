@@ -254,3 +254,9 @@ incluindo subtração com wraparound e operações sobre máscaras distintas.
 explícitas. Os pares seguem a mesma tabela do CIR especializado.
 O ELF64 usa `LOCK CMPXCHG` para a célula de pilha viva. O valor observado
 retorna tanto no sucesso quanto na falha. A escrita acontece no sucesso.
+
+O smoke do pacote Linux instalado também compila
+`examples/m5_structured_cas_u64.ailig` duas vezes e compara os objetos.
+O executável ligado verifica o conteúdo da célula nos caminhos de falha
+e sucesso. O recibo `structured_compare_exchange` vincula a fonte, o
+objeto e a desassemblagem que contém `LOCK CMPXCHG`.

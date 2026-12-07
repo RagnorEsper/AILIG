@@ -360,7 +360,15 @@ def native_smoke(prefix: Path):
         prefix, 'm5_atomic_u64.ailig', atomic_entry, (b'lock xadd', b'mfence', b'ud2'),
         data=cells, terminal_traps=True,
     )
-    return {**stack, 'atomic': atomic}
+    cas_entry = (
+        '    movq $40, %rdi\n    movq $99, %rsi\n    call ailig_entry\n'
+        '    cmpq $40, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    cas = _native_fixture(prefix, 'm5_structured_cas_u64.ailig', cas_entry, (b'lock cmpxchg', b'(%rsp)'))
+    return {**stack, 'atomic': atomic, 'structured_compare_exchange': cas}
 
 
 def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False):
