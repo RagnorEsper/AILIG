@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 16,
+    "ailig_examples": 17,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -20,6 +20,7 @@
       "examples/explicit_stack_factorial.ailig",
       "examples/indirect_call.ailig",
       "examples/m4_stack_u64.ailig",
+      "examples/m5_atomic_u64.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
       "examples/profile_systems_integer.ailig",
@@ -243,7 +244,7 @@
     ],
     "specification_documents": 181
   },
-  "matrix_sha256": "3e387da38aaa808dd41df6565bfdb39e642e72a2d33728313d104f6d54581235",
+  "matrix_sha256": "8ec8d602caa5db093e0542c781b93034253029733896b7886f7609b7fc7f0c3e",
   "operation_registry": {
     "classes": {
       "effect": 5,

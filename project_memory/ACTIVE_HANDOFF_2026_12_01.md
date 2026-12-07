@@ -133,3 +133,8 @@ e rejeição de combinações inválidas.
 Compare-exchange forte agora aceita pares validados de ordens de sucesso
 e falha. A fixture verifica emissão equivalente em fonte e CIR, sucesso,
 falha, composição em sequência e rejeição de pares inválidos.
+
+O smoke do pacote Linux agora compila e executa uma sequência atômica
+com duas células fora do checkout e verifica emissão reproduzível e
+conteúdo final. O teste local passou, assim como os sete testes do bundle
+e as verificações de matriz e inventário.

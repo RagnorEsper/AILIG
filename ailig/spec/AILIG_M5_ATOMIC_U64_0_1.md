@@ -185,3 +185,11 @@ Use `failure_order` no CIR ou `failure=acquire` ao final da linha de fonte.
 Por exemplo, `atomic compare-exchange acq_rel previous argument failure=acquire`.
 O backend preserva as duas ordens no CIR e emite `LOCK CMPXCHG`, com
 ordenação de máquina possivelmente mais forte que a declarada.
+
+## Pacote Linux instalado
+
+O comando `python PREFIX/bundle.py native-smoke PREFIX` verifica também a
+fonte `examples/m5_atomic_u64.ailig`. A fixture compila duas vezes, compara
+os bytes dos objetos e verifica `LOCK XADD`, `MFENCE` e `UD2`. Depois liga
+o ELF e verifica o resultado 42 e o conteúdo das duas células. O recibo
+`atomic` registra os hashes de emissão, linker, executável e desassemblagem.
