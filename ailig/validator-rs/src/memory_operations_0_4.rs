@@ -15,6 +15,7 @@ pub const OPERATIONS: &[&str] = &[
     "atomic.load",
     "atomic.store",
     "atomic.exchange",
+    "atomic.compare-exchange",
     "const.address",
     "addr.from-u64",
     "addr.to-u64",
@@ -48,6 +49,7 @@ pub const OPERATIONS: &[&str] = &[
 ];
 pub fn extra(op: &str) -> &'static [&'static str] {
     match op {
+        "atomic.compare-exchange" => &["order", "failure_order"],
         "atomic.fence" | "atomic.fetch-add" | "atomic.fetch-sub" => &["order"],
         "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => &["order"],
         "atomic.load" | "atomic.store" | "atomic.exchange" => &["order"],
@@ -138,6 +140,26 @@ pub fn signature(
                 )
         }
 
+        "atomic.compare-exchange" => {
+            required = vec!["memory".to_owned(), "synchronization".to_owned()];
+            let orders = (operation["order"].as_str(), operation["failure_order"].as_str());
+            let valid_orders = matches!(
+                orders,
+                (Some("relaxed" | "release"), Some("relaxed"))
+                    | (Some("acquire" | "acq_rel"), Some("relaxed" | "acquire"))
+                    | (Some("seq_cst"), Some("relaxed" | "acquire" | "seq_cst"))
+            );
+            matches!(interface["profile"].as_str(), Some("systems" | "freestanding"))
+                && names == ["expected", "reference", "value"]
+                && *ins[0] == u64_node
+                && reference(ins[1])
+                && ins[1]["access"] == "unique"
+                && ins[1]["target"] == u64_node
+                && *ins[2] == u64_node
+                && *out == u64_node
+                && ports[1].get("source").is_some()
+                && valid_orders
+        }
         "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add"
         | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
             required = vec!["memory".to_owned(), "synchronization".to_owned()];

@@ -151,6 +151,25 @@ class MemoryExecutionTests(unittest.TestCase):
                 receipt = self.both(builder.program())
                 self.assertEqual(expected, receipt["result"]["value"])
 
+    def test_structured_compare_exchange_updates_only_on_match(self):
+        effects = ["memory", "synchronization"]
+        for initial, updated in ((41, 42), (40, 40)):
+            for source, expected in (("previous:value", initial), ("current:value", updated)):
+                with self.subTest(initial=initial, source=source):
+                    builder = Builder("freestanding")
+                    reference = builder.port("reference", REF, "owner:value")
+                    ops = [
+                        allocation(builder, value=initial),
+                        builder.op("previous", "atomic.compare-exchange", U64, [
+                            builder.port("expected", U64, literal=41), reference,
+                            builder.port("value", U64, literal=42),
+                        ], effects, order="acq_rel", failure_order="acquire"),
+                        builder.op("current", "ref.load", U64, [reference], ["memory"]),
+                    ]
+                    builder.function("main", [], U64, ops, source, effects=tuple(effects))
+                    receipt = self.both(builder.program())
+                    self.assertEqual(expected, receipt["result"]["value"])
+
     def test_owned_stack_free_and_automatic_drop_in_mutable_profiles(self):
         for profile in ('hosted','systems','freestanding'):
             for bits in (32,64):

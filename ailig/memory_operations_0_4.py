@@ -11,7 +11,16 @@ ATOMIC_FETCH_OPERATIONS = {
     "atomic.fetch-xor": "xor",
 }
 
+COMPARE_EXCHANGE_FAILURE_ORDERS = {
+    "relaxed": ("relaxed",),
+    "acquire": ("relaxed", "acquire"),
+    "release": ("relaxed",),
+    "acq_rel": ("relaxed", "acquire"),
+    "seq_cst": ("relaxed", "acquire", "seq_cst"),
+}
+
 ATOMIC_CELL_ORDERS = {
+    "atomic.compare-exchange": tuple(COMPARE_EXCHANGE_FAILURE_ORDERS),
     "atomic.load": ("relaxed", "acquire", "seq_cst"),
     "atomic.store": ("relaxed", "release", "seq_cst"),
     "atomic.exchange": ("relaxed", "acquire", "release", "acq_rel", "seq_cst"),
@@ -31,6 +40,7 @@ OPERATIONS=frozenset({
 EXTRA={
     'atomic.fence':{'order'},
     **{opcode: {'order'} for opcode in ATOMIC_CELL_ORDERS},
+    'atomic.compare-exchange':{'order','failure_order'},
     'mem.alloc':{'region','capability','storage','representation'},
     'mem.alloc-uninit':{'region','capability','storage','representation'},
     'mem.static':{'static'},'ref.field':{'selector'},'ref.case':{'selector'},
@@ -60,6 +70,14 @@ def signature(operation,interface,descriptors,function_name):
     elif op=='atomic.fence':
         valid=not names and out==UNIT and profile in ('systems','freestanding') and operation['order'] in ('acquire','release','acq_rel','seq_cst')
         required=['synchronization']
+    elif op=='atomic.compare-exchange':
+        order = operation['order']
+        failures = COMPARE_EXCHANGE_FAILURE_ORDERS.get(order, ()) if isinstance(order, str) else ()
+        valid=(profile in ('systems','freestanding') and names==['expected','reference','value']
+               and ins[0]==ins[2]==out==U64 and ref(ins[1]) and ins[1]['access']=='unique'
+               and ins[1]['target']==U64 and 'source' in ports[1]
+               and operation['failure_order'] in failures)
+        required=['memory','synchronization']
     elif op in ATOMIC_CELL_ORDERS:
         load = op == 'atomic.load'
         valid=(profile in ('systems','freestanding')

@@ -1053,6 +1053,9 @@
         },
         {
           "$ref": "#/$defs/atomic-exchange"
+        },
+        {
+          "$ref": "#/$defs/atomic-compare-exchange"
         }
       ]
     },
@@ -2839,6 +2842,63 @@
             "acquire",
             "release",
             "acq_rel",
+            "seq_cst"
+          ]
+        }
+      }
+    },
+    "atomic-compare-exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op",
+        "inputs",
+        "outputs",
+        "effects",
+        "order",
+        "failure_order"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "op": {
+          "const": "atomic.compare-exchange"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "effects": {
+          "const": [
+            "memory",
+            "synchronization"
+          ]
+        },
+        "order": {
+          "enum": [
+            "relaxed",
+            "acquire",
+            "release",
+            "acq_rel",
+            "seq_cst"
+          ]
+        },
+        "failure_order": {
+          "enum": [
+            "relaxed",
+            "acquire",
             "seq_cst"
           ]
         }

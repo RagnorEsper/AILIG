@@ -372,6 +372,14 @@ impl Execution {
         match op {
             "const.value" | "const.address" => Ok(named["literal"].clone()),
             "const.unit" | "atomic.fence" => Ok(Value::Null),
+            "atomic.compare-exchange" => {
+                let reference = &named["reference"];
+                let previous = self.memory.read(out, reference)?;
+                if previous == named["expected"] {
+                    self.memory.write(out, reference, &named["value"])?;
+                }
+                Ok(previous)
+            }
             "atomic.load" | "atomic.store" | "atomic.exchange" | "atomic.fetch-add"
             | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
                 let reference = &named["reference"];

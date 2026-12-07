@@ -245,3 +245,12 @@ interpretadores compartilham as regras de atualização escalar u64.
 O backend ELF64 reutiliza as regras de emissão atômica em slots locais
 vivos. A fixture compara o valor anterior e o conteúdo final da célula,
 incluindo subtração com wraparound e operações sobre máscaras distintas.
+
+## Compare-exchange no CIR estruturado
+
+`atomic.compare-exchange` recebe os ports `expected`, `reference` e
+`value`. A referência é única e aponta para um `u64`. A operação declara
+`memory` e `synchronization` e exige `order` e `failure_order`
+explícitas. Os pares seguem a mesma tabela do CIR especializado.
+O ELF64 usa `LOCK CMPXCHG` para a célula de pilha viva. O valor observado
+retorna tanto no sucesso quanto na falha. A escrita acontece no sucesso.

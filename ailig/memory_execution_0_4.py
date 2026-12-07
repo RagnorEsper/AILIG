@@ -156,6 +156,8 @@ class Execution:
             previous = self.memory.read(out, reference)
             if op=='atomic.exchange':
                 self.memory.write(out, reference, named['value'])
+            elif op=='atomic.compare-exchange' and previous==named['expected']:
+                self.memory.write(out, reference, named['value'])
             elif op in operations.ATOMIC_FETCH_OPERATIONS:
                 value = evaluate_integer('u64', operations.ATOMIC_FETCH_OPERATIONS[op], previous, named['value'])
                 self.memory.write(out, reference, value)

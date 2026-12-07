@@ -166,3 +166,7 @@ O CIR estruturado agora aceita fetch-sub, fetch-and, fetch-or e
 fetch-xor em células u64 locais. A fixture verifica valor anterior e
 conteúdo final. As operações bit a bit mantêm o operando em RCX e usam
 R11 para o candidato do compare-exchange.
+
+O compare-exchange forte integra o CIR estruturado com ordens explícitas
+de sucesso e falha. As fixtures comparam o valor observado e o estado
+final da célula. A emissão ELF64 cobre referências únicas u64 à pilha.

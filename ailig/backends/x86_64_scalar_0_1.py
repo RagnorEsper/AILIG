@@ -108,7 +108,12 @@ def _memory_assembly(module, entry_symbol):
                 raise ValueError("stack reference is not a live local allocation")
             if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
                 _, output, lowering = ATOMIC_U64_RULES[opcode.removeprefix("atomic."), op["order"]]
-                if "value" in ports:
+                if "expected" in ports:
+                    load_scalar(ports["expected"])
+                    lines.append("    movq %rax, %rcx")
+                    load_scalar(ports["value"])
+                    lines.append("    movq %rax, %rdx")
+                elif "value" in ports:
                     load_scalar(ports["value"])
                     # Bitwise fetch lowering uses r11 as its CAS scratch register.
                     lines.append("    movq %rax, %rcx")
@@ -215,15 +220,6 @@ ATOMIC_U64_RULES.update({
 })
 
 
-COMPARE_EXCHANGE_FAILURE_ORDERS = {
-    "relaxed": ("relaxed",),
-    "acquire": ("relaxed", "acquire"),
-    "release": ("relaxed",),
-    "acq_rel": ("relaxed", "acquire"),
-    "seq_cst": ("relaxed", "acquire", "seq_cst"),
-}
-
-
 def _atomic_rule(operation):
     opcode, order = operation["opcode"], operation["order"]
     rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
@@ -233,7 +229,7 @@ def _atomic_rule(operation):
         if "failure_order" not in operation and order != "seq_cst":
             raise ValueError("compare-exchange requires an explicit failure memory order")
         failure_order = operation.get("failure_order", "seq_cst")
-        if failure_order not in COMPARE_EXCHANGE_FAILURE_ORDERS[order]:
+        if failure_order not in memory_operations_0_4.COMPARE_EXCHANGE_FAILURE_ORDERS[order]:
             raise ValueError("invalid compare-exchange failure memory order")
     elif "failure_order" in operation:
         raise ValueError("failure memory order applies only to compare-exchange")

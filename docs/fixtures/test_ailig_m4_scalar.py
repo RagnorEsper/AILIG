@@ -815,6 +815,38 @@ end
             with self.assertRaises(ValidationError):
                 g_memory_0_4.compile(invalid)
 
+    def test_structured_compare_exchange_updates_only_on_match(self):
+        source = (TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig").read_text()
+        source = source.replace('fn main = {"effects":["memory"]',
+                                'fn main = {"effects":["memory","synchronization"]')
+        cas = (
+            'let old:u64 = atomic.compare-exchange {"effects":["memory","synchronization"],'
+            '"failure_order":"acquire","inputs":[{"literal":41,"name":"expected","type":"u64"},'
+            '{"name":"reference","source":"cell:value","type":"ref"},'
+            '{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}'
+        )
+        source = "\n".join(
+            cas if line.startswith("let written:") else line for line in source.splitlines()
+        ) + "\n"
+        obj = self.root / "compare-exchange.o"
+        for value, expected in (("answer", (42, 40)), ("old", (41, 40))):
+            with self.subTest(value=value):
+                self.cir.write_text(source.replace('"source":"answer:value"', f'"source":"{value}:value"'))
+                emitted = self.run_emitter(obj, split=("--source",))
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                disassembly = subprocess.check_output(["objdump", "-d", obj], text=True, timeout=10)
+                self.assertRegex(disassembly, r"lock\s+cmpxchg.*\(%rsp\)")
+                native = self.run_linked(obj, [(41, 42), (40, 42)])
+                self.assertEqual(native.returncode, 0, native.stderr)
+                self.assertEqual(native.stdout, struct.pack("<QQ", *expected))
+        for invalid in (
+            source.replace('"failure_order":"acquire",', ''),
+            source.replace('"failure_order":"acquire"', '"failure_order":"release"'),
+            source.replace('"order":"acq_rel"', '"order":"relaxed"'),
+        ):
+            with self.assertRaises(ValidationError):
+                g_memory_0_4.compile(invalid)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]
