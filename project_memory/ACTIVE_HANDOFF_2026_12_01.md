@@ -196,3 +196,9 @@ A matriz normativa agora tem um teste de contagem ligado ao registro de
 operações vigente. Os testes de char, arrays e records verificam seus
 contratos específicos. As dez operações atomic do CIR estruturado
 elevaram a contagem do registro de 719 para 729.
+
+A fixture nativa executa duas variantes de store buffering com duas
+threads e 2.000 rodadas por variante. Uma usa stores e loads SeqCst.
+A outra intercala uma fence SeqCst emitida pelo AILIG entre store e
+load relaxed. Ambas rejeitam duas leituras de zero na mesma rodada.
+A observação é específica a Linux x86-64 com RAM coerente.

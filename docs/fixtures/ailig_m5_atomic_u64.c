@@ -4,6 +4,7 @@
 #include <sched.h>
 #include <signal.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/mman.h>
@@ -89,21 +90,36 @@ static void synchronize(void) {
     }
 }
 
+struct store_buffering_role {
+    unsigned worker;
+    bool use_fence;
+};
+
 static void *store_then_load(void *arg) {
-    unsigned worker = *(const unsigned *)arg;
+    const struct store_buffering_role *role = arg;
+    unsigned worker = role->worker;
     for (unsigned i = 0; i < rounds; ++i) {
         atomic_store_explicit(&cells[worker], 0, memory_order_relaxed);
         synchronize();
-        ailig_store_seq_cst(&cells[worker], 1);
-        observations[worker][i] = ailig_load_seq_cst(&cells[1 - worker]);
+        if (role->use_fence) {
+            ailig_store_relaxed(&cells[worker], 1);
+            ailig_fence_seq_cst();
+            observations[worker][i] = ailig_load_relaxed(&cells[1 - worker]);
+        } else {
+            ailig_store_seq_cst(&cells[worker], 1);
+            observations[worker][i] = ailig_load_seq_cst(&cells[1 - worker]);
+        }
         synchronize();
     }
     return NULL;
 }
 
-static int check_sequential_consistency(void) {
+static int check_sequential_consistency(bool use_fence) {
     pthread_t pair[2];
-    unsigned roles[2] = {0, 1};
+    struct store_buffering_role roles[2] = {
+        { .worker = 0, .use_fence = use_fence },
+        { .worker = 1, .use_fence = use_fence },
+    };
     if (pthread_barrier_init(&turn, NULL, 2) != 0) {
         return EXIT_FAILURE;
     }
@@ -116,7 +132,9 @@ static int check_sequential_consistency(void) {
         return EXIT_FAILURE;
     }
     for (unsigned i = 0; i < rounds; ++i) {
-        if (observations[0][i] == 0 && observations[1][i] == 0) {
+        uint64_t left = observations[0][i];
+        uint64_t right = observations[1][i];
+        if (left > 1 || right > 1 || (left == 0 && right == 0)) {
             return EXIT_FAILURE;
         }
     }
@@ -339,5 +357,8 @@ int main(void) {
         check_compare_exchange_contention() != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
-    return check_sequential_consistency();
+    if (check_sequential_consistency(false) != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    return check_sequential_consistency(true);
 }
