@@ -204,5 +204,12 @@ def main():
             raise RuntimeError("invalid two-cell selection was mishandled")
 
 
+    guarded_name = "ailig_publish_pair_guarded"
+    guarded = invoke(frontend, guarded_name, work / f"{guarded_name}.o", "--source", "--terminal-traps")
+    guarded.check_returncode()
+    if json.loads(guarded.stdout)["terminal_traps"] is not True:
+        raise RuntimeError("guarded emission did not record terminal traps")
+
+
 if __name__ == "__main__":
     main()

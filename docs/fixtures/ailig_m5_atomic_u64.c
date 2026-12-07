@@ -1,9 +1,14 @@
+#define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 static _Alignas(8) _Atomic uint64_t counter, published, consumed, payload;
 
@@ -16,6 +21,7 @@ extern void ailig_store_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_exchange_seq_cst(_Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_compare_exchange_seq_cst(_Atomic uint64_t *, uint64_t, uint64_t);
 extern uint64_t ailig_cas_sequence(_Atomic uint64_t *, uint64_t);
+extern uint64_t ailig_publish_pair_guarded(void *, void *, uint64_t);
 extern uint64_t ailig_publish_pair(_Atomic uint64_t *, _Atomic uint64_t *, uint64_t);
 extern uint64_t ailig_atomic_sequence(_Atomic uint64_t *, uint64_t);
 
@@ -104,6 +110,44 @@ static int check_sequential_consistency(void) {
     return EXIT_SUCCESS;
 }
 
+static int check_address_guards(void) {
+    _Atomic uint64_t *shared = mmap(NULL, 2 * sizeof(*shared), PROT_READ | PROT_WRITE,
+                                  MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (shared == MAP_FAILED) {
+        return EXIT_FAILURE;
+    }
+    atomic_init(&shared[0], 11);
+    atomic_init(&shared[1], 22);
+    void *misaligned = (unsigned char *)&shared[1] + 1;
+    int result = EXIT_FAILURE;
+    for (unsigned i = 0; i < 3; ++i) {
+        pid_t pid = fork();
+        if (pid == 0) {
+            _Atomic uint64_t *first = i == 0 ? NULL : &shared[0];
+            void *second = i == 1 ? NULL : i == 2 ? misaligned : &shared[1];
+            ailig_publish_pair_guarded(first, second, 42);
+            _exit(EXIT_SUCCESS);
+        }
+        int status;
+        if (pid < 0 || waitpid(pid, &status, 0) != pid ||
+            !WIFSIGNALED(status) || WTERMSIG(status) != SIGILL ||
+            atomic_load_explicit(&shared[0], memory_order_relaxed) != 11 ||
+            atomic_load_explicit(&shared[1], memory_order_relaxed) != 22) {
+            goto cleanup;
+        }
+    }
+    if (ailig_publish_pair_guarded(&shared[0], &shared[1], 42) == 42 &&
+        atomic_load_explicit(&shared[0], memory_order_relaxed) == 42 &&
+        atomic_load_explicit(&shared[1], memory_order_relaxed) == 42) {
+        result = EXIT_SUCCESS;
+    }
+cleanup:
+    if (munmap(shared, 2 * sizeof(*shared)) != 0) {
+        return EXIT_FAILURE;
+    }
+    return result;
+}
+
 int main(void) {
     pthread_t threads[workers], producer, consumer;
     unsigned indices[workers];
@@ -159,6 +203,9 @@ int main(void) {
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||
         pthread_create(&consumer, NULL, consume, NULL) != 0 ||
         pthread_join(producer, NULL) != 0 || pthread_join(consumer, NULL) != 0) {
+        return EXIT_FAILURE;
+    }
+    if (check_address_guards() != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
     return check_sequential_consistency();

@@ -138,3 +138,13 @@ continuam usando o destino implícito. Os endereços continuam sujeitos
 ao contrato de alinhamento, proveniência e tempo de vida do chamador.
 A fixture publica um payload e um sinal em células diferentes e verifica
 2.000 handshakes com um consumidor acquire.
+
+## Validação de endereços na entrada
+
+Com `--terminal-traps`, o emissor testa todos os endereços de células
+declarados na assinatura antes de qualquer acesso à memória da função.
+Endereço nulo ou desalinhado emite `UD2`. A fixture observa `SIGILL` e
+verifica que as duas células compartilhadas preservam seus valores mesmo
+quando apenas a segunda entrada é inválida. A opção cobre nulidade e
+alinhamento. O chamador continua responsável pela proveniência, pelo
+tempo de vida e pelo tipo físico de memória.

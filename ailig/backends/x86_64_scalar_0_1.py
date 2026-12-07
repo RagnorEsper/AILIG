@@ -243,7 +243,7 @@ def _compile_atomic_source(text, source_name):
     return cir, mapping
 
 
-def _atomic_assembly(cir, entry_symbol):
+def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
     if set(cir) != {"schema", "profile", "opcode", "order", "parameters", "result", "effects"}:
         raise ValueError("unexpected atomic CIR fields")
     if cir["profile"] != "freestanding" or cir["effects"] != ["synchronization"]:
@@ -255,10 +255,11 @@ def _atomic_assembly(cir, entry_symbol):
     parameters, result, instructions = rule
     if cir["parameters"] != parameters or cir["result"] != result:
         raise ValueError("atomic CIR signature does not match the operation")
-    return _atomic_function(entry_symbol, instructions)
+    cells = ("%rdi",) if parameters else ()
+    return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
 
 
-def _atomic_sequence_assembly(cir, entry_symbol):
+def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
     if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
         raise ValueError("unexpected atomic sequence CIR fields")
     cell_type = "atomic-cell-u64-wb"
@@ -320,15 +321,22 @@ def _atomic_sequence_assembly(cir, entry_symbol):
         has_previous |= result == "u64"
     if not has_previous:
         raise ValueError("atomic sequence requires a u64 result")
-    return _atomic_function(entry_symbol, instructions)
+    cells = ("%rdi", "%rsi") if two_cells else ("%rdi",)
+    return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
 
 
-def _atomic_function(entry_symbol, instructions):
+def _atomic_function(entry_symbol, instructions, checked_cells):
+    guard = []
+    for cell in checked_cells:
+        guard.extend((f"testq {cell}, {cell}", "je .Linvalid_cell",
+                      f"testq $7, {cell}", "jne .Linvalid_cell"))
+    trap = [".Linvalid_cell:", "    ud2"] if checked_cells else []
+
     lines = [
         ".text", f".globl {entry_symbol}", f".hidden {entry_symbol}",
         f".type {entry_symbol},@function", f"{entry_symbol}:",
-        *(f"    {instruction}" for instruction in instructions),
-        "    ret", f".size {entry_symbol},.-{entry_symbol}", '.section .note.GNU-stack,"",@progbits',
+        *(f"    {instruction}" for instruction in (*guard, *instructions)),
+        "    ret", *trap, f".size {entry_symbol},.-{entry_symbol}", '.section .note.GNU-stack,"",@progbits',
     ]
     return ("\n".join(lines) + "\n").encode("ascii")
 
@@ -342,7 +350,7 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
         if split_function is not None or export_provider:
             raise ValueError("atomic CIR does not support split emission")
         lower = _atomic_assembly if cir["schema"] == ATOMIC_SCHEMA else _atomic_sequence_assembly
-        return lower(cir, entry_symbol), None
+        return lower(cir, entry_symbol, terminal_traps=terminal_traps), None
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")

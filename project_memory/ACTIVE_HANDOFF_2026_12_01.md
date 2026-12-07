@@ -116,3 +116,7 @@ retorno do valor observado e a instrução LOCK CMPXCHG, além de M4 local.
 O CIR e a fonte de sequência passaram a selecionar duas células do ABI.
 A fixture de publicação liga o objeto gerado e verifica 2.000 handshakes
 release/acquire. Seleção omissa, fora da assinatura ou em fence é rejeitada.
+
+O perfil de emissão com `--terminal-traps` valida nulidade e alinhamento
+de todas as células na entrada. A fixture confirma SIGILL sem alteração
+parcial quando a primeira ou segunda célula do ABI é inválida.

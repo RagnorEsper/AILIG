@@ -12,5 +12,5 @@ grep -Eq '[[:space:]]xchg[[:space:]].*\(%rdi\)' "$work/disassembly"
 grep -Eq '[[:space:]]mfence([[:space:]]|$)' "$work/disassembly"
 cc -std=c11 -O2 -Wall -Wextra -Werror -pthread \
     -o "$work/atomic" "$fixtures/ailig_m5_atomic_u64.c" "$work"/ailig_*.o
-timeout 20 "$work/atomic"
+(ulimit -c 0; timeout 20 "$work/atomic")
 printf '%s\n' 'M5 x86-64 atomic u64 fixture passed'
