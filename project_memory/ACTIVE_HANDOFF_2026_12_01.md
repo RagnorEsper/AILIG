@@ -99,3 +99,8 @@ Composição com o CIR geral e sintaxe de fonte para sequências seguem pendente
 A fonte `ailig atomic sequence 0.1` aceita a sequência com operandos
 `argument` e `previous`. A fixture verifica a equivalência ELF64 com o
 CIR e as linhas físicas no mapa. Composição com o CIR geral segue pendente.
+
+Sequências atômicas agora incorporam aritmética u64 wrapping e operações
+bit a bit do backend escalar. A fixture compila uma sequência mista, compara
+fonte e CIR e confere retorno e estado final em casos normal e de wraparound.
+O CIR geral segue fora da interface de sequência.

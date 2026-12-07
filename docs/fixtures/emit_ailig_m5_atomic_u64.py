@@ -86,6 +86,8 @@ def main():
         {"opcode": "store", "order": "release", "value": "argument"},
         {"opcode": "fence", "order": "seq_cst"},
         {"opcode": "load", "order": "acquire"},
+        {"opcode": "u64.add.wrapping", "value": "argument"},
+        {"opcode": "store", "order": "release", "value": "previous"},
         {"opcode": "fetch-add", "order": "seq_cst", "value": "previous"},
     ]
     seq = {
@@ -105,7 +107,8 @@ def main():
     )
     source_ops = (
         "atomic store release argument\n# The following barrier must retain line 7.\n"
-        "atomic fence seq_cst\natomic load acquire\natomic fetch-add seq_cst previous\n"
+        "atomic fence seq_cst\natomic load acquire\nscalar u64.add.wrapping argument\n"
+        "atomic store release previous\natomic fetch-add seq_cst previous\n"
     )
     frontend.write_text(header + source_ops, encoding="ascii")
     compiled = invoke(frontend, name, output, "--source")
@@ -113,11 +116,13 @@ def main():
     evidence = json.loads(compiled.stdout)
     if (output.read_bytes() != original or evidence["cir_sha256"] != expected["cir_sha256"]
             or [span["line"] for span in evidence["source_map"]["spans"] if span["kind"] == "operation"]
-            != [5, 7, 8, 9]):
+            != [5, 7, 8, 9, 10, 11]):
         raise RuntimeError("atomic sequence source and canonical CIR differ")
 
     for invalid_source, diagnostic in (
         ("atomic fetch-add seq_cst previous\n", b"available previous result"),
+        ("scalar u64.add.wrapping argument\n", b"scalar operation requires a previous result"),
+        ("atomic load acquire\nscalar u64.add.checked argument\n", b"invalid atomic sequence operation"),
         ("atomic load acquire\n" * 65, b"count exceeds"),
         ("atomic load\n", b"malformed atomic operation on line 5"),
     ):

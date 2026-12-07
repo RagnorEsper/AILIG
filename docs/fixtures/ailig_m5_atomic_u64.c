@@ -85,8 +85,10 @@ int main(void) {
     if (ailig_load_acquire(&counter) != 1) {
         return EXIT_FAILURE;
     }
-    if (ailig_atomic_sequence(&counter, UINT64_MAX) != UINT64_MAX ||
-        ailig_load_acquire(&counter) != UINT64_MAX - 1) {
+    if (ailig_atomic_sequence(&counter, 7) != 14 ||
+        ailig_load_acquire(&counter) != 28 ||
+        ailig_atomic_sequence(&counter, UINT64_MAX) != UINT64_MAX - 1 ||
+        ailig_load_acquire(&counter) != UINT64_MAX - 3) {
         return EXIT_FAILURE;
     }
     if (pthread_create(&producer, NULL, produce, NULL) != 0 ||

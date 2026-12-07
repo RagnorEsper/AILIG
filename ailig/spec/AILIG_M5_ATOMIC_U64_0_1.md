@@ -93,3 +93,13 @@ atomic fetch-add seq_cst previous
 
 O mapa de origem inclui todas as operações. A fixture compara os bytes ELF64
 da fonte e do CIR canônico antes de executar o objeto gerado da fonte.
+
+## Operações escalares em sequências
+
+Uma sequência aceita `scalar u64.add.wrapping argument` e as variantes
+`u64.sub.wrapping`, `u64.mul.wrapping`, `u64.and`, `u64.or` e `u64.xor`.
+O último resultado ocupa o operando esquerdo. O direito é `argument` ou
+`previous`. O resultado passa a ser o novo `previous`. No CIR, a operação
+escalar declara apenas `opcode` e `value`. Ela usa as regras do backend
+escalar e exige um resultado anterior. A ordem das operações atômicas é
+preservada, e a composição não torna a sequência inteira indivisível.

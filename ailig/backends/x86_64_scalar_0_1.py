@@ -151,6 +151,12 @@ ATOMIC_U64_RULES = {
 }
 
 
+ATOMIC_SEQUENCE_SCALAR_OPS = frozenset({
+    "u64.add.wrapping", "u64.sub.wrapping", "u64.mul.wrapping",
+    "u64.and", "u64.or", "u64.xor",
+})
+
+
 ATOMIC_SOURCE_SCHEMAS = {
     "ailig atomic 0.1": ATOMIC_SCHEMA,
     "ailig atomic sequence 0.1": ATOMIC_SEQUENCE_SCHEMA,
@@ -177,6 +183,10 @@ def _compile_atomic_source(text, source_name):
     arguments, result = signature_match.groups()
     operations = []
     for number, line in lines[4:]:
+        scalar = re.fullmatch(r"scalar (u64\.[a-z.]+) ([a-z]+)", line) if sequence else None
+        if scalar is not None:
+            operations.append({"opcode": scalar[1], "value": scalar[2]})
+            continue
         match = re.fullmatch(r"atomic ([a-z-]+) ([a-z_]+)(?: ([a-z]+))?", line)
         if match is None:
             raise ValueError(f"malformed atomic operation on line {number}")
@@ -243,7 +253,18 @@ def _atomic_sequence_assembly(cir, entry_symbol):
     instructions = ["movq %rsi, %r8"]
     has_previous = False
     for operation in operations:
-        if not isinstance(operation, dict) or not {"opcode", "order"} <= operation.keys():
+        if not isinstance(operation, dict) or not isinstance(operation.get("opcode"), str):
+            raise ValueError("invalid atomic sequence operation")
+        opcode = operation["opcode"]
+        if opcode in ATOMIC_SEQUENCE_SCALAR_OPS:
+            if set(operation) != {"opcode", "value"} or operation["value"] not in ("argument", "previous"):
+                raise ValueError("invalid scalar sequence operands")
+            if not has_previous:
+                raise ValueError("scalar operation requires a previous result")
+            right = "%r8" if operation["value"] == "argument" else "%rax"
+            instructions.extend(line.format(right=right) for line in SCALAR_RULES[opcode])
+            continue
+        if "order" not in operation:
             raise ValueError("invalid atomic sequence operation")
         opcode, order = operation["opcode"], operation["order"]
         rule = ATOMIC_U64_RULES.get((opcode, order)) if isinstance(opcode, str) and isinstance(order, str) else None
