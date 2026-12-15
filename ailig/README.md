@@ -3,7 +3,7 @@
 Criada por **Renato de Paula Moreira**, autor original da linguagem e do
 projeto AILIG. Consulte [Autoria](AUTHORS.md) e [Copyright](NOTICE).
 
-> **Estado em 2026-12-07.** O repositório ativo é `RagnorEsper/AILIG`.
+> **Estado em 2026-12-15.** O repositório ativo é `RagnorEsper/AILIG`.
 > O [M4 foi aceito](../docs/AILIG_M4_ACCEPTANCE.json) para Linux x86-64
 > e integrado à `main`. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
 > desenvolve o M5, começando pelo [subconjunto atômico u64](spec/AILIG_M5_ATOMIC_U64_0_1.md).
@@ -15,6 +15,28 @@ AILIG e a plataforma linguistica nativa planejada para o CDBOS. Este diretorio
 contem o bootstrap executavel da especificacao e das ferramentas. Ele ja possui
 compiladores do subconjunto humano, validadores e interpretadores independentes em
 Python e Rust; ainda nao e uma linguagem 1.0 nem contem codigo de kernel.
+
+## Verificar um arquivo
+
+Na raiz do repositório, com Rust 1.99.0 instalado, execute
+
+```sh
+cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig
+ailig/validator-rs/target/debug/ailig check ailig/examples/m5_atomic_flow.ailig
+```
+
+No pacote instalado, use `bin/ailig check examples/m5_atomic_flow.ailig`.
+O comando identifica a versão e a família da fonte antes de validar. Ele
+cobre módulos 0.1, funções 0.2, corpos limitados e estruturados 0.3,
+perfis 0.4, épocas 0.3/0.4, memória 0.4 e atomics especializados 0.1.
+O modo de arquivo verifica declarações e tipos sem executar o programa.
+Uma fonte válida pode exigir operações fora do subconjunto nativo.
+Projetos com manifesto preservam o fluxo próprio, inclusive `--store`.
+
+O exemplo usa um compare-exchange forte. Se `a` for 41, grava `b` e
+devolve `b + b`. Caso contrário, mantém `a` e devolve `a - b`. As duas
+contas são módulo 2⁶⁴. Consulte o [contrato do M5](spec/AILIG_M5_ATOMIC_U64_0_1.md)
+para os limites da execução.
 
 ## Objetivo da linguagem
 

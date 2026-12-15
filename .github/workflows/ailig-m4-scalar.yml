@@ -1,9 +1,25 @@
 name: AILIG M4 scalar ELF
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'ailig/*parser*.py'
+      - 'ailig/g_*_0_4.py'
+      - 'ailig/*memory*_0_4.py'
+      - 'ailig/structured_control_flow_0_3.py'
+      - 'ailig/structured_linked_*.py'
+      - 'ailig/backends/**'
+      - 'ailig/validator-rs/src/**'
+      - 'ailig/toolchain_bundle_0_4.py'
+      - 'ailig/examples/*.ailig'
+      - 'docs/fixtures/ailig_m3_target_abi_0_1.json'
+      - 'docs/fixtures/*ailig_m4*'
+      - '.github/workflows/ailig-m4-scalar.yml'
   pull_request:
     paths:
       - "ailig/**"
+      - "project_memory/**"
       - "docs/fixtures/ailig_m3_target_abi_0_1.json"
       - "docs/fixtures/test_ailig_m4_scalar.py"
       - ".github/workflows/ailig-m4-scalar.yml"
@@ -18,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -26,5 +42,7 @@ jobs:
           check-latest: false
       - name: Install Python conformance dependencies
         run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Check project memory links
+        run: python -m unittest ailig.tests.test_composition_0_4.CompositionTests.test_continuity_index_links
       - name: Emit, inspect and execute an ELF64 object
         run: python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py' -v

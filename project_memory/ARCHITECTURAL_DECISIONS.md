@@ -1,0 +1,7 @@
+# Decisões
+
+O [diretório de ADRs](../ailig/adr) é a referência. Para esta etapa, leia o
+[ADR 0022 sobre memória](../ailig/adr/0022-typed-memory-cir-and-source.md) e o
+[ADR 0023 sobre origens e admissão](../ailig/adr/0023-value-origin-and-scalar-admission.md).
+
+Para o M5, consulte o [ADR 0024](../ailig/adr/0024-atomic-stack-flow.md).

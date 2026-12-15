@@ -11,7 +11,7 @@ from typing import Any
 from ailig.validator import ValidationError
 
 from ailig.char_semantics_0_3 import validate_char_value_0_3
-from ailig.g_bounded_parser_0_3 import BoundedSyntaxError, IDENTIFIER, _error, _lines, parse_bounded_type_0_3
+from ailig.g_bounded_parser_0_3 import BoundedSyntaxError, IDENTIFIER, _error, _lines, cir_parameter_names, parse_bounded_type_0_3
 from ailig.structured_control_flow_0_3 import build_structured_function_body_0_3
 from ailig.structured_linked_module_0_3 import build_structured_linked_module_0_3
 from ailig.type_system_0_3 import build_language_type_descriptor_0_3
@@ -314,7 +314,8 @@ def compile_g_structured_0_3(source: str) -> tuple[dict[str, Any], dict[str, dic
         _, _, result_text, _, raw_blocks = parsed[name]
         blocks = []
         for block_line, block_name, params, statements in raw_blocks:
-            available = {item[0]: (item[1], f"param:{item[0]}") for item in params}
+            wire_names = cir_parameter_names(params, statements)
+            available = {item[0]: (item[1], f"param:{wire_names[item[0]]}") for item in params}
             operations = []
             for statement_line, statement in statements[:-1]:
                 declaration = LET.fullmatch(statement)
@@ -607,7 +608,7 @@ def compile_g_structured_0_3(source: str) -> tuple[dict[str, Any], dict[str, dic
                 {
                     "name": block_name,
                     "parameters": [
-                        {"name": item[0], "type_sha256": type_id(item[1], block_line)}
+                        {"name": wire_names[item[0]], "type_sha256": type_id(item[1], block_line)}
                         for item in params
                     ],
                     "operations": operations,

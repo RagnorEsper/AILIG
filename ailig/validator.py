@@ -2181,7 +2181,10 @@ def validate_typed_function_body(value: Any) -> dict[str, Any]:
                 raise ValidationError(path, "return must terminate with the declared result type")
             returned += 1
         for output in outputs:
-            available[f"{operation_id}:{output['name']}"] = output["type_sha256"]
+            origin = f"{operation_id}:{output['name']}"
+            if origin in available:
+                raise ValidationError(path, f"duplicate value origin {origin}")
+            available[origin] = output["type_sha256"]
     if returned != 1:
         raise ValidationError("$.operations", "body must contain exactly one terminal return")
     declared = _hash(item["body_sha256"], "$.body_sha256")

@@ -36,9 +36,10 @@ e outras combinações de operação e ordenação estão fora desta revisão.
 A fixture registra as instruções e executa contagem concorrente e
 publicação release/acquire com duas células atômicas. A revisão 0.1
 fornece um CIR experimental para emissão de funções ABI individuais.
-Barreiras, load, store, exchange e fetch-add sobre uma referência única
-`u64` estão disponíveis no CIR estruturado de memória. Células compartilhadas e proveniência
-entre funções permanecem pendentes nessa representação.
+O CIR estruturado admite barreiras e nove operações sobre referência única
+`u64`. Inclui load, store, exchange, cinco variantes de fetch e CAS forte.
+A emissão aceita empréstimos internos de células locais e fluxo acíclico.
+Células compartilhadas entre threads permanecem na interface especializada.
 O teste de execução exercita resultados observáveis em um host x86-64.
 A descrição de ordenação do alvo vem do [Intel SDM, vol. 3A](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf).
 
@@ -215,7 +216,7 @@ let barrier:unit = atomic.fence {"effects":["synchronization"],"inputs":[],"orde
 Os interpretadores sequenciais Python e Rust registram a operação no
 trace e devolvem unit. A execução sequencial não modela interleavings.
 O backend ELF64 preserva a posição da barreira entre operações de pilha
-e emite MFENCE na fatia linear freestanding.
+e emite MFENCE na posição indicada pelo fluxo freestanding.
 
 ## Fetch-add no CIR estruturado de memória
 
@@ -270,7 +271,7 @@ objeto e a desassemblagem que contém `LOCK CMPXCHG`.
 ## Empréstimo de células entre funções
 
 O backend ELF64 admite chamadas internas `call.memory` com
-`ownership=borrow` em corpos freestanding lineares. A entrada pública
+`ownership=borrow` em corpos freestanding acíclicos. A entrada pública
 continua `(u64, u64) -> u64`. Um chamador pode emprestar uma célula
 `u64` viva da sua pilha por referência única. O receptor pode operar sobre
 a célula e emprestá-la a outra função interna. O endereço continua
@@ -281,6 +282,35 @@ retorno. A ABI interna admite até seis argumentos escalares ou referências
 A emissão rejeita passagem por movimento, empréstimos duplicados da
 mesma célula na mesma chamada, referências liberadas e liberação de uma
 referência emprestada pelo receptor. Resultados de referência, ponteiros
-brutos, statics e fluxo de múltiplos blocos seguem fora dessa emissão.
+brutos, statics e junções de proveniência divergente seguem fora dessa emissão.
 A fixture verifica propagação por duas chamadas, compare-exchange com e
 sem escrita, reutilização da célula no chamador e emissão reproduzível.
+
+## Composição nativa com fluxo acíclico
+
+Em `ailig memory 0.4`, os blocos podem usar as regras escalares ELF64 de
+`u64` para somas, subtrações, multiplicações, lógica bit a bit, comparações,
+divisão, resto e deslocamentos. Os literais escalares incluem `u32` e `bool`.
+Operações com falha aritmética exigem `--terminal-traps`. Nesse ambiente,
+overflow verificado, divisão por zero e deslocamento inválido terminam em
+`UD2`. Um trap encerra a execução e não desfaz escritas anteriores.
+
+Os saltos passam argumentos por posição. Cada aresta transfere uma vez
+cada alocação local viva. Uma referência emprestada pode deixar de ser
+usada, mas jamais aparecer duas vezes na mesma aresta. O compilador visita
+o grafo em ordem topológica. Uma junção só admite uma referência cuja
+origem e condição de empréstimo coincidem em todos os predecessores.
+Essa política conservadora também rejeita programas em que células diferentes
+chegariam ao mesmo parâmetro em caminhos mutuamente exclusivos.
+
+Em `examples/m5_atomic_flow.ailig` a comparação com 41 escolhe entre
+adição modular no sucesso e subtração modular na falha. A junção libera
+a célula uma vez. O smoke Linux exige os resultados 84 para (41, 42) e
+2⁶⁴ − 2 para (40, 42). O recibo `atomic_flow` vincula fonte, objeto e
+desassemblagem. Os interpretadores comparam também o estado final da memória.
+
+Os testes de concorrência com células ABI em RAM coerente e os recibos
+sequenciais de memória estruturada são evidências distintas. O próximo
+contrato deve explicitar a transição de posse exclusiva para compartilhada,
+quais acessos comuns ficam proibidos e quando a exclusividade retorna.
+Volatile, MMIO e DMA exigem especificações e simulações separadas.

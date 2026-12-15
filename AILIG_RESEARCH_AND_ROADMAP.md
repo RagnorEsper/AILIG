@@ -276,11 +276,12 @@ compare-exchange e barreiras. A fixture verifica publicação concorrente,
 compare-exchange sob disputa e ordenação SeqCst com operações diretas e
 com barreiras entre acessos relaxed. O CIR estruturado suporta as dez
 operações atômicas registradas, com emissão nativa para células locais
-na pilha. Chamadas internas lineares podem emprestar referências únicas
-a essas células, inclusive por mais de um nível de chamada. O pacote
-Linux valida execução fora do checkout. Fluxo com múltiplos blocos,
-proveniência geral entre funções e as frentes de hardware abaixo
-continuam pendentes.
+na pilha. Chamadas internas podem emprestar referências únicas em vários
+níveis. O [fluxo com junção](ailig/examples/m5_atomic_flow.ailig) combina
+CAS, comparação e aritmética em blocos acíclicos. O backend exige a mesma
+origem de cada referência na junção. O pacote Linux testa os dois caminhos
+fora do checkout. Permanecem pendentes compartilhamento no CIR estruturado,
+proveniência geral entre funções e as frentes de hardware abaixo.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

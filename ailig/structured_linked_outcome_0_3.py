@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
-from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
+from ailig.structured_linked_executor_0_3 import StructuredLinkedExecutionLimitError, execute_structured_linked_module_0_3
 from ailig.structured_linked_execution_limits_0_3 import validate_structured_linked_execution_limits_0_3
 from ailig.typed_function_body_0_3 import INTEGER_TYPES
 from ailig.validator import ValidationError,canonical_hash
@@ -15,9 +15,6 @@ def _classify(message:str)->dict[str,str]:
     if "arithmetic overflow" in message:return _failure("execution","arithmetic_overflow","checked arithmetic exceeded its domain")
     if "entrypoint" in message:return _failure("entrypoint","invalid_entrypoint","entrypoint is not an exported linked function")
     if "argument" in message:return _failure("arguments","invalid_arguments","arguments differ from the entry signature")
-    if message.startswith("resource:"):
-        code=message.split(":",1)[1];return _failure("resources",code,"structured linked execution budget was exceeded")
-    if message in {"call_depth_exceeded","operation_budget_exceeded","trace_budget_exceeded","argument_bytes_exceeded","live_value_bytes_exceeded"}:return _failure("resources",message,"structured linked execution budget was exceeded")
     return _failure("execution","internal_error","validated linked execution failed unexpectedly")
 
 def execute_structured_linked_module_outcome_0_3(linked:Any,entrypoint:Any,arguments:Any,limits:Any)->dict[str,Any]:
@@ -32,6 +29,8 @@ def execute_structured_linked_module_outcome_0_3(linked:Any,entrypoint:Any,argum
     if failure is None and not isinstance(arguments,list):failure=_failure("arguments","invalid_container","arguments must be an array")
     if failure is None:
         try:receipt=execute_structured_linked_module_0_3(linked,entrypoint,arguments,limits)
+        except StructuredLinkedExecutionLimitError as error:
+            failure=_failure("resources",str(error),"structured linked execution budget was exceeded")
         except Exception as error:failure=_classify(str(error))
     unsigned={**base,"status":"succeeded" if failure is None else "failed","receipt":receipt,"failure":failure}
     return {**unsigned,"outcome_sha256":canonical_hash(unsigned)}

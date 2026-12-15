@@ -654,6 +654,98 @@ end
                 self.assertIn(diagnostic, rejected.stderr)
                 self.assertEqual(caller.read_bytes(), original)
 
+    def test_structured_binding_and_scalar_signature_policy(self):
+        from ailig.tests.test_composition_0_4 import SOURCE as binding
+        from ailig.tests.test_profile_control_0_4 import changed_signatures
+
+        obj = self.root / "binding.o"
+        for local in ("other", "param"):
+            self.cir.write_text(binding.replace("param", local), encoding="utf-8")
+            self.run_emitter(obj, split=("--source",)).check_returncode()
+            native = self.run_linked(obj, [(3, 10), (2**63, 1)])
+            self.assertEqual(native.stdout, struct.pack("<QQ", 16, 1))
+        prior = obj.read_bytes()
+        module = compile_g_profile(binding)[2]
+        for patch in ({"abi": "c"}, {"effects": ["external"]}):
+            modified = changed_signatures({"module": module, "plan_sha256": ""}, patch,
+                                          [{"kind": "primitive", "name": "u64"}] * 2)
+            self.cir.write_bytes(canonical_bytes(modified["module"]))
+            result = self.run_emitter(obj)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"scalar emission requires the ailig ABI", result.stderr)
+            self.assertEqual(obj.read_bytes(), prior)
+
+    def test_structured_stack_branch_join_and_rejections(self):
+        from ailig.tests.test_composition_0_4 import FLOW
+
+        obj = self.root / "flow.o"
+        self.cir.write_text(FLOW)
+        self.run_emitter(obj, split=("--source",)).check_returncode()
+        cases = [(41, 42), (40, 42), (41, 2**63), (0, 0)]
+        native = self.run_linked(obj, cases)
+        self.assertEqual(native.returncode, 0)
+        self.assertEqual(native.stdout, struct.pack("<QQQQ", 84, 2**64 - 2, 0, 0))
+        prior = obj.read_bytes()
+        prefix, miss = FLOW.split("block miss")
+        free = next(line for line in FLOW.splitlines() if line.startswith("let released:"))
+        alloc = next(line for line in FLOW.splitlines() if line.startswith("let cell:"))
+        replacement = alloc.replace("let cell:", "let other:").replace("param:a", "param:b")
+        different = miss.replace("jump ", free + "\n" + replacement + "\njump ").replace(
+            'arguments":[{"source":"param:cell"', 'arguments":[{"source":"other:value"')
+        aliased = FLOW.replace('{"name":"b","type":"u64"},{"name":"cell","type":"ref"}]',
+                               '{"name":"b","type":"u64"},{"name":"cell","type":"ref"},{"name":"copy","type":"ref"}]')
+        aliased = aliased.replace('{"source":"cell:value","type":"ref"}]',
+                                  '{"source":"cell:value","type":"ref"},{"source":"cell:value","type":"ref"}]')
+        dropped = FLOW.replace("let observed:", alloc.replace("let cell:", "let other:") + "\nlet observed:")
+        for source, reason in (
+            (prefix + "block miss" + miss.replace("jump ", free + "\njump "), b"requires a live reference"),
+            (prefix + "block miss" + different, b"provenance differs at join"),
+            (aliased, b"cannot alias unique references"),
+            (dropped, b"drops a live allocation"),
+            (FLOW.replace("u64.add.wrapping", "u64.add.checked"), b"terminal trap environment"),
+        ):
+            with self.subTest(reason=reason):
+                self.cir.write_text(source)
+                result = self.run_emitter(obj, split=("--source",))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stderr)
+                self.assertEqual(obj.read_bytes(), prior)
+
+    def test_structured_stack_scalar_rules_traps_and_invalid_arrays(self):
+        from ailig.tests.test_composition_0_4 import CAS
+
+        obj = self.root / "arithmetic.o"
+        for opcode, operand, expected in (
+            ("add.wrapping", 42, 84), ("mul.saturating", 2**64 - 1, 2**64 - 1),
+            ("div.checked", 2, 21), ("rem", 4, 2), ("shl", 1, 84), ("xor", 255, 213),
+            ("add.checked", 2**64 - 1, None), ("shr", 64, None), ("div.checked", 0, None),
+        ):
+            with self.subTest(opcode=opcode, operand=operand):
+                ty = "u32" if opcode in ("shr", "shl") else "u64"
+                op = {"effects": [], "inputs": [{"name": "left", "source": "answer:value", "type": "u64"},
+                                                {"literal": operand, "name": "right", "type": ty}]}
+                line = f"let total:u64 = u64.{opcode} " + canonical_bytes(op).decode()
+                text = CAS.replace("let released:", line + "\nlet released:").replace(
+                    'return {"value":{"source":"answer:', 'return {"value":{"source":"total:')
+                if ty == "u32":
+                    text = text.replace("type u64 =", 'type u32 = {"kind":"primitive","name":"u32"}\ntype u64 =')
+                self.cir.write_text(text)
+                emitted = self.run_emitter(obj, split=("--source",), terminal_traps=True)
+                self.assertEqual(emitted.returncode, 0, emitted.stderr)
+                native = self.run_linked(obj, [(41, 42)])
+                if expected is None:
+                    self.assertEqual(native.returncode, -signal.SIGILL)
+                else:
+                    self.assertEqual(native.stdout, struct.pack("<Q", expected))
+        prior = obj.read_bytes()
+        for raw in ("{}", '""'):
+            extra = 'let extra:unit = atomic.fence {"effects":["synchronization"],"inputs":' + raw + ',"order":"seq_cst"}'
+            self.cir.write_text(CAS.replace("let cell:", extra + "\nlet cell:"))
+            result = self.run_emitter(obj, split=("--source",))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"array", result.stderr)
+            self.assertEqual(obj.read_bytes(), prior)
+
     def test_native_stack_round_trip_matches_memory_interpreter(self):
         path = TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig"
         source = path.read_bytes()

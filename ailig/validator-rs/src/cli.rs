@@ -1151,7 +1151,11 @@ fn check_g_function_path(path: &str) -> Result<i32> {
     let source_name = source_path.to_string_lossy().replace('\\', "/");
     let source = fs::read_to_string(&source_path)
         .map_err(|error| format!("{}: {error}", source_path.display()))?;
-    match compile_g_function_with_source_map_0_2(&source, &source_name) {
+    check_legacy_source(&source, &source_name)
+}
+
+fn check_legacy_source(source: &str, source_name: &str) -> Result<i32> {
+    match compile_g_function_with_source_map_0_2(source, source_name) {
         Ok((interface, bodies, source_map)) => {
             let exports = interface["functions"]
                 .as_array()
@@ -1809,7 +1813,18 @@ pub fn run() -> Result<i32> {
         [_, command, path, flag, store] if command == "check" && flag == "--store" => {
             check_locked_ailig_project(path, store)
         }
-        [_, command, path] if command == "check" => check_g_function_path(path),
+        [_, command, path] if command == "check" => {
+            if Path::new(path).is_dir() {
+                return check_g_function_path(path);
+            }
+            let source = read_epoch_source(Path::new(path))?;
+            let name = path.replace('\\', "/");
+            match crate::check_source::check(&source, &name) {
+                Ok(Some(report)) => { println!("{report}"); Ok(0) }
+                Ok(None) => check_legacy_source(&source, &name),
+                Err(error) => { eprintln!("{error}"); Ok(2) }
+            }
+        }
         [_, command, path] if command == "new" => create_ailig_project(path),
         [_, command, name, version, sources, entry_module, entrypoint]
             if command == "build-project-manifest-0.2" =>

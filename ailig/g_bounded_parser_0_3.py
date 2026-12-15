@@ -56,6 +56,19 @@ def _lines(source: str) -> list[tuple[int, str]]:
     return [(number, raw.strip()) for number, raw in enumerate(source.splitlines(), 1) if raw.strip() and not raw.lstrip().startswith("#")]
 
 
+def cir_parameter_names(parameters, statements):
+    """The wire keys param:<input> and <local>:value must be disjoint.
+
+    Only the conflicting scope needs positional names. Renaming the complete
+    parameter list keeps lexicographic order and thus the argument ABI intact.
+    Source bindings and operation identities remain unchanged.
+    """
+    names = [parameter[0] for parameter in parameters]
+    if "value" in names and any(line.startswith("let param:") for _, line in statements):
+        return {name: f"p{index:08d}" for index, name in enumerate(names)}
+    return {name: name for name in names}
+
+
 def compile_g_bounded_0_3(source: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     try: expanded, definitions = alias_ext.expand(source)
     except alias_ext.AliasError as error: raise _error(error.line, "alias_error", str(error)) from error
@@ -114,7 +127,8 @@ def compile_g_bounded_0_3(source: str) -> tuple[dict[str, Any], dict[str, dict[s
     bodies = {}
     for header_number, match, statements in sections:
         _, name, _, result_text = match.groups(); parameters = parsed_parameters[name]
-        available = {parameter_name: (type_text, f"param:{parameter_name}") for parameter_name, type_text, _ in parameters}
+        wire_names = cir_parameter_names(parameters, statements)
+        available = {parameter_name: (type_text, f"param:{wire_names[parameter_name]}") for parameter_name, type_text, _ in parameters}
         operations = []; returned = False
         for number, statement in statements:
             if statement.startswith("let "):
@@ -193,7 +207,7 @@ def compile_g_bounded_0_3(source: str) -> tuple[dict[str, Any], dict[str, dict[s
             else: raise _error(number, "unknown_statement", "expected let or return")
         if not returned: raise _error(header_number, "missing_return", "function has no return")
         try:
-            bodies[name] = build_typed_function_body_0_3(interface, name, [{"name": parameter_name, "type_sha256": identities[json.dumps(node, sort_keys=True, separators=(",", ":"))]} for parameter_name, _, node in parameters], operations)
+            bodies[name] = build_typed_function_body_0_3(interface, name, [{"name": wire_names[parameter_name], "type_sha256": identities[json.dumps(node, sort_keys=True, separators=(",", ":"))]} for parameter_name, _, node in parameters], operations)
         except Exception as error:
             raise _error(header_number, "invalid_semantics", str(error)) from error
     return interface, bodies

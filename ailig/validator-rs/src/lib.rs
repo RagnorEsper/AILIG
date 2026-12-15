@@ -12,6 +12,7 @@ mod bounded_executor_0_3;
 mod bounded_project_0_3;
 mod bounded_runtime_artifact_0_3;
 mod char_semantics_0_3;
+mod check_source;
 mod cir;
 mod cir_0_2;
 mod cir_executor_0_2;

@@ -237,7 +237,10 @@ class SemanticFunction:
                 raise ValueError(f"{self.name}.{operation.id}: operation must produce one value")
             if operation.outputs:
                 output = operation.outputs[0]
-                available[f"{operation.id}:value"] = output.value_type
+                origin = f"{operation.id}:value"
+                if origin in available:
+                    raise ValueError(f"{self.name}: duplicate value origin {origin}")
+                available[origin] = output.value_type
             operation_ids.add(operation.id)
         if returns != 1 or not self.operations or self.operations[-1].opcode != "result.return":
             raise ValueError(f"{self.name}: requires one terminal return")

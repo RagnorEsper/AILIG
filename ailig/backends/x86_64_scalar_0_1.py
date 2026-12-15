@@ -10,6 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from ailig import g_memory_0_4, g_profile_0_4, memory_cir_0_4, memory_operations_0_4
+from ailig.call_graph_0_4 import order
 from ailig.indirect_call_0_4 import targets
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.validator import ValidationError, canonical_bytes
@@ -56,7 +57,24 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _memory_assembly(module, entry_symbol):
+def _stack_layout(blocks):
+    slots = {}
+    slot = 0
+    for name, block in blocks.items():
+        block_slots = {}
+        for parameter in block["parameters"]:
+            block_slots["param:" + parameter["name"]] = f"{8 * slot}(%rsp)"
+            slot += 1
+        for operation in block["operations"]:
+            block_slots[operation["id"] + ":value"] = f"{8 * slot}(%rsp)"
+            slot += 1
+        slots[name] = block_slots
+    # CALL pushes a return address. Reserve a frame that realigns RSP before nested calls.
+    frame_bytes = (8 * slot + 7) // 16 * 16 + 8
+    return slots, frame_bytes
+
+
+def _memory_assembly(module, entry_symbol, *, terminal_traps):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
     if interface["profile"] != "freestanding" or len(module["entrypoints"]) != 1 or module["statics"]:
@@ -69,39 +87,73 @@ def _memory_assembly(module, entry_symbol):
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
     for body in module["bodies"]:
         function = body["function"]
-        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry))
+        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry, terminal_traps))
     lines.append('.section .note.GNU-stack,"",@progbits')
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def _memory_function(body, signature, types, symbols, is_entry):
+def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
     u64 = memory_operations_0_4.U64
     unit = memory_operations_0_4.UNIT
     parameters = signature["parameters"]
     if is_entry and (parameters != [u64, u64] or signature["result"] != u64):
-        raise ValueError("stack lowering requires a linear (u64, u64) -> u64 memory function")
-    if (len(body["blocks"]) != 1 or len(parameters) > len(ARGUMENT_REGISTERS)
+        raise ValueError("stack lowering requires a (u64, u64) -> u64 memory function")
+    if (len(parameters) > len(ARGUMENT_REGISTERS)
             or signature["result"] not in (u64, unit)
             or signature["effects"] not in (["memory"], ["memory", "synchronization"])):
-        raise ValueError("native stack functions require linear memory bodies and scalar results")
+        raise ValueError("native stack functions require memory effects and scalar results")
     for node in parameters:
         if node != u64 and (node["kind"] != "reference" or node["access"] != "unique"
                             or node["target"] != u64):
             raise ValueError("native stack parameters require u64 or unique u64 references")
-    block = body["blocks"][0]
     symbol = symbols[body["function"]]
-    lines = [f".type {symbol},@function", f"{symbol}:"]
-    # SysV enters with rsp offset by the return address. Align it for any nested call.
-    frame = ((len(block["operations"]) + len(parameters)) * 8 + 15) // 16 * 16 + 8
-    lines.append(f"    subq ${frame}, %rsp")
-    scalars = {}
-    live = {}
+    blocks = {b["name"]: b for b in body["blocks"]}
+    labels = {name: f"{symbol}_block{index}" for index, name in enumerate(blocks)}
+    slots, frame = _stack_layout(blocks)
+    entry = body["entry_block"]
+    edges = {}
+    for name, block in blocks.items():
+        term = block["terminator"]
+        edges[name] = [term[key] for key in ("target", "true_target", "false_target") if key in term]
+    traps = any(op["op"] in TRAPPING_INTEGER_OPS for b in blocks.values() for op in b["operations"])
+    if traps and not terminal_traps:
+        raise ValueError("trapping integer operation requires a terminal trap environment")
+
+    lines = [f".type {symbol},@function", f"{symbol}:", f"    subq ${frame}, %rsp"]
     borrowed = {}
-    for index, (param, register, node) in enumerate(zip(
-            block["parameters"], ARGUMENT_REGISTERS[:len(parameters)], parameters, strict=True)):
-        slot = f"{index * 8}(%rsp)"
-        lines.append(f"    movq {register}, {slot}")
-        (scalars if node == u64 else borrowed)[f'param:{param["name"]}'] = slot
+    for index, param in enumerate(blocks[entry]["parameters"]):
+        source = "param:" + param["name"]
+        slot = slots[entry][source]
+        lines.append(f"    movq {ARGUMENT_REGISTERS[index]}, {slot}")
+        if parameters[index] != u64:
+            borrowed[source] = slot
+    lines.append(f"    jmp {labels[entry]}")
+
+    # A reference names its original storage, never a copy of its contents.
+    # Visit all predecessors before a join and require identical provenance.
+    incoming = {entry: ({}, borrowed)}
+    for name in reversed(order(edges, "$.blocks", "native stack flow")):
+        live, borrowed = incoming[name]
+        lines.append(labels[name] + ":")
+        lines.extend(_memory_block(blocks[name], types, symbols, symbol, signature,
+                                   slots, labels, blocks, incoming, live.copy(), borrowed))
+    lines.extend((f"{symbol}_return:", f"    addq ${frame}, %rsp", "    ret"))
+    if traps:
+        lines.extend((f"{symbol}_overflow:", "    ud2"))
+    lines.append(f".size {symbol},.-{symbol}")
+    return lines
+
+
+def _memory_block(block, types, symbols, symbol, signature, slots, labels, blocks,
+                  incoming, live, borrowed):
+    u64 = memory_operations_0_4.U64
+    locations = slots[block["name"]]
+    lines = []
+    scalars = {}
+    for param in block["parameters"]:
+        key = "param:" + param["name"]
+        if key not in live and key not in borrowed:
+            scalars[key] = locations[key]
 
     def load_scalar(port):
         if "literal" in port:
@@ -109,10 +161,10 @@ def _memory_function(body, signature, types, symbols, is_entry):
         else:
             lines.append(f'    movq {scalars[port["source"]]}, %rax')
 
-    for index, op in enumerate(block["operations"]):
+    for op in block["operations"]:
         opcode = op["op"]
-        slot = f"{(index + len(parameters)) * 8}(%rsp)"
         result = f'{op["id"]}:value'
+        slot = locations[result]
         ports = {port["name"]: port for port in op["inputs"]}
         if opcode == "atomic.fence":
             _, _, lowering = ATOMIC_U64_RULES["fence", op["order"]]
@@ -120,7 +172,7 @@ def _memory_function(body, signature, types, symbols, is_entry):
         elif opcode == "mem.alloc":
             node = types[op["outputs"][0]["type_sha256"]]
             if (op["storage"] != "stack" or node["kind"] != "reference"
-                    or node["target"] != u64):
+                    or node["access"] != "unique" or node["target"] != u64):
                 raise ValueError("native memory requires an owned stack u64")
             load_scalar(ports["value"])
             lines.append(f"    movq %rax, {slot}")
@@ -188,18 +240,75 @@ def _memory_function(body, signature, types, symbols, is_entry):
                 del live[reference]
         elif opcode == "const.unit":
             continue
-        elif opcode in {"const.u64", "const.value"} and types[op["outputs"][0]["type_sha256"]] == u64:
+        elif opcode in SCALAR_LITERALS or opcode == "const.value":
+            node = types[op["outputs"][0]["type_sha256"]]
+            if node["kind"] != "primitive" or node["name"] not in ("u64", "u32", "bool"):
+                raise ValueError("unsupported native stack literal")
             load_scalar(ports["literal"])
+            lines.append(f"    movq %rax, {slot}")
+            scalars[result] = slot
+        elif opcode in SCALAR_RULES or opcode == "u64.not":
+            if opcode == "u64.not":
+                load_scalar(ports["value"])
+                lines.append("    notq %rax")
+            else:
+                # A fresh output slot is safe scratch for immediate right operands.
+                # In particular, division and shifts clobber rdx and rcx.
+                right = ports["right"]
+                if "literal" in right:
+                    load_scalar(right)
+                    lines.append(f"    movq %rax, {slot}")
+                    operand = slot
+                else:
+                    operand = scalars[right["source"]]
+                load_scalar(ports["left"])
+                lines.extend(rule.format(right=operand, overflow=f"{symbol}_overflow")
+                             for rule in SCALAR_RULES[opcode])
             lines.append(f"    movq %rax, {slot}")
             scalars[result] = slot
         else:
             raise ValueError(f"unsupported native stack operation: {opcode}")
-    terminator = block["terminator"]
-    if terminator["kind"] != "return":
-        raise ValueError("native stack lowering requires a return terminator")
-    if signature["result"] == u64:
-        load_scalar(terminator["value"])
-    lines.extend((f"    addq ${frame}, %rsp", "    ret", f".size {symbol},.-{symbol}"))
+
+    def emit_edge(target, arguments):
+        owned, loans = {}, {}
+        forwarded = set()
+        for arg, param in zip(arguments, blocks[target]["parameters"], strict=True):
+            source = arg["source"]
+            dest = "param:" + param["name"]
+            if source in scalars:
+                lines.extend((f"    movq {scalars[source]}, %rax",
+                              f"    movq %rax, {slots[target][dest]}"))
+                continue
+            if source in forwarded:
+                raise ValueError("native stack edge cannot alias unique references")
+            forwarded.add(source)
+            if source in live:
+                owned[dest] = live[source]
+            elif source in borrowed:
+                loans[dest] = borrowed[source]
+            else:
+                raise ValueError("native stack edge requires a live reference")
+        if live.keys() - forwarded:
+            raise ValueError("native stack edge drops a live allocation")
+        state = (owned, loans)
+        if incoming.setdefault(target, state) != state:
+            raise ValueError("native stack reference provenance differs at join")
+        lines.append(f"    jmp {labels[target]}")
+
+    term = block["terminator"]
+    if term["kind"] == "return":
+        if signature["result"] == u64:
+            load_scalar(term["value"])
+        lines.append(f"    jmp {symbol}_return")
+    elif term["kind"] == "jump":
+        emit_edge(term["target"], term["arguments"])
+    else:
+        load_scalar(term["condition"])
+        other = labels[block["name"]] + "_false"
+        lines.extend(("    testq %rax, %rax", f"    je {other}"))
+        emit_edge(term["true_target"], term["true_arguments"])
+        lines.append(other + ":")
+        emit_edge(term["false_target"], term["false_arguments"])
     return lines
 
 
@@ -481,7 +590,7 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")
-        return _memory_assembly(cir, entry_symbol), None
+        return _memory_assembly(cir, entry_symbol, terminal_traps=terminal_traps), None
     linked = validate_structured_linked_module_0_3(cir)
     interface = linked["interface"]
     if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:
@@ -492,6 +601,8 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     u32 = {"kind": "primitive", "name": "u32"}
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
+        if signature["abi"] != "ailig" or signature["effects"]:
+            raise ValueError("scalar emission requires the ailig ABI and an empty effect set")
         parameters = signature["parameters"]
         if signature["result"] != u64:
             raise ValueError("expected scalar u64 function result")
@@ -582,19 +693,7 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
         raise ValueError("indirect selector requires a terminal trap environment")
 
     labels = {name: f"{symbol}_block{index}" for index, name in enumerate(blocks)}
-    slots = {}
-    slot = 0
-    for name, block in blocks.items():
-        block_slots = {}
-        for parameter in block["parameters"]:
-            block_slots["param:" + parameter["name"]] = f"{8 * slot}(%rsp)"
-            slot += 1
-        for operation in block["operations"]:
-            block_slots[operation["id"] + ":value"] = f"{8 * slot}(%rsp)"
-            slot += 1
-        slots[name] = block_slots
-    # CALL pushes a return address. Reserve a frame that realigns RSP before nested calls.
-    frame_bytes = (8 * slot + 7) // 16 * 16 + 8
+    slots, frame_bytes = _stack_layout(blocks)
     entry = body["entry_block"]
     lines = [f".type {export_symbol},@function", f"{export_symbol}:"] if export_symbol else []
     lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))

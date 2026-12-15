@@ -1433,7 +1433,11 @@ fn validate_operations(
             return Err(format!("{operation_path}: {opcode} signature mismatch"));
         }
         for (name, identity, _) in outputs {
-            available.insert(format!("{id}:{name}"), identity);
+            let origin = format!("{id}:{name}");
+            if available.contains_key(&origin) {
+                return Err(format!("{operation_path}: duplicate value origin {origin}"));
+            }
+            available.insert(origin, identity);
         }
     }
     Ok(available)

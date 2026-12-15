@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 18,
+    "ailig_examples": 19,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -20,6 +20,7 @@
       "examples/explicit_stack_factorial.ailig",
       "examples/indirect_call.ailig",
       "examples/m4_stack_u64.ailig",
+      "examples/m5_atomic_flow.ailig",
       "examples/m5_atomic_u64.ailig",
       "examples/m5_structured_cas_u64.ailig",
       "examples/memory_owned_stack.ailig",
@@ -33,7 +34,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 188,
+    "python_test_modules": 189,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -53,6 +54,7 @@
       "tests/test_char_language_0_3.py",
       "tests/test_char_semantics_0_3.py",
       "tests/test_cir_0_1_roundtrip.py",
+      "tests/test_composition_0_4.py",
       "tests/test_content_store.py",
       "tests/test_control_analysis_0_4.py",
       "tests/test_ed25519.py",
@@ -245,7 +247,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "cabdb6d3addb206edcfcdae535b5218c56f37f56a1f414d64de23713fc1ad45a",
+  "matrix_sha256": "7e09f7d2197a02da3a35a47ff8612c77316941b6677667ddda3c40a8ba31c6d4",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2946,9 +2948,10 @@
       ],
       "evidence": [
         "spec/OPERATION_REGISTRY_0_3.json",
-        "spec/MEMORY_MODEL_0_3.md"
+        "spec/MEMORY_MODEL_0_3.md",
+        "spec/AILIG_M5_ATOMIC_U64_0_1.md"
       ],
-      "required_action": "Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance.",
+      "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
       "state": "partial",
       "subject": "systems-effects"
     },
@@ -3043,7 +3046,7 @@
       "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "5463522361fcf927c030d2b79d0ffdabf5daefc23c50a18619b590fa07161a0b",
+      "sha256": "c192cd976a0238cdc02b7ba10bf40ab43c45d811b0b22d610bcd4cb463368707",
       "status": "",
       "title": "M5 · Contrato experimental de atomics u64",
       "version": "0.1"
@@ -3073,7 +3076,7 @@
       "path": "spec/AI_TYPED_PATCH_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "057a8ba22a4ceb533b820028fcb717d574c6695277d7b56336b11744c211383a",
+      "sha256": "357c3bbc6a39d8ba226a0deacac63059b89b6b67a9648ade2130d60827d33581",
       "status": "experimental candidate. This is a bounded executable slice of `ai-graph-patch`, not promotion of that gap or a general refactoring engine.",
       "title": "Experimental typed local AI patches 0.4",
       "version": "0.4"

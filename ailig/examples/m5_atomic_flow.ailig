@@ -1,0 +1,29 @@
+ailig memory 0.4
+module m5.atomic-flow
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory","synchronization"],"entry":"entry","export":true,"parameters":["u64","u64"],"result":"u64"}
+block entry = [{"name":"a","type":"u64"},{"name":"b","type":"u64"}]
+let cell:ref = mem.alloc {"capability":null,"effects":["memory"],"inputs":[{"name":"value","source":"param:a","type":"u64"}],"region":"local","representation":"native","storage":"stack"}
+let observed:u64 = atomic.compare-exchange {"effects":["memory","synchronization"],"failure_order":"acquire","inputs":[{"literal":41,"name":"expected","type":"u64"},{"name":"reference","source":"cell:value","type":"ref"},{"name":"value","source":"param:b","type":"u64"}],"order":"acq_rel"}
+let matched:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"observed:value","type":"u64"},{"literal":41,"name":"right","type":"u64"}]}
+branch {"condition":{"source":"matched:value","type":"bool"},"false_arguments":[{"source":"param:b","type":"u64"},{"source":"cell:value","type":"ref"}],"false_target":"miss","true_arguments":[{"source":"param:b","type":"u64"},{"source":"cell:value","type":"ref"}],"true_target":"hit"}
+endblock
+block hit = [{"name":"b","type":"u64"},{"name":"cell","type":"ref"}]
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+let total:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"answer:value","type":"u64"},{"name":"right","source":"param:b","type":"u64"}]}
+jump {"arguments":[{"source":"param:cell","type":"ref"},{"source":"total:value","type":"u64"}],"target":"join"}
+endblock
+block join = [{"name":"cell","type":"ref"},{"name":"total","type":"u64"}]
+let released:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"param:total","type":"u64"}}
+endblock
+block miss = [{"name":"b","type":"u64"},{"name":"cell","type":"ref"}]
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+let total:u64 = u64.sub.wrapping {"effects":[],"inputs":[{"name":"left","source":"answer:value","type":"u64"},{"name":"right","source":"param:b","type":"u64"}]}
+jump {"arguments":[{"source":"param:cell","type":"ref"},{"source":"total:value","type":"u64"}],"target":"join"}
+endblock
+end

@@ -84,6 +84,30 @@ fn same_reference(parent: &Value, child: &Value, target: &Value) -> bool {
         && child["target"] == *target
 }
 
+/// Shared order policy for structured memory and specialized atomic source.
+pub(crate) fn atomic_order(op: &str, order: &str, failure: Option<&str>) -> bool {
+    if op == "atomic.compare-exchange" {
+        return matches!(
+            (order, failure),
+            ("relaxed" | "release", Some("relaxed"))
+                | ("acquire" | "acq_rel", Some("relaxed" | "acquire"))
+                | ("seq_cst", Some("relaxed" | "acquire" | "seq_cst"))
+        );
+    }
+    failure.is_none()
+        && match op {
+            "atomic.load" => matches!(order, "relaxed" | "acquire" | "seq_cst"),
+            "atomic.store" => matches!(order, "relaxed" | "release" | "seq_cst"),
+            "atomic.fence" => matches!(order, "acquire" | "release" | "acq_rel" | "seq_cst"),
+            "atomic.exchange" | "atomic.fetch-add" | "atomic.fetch-sub" | "atomic.fetch-and"
+            | "atomic.fetch-or" | "atomic.fetch-xor" => matches!(
+                order,
+                "relaxed" | "acquire" | "release" | "acq_rel" | "seq_cst"
+            ),
+            _ => false,
+        }
+}
+
 pub fn signature(
     operation: &Value,
     interface: &Map<String, Value>,
@@ -137,23 +161,15 @@ pub fn signature(
                     interface["profile"].as_str(),
                     Some("systems" | "freestanding")
                 )
-                && matches!(
-                    operation["order"].as_str(),
-                    Some("acquire" | "release" | "acq_rel" | "seq_cst")
-                )
+                && atomic_order(op, operation["order"].as_str().unwrap_or_default(), None)
         }
 
         "atomic.compare-exchange" => {
             required = vec!["memory".to_owned(), "synchronization".to_owned()];
-            let orders = (
-                operation["order"].as_str(),
+            let valid_orders = atomic_order(
+                op,
+                operation["order"].as_str().unwrap_or_default(),
                 operation["failure_order"].as_str(),
-            );
-            let valid_orders = matches!(
-                orders,
-                (Some("relaxed" | "release"), Some("relaxed"))
-                    | (Some("acquire" | "acq_rel"), Some("relaxed" | "acquire"))
-                    | (Some("seq_cst"), Some("relaxed" | "acquire" | "seq_cst"))
             );
             matches!(
                 interface["profile"].as_str(),
@@ -172,15 +188,8 @@ pub fn signature(
         | "atomic.fetch-sub" | "atomic.fetch-and" | "atomic.fetch-or" | "atomic.fetch-xor" => {
             required = vec!["memory".to_owned(), "synchronization".to_owned()];
             let load = op == "atomic.load";
-            let order = operation["order"].as_str();
-            let valid_order = match op {
-                "atomic.load" => matches!(order, Some("relaxed" | "acquire" | "seq_cst")),
-                "atomic.store" => matches!(order, Some("relaxed" | "release" | "seq_cst")),
-                _ => matches!(
-                    order,
-                    Some("relaxed" | "acquire" | "release" | "acq_rel" | "seq_cst")
-                ),
-            };
+            let valid_order =
+                atomic_order(op, operation["order"].as_str().unwrap_or_default(), None);
             let valid_names = if load {
                 names == ["reference"]
             } else {

@@ -213,3 +213,16 @@ atravessa duas chamadas internas e a célula volta a ser usada pela
 entrada. A fixture compara a execução nativa com o interpretador Python
 e rejeita movimento, alias de referências únicas, uso após liberação e
 liberação pelo receptor do empréstimo.
+
+## Revisão de 15/12/2026
+
+A correção de origens, arrays, limites e ABI está documentada no
+[ADR 0023](../ailig/adr/0023-value-origin-and-scalar-admission.md).
+Use o [índice de retomada](RECOVERY_PROMPT.md) para localizar o estado
+corrente e as decisões. Os registros anteriores descrevem suas respectivas revisões.
+
+O [ADR 0024](../ailig/adr/0024-atomic-stack-flow.md) documenta a composição
+nativa de operações escalares, atômicas e memória em fluxos acíclicos.
+O comando `ailig check` cobre os formatos dos exemplos instalados.
+O reparo por exemplos é uma API experimental de Python. O próximo contrato
+deve tratar acesso compartilhado antes de estender o modelo aos dispositivos.

@@ -25,6 +25,9 @@ class LanguageInventoryTests(unittest.TestCase):
         self.assertEqual(inventory.render_reference(first), inventory.REFERENCE.read_text(encoding="utf-8"))
         self.assertFalse(first["policy"]["promotes_semantics"])
         self.assertTrue(first["policy"]["native_codegen_available"])
+        self.assertIn("backend nativo experimental emite ELF64", inventory.render_reference(first))
+        first["policy"]["native_codegen_available"] = False
+        self.assertIn("não registra um backend nativo", inventory.render_reference(first))
 
     def test_every_declared_operation_and_type_has_an_explicit_owner(self):
         live = inventory.build_language_inventory()

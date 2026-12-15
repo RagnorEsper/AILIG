@@ -3,9 +3,9 @@
 Gerado por `python -m ailig.language_inventory_0_1 --write`. Não editar manualmente.
 
 Este índice liga recurso, fonte, CIR, execução, perfis e testes. Arquivos de teste são
-testemunhos de cobertura, não prova de que passaram nesta revisão. Perfis declarados
-não comprovam execução física; o frontend estruturado é pure e o backend nativo
-da linguagem está ausente. Nenhuma promoção decorre deste inventário.
+testemunhos de cobertura. O resultado de cada execução depende da revisão testada.
+O backend nativo experimental emite ELF64 para Linux x86-64 no subconjunto documentado.
+Nenhuma promoção decorre deste inventário.
 
 Perfis indicam escopo declarado/revisado, não suporte integral; estado e limites
 qualificam cada recurso. Uma lista de fonte vazia também pode significar API/plano externo.
@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `784a9bfe858bed08dbb65507004a6b0e4ec617cff532d93485077f34b30c7086`. Matriz: `cabdb6d3addb206edcfcdae535b5218c56f37f56a1f414d64de23713fc1ad45a`.
+Inventário: `9d77ef08419825eb6c1ff0c9d5dbf1ea9f99860f9c1a6e320c5ec762b9916837`. Matriz: `7e09f7d2197a02da3a35a47ff8612c77316941b6677667ddda3c40a8ba31c6d4`.
 
 Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -50,7 +50,7 @@ Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 | [reference-pointer-slice](#reference-pointer-slice) | M2 | executable-subset | normative-extension | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [reproducible-soft-floats](#reproducible-soft-floats) | M1 | executable-subset | normative-extension | pure | pure, hosted, systems, freestanding |
 | [shared-core](#shared-core) | M1 | executable-subset | shared-core | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [systems-hardware](#systems-hardware) | M5 | partial | experimental | freestanding | systems, freestanding |
+| [systems-hardware](#systems-hardware) | M5 | partial | experimental | systems, freestanding | systems, freestanding |
 | [systems-integer-operations](#systems-integer-operations) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [target-abi](#target-abi) | M3 | partial | experimental | ausente/não aplicável | systems, freestanding |
 | [trust-release](#trust-release) | M9 | executable-subset | experimental | ausente/não aplicável | pure, hosted, systems, freestanding |
@@ -335,7 +335,7 @@ Backend nativo AILIG: `absent`.
 
 AILIG to native machine code and object files
 
-Limite: Accepted experimental ELF64 subset for Linux x86-64. General memory, general imports and other native targets remain outside this subset.
+Limite: Experimental Linux x86-64 ELF64. Scalar functions require the ailig ABI and an empty effect set. Stack memory follows its own effect contract.
 
 Próximo: Extend native lowering under the M5 and M6 contracts and retain installed package evidence.
 
@@ -345,7 +345,7 @@ Backend nativo AILIG: `experimental`.
 - cir: [ailig/structured_linked_module_0_3.py](../ailig/structured_linked_module_0_3.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py)
 - python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/toolchain_bundle_0_4.py](../ailig/toolchain_bundle_0_4.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml)
+- tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py)
 - contracts: [docs/AILIG_M4_SCALAR_ELF_0_1.md](../docs/AILIG_M4_SCALAR_ELF_0_1.md), [docs/AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
 
 ## network-abi
@@ -505,17 +505,17 @@ Backend nativo AILIG: `absent`.
 
 Atomics, volatile, MMIO and processor operations
 
-Limite: Native atomics are experimental on x86-64 write-back RAM. General CIR integration, physical provenance, volatile, MMIO, DMA and privileged effects remain open.
+Limite: Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.
 
-Próximo: Integrate atomics with the general CIR and validate device and privilege contracts with emulated fixtures.
+Próximo: Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.
 
 Backend nativo AILIG: `experimental`.
 
-- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig)
-- cir: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py)
-- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py)
-- rust: ausente/não aplicável (ver limite)
-- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c)
+- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig), [ailig/examples/m5_structured_cas_u64.ailig](../ailig/examples/m5_structured_cas_u64.ailig), [ailig/examples/m5_atomic_flow.ailig](../ailig/examples/m5_atomic_flow.ailig)
+- cir: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py), [ailig/memory_operations_0_4.py](../ailig/memory_operations_0_4.py)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_execution_0_4.py](../ailig/memory_execution_0_4.py), [ailig/g_memory_0_4.py](../ailig/g_memory_0_4.py)
+- rust: [ailig/validator-rs/src/memory_operations_0_4.rs](../ailig/validator-rs/src/memory_operations_0_4.rs), [ailig/validator-rs/src/memory_execution_0_4.rs](../ailig/validator-rs/src/memory_execution_0_4.rs), [ailig/validator-rs/src/check_source.rs](../ailig/validator-rs/src/check_source.rs)
+- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c), [ailig/tests/test_memory_execution_0_4.py](../ailig/tests/test_memory_execution_0_4.py), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py), [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py)
 - contracts: [ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md](../ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md)
 
 ## systems-integer-operations

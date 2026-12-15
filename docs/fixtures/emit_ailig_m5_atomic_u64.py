@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -60,6 +61,25 @@ def main():
         receipt = json.loads(process.stdout)
         if receipt["entry_symbol"] != name or receipt["cir_sha256"] != sha256(raw).hexdigest():
             raise RuntimeError("atomic emission receipt differs")
+
+        # Bind the instruction witness to this exact ABI symbol and object.
+        disassembly = subprocess.check_output(
+            ["objdump", "-d", "--disassemble=" + name, output], text=True, timeout=10)
+        witnesses = {
+            "load": [r"\bmov\s+\(%rdi\),%rax"],
+            "store": [r"\bxchg\s+%rsi,\(%rdi\)" if order == "seq_cst" else r"\bmov\s+%rsi,\(%rdi\)"],
+            "exchange": [r"\bxchg\s+%rax,\(%rdi\)"],
+            "fetch-add": [r"lock\s+xadd"],
+            "fetch-sub": [r"\bneg\s+%rax", r"lock\s+xadd"],
+            "fence": [r"\bmfence\b"],
+        }
+        patterns = witnesses.get(opcode, [r"lock\s+cmpxchg"])
+        if opcode == "load" and order == "seq_cst":
+            patterns = [r"\bmfence\b", *patterns]
+        if opcode in ("fetch-and", "fetch-or", "fetch-xor"):
+            patterns = [rf"\b{opcode[6:]}\s+%rsi,%r11", *patterns, r"\bjne\b"]
+        if f"<{name}>:" not in disassembly or not re.search(".*?".join(patterns), disassembly, re.S):
+            raise RuntimeError(f"atomic instruction witness differs for {name}")
 
         original = output.read_bytes()
         text = (

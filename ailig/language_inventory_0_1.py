@@ -202,9 +202,11 @@ def render_reference(inventory: dict[str, Any]) -> str:
     text = ["# AILIG — referência consolidada de capacidades", "",
             "Gerado por `python -m ailig.language_inventory_0_1 --write`. Não editar manualmente.", "",
             "Este índice liga recurso, fonte, CIR, execução, perfis e testes. Arquivos de teste são",
-            "testemunhos de cobertura, não prova de que passaram nesta revisão. Perfis declarados",
-            "não comprovam execução física; o frontend estruturado é pure e o backend nativo",
-            "da linguagem está ausente. Nenhuma promoção decorre deste inventário.", "",
+            "testemunhos de cobertura. O resultado de cada execução depende da revisão testada.",
+            ("O backend nativo experimental emite ELF64 para Linux x86-64 no subconjunto documentado."
+             if inventory["policy"]["native_codegen_available"] else
+             "O catálogo não registra um backend nativo disponível."),
+            "Nenhuma promoção decorre deste inventário.", "",
             "Perfis indicam escopo declarado/revisado, não suporte integral; estado e limites",
             "qualificam cada recurso. Uma lista de fonte vazia também pode significar API/plano externo.", "",
             "Hashes de arquivos vinculam texto UTF-8 com CRLF normalizado para LF; não são",

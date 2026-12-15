@@ -513,13 +513,14 @@
       "rust": [],
       "tests": [
         "docs/fixtures/test_ailig_m4_scalar.py",
-        ".github/workflows/ailig-toolchain-packages.yml"
+        ".github/workflows/ailig-toolchain-packages.yml",
+        "ailig/tests/test_composition_0_4.py"
       ],
       "contracts": [
         "docs/AILIG_M4_SCALAR_ELF_0_1.md",
         "docs/AILIG_M4_ACCEPTANCE.json"
       ],
-      "limits": "Accepted experimental ELF64 subset for Linux x86-64. General memory, general imports and other native targets remain outside this subset.",
+      "limits": "Experimental Linux x86-64 ELF64. Scalar functions require the ailig ABI and an empty effect set. Stack memory follows its own effect contract.",
       "next_action": "Extend native lowering under the M5 and M6 contracts and retain installed package evidence.",
       "native_backend": "experimental"
     },
@@ -1107,6 +1108,7 @@
       "status": "partial",
       "promotion": "experimental",
       "source_profiles": [
+        "systems",
         "freestanding"
       ],
       "semantic_profiles": [
@@ -1114,26 +1116,39 @@
         "freestanding"
       ],
       "source": [
-        "ailig/examples/m5_atomic_u64.ailig"
+        "ailig/examples/m5_atomic_u64.ailig",
+        "ailig/examples/m5_structured_cas_u64.ailig",
+        "ailig/examples/m5_atomic_flow.ailig"
       ],
       "cir": [
-        "ailig/backends/x86_64_scalar_0_1.py"
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "ailig/memory_cir_0_4.py",
+        "ailig/memory_operations_0_4.py"
       ],
       "python": [
-        "ailig/backends/x86_64_scalar_0_1.py"
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "ailig/memory_execution_0_4.py",
+        "ailig/g_memory_0_4.py"
       ],
-      "rust": [],
+      "rust": [
+        "ailig/validator-rs/src/memory_operations_0_4.rs",
+        "ailig/validator-rs/src/memory_execution_0_4.rs",
+        "ailig/validator-rs/src/check_source.rs"
+      ],
       "tests": [
         "docs/fixtures/check_ailig_m5_atomic_u64.sh",
         "docs/fixtures/emit_ailig_m5_atomic_u64.py",
-        "docs/fixtures/ailig_m5_atomic_u64.c"
+        "docs/fixtures/ailig_m5_atomic_u64.c",
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_composition_0_4.py",
+        "docs/fixtures/test_ailig_m4_scalar.py"
       ],
       "contracts": [
         "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
         "ailig/spec/MEMORY_MODEL_0_3.md"
       ],
-      "limits": "Native atomics are experimental on x86-64 write-back RAM. General CIR integration, physical provenance, volatile, MMIO, DMA and privileged effects remain open.",
-      "next_action": "Integrate atomics with the general CIR and validate device and privilege contracts with emulated fixtures.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.",
+      "next_action": "Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.",
       "native_backend": "experimental"
     },
     {

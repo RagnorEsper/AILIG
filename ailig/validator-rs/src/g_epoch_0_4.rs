@@ -150,6 +150,10 @@ pub(crate) fn compile(source: &str, arguments: &Value, limits: &Value) -> Result
     Ok(program)
 }
 
+pub(crate) fn check(source: &str) -> Result<()> {
+    lower(source).map(|_| ())
+}
+
 pub(crate) fn format(source: &str) -> Result<String> {
     let (body, fields, _, _, _) = lower(source)?;
     let formatted = if is_current(&body) {
