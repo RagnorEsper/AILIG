@@ -6,3 +6,5 @@ registra o candidato para Linux x86-64. A [revisão de estabilidade](../ailig/ad
 de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
 
 15/12/2026 · Integração de #4 e #3, nesta ordem. A partir de `dfa061b`, a [nova etapa](../ailig/adr/0025-shared-sc-oracle.md) testa compartilhamento sequencialmente consistente.
+
+15/12/2026 · Projeção estruturada de tarefas SeqCst e simulação de RAM volátil e MMIO em Python e Rust.

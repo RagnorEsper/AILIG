@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `68de20a67887bec3b28cfabdc468c553dd023aa14d3e2a2944166ef714396475`. Matriz: `55fa4f6a4838147d921838e9a4322f6942da076f56b1ecec8f0c6b09e87c2628`.
+Inventário: `8333ee37f30cf5788cfc1c2bff51b61843db13c14e3be351988e4e18792a8820`. Matriz: `5273b8686144ea4c1f5ca5dad6d406705ecea2baaf6f2a63b345633cba5d1079`.
 
 Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -505,18 +505,18 @@ Backend nativo AILIG: `absent`.
 
 Atomics, volatile, MMIO and processor operations
 
-Limite: Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.
+Limite: Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only.
 
-Próximo: Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.
+Próximo: Extend structured sharing beyond SeqCst and model DMA ownership and coherency.
 
 Backend nativo AILIG: `experimental`.
 
-- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig), [ailig/examples/m5_structured_cas_u64.ailig](../ailig/examples/m5_structured_cas_u64.ailig), [ailig/examples/m5_atomic_flow.ailig](../ailig/examples/m5_atomic_flow.ailig), [ailig/examples/m5_shared_0.ailig](../ailig/examples/m5_shared_0.ailig), [ailig/examples/m5_shared_1.ailig](../ailig/examples/m5_shared_1.ailig)
+- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig), [ailig/examples/m5_structured_cas_u64.ailig](../ailig/examples/m5_structured_cas_u64.ailig), [ailig/examples/m5_atomic_flow.ailig](../ailig/examples/m5_atomic_flow.ailig), [ailig/examples/m5_shared_0.ailig](../ailig/examples/m5_shared_0.ailig), [ailig/examples/m5_shared_1.ailig](../ailig/examples/m5_shared_1.ailig), [ailig/examples/m5_shared_tasks.json](../ailig/examples/m5_shared_tasks.json), [ailig/examples/m5_device_trace.json](../ailig/examples/m5_device_trace.json)
 - cir: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py), [ailig/memory_operations_0_4.py](../ailig/memory_operations_0_4.py)
-- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_execution_0_4.py](../ailig/memory_execution_0_4.py), [ailig/g_memory_0_4.py](../ailig/g_memory_0_4.py), [ailig/shared_memory_0_4.py](../ailig/shared_memory_0_4.py)
-- rust: [ailig/validator-rs/src/memory_operations_0_4.rs](../ailig/validator-rs/src/memory_operations_0_4.rs), [ailig/validator-rs/src/memory_execution_0_4.rs](../ailig/validator-rs/src/memory_execution_0_4.rs), [ailig/validator-rs/src/check_source.rs](../ailig/validator-rs/src/check_source.rs)
-- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c), [ailig/tests/test_memory_execution_0_4.py](../ailig/tests/test_memory_execution_0_4.py), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py), [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [ailig/tests/test_shared_memory_0_4.py](../ailig/tests/test_shared_memory_0_4.py), [docs/fixtures/test_ailig_m5_shared.py](../docs/fixtures/test_ailig_m5_shared.py), [docs/fixtures/ailig_m5_shared.c](../docs/fixtures/ailig_m5_shared.c)
-- contracts: [ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md](../ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md), [ailig/adr/0025-shared-sc-oracle.md](../ailig/adr/0025-shared-sc-oracle.md)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_execution_0_4.py](../ailig/memory_execution_0_4.py), [ailig/g_memory_0_4.py](../ailig/g_memory_0_4.py), [ailig/shared_memory_0_4.py](../ailig/shared_memory_0_4.py), [ailig/device_memory_0_4.py](../ailig/device_memory_0_4.py)
+- rust: [ailig/validator-rs/src/memory_operations_0_4.rs](../ailig/validator-rs/src/memory_operations_0_4.rs), [ailig/validator-rs/src/memory_execution_0_4.rs](../ailig/validator-rs/src/memory_execution_0_4.rs), [ailig/validator-rs/src/check_source.rs](../ailig/validator-rs/src/check_source.rs), [ailig/validator-rs/src/device_memory_0_4.rs](../ailig/validator-rs/src/device_memory_0_4.rs)
+- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c), [ailig/tests/test_memory_execution_0_4.py](../ailig/tests/test_memory_execution_0_4.py), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py), [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [ailig/tests/test_shared_memory_0_4.py](../ailig/tests/test_shared_memory_0_4.py), [docs/fixtures/test_ailig_m5_shared.py](../docs/fixtures/test_ailig_m5_shared.py), [docs/fixtures/ailig_m5_shared.c](../docs/fixtures/ailig_m5_shared.c), [ailig/tests/test_device_memory_0_4.py](../ailig/tests/test_device_memory_0_4.py)
+- contracts: [ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md](../ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md), [ailig/adr/0025-shared-sc-oracle.md](../ailig/adr/0025-shared-sc-oracle.md), [ailig/adr/0026-shared-tasks-and-device-traces.md](../ailig/adr/0026-shared-tasks-and-device-traces.md)
 
 ## systems-integer-operations
 

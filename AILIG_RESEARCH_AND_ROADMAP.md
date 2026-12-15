@@ -282,7 +282,10 @@ CAS, comparação e aritmética em blocos acíclicos. O backend exige a mesma
 origem de cada referência na junção. O pacote Linux testa os dois caminhos
 fora do checkout. O [modelo SeqCst](ailig/adr/0025-shared-sc-oracle.md)
 enumera intercalações de duas tarefas sobre células da ABI especializada
-e compara as observações nativas com os resultados permitidos. Permanecem pendentes compartilhamento no CIR estruturado,
+e compara as observações nativas com os resultados permitidos.
+O [ADR 0026](ailig/adr/0026-shared-tasks-and-device-traces.md) introduz planos
+estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
+Permanecem pendentes compartilhamento no CIR estruturado,
 proveniência geral entre funções e as frentes de hardware abaixo.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.

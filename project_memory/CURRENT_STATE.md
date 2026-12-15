@@ -11,5 +11,5 @@ evidência própria e mantém os critérios de lançamento independentes.
 A implementação integrada compõe CAS, aritmética, desvios e junções com referências
 únicas na pilha. Execute também `sh docs/fixtures/check_ailig_m5_atomic_u64.sh`.
 O [modelo SeqCst](../ailig/adr/0025-shared-sc-oracle.md) verifica duas tarefas na ABI especializada.
-O próximo passo é formalizar o compartilhamento em memória estruturada e
-separar o contrato de dispositivos. O marco continua em andamento.
+O [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) cobre tarefas estruturadas e simulação de RAM volátil e MMIO.
+O próximo passo é modelar posse e coerência em DMA. O M5 continua em andamento.

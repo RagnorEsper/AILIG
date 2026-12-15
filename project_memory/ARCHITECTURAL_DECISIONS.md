@@ -7,3 +7,5 @@ O [diretório de ADRs](../ailig/adr) é a referência. Para esta etapa, leia o
 Para o M5, consulte o [ADR 0024](../ailig/adr/0024-atomic-stack-flow.md).
 
 O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compartilhamento SeqCst.
+
+[ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) · Tarefas e dispositivos simulados.

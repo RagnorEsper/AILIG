@@ -116,3 +116,95 @@ def explore(sources, initial, arguments):
                       "witness": witnesses[k]} for k in sorted(counts)],
     }
     return {**report, "report_sha256": canonical_hash(report)}
+
+
+def _fields(obj, expected):
+    if type(obj) is not dict or set(obj) != set(expected):
+        raise ValueError("invalid structured sharing fields")
+
+
+def lower_shared(program):
+    """Lower typed shared slots to the two ABI functions, without aliasing unique refs."""
+    from ailig.memory_operations_0_4 import ATOMIC_CELL_ORDERS, identifier
+
+    _fields(program, ("schema", "profile", "effects", "cells", "tasks"))
+    if (program["schema"] != "ailig.shared-tasks/0.1" or program["profile"] != "freestanding"
+            or program["effects"] != ["memory", "synchronization"]):
+        raise ValueError("unsupported shared profile or effects")
+    cells, tasks = program["cells"], program["tasks"]
+    if type(cells) is not list or len(cells) not in (1, 2) or type(tasks) is not list or len(tasks) != 2:
+        raise ValueError("expected one or two cells and two tasks")
+    names = []
+    for cell in cells:
+        _fields(cell, ("name", "type", "initial"))
+        if (cell["type"] != CELL or not identifier(cell["name"]) or cell["name"] in names
+                or type(cell["initial"]) is not int or not 0 <= cell["initial"] < 2**64):
+            raise ValueError("invalid or duplicate shared cell")
+        names.append(cell["name"])
+    sources = []
+    for task in tasks:
+        _fields(task, ("argument", "operations", "return"))
+        if type(task["argument"]) is not int or not 0 <= task["argument"] < 2**64:
+            raise ValueError("expected u64 argument")
+        ops = task["operations"]
+        if type(ops) is not list or not 1 <= len(ops) <= MAX_STEPS:
+            raise ValueError("invalid task size")
+        lines = ["ailig atomic sequence 0.1", "profile freestanding",
+                 "signature (" + ", ".join([CELL] * len(cells) + ["u64"]) + ") -> u64",
+                 "effect synchronization"]
+        previous = None
+        ids = {"argument"}
+        for op in ops:
+            if type(op) is not dict or not identifier(op.get("id")) or op["id"] in ids:
+                raise ValueError("duplicate or invalid task operation")
+            ids.add(op["id"])
+            code = op.get("op")
+            if not isinstance(code, str) or code not in (*ATOMIC_CELL_ORDERS, "atomic.fence"):
+                raise ValueError("shared slots allow atomic operations only")
+            fields = {"id", "op", "order"}
+            if op.get("order") != "seq_cst":
+                raise ValueError("only seq_cst supported")
+            words = ["atomic", code[7:], "seq_cst"]
+            if code == "atomic.compare-exchange":
+                fields.update(("expected", "failure_order"))
+                if op.get("failure_order") != "seq_cst":
+                    raise ValueError("expected explicit seq_cst failure order")
+            if code not in ("atomic.load", "atomic.fence"):
+                fields.add("value")
+            for port in ("expected", "value"):
+                if port in fields:
+                    source = op.get(port)
+                    if source == "argument":
+                        words.append("argument")
+                    elif previous is not None and source == previous:
+                        words.append("previous")
+                    else:
+                        raise ValueError("operand must be argument or latest u64 result")
+            if code != "atomic.fence":
+                fields.add("cell")
+                if op.get("cell") not in names:
+                    raise ValueError("unknown shared cell")
+                if len(names) == 2:
+                    words.append("cell" + str(names.index(op["cell"])))
+            if "failure_order" in fields:
+                words.append("failure=seq_cst")
+            _fields(op, fields)
+            if code not in ("atomic.store", "atomic.fence"):
+                previous = op["id"]
+            lines.append(" ".join(words))
+        if previous is None or task["return"] != previous:
+            raise ValueError("return must name latest u64 result")
+        sources.append("\n".join(lines) + "\n")
+    n, m = (len(t["operations"]) for t in tasks)
+    if n + m > MAX_STEPS or comb(n + m, n) > MAX_SCHEDULES:
+        raise ValueError("schedule budget exceeded")
+    return sources
+
+
+def explore_shared(program):
+    sources = lower_shared(program)
+    result = explore(sources, [c["initial"] for c in program["cells"]],
+                     [t["argument"] for t in program["tasks"]])
+    receipt = {"schema": "ailig.shared-tasks-receipt/0.1",
+               "program_sha256": canonical_hash(program), "exploration": result}
+    return {**receipt, "receipt_sha256": canonical_hash(receipt)}

@@ -20,3 +20,5 @@ os vínculos quando mudar a fase. Regenere as evidências afetadas antes do
 commit e confira a CI do próprio candidato.
 
 Para a etapa de compartilhamento, execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` no Linux x86-64.
+
+Execute também `python -m unittest ailig.tests.test_device_memory_0_4` e valide o pacote instalado.

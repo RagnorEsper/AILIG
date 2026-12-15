@@ -1,5 +1,6 @@
 """Compare the compiled x86-64 tasks with the exhaustive SC outcome set."""
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,14 +8,16 @@ import tempfile
 import unittest
 
 from ailig.backends.x86_64_scalar_0_1 import emit
-from ailig.shared_memory_0_4 import explore
+from ailig.shared_memory_0_4 import explore_shared, lower_shared
 
 
 class NativeSharedTests(unittest.TestCase):
     def test_native_outcomes(self):
         fixtures = Path(__file__).resolve().parent
         sources = [fixtures.parents[1] / f"ailig/examples/m5_shared_{i}.ailig" for i in range(2)]
-        report = explore([s.read_text() for s in sources], [0, 0], [1, 1])
+        program = json.loads((sources[0].parent / "m5_shared_tasks.json").read_bytes())
+        self.assertEqual(lower_shared(program), [s.read_text() for s in sources])
+        report = explore_shared(program)["exploration"]
         allowed = {tuple(o["results"]) for o in report["outcomes"]}
         assembler = Path(shutil.which("as")).resolve()
         pin = hashlib.sha256(assembler.read_bytes()).hexdigest()
