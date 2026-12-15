@@ -725,8 +725,12 @@ pub fn validate_typed_function_body_0_3(value: &Value) -> Result<()> {
             _ => unreachable!(),
         }
         if let Some(output) = outputs.first() {
+            let origin = format!("{id}:value");
+            if available.contains_key(&origin) {
+                return Err(format!("{path}: duplicate value origin {origin}"));
+            }
             available.insert(
-                format!("{id}:value"),
+                origin,
                 text(&output["type_sha256"], "output.type_sha256")?.into(),
             );
         }

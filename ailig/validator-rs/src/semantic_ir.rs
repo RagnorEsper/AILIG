@@ -383,7 +383,11 @@ impl SemanticFunction {
                     return Err(format!("{}: return type does not match result", self.name));
                 }
             } else if let Some(output) = operation.outputs.first() {
-                available.insert(format!("{id}:value"), output.value_type);
+                let origin = format!("{id}:value");
+                if available.contains_key(&origin) {
+                    return Err(format!("{}: duplicate value origin {origin}", self.name));
+                }
+                available.insert(origin, output.value_type);
             }
         }
         if returns != 1 {

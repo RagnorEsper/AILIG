@@ -158,6 +158,8 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     u32 = {"kind": "primitive", "name": "u32"}
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
+        if signature["abi"] != "ailig" or signature["effects"]:
+            raise ValueError("scalar emission requires the ailig ABI and an empty effect set")
         parameters = signature["parameters"]
         if signature["result"] != u64:
             raise ValueError("expected scalar u64 function result")

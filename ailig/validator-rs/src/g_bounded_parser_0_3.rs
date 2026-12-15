@@ -231,6 +231,27 @@ fn parse_sections(lines: &[(usize, String)]) -> FrontendResult<(String, Vec<Sect
     }
     Ok((module.into(), sections))
 }
+/// Preserve source identifiers and positional ABI while keeping the CIR keys
+/// param:<input> and <operation>:value disjoint, including on later uses.
+pub(crate) fn cir_parameter_names(
+    parameters: &[Parameter],
+    statements: &[(usize, String)],
+) -> Vec<String> {
+    let collision = parameters.iter().any(|p| p.name == "value")
+        && statements.iter().any(|(_, s)| s.starts_with("let param:"));
+    parameters
+        .iter()
+        .enumerate()
+        .map(|(index, p)| {
+            if collision {
+                format!("p{index:08}")
+            } else {
+                p.name.clone()
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn parse_let(statement: &str, line: usize) -> FrontendResult<(String, String, String)> {
     let Some(statement) = statement.strip_prefix("let ") else {
         return error(line, "invalid_declaration", "expected let");
@@ -322,16 +343,15 @@ pub fn compile_g_bounded_0_3(source: &str) -> FrontendResult<(Value, BTreeMap<St
         .collect::<BTreeMap<_, _>>();
     let mut bodies = BTreeMap::new();
     for section in &sections {
+        let wire_names = cir_parameter_names(&section.parameters, &section.statements);
         let mut available = section
             .parameters
             .iter()
-            .map(|parameter| {
+            .zip(&wire_names)
+            .map(|(parameter, wire_name)| {
                 (
                     parameter.name.clone(),
-                    (
-                        parameter.type_text.clone(),
-                        format!("param:{}", parameter.name),
-                    ),
+                    (parameter.type_text.clone(), format!("param:{wire_name}")),
                 )
             })
             .collect::<BTreeMap<_, _>>();
@@ -568,7 +588,7 @@ pub fn compile_g_bounded_0_3(source: &str) -> FrontendResult<(Value, BTreeMap<St
         if !returned {
             return error(section.line, "missing_return", "function has no return");
         }
-        let parameters=section.parameters.iter().map(|parameter|json!({"name":parameter.name,"type_sha256":identities[&serde_json::to_string(&parameter.node).unwrap()]})).collect::<Vec<_>>();
+        let parameters=section.parameters.iter().zip(&wire_names).map(|(parameter, wire_name)|json!({"name":wire_name,"type_sha256":identities[&serde_json::to_string(&parameter.node).unwrap()]})).collect::<Vec<_>>();
         let body = crate::build_typed_function_body_0_3(
             &interface,
             &section.name,

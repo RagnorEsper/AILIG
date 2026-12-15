@@ -3,9 +3,9 @@
 Gerado por `python -m ailig.language_inventory_0_1 --write`. Não editar manualmente.
 
 Este índice liga recurso, fonte, CIR, execução, perfis e testes. Arquivos de teste são
-testemunhos de cobertura, não prova de que passaram nesta revisão. Perfis declarados
-não comprovam execução física; o frontend estruturado é pure e o backend nativo
-da linguagem está ausente. Nenhuma promoção decorre deste inventário.
+testemunhos de cobertura. O resultado de cada execução depende da revisão testada.
+O backend nativo experimental emite ELF64 para Linux x86-64 no subconjunto documentado.
+Nenhuma promoção decorre deste inventário.
 
 Perfis indicam escopo declarado/revisado, não suporte integral; estado e limites
 qualificam cada recurso. Uma lista de fonte vazia também pode significar API/plano externo.
@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `b45bd81d0b227484be1f3e30c7ebdb511da6f391b23786a38b56a3d811c72e99`. Matriz: `3e387da38aaa808dd41df6565bfdb39e642e72a2d33728313d104f6d54581235`.
+Inventário: `cfac0b85b53f8fed431e5c3dd0225c4aa0429c0d6c4b243d8120649479583329`. Matriz: `629f1ff23b7e120586c50427ec32ed78e4fc409256b84716eb33976ce215b9bf`.
 
 Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 
@@ -40,7 +40,7 @@ Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 | [memory-lifecycle](#memory-lifecycle) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [memory-structured](#memory-structured) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [named-types-dispatch](#named-types-dispatch) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [native-codegen](#native-codegen) | M4 | missing | not-implemented | ausente/não aplicável | systems, freestanding |
+| [native-codegen](#native-codegen) | M4 | partial | experimental | freestanding | systems, freestanding |
 | [network-abi](#network-abi) | M7 | missing | not-implemented | ausente/não aplicável | hosted |
 | [process-bootstrap](#process-bootstrap) | M7 | partial | experimental | ausente/não aplicável | hosted |
 | [profile-value-source](#profile-value-source) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
@@ -52,7 +52,7 @@ Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 | [shared-core](#shared-core) | M1 | executable-subset | shared-core | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [systems-hardware](#systems-hardware) | M5 | descriptor-only | experimental | ausente/não aplicável | systems, freestanding |
 | [systems-integer-operations](#systems-integer-operations) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [target-abi](#target-abi) | M3 | missing | not-implemented | ausente/não aplicável | systems, freestanding |
+| [target-abi](#target-abi) | M3 | partial | experimental | ausente/não aplicável | systems, freestanding |
 | [trust-release](#trust-release) | M9 | executable-subset | experimental | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [typed-source](#typed-source) | M1 | partial | tooling | pure | pure, hosted, systems, freestanding |
 | [unicode-char](#unicode-char) | M1 | executable-subset | normative-extension | pure | pure, hosted, systems, freestanding |
@@ -335,18 +335,18 @@ Backend nativo AILIG: `absent`.
 
 AILIG to native machine code and object files
 
-Limite: Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.
+Limite: Experimental Linux x86-64 ELF64. Scalar functions require the ailig ABI and an empty effect set. Stack memory follows its own effect contract.
 
-Próximo: After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.
+Próximo: Extend native lowering under the M5 and M6 contracts and retain installed package evidence.
 
-Backend nativo AILIG: `absent`.
+Backend nativo AILIG: `experimental`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
+- source: [ailig/examples/m4_stack_u64.ailig](../ailig/examples/m4_stack_u64.ailig)
+- cir: [ailig/structured_linked_module_0_3.py](../ailig/structured_linked_module_0_3.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/toolchain_bundle_0_4.py](../ailig/toolchain_bundle_0_4.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/adr/0008-initial-systems-target-and-backend-order.md](../ailig/adr/0008-initial-systems-target-and-backend-order.md)
+- tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py)
+- contracts: [docs/AILIG_M4_SCALAR_ELF_0_1.md](../docs/AILIG_M4_SCALAR_ELF_0_1.md), [docs/AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
 
 ## network-abi
 
@@ -539,9 +539,9 @@ Backend nativo AILIG: `absent`.
 
 Initial target, ABI and lowering contract
 
-Limite: Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.
+Limite: M3 defines accepted target layout, calling convention, relocations and lowering for a bounded x86-64 substrate. General startup and other targets are outside the contract.
 
-Próximo: Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.
+Próximo: Retain M3 ABI fixtures and extend target coverage as required by M5 and M6.
 
 Backend nativo AILIG: `absent`.
 
@@ -549,8 +549,8 @@ Backend nativo AILIG: `absent`.
 - cir: ausente/não aplicável (ver limite)
 - python: ausente/não aplicável (ver limite)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/adr/0008-initial-systems-target-and-backend-order.md](../ailig/adr/0008-initial-systems-target-and-backend-order.md)
+- tests: [docs/fixtures/check_ailig_m3_abi.sh](../docs/fixtures/check_ailig_m3_abi.sh), [docs/fixtures/test_ailig_m3_plan.py](../docs/fixtures/test_ailig_m3_plan.py), [docs/fixtures/test_ailig_m3_cir.py](../docs/fixtures/test_ailig_m3_cir.py)
+- contracts: [docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md](../docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md), [docs/AILIG_M3_ACCEPTANCE.json](../docs/AILIG_M3_ACCEPTANCE.json), [docs/fixtures/ailig_m3_target_abi_0_1.json](../docs/fixtures/ailig_m3_target_abi_0_1.json)
 
 ## trust-release
 

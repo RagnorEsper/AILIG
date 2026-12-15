@@ -654,6 +654,27 @@ end
                 self.assertIn(diagnostic, rejected.stderr)
                 self.assertEqual(caller.read_bytes(), original)
 
+    def test_structured_binding_and_scalar_signature_policy(self):
+        from ailig.tests.test_composition_0_4 import SOURCE as binding
+        from ailig.tests.test_profile_control_0_4 import changed_signatures
+
+        obj = self.root / "binding.o"
+        for local in ("other", "param"):
+            self.cir.write_text(binding.replace("param", local), encoding="utf-8")
+            self.run_emitter(obj, split=("--source",)).check_returncode()
+            native = self.run_linked(obj, [(3, 10), (2**63, 1)])
+            self.assertEqual(native.stdout, struct.pack("<QQ", 16, 1))
+        prior = obj.read_bytes()
+        module = compile_g_profile(binding)[2]
+        for patch in ({"abi": "c"}, {"effects": ["external"]}):
+            modified = changed_signatures({"module": module, "plan_sha256": ""}, patch,
+                                          [{"kind": "primitive", "name": "u64"}] * 2)
+            self.cir.write_bytes(canonical_bytes(modified["module"]))
+            result = self.run_emitter(obj)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"scalar emission requires the ailig ABI", result.stderr)
+            self.assertEqual(obj.read_bytes(), prior)
+
     def test_native_stack_round_trip_matches_memory_interpreter(self):
         path = TARGET.parents[2] / "ailig/examples/m4_stack_u64.ailig"
         source = path.read_bytes()

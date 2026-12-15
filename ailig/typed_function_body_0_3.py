@@ -325,7 +325,10 @@ def validate_typed_function_body_0_3(value: Any) -> dict[str, Any]:
                 _fail(path, "return signature mismatch")
             returned += 1
         if outputs:
-            available[f"{operation_id}:value"] = outputs[0]["type_sha256"]
+            origin = f"{operation_id}:value"
+            if origin in available:
+                _fail(path, f"duplicate value origin {origin}")
+            available[origin] = outputs[0]["type_sha256"]
     if returned != 1 or item["operations"][-1]["op"] != "result.return":
         _fail("$.operations", "body must end in exactly one return")
     declared = _hash(item["body_sha256"], "$.body_sha256")
