@@ -63,7 +63,7 @@ confere ausência de relocações e compara chamadas com um, dois e três
 argumentos por pilha. Inclui negativos
 de seleção do assembler, opcode sem regra e ausência de configuração de trap.
 
-O candidato M4 cobre o alvo Linux x86-64 experimental. Conversões e outros
+O [aceite M4](AILIG_M4_ACCEPTANCE.json) cobre o alvo Linux x86-64 experimental. Conversões e outros
 tipos escalares, laços e memória além da pilha escalar permanecem fora desta
 fatia.
 

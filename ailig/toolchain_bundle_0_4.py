@@ -232,6 +232,12 @@ def smoke(prefix:Path):
         return json.loads(result.stdout)
     with tempfile.TemporaryDirectory(prefix='ailig-bundle-smoke-') as temp:
         cwd=Path(temp);project=cwd/'example'
+        checked = {}
+        for example in sorted((prefix / 'examples').glob('*.ailig')):
+            report = run([binary, 'check', example], cwd)
+            if report.get('valid') is not True:
+                raise RuntimeError(f'installed check failed for {example.name}')
+            checked[example.name] = report.get('format', 'function-0.2')
         results={}
         for command in [('new',str(project)),('check',str(project)),('test',str(project)),('fmt','--check',str(project)),('build',str(project))]:
             results[command[0]]=run([binary,*command],cwd)
@@ -335,15 +341,54 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):
     prefix = prefix.resolve(strict=True)
     if json.loads((prefix / 'manifest.json').read_bytes())['target'] != 'x86_64-unknown-linux-gnu':
         raise ValueError('native compiler smoke requires the Linux x86-64 bundle')
+    stack_entry = (
+        '    movq $1, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n'
+    )
+    atomic_entry = (
+        '    leaq .Lpayload(%rip), %rdi\n    leaq .Lsignal(%rip), %rsi\n'
+        '    movq $21, %rdx\n    call ailig_entry\n    xorl %edi, %edi\n'
+        '    cmpq $42, %rax\n    jne .Lexit\n'
+        '    cmpq $42, .Lpayload(%rip)\n    jne .Lexit\n'
+        '    cmpq $42, .Lsignal(%rip)\n    jne .Lexit\n'
+        '    movl $42, %edi\n.Lexit:\n'
+    )
+    cells = '.data\n.balign 8\n.Lpayload: .quad 0\n.Lsignal: .quad 0\n'
+    stack = _native_fixture(prefix, 'm4_stack_u64.ailig', stack_entry, (b'(%rsp)',))
+    atomic = _native_fixture(
+        prefix, 'm5_atomic_u64.ailig', atomic_entry, (b'lock xadd', b'mfence', b'ud2'),
+        data=cells, terminal_traps=True,
+    )
+    cas_entry = (
+        '    movq $40, %rdi\n    movq $99, %rsi\n    call ailig_entry\n'
+        '    cmpq $40, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    cas = _native_fixture(prefix, 'm5_structured_cas_u64.ailig', cas_entry, (b'lock cmpxchg', b'(%rsp)'))
+    flow_entry = (
+        '    movq $40, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+        '    cmpq $-2, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    flow = _native_fixture(prefix, 'm5_atomic_flow.ailig', flow_entry,
+                           (b'lock cmpxchg', b'je ', b'add ', b'sub '), expected=84)
+    return {**stack, 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+
+
+def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42):
     assembler, linker, disassembler = (Path('/usr/bin') / name for name in ('as', 'ld', 'objdump'))
-    source = prefix / 'examples/m4_stack_u64.ailig'
+    source = prefix / 'examples' / name
     env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
     with tempfile.TemporaryDirectory(prefix='ailig-native-smoke-') as directory:
         work = Path(directory)
@@ -353,6 +398,8 @@ def native_smoke(prefix: Path):
             '--source', str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
             '--assembler', str(assembler), '--assembler-sha256', _sha(assembler.read_bytes()),
         ]
+        if terminal_traps:
+            command.append('--terminal-traps')
         receipts = [
             json.loads(subprocess.check_output(
                 command + ['--output', str(obj)], cwd=prefix, env=env, timeout=45
@@ -364,10 +411,9 @@ def native_smoke(prefix: Path):
             raise RuntimeError('installed native compiler source identity differs')
         harness = work / 'start.s'
         harness.write_text(
-            '.text\n.globl _start\n_start:\n'
-            '    movq $1, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
-            '    movq %rax, %rdi\n    movq $60, %rax\n    syscall\n'
-            '.section .note.GNU-stack,"",@progbits\n', encoding='ascii',
+            '.text\n.globl _start\n_start:\n' + entry
+            + '    movq $60, %rax\n    syscall\n' + data
+            + '.section .note.GNU-stack,"",@progbits\n', encoding='ascii',
         )
         shim = work / 'start.o'
         executable = work / 'fixture'
@@ -376,11 +422,11 @@ def native_smoke(prefix: Path):
         disassembly = subprocess.check_output(
             [disassembler, '-d', objects[0].name], cwd=work, env=env, timeout=10
         )
-        if b'<ailig_entry>:' not in disassembly or b'(%rsp)' not in disassembly:
-            raise RuntimeError('installed native stack fixture disassembly differs')
+        if b'<ailig_entry>:' not in disassembly or any(marker not in disassembly for marker in instructions):
+            raise RuntimeError(f'installed native fixture disassembly differs: {name}')
         process = subprocess.run([executable], cwd=work, env=env, timeout=10)
-        if process.returncode != 42:
-            raise RuntimeError('installed native stack fixture did not return 42')
+        if process.returncode != expected:
+            raise RuntimeError(f'installed native fixture did not return {expected}: {name}')
         return {
             'status': 'passed', 'result': process.returncode, 'emission': receipts[0],
             'linker_sha256': _sha(linker.read_bytes()), 'executable_sha256': _sha(executable.read_bytes()),

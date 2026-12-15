@@ -3,22 +3,40 @@
 Criada por **Renato de Paula Moreira**, autor original da linguagem e do
 projeto AILIG. Consulte [Autoria](AUTHORS.md) e [Copyright](NOTICE).
 
-> **Estado revisado em 2026-12-01:** este diretório no `main` é anterior
-> às implementações M0–M2. A branch atual do PR #1 em
-> `RagnorEsper/CDBOS-Parallel` é `codex/ailig-completion`, com M0/M1
-> aceitos nos SHAs históricos e M2 ainda em validação. Confira
-> [o handoff corrente](../project_memory/ACTIVE_HANDOFF_2026_12_01.md),
-> [os critérios M2](../docs/AILIG_M2_ACCEPTANCE.json) e
-> [o roadmap atualizado](../AILIG_RESEARCH_AND_ROADMAP.md).
->
-> A matriz da branch de trabalho registra três gaps e
-> `promotion_state=blocked`; ferramentas Rust executáveis **não**
-> equivalem a backend nativo de programas AILIG.
+> **Estado em 2026-12-15.** O repositório ativo é `RagnorEsper/AILIG`.
+> O [M4 foi aceito](../docs/AILIG_M4_ACCEPTANCE.json) para Linux x86-64
+> e integrado à `main`. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
+> desenvolve o M5, começando pelo [subconjunto atômico u64](spec/AILIG_M5_ATOMIC_U64_0_1.md).
+> A [matriz normativa](evidence/normative_matrix_0_1.json) mantém três gaps
+> e `promotion_state=blocked`. O [handoff](../project_memory/ACTIVE_HANDOFF_2026_12_01.md)
+> registra o ponto de retomada.
 
 AILIG e a plataforma linguistica nativa planejada para o CDBOS. Este diretorio
 contem o bootstrap executavel da especificacao e das ferramentas. Ele ja possui
 compiladores do subconjunto humano, validadores e interpretadores independentes em
 Python e Rust; ainda nao e uma linguagem 1.0 nem contem codigo de kernel.
+
+## Verificar um arquivo
+
+Na raiz do repositório, com Rust 1.99.0 instalado, execute
+
+```sh
+cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig
+ailig/validator-rs/target/debug/ailig check ailig/examples/m5_atomic_flow.ailig
+```
+
+No pacote instalado, use `bin/ailig check examples/m5_atomic_flow.ailig`.
+O comando identifica a versão e a família da fonte antes de validar. Ele
+cobre módulos 0.1, funções 0.2, corpos limitados e estruturados 0.3,
+perfis 0.4, épocas 0.3/0.4, memória 0.4 e atomics especializados 0.1.
+O modo de arquivo verifica declarações e tipos sem executar o programa.
+Uma fonte válida pode exigir operações fora do subconjunto nativo.
+Projetos com manifesto preservam o fluxo próprio, inclusive `--store`.
+
+O exemplo usa um compare-exchange forte. Se `a` for 41, grava `b` e
+devolve `b + b`. Caso contrário, mantém `a` e devolve `a - b`. As duas
+contas são módulo 2⁶⁴. Consulte o [contrato do M5](spec/AILIG_M5_ATOMIC_U64_0_1.md)
+para os limites da execução.
 
 ## Objetivo da linguagem
 
@@ -30,10 +48,11 @@ como evidencias de capacidade. O bootstrap atual ainda nao cumpre todo esse obje
 Leia [o objetivo e o escopo no Charter](spec/CHARTER.md#objetivo-final-e-escopo-da-entrega--2026-10-30)
 antes de planejar ou implementar extensoes.
 
-O [roadmap ativo](../AILIG_RESEARCH_AND_ROADMAP.md), originado em 2026-11-01 e revisto em 2026-12-01,
-separa capacidades implementadas de contratos e define os marcos de linguagem,
-memoria, ABI, codigo de maquina e freestanding. O build atual ainda embute CIR
-interpretada; os binarios Rust da toolchain nao sao um backend nativo da AILIG.
+O [roadmap ativo](../AILIG_RESEARCH_AND_ROADMAP.md) define os marcos de
+linguagem, memória, ABI, código de máquina e freestanding. O fluxo de
+projeto interpretado ainda produz artefatos CIR. A emissão ELF64 é
+exposta pelo [emissor experimental](../docs/AILIG_M4_SCALAR_ELF_0_1.md)
+e validada com o pacote Linux instalado.
 
 Consulte a [referencia consolidada](../docs/AILIG_LANGUAGE_REFERENCE.md) para
 suporte por recurso, camada e perfil. O inventario verificavel cobre declaracoes

@@ -61,3 +61,20 @@ duplicate edits, scope escape, multiline injection, unknown references, changed
 types and malformed hashes. A benchmark reports serialized context and patch
 bytes against complete source on the same corpus. Bytes are not tokenizer tokens
 or evidence that a model repairs programs correctly.
+
+## Optional behavioral selection in Python
+
+`repair_with_examples(snapshot, candidates, allowed_node_ids, examples)`
+runs the existing structural and scope checks before executing pure structured
+code. Each caller-provided case contains `entrypoint`, typed `arguments` and a
+typed `expected` result. The function accepts one to sixteen cases totalling
+at most 64 KiB and up to eight candidates. It uses a fresh fixed budget per
+case of 16 call frames, 1024 operations, 2048 trace entries, 65536 argument
+bytes and 262144 live bytes.
+
+An execution failure or a different canonical typed result disqualifies the
+candidate. The first candidate passing all examples yields `examples-passed`.
+Otherwise the function abstains. The report includes case-set and outcome
+hashes, budgets and attempted candidates. No external test code is accepted.
+This experimental Python API leaves structural `repair` and the portable
+graph protocol unchanged. Passing examples does not establish equivalence.

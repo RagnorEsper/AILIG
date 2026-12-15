@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 16,
+    "ailig_examples": 19,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -20,6 +20,9 @@
       "examples/explicit_stack_factorial.ailig",
       "examples/indirect_call.ailig",
       "examples/m4_stack_u64.ailig",
+      "examples/m5_atomic_flow.ailig",
+      "examples/m5_atomic_u64.ailig",
+      "examples/m5_structured_cas_u64.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
       "examples/profile_systems_integer.ailig",
@@ -242,14 +245,14 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 181
+    "specification_documents": 182
   },
-  "matrix_sha256": "629f1ff23b7e120586c50427ec32ed78e4fc409256b84716eb33976ce215b9bf",
+  "matrix_sha256": "7e09f7d2197a02da3a35a47ff8612c77316941b6677667ddda3c40a8ba31c6d4",
   "operation_registry": {
     "classes": {
       "effect": 5,
       "legacy-terminator": 1,
-      "memory": 32,
+      "memory": 42,
       "memory-access": 2,
       "memory-lifecycle": 4,
       "pure": 631,
@@ -264,13 +267,15 @@
       "fs.read",
       "fs.write",
       "http.respond",
+      "memory",
       "memory.unsafe",
       "memory.volatile-read",
       "memory.volatile-write",
-      "net.listen"
+      "net.listen",
+      "synchronization"
     ],
     "identity": "ailig.operation-registry/0.3",
-    "operation_count": 719,
+    "operation_count": 729,
     "supersedes": "ailig.operation-registry/0.1"
   },
   "profiles": [
@@ -354,7 +359,7 @@
       "path": "spec/OPERATION_REGISTRY_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "537c010e52b26abfc6af1ba84366c104f0419079b67df120b1af882044275ea2",
+      "sha256": "9335b40e677601638576190bc0a2436e532a123920c842da62570067b8e5d06d",
       "version": "0.3"
     },
     {
@@ -363,7 +368,7 @@
       "path": "spec/PROFILE_COMPATIBILITY_MATRIX_0_3.json",
       "rationale": "machine-readable language authority",
       "replacement": null,
-      "sha256": "7897cf878e3b355b75bb28113328a3a241e01652a6ad03615926ac632995e507",
+      "sha256": "d6c4d95646b3d99fe1462c9f01e6e32b7f5ce3a54dec892e9350cc4117d4cfb6",
       "version": "0.3"
     }
   ],
@@ -2142,7 +2147,7 @@
       "semantic_ids": [
         "ailig.structured-memory-function-body/0.4"
       ],
-      "sha256": "0357fe0beccd6bc155d0a8a5d66efca92a3ba6b6a983eaf6e860aa28f7d37409",
+      "sha256": "ce1cdb5ec22768b9c42e93f631e52a9cf327edccb2d908fc35f6055d518477eb",
       "versions": [
         "0.4"
       ]
@@ -2943,9 +2948,10 @@
       ],
       "evidence": [
         "spec/OPERATION_REGISTRY_0_3.json",
-        "spec/MEMORY_MODEL_0_3.md"
+        "spec/MEMORY_MODEL_0_3.md",
+        "spec/AILIG_M5_ATOMIC_U64_0_1.md"
       ],
-      "required_action": "Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance.",
+      "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
       "state": "partial",
       "subject": "systems-effects"
     },
@@ -3036,6 +3042,16 @@
       "version": "0.3"
     },
     {
+      "classification": "experimental",
+      "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "c192cd976a0238cdc02b7ba10bf40ab43c45d811b0b22d610bcd4cb463368707",
+      "status": "",
+      "title": "M5 · Contrato experimental de atomics u64",
+      "version": "0.1"
+    },
+    {
       "classification": "normative",
       "path": "spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
       "rationale": "explicit R1 authority",
@@ -3060,7 +3076,7 @@
       "path": "spec/AI_TYPED_PATCH_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "057a8ba22a4ceb533b820028fcb717d574c6695277d7b56336b11744c211383a",
+      "sha256": "357c3bbc6a39d8ba226a0deacac63059b89b6b67a9648ade2130d60827d33581",
       "status": "experimental candidate. This is a bounded executable slice of `ai-graph-patch`, not promotion of that gap or a general refactoring engine.",
       "title": "Experimental typed local AI patches 0.4",
       "version": "0.4"
@@ -4778,12 +4794,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 131,
+      "experimental": 132,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 187,
+    "classified_artifacts": 188,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4828,7 +4844,7 @@
     {
       "registries": 1,
       "schemas": 105,
-      "specifications": 93,
+      "specifications": 94,
       "version": "0.1"
     },
     {

@@ -87,6 +87,135 @@
       "signature": "(T...; length=N) -> Array<T,N>",
       "constraint": "ports item0000..itemNNNN match the exact declared length and element type"
     },
+    "atomic.compare-exchange": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(u64, unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.exchange": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fence": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "synchronization"
+      ],
+      "signature": "() -> unit",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fetch-add": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fetch-and": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fetch-or": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fetch-sub": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.fetch-xor": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.load": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>) -> u64",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
+    "atomic.store": {
+      "profiles": [
+        "systems",
+        "freestanding"
+      ],
+      "effects": [
+        "memory",
+        "synchronization"
+      ],
+      "signature": "(unique reference<u64>, u64) -> unit",
+      "constraint": "Versioned memory body only. Requires validated memory orders, declared function effects and a live unique reference for cell access. Registry admission grants no authority.",
+      "class": "memory"
+    },
     "bool.and": {
       "class": "pure",
       "profiles": [
@@ -10027,6 +10156,16 @@
     "structured_memory_0_4": [
       "addr.from-u64",
       "addr.to-u64",
+      "atomic.compare-exchange",
+      "atomic.exchange",
+      "atomic.fence",
+      "atomic.fetch-add",
+      "atomic.fetch-and",
+      "atomic.fetch-or",
+      "atomic.fetch-sub",
+      "atomic.fetch-xor",
+      "atomic.load",
+      "atomic.store",
       "call.memory",
       "const.address",
       "const.unit",

@@ -16,9 +16,9 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `cfac0b85b53f8fed431e5c3dd0225c4aa0429c0d6c4b243d8120649479583329`. Matriz: `629f1ff23b7e120586c50427ec32ed78e4fc409256b84716eb33976ce215b9bf`.
+Inventário: `9d77ef08419825eb6c1ff0c9d5dbf1ea9f99860f9c1a6e320c5ec762b9916837`. Matriz: `7e09f7d2197a02da3a35a47ff8612c77316941b6677667ddda3c40a8ba31c6d4`.
 
-Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
+Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 
 ## Índice por recurso
 
@@ -50,7 +50,7 @@ Cobertura: 34 grupos, 719 operações e 30 tipos/construtores declarados.
 | [reference-pointer-slice](#reference-pointer-slice) | M2 | executable-subset | normative-extension | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [reproducible-soft-floats](#reproducible-soft-floats) | M1 | executable-subset | normative-extension | pure | pure, hosted, systems, freestanding |
 | [shared-core](#shared-core) | M1 | executable-subset | shared-core | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
-| [systems-hardware](#systems-hardware) | M5 | descriptor-only | experimental | ausente/não aplicável | systems, freestanding |
+| [systems-hardware](#systems-hardware) | M5 | partial | experimental | systems, freestanding | systems, freestanding |
 | [systems-integer-operations](#systems-integer-operations) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [target-abi](#target-abi) | M3 | partial | experimental | ausente/não aplicável | systems, freestanding |
 | [trust-release](#trust-release) | M9 | executable-subset | experimental | ausente/não aplicável | pure, hosted, systems, freestanding |
@@ -505,18 +505,18 @@ Backend nativo AILIG: `absent`.
 
 Atomics, volatile, MMIO and processor operations
 
-Limite: Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.
+Limite: Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.
 
-Próximo: Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.
+Próximo: Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.
 
-Backend nativo AILIG: `absent`.
+Backend nativo AILIG: `experimental`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
-- rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/OPERATION_REGISTRY_0_3.json](../ailig/spec/OPERATION_REGISTRY_0_3.json), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md)
+- source: [ailig/examples/m5_atomic_u64.ailig](../ailig/examples/m5_atomic_u64.ailig), [ailig/examples/m5_structured_cas_u64.ailig](../ailig/examples/m5_structured_cas_u64.ailig), [ailig/examples/m5_atomic_flow.ailig](../ailig/examples/m5_atomic_flow.ailig)
+- cir: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py), [ailig/memory_operations_0_4.py](../ailig/memory_operations_0_4.py)
+- python: [ailig/backends/x86_64_scalar_0_1.py](../ailig/backends/x86_64_scalar_0_1.py), [ailig/memory_execution_0_4.py](../ailig/memory_execution_0_4.py), [ailig/g_memory_0_4.py](../ailig/g_memory_0_4.py)
+- rust: [ailig/validator-rs/src/memory_operations_0_4.rs](../ailig/validator-rs/src/memory_operations_0_4.rs), [ailig/validator-rs/src/memory_execution_0_4.rs](../ailig/validator-rs/src/memory_execution_0_4.rs), [ailig/validator-rs/src/check_source.rs](../ailig/validator-rs/src/check_source.rs)
+- tests: [docs/fixtures/check_ailig_m5_atomic_u64.sh](../docs/fixtures/check_ailig_m5_atomic_u64.sh), [docs/fixtures/emit_ailig_m5_atomic_u64.py](../docs/fixtures/emit_ailig_m5_atomic_u64.py), [docs/fixtures/ailig_m5_atomic_u64.c](../docs/fixtures/ailig_m5_atomic_u64.c), [ailig/tests/test_memory_execution_0_4.py](../ailig/tests/test_memory_execution_0_4.py), [ailig/tests/test_composition_0_4.py](../ailig/tests/test_composition_0_4.py), [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py)
+- contracts: [ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md](../ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md), [ailig/spec/MEMORY_MODEL_0_3.md](../ailig/spec/MEMORY_MODEL_0_3.md)
 
 ## systems-integer-operations
 

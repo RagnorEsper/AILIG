@@ -163,3 +163,47 @@ def repair(snapshot: dict, candidates: list[dict], allowed_node_ids: list[str]) 
         except (ValueError, TypeError, KeyError):
             attempts.append({'candidate_sha256': canonical_hash(patch), 'status': 'rejected', 'diagnostic': {'code': 'patch-rejected', 'message': 'candidate failed structural or scope validation'}})
     return {'status': 'abstained', 'attempts': attempts}
+
+
+def repair_with_examples(snapshot: dict, candidates: list[dict], allowed_node_ids: list[str],
+                         examples: list[dict]) -> dict:
+    """Opt-in bounded pure evaluation. The caller supplies trusted I/O examples, never code."""
+    from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
+    from ailig.structured_linked_outcome_0_3 import execute_structured_linked_module_outcome_0_3
+    from ailig.validator import canonical_bytes
+
+    validate_snapshot(snapshot)
+    _scope(allowed_node_ids)
+    if not isinstance(candidates, list) or len(candidates) > 8:
+        raise ValueError('repair candidate limit is eight')
+    if not isinstance(examples, list) or not 1 <= len(examples) <= 16:
+        raise ValueError('expected one to sixteen behavioral examples')
+    for example in examples:
+        _exact(example, {'entrypoint', 'arguments', 'expected'})
+        _exact(example['expected'], {'type_sha256', 'value'})
+        if not isinstance(example['entrypoint'], str) or not isinstance(example['arguments'], list):
+            raise ValueError('invalid behavioral example')
+    if len(canonical_bytes(examples)) > MAX_SOURCE_BYTES:
+        raise ValueError('behavioral examples exceed 64 KiB')
+    limits = build_structured_linked_execution_limits_0_3(16, 1024, 2048, 65536, 262144)
+    report = {'examples_sha256': canonical_hash(examples), 'limits': limits, 'attempts': []}
+    for candidate in candidates:
+        attempt = repair(snapshot, [candidate], allowed_node_ids)
+        row = attempt['attempts'][0]
+        report['attempts'].append(row)
+        if attempt['status'] == 'abstained':
+            continue
+        result = attempt['result']
+        module = compile_g_structured_0_3(result['snapshot']['source'])[2]
+        row['outcomes'] = []
+        for example in examples:
+            outcome = execute_structured_linked_module_outcome_0_3(
+                module, example['entrypoint'], example['arguments'], limits)
+            row['outcomes'].append(outcome['outcome_sha256'])
+            if (outcome['status'] != 'succeeded' or
+                    canonical_bytes(outcome['receipt']['result']) != canonical_bytes(example['expected'])):
+                row['status'] = 'example-failed'
+                break
+        else:
+            return {**report, 'status': 'examples-passed', 'result': result}
+    return {**report, 'status': 'abstained'}

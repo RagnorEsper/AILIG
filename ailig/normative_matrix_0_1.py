@@ -279,8 +279,9 @@ def _semantic_gaps() -> list[dict[str, Any]]:
             "evidence": [
                 "spec/OPERATION_REGISTRY_0_3.json",
                 "spec/MEMORY_MODEL_0_3.md",
+                "spec/AILIG_M5_ATOMIC_U64_0_1.md",
             ],
-            "required_action": "Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance.",
+            "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
             "blocks": ["developer-preview.p1-systems", "freestanding-backend"],
         },
         {

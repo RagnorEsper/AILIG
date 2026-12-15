@@ -42,7 +42,7 @@ class LanguageInventoryTests(unittest.TestCase):
     def test_absence_and_bootstrap_are_not_misreported_as_native_execution(self):
         live = inventory.build_language_inventory()
         features = {f["id"]: f for f in live["features"]}
-        for name in ("native-codegen",):
+        for name in ("native-codegen", "systems-hardware"):
             self.assertEqual("partial", features[name]["status"])
             self.assertEqual("experimental", features[name]["native_backend"])
             self.assertTrue(features[name]["evidence"]["tests"])

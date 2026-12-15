@@ -1105,26 +1105,51 @@
       "id": "systems-hardware",
       "title": "Atomics, volatile, MMIO and processor operations",
       "milestone": "M5",
-      "status": "descriptor-only",
+      "status": "partial",
       "promotion": "experimental",
-      "source_profiles": [],
+      "source_profiles": [
+        "systems",
+        "freestanding"
+      ],
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source": [],
-      "cir": [],
-      "python": [],
-      "rust": [],
-      "tests": [],
-      "contracts": [
-        "ailig/spec/OPERATION_REGISTRY_0_3.json",
-        "ailig/spec/MEMORY_MODEL_0_3.md",
-        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md"
+      "source": [
+        "ailig/examples/m5_atomic_u64.ailig",
+        "ailig/examples/m5_structured_cas_u64.ailig",
+        "ailig/examples/m5_atomic_flow.ailig"
       ],
-      "limits": "Registry/design declares low-level operations and memory unsafe boundary. No executable target instruction/interrupt/DMA/MMIO/atomic backend found; validation of declarations is not hardware conformance.",
-      "next_action": "Version memory ordering, barriers, privilege/address spaces, register/interrupt/device contracts; implement selected intrinsics with negative cases and minimal emulated fixtures.",
-      "native_backend": "absent"
+      "cir": [
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "ailig/memory_cir_0_4.py",
+        "ailig/memory_operations_0_4.py"
+      ],
+      "python": [
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "ailig/memory_execution_0_4.py",
+        "ailig/g_memory_0_4.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/memory_operations_0_4.rs",
+        "ailig/validator-rs/src/memory_execution_0_4.rs",
+        "ailig/validator-rs/src/check_source.rs"
+      ],
+      "tests": [
+        "docs/fixtures/check_ailig_m5_atomic_u64.sh",
+        "docs/fixtures/emit_ailig_m5_atomic_u64.py",
+        "docs/fixtures/ailig_m5_atomic_u64.c",
+        "ailig/tests/test_memory_execution_0_4.py",
+        "ailig/tests/test_composition_0_4.py",
+        "docs/fixtures/test_ailig_m4_scalar.py"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
+        "ailig/spec/MEMORY_MODEL_0_3.md"
+      ],
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.",
+      "next_action": "Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.",
+      "native_backend": "experimental"
     },
     {
       "id": "trust-release",

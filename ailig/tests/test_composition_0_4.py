@@ -8,10 +8,12 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from ailig import ai_typed_patch_0_4 as graph, g_memory_0_4 as memory, g_profile_0_4 as profile
+from ailig import memory_execution_0_4 as execution
 from ailig.bounded_execution_outcome_0_3 import execute_typed_function_body_outcome_0_3
 from ailig.g_bounded_parser_0_3 import compile_g_bounded_0_3
 from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3 as limits
 from ailig.structured_linked_outcome_0_3 import execute_structured_linked_module_outcome_0_3 as execute
+from ailig.tests.test_provenance_memory_0_4 import fixture
 from ailig.validator import ValidationError, canonical_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,8 @@ export fn main(a:u64,value:u64) -> u64
     return total
 end
 """
+CAS = (ROOT / "examples/m5_structured_cas_u64.ailig").read_text(encoding="utf-8")
+FLOW = (ROOT / "examples/m5_atomic_flow.ailig").read_text(encoding="utf-8")
 
 
 def arguments(module, a=3, b=10):
@@ -89,27 +93,79 @@ class CompositionTests(unittest.TestCase):
         result = execute_typed_function_body_outcome_0_3(bodies["main"], [3, 10], max_live_capacity_bytes=64)
         self.assertEqual(result["receipt"]["result"]["value"], 16)
 
-    def test_patch_operand_identity(self):
+    def test_patch_operand_identity_and_behavioral_choice(self):
         text = SOURCE.replace("0.4", "0.3").replace("freestanding", "pure")
         snapshot = graph.build_snapshot(text)
         node = next(n for n in snapshot["nodes"] if n["operation"] == "total")
         key = node["node_id"]
-        wrong = graph.build_patch(snapshot, {key: node["statement"].replace("value param", "param param")})
-        structural = graph.repair(snapshot, [wrong], [key])
+        wrong, right = [graph.build_patch(snapshot, {key: node["statement"].replace("value param", expr)})
+                        for expr in ("param param", "param value")]
+        structural = graph.repair(snapshot, [wrong, right], [key])
         after = structural["result"]["snapshot"]
         self.assertNotEqual(snapshot["linked_sha256"], after["linked_sha256"])
         self.assertNotEqual(node["revision_sha256"],
                             next(n["revision_sha256"] for n in after["nodes"] if n["node_id"] == key))
-        self.assertNotEqual(snapshot["snapshot_sha256"], after["snapshot_sha256"])
+        args = arguments(profile.compile(SOURCE.replace("freestanding", "pure"))[2])
+        cases = [{"entrypoint": "main", "arguments": args, "expected": {**args[0], "value": 16}}]
+        report = graph.repair_with_examples(snapshot, [wrong, right], [key], cases)
+        self.assertEqual([a["status"] for a in report["attempts"]], ["example-failed", "accepted"])
+        self.assertEqual(report["result"]["receipt"]["patch_sha256"], right["patch_sha256"])
+        self.assertEqual(graph.repair_with_examples(snapshot, [wrong], [key], cases)["status"], "abstained")
+        with self.assertRaises(ValueError):
+            graph.repair_with_examples(snapshot, [right], [key], [])
 
-    def test_non_array_memory_inputs(self):
-        base = (ROOT / "examples/m4_stack_u64.ailig").read_text(encoding="utf-8")
-        for raw in ("[]", "{}", '""', "null", "false"):
-            extra = 'let extra:unit = const.unit {"effects":[],"inputs":' + raw + '}'
-            source = base.replace("let cell:", extra + "\nlet cell:")
-            if raw == "[]":
-                self.assertEqual(memory.compile(source), self.rust("compile-g-memory-0.4", source))
-            else:
-                with self.assertRaises(ValidationError):
+    def test_invalid_arrays_and_ambiguous_memory_origins_fail_closed(self):
+        for opcode, effects, extra in (("const.unit", "[]", ""), ("atomic.fence", '["synchronization"]', ',"order":"seq_cst"')):
+            for raw in ("[]", "{}", '""', "null", "false"):
+                op = 'let extra:unit = ' + opcode + ' {"effects":' + effects + ',"inputs":' + raw + extra + '}'
+                source = CAS.replace("let cell:", op + "\nlet cell:")
+                if raw != "[]":
+                    with self.assertRaises(ValidationError):
+                        memory.compile(source)
+                else:
                     memory.compile(source)
-                self.rust("compile-g-memory-0.4", source, valid=False)
+                self.rust("compile-g-memory-0.4", source, valid=raw == "[]")
+        invalid = CAS.replace('"name":"b"', '"name":"value"').replace("param:b", "param:value").replace(
+            "let observed:", "let param:")
+        with self.assertRaisesRegex(ValidationError, "duplicate value origin"):
+            memory.compile(invalid)
+        self.rust("compile-g-memory-0.4", invalid, valid=False)
+
+    def test_all_compare_exchange_order_pairs(self):
+        allowed = {"relaxed": {"relaxed"}, "acquire": {"relaxed", "acquire"}, "release": {"relaxed"},
+                   "acq_rel": {"relaxed", "acquire"}, "seq_cst": {"relaxed", "acquire", "seq_cst"}}
+        for success in allowed:
+            for failure in allowed:
+                valid = failure in allowed[success]
+                source = CAS.replace('"acq_rel"', json.dumps(success)).replace('"failure_order":"acquire"',
+                                                                                 '"failure_order":' + json.dumps(failure))
+                rs = self.rust("compile-g-memory-0.4", source, valid=valid)
+                if valid:
+                    self.assertEqual(memory.compile(source), rs)
+                else:
+                    with self.assertRaises(ValidationError):
+                        memory.compile(source)
+
+    def test_atomic_flow_receipts(self):
+        model = fixture("freestanding", 64).model
+        module = memory.compile(FLOW)
+        for a, b, expected in [(41, 42, 84), (40, 42, 2**64 - 2), (41, 2**63, 0), (0, 0, 0)]:
+            program = execution.build_program(module, model, [], "main", arguments(module, a, b),
+                                              limits(16, 100, 100, 4096, 8192))
+            py = execution.execute(program)
+            self.assertEqual(py, self.rust("execute-structured-memory-program-0.4", program))
+            self.assertEqual(py["result"]["value"], expected)
+            self.assertEqual(py["memory_state"]["total_bytes"], 0)
+
+    def test_check_routes_all_examples_and_rejects_invalid_dialects(self):
+        for path in sorted((ROOT / "examples").glob("*.ailig")):
+            with self.subTest(example=path.name):
+                self.assertTrue(self.rust("check", path.read_text(encoding="utf-8"))["valid"])
+        atomic = (ROOT / "examples/m5_atomic_u64.ailig").read_text(encoding="utf-8")
+        single = "ailig atomic 0.1\nprofile freestanding\nsignature (atomic-cell-u64-wb) -> u64\neffect synchronization\natomic load acquire\n"
+        self.assertTrue(self.rust("check", single)["valid"])
+        for source in (single.replace("acquire", "release"), atomic.replace("cell1", "cell3"),
+                       atomic.replace("store release argument", "store release previous"),
+                       SOURCE.replace("0.4", "0.9"), SOURCE.replace("return total", "return missing"),
+                       CAS.replace("acq_rel", "relaxed")):
+            self.rust("check", source, valid=False)

@@ -87,6 +87,89 @@ class MemoryExecutionTests(unittest.TestCase):
     def reject(self,program):
         with self.assertRaises(ValidationError):execution.execute(program)
         self.native(program,True)
+    def test_structured_atomic_fence_has_a_portable_sequential_receipt(self):
+        for order in ("acquire", "release", "acq_rel", "seq_cst"):
+            with self.subTest(order=order):
+                builder = Builder("freestanding")
+                ops = [
+                    allocation(builder),
+                    builder.op("fence", "atomic.fence", UNIT, effects=["synchronization"], order=order),
+                    builder.op("answer", "ref.load", U64,
+                               [builder.port("reference", REF, "owner:value")], ["memory"]),
+                ]
+                builder.function("main", [], U64, ops, "answer:value",
+                                 effects=("memory", "synchronization"))
+                result = self.both(builder.program())
+                self.assertEqual(7, result["result"]["value"])
+                self.assertIn("synchronization", result["effects"])
+                self.assertIn("atomic.fence", [item.get("op") for item in result["trace"]])
+
+    def test_structured_atomic_fetch_add_reads_previous_and_wraps(self):
+        largest = 2**64 - 1
+        cases = (
+            ("fetch-add", largest, 2, 1),
+            ("fetch-sub", 0, 2, largest - 1),
+            ("fetch-and", 0xAA, 0x0F, 0x0A),
+            ("fetch-or", 0xAA, 0x0F, 0xAF),
+            ("fetch-xor", 0xAA, 0x0F, 0xA5),
+        )
+        for opcode, initial, operand, updated in cases:
+            for source, expected in (("previous:value", initial), ("current:value", updated)):
+                with self.subTest(opcode=opcode, source=source):
+                    builder = Builder("freestanding")
+                    ops = [
+                        allocation(builder, value=initial),
+                        builder.op("previous", f"atomic.{opcode}", U64, [
+                            builder.port("reference", REF, "owner:value"),
+                            builder.port("value", U64, literal=operand),
+                        ], ["memory", "synchronization"], order="acq_rel"),
+                        builder.op("current", "ref.load", U64,
+                                   [builder.port("reference", REF, "owner:value")], ["memory"]),
+                    ]
+                    builder.function("main", [], U64, ops, source,
+                                     effects=("memory", "synchronization"))
+                    result = self.both(builder.program())
+                    self.assertEqual(expected, result["result"]["value"])
+
+    def test_structured_atomic_load_store_and_exchange(self):
+        for source, expected in (("previous:value", 41), ("current:value", 42)):
+            with self.subTest(source=source):
+                builder = Builder("freestanding")
+                reference = builder.port("reference", REF, "owner:value")
+                effects = ["memory", "synchronization"]
+                ops = [
+                    allocation(builder),
+                    builder.op("stored", "atomic.store", UNIT, [
+                        reference, builder.port("value", U64, literal=41),
+                    ], effects, order="release"),
+                    builder.op("previous", "atomic.exchange", U64, [
+                        reference, builder.port("value", U64, literal=42),
+                    ], effects, order="acq_rel"),
+                    builder.op("current", "atomic.load", U64, [reference], effects, order="acquire"),
+                ]
+                builder.function("main", [], U64, ops, source, effects=tuple(effects))
+                receipt = self.both(builder.program())
+                self.assertEqual(expected, receipt["result"]["value"])
+
+    def test_structured_compare_exchange_updates_only_on_match(self):
+        effects = ["memory", "synchronization"]
+        for initial, updated in ((41, 42), (40, 40)):
+            for source, expected in (("previous:value", initial), ("current:value", updated)):
+                with self.subTest(initial=initial, source=source):
+                    builder = Builder("freestanding")
+                    reference = builder.port("reference", REF, "owner:value")
+                    ops = [
+                        allocation(builder, value=initial),
+                        builder.op("previous", "atomic.compare-exchange", U64, [
+                            builder.port("expected", U64, literal=41), reference,
+                            builder.port("value", U64, literal=42),
+                        ], effects, order="acq_rel", failure_order="acquire"),
+                        builder.op("current", "ref.load", U64, [reference], ["memory"]),
+                    ]
+                    builder.function("main", [], U64, ops, source, effects=tuple(effects))
+                    receipt = self.both(builder.program())
+                    self.assertEqual(expected, receipt["result"]["value"])
+
     def test_owned_stack_free_and_automatic_drop_in_mutable_profiles(self):
         for profile in ('hosted','systems','freestanding'):
             for bits in (32,64):
