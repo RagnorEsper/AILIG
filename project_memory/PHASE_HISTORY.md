@@ -10,3 +10,5 @@ de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
 15/12/2026 · Projeção estruturada de tarefas SeqCst e simulação de RAM volátil e MMIO em Python e Rust.
 
 15/12/2026 · Simulação DMA em Python e Rust, paridade de recibos e verificação no pacote instalado.
+
+O M5 inclui [interrupções DMA simuladas](../ailig/adr/0028-dma-irq.md) em Python, Rust e no pacote instalado.

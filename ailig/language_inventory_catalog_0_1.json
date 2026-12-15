@@ -1123,7 +1123,8 @@
         "ailig/examples/m5_shared_1.ailig",
         "ailig/examples/m5_shared_tasks.json",
         "ailig/examples/m5_device_trace.json",
-        "ailig/examples/m5_dma_trace.json"
+        "ailig/examples/m5_dma_trace.json",
+        "ailig/examples/m5_dma_irq.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1163,10 +1164,11 @@
         "ailig/spec/MEMORY_MODEL_0_3.md",
         "ailig/adr/0025-shared-sc-oracle.md",
         "ailig/adr/0026-shared-tasks-and-device-traces.md",
-        "ailig/adr/0027-dma-handoff.md"
+        "ailig/adr/0027-dma-handoff.md",
+        "ailig/adr/0028-dma-irq.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only. DMA models one private buffer with whole-buffer synchronization.",
-      "next_action": "Model asynchronous device completion and interrupt delivery, then extend sharing beyond SeqCst.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only. DMA models one private buffer with whole-buffer synchronization. Simulated DMA interrupts use one vector and one outstanding cycle.",
+      "next_action": "Model concurrent DMA queues and interrupt priorities, then extend sharing beyond SeqCst.",
       "native_backend": "experimental"
     },
     {

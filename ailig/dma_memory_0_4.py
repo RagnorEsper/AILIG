@@ -69,3 +69,58 @@ def execute(program):
     receipt = {"schema": "ailig.dma-receipt/0.1", "program_sha256": canonical_hash(program),
                "trace": trace, "cycles": epoch, "final": list(cpu)}
     return {**receipt, "receipt_sha256": canonical_hash(receipt)}
+
+
+def execute_irq(program):
+    _fields(program, ("schema", "vector", "latency", "dma", "timeline"))
+    vector = _uint(program["vector"], 8)
+    latency = _uint(program["latency"], 16)
+    actions = program["timeline"]
+    if (program["schema"] != "ailig.dma-irq-trace/0.1" or vector < 32 or not latency
+            or type(actions) is not list or len(actions) > 8192):
+        raise ValueError("invalid IRQ contract")
+    dma = execute(program["dma"])
+    index = tick = ready = delivered = 0
+    masked, irq, trace = False, "idle", []
+    for action in actions:
+        if type(action) is not dict:
+            raise ValueError("expected IRQ operation")
+        op = action.get("op")
+        if op in ("deliver", "ack", "return"):
+            _fields(action, ("op", "epoch", "vector"))
+            if _uint(action["vector"], 8) != vector or _uint(action["epoch"], 32) != delivered:
+                raise ValueError("wrong interrupt identity")
+        else:
+            _fields(action, ("op", "ticks") if op == "wait" else ("op",))
+        event = action.copy()
+        if op == "advance" and irq == "idle" and index < len(dma["trace"]):
+            event["step"] = index
+            if dma["trace"][index]["op"] == "complete.release":
+                irq, ready = "scheduled", tick + latency
+            index += 1
+        elif op == "wait":
+            ticks = _uint(action["ticks"], 32)
+            if not ticks:
+                raise ValueError("empty wait")
+            tick += ticks
+            if irq == "scheduled" and tick >= ready:
+                irq = "pending"
+        elif op == "mask" and not masked:
+            masked = True
+        elif op == "unmask" and masked:
+            masked = False
+        elif op == "deliver" and irq == "pending" and not masked:
+            irq = "active"
+        elif op == "ack" and irq == "active":
+            irq = "acknowledged"
+        elif op == "return" and irq == "acknowledged":
+            irq, delivered = "idle", delivered + 1
+        else:
+            raise ValueError("invalid IRQ transition")
+        trace.append(dict(event, tick=tick, masked=masked, irq=irq))
+    if index != len(dma["trace"]) or irq != "idle" or masked or delivered != dma["cycles"]:
+        raise ValueError("unfinished IRQ timeline")
+    result = {"schema": "ailig.dma-irq-receipt/0.1", "program_sha256": canonical_hash(program),
+              "dma_receipt_sha256": dma["receipt_sha256"], "trace": trace,
+              "delivered": delivered, "final": dma["final"]}
+    return dict(result, receipt_sha256=canonical_hash(result))

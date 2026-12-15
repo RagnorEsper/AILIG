@@ -10,6 +10,7 @@ from ailig.tests.test_device_memory_0_4 import BIN, ROOT
 from ailig.validator import canonical_bytes
 
 PROGRAM = json.loads((ROOT / "examples/m5_dma_trace.json").read_bytes())
+IRQ = json.loads((ROOT / "examples/m5_dma_irq.json").read_bytes())
 
 
 class DMATests(unittest.TestCase):
@@ -17,7 +18,8 @@ class DMATests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "trace.json"
             path.write_bytes(canonical_bytes(program))
-            proc = subprocess.run([BIN, "simulate-dma-0.1", path], capture_output=True, timeout=10)
+            command = "simulate-dma-irq-0.1" if "timeline" in program else "simulate-dma-0.1"
+            proc = subprocess.run([BIN, command, path], capture_output=True, timeout=10)
             self.assertNotIn(b"panicked", proc.stderr)
             if valid:
                 self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -71,3 +73,41 @@ class DMATests(unittest.TestCase):
                       {"direction": "to-device"}, {"operations": PROGRAM["operations"][:6]},
                       {"operations": PROGRAM["operations"] * 60}):
             self.compare({**PROGRAM, **patch}, False)
+
+    def test_irq_masked_pending(self):
+        result = self.compare(IRQ)
+        self.assertEqual(result["delivered"], 2)
+        self.assertEqual(result["dma_receipt_sha256"], self.compare(PROGRAM)["receipt_sha256"])
+        self.assertTrue(result["trace"][7]["masked"])
+        self.assertEqual([e["irq"] for e in result["trace"][5:12]],
+                         ["scheduled", "scheduled", "pending", "pending", "active", "acknowledged", "idle"])
+
+    def test_irq_virtual_clock(self):
+        p = deepcopy(IRQ)
+        p["timeline"][7:8] = [dict(op="wait", ticks=n) for n in (2, 1 << 31, 1 << 31)]
+        result = self.compare(p)
+        self.assertEqual(result["trace"][7]["irq"], "scheduled")
+        self.assertEqual(result["trace"][-1]["tick"], (1 << 32) + 5)
+
+    def test_irq_invalid_transitions(self):
+        for i in (7, 8, 9, 10, 11, -1):
+            for count in (0, 2):
+                if i == 7 and count == 2:
+                    continue
+                p = deepcopy(IRQ)
+                t = p["timeline"]
+                action = t.pop(i)
+                if count:
+                    pos = len(t) if i == -1 else i
+                    t[pos:pos] = [action] * count
+                self.compare(p, False)
+        for i, patch in ((7, {"ticks": 2}), (9, {"vector": 41}), (10, {"epoch": True}),
+                         (11, {"epoch": 1}), (6, {"extra": 1}), (-6, {"epoch": 0})):
+            p = deepcopy(IRQ)
+            p["timeline"][i].update(patch)
+            self.compare(p, False)
+
+    def test_irq_contract(self):
+        for patch in ({"latency": 0}, {"latency": 65536}, {"vector": 31}, {"vector": 256},
+                      {"timeline": [{"op": "advance"}] * 8193}, {"dma": dict(PROGRAM, effects=[])}):
+            self.compare(dict(IRQ, **patch), False)

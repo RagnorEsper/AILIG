@@ -11,3 +11,5 @@ O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compart
 [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) · Tarefas e dispositivos simulados.
 
 [ADR 0027](../ailig/adr/0027-dma-handoff.md) · Transferência de posse e coerência simulada de DMA.
+
+A [ADR 0028](../ailig/adr/0028-dma-irq.md) define o relógio virtual e o atendimento por época antes da retomada do buffer.

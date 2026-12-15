@@ -126,3 +126,79 @@ pub(crate) fn execute(source: &str) -> Result<Value> {
     r["receipt_sha256"] = json!(canonical_hash(&r)?);
     Ok(r)
 }
+
+pub(crate) fn execute_irq(source: &str) -> Result<Value> {
+    let p: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
+    fields(&p, &["schema", "vector", "latency", "dma", "timeline"])?;
+    let vector = uint(&p["vector"], 8)?;
+    let latency = uint(&p["latency"], 16)?;
+    let actions = p["timeline"].as_array().ok_or("expected timeline")?;
+    if serde_json::to_string(&p).map_err(|e| e.to_string())? != source
+        || p["schema"] != "ailig.dma-irq-trace/0.1"
+        || vector < 32
+        || latency == 0
+        || actions.len() > 8192
+    {
+        return Err("invalid IRQ contract".into());
+    }
+    let dma = execute(&p["dma"].to_string())?;
+    let steps = dma["trace"].as_array().ok_or("missing DMA trace")?;
+    let (mut index, mut tick, mut ready, mut masked, mut irq, mut delivered) =
+        (0, 0u64, 0, false, "idle", 0u64);
+    let mut trace = Vec::new();
+    for action in actions {
+        let op = action["op"].as_str().ok_or("expected IRQ operation")?;
+        match op {
+            "wait" => fields(action, &["op", "ticks"])?,
+            "deliver" | "ack" | "return" => {
+                fields(action, &["op", "epoch", "vector"])?;
+                if uint(&action["vector"], 8)? != vector || uint(&action["epoch"], 32)? != delivered
+                {
+                    return Err("wrong interrupt identity".into());
+                }
+            }
+            _ => fields(action, &["op"])?,
+        }
+        let mut event = action.clone();
+        match op {
+            "advance" if irq == "idle" => {
+                let step = steps.get(index).ok_or("extra DMA step")?;
+                event["step"] = json!(index);
+                index += 1;
+                if step["op"] == "complete.release" {
+                    irq = "scheduled";
+                    ready = tick + latency;
+                }
+            }
+            "wait" => {
+                let n = uint(&action["ticks"], 32)?;
+                if n == 0 {
+                    return Err("empty wait".into());
+                }
+                tick += n;
+                if irq == "scheduled" && tick >= ready {
+                    irq = "pending";
+                }
+            }
+            "mask" if !masked => masked = true,
+            "unmask" if masked => masked = false,
+            "deliver" if !masked && irq == "pending" => irq = "active",
+            "ack" if irq == "active" => irq = "acknowledged",
+            "return" if irq == "acknowledged" => {
+                irq = "idle";
+                delivered += 1;
+            }
+            _ => return Err("invalid IRQ transition".into()),
+        }
+        event["tick"] = json!(tick);
+        event["masked"] = json!(masked);
+        event["irq"] = json!(irq);
+        trace.push(event);
+    }
+    if index != steps.len() || irq != "idle" || masked || dma["cycles"] != delivered {
+        return Err("unfinished IRQ timeline".into());
+    }
+    let mut r = json!({"schema":"ailig.dma-irq-receipt/0.1","program_sha256":canonical_hash(&p)?,"dma_receipt_sha256":dma["receipt_sha256"],"trace":trace,"delivered":delivered,"final":dma["final"]});
+    r["receipt_sha256"] = json!(canonical_hash(&r)?);
+    Ok(r)
+}

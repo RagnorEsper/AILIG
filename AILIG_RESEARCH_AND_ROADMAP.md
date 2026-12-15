@@ -286,6 +286,7 @@ e compara as observações nativas com os resultados permitidos.
 O [ADR 0026](ailig/adr/0026-shared-tasks-and-device-traces.md) introduz planos
 estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
 O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerência de um buffer simulado.
+A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
 Permanecem pendentes compartilhamento no CIR estruturado,
 proveniência geral entre funções e as frentes de hardware abaixo.
 

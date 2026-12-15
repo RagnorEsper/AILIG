@@ -24,3 +24,5 @@ Para a etapa de compartilhamento, execute `python -m unittest ailig.tests.test_s
 Execute também `python -m unittest ailig.tests.test_device_memory_0_4` e valide o pacote instalado.
 
 Valide DMA com `python -m unittest ailig.tests.test_dma_memory_0_4`.
+
+Confira o recibo de interrupções com `ailig simulate-dma-irq-0.1 ailig/examples/m5_dma_irq.json`.
