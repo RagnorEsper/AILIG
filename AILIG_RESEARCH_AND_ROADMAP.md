@@ -287,6 +287,7 @@ O [ADR 0026](ailig/adr/0026-shared-tasks-and-device-traces.md) introduz planos
 estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
 O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerência de um buffer simulado.
 A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
+A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
 Permanecem pendentes compartilhamento no CIR estruturado,
 proveniência geral entre funções e as frentes de hardware abaixo.
 
@@ -371,11 +372,50 @@ Trabalho contínuo desde agora; conclusão depende dos marcos aplicáveis.
 exato. Developer Preview é subconjunto inicial, não prontidão para kernels.
 Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência do nome.
 
+### M10 — Compilador em AILIG e bootstrap reproduzível — planejado
+
+Depende da distribuição validada no M9 para o primeiro alvo Linux x86-64.
+Preservar o compilador inicial e registrar sua origem, versão, dependências e hash.
+
+1. Portar para AILIG o parser, o verificador de tipos, o validador de CIR e os diagnósticos.
+2. Portar a geração de código e a interface de compilação. Comparar diagnósticos,
+   artefatos e comportamento com os testes de conformidade e as implementações de referência.
+3. Compilar as fontes com a ferramenta inicial (estágio 1). Recompilar as mesmas
+   fontes com o estágio 1 e repetir com o estágio 2, fixando alvo, opções e ambiente.
+4. Distribuir a ferramenta resultante e reproduzir a compilação em ambiente limpo
+   sem Python ou Rust instalados. Manter os oráculos externos para auditoria opcional.
+
+**Saída** — Publicar as entradas, comandos, hashes e resultados da suíte por estágio.
+Exigir igualdade byte a byte dos binários dos estágios 2 e 3, inclusive em uma
+segunda construção limpa. Divergências bloqueiam o aceite. Registrar separadamente
+a confiança no compilador inicial e as ferramentas externas ainda necessárias.
+
+### M11 — Infraestrutura autossuficiente — planejado
+
+Depende do M10. Implementar em AILIG as ferramentas da cadeia de produção.
+
+- Emitir instruções diretamente ou por montador próprio e ligar objetos com
+  linker próprio. Validar símbolos, realocações, seções e erros de ligação.
+- Resolver pacotes com versões fixadas, integridade verificável e instalação
+  offline a partir de um conjunto local de dependências.
+- Entregar depurador com mapas de origem, pontos de parada e inspeção de estado,
+  além das ferramentas de formatação, testes e inspeção.
+- Estender a compilação cruzada a pelo menos duas arquiteturas, documentando
+  ABI, perfis, dependências externas e limites de cada alvo.
+
+**Saída** — Em instalação limpa, reconstruir a cadeia com a versão anterior,
+resolver pacotes, compilar, ligar, executar e depurar programas de referência.
+Repetir a conformidade em cada arquitetura, com execução nativa ou emulada
+identificada. Publicar os registros de dependências e verificar que o fluxo
+dispensa compilador, montador, linker e gerenciador de pacotes de terceiros.
+Documentar requisitos de sistema, firmware e emuladores separadamente.
+
 ## 4. Sequência prática e relação com os três gaps ativos
 
 1. M0–M3 aceitos nos SHAs de origem registrados.
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
+4. M10 → M11 — recompilação em AILIG e autonomia das ferramentas.
 
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.

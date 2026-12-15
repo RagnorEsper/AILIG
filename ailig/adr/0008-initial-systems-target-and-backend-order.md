@@ -7,7 +7,7 @@ pendentes. Não define uma ABI executável nem altera a semântica congelada.
 
 O [Charter](../spec/CHARTER.md) exige uma linguagem capaz de escrever kernels,
 drivers e programas; esses produtos não são a entrega da linguagem. O plano ativo
-[M0–M9](../../AILIG_RESEARCH_AND_ROADMAP.md) distingue interpretadores reais de
+[M0–M11](../../AILIG_RESEARCH_AND_ROADMAP.md) distingue interpretadores reais de
 geração de código ainda ausente. A sequência anterior da arquitetura fazia Wasm e
 aplicações Linux precederem freestanding, sem que essa dependência fosse necessária
 ao objetivo final esclarecido pelo usuário.

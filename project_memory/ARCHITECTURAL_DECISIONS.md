@@ -13,3 +13,5 @@ O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compart
 [ADR 0027](../ailig/adr/0027-dma-handoff.md) · Transferência de posse e coerência simulada de DMA.
 
 A [ADR 0028](../ailig/adr/0028-dma-irq.md) define o relógio virtual e o atendimento por época antes da retomada do buffer.
+
+A [ADR 0029](../ailig/adr/0029-dma-queues.md) define a arbitragem determinística sem preempção. A recompilação autônoma e as ferramentas próprias têm critérios separados após M9.

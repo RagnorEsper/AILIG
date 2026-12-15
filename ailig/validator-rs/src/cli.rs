@@ -1447,6 +1447,11 @@ pub fn run() -> Result<i32> {
             let (_,_,linked)=crate::g_profile_0_4::compile(&read_epoch_source(Path::new(source))?)?;
             println!("{}",execute_structured_linked_module_outcome_0_3(&linked,&json!(entrypoint),&read_json_path_or_inline(arguments)?,&read_json_path_or_inline(limits)?)?); Ok(0)
         }
+        [_, command, input] if command == "simulate-dma-queues-0.1" => {
+            let source = read_epoch_source(Path::new(input))?;
+            println!("{}", crate::dma_memory_0_4::execute_queues(&source)?);
+            Ok(0)
+        }
         [_, command, input] if command == "simulate-dma-irq-0.1" => {
             let source = read_epoch_source(Path::new(input))?;
             println!("{}", crate::dma_memory_0_4::execute_irq(&source)?);

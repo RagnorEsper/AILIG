@@ -252,7 +252,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "31f625ef5872c35966bd170f78a1530786519b84c624d537c53675cf70cbdb6a",
+  "matrix_sha256": "1a62947cb18d7efc41d0d7dc00c7a65ee5440093e07c4885f50038ac21a72bb2",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -4011,7 +4011,7 @@
       "path": "spec/NORMATIVE_MATRIX_0_1.md",
       "rationale": "explicit informational/governance document",
       "replacement": null,
-      "sha256": "68cac2820334ff3fc551b110ae279d2a61b27799d16433277d98060edffdf3c2",
+      "sha256": "a292b99a757f8e10ebde6152fa5a8c55a064dd50dc09fe35cfd646fe91994ae7",
       "status": "Informative companion to the machine-generated R1 inventory. It defines the classification procedure and consolidation order, but it does not create language semantics by itself.",
       "title": "AILIG R1 Normative Matrix 0.1",
       "version": "0.1"

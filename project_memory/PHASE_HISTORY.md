@@ -12,3 +12,5 @@ de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
 15/12/2026 · Simulação DMA em Python e Rust, paridade de recibos e verificação no pacote instalado.
 
 O M5 inclui [interrupções DMA simuladas](../ailig/adr/0028-dma-irq.md) em Python, Rust e no pacote instalado.
+
+O plano passou a incluir M10 e M11. O M5 ganhou simulação de filas DMA concorrentes e prioridade por vetor em Python e Rust.

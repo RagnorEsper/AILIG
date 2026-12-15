@@ -202,3 +202,93 @@ pub(crate) fn execute_irq(source: &str) -> Result<Value> {
     r["receipt_sha256"] = json!(canonical_hash(&r)?);
     Ok(r)
 }
+
+// Project the shared clock onto each channel, then arbitrate over validated histories.
+pub(crate) fn execute_queues(source: &str) -> Result<Value> {
+    use std::collections::BTreeMap;
+    let p: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
+    fields(&p, &["schema", "queues", "timeline"])?;
+    let queues = p["queues"].as_array().ok_or("expected queues")?;
+    let timeline = p["timeline"].as_array().ok_or("expected timeline")?;
+    if serde_json::to_string(&p).map_err(|e| e.to_string())? != source
+        || p["schema"] != "ailig.dma-queues/0.1"
+        || !(1..=8).contains(&queues.len())
+        || timeline.len() > 8192
+    {
+        return Err("invalid DMA queues".into());
+    }
+    let mut plans = BTreeMap::new();
+    for q in queues {
+        fields(q, &["vector", "priority", "latency", "dma"])?;
+        let v = uint(&q["vector"], 8)?;
+        let priority = uint(&q["priority"], 8)?;
+        if plans.insert(v, (priority, q, Vec::new())).is_some() {
+            return Err("duplicate vector".into());
+        }
+    }
+    let mut budget = 16384usize;
+    for a in timeline {
+        if a["op"] == "wait" {
+            fields(a, &["op", "ticks"])?;
+            uint(&a["ticks"], 32)?;
+            budget = budget.checked_sub(plans.len()).ok_or("queue budget")?;
+            for (_, _, events) in plans.values_mut() {
+                events.push(a.clone());
+            }
+        } else {
+            budget = budget.checked_sub(1).ok_or("queue budget")?;
+            let v = uint(&a["vector"], 8)?;
+            let events = &mut plans.get_mut(&v).ok_or("unknown vector")?.2;
+            if matches!(a["op"].as_str(), Some("advance" | "mask" | "unmask")) {
+                fields(a, &["op", "vector"])?;
+                events.push(json!({"op":a["op"]}));
+            } else {
+                events.push(a.clone());
+            }
+        }
+    }
+    let mut channels = Vec::new();
+    let mut summaries = Vec::new();
+    for (v, (priority, q, events)) in plans {
+        let local = json!({"schema":"ailig.dma-irq-trace/0.1","vector":v,"latency":q["latency"],"dma":q["dma"],"timeline":events});
+        let result = execute_irq(&local.to_string())?;
+        summaries.push(json!({"vector":v,"delivered":result["delivered"],"final":result["final"],"receipt_sha256":result["receipt_sha256"]}));
+        channels.push((priority, v, result, 0usize));
+    }
+    let mut active = None;
+    let mut deliveries = Vec::new();
+    for a in timeline {
+        if a["op"] == "deliver" {
+            let winner = channels
+                .iter()
+                .filter(|(_, _, r, i)| {
+                    if *i == 0 {
+                        return false;
+                    }
+                    let last = &r["trace"][i - 1];
+                    last["irq"] == "pending" && last["masked"] == false
+                })
+                .map(|(priority, v, _, _)| (*priority, *v))
+                .min();
+            if active.is_some() || winner.map(|w| w.1) != a["vector"].as_u64() {
+                return Err("IRQ priority violation".into());
+            }
+            active = a["vector"].as_u64();
+        } else if a["op"] == "return" {
+            active = None;
+        }
+        for (_, v, r, i) in &mut channels {
+            if a["op"] == "wait" || a["vector"] == *v {
+                if a["op"] == "deliver" {
+                    deliveries.push(
+                        json!({"vector":*v,"epoch":a["epoch"],"tick":r["trace"][*i]["tick"]}),
+                    );
+                }
+                *i += 1;
+            }
+        }
+    }
+    let mut r = json!({"schema":"ailig.dma-queues-receipt/0.1","program_sha256":canonical_hash(&p)?,"queues":summaries,"deliveries":deliveries});
+    r["receipt_sha256"] = json!(canonical_hash(&r)?);
+    Ok(r)
+}

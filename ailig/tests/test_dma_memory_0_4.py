@@ -11,6 +11,7 @@ from ailig.validator import canonical_bytes
 
 PROGRAM = json.loads((ROOT / "examples/m5_dma_trace.json").read_bytes())
 IRQ = json.loads((ROOT / "examples/m5_dma_irq.json").read_bytes())
+QUEUES = json.loads((ROOT / "examples/m5_dma_queues.json").read_bytes())
 
 
 class DMATests(unittest.TestCase):
@@ -19,6 +20,8 @@ class DMATests(unittest.TestCase):
             path = Path(tmp) / "trace.json"
             path.write_bytes(canonical_bytes(program))
             command = "simulate-dma-irq-0.1" if "timeline" in program else "simulate-dma-0.1"
+            if "queues" in program:
+                command = "simulate-dma-queues-0.1"
             proc = subprocess.run([BIN, command, path], capture_output=True, timeout=10)
             self.assertNotIn(b"panicked", proc.stderr)
             if valid:
@@ -111,3 +114,40 @@ class DMATests(unittest.TestCase):
         for patch in ({"latency": 0}, {"latency": 65536}, {"vector": 31}, {"vector": 256},
                       {"timeline": [{"op": "advance"}] * 8193}, {"dma": dict(PROGRAM, effects=[])}):
             self.compare(dict(IRQ, **patch), False)
+
+    def test_shared_clock_and_mask(self):
+        r = self.compare(QUEUES)
+        self.assertEqual([(e["vector"], e["tick"]) for e in r["deliveries"]],
+                         [(41, 2), (40, 2), (40, 4), (41, 4)])
+        p = deepcopy(QUEUES)
+        p["queues"].reverse()
+        p["queues"][0]["dma"]["operations"][13]["value"] = 77
+        self.assertEqual([q["final"][:2] for q in self.compare(p)["queues"]], [[233, 3], [77, 0]])
+
+    def test_queue_priority_and_tie(self):
+        p = deepcopy(QUEUES)
+        t = p["timeline"]
+        i = next(i for i, a in enumerate(t) if a["op"] == "deliver")
+        t[i:i+6] = t[i+3:i+6] + t[i:i+3]
+        self.compare(p, False)
+        p["queues"][0]["priority"] = 1
+        self.assertEqual(self.compare(p)["deliveries"][0]["vector"], 40)
+
+    def test_queue_no_nested_service(self):
+        p = deepcopy(QUEUES)
+        t = p["timeline"]
+        i = next(i for i, a in enumerate(t) if a["op"] == "deliver")
+        t.insert(i+1, t.pop(i+3))
+        self.compare(p, False)
+
+    def test_queue_contract(self):
+        for patch in ({"vector": 41}, {"priority": -1}, {"priority": True}, {"priority": 256},
+                      {"latency": 3}, {"dma": None}):
+            p = deepcopy(QUEUES)
+            p["queues"][0].update(patch)
+            self.compare(p, False)
+        for action in (dict(op="advance", vector=42), dict(op="wait", vector=40, ticks=1),
+                       dict(op="advance", vector=40, epoch=0), None):
+            self.compare(dict(QUEUES, timeline=[action] + QUEUES["timeline"]), False)
+        for qs in ([], QUEUES["queues"] * 5):
+            self.compare(dict(QUEUES, queues=qs), False)

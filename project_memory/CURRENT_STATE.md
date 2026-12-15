@@ -13,4 +13,4 @@ A implementação integrada compõe CAS, aritmética, desvios e junções com re
 O [modelo SeqCst](../ailig/adr/0025-shared-sc-oracle.md) verifica duas tarefas na ABI especializada.
 O [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) cobre tarefas estruturadas e simulação de RAM volátil e MMIO.
 O [ADR 0027](../ailig/adr/0027-dma-handoff.md) cobre posse e coerência em DMA simulado.
-O simulador DMA já entrega interrupções com latência e máscara. A próxima etapa é modelar filas concorrentes. O M5 continua em andamento.
+O simulador DMA já entrega interrupções com latência e máscara. Até oito filas simuladas compartilham relógio e arbitragem por prioridade. A próxima etapa é ampliar a ordenação de memória compartilhada além de SeqCst. O M5 continua em andamento.

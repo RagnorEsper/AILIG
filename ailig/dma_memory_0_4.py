@@ -124,3 +124,66 @@ def execute_irq(program):
               "dma_receipt_sha256": dma["receipt_sha256"], "trace": trace,
               "delivered": delivered, "final": dma["final"]}
     return dict(result, receipt_sha256=canonical_hash(result))
+
+
+def execute_queues(program):
+    _fields(program, ("schema", "queues", "timeline"))
+    queues, timeline = program["queues"], program["timeline"]
+    if (program["schema"] != "ailig.dma-queues/0.1" or type(queues) is not list
+            or not 1 <= len(queues) <= 8 or type(timeline) is not list or len(timeline) > 8192):
+        raise ValueError("invalid DMA queues")
+    plans, priorities = {}, {}
+    for q in queues:
+        _fields(q, ("vector", "priority", "latency", "dma"))
+        v = _uint(q["vector"], 8)
+        if v in plans:
+            raise ValueError("duplicate vector")
+        priorities[v] = _uint(q["priority"], 8)
+        plans[v] = dict(schema="ailig.dma-irq-trace/0.1", vector=v, latency=q["latency"],
+                        dma=q["dma"], timeline=[])
+
+    budget = 16384
+    for a in timeline:
+        if type(a) is not dict:
+            raise ValueError("invalid queue action")
+        op = a.get("op")
+        budget -= len(plans) if op == "wait" else 1
+        if budget < 0:
+            raise ValueError("queue budget")
+        if op == "wait":
+            _fields(a, ("op", "ticks"))
+            for plan in plans.values():
+                plan["timeline"].append(a)
+        else:
+            v = _uint(a.get("vector"), 8)
+            if v not in plans:
+                raise ValueError("unknown vector")
+            if op in ("advance", "mask", "unmask"):
+                _fields(a, ("op", "vector"))
+                a = dict(op=op)
+            plans[v]["timeline"].append(a)
+
+    histories, summaries = {}, []
+    for v in sorted(plans):
+        result = execute_irq(plans[v])
+        histories[v] = iter(result["trace"])
+        summaries.append(dict(vector=v, delivered=result["delivered"], final=result["final"],
+                              receipt_sha256=result["receipt_sha256"]))
+
+    last, active, deliveries = {}, None, []
+    for a in timeline:
+        op, v = a["op"], a.get("vector")
+        if op == "deliver":
+            pending = [(priorities[k], k) for k, event in last.items()
+                       if event["irq"] == "pending" and not event["masked"]]
+            if active is not None or not pending or min(pending)[1] != v:
+                raise ValueError("IRQ priority violation")
+            active = v
+            deliveries.append(dict(vector=v, epoch=a["epoch"], tick=last[v]["tick"]))
+        elif op == "return":
+            active = None
+        for key in histories if op == "wait" else (v,):
+            last[key] = next(histories[key])
+    receipt = dict(schema="ailig.dma-queues-receipt/0.1", program_sha256=canonical_hash(program),
+                   queues=summaries, deliveries=deliveries)
+    return dict(receipt, receipt_sha256=canonical_hash(receipt))

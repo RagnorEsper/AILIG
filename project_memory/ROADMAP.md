@@ -1,6 +1,8 @@
 # Planejamento
 
-O [roadmap canônico](../AILIG_RESEARCH_AND_ROADMAP.md) define M0–M9 e os
+O [roadmap canônico](../AILIG_RESEARCH_AND_ROADMAP.md) define M0–M11 e os
 critérios de saída. Consulte o [estado atual](CURRENT_STATE.md) e os
 [critérios do Developer Preview](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md)
 antes de propor uma promoção.
+
+Após a distribuição estável do M9, o M10 exige recompilação reproduzível do compilador em AILIG. O M11 exige ferramentas próprias e compilação cruzada.
