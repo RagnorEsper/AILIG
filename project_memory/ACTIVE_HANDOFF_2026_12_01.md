@@ -72,3 +72,10 @@ O M4 foi aceito para o alvo experimental Linux x86-64 no candidato
 `176cddb`, após nove workflows aprovados, incluindo 42 jobs de conformance.
 O registro [AILIG_M4_ACCEPTANCE.json](../docs/AILIG_M4_ACCEPTANCE.json)
 vincula as evidências ao commit testado. O próximo marco do roadmap é M5.
+
+## Revisão de 15/12/2026
+
+A correção de origens, arrays, limites e ABI está documentada no
+[ADR 0023](../ailig/adr/0023-value-origin-and-scalar-admission.md).
+Use o [índice de retomada](RECOVERY_PROMPT.md) para localizar o estado
+corrente e as decisões. Os registros anteriores descrevem suas respectivas revisões.

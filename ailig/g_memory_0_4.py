@@ -37,6 +37,9 @@ def _compile(source):
     def convert_port(port):
         if not isinstance(port,dict) or 'type' not in port or 'type_sha256' in port:fail(number,'source port requires a type alias')
         return {('type_sha256' if k=='type' else k):(node(v) if k=='type' else v) for k,v in port.items()}
+    def convert_ports(ports):
+        if not isinstance(ports,list):fail(number,'source ports must be an array')
+        return [convert_port(port) for port in ports]
     for number,line in lines[3:]:
         if line.startswith('type ') and function is None:
             name,text=line[5:].split(' = ',1)
@@ -57,13 +60,13 @@ def _compile(source):
         elif line.startswith('block ') and function is not None and block is None:
             name,text=line[6:].split(' = ',1);params=payload(text)
             if not isinstance(params,list):fail(number,'block parameters require list')
-            block=dict(name=name,parameters=[convert_port(p) for p in params],operations=[])
+            block=dict(name=name,parameters=convert_ports(params),operations=[])
             spans.append(dict(line=number,kind='block',function=function['name'],block=name))
         elif line.startswith('let ') and block is not None and 'terminator' not in block:
             left,right=line[4:].split(' = ',1);name,alias=left.split(':',1);opcode,text=right.split(' ',1);data=payload(text)
             if not isinstance(data,dict) or 'inputs' not in data or 'effects' not in data:fail(number,'operation requires inputs and effects')
             if any(k in data for k in ('id','op','outputs')):fail(number,'operation identity is declared by source')
-            op={**data,'id':name,'op':opcode,'inputs':[convert_port(p) for p in data['inputs']],
+            op={**data,'id':name,'op':opcode,'inputs':convert_ports(data['inputs']),
                 'outputs':[dict(name='value',type_sha256=node(alias))]}
             block['operations'].append(op);spans.append(dict(line=number,kind='operation',function=function['name'],block=block['name'],operation=name))
         elif any(line.startswith(k+' ') for k in ('return','jump','branch')) and block is not None and 'terminator' not in block:
@@ -71,10 +74,10 @@ def _compile(source):
             if not isinstance(data,dict) or 'kind' in data:fail(number,'terminator fields differ')
             t={**data,'kind':kind}
             if kind=='return':t['value']=convert_port(t['value'])
-            elif kind=='jump':t['arguments']=[convert_port(p) for p in t['arguments']]
+            elif kind=='jump':t['arguments']=convert_ports(t['arguments'])
             else:
                 t['condition']=convert_port(t['condition'])
-                for key in ('true_arguments','false_arguments'):t[key]=[convert_port(p) for p in t[key]]
+                for key in ('true_arguments','false_arguments'):t[key]=convert_ports(t[key])
             block['terminator']=t
         elif line=='endblock' and block is not None and 'terminator' in block:
             function['blocks'].append(block);block=None

@@ -573,13 +573,18 @@ pub fn compile_g_structured_0_3(
     for function in &functions {
         let mut blocks = Vec::new();
         for block in &function.blocks {
+            let wire_names = crate::g_bounded_parser_0_3::cir_parameter_names(
+                &block.parameters,
+                &block.statements,
+            );
             let mut available = block
                 .parameters
                 .iter()
-                .map(|v| {
+                .zip(&wire_names)
+                .map(|(v, wire_name)| {
                     (
                         v.name.clone(),
-                        (v.type_text.clone(), format!("param:{}", v.name)),
+                        (v.type_text.clone(), format!("param:{wire_name}")),
                     )
                 })
                 .collect::<BTreeMap<_, _>>();
@@ -1028,8 +1033,8 @@ pub fn compile_g_structured_0_3(
             };
             blocks.push(json!({
                 "name":block.name,
-                "parameters":block.parameters.iter().map(|v|Ok(json!({
-                    "name":v.name,
+                "parameters":block.parameters.iter().zip(&wire_names).map(|(v, wire_name)|Ok(json!({
+                    "name":wire_name,
                     "type_sha256":type_id(&v.type_text,block.line)?
                 }))).collect::<FrontendResult<Vec<_>>>()?,
                 "operations":operations,

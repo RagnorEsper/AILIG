@@ -403,10 +403,11 @@ pub(crate) fn validate_typed_function_body(value: &Value) -> Result<()> {
             return Err(format!("{p}: {opcode} signature mismatch"));
         }
         for output in outputs {
-            available.insert(
-                format!("{operation_id}:{}", text(&output["name"], "")?),
-                text(&output["type_sha256"], "")?.into(),
-            );
+            let origin = format!("{operation_id}:{}", text(&output["name"], "")?);
+            if available.contains_key(&origin) {
+                return Err(format!("{p}: duplicate value origin {origin}"));
+            }
+            available.insert(origin, text(&output["type_sha256"], "")?.into());
         }
     }
     if returns != 1 {

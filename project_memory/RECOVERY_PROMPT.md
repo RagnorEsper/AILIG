@@ -1,0 +1,20 @@
+# Retomada
+
+Leia [identidade](PROJECT_IDENTITY.md), [estado](CURRENT_STATE.md),
+[histórico](PHASE_HISTORY.md), [decisões](ARCHITECTURAL_DECISIONS.md) e
+[roadmap](ROADMAP.md). Confira `git status`, `git rev-parse HEAD`, a base e
+os PRs abertos. Registre o SHA a que cada resultado pertence.
+
+Na raiz, com as dependências de desenvolvimento instaladas, execute
+
+```sh
+cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bins
+python -m unittest ailig.tests.test_composition_0_4
+python -m ailig.normative_matrix_0_1 --check
+python -m ailig.language_inventory_0_1 --check
+python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py'
+```
+
+Use Linux x86-64 com GNU binutils para a suíte ELF. Atualize o histórico e
+os vínculos quando mudar a fase. Regenere as evidências afetadas antes do
+commit e confira a CI do próprio candidato.

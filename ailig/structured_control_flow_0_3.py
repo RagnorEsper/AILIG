@@ -454,9 +454,10 @@ def _validate_structured_body(value: Any, *, memory=False) -> dict[str, Any]:
             if not valid:
                 _fail(operation_path, f"{opcode} signature mismatch")
             for output in outputs:
-                available[f"{operation_id}:{output['name']}"] = output[
-                    "type_sha256"
-                ]
+                origin = f"{operation_id}:{output['name']}"
+                if origin in available:
+                    _fail(operation_path, f"duplicate value origin {origin}")
+                available[origin] = output["type_sha256"]
         return available
 
     blocks = value["blocks"]

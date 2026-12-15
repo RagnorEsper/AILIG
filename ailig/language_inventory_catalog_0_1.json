@@ -490,33 +490,46 @@
       "id": "native-codegen",
       "title": "AILIG to native machine code and object files",
       "milestone": "M4",
-      "status": "missing",
-      "promotion": "not-implemented",
-      "source_profiles": [],
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "freestanding"
+      ],
       "semantic_profiles": [
         "systems",
         "freestanding"
       ],
-      "source": [],
-      "cir": [],
-      "python": [],
-      "rust": [],
-      "tests": [],
-      "contracts": [
-        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "ailig/adr/0008-initial-systems-target-and-backend-order.md"
+      "source": [
+        "ailig/examples/m4_stack_u64.ailig"
       ],
-      "limits": "Rust host executables are interpreters/toolchain binaries, not compiled AILIG programs. Current build artifacts contain CIR; no AILIG native object emitter found.",
-      "next_action": "After target/ABI contract, lower a verified subset to x86_64-unknown-none machine code/ELF64 objects and independently validate outputs.",
-      "native_backend": "absent"
+      "cir": [
+        "ailig/structured_linked_module_0_3.py",
+        "ailig/memory_cir_0_4.py"
+      ],
+      "python": [
+        "ailig/backends/x86_64_scalar_0_1.py",
+        "ailig/toolchain_bundle_0_4.py"
+      ],
+      "rust": [],
+      "tests": [
+        "docs/fixtures/test_ailig_m4_scalar.py",
+        ".github/workflows/ailig-toolchain-packages.yml",
+        "ailig/tests/test_composition_0_4.py"
+      ],
+      "contracts": [
+        "docs/AILIG_M4_SCALAR_ELF_0_1.md",
+        "docs/AILIG_M4_ACCEPTANCE.json"
+      ],
+      "limits": "Experimental Linux x86-64 ELF64. Scalar functions require the ailig ABI and an empty effect set. Stack memory follows its own effect contract.",
+      "next_action": "Extend native lowering under the M5 and M6 contracts and retain installed package evidence.",
+      "native_backend": "experimental"
     },
     {
       "id": "target-abi",
       "title": "Initial target, ABI and lowering contract",
       "milestone": "M3",
-      "status": "missing",
-      "promotion": "not-implemented",
+      "status": "partial",
+      "promotion": "experimental",
       "source_profiles": [],
       "semantic_profiles": [
         "systems",
@@ -526,14 +539,18 @@
       "cir": [],
       "python": [],
       "rust": [],
-      "tests": [],
-      "contracts": [
-        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
-        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "ailig/adr/0008-initial-systems-target-and-backend-order.md"
+      "tests": [
+        "docs/fixtures/check_ailig_m3_abi.sh",
+        "docs/fixtures/test_ailig_m3_plan.py",
+        "docs/fixtures/test_ailig_m3_cir.py"
       ],
-      "limits": "Initial planning target x86_64-unknown-none is selected, but a target identifier does not define calling convention, register, stack, relocation, data layout or exception ABI. Modeled layout is not proof of target ABI.",
-      "next_action": "Publish versioned executable target, ABI, layout, calling convention and lowering contracts and test them before native promotion.",
+      "contracts": [
+        "docs/AILIG_M3_TARGET_ABI_LOWERING_0_1.md",
+        "docs/AILIG_M3_ACCEPTANCE.json",
+        "docs/fixtures/ailig_m3_target_abi_0_1.json"
+      ],
+      "limits": "M3 defines accepted target layout, calling convention, relocations and lowering for a bounded x86-64 substrate. General startup and other targets are outside the contract.",
+      "next_action": "Retain M3 ABI fixtures and extend target coverage as required by M5 and M6.",
       "native_backend": "absent"
     },
     {

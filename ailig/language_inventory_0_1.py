@@ -75,8 +75,8 @@ def validate_catalog(value: Any) -> dict[str, Any]:
                 or f["status"] not in STATUSES or f["promotion"] not in PROMOTIONS
                 or not re.fullmatch(r"M[0-9]", f["milestone"])):
             raise ValidationError(f["id"], "unknown feature state")
-        if f["native_backend"] not in {"absent", "not-applicable"}:
-            raise ValidationError(f["id"], "native execution requires a reviewed inventory revision")
+        if f["native_backend"] not in {"absent", "not-applicable", "experimental"}:
+            raise ValidationError(f["id"], "unknown native backend state")
         for field in ("title", "limits", "next_action"):
             if not isinstance(f[field], str) or not f[field].strip():
                 raise ValidationError(f["id"], f"missing {field}")
@@ -93,6 +93,11 @@ def validate_catalog(value: Any) -> dict[str, Any]:
                 _file(path)
         if not f["contracts"]:
             raise ValidationError(f["id"], "missing scope contract")
+        if f["native_backend"] == "experimental" and (
+            f["status"] != "partial" or f["promotion"] != "experimental"
+            or not f["python"] or not f["tests"]
+        ):
+            raise ValidationError(f["id"], "experimental native backend requires implementation and fixture evidence")
         if f["status"] == "executable-subset" and not (f["python"] and f["rust"] and f["tests"]):
             raise ValidationError(f["id"], "execution claim lacks independent witnesses")
         if f["promotion"] == "shared-core" and f["id"] != "shared-core":
@@ -176,7 +181,8 @@ def build_language_inventory(catalog: dict[str, Any] | None = None) -> dict[str,
         "historical_scope": [{**_file(p), "scope": scope} for p, scope in sorted(HISTORICAL.items())],
         "semantic_gaps": matrix["semantic_gaps"],
         "policy": {"promotes_semantics": False, "test_files_are_run_evidence": False,
-                   "registry_admission_proves_execution": False, "native_codegen_available": False,
+                   "registry_admission_proves_execution": False,
+                   "native_codegen_available": any(f["native_backend"] == "experimental" for f in features),
                    "file_hash_mode": "UTF-8 content with CRLF normalized to LF; not raw file attestation",
                    "ci_status": "external-exact-head-evidence-required"},
         "read_only": True,
@@ -194,9 +200,11 @@ def render_reference(inventory: dict[str, Any]) -> str:
     text = ["# AILIG — referência consolidada de capacidades", "",
             "Gerado por `python -m ailig.language_inventory_0_1 --write`. Não editar manualmente.", "",
             "Este índice liga recurso, fonte, CIR, execução, perfis e testes. Arquivos de teste são",
-            "testemunhos de cobertura, não prova de que passaram nesta revisão. Perfis declarados",
-            "não comprovam execução física; o frontend estruturado é pure e o backend nativo",
-            "da linguagem está ausente. Nenhuma promoção decorre deste inventário.", "",
+            "testemunhos de cobertura. O resultado de cada execução depende da revisão testada.",
+            ("O backend nativo experimental emite ELF64 para Linux x86-64 no subconjunto documentado."
+             if inventory["policy"]["native_codegen_available"] else
+             "O catálogo não registra um backend nativo disponível."),
+            "Nenhuma promoção decorre deste inventário.", "",
             "Perfis indicam escopo declarado/revisado, não suporte integral; estado e limites",
             "qualificam cada recurso. Uma lista de fonte vazia também pode significar API/plano externo.", "",
             "Hashes de arquivos vinculam texto UTF-8 com CRLF normalizado para LF; não são",
