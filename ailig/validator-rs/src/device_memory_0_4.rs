@@ -3,14 +3,14 @@ use crate::{Result, canonical_hash};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-fn fields(v: &Value, keys: &[&str]) -> Result<()> {
+pub(crate) fn fields(v: &Value, keys: &[&str]) -> Result<()> {
     let o = v.as_object().ok_or("expected object")?;
     if o.len() != keys.len() || !keys.iter().all(|k| o.contains_key(*k)) {
         return Err("unexpected device fields".into());
     }
     Ok(())
 }
-fn uint(v: &Value, bits: u64) -> Result<u64> {
+pub(crate) fn uint(v: &Value, bits: u64) -> Result<u64> {
     v.as_u64()
         .filter(|n| bits == 64 || *n < (1u64 << bits))
         .ok_or_else(|| "invalid unsigned integer".into())

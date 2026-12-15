@@ -20,6 +20,7 @@ mod cir_promotion_0_2;
 mod cli;
 mod content_store;
 mod device_memory_0_4;
+mod dma_memory_0_4;
 mod effect_context;
 mod effect_session;
 mod execution_outcome_0_2;

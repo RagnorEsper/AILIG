@@ -1122,7 +1122,8 @@
         "ailig/examples/m5_shared_0.ailig",
         "ailig/examples/m5_shared_1.ailig",
         "ailig/examples/m5_shared_tasks.json",
-        "ailig/examples/m5_device_trace.json"
+        "ailig/examples/m5_device_trace.json",
+        "ailig/examples/m5_dma_trace.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1134,13 +1135,15 @@
         "ailig/memory_execution_0_4.py",
         "ailig/g_memory_0_4.py",
         "ailig/shared_memory_0_4.py",
-        "ailig/device_memory_0_4.py"
+        "ailig/device_memory_0_4.py",
+        "ailig/dma_memory_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/memory_operations_0_4.rs",
         "ailig/validator-rs/src/memory_execution_0_4.rs",
         "ailig/validator-rs/src/check_source.rs",
-        "ailig/validator-rs/src/device_memory_0_4.rs"
+        "ailig/validator-rs/src/device_memory_0_4.rs",
+        "ailig/validator-rs/src/dma_memory_0_4.rs"
       ],
       "tests": [
         "docs/fixtures/check_ailig_m5_atomic_u64.sh",
@@ -1152,16 +1155,18 @@
         "ailig/tests/test_shared_memory_0_4.py",
         "docs/fixtures/test_ailig_m5_shared.py",
         "docs/fixtures/ailig_m5_shared.c",
-        "ailig/tests/test_device_memory_0_4.py"
+        "ailig/tests/test_device_memory_0_4.py",
+        "ailig/tests/test_dma_memory_0_4.py"
       ],
       "contracts": [
         "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
         "ailig/spec/MEMORY_MODEL_0_3.md",
         "ailig/adr/0025-shared-sc-oracle.md",
-        "ailig/adr/0026-shared-tasks-and-device-traces.md"
+        "ailig/adr/0026-shared-tasks-and-device-traces.md",
+        "ailig/adr/0027-dma-handoff.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only.",
-      "next_action": "Extend structured sharing beyond SeqCst and model DMA ownership and coherency.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only. DMA models one private buffer with whole-buffer synchronization.",
+      "next_action": "Model asynchronous device completion and interrupt delivery, then extend sharing beyond SeqCst.",
       "native_backend": "experimental"
     },
     {

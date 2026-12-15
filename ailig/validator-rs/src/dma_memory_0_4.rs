@@ -1,0 +1,128 @@
+//! Simulated ownership and visibility. No host pointers or native devices.
+use crate::{
+    Result, canonical_hash,
+    device_memory_0_4::{fields, uint},
+};
+use serde_json::{Value, json};
+
+pub(crate) fn execute(source: &str) -> Result<Value> {
+    let p: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
+    if serde_json::to_string(&p).map_err(|e| e.to_string())? != source {
+        return Err("expected canonical JSON".into());
+    }
+    fields(
+        &p,
+        &[
+            "schema",
+            "profile",
+            "effects",
+            "coherent",
+            "direction",
+            "initial",
+            "operations",
+        ],
+    )?;
+    let coherent = p["coherent"].as_bool().ok_or("invalid coherence")?;
+    let direction = p["direction"].as_str().ok_or("invalid direction")?;
+    if p["schema"] != "ailig.dma-trace/0.1"
+        || !matches!(p["profile"].as_str(), Some("systems" | "freestanding"))
+        || p["effects"] != json!(["memory", "memory.unsafe", "synchronization"])
+        || !matches!(direction, "to-device" | "from-device" | "bidirectional")
+    {
+        return Err("invalid DMA contract".into());
+    }
+    let initial = p["initial"]
+        .as_array()
+        .filter(|a| (1..=4096).contains(&a.len()))
+        .ok_or("invalid DMA size")?;
+    let ops = p["operations"]
+        .as_array()
+        .filter(|a| (1..=1024).contains(&a.len()))
+        .ok_or("invalid DMA steps")?;
+    let mut bytes = initial
+        .iter()
+        .map(|v| uint(v, 8).map(|x| x as u8))
+        .collect::<Result<Vec<_>>>()?;
+    let mut shadow = bytes.clone();
+    let mut phase = "cpu";
+    let mut epoch = 0u64;
+    let mut trace = Vec::new();
+    for step in ops {
+        let code = step["op"].as_str().ok_or("missing DMA operation")?;
+        if uint(&step["epoch"], 32)? != epoch {
+            return Err("stale epoch".into());
+        }
+        let mut event = step.clone();
+        match code {
+            "cpu.read" | "cpu.write" | "device.read" | "device.write" => {
+                let write = code.ends_with(".write");
+                let device = code.starts_with("device.");
+                if write {
+                    fields(step, &["op", "epoch", "offset", "width", "value"])?;
+                } else {
+                    fields(step, &["op", "epoch", "offset", "width"])?;
+                }
+                if phase != if device { "device" } else { "cpu" }
+                    || (device
+                        && ((write && direction == "to-device")
+                            || (!write && direction == "from-device")))
+                {
+                    return Err("invalid DMA access".into());
+                }
+                let width = uint(&step["width"], 8)?;
+                let offset = uint(&step["offset"], 32)? as usize;
+                let len = (width / 8) as usize;
+                if !matches!(width, 8 | 16 | 32 | 64)
+                    || !offset.is_multiple_of(len)
+                    || offset > bytes.len().saturating_sub(len)
+                    || len > bytes.len()
+                {
+                    return Err("invalid DMA range".into());
+                }
+                let view = if device && !coherent {
+                    &mut shadow
+                } else {
+                    &mut bytes
+                };
+                let part = &mut view[offset..offset + len];
+                if write {
+                    part.copy_from_slice(&uint(&step["value"], width)?.to_le_bytes()[..len]);
+                } else {
+                    let mut value = [0u8; 8];
+                    value[..len].copy_from_slice(part);
+                    event["value"] = json!(u64::from_le_bytes(value));
+                }
+            }
+            _ => {
+                fields(step, &["op", "epoch"])?;
+                phase = match (phase, code, coherent) {
+                    ("cpu", "clean", false) => {
+                        shadow.copy_from_slice(&bytes);
+                        "clean"
+                    }
+                    ("cpu", "submit.release", true) | ("clean", "submit.release", false) => {
+                        "device"
+                    }
+                    ("device", "complete.release", _) => "complete",
+                    ("complete", "invalidate", false) => {
+                        bytes.copy_from_slice(&shadow);
+                        "ready"
+                    }
+                    ("complete", "reclaim.acquire", true) | ("ready", "reclaim.acquire", false) => {
+                        epoch += 1;
+                        "cpu"
+                    }
+                    _ => return Err("invalid DMA transition".into()),
+                };
+            }
+        }
+        event["phase"] = json!(phase);
+        trace.push(event);
+    }
+    if phase != "cpu" || epoch == 0 {
+        return Err("unfinished DMA cycle".into());
+    }
+    let mut r = json!({"schema":"ailig.dma-receipt/0.1","program_sha256":canonical_hash(&p)?,"trace":trace,"cycles":epoch,"final":bytes});
+    r["receipt_sha256"] = json!(canonical_hash(&r)?);
+    Ok(r)
+}

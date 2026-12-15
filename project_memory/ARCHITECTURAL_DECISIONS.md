@@ -9,3 +9,5 @@ Para o M5, consulte o [ADR 0024](../ailig/adr/0024-atomic-stack-flow.md).
 O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compartilhamento SeqCst.
 
 [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) · Tarefas e dispositivos simulados.
+
+[ADR 0027](../ailig/adr/0027-dma-handoff.md) · Transferência de posse e coerência simulada de DMA.

@@ -98,7 +98,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     repository=repository.resolve();binary_dir=binary_dir.resolve()
     suffix='.exe' if 'windows' in target else ''
     inputs={f'bin/{name}{suffix}':binary_dir/f'{name}{suffix}' for name in BINARIES}
-    for name in ('m5_device_trace.json', 'm5_shared_tasks.json'):
+    for name in ('m5_device_trace.json', 'm5_shared_tasks.json', 'm5_dma_trace.json'):
         inputs['examples/' + name] = repository / 'ailig/examples' / name
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'
@@ -333,6 +333,9 @@ def smoke(prefix:Path):
         snapshot=run([graph_binary],cwd,{'command':'snapshot','source':source,'source_name':'module.ailig'})
         projected=run([graph_binary],cwd,{'command':'project','snapshot':snapshot})
         if projected!=source:raise RuntimeError('graph projection differs')
+        dma = run([binary, 'simulate-dma-0.1', prefix / 'examples/m5_dma_trace.json'], cwd)
+        if dma['cycles'] != 2 or dma['final'] != [233, 3, 0, 0, 0, 0, 0, 0] or dma['trace'][-1]['value'] != 1001:
+            raise RuntimeError('installed DMA handoff differs')
         device = run([binary, 'simulate-device-0.1', prefix / 'examples/m5_device_trace.json'], cwd)
         if device['final'] != [42, 65535, 0] or [r['value'] for r in device['trace']] != [42, 42, 65535, 65535, 7, 0]:
             raise RuntimeError('installed device trace differs')
@@ -346,7 +349,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):

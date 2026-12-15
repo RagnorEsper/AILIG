@@ -36,7 +36,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 191,
+    "python_test_modules": 192,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -60,6 +60,7 @@
       "tests/test_content_store.py",
       "tests/test_control_analysis_0_4.py",
       "tests/test_device_memory_0_4.py",
+      "tests/test_dma_memory_0_4.py",
       "tests/test_ed25519.py",
       "tests/test_effect_context.py",
       "tests/test_effect_session.py",
@@ -251,7 +252,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "5273b8686144ea4c1f5ca5dad6d406705ecea2baaf6f2a63b345633cba5d1079",
+  "matrix_sha256": "31f625ef5872c35966bd170f78a1530786519b84c624d537c53675cf70cbdb6a",
   "operation_registry": {
     "classes": {
       "effect": 5,
