@@ -4,3 +4,5 @@ O [handoff cronológico](ACTIVE_HANDOFF_2026_12_01.md) distingue a origem dos
 marcos M0–M3 e o desenvolvimento independente. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
 registra o candidato para Linux x86-64. A [revisão de estabilidade](../ailig/adr/0023-value-origin-and-scalar-admission.md)
 de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
+
+15/12/2026 · Integração de #4 e #3, nesta ordem. A partir de `dfa061b`, a [nova etapa](../ailig/adr/0025-shared-sc-oracle.md) testa compartilhamento sequencialmente consistente.

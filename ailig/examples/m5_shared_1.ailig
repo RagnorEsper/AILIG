@@ -1,0 +1,6 @@
+ailig atomic sequence 0.1
+profile freestanding
+signature (atomic-cell-u64-wb, atomic-cell-u64-wb, u64) -> u64
+effect synchronization
+atomic store seq_cst argument cell1
+atomic load seq_cst cell0

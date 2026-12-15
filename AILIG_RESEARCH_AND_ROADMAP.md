@@ -1,8 +1,8 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional em 2026-12-07 no repositório `RagnorEsper/AILIG`.
-O M4 foi aceito e integrado à `main`. O M5 está em desenvolvimento no
+Atualização operacional em 2026-12-15 no repositório `RagnorEsper/AILIG`.
+O M4 foi aceito e integrado à `main`. A primeira etapa do M5 foi integrada pelo
 [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
 As medições e os workflows da revisão original são registros históricos.
 Este é o plano ativo da **linguagem**. O objetivo está no
@@ -280,7 +280,9 @@ na pilha. Chamadas internas podem emprestar referências únicas em vários
 níveis. O [fluxo com junção](ailig/examples/m5_atomic_flow.ailig) combina
 CAS, comparação e aritmética em blocos acíclicos. O backend exige a mesma
 origem de cada referência na junção. O pacote Linux testa os dois caminhos
-fora do checkout. Permanecem pendentes compartilhamento no CIR estruturado,
+fora do checkout. O [modelo SeqCst](ailig/adr/0025-shared-sc-oracle.md)
+enumera intercalações de duas tarefas sobre células da ABI especializada
+e compara as observações nativas com os resultados permitidos. Permanecem pendentes compartilhamento no CIR estruturado,
 proveniência geral entre funções e as frentes de hardware abaixo.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
@@ -370,7 +372,7 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 
-A base M4 foi integrada na `main`. O PR #3 concentra a cobertura
+A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
 **Frente atual do M5:** completar a evidência de ordenação e desenvolver

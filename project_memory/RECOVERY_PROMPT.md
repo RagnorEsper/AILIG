@@ -18,3 +18,5 @@ python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py'
 Use Linux x86-64 com GNU binutils para a suíte ELF. Atualize o histórico e
 os vínculos quando mudar a fase. Regenere as evidências afetadas antes do
 commit e confira a CI do próprio candidato.
+
+Para a etapa de compartilhamento, execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` no Linux x86-64.

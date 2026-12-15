@@ -314,3 +314,7 @@ sequenciais de memória estruturada são evidências distintas. O próximo
 contrato deve explicitar a transição de posse exclusiva para compartilhada,
 quais acessos comuns ficam proibidos e quando a exclusividade retorna.
 Volatile, MMIO e DMA exigem especificações e simulações separadas.
+
+## Compartilhamento com duas tarefas
+
+O [ADR 0025](../adr/0025-shared-sc-oracle.md) descreve a publicação, o uso concorrente e a retomada exclusiva das células de ABI. A comparação com o conjunto exaustivo de resultados é limitada a sequências seq_cst.

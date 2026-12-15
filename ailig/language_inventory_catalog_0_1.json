@@ -1118,7 +1118,9 @@
       "source": [
         "ailig/examples/m5_atomic_u64.ailig",
         "ailig/examples/m5_structured_cas_u64.ailig",
-        "ailig/examples/m5_atomic_flow.ailig"
+        "ailig/examples/m5_atomic_flow.ailig",
+        "ailig/examples/m5_shared_0.ailig",
+        "ailig/examples/m5_shared_1.ailig"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1128,7 +1130,8 @@
       "python": [
         "ailig/backends/x86_64_scalar_0_1.py",
         "ailig/memory_execution_0_4.py",
-        "ailig/g_memory_0_4.py"
+        "ailig/g_memory_0_4.py",
+        "ailig/shared_memory_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/memory_operations_0_4.rs",
@@ -1141,11 +1144,15 @@
         "docs/fixtures/ailig_m5_atomic_u64.c",
         "ailig/tests/test_memory_execution_0_4.py",
         "ailig/tests/test_composition_0_4.py",
-        "docs/fixtures/test_ailig_m4_scalar.py"
+        "docs/fixtures/test_ailig_m4_scalar.py",
+        "ailig/tests/test_shared_memory_0_4.py",
+        "docs/fixtures/test_ailig_m5_shared.py",
+        "docs/fixtures/ailig_m5_shared.c"
       ],
       "contracts": [
         "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
-        "ailig/spec/MEMORY_MODEL_0_3.md"
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/adr/0025-shared-sc-oracle.md"
       ],
       "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.",
       "next_action": "Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.",

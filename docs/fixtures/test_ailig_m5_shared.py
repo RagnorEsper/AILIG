@@ -1,0 +1,33 @@
+"""Compare the compiled x86-64 tasks with the exhaustive SC outcome set."""
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from ailig.backends.x86_64_scalar_0_1 import emit
+from ailig.shared_memory_0_4 import explore
+
+
+class NativeSharedTests(unittest.TestCase):
+    def test_native_outcomes(self):
+        fixtures = Path(__file__).resolve().parent
+        sources = [fixtures.parents[1] / f"ailig/examples/m5_shared_{i}.ailig" for i in range(2)]
+        report = explore([s.read_text() for s in sources], [0, 0], [1, 1])
+        allowed = {tuple(o["results"]) for o in report["outcomes"]}
+        assembler = Path(shutil.which("as")).resolve()
+        pin = hashlib.sha256(assembler.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            objects = [work / f"task{i}.o" for i in range(2)]
+            for i, path in enumerate(sources):
+                receipt = emit(path, fixtures / "ailig_m3_target_abi_0_1.json", assembler, pin,
+                               objects[i], source=True, entry_symbol=f"ailig_task{i}")
+                self.assertEqual(receipt["cir_sha256"], report["tasks_sha256"][i])
+            exe = work / "shared"
+            subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
+                            fixtures / "ailig_m5_shared.c", *objects, "-o", exe], check=True, timeout=30)
+            rows = subprocess.check_output([exe], text=True, timeout=20).splitlines()
+            self.assertEqual(len(rows), 2000)
+            self.assertLessEqual({tuple(map(int, row.split())) for row in rows}, allowed)

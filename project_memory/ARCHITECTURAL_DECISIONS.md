@@ -5,3 +5,5 @@ O [diretório de ADRs](../ailig/adr) é a referência. Para esta etapa, leia o
 [ADR 0023 sobre origens e admissão](../ailig/adr/0023-value-origin-and-scalar-admission.md).
 
 Para o M5, consulte o [ADR 0024](../ailig/adr/0024-atomic-stack-flow.md).
+
+O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compartilhamento SeqCst.

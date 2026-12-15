@@ -6,10 +6,11 @@ modificar e compilar kernels, drivers, bibliotecas, serviços e aplicativos.
 
 O projeto entrega a linguagem, a toolchain e evidência de conformidade.
 O desenvolvimento está nos marcos M0–M9. O [M4 aceito](docs/AILIG_M4_ACCEPTANCE.json)
-entrega o backend ELF64 experimental para Linux x86-64. O M5 está em
-desenvolvimento no [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
+entrega o backend ELF64 experimental para Linux x86-64. O M5 está em andamento.
+A primeira etapa foi integrada pelo [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
 O [exemplo de fluxo atômico](ailig/examples/m5_atomic_flow.ailig) combina
 compare-exchange, aritmética, desvio e junção em uma célula de pilha.
+O [modelo de compartilhamento](ailig/adr/0025-shared-sc-oracle.md) compara duas tarefas com a execução nativa.
 Os binários experimentais estão sujeitos à revisão dos runtimes
 e avisos de redistribuição por alvo.
 
