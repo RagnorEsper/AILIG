@@ -1,0 +1,37 @@
+ailig memory 0.4
+module m5.return-borrow
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type unit = {"kind":"primitive","name":"unit"}
+type bool = {"kind":"primitive","name":"bool"}
+type u64 = {"kind":"primitive","name":"u64"}
+fn main = {"effects":["memory","synchronization"],"entry":"entry","export":true,"parameters":["u64","u64"],"result":"u64"}
+block entry = [{"name":"a","type":"u64"},{"name":"flag","type":"u64"}]
+let one:ref = mem.alloc {"capability":null,"effects":["memory"],"inputs":[{"name":"value","source":"param:a","type":"u64"}],"region":"local","representation":"native","storage":"stack"}
+let two:ref = mem.alloc {"capability":null,"effects":["memory"],"inputs":[{"name":"value","source":"param:flag","type":"u64"}],"region":"local","representation":"native","storage":"stack"}
+let view:ref = call.memory {"callee":"relay","effects":["memory"],"inputs":[{"name":"arg0000","source":"one:value","type":"ref"},{"name":"arg0001","source":"two:value","type":"ref"},{"name":"arg0002","source":"param:flag","type":"u64"}],"ownership":"borrow"}
+let old:u64 = atomic.fetch-add {"effects":["memory","synchronization"],"inputs":[{"name":"reference","source":"view:value","type":"ref"},{"name":"value","source":"param:flag","type":"u64"}],"order":"acq_rel"}
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"one:value","type":"ref"}]}
+let freeone:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"one:value","type":"ref"}]}
+let freetwo:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"two:value","type":"ref"}]}
+return {"value":{"source":"answer:value","type":"u64"}}
+endblock
+end
+fn relay = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"ref"}
+block entry = [{"name":"a","type":"ref"},{"name":"b","type":"ref"},{"name":"flag","type":"u64"}]
+let view:ref = call.memory {"callee":"select","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:b","type":"ref"},{"name":"arg0001","source":"param:a","type":"ref"},{"name":"arg0002","source":"param:flag","type":"u64"}],"ownership":"borrow"}
+return {"value":{"source":"view:value","type":"ref"}}
+endblock
+end
+fn select = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"ref"}
+block entry = [{"name":"a","type":"ref"},{"name":"b","type":"ref"},{"name":"flag","type":"u64"}]
+let zero:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"param:flag","type":"u64"},{"literal":0,"name":"right","type":"u64"}]}
+branch {"condition":{"source":"zero:value","type":"bool"},"false_arguments":[{"source":"param:b","type":"ref"}],"false_target":"second","true_arguments":[{"source":"param:b","type":"ref"}],"true_target":"first"}
+endblock
+block first = [{"name":"out","type":"ref"}]
+return {"value":{"source":"param:out","type":"ref"}}
+endblock
+block second = [{"name":"out","type":"ref"}]
+return {"value":{"source":"param:out","type":"ref"}}
+endblock
+end

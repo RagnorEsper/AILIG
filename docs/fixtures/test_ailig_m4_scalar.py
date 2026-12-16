@@ -1024,6 +1024,47 @@ end
                 self.assertIn(diagnostic, rejected.stderr)
                 self.assertEqual(obj.read_bytes(), original)
 
+    def test_structured_borrowed_return_across_native_calls(self):
+        source = (Path(__file__).resolve().parents[2] / "ailig/examples/m5_return_borrow.ailig").read_text()
+        obj = self.root / "returned.o"
+        cases = [(41, 1), (19, 0), (2**64 - 1, 2), (1, 2**64 - 1)]
+        call = next(line for line in source.splitlines() if line.startswith("let view:") and "relay" in line)
+        again = call.replace("let view:", "let chained:").replace("one:value", "view:value")
+        chained = source.replace('let old:', again + '\nlet old:').replace(
+            '"reference","source":"view:value"', '"reference","source":"chained:value"')
+        for text, expected in (
+            (source, (42, 19, 1, 0)),
+            (chained, (42, 19, 1, 0)),
+            (source.replace('arguments":[{"source":"param:b"', 'arguments":[{"source":"param:a"'),
+             (41, 19, 2**64 - 1, 1)),
+        ):
+            self.cir.write_text(text)
+            emitted = self.run_emitter(obj, split=("--source",))
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            run = self.run_linked(obj, cases)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout, struct.pack("<4Q", *expected))
+        original = obj.read_bytes()
+        lines = source.splitlines()
+        free = next(line for line in lines if line.startswith("let freeone:"))
+        aliased = call.replace("let view:", "let another:").replace("two:value", "view:value")
+        local = next(line for line in lines if line.startswith("let two:"))
+        relay = source.replace('return {"value":{"source":"view:value"', local + '\nreturn {"value":{"source":"two:value"')
+        for invalid, diagnostic in (
+            (source.replace('"false_arguments":[{"source":"param:b"', '"false_arguments":[{"source":"param:a"'),
+             b"provenance differs across exits"),
+            (source.replace(free, free.replace("one:value", "view:value")), b"cannot free a borrowed"),
+            (source.replace(free + "\n", "").replace(call, call + "\n" + free), b"not a live local"),
+            (source.replace(call, call + "\n" + aliased), b"cannot alias unique"),
+            (relay, b"frame-local or expired"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.cir.write_text(invalid)
+                rejected = self.run_emitter(obj, split=("--source",))
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(diagnostic, rejected.stderr)
+                self.assertEqual(obj.read_bytes(), original)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]

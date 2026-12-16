@@ -292,8 +292,8 @@ estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
 O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerência de um buffer simulado.
 A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
 A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
-O backend x86-64 emite [desvios aninhados e sucessivos](ailig/adr/0034-nested-shared.md) e [comparações entre duas observações atômicas](ailig/adr/0035-paired-observations.md). Permanecem pendentes
-proveniência geral entre funções e as frentes de hardware abaixo.
+O backend x86-64 emite [desvios aninhados e sucessivos](ailig/adr/0034-nested-shared.md) e [comparações entre duas observações atômicas](ailig/adr/0035-paired-observations.md).
+O [retorno de empréstimos](ailig/adr/0036-borrowed-returns.md) preserva uma origem única entre funções. Faltam origens escolhidas em execução e as frentes de hardware abaixo.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

@@ -85,23 +85,33 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps):
     symbols = {body["function"]: f".Lmemory{index}" for index, body in enumerate(module["bodies"])}
     symbols[entry] = entry_symbol
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
-    for body in module["bodies"]:
-        function = body["function"]
-        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry, terminal_traps))
+    bodies = {body["function"]: body for body in module["bodies"]}
+    calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]
+                    if op["op"] == "call.memory"} for name, body in bodies.items()}
+    # Prove each callee's return origin before substituting its actual arguments.
+    returns, compiled = {}, {}
+    for function in order(calls, "$.bodies", "native stack calls"):
+        compiled[function] = _memory_function(bodies[function], signatures[function], types,
+                                              symbols, function == entry, terminal_traps, returns)
+    for function in bodies:
+        lines.extend(compiled[function])
     lines.append('.section .note.GNU-stack,"",@progbits')
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
+def _memory_function(body, signature, types, symbols, is_entry, terminal_traps, returns):
     u64 = memory_operations_0_4.U64
     unit = memory_operations_0_4.UNIT
     parameters = signature["parameters"]
     if is_entry and (parameters != [u64, u64] or signature["result"] != u64):
         raise ValueError("stack lowering requires a (u64, u64) -> u64 memory function")
+    result = signature["result"]
+    returns_reference = (result["kind"] == "reference" and result["access"] == "unique"
+                         and result["target"] == u64)
     if (len(parameters) > len(ARGUMENT_REGISTERS)
-            or signature["result"] not in (u64, unit)
+            or (result not in (u64, unit) and not returns_reference)
             or signature["effects"] not in (["memory"], ["memory", "synchronization"])):
-        raise ValueError("native stack functions require memory effects and scalar results")
+        raise ValueError("native stack functions require memory effects and scalar or borrowed results")
     for node in parameters:
         if node != u64 and (node["kind"] != "reference" or node["access"] != "unique"
                             or node["target"] != u64):
@@ -131,12 +141,15 @@ def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
 
     # A reference names its original storage, never a copy of its contents.
     # Visit all predecessors before a join and require identical provenance.
+    parameter_slots = {slots[entry]["param:" + param["name"]]: index
+                       for index, param in enumerate(blocks[entry]["parameters"])}
     incoming = {entry: ({}, borrowed)}
     for name in reversed(order(edges, "$.blocks", "native stack flow")):
         live, borrowed = incoming[name]
         lines.append(labels[name] + ":")
         lines.extend(_memory_block(blocks[name], types, symbols, symbol, signature,
-                                   slots, labels, blocks, incoming, live.copy(), borrowed))
+                                   slots, labels, blocks, incoming, live.copy(), borrowed.copy(),
+                                   returns, parameter_slots, body["function"]))
     lines.extend((f"{symbol}_return:", f"    addq ${frame}, %rsp", "    ret"))
     if traps:
         lines.extend((f"{symbol}_overflow:", "    ud2"))
@@ -145,7 +158,7 @@ def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
 
 
 def _memory_block(block, types, symbols, symbol, signature, slots, labels, blocks,
-                  incoming, live, borrowed):
+                  incoming, live, borrowed, returns, parameter_slots, function):
     u64 = memory_operations_0_4.U64
     locations = slots[block["name"]]
     lines = []
@@ -181,6 +194,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
             if op["ownership"] != "borrow":
                 raise ValueError("native stack calls require borrowed arguments")
             seen_references = set()
+            actuals = {}
             for port, register in zip(op["inputs"], ARGUMENT_REGISTERS[:len(op["inputs"])], strict=True):
                 node = types[port["type_sha256"]]
                 source = port.get("source")
@@ -188,17 +202,20 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                     load_scalar(port)
                     lines.append(f"    movq %rax, {register}")
                 elif source in live or source in borrowed:
-                    if source in seen_references:
+                    origin = live.get(source, borrowed.get(source))
+                    if origin in seen_references:
                         raise ValueError("native stack calls cannot alias unique references")
-                    seen_references.add(source)
-                    if source in live:
-                        lines.append(f"    leaq {live[source]}, {register}")
-                    else:
-                        lines.append(f"    movq {borrowed[source]}, {register}")
+                    seen_references.add(origin)
+                    actuals[port["name"]] = origin
+                    instruction = "movq" if origin in parameter_slots else "leaq"
+                    lines.append(f"    {instruction} {origin}, {register}")
                 else:
                     raise ValueError("native stack call requires a live u64 reference")
             lines.append(f'    call {symbols[op["callee"]]}')
-            if types[op["outputs"][0]["type_sha256"]] == u64:
+            if op["callee"] in returns:
+                # Preserve storage identity without transferring the owner's free right.
+                borrowed[result] = actuals[f'arg{returns[op["callee"]]:04d}']
+            elif types[op["outputs"][0]["type_sha256"]] == u64:
                 lines.append(f"    movq %rax, {slot}")
                 scalars[result] = slot
         elif opcode in {"ref.load", "ref.store", "mem.free"} or opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
@@ -208,8 +225,10 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
             elif reference in borrowed:
                 if opcode == "mem.free":
                     raise ValueError("native stack functions cannot free a borrowed reference")
-                lines.append(f"    movq {borrowed[reference]}, %rdi")
-                location = "(%rdi)"
+                location = borrowed[reference]
+                if location in parameter_slots:
+                    lines.append(f"    movq {location}, %rdi")
+                    location = "(%rdi)"
             else:
                 raise ValueError("stack reference is not a live local allocation")
             if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
@@ -238,6 +257,8 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.append(f"    movq %rax, {location}")
             else:
                 del live[reference]
+                for alias in [key for key, origin in borrowed.items() if origin == location]:
+                    del borrowed[alias]
         elif opcode == "const.unit":
             continue
         elif opcode in SCALAR_LITERALS or opcode == "const.value":
@@ -271,7 +292,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
 
     def emit_edge(target, arguments):
         owned, loans = {}, {}
-        forwarded = set()
+        forwarded, origins = set(), set()
         for arg, param in zip(arguments, blocks[target]["parameters"], strict=True):
             source = arg["source"]
             dest = "param:" + param["name"]
@@ -279,8 +300,10 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.extend((f"    movq {scalars[source]}, %rax",
                               f"    movq %rax, {slots[target][dest]}"))
                 continue
-            if source in forwarded:
+            origin = live.get(source, borrowed.get(source))
+            if origin in origins:
                 raise ValueError("native stack edge cannot alias unique references")
+            origins.add(origin)
             forwarded.add(source)
             if source in live:
                 owned[dest] = live[source]
@@ -299,6 +322,14 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
     if term["kind"] == "return":
         if signature["result"] == u64:
             load_scalar(term["value"])
+        elif signature["result"]["kind"] == "reference":
+            origin = borrowed.get(term["value"].get("source"))
+            if origin not in parameter_slots:
+                raise ValueError("cannot return a frame-local or expired reference")
+            index = parameter_slots[origin]
+            if returns.setdefault(function, index) != index:
+                raise ValueError("reference return provenance differs across exits")
+            lines.append(f"    movq {origin}, %rax")
         lines.append(f"    jmp {symbol}_return")
     elif term["kind"] == "jump":
         emit_edge(term["target"], term["arguments"])

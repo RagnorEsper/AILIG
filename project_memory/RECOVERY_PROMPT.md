@@ -36,3 +36,5 @@ Consulte a [ADR 0031](../ailig/adr/0031-shared-cir.md) e execute os testes de co
 Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [exploração dinâmica](../ailig/adr/0033-dynamic-shared.md) junto à [emissão aninhada](../ailig/adr/0034-nested-shared.md).
 
 Valide as [comparações de observações](../ailig/adr/0035-paired-observations.md) com os testes de composição e as fixtures nativas.
+
+Valide a [proveniência entre funções](../ailig/adr/0036-borrowed-returns.md) com os testes de composição e de emissão escalar antes de ampliar a seleção de origens.

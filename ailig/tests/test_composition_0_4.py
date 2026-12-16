@@ -146,6 +146,21 @@ class CompositionTests(unittest.TestCase):
                     with self.assertRaises(ValidationError):
                         memory.compile(source)
 
+    def test_return_borrow_receipts(self):
+        source = (ROOT / "examples/m5_return_borrow.ailig").read_text()
+        model = fixture("freestanding", 64).model
+        for swapped in (False, True):
+            text = source.replace('arguments":[{"source":"param:b"', 'arguments":[{"source":"param:a"') if swapped else source
+            module = memory.compile(text)
+            self.assertEqual(self.rust("compile-g-memory-0.4", text), module)
+            for a, b in ((41, 1), (19, 0), (2**64 - 1, 2), (1, 2**64 - 1)):
+                program = execution.build_program(module, model, [], "main", arguments(module, a, b),
+                                                  limits(16, 100, 100, 4096, 8192))
+                receipt = execution.execute(program)
+                self.assertEqual(receipt, self.rust("execute-structured-memory-program-0.4", program))
+                self.assertEqual(receipt["result"]["value"], a if swapped else (a+b) % 2**64)
+                self.assertEqual(receipt["memory_state"]["total_bytes"], 0)
+
     def test_atomic_flow_receipts(self):
         model = fixture("freestanding", 64).model
         module = memory.compile(FLOW)
