@@ -16,9 +16,9 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `466c244bb72909a159d81b89a858af80ff45cd611734683231b54012f1fe9b54`. Matriz: `6ad95efc37f31ac006a94ad74de1d0af02ea01785504326e682f3e55ada49877`.
+Inventário: `9792004a3ea04c7721c096f1cb4dfb833977b259f024ae1e193cf8169b1f7b34`. Matriz: `ecaa63b273858b8f56a920b89ef7e535b2804c1875267c47b66e73e79257fa5f`.
 
-Cobertura: 36 grupos, 729 operações e 30 tipos/construtores declarados.
+Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 
 ## Índice por recurso
 
@@ -32,6 +32,7 @@ Cobertura: 36 grupos, 729 operações e 30 tipos/construtores declarados.
 | [flow-process](#flow-process) | M7 | partial | experimental | hosted | hosted |
 | [flow-source](#flow-source) | M7 | partial | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [freestanding](#freestanding) | M6 | partial | experimental | freestanding | freestanding |
+| [hosted-abi](#hosted-abi) | M7 | executable-subset | normative-extension | hosted | hosted |
 | [hosted-clock](#hosted-clock) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-create](#hosted-create) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-files](#hosted-files) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
@@ -152,7 +153,7 @@ Hosted single-use child process
 
 Limite: Python and Rust dispatch and replay. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
@@ -169,7 +170,7 @@ Flow source and bounded base library
 
 Limite: Flow source in Python and Rust. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
@@ -197,13 +198,30 @@ Backend nativo AILIG: `experimental`.
 - tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py)
 - contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md), [ailig/spec/AILIG_M6_IMAGE_0_1.md](../ailig/spec/AILIG_M6_IMAGE_0_1.md)
 
+## hosted-abi
+
+Flow 0.5 hosted capability contract
+
+Limite: Flow interpreter only. Signed admission and audit require an embedded Rust host, private storage and trusted loopback.
+
+Próximo: Preserve the canonical vectors across compatible runtime changes.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_hosted.flow](../ailig/examples/m7_hosted.flow), [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py)
+- contracts: [ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
+
 ## hosted-clock
 
 Capability-bound clock capture and replay
 
 Limite: Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
@@ -220,7 +238,7 @@ Operator-approved create-new publication
 
 Limite: Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
@@ -237,7 +255,7 @@ Handle-anchored bounded file reads
 
 Limite: Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
@@ -390,7 +408,7 @@ Typed capability-scoped network ABI
 
 Limite: Python and Rust dispatch and replay. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.
 
-Próximo: Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 

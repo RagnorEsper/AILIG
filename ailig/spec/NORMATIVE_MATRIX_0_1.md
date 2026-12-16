@@ -45,17 +45,17 @@ component revisions, not a single whole-language version:
 R1 must freeze an explicit compatible subset. It must not imply that every declaration
 in every registry is already executable.
 
-## Current semantic gaps — consolidated 2026-11-01
+## Current semantic gaps — 2026-12-16
+
+The bounded reference-pointer-slice (M2) and [hosted-capability-abi](HOSTED_CAPABILITY_ABI_0_5.md) (M7) have scoped contracts. Flow 0.5 does not extend the shared 0.3 operation set or grant production readiness.
 
 | Area | Subject | State | Required consolidation |
 |---|---|---|---|
-| effects | hosted-capability-abi | partial | Consolidate clock/read/create slices, protected wiring, recovery/quotas, general sequencing and scoped process/network ABI. |
 | effects | systems-effects | partial | Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance. |
 | representation | ai-graph-patch | partial | Extend/promote the bounded typed operation patch with graph/refactoring and behavioral repair evidence. |
-| types | reference-pointer-slice | partial | Complete typed structured integration, unsafe escape checks and profile-specific executable semantics. |
 
 The live `_semantic_gaps()` inventory is authoritative for the exact required
-actions. These four groups are not a complete backlog for a systems language:
+actions. These two groups are not a complete backlog for a systems language:
 native code generation, general control flow and freestanding remain explicit
 milestones in the active roadmap. Passing inventory does not close those milestones.
 

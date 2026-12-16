@@ -325,10 +325,10 @@ A [imagem de laboratório](ailig/spec/AILIG_M6_IMAGE_0_1.md) integra M4 e M5. O 
 emite saída verificável e exercita a fronteira de interrupção/dispositivo suportada.
 Inspeção comprova ausência de imports hosted ocultos. Não é entrega de kernel CDBOS.
 
-### M7 — Efeitos e biblioteca de base por perfil — parcial
+### M7 — Efeitos e biblioteca de base por perfil — aceito no escopo Flow 0.5
 
 Pode avançar junto de M1–M6; não bloquear freestanding por integração de UI/modelo.
-O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de relógio, leitura e criação aprovada, com quota persistente por importação. O [dialeto Flow 0.5](ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md) acrescenta fonte textual e biblioteca limitada por perfil. Os [provedores de uso único](ailig/spec/AILIG_M7_RESOURCES_0_5.md) cobrem um processo direto e uma troca TCP limitada. A [verificação independente](ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md) cobre compilação e replay Rust. O [host Rust](ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) executa os cinco efeitos com diário próprio. O [modo protegido](ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) separa a aprovação assinada da auditoria da conclusão. A consolidação depende de conformidade no Linux e Windows.
+O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de relógio, leitura e criação aprovada, com quota persistente por importação. O [dialeto Flow 0.5](ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md) acrescenta fonte textual e biblioteca limitada por perfil. Os [provedores de uso único](ailig/spec/AILIG_M7_RESOURCES_0_5.md) cobrem um processo direto e uma troca TCP limitada. A [verificação independente](ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md) cobre compilação e replay Rust. O [host Rust](ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) executa os cinco efeitos com diário próprio. O [modo protegido](ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) separa a aprovação assinada da auditoria da conclusão. O [aceite](docs/AILIG_M7_ACCEPTANCE.json) registra as execuções Linux e Windows da [ABI hospedada](ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md).
 
 - Operações de memória/coleções, utilitários, erros, serialização e interfaces de
   alocação com disponibilidade explícita por perfil.
@@ -416,7 +416,7 @@ identificada. Publicar os registros de dependências e verificar que o fluxo
 dispensa compilador, montador, linker e gerenciador de pacotes de terceiros.
 Documentar requisitos de sistema, firmware e emuladores separadamente.
 
-## 4. Sequência prática e relação com os três gaps ativos
+## 4. Sequência prática e relação com os dois gaps ativos
 
 1. M0–M3 aceitos nos SHAs de origem registrados.
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
@@ -426,16 +426,16 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 é o próximo marco. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O próximo marco é o M8. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
 | `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Pilha escalar nativa validada no M4. Lowering geral e proveniência física pendentes |
 | `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
-| `hosted-capability-abi` | M7 | Distribuição/confiabilidade; integração de aplicação separada |
+| `hosted-capability-abi` (promovido apenas em Flow 0.5) | M7 | Distribuição/confiabilidade; integração de aplicação separada |
 | `ai-graph-patch` | M8 | Avaliação com modelos e toolchain auditável completa |
 
-Fechar os três gaps não conclui automaticamente a linguagem. A matriz permanece
+Fechar os dois gaps restantes não conclui automaticamente a linguagem. A matriz permanece
 autoridade sobre seus gaps; este plano não os renomeia nem os promove.
 
 ## 5. Regra de conclusão e manutenção

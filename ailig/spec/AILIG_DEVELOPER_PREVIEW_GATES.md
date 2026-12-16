@@ -19,7 +19,7 @@ gates pass.
 - [x] Explicit `Result` propagation without mandatory unwinding.
 - [x] Modules, imports, visibility, package manifest, and reproducible lockfile.
 - [x] Deterministic formatter and structured test runner.
-- [ ] Hosted file, process, clock, and network APIs behind capabilities.
+- [x] Hosted file, process, clock, and network APIs behind capabilities in [Flow 0.5](HOSTED_CAPABILITY_ABI_0_5.md) only.
 - [ ] Builds do not require project-internal scripts to be invoked manually.
 
 ## P0 — toolchain and distribution

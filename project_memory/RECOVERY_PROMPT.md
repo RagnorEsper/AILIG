@@ -43,7 +43,7 @@ Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m uni
 
 Confira a base do PR #5 e valide o M6 com `python -m unittest docs.fixtures.test_ailig_m4_scalar.FreestandingTests` e `native-smoke` no pacote Linux instalado.
 
-Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes de avançar ao M7.
+Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes da integração do PR #7.
 
 No M7 execute `python -m unittest ailig.tests.test_hosted_flow_0_4` após compilar os binários Rust e confira a ordem de integração dos PRs dependentes.
 
@@ -55,4 +55,5 @@ Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os 
 
 Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --test flow_host_0_5` e confira o teste do pacote instalado.
 
-No PR #7, verificar os testes Rust de aprovação, auditoria e recuperação em Linux e Windows. Não confundir replay simples com conclusão assinada.
+Ao modificar o host, revalidar aprovação, auditoria e recuperação em Linux e Windows.
+Retomar pelo M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). Não confundir replay simples com conclusão assinada.

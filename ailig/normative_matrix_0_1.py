@@ -35,6 +35,7 @@ INFORMATIVE_SPECIFICATIONS = {
     "THREAT_MODEL.md",
 }
 NORMATIVE_SPECIFICATIONS = {
+    "HOSTED_CAPABILITY_ABI_0_5.md",
     "MEMORY_EXECUTION_0_4.md",
     "G_MEMORY_0_4.md",
     "PHYSICAL_LAYOUT_0_4.md",
@@ -258,26 +259,6 @@ def _version_summary(
 
 def _semantic_gaps() -> list[dict[str, Any]]:
     gaps = [
-        {
-            "area": "effects",
-            "subject": "hosted-capability-abi",
-            "state": "partial",
-            "evidence": [
-                "spec/OPERATION_REGISTRY_0_3.json",
-                "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-                "spec/HOSTED_CLOCK_ABI_0_4.md",
-                "spec/HOSTED_FILE_READ_ABI_0_4.md",
-                "spec/HOSTED_FILE_CREATE_ABI_0_4.md",
-                "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
-                "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
-                "spec/AILIG_M7_RESOURCES_0_5.md",
-                "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-                "spec/AILIG_M7_NATIVE_HOST_0_5.md",
-                "spec/AILIG_M7_PROTECTED_HOST_0_5.md",
-            ],
-            "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing, native dispatch and independent Rust replay.",
-            "blocks": ["developer-preview.p0-usable-language"],
-        },
         {
             "area": "effects",
             "subject": "systems-effects",

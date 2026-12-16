@@ -19,10 +19,10 @@ A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endere
 
 [M6 concluído](../docs/AILIG_M6_ACCEPTANCE.json) no ambiente de laboratório na branch `m6-freestanding` baseada em `5119b44`. O [contrato da imagem](../ailig/spec/AILIG_M6_IMAGE_0_1.md) define o carregador Linux externo, a caixa simulada e INT3.
 
-M7 parcial sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) compõe kernels e registra reservas persistentes. A ABI hosted mantém os critérios próprios.
+[M7 aceito no escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) no PR #7 sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) compõe kernels e registra reservas persistentes. A ABI hosted mantém os critérios próprios.
 
 Flow 0.5 oferece fonte textual e biblioteca limitada nos quatro perfis. Consulte o [contrato](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md). Há interpretadores Python e Rust.
 
-O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. O [host Rust](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) despacha os cinco efeitos e verifica os recibos offline. A CLI nativa autoriza relógio e leitura. A promoção hosted permanece pendente.
+O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. O [host Rust](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) despacha os cinco efeitos e verifica os recibos offline. A CLI nativa autoriza relógio e leitura.
 
-O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assinaturas independentes e admite tarefas assíncronas. Validação de plataforma em andamento no PR #7.
+O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assinaturas independentes e admite tarefas assíncronas. Linux e Windows validados para esse escopo. M8 é o próximo marco.

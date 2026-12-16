@@ -47,3 +47,5 @@ O [ADR 0044](../ailig/adr/0044-independent-flow.md) exige concordância entre co
 O [ADR 0045](../ailig/adr/0045-native-flow-host.md) separa concessões do host, despacho e recuperação nativa.
 
 O [ADR 0046](../ailig/adr/0046-signed-flow.md) separa chaves de operador e runtime no host protegido.
+
+A [ABI hosted](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md) congela a fronteira lógica do Flow 0.5. Os provedores permanecem experimentais e o núcleo compartilhado mantém 141 operações.

@@ -7,12 +7,6 @@ antes de propor uma promoção.
 
 Após a distribuição estável do M9, o M10 exige recompilação reproduzível do compilador em AILIG. O M11 exige ferramentas próprias e compilação cruzada.
 
-M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. Próximo marco M7.
+M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. [M7 aceito no Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json).
 
-M7 em andamento. Validar a paridade entre runtimes para Flow 0.5, incluindo processos e rede, mantendo os gates hosted.
-
-M7 parcial. Acompanhar os critérios de proteção da implantação, aprovação persistente e confiança dos provedores na matriz normativa.
-
-O despacho Rust já cobre os cinco efeitos. A promoção hosted depende da evidência operacional descrita no [contrato nativo](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md).
-
-M7 em validação de plataforma. Conferir os testes de admissão assinada e interrupção antes do aceite.
+M8 em andamento. Priorizar transações de patch em grafos, preservação de identidade e testes comportamentais. A distribuição continua bloqueada.

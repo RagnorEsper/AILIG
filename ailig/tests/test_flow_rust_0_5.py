@@ -64,6 +64,10 @@ class RustFlowTests(unittest.TestCase):
         p = self.compare(text,bindings)
         r = flow._run(p,lambda name,item:self.part({"timer":"clock","input":"file","out":"create"}[name],"replay"))
         self.assertEqual(r["value"],10)
+        self.assertEqual(r["program_sha256"],
+                         "66b21f3152ac284e337f80473c9508d3d1fd9fb00b4437ee3b39fe186b949ffc")
+        self.assertEqual(r["receipt_sha256"],
+                         "55daff0723833516a0fcf89a0c0d9963739e6ddaf17eacc80508427711d45ccb")
         self.verify(r)
         for change in ("order","extra","missing","value","kernel"):
             bad = deepcopy(r)
@@ -94,12 +98,24 @@ class RustFlowTests(unittest.TestCase):
         bindings = dict(job=resources.binding("process","job"),
                         channel=resources.binding("network","channel",40))
         p = self.compare((EXAMPLES/"m7_resources.flow").read_text(),bindings)
-        for error in (None,"short_reply","timeout","revoked","cancelled","consumed"):
+        # Frozen canonical vectors catch drift even if both implementations change.
+        self.assertEqual(canonical_hash(p),
+                         "637cee53d083113c8fed729580c41eef621ed949ea5779d7f5565009c572d089")
+        receipts = {
+            None: "5ff6e8cc7b19a45672a8051f0e9a7f76eb72d02091f194b7903117b78a3510dd",
+            'short_reply': "7c9210c801b3604f89754d942b0e316c33a358eb9fb87a1ae1115280fe7adf78",
+            'timeout': "f18411b803eb62f1f3b12a69b39a16fbec9a06bb6fc18df04fb0ce5969ac269e",
+            'revoked': "d65ac8a3b350ea8907772c926045b950dccda857150188b5dc19c42271f13e8f",
+            'cancelled': "c9ab77d8a551a188d89070d9929c6d12954eb8c59a62ca6d033cc34b51acdcac",
+            'consumed': "b9a8d8e36a202fd83785ea7bfb6a7b16484da88bdbb59939a41dfa925b563d78",
+        }
+        for error, digest in receipts.items():
             def observe(name,item):
                 if name=="job":
                     return resources._receipt(item["artifact"],0,None)
                 return resources._receipt(item["artifact"],None if error else 41,error)
             r = flow._run(p,observe)
+            self.assertEqual(r["receipt_sha256"], digest)
             self.verify(r)
             bad = deepcopy(r)
             inner = bad["events"][0]["receipt"]

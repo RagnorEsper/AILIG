@@ -1,0 +1,119 @@
+{
+  "milestone": "M7",
+  "scope": "Flow 0.5 bounded base library and interpreted hosted capability ABI",
+  "implementation_sha": "f82a58a13aeefd39ac4d1aa7fe29b7cb1d79f660",
+  "pr": 7,
+  "contract": "ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md",
+  "imports": [
+    "clock",
+    "read",
+    "create",
+    "process",
+    "network"
+  ],
+  "promotion_state": "blocked",
+  "limits": [
+    "Experimental providers. Protected mode requires embedded Rust, a trusted clock, keys and private storage.",
+    "Only direct child and preconnected loopback in protected mode. No sandbox, physical quota or rollback resistance.",
+    "No change to the shared core, binary calling convention or public release status."
+  ],
+  "witnesses": {
+    "ailig/tests/test_flow_rust_0_5.py": [
+      "test_base",
+      "test_hosted",
+      "test_resources",
+      "test_live_approved_create",
+      "test_native_dispatch_denial_and_recovery"
+    ],
+    "ailig/tests/test_hosted_resources_0_5.py": [
+      "test_process_timeout_reaps_child",
+      "test_network_timeout_and_short_reply",
+      "test_revoke_before_use_and_bad_socket"
+    ],
+    "ailig/tests/test_hosted_flow_0_4.py": [
+      "test_concurrent_quota",
+      "test_unknown_result_consumes_quota",
+      "test_persistent_quota_and_replay"
+    ],
+    "ailig/tests/test_hosted_file_0_4.py": [
+      "test_invalid_paths_types_and_embedded_grants_rejected_before_dispatch",
+      "test_directory_swap_race_never_returns_external_content",
+      "test_external_symlink_or_windows_junction_cannot_escape_root"
+    ],
+    "ailig/validator-rs/tests/flow_host_0_5.rs": [
+      "protected_admission_and_reopened_audit",
+      "async_cancel_preserves_intent_without_false_completion",
+      "signed_read_create_and_offline_audit",
+      "interrupted_dispatch_does_not_repeat",
+      "changed_binary_and_root_refused_before_reservation"
+    ]
+  },
+  "rust_jobs": {
+    "ubuntu-24.04": {
+      "id": 153709133534,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927903/job/153709133534"
+    },
+    "windows-2022": {
+      "id": 153709133312,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927903/job/153709133312"
+    }
+  },
+  "workflows": [
+    {
+      "id": 49878927852,
+      "name": "AILIG CIR structural canonical round-trip",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927852"
+    },
+    {
+      "id": 49878927816,
+      "name": "AILIG M3 contract",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927816"
+    },
+    {
+      "id": 49878927900,
+      "name": "AILIG third-party inventory",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927900"
+    },
+    {
+      "id": 49878927910,
+      "name": "AILIG M4 scalar ELF",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927910"
+    },
+    {
+      "id": 49878927836,
+      "name": "AILIG experimental toolchain packages",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927836"
+    },
+    {
+      "id": 49878927823,
+      "name": "AILIG reproducible Rust build",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927823"
+    },
+    {
+      "id": 49878927822,
+      "name": "AILIG CIR structural differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927822"
+    },
+    {
+      "id": 49878927860,
+      "name": "AILIG CIR 10k differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927860"
+    },
+    {
+      "id": 49878927903,
+      "name": "AILIG conformance",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49878927903"
+    }
+  ]
+}
