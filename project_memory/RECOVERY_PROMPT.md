@@ -40,3 +40,5 @@ Valide as [comparações de observações](../ailig/adr/0035-paired-observations
 Verifique a [seleção dinâmica de referências](../ailig/adr/0037-selected-borrows.md) nos testes de composição e emissão escalar.
 
 Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m unittest ailig.tests.test_device_memory_0_4` e a plataforma com `python -m unittest docs.fixtures.test_ailig_m5_shared.PlatformTests`.
+
+Confira a integração do PR #5 e o [aceite M5](../docs/AILIG_M5_ACCEPTANCE.json) antes de iniciar o M6. Comece pela convenção de entrada, pilha e ligação de uma imagem mínima.

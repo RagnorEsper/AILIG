@@ -36,3 +36,5 @@ O M5 passou a propagar referências selecionadas em execução por chamadas anin
 Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de falhas no simulador Python e no CLI Rust.
 
 Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, isolamento e inspeção de instruções privilegiadas.
+
+M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_ACCEPTANCE.json) distingue testes nativos, inspeção e simulação.

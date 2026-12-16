@@ -267,7 +267,7 @@ checkout; mapa/desassemblagem e conformance verificam as operações emitidas.
 Wasm/Component/WASI é trilha opcional de portabilidade, não prova de bare metal.
 A revisão da ordem normativa atual exige o ADR de M0.
 
-### M5 — Processador, concorrência e dispositivos — em implementação
+### M5 — Processador, concorrência e dispositivos — concluído no escopo experimental
 
 O [subconjunto atômico u64](ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md)
 já emite instruções x86-64 a partir de fonte e CIR experimental para RAM
@@ -425,7 +425,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-**Frente atual do M5:** validar o objeto de plataforma, a simulação de contextos e a CI do PR #5. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. A próxima frente é o M6, com startup, ligação e imagem freestanding. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
