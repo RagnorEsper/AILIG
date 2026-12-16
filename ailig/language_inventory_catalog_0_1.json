@@ -949,23 +949,35 @@
       "id": "network-abi",
       "title": "Typed capability-scoped network ABI",
       "milestone": "M7",
-      "status": "missing",
-      "promotion": "not-implemented",
-      "source_profiles": [],
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "hosted"
+      ],
       "semantic_profiles": [
         "hosted"
       ],
-      "source": [],
-      "cir": [],
-      "python": [],
+      "source": [
+        "ailig/examples/m7_resources.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_resources_0_5.py",
+        "ailig/g_flow_0_5.py"
+      ],
       "rust": [],
-      "tests": [],
+      "tests": [
+        "ailig/tests/test_hosted_resources_0_5.py"
+      ],
       "contracts": [
         "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md"
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_M7_RESOURCES_0_5.md"
       ],
-      "limits": "No complete typed AILIG networking executor/provider located; web tools elsewhere in CDBOS and registry effect declarations do not supply this ABI.",
-      "next_action": "Define endpoint authority, bounded I/O, cancellation, errors and record/replay trust limits, then implement with positive and adversarial tests.",
+      "limits": "Python Flow only. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.",
+      "next_action": "Validate independent Rust replay and provider lifecycle evidence.",
       "native_backend": "absent"
     },
     {
@@ -1557,7 +1569,42 @@
         "ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md"
       ],
       "limits": "Separate Python dialect. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.",
-      "next_action": "Extend cross-runtime evidence and integrate owned process and network providers.",
+      "next_action": "Extend independent cross-runtime validation and replay.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "flow-process",
+      "title": "Hosted single-use child process",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "hosted"
+      ],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [
+        "ailig/examples/m7_resources.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_resources_0_5.py",
+        "ailig/g_flow_0_5.py"
+      ],
+      "rust": [],
+      "tests": [
+        "ailig/tests/test_hosted_resources_0_5.py"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_M7_RESOURCES_0_5.md"
+      ],
+      "limits": "Python Flow only. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.",
+      "next_action": "Validate independent Rust replay and provider lifecycle evidence.",
       "native_backend": "absent"
     }
   ]

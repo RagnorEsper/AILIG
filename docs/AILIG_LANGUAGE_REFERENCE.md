@@ -16,9 +16,9 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `15a79427163fbdbcd372e223eff1d52200d887b4c49241f4af1ba7723aa93eaf`. Matriz: `373d5fd369ef96136fc92c45ef2dd39e5026e5dec6f7bec158db8a08a0258e58`.
+Inventário: `d62a0d643b532109838462dbca14cafe2b8f766d8e678fd3345f42840c81343d`. Matriz: `b8413f9667f6c0c5b19835ebc4f47ff6519a636cf569f1ac1963378d30f631a3`.
 
-Cobertura: 35 grupos, 729 operações e 30 tipos/construtores declarados.
+Cobertura: 36 grupos, 729 operações e 30 tipos/construtores declarados.
 
 ## Índice por recurso
 
@@ -29,6 +29,7 @@ Cobertura: 35 grupos, 729 operações e 30 tipos/construtores declarados.
 | [bounded-loops](#bounded-loops) | M1 | executable-subset | experimental | ausente/não aplicável | hosted, systems, freestanding, pure |
 | [conformance](#conformance) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [distribution](#distribution) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
+| [flow-process](#flow-process) | M7 | partial | experimental | hosted | hosted |
 | [flow-source](#flow-source) | M7 | partial | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [freestanding](#freestanding) | M6 | partial | experimental | freestanding | freestanding |
 | [hosted-clock](#hosted-clock) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
@@ -42,7 +43,7 @@ Cobertura: 35 grupos, 729 operações e 30 tipos/construtores declarados.
 | [memory-structured](#memory-structured) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [named-types-dispatch](#named-types-dispatch) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [native-codegen](#native-codegen) | M4 | partial | experimental | freestanding | systems, freestanding |
-| [network-abi](#network-abi) | M7 | missing | not-implemented | ausente/não aplicável | hosted |
+| [network-abi](#network-abi) | M7 | partial | experimental | hosted | hosted |
 | [process-bootstrap](#process-bootstrap) | M7 | partial | experimental | ausente/não aplicável | hosted |
 | [profile-value-source](#profile-value-source) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [project-toolchain](#project-toolchain) | M1 | executable-subset | tooling | pure | pure |
@@ -145,13 +146,30 @@ Backend nativo AILIG: `not-applicable`.
 - tests: [ailig/tests/test_toolchain_bundle_0_4.py](../ailig/tests/test_toolchain_bundle_0_4.py)
 - contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml)
 
+## flow-process
+
+Hosted single-use child process
+
+Limite: Python Flow only. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.
+
+Próximo: Validate independent Rust replay and provider lifecycle evidence.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py)
+- rust: ausente/não aplicável (ver limite)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py)
+- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md)
+
 ## flow-source
 
 Flow source and bounded base library
 
 Limite: Separate Python dialect. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.
 
-Próximo: Extend cross-runtime evidence and integrate owned process and network providers.
+Próximo: Extend independent cross-runtime validation and replay.
 
 Backend nativo AILIG: `absent`.
 
@@ -370,18 +388,18 @@ Backend nativo AILIG: `experimental`.
 
 Typed capability-scoped network ABI
 
-Limite: No complete typed AILIG networking executor/provider located; web tools elsewhere in CDBOS and registry effect declarations do not supply this ABI.
+Limite: Python Flow only. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.
 
-Próximo: Define endpoint authority, bounded I/O, cancellation, errors and record/replay trust limits, then implement with positive and adversarial tests.
+Próximo: Validate independent Rust replay and provider lifecycle evidence.
 
 Backend nativo AILIG: `absent`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
+- source: [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py)
+- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md)
 
 ## process-bootstrap
 

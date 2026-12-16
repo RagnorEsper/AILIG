@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 194,
+    "python_test_modules": 195,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -97,6 +97,7 @@
       "tests/test_hosted_create_provider_0_4.py",
       "tests/test_hosted_file_0_4.py",
       "tests/test_hosted_flow_0_4.py",
+      "tests/test_hosted_resources_0_5.py",
       "tests/test_idempotency.py",
       "tests/test_idempotency_journal.py",
       "tests/test_indirect_call_0_4.py",
@@ -259,9 +260,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 186
+    "specification_documents": 187
   },
-  "matrix_sha256": "373d5fd369ef96136fc92c45ef2dd39e5026e5dec6f7bec158db8a08a0258e58",
+  "matrix_sha256": "b8413f9667f6c0c5b19835ebc4f47ff6519a636cf569f1ac1963378d30f631a3",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3090,7 +3091,7 @@
       "path": "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "31b9cf1204c68621f053fd1e7a776fd7d9859114b716efa069903edcf4547fb9",
+      "sha256": "407fe7e7ee09808acde6aeb40ddc5ae06793a8e853a0149cacb5365cff7b574b",
       "status": "",
       "title": "AILIG Flow 0.5 · biblioteca experimental do M7",
       "version": "0.5"
@@ -3104,6 +3105,16 @@
       "status": "",
       "title": "Fluxos hosted 0.4",
       "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_RESOURCES_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "a2604a810d69c912783d42a715df8885a9599e71f606cd44d68e13ca40ab1321",
+      "status": "",
+      "title": "Flow 0.5 · processos e rede",
+      "version": "0.5"
     },
     {
       "classification": "normative",
@@ -4848,12 +4859,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 136,
+      "experimental": 137,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 192,
+    "classified_artifacts": 193,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4922,7 +4933,7 @@
     {
       "registries": 0,
       "schemas": 0,
-      "specifications": 1,
+      "specifications": 2,
       "version": "0.5"
     }
   ]

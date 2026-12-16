@@ -35,7 +35,7 @@ começa com estado novo. Operandos são decimais sem sinal ou zeros à esquerda.
 | Todos | call NOME, repeat N seguido por bloco e end, if_eq N seguido por bloco, else, bloco e end |
 | hosted, systems, freestanding | alloc N cria uma arena local zerada de 1 a 4096 bytes. free descarta a arena. fill N preenche com byte N |
 | hosted, systems, freestanding | store_le N e store_be N serializam o acumulador em oito bytes a partir do deslocamento N. load_le N e load_be N decodificam. byte N lê um byte. Alinhamento livre e limites verificados |
-| hosted | import NOME TIPO declara clock, read ou create. effect NOME invoca o kernel vinculado |
+| hosted | import NOME TIPO declara clock, read, create, process ou network. effect NOME invoca o kernel vinculado |
 
 Operações sem resultado preservam o acumulador. Os limites de expansão,
 blocos, chamadas e diário seguem o [contrato hosted](AILIG_M7_HOSTED_FLOW_0_4.md).
@@ -60,3 +60,5 @@ confere tipo e artefato em todos os caminhos. Os provedores ficam separados.
 A CLI sem vínculos aceita apenas programas sem importações. A arena é uma
 simulação local, sem ponteiros externos, alocador global ou emissão nativa.
 O formato anterior 0.4 mantém suas operações e recibos originais.
+
+Consulte os [provedores de processo e rede](AILIG_M7_RESOURCES_0_5.md) para os contratos de posse e cancelamento.

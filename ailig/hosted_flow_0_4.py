@@ -11,10 +11,10 @@ from ailig import hosted_clock_0_4 as clock, hosted_file_0_4 as file
 from ailig import hosted_create_0_4 as create
 from ailig.hosted_create_provider_0_4 import OperatorCreateProvider
 from ailig.canonical import canonical_bytes, canonical_hash, ValidationError
-from ailig import flow_base_0_5 as base
+from ailig import flow_base_0_5 as base, hosted_resources_0_5 as resources
 
-MODULES = {"clock": clock, "read": file, "create": create}
-TYPES = {"clock": clock.ClockAuthority, "read": file.NativeFileAuthority,
+MODULES = {"process":resources, "network":resources, "clock": clock, "read": file, "create": create}
+TYPES = {"process":resources.Process, "network":resources.Network, "clock": clock.ClockAuthority, "read": file.NativeFileAuthority,
          "create": OperatorCreateProvider}
 
 
@@ -47,7 +47,9 @@ def validate(program):
     for item in imports.values():
         clock._exact(item, {"kind","artifact","arguments"})
         kind, artifact, args = item["kind"], item["artifact"], item["arguments"]
-        if kind == "create":
+        if modern and kind in resources.KINDS:
+            resources.validate(item)
+        elif kind == "create":
             if create.prepare(artifact,args)["status"] != "succeeded":
                 raise ValueError("invalid create kernel")
         elif kind in ("clock","read"):
@@ -135,7 +137,9 @@ def _run(program, invoke):
                 remaining -= len(canonical_bytes(r))
                 if remaining < 0:
                     raise ValueError("flow receipt limit")
-                if kind == "create":
+                if kind in resources.KINDS:
+                    resources.validate_receipt(item["artifact"],r)
+                elif kind == "create":
                     create.validate_receipt(item["artifact"],r)
                 else:
                     computed = MODULES[kind].replay(item["artifact"],item["arguments"],
@@ -148,6 +152,12 @@ def _run(program, invoke):
                 if kind == "create":
                     if r["status"] != "created":
                         status = r["status"]
+                elif kind in resources.KINDS:
+                    if r["error"] is not None:
+                        status = "failed"
+                        failure = dict(operation=name,code=r["error"])
+                    else:
+                        value = r["value"]
                 elif r["status"] != "succeeded":
                     status = "failed"
                 else:
@@ -245,7 +255,9 @@ class Journal:
             check()
             provider = authorities[name]
             kind = item["kind"]
-            if kind == "create":
+            if kind in resources.KINDS:
+                r = provider.execute(item,deadline,cancel)
+            elif kind == "create":
                 r = provider.guest().execute()
             else:
                 r = MODULES[kind].execute(item["artifact"],item["arguments"],provider)

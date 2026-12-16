@@ -458,7 +458,11 @@ def native_smoke(prefix: Path):
         "ailig.hosted_flow_0_4"], cwd=prefix, timeout=45))
     if flow_check != {"status":"passed","charges":4}:
         raise RuntimeError("installed hosted flow differs")
-    return {**stack, 'hosted_flow': flow_check, 'freestanding': boot, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    resources = json.loads(subprocess.check_output([sys.executable, "-E", "-S", "-m",
+        "ailig.hosted_resources_0_5"], cwd=prefix, timeout=45))
+    if resources != {"status":"passed","value":42}:
+        raise RuntimeError("installed resource effects differ")
+    return {**stack, 'resources': resources, 'hosted_flow': flow_check, 'freestanding': boot, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _shared_branch_fixture(prefix, name, expected_left):

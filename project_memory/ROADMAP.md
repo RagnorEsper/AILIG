@@ -9,4 +9,4 @@ Após a distribuição estável do M9, o M10 exige recompilação reproduzível 
 
 M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. Próximo marco M7.
 
-M7 em andamento. Ampliar Flow 0.5 com processos, rede e paridade entre runtimes, mantendo os gates hosted.
+M7 em andamento. Validar a paridade entre runtimes para Flow 0.5, incluindo processos e rede, mantendo os gates hosted.

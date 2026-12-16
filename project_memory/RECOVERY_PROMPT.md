@@ -48,3 +48,5 @@ Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integraçã
 No M7 execute `python -m unittest ailig.tests.test_hosted_flow_0_4` após compilar os binários Rust e confira a ordem de integração dos PRs dependentes.
 
 Valide também `python -m unittest ailig.tests.test_g_flow_0_5` e os exemplos .flow no pacote Linux.
+
+Execute `python -m unittest ailig.tests.test_hosted_resources_0_5` e confira a evidência dos provedores no pacote Linux.
