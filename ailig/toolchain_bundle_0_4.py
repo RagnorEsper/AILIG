@@ -262,6 +262,14 @@ def smoke(prefix:Path):
         structured_results['exec']=run([binary,'exec',artifact,'[]'],cwd)
         if structured_results['exec'].get('value')!=42:
             raise RuntimeError('isolated structured artifact did not return 42')
+        flow_source = prefix / 'examples/m7_base.flow'
+        flow_result = run([binary,'flow-0.5','run',flow_source],cwd)
+        flow_bindings, flow_receipt = cwd/'flow-imports.json', cwd/'flow-receipt.json'
+        flow_bindings.write_bytes(b'{}')
+        flow_receipt.write_bytes(_json(flow_result))
+        if (flow_result.get('value') != 42 or flow_result.get('status') != 'succeeded'
+                or run([binary,'flow-0.5','replay',flow_source,flow_bindings,flow_receipt],cwd) != flow_result):
+            raise RuntimeError('installed Rust Flow receipt differs')
         clock_artifact=prefix/'examples/hosted_clock_artifact_0_4.json'
         clock_arguments=prefix/'examples/hosted_clock_arguments_0_4.json'
         clock_replay=prefix/'examples/hosted_clock_replay_0_4.json'

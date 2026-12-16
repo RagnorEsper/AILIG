@@ -268,8 +268,12 @@ def _semantic_gaps() -> list[dict[str, Any]]:
                 "spec/HOSTED_CLOCK_ABI_0_4.md",
                 "spec/HOSTED_FILE_READ_ABI_0_4.md",
                 "spec/HOSTED_FILE_CREATE_ABI_0_4.md",
+                "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+                "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
+                "spec/AILIG_M7_RESOURCES_0_5.md",
+                "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
             ],
-            "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; complete protected application wiring and recovery/quota contracts, general effect sequencing, scoped process/network interfaces and platform evidence.",
+            "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing and independent Rust replay.",
             "blocks": ["developer-preview.p0-usable-language"],
         },
         {

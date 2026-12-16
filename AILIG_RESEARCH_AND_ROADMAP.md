@@ -328,7 +328,7 @@ Inspeção comprova ausência de imports hosted ocultos. Não é entrega de kern
 ### M7 — Efeitos e biblioteca de base por perfil — parcial
 
 Pode avançar junto de M1–M6; não bloquear freestanding por integração de UI/modelo.
-O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de relógio, leitura e criação aprovada, com quota persistente por importação. O [dialeto Flow 0.5](ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md) acrescenta fonte textual e biblioteca limitada por perfil. Os [provedores de uso único](ailig/spec/AILIG_M7_RESOURCES_0_5.md) cobrem um processo direto e uma troca TCP limitada. Permanecem pendentes integração aos demais frontends e promoção da ABI.
+O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de relógio, leitura e criação aprovada, com quota persistente por importação. O [dialeto Flow 0.5](ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md) acrescenta fonte textual e biblioteca limitada por perfil. Os [provedores de uso único](ailig/spec/AILIG_M7_RESOURCES_0_5.md) cobrem um processo direto e uma troca TCP limitada. A [verificação independente](ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md) cobre compilação e replay Rust. A promoção da ABI ainda depende das evidências de implantação, recuperação e confiança dos provedores.
 
 - Operações de memória/coleções, utilitários, erros, serialização e interfaces de
   alocação com disponibilidade explícita por perfil.

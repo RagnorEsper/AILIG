@@ -41,3 +41,5 @@ O [ADR 0041](../ailig/adr/0041-hosted-flow.md) separa a reserva por importação
 O [ADR 0042](../ailig/adr/0042-flow-source.md) preserva o formato 0.4 e introduz a biblioteca por perfil no formato 0.5.
 
 O [ADR 0043](../ailig/adr/0043-hosted-resources.md) mantém os comandos e destinos TCP sob autoridade do host.
+
+O [ADR 0044](../ailig/adr/0044-independent-flow.md) exige concordância entre compiladores no adaptador verificado e mantém um único despacho.

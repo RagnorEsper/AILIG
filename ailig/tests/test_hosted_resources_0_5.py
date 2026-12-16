@@ -33,7 +33,8 @@ class Resources(unittest.TestCase):
                                 cwd=self.root,timeout_ms=timeout)
 
     def test_installed_example(self):
-        self.assertEqual(resource.smoke(EXAMPLES)["value"],42)
+        from ailig.tests.test_hosted_create_0_4 import BIN
+        self.assertEqual(resource.smoke(EXAMPLES,BIN)["value"],42)
 
     def test_fixed_process_once_and_replay(self):
         with self.process("raise SystemExit(17)") as process:

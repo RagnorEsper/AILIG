@@ -48,3 +48,5 @@ Em 16/12/2026, o M7 incorporou chamadas, desvios, repetição, replay e diário 
 Em 16/12/2026, o PR #7 incorporou Flow 0.5 com coleções, memória local, serialização e importações hosted.
 
 Em 16/12/2026, o M7 ganhou provedores de uso único com cancelamento, timeout, revogação e replay.
+
+Em 16/12/2026, o PR #7 incorporou compilação e replay Rust de Flow 0.5 e verificação antes e depois do despacho.

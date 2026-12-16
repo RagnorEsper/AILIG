@@ -146,7 +146,7 @@ pub fn validate_artifact(artifact: &Value) -> Result<()> {
     Ok(())
 }
 
-fn preflight(artifact: &Value, arguments: &Value) -> Result<()> {
+pub(crate) fn preflight(artifact: &Value, arguments: &Value) -> Result<()> {
     validate_artifact(artifact)?;
     let args = arguments
         .as_array()

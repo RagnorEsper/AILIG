@@ -214,20 +214,27 @@ def connected_pair():
             raise
 
 
-def smoke(examples):
+def smoke(examples, binary=None):
     from ailig import g_flow_0_5 as source, hosted_flow_0_4 as flow
     import sys
     import tempfile
     job = binding("process","fixture")
     channel = binding("network","fixture",40)
-    program = source.compile((examples/"m7_resources.flow").read_text(),dict(job=job,channel=channel))
+    text = (examples/"m7_resources.flow").read_text()
+    program = source.compile(text,dict(job=job,channel=channel))
     with tempfile.TemporaryDirectory() as tmp:
         db = flow.Journal(Path(tmp)/"charges.db",2)
         client,peer = connected_pair()
         with client,peer,Network(channel,client) as network, Process(
                 job,(sys.executable,"-I","-S","-c","pass"),cwd=tmp) as process:
             peer.sendall((41).to_bytes(8,"big"))
-            result = db.execute(program,dict(job=process,channel=network),"sample",timeout_ms=15000)
+            providers = dict(job=process,channel=network)
+            if binary is None:
+                result = db.execute(program,providers,"sample",timeout_ms=15000)
+            else:
+                from ailig import flow_verified_0_5 as verified
+                result = verified.execute(text,program["imports"],providers,journal=db,
+                    session="sample",binary=binary,approved_sha256=canonical_hash(program),timeout_ms=15000)
             request = peer.makefile("rb")
             with request:
                 if request.read(8) != (40).to_bytes(8,"big"):
@@ -240,4 +247,5 @@ def smoke(examples):
 if __name__ == "__main__":
     import json
     from ailig.hosted_resources_0_5 import smoke as installed_smoke
-    print(json.dumps(installed_smoke(Path(__file__).resolve().parents[1]/"examples")))
+    prefix = Path(__file__).resolve().parents[1]
+    print(json.dumps(installed_smoke(prefix/"examples",prefix/"bin/ailig")))

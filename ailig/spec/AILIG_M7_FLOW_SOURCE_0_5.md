@@ -1,7 +1,7 @@
 # AILIG Flow 0.5 · biblioteca experimental do M7
 
-O dialeto textual interpreta fluxos em Python. A sintaxe é separada dos
-módulos de memória, dos kernels de efeito e da CLI Rust. O recibo identifica
+O dialeto textual tem execução em Python e [compilação e replay Rust](AILIG_M7_VERIFIED_FLOW_0_5.md). A sintaxe é separada dos
+módulos de memória e dos kernels de efeito. O recibo identifica
 o programa compilado, incluindo os artefatos vinculados. Alterações em
 comentários ou espaços preservam a identidade.
 
@@ -57,7 +57,7 @@ def execute(text, bindings, providers, db, session):
 
 O host fornece bindings por nome com kind, artifact e arguments. A compilação
 confere tipo e artefato em todos os caminhos. Os provedores ficam separados.
-A CLI sem vínculos aceita apenas programas sem importações. A arena é uma
+A CLI Python sem vínculos aceita apenas programas sem importações. A arena é uma
 simulação local, sem ponteiros externos, alocador global ou emissão nativa.
 O formato anterior 0.4 mantém suas operações e recibos originais.
 

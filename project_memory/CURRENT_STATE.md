@@ -23,4 +23,4 @@ M7 parcial sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_
 
 Flow 0.5 oferece fonte textual e biblioteca limitada nos quatro perfis. Consulte o [contrato](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md). O interpretador é Python.
 
-O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. A integração Rust e os critérios de promoção hosted continuam pendentes.
+O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. Rust compila Flow e verifica os cinco tipos de efeito offline. O operador Python faz o despacho. A promoção hosted permanece pendente.

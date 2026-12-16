@@ -50,3 +50,5 @@ No M7 execute `python -m unittest ailig.tests.test_hosted_flow_0_4` após compil
 Valide também `python -m unittest ailig.tests.test_g_flow_0_5` e os exemplos .flow no pacote Linux.
 
 Execute `python -m unittest ailig.tests.test_hosted_resources_0_5` e confira a evidência dos provedores no pacote Linux.
+
+Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os testes dos provedores. Consulte o [contrato verificado](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md).

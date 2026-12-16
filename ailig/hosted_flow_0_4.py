@@ -289,7 +289,9 @@ def smoke(examples,binary):
     import secrets
     import tempfile
     from ailig import g_flow_0_5 as source
-    program = source.compile((examples/"m7_hosted.flow").read_text(),example(examples)["imports"])
+    from ailig import flow_verified_0_5 as verified
+    text = (examples/"m7_hosted.flow").read_text()
+    program = source.compile(text,example(examples)["imports"])
     imports = program["imports"]
     plain = source.compile((examples/"m7_base.flow").read_text())
     if source.run(plain)["value"] != 42:
@@ -298,8 +300,10 @@ def smoke(examples,binary):
         {"timer":["clock.monotonic-ns"]},epoch=secrets.token_hex(16))
     with tempfile.TemporaryDirectory() as directory, file.NativeFileAuthority(
             imports["input"]["artifact"],"workspace",examples/"hosted_file_root",binary) as reader:
-        journal = Journal(Path(directory)/"charges.db",4)
-        result = journal.execute(program,{"timer":timer,"input":reader},"sample")
+        from ailig.hosted_flow_0_4 import Journal as PrivateJournal
+        journal = PrivateJournal(Path(directory)/"charges.db",4)
+        result = verified.execute(text,imports,{"timer":timer,"input":reader},journal=journal,
+                                  session="sample",binary=binary,approved_sha256=canonical_hash(program))
         replay(program,result)
         if (result["status"] != "succeeded" or result["value"] != 10 or
                 [e["import"] for e in result["events"]] != ["input","timer"]*2):

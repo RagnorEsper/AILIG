@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 195,
+    "python_test_modules": 196,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -82,6 +82,7 @@
       "tests/test_float_native_differential_0_4.py",
       "tests/test_float_profile_conformance_0_4.py",
       "tests/test_float_structured_0_4.py",
+      "tests/test_flow_rust_0_5.py",
       "tests/test_g_bounded_parser_0_3.py",
       "tests/test_g_bounded_transaction_0_3.py",
       "tests/test_g_epoch_0_4.py",
@@ -260,9 +261,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 187
+    "specification_documents": 188
   },
-  "matrix_sha256": "b8413f9667f6c0c5b19835ebc4f47ff6519a636cf569f1ac1963378d30f631a3",
+  "matrix_sha256": "4a45e7cd553ff9663aec3757b2a9884722b342f55b7a1cad72dccc67a60b169a",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2949,9 +2950,13 @@
         "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
         "spec/HOSTED_CLOCK_ABI_0_4.md",
         "spec/HOSTED_FILE_READ_ABI_0_4.md",
-        "spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+        "spec/HOSTED_FILE_CREATE_ABI_0_4.md",
+        "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+        "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
+        "spec/AILIG_M7_RESOURCES_0_5.md",
+        "spec/AILIG_M7_VERIFIED_FLOW_0_5.md"
       ],
-      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; complete protected application wiring and recovery/quota contracts, general effect sequencing, scoped process/network interfaces and platform evidence.",
+      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing and independent Rust replay.",
       "state": "partial",
       "subject": "hosted-capability-abi"
     },
@@ -3091,7 +3096,7 @@
       "path": "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "407fe7e7ee09808acde6aeb40ddc5ae06793a8e853a0149cacb5365cff7b574b",
+      "sha256": "6718f3c38e91e5274fbc8ad4f1b9f4aac312c3452b7a8e8233b88a557c8d3fca",
       "status": "",
       "title": "AILIG Flow 0.5 · biblioteca experimental do M7",
       "version": "0.5"
@@ -3114,6 +3119,16 @@
       "sha256": "a2604a810d69c912783d42a715df8885a9599e71f606cd44d68e13ca40ab1321",
       "status": "",
       "title": "Flow 0.5 · processos e rede",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "e6483ccc53f1d90ffa0b3e69e91a186d9f5a8bbd67011c18fb240d17f93bf74f",
+      "status": "",
+      "title": "Flow 0.5 · verificação independente",
       "version": "0.5"
     },
     {
@@ -4859,12 +4874,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 137,
+      "experimental": 138,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 193,
+    "classified_artifacts": 194,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4933,7 +4948,7 @@
     {
       "registries": 0,
       "schemas": 0,
-      "specifications": 2,
+      "specifications": 3,
       "version": "0.5"
     }
   ]
