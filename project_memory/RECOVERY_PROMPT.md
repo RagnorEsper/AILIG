@@ -33,4 +33,4 @@ Execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.tes
 
 Consulte a [ADR 0031](../ailig/adr/0031-shared-cir.md) e execute os testes de composição antes de ampliar o controle de fluxo compartilhado.
 
-Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [exploração dinâmica](../ailig/adr/0033-dynamic-shared.md) antes de ampliar a emissão nativa para desvios aninhados.
+Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [exploração dinâmica](../ailig/adr/0033-dynamic-shared.md) junto à [emissão aninhada](../ailig/adr/0034-nested-shared.md).

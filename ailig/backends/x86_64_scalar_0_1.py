@@ -497,8 +497,8 @@ def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
     return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
 
 
-def _sequence_instructions(cir, cut=None):
-    split = None
+def _sequence_instructions(cir, spills=None):
+    boundaries = []
     if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
         raise ValueError("unexpected atomic sequence CIR fields")
     cell_type = "atomic-cell-u64-wb"
@@ -555,13 +555,14 @@ def _sequence_instructions(cir, cut=None):
             else:
                 raise ValueError("atomic write requires the argument or an available previous result")
         instructions.extend(lowering)
-        if index == cut:
-            split = len(instructions)
+        if spills and index in spills:
+            instructions.append(f"movq %rax, {spills[index]}(%rsp)")
+        boundaries.append(len(instructions))
         has_previous |= result == "u64"
     if not has_previous:
         raise ValueError("atomic sequence requires a u64 result")
     cells = ("%rdi", "%rsi") if two_cells else ("%rdi",)
-    return instructions, cells, split
+    return instructions, cells, boundaries
 
 
 def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
@@ -577,48 +578,96 @@ def _dynamic_assembly(cir, entry_symbol, terminal_traps):
             or type(cir["task"]) is not int or cir["task"] not in (0, 1)):
         raise ValueError("invalid dynamic task envelope")
     base, alternatives = _prepare(cir["module"], cir["bindings"], True)
-    if any(len(paths) != 2 or any(len(guards) != 1 for _, guards in paths) for paths in alternatives):
-        raise ValueError("native tasks require one dynamic comparison per task")
+    if len(alternatives[0]) * len(alternatives[1]) > 256:
+        raise ValueError("dynamic path pair budget exceeded")
+    if any(not guards for paths in alternatives for _, guards in paths):
+        raise ValueError("expected a dynamic comparison in each task")
     task = cir["task"]
-    # Validate both tasks together for every possible combination.
-    paths = {}
-    true_guard, false_guard = [guards[0] for _, guards in alternatives[task]]
-    if not true_guard["expected"] or false_guard != dict(true_guard, expected=False):
-        raise ValueError("inconsistent dynamic condition")
-    for left in alternatives[0]:
-        for right in alternatives[1]:
-            program = dict(base, tasks=[left[0], right[0]])
-            sources = lower_shared(program)
-            plan, guards = (left, right)[task]
-            guard = guards[0]
-            index = next(i for i, op in enumerate(plan["operations"]) if op["id"] == guard["origin"])
-            sequence = _compile_atomic_source(sources[task], "task.ailig")[0]
-            instructions, cells, split = _sequence_instructions(sequence, index)
-            if split is None:
-                raise ValueError("missing atomic result")
-            paths[guard["expected"]] = (instructions[:split], instructions[split:])
-    if set(paths) != {False, True} or paths[True][0] != paths[False][0]:
-        raise ValueError("inconsistent dynamic prefix")
-    guard = true_guard
+    # Validate every combination, compiling each local sequence only once.
+    sources = {}
+    for left, a in enumerate(alternatives[0]):
+        for right, b in enumerate(alternatives[1]):
+            program = dict(base, tasks=[a[0], b[0]])
+            sources[(left, right)[task]] = lower_shared(program)[task]
+
+    paths = []
+    saved = set()
+    for i, (plan, guards) in enumerate(alternatives[task]):
+        positions = {op["id"]: n for n, op in enumerate(plan["operations"])}
+        cursor = -1
+        decisions = []
+        for guard in guards:
+            origin = positions[guard["origin"]]
+            if origin < cursor:
+                saved.add(origin)
+            cursor = max(cursor, origin)
+            decisions.append((cursor, origin, guard))
+        paths.append((_compile_atomic_source(sources[i], "task.ailig")[0], decisions))
+
+    # An inner predicate may refer to an observation older than the outer one.
+    # Use uniform offsets across paths so shared prefixes remain identical.
+    spills = {origin: 8 * i for i, origin in enumerate(sorted(saved))}
+    frame = (len(spills) * 8 + 15) & ~15
+    branches = []
+    for sequence, decisions in paths:
+        instructions, cells, boundaries = _sequence_instructions(sequence, spills)
+        start = 0
+        segments = []
+        for cursor, origin, guard in decisions:
+            stop = boundaries[cursor]
+            segments.append((instructions[start:stop], guard, spills[origin] if origin < cursor else None))
+            start = stop
+        segments.append((instructions[start:], None, None))
+        branches.append(segments)
+
     argument = cir["bindings"]["tasks"][task]["argument"]
-    # The comparison reads the atomic result in RAX. R11 is caller-saved scratch.
     arg = "%rdx" if len(cells) == 2 else "%rsi"
     code = [f"movabsq ${argument}, %r11", f"cmpq %r11, {arg}", "jne .Lbad_binding"]
     if len(cells) == 2:
         code.extend(["cmpq %rdi, %rsi", "je .Lbad_binding"])
-    code.extend(paths[True][0])
-    registers = []
-    for v in guard["operands"]:
-        if v == guard["origin"]:
-            registers.append("%rax")
-        else:
-            code.append(f"movabsq ${v}, %r11")
-            registers.append("%r11")
-    jump = "je" if guard["opcode"] == "u64.eq" else "jb"
-    code.extend([f"cmpq {registers[1]}, {registers[0]}", f"{jump} .Lmatched",
-                 *paths[False][1], "jmp .Ldone", ".Lmatched:", *paths[True][1],
-                 "jmp .Ldone", ".Lbad_binding:", "ud2", ".Ldone:"])
+    if frame:
+        code.append(f"subq ${frame}, %rsp")
+    _emit_decisions(code, branches)
+    code.extend([".Lbad_binding:", "ud2", ".Ldone:"])
+    if frame:
+        code.append(f"addq ${frame}, %rsp")
     return _atomic_function(entry_symbol, code, cells if terminal_traps else ())
+
+
+def _emit_decisions(code, paths):
+    block, guard, offset = paths[0][0]
+    code.extend(block)
+    if guard is None:
+        if len(paths) != 1:
+            raise ValueError("ambiguous dynamic leaf")
+        code.append("jmp .Ldone")
+        return
+    arms = {False: [], True: []}
+    for path in paths:
+        prefix, test, slot = path[0]
+        if (prefix != block or slot != offset or test is None
+                or test != dict(guard, expected=test["expected"])):
+            raise ValueError("inconsistent dynamic prefix")
+        arms[test["expected"]].append(path[1:])
+    if not all(arms.values()):
+        raise ValueError("missing dynamic alternative")
+    observed = "%rax"
+    if offset is not None:
+        code.append(f"movq {offset}(%rsp), %rcx")
+        observed = "%rcx"
+    registers = []
+    for value in guard["operands"]:
+        if value == guard["origin"]:
+            registers.append(observed)
+        else:
+            code.append(f"movabsq ${value}, %r11")
+            registers.append("%r11")
+    label = f".Lmatched_{len(code)}"
+    jump = "je" if guard["opcode"] == "u64.eq" else "jb"
+    code.extend([f"cmpq {registers[1]}, {registers[0]}", f"{jump} {label}"])
+    _emit_decisions(code, arms[False])
+    code.append(label + ":")
+    _emit_decisions(code, arms[True])
 
 
 def _atomic_function(entry_symbol, instructions, checked_cells):

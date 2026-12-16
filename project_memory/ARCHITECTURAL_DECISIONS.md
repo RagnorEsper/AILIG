@@ -23,3 +23,5 @@ A [ADR 0031](../ailig/adr/0031-shared-cir.md) especifica a substituição de par
 A [ADR 0032](../ailig/adr/0032-shared-branches.md) limita os desvios a condições conhecidas antes da execução e verifica a origem das referências por contexto de chamada.
 
 A [ADR 0033](../ailig/adr/0033-dynamic-shared.md) separa a exploração de caminhos dinâmicos da geração de sequências estáticas.
+
+A [ADR 0034](../ailig/adr/0034-nested-shared.md) define a verificação de prefixos comuns e a preservação de observações na pilha.

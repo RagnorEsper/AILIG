@@ -13,7 +13,7 @@ O contrato ailig.shared-dynamic-bindings/0.1 preserva os campos da ADR 0031.
 A especialização estática continua rejeitando condições dinâmicas. A API
 execute aceita o contrato dinâmico para explorar duas tarefas no modelo
 [x86-64 TSO](0030-shared-x86-tso.md). O compilador Rust e o Python produzem
-o mesmo CIR no exemplo. A emissão nativa cobre uma comparação dinâmica por tarefa.
+o mesmo CIR no exemplo. A emissão inicial cobre uma comparação dinâmica por tarefa.
 
 ## Semântica
 
@@ -49,7 +49,7 @@ objeto por tarefa com símbolos diferentes e as mesmas associações. O chamador
 inicializa as células antes das tarefas e passa seus endereços na ordem da
 declaração das células, seguidos do argumento vinculado à tarefa.
 
-Cada tarefa exige dois caminhos com condições complementares e instruções
+Cada decisão exige dois ramos com condições complementares e instruções
 idênticas até a origem da comparação. A comparação usa o valor observado em
 RAX, sem reler a memória. A sequência rejeita em execução um argumento diferente
 do vinculado ou dois endereços iguais. A opção terminal_traps também verifica
@@ -57,4 +57,4 @@ ponteiros nulos e alinhamento. A validade da memória é obrigação do chamador
 
 O teste nativo liga os dois objetos à mesma infraestrutura de threads da
 referência C11 e verifica resultados e estados finais em cinco cenários.
-Desvios dinâmicos aninhados continuam restritos ao explorador.
+A [ADR 0034](0034-nested-shared.md) amplia a emissão para desvios aninhados e sucessivos.

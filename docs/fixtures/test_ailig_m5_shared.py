@@ -92,18 +92,35 @@ class NativeSharedTests(unittest.TestCase):
                 self.assertLessEqual({tuple(map(int, row.split())) for row in rows}, allowed)
 
     def test_native_dynamic(self):
+        self.check_dynamic("m5_shared_dynamic.ailig", [
+            ("eq", (1, 1), (0, 0)), ("eq", (1, 2), (0, 0)), ("eq", (2, 2), (1, 1)),
+            ("lt", (2**64 - 1, 1), (0, 0)), ("lt", (2, 2), (2**64 - 1, 2**64 - 1))])
+
+    def test_native_nested(self):
+        self.check_dynamic("m5_shared_nested.ailig", [
+            ("eq", (1, 1), (0, 0)), ("eq", (4, 1), (0, 1)), ("eq", (1, 4), (1, 0)),
+            ("eq", (2, 3), (1, 1)), ("eq", (2**64 - 1, 1), (2, 1)),
+            ("lt", (1, 2), (0, 0))])
+
+    def test_native_successive_calls(self):
+        self.check_dynamic("m5_shared_dynamic.ailig", [
+            ("eq", (1, 2), (0, 0)), ("eq", (1, 3), (0, 1))], repeat=True)
+
+    def check_dynamic(self, example, cases, repeat=False):
         from ailig.validator import canonical_bytes
 
         fixtures = Path(__file__).resolve().parent
         examples = fixtures.parents[1] / "ailig/examples"
-        source = (examples / "m5_shared_dynamic.ailig").read_text()
+        source = (examples / example).read_text()
+        if repeat:
+            call = next(line for line in source.splitlines() if line.startswith("let result:"))
+            source = source.replace(call, call.replace("result:", "prior:") + "\n" + call)
         bindings = json.loads((examples / "m5_shared_dynamic.json").read_bytes())
         assembler = Path(shutil.which("as")).resolve()
         pin = hashlib.sha256(assembler.read_bytes()).hexdigest()
-        for opcode, args, initial in (("eq", (1, 1), 0), ("eq", (1, 2), 0), ("eq", (2, 2), 1),
-                                      ("lt", (2**64 - 1, 1), 0), ("lt", (2, 2), 2**64 - 1)):
-            for cell in bindings["cells"]:
-                cell["initial"] = initial
+        for opcode, args, initial in cases:
+            for cell, value in zip(bindings["cells"], initial):
+                cell["initial"] = value
             module = g_memory_0_4.compile(source.replace("u64.eq", "u64." + opcode))
             for task, argument in zip(bindings["tasks"], args):
                 task["argument"] = argument
@@ -121,7 +138,8 @@ class NativeSharedTests(unittest.TestCase):
                     self.assertEqual(receipt["cir_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
                 exe = root / "native"
                 subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
-                                "-DDYNAMIC_NATIVE", f"-DCELL_INITIAL={initial}ULL", f"-DTASK0_VALUE={args[0]}ULL",
+                                "-DDYNAMIC_NATIVE", f"-DCELL_INITIAL={initial[0]}ULL",
+                                f"-DSECOND_INITIAL={initial[1]}ULL", f"-DTASK0_VALUE={args[0]}ULL",
                                 f"-DTASK1_VALUE={args[1]}ULL", fixtures / "ailig_m5_shared.c",
                                 *objects, "-o", exe], check=True, timeout=30)
                 rows = subprocess.check_output([exe], text=True, timeout=20).splitlines()

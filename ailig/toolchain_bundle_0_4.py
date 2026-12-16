@@ -416,19 +416,38 @@ def native_smoke(prefix: Path):
     ], cwd=prefix, timeout=30))
     if [pair['schedules'] for pair in dynamic['execution']['pairs']] != [0, 4, 4, 12]:
         raise RuntimeError('installed dynamic branch exploration differs')
-    return {**stack, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    nested = json.loads(subprocess.check_output([
+        prefix / 'bin/ailig', 'compile-g-memory-0.4', prefix / 'examples/m5_shared_nested.ailig',
+    ], cwd=prefix, timeout=30))
+    bindings = json.loads((prefix / 'examples/m5_shared_dynamic.json').read_bytes())
+    bindings['cells'][1]['initial'] = 1
+    envelope = dict(schema='ailig.shared-dynamic-native/0.1', module=nested, bindings=bindings, task=0)
+    nested_entry = (
+        '    leaq .Lleft(%rip), %rdi\n    leaq .Lright(%rip), %rsi\n'
+        '    movq $1, %rdx\n    movq %rsp, %r12\n    call ailig_entry\n'
+        '    xorl %edi, %edi\n    cmpq %rsp, %r12\n    jne .Lexit\n'
+        '    cmpq $0, .Lleft(%rip)\n    jne .Lexit\n    movq %rax, %rdi\n.Lexit:\n'
+    )
+    nested_result = _native_fixture(
+        prefix, 'm5_shared_nested.ailig', nested_entry, (b'mfence', b'xchg', b'ud2'),
+        data='.data\n.balign 8\n.Lleft: .quad 0\n.Lright: .quad 1\n',
+        terminal_traps=True, expected=1, envelope=envelope)
+    return {**stack, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
-def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42):
+def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42, envelope=None):
     assembler, linker, disassembler = (Path('/usr/bin') / name for name in ('as', 'ld', 'objdump'))
     source = prefix / 'examples' / name
     env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
     with tempfile.TemporaryDirectory(prefix='ailig-native-smoke-') as directory:
         work = Path(directory)
         objects = [work / name for name in ('first.o', 'second.o')]
+        if envelope is not None:
+            source = work / "task.json"
+            source.write_bytes(_json(envelope))
         command = [
             sys.executable, '-E', '-S', '-m', 'ailig.backends.x86_64_scalar_0_1',
-            '--source', str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
+            *(['--source'] if envelope is None else []), str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
             '--assembler', str(assembler), '--assembler-sha256', _sha(assembler.read_bytes()),
         ]
         if terminal_traps:
@@ -440,7 +459,8 @@ def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_trap
         ]
         if receipts[0] != receipts[1] or objects[0].read_bytes() != objects[1].read_bytes():
             raise RuntimeError('installed native compiler emitted different objects')
-        if receipts[0]['source_sha256'] != _sha(source.read_bytes()):
+        identity = 'source_sha256' if envelope is None else 'cir_sha256'
+        if receipts[0][identity] != _sha(source.read_bytes()):
             raise RuntimeError('installed native compiler source identity differs')
         harness = work / 'start.s'
         harness.write_text(

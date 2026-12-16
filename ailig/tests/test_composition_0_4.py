@@ -354,3 +354,34 @@ class DynamicSharedTests(unittest.TestCase):
         calls = [call.replace("result:", f"temp{i}:") for i in range(4)] + [call]
         with self.assertRaisesRegex(ValueError, "pair budget"):
             self.report(self.source.replace(call, "\n".join(calls)))
+
+    def test_nested_dynamic_reads(self):
+        from itertools import combinations
+        from collections import Counter
+        from ailig.shared_cir_0_4 import execute
+        source = (ROOT / "examples/m5_shared_nested.ailig").read_text()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "nested.ailig"
+            path.write_text(source)
+            module = json.loads(subprocess.check_output([BIN, "compile-g-memory-0.4", path], timeout=30))
+        self.assertEqual(module, memory.compile(source))
+        report = execute(module, self.bindings)["execution"]
+        self.assertEqual(len(report["pairs"]), 9)
+        expected = Counter()
+        for positions in combinations(range(8), 4):
+            cells, before, probe, result, pc = ([0, 0] for _ in range(5))
+            for tick in range(8):
+                i = int(tick in positions)
+                if pc[i] == 0:
+                    before[i] = cells[i]
+                elif pc[i] == 1:
+                    probe[i] = cells[1-i]
+                elif pc[i] == 2:
+                    if probe[i] != 1 or before[i] != 0:
+                        cells[i] = 1
+                else:
+                    result[i] = cells[1-i]
+                pc[i] += 1
+            expected[tuple(result + cells)] += 1
+        self.assertEqual(report["schedules"], 70)
+        self.assertEqual({tuple(o["results"] + o["cells"]): o["count"] for o in report["outcomes"]}, expected)

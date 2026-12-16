@@ -20,6 +20,9 @@ extern uint64_t ailig_task1(_Atomic uint64_t *, _Atomic uint64_t *, uint64_t);
 #ifndef CELL_INITIAL
 #define CELL_INITIAL 0
 #endif
+#ifndef SECOND_INITIAL
+#define SECOND_INITIAL CELL_INITIAL
+#endif
 static const uint64_t arguments[] = {TASK0_VALUE, TASK1_VALUE};
 enum { rounds = 2000 };
 
@@ -56,7 +59,7 @@ int main(void) {
         if (pthread_create(&threads[j], NULL, worker, &ids[j])) return 2;
     for (int i = 0; i < rounds; ++i) {
         atomic_store(&cells[0], CELL_INITIAL);
-        atomic_store(&cells[1], CELL_INITIAL);
+        atomic_store(&cells[1], SECOND_INITIAL);
         sync_phase();
         sync_phase();
 #if defined(DYNAMIC_REFERENCE) || defined(DYNAMIC_NATIVE)

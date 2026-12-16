@@ -24,3 +24,5 @@ O M5 passou a especializar desvios por argumento e a verificar junções no CIR 
 O M5 passou a explorar desvios por observação atômica e a comparar os resultados com uma referência C11 independente.
 
 O backend x86-64 também emite objetos com um desvio dinâmico por tarefa, validados contra o explorador TSO.
+
+O M5 passou a preservar observações anteriores em desvios aninhados e a emitir chamadas sucessivas validadas pelo modelo TSO.
