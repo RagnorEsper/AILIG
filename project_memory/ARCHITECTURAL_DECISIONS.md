@@ -43,3 +43,5 @@ O [ADR 0042](../ailig/adr/0042-flow-source.md) preserva o formato 0.4 e introduz
 O [ADR 0043](../ailig/adr/0043-hosted-resources.md) mantém os comandos e destinos TCP sob autoridade do host.
 
 O [ADR 0044](../ailig/adr/0044-independent-flow.md) exige concordância entre compiladores no adaptador verificado e mantém um único despacho.
+
+O [ADR 0045](../ailig/adr/0045-native-flow-host.md) separa concessões do host, despacho e recuperação nativa.

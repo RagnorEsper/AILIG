@@ -1,6 +1,6 @@
 # AILIG Flow 0.5 · biblioteca experimental do M7
 
-O dialeto textual tem execução em Python e [compilação e replay Rust](AILIG_M7_VERIFIED_FLOW_0_5.md). A sintaxe é separada dos
+O dialeto textual tem execução em Python e no [host Rust](AILIG_M7_NATIVE_HOST_0_5.md). A sintaxe é separada dos
 módulos de memória e dos kernels de efeito. O recibo identifica
 o programa compilado, incluindo os artefatos vinculados. Alterações em
 comentários ou espaços preservam a identidade.

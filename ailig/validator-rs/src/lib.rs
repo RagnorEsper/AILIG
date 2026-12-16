@@ -26,6 +26,7 @@ mod effect_session;
 mod execution_outcome_0_2;
 mod executor_capacity;
 mod flow_0_5;
+pub mod flow_host_0_5;
 mod g_ast;
 mod g_bounded_parser_0_3;
 mod g_bounded_source_map_0_3;

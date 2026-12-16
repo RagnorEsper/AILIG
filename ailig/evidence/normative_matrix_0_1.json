@@ -243,13 +243,14 @@
       "tests/test_windows_process_adapter.py"
     ],
     "registry_documents": 6,
-    "rust_integration_test_files": 15,
+    "rust_integration_test_files": 16,
     "rust_tests": [
       "validator-rs/tests/ai_typed_patch_0_4.rs",
       "validator-rs/tests/api_contract_0_1.rs",
       "validator-rs/tests/char_semantics_0_3.rs",
       "validator-rs/tests/fixed_width_integer_value_0_3.rs",
       "validator-rs/tests/float_conversions_0_4.rs",
+      "validator-rs/tests/flow_host_0_5.rs",
       "validator-rs/tests/language_registry_0_2.rs",
       "validator-rs/tests/language_type_registry_0_3.rs",
       "validator-rs/tests/library_api.rs",
@@ -261,9 +262,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 188
+    "specification_documents": 189
   },
-  "matrix_sha256": "4a45e7cd553ff9663aec3757b2a9884722b342f55b7a1cad72dccc67a60b169a",
+  "matrix_sha256": "d6d4276a8bd67b3e21ecaa22411d9c2c6cdc21c6cf839028a4636d4e92382c65",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2954,9 +2955,10 @@
         "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
         "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
         "spec/AILIG_M7_RESOURCES_0_5.md",
-        "spec/AILIG_M7_VERIFIED_FLOW_0_5.md"
+        "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "spec/AILIG_M7_NATIVE_HOST_0_5.md"
       ],
-      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing and independent Rust replay.",
+      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing, native dispatch and independent Rust replay.",
       "state": "partial",
       "subject": "hosted-capability-abi"
     },
@@ -3096,7 +3098,7 @@
       "path": "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "6718f3c38e91e5274fbc8ad4f1b9f4aac312c3452b7a8e8233b88a557c8d3fca",
+      "sha256": "504c0606ba221fd6fb5905954b6900134e0c2f417f3caee14627423f296774e2",
       "status": "",
       "title": "AILIG Flow 0.5 · biblioteca experimental do M7",
       "version": "0.5"
@@ -3113,10 +3115,20 @@
     },
     {
       "classification": "experimental",
+      "path": "spec/AILIG_M7_NATIVE_HOST_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2",
+      "status": "",
+      "title": "M7 · Despacho nativo de Flow 0.5",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
       "path": "spec/AILIG_M7_RESOURCES_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "a2604a810d69c912783d42a715df8885a9599e71f606cd44d68e13ca40ab1321",
+      "sha256": "c55753fd84ddc0622978dc202cf35b48d8836f6c2541fcdfd7b0f936a8e193db",
       "status": "",
       "title": "Flow 0.5 · processos e rede",
       "version": "0.5"
@@ -3126,7 +3138,7 @@
       "path": "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "e6483ccc53f1d90ffa0b3e69e91a186d9f5a8bbd67011c18fb240d17f93bf74f",
+      "sha256": "2c22518690f88b4463dadce432942ee860170f02e697034afc257c0b2f2c3c49",
       "status": "",
       "title": "Flow 0.5 · verificação independente",
       "version": "0.5"
@@ -4874,12 +4886,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 138,
+      "experimental": 139,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 194,
+    "classified_artifacts": 195,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4948,7 +4960,7 @@
     {
       "registries": 0,
       "schemas": 0,
-      "specifications": 3,
+      "specifications": 4,
       "version": "0.5"
     }
   ]

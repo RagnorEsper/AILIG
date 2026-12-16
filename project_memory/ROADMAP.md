@@ -12,3 +12,5 @@ M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.jso
 M7 em andamento. Validar a paridade entre runtimes para Flow 0.5, incluindo processos e rede, mantendo os gates hosted.
 
 M7 parcial. Acompanhar os critérios de proteção da implantação, aprovação persistente e confiança dos provedores na matriz normativa.
+
+O despacho Rust já cobre os cinco efeitos. A promoção hosted depende da evidência operacional descrita no [contrato nativo](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md).

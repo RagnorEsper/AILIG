@@ -270,6 +270,25 @@ def smoke(prefix:Path):
         if (flow_result.get('value') != 42 or flow_result.get('status') != 'succeeded'
                 or run([binary,'flow-0.5','replay',flow_source,flow_bindings,flow_receipt],cwd) != flow_result):
             raise RuntimeError('installed Rust Flow receipt differs')
+        live_src = prefix/'examples/m7_hosted.flow'
+        live_imports = cwd/'live-imports.json'
+        def hosted_item(kind, stem):
+            def part(key):
+                return json.loads((prefix/f'examples/hosted_{stem}_{key}_0_4.json').read_bytes())
+            return dict(kind=kind,artifact=part('artifact'),arguments=part('arguments'))
+        live_imports.write_bytes(_json(dict(timer=hosted_item('clock','clock'),
+                                            input=hosted_item('read','file'))))
+        journal = cwd/'native-journal'
+        run([binary,'flow-0.5','init-journal',journal,'4'],cwd)
+        checked_flow = run([binary,'flow-0.5','check',live_src,live_imports],cwd)
+        fixture = [live_src,live_imports,journal,'a'*32]
+        live_result = run([binary,'flow-0.5','dispatch',*fixture,
+                           '--approved-sha256',_sha(_json(checked_flow)),
+                           '--allow-read','input','workspace',prefix/'examples/hosted_file_root','b'*32,
+                           '--allow-clock','timer','timer','clock.monotonic-ns','c'*32],cwd)
+        if (live_result.get('value') != 10 or len(live_result['events']) != 4
+                or run([binary,'flow-0.5','recover',*fixture],cwd) != live_result):
+            raise RuntimeError('native hosted dispatch differs')
         clock_artifact=prefix/'examples/hosted_clock_artifact_0_4.json'
         clock_arguments=prefix/'examples/hosted_clock_arguments_0_4.json'
         clock_replay=prefix/'examples/hosted_clock_replay_0_4.json'
@@ -367,7 +386,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):

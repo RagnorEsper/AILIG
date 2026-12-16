@@ -203,7 +203,7 @@ fn cost(body: &V, functions: &V, depth: usize) -> Result<u64> {
     }
     Ok(total)
 }
-fn compile(src: &str, bindings: &V) -> Result<V> {
+pub(crate) fn compile(src: &str, bindings: &V) -> Result<V> {
     if !src.is_ascii() || src.len() > 65536 || !bindings.is_object() {
         return Err("invalid flow input".into());
     }
@@ -277,7 +277,7 @@ struct State {
     value: u64,
     items: Vec<u64>,
     memory: Option<Vec<u8>>,
-    index: usize,
+
     bytes: usize,
     failure: V,
     status: String,
@@ -330,13 +330,13 @@ impl State {
         }
         Ok(())
     }
-    fn effect(&mut self, p: &V, name: &str, events: &[V]) -> Result<()> {
+    fn effect(&mut self, p: &V, name: &str, event: &V) -> Result<()> {
         let item = &p["imports"][name];
         let a = &item["artifact"];
-        let event = events.get(self.index).ok_or("missing observation")?;
+
         exact(event, &["import", "receipt"])?;
         let r = &event["receipt"];
-        self.index += 1;
+
         self.bytes += r.to_string().len();
         if self.bytes > 16777216 || event["import"] != name || r["arguments"] != item["arguments"] {
             return Err("unexpected observation".into());
@@ -401,7 +401,7 @@ impl State {
         }
         Ok(())
     }
-    fn walk(&mut self, p: &V, b: &V, events: &[V]) -> Result<()> {
+    fn walk(&mut self, p: &V, b: &V, events: &mut impl FnMut(&str, &V) -> Result<V>) -> Result<()> {
         for i in b.as_array().unwrap() {
             if self.status != "succeeded" {
                 break;
@@ -429,22 +429,41 @@ impl State {
                     }],
                     events,
                 )?,
-                "effect" => self.effect(p, i["import"].as_str().unwrap(), events)?,
+                "effect" => {
+                    let n = i["import"].as_str().unwrap();
+                    let event = events(n, &p["imports"][n])?;
+                    self.effect(p, n, &event)?;
+                }
                 _ => unreachable!(),
             }
         }
         Ok(())
     }
 }
-fn execute(p: &V, events: &[V]) -> Result<V> {
+pub(crate) fn execute(p: &V, events: &[V]) -> Result<V> {
+    let mut input = events.iter();
+    let result = evaluate(p, |_, _| {
+        input
+            .next()
+            .cloned()
+            .ok_or_else(|| "missing observation".into())
+    })?;
+    if input.next().is_some() {
+        return Err("unused events".into());
+    }
+    Ok(result)
+}
+pub(crate) fn evaluate(p: &V, mut next: impl FnMut(&str, &V) -> Result<V>) -> Result<V> {
     let mut s = State {
         status: "succeeded".into(),
         ..Default::default()
     };
-    s.walk(p, &p["functions"]["main"], events)?;
-    if s.index != events.len() {
-        return Err("unused events".into());
-    }
+    let mut events = Vec::new();
+    s.walk(p, &p["functions"]["main"], &mut |n, item| {
+        let event = next(n, item)?;
+        events.push(event.clone());
+        Ok(event)
+    })?;
     let mut r = json!({"schema":"ailig.flow-receipt/0.5","program_sha256":canonical_hash(p)?,
         "events":events,"status":s.status,"value":s.value,"failure":s.failure});
     r["receipt_sha256"] = json!(canonical_hash(&r)?);
@@ -471,6 +490,12 @@ fn document(path: &str, limit: usize) -> Result<V> {
     Ok(v)
 }
 pub(crate) fn cli(args: &[String]) -> Result<i32> {
+    if matches!(
+        args.first().map(String::as_str),
+        Some("init-journal" | "dispatch" | "recover")
+    ) {
+        return host_cli(args);
+    }
     let [mode, path, rest @ ..] = args else {
         return Err("flow-0.5 check|run|replay SOURCE".into());
     };
@@ -498,4 +523,83 @@ pub(crate) fn cli(args: &[String]) -> Result<i32> {
     };
     println!("{result}");
     Ok(i32::from(mode == "run" && result["status"] == "base_error"))
+}
+
+// Explicit operator switches only. Guest source cannot select providers or filesystem roots.
+fn host_cli(args: &[String]) -> Result<i32> {
+    use crate::flow_host_0_5::{Grant, Journal, Session, Stop};
+    use std::{
+        collections::{BTreeMap, BTreeSet},
+        path::Path,
+        time::Duration,
+    };
+    if let [mode, dir, quota] = args
+        && mode == "init-journal"
+    {
+        let n = u32::try_from(number(quota)?).map_err(|_| "quota")?;
+        Journal::initialize(Path::new(dir), n)?;
+        println!("{}", json!({"status":"initialized","quota":n}));
+        return Ok(0);
+    }
+    let [mode, src, imports, dir, id, rest @ ..] = args else {
+        return Err("expected source, bindings, journal and session".into());
+    };
+    let source = read(src, 65536)?;
+    let bindings = document(imports, 4194304)?;
+    let journal = Journal::open(Path::new(dir))?;
+    if mode == "recover" && rest.is_empty() {
+        println!("{}", journal.replay(id, &source, &bindings)?);
+        return Ok(0);
+    }
+    let [flag, hash, mut_args @ ..] = rest else {
+        return Err("missing approval".into());
+    };
+    if mode != "dispatch" || flag != "--approved-sha256" {
+        return Err("invalid operator mode".into());
+    }
+    let p = compile(&source, &bindings)?;
+    if canonical_hash(&p)? != *hash {
+        return Err("flow not approved".into());
+    }
+    let mut remaining = mut_args;
+    let mut grants = BTreeMap::new();
+    while !remaining.is_empty() {
+        let [switch, n, cap, target, epoch, tail @ ..] = remaining else {
+            return Err("incomplete grant".into());
+        };
+        let item = &p["imports"][n];
+        let a = &item["artifact"];
+        let grant = match switch.as_str() {
+            "--allow-clock" if item["kind"] == "clock" => Grant::clock(
+                item,
+                clock::ClockAuthority::new(
+                    a["artifact_sha256"].as_str().ok_or("clock identity")?,
+                    BTreeMap::from([(cap.clone(), BTreeSet::from([target.clone()]))]),
+                    epoch,
+                    64,
+                    30000,
+                )?,
+            )?,
+            "--allow-read" if item["kind"] == "read" => Grant::read(
+                item,
+                file::FileAuthority::new(a, cap, Path::new(target), epoch, 64, 4194304, 30000)?,
+            )?,
+            _ => return Err("unsupported grant".into()),
+        };
+        if grants.insert(n.clone(), grant).is_some() {
+            return Err("duplicate grant".into());
+        }
+        remaining = tail;
+    }
+    let result = Session {
+        journal: &journal,
+        id,
+        approved_sha256: hash,
+        timeout: Duration::from_secs(30),
+        stop: Stop::default(),
+        grants,
+    }
+    .execute(&source, &bindings)?;
+    println!("{result}");
+    Ok(i32::from(result["status"] != "succeeded"))
 }

@@ -53,4 +53,4 @@ Os exemplos instalados calculam a identidade localmente apenas para
 fixtures controladas. A aprovação não vincula por si só a implantação,
 a política de rede ou a identidade de processos. A promoção da ABI depende
 da revisão dessas fronteiras, da recuperação persistente e dos critérios
-de plataforma. O interpretador Python mantém as autoridades em execução.
+de plataforma. O adaptador acima mantém as autoridades em Python. O [host nativo](AILIG_M7_NATIVE_HOST_0_5.md) oferece despacho independente em Rust.

@@ -165,3 +165,29 @@ class RustFlowTests(unittest.TestCase):
         self.assertEqual(result["status"],"succeeded")
         self.assertEqual((root/"result.txt").read_bytes(),b"hello!")
         self.assertEqual(len(journal.recover("approved")),1)
+
+    def test_native_dispatch_denial_and_recovery(self):
+        text = (EXAMPLES/"m7_hosted.flow").read_text()
+        bindings = flow.example(EXAMPLES)["imports"]
+        program = self.compare(text,bindings)
+        journal = self.src.parent/"journal"
+        self.cli("init-journal",journal,"4")
+        root = self.src.parent/"read"
+        root.mkdir()
+        (root/"input.txt").write_bytes(b"hello")
+        common = [self.src,self.imports,journal,"a"*32]
+        args = ["--allow-clock","timer","timer","clock.monotonic-ns","b"*32,
+                "--allow-read","input","workspace",root,"c"*32]
+        approved = ["--approved-sha256",canonical_hash(program)]
+        self.cli("dispatch",*common,*approved,*args[:5],code=None)
+        self.cli("dispatch",*common,"--approved-sha256","0"*64,*args,code=None)
+        self.assertFalse((journal/("session-"+"a"*32)).exists())
+        result = self.cli("dispatch",*common,*approved,*args)
+        self.assertEqual(result["value"],10)
+        self.assertEqual(flow.replay(program,result),result)
+        self.cli("dispatch",*common,*approved,*args,code=None)
+        self.cli("dispatch",*common[:-1],"d"*32,*approved,*args,code=None)
+        (root/"input.txt").unlink()
+        self.assertEqual(self.cli("recover",*common),result)
+        self.src.write_text(text.replace("  sum","  length"))
+        self.cli("recover",*common,code=None)

@@ -1,6 +1,6 @@
 # Flow 0.5 · processos e rede
 
-Extensão experimental do perfil hosted no interpretador Python. A fonte
+Extensão experimental do perfil hosted no interpretador Python e no [host Rust](AILIG_M7_NATIVE_HOST_0_5.md). A fonte
 [m7_resources.flow](../examples/m7_resources.flow) usa um processo e uma
 troca TCP. Na instalação Linux, execute
 `python -m ailig.hosted_resources_0_5`. O teste cria um processo local

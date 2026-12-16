@@ -52,3 +52,5 @@ Valide também `python -m unittest ailig.tests.test_g_flow_0_5` e os exemplos .f
 Execute `python -m unittest ailig.tests.test_hosted_resources_0_5` e confira a evidência dos provedores no pacote Linux.
 
 Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os testes dos provedores. Consulte o [contrato verificado](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md).
+
+Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --test flow_host_0_5` e confira o teste do pacote instalado.
