@@ -1,4 +1,4 @@
-"""Compare the compiled x86-64 tasks with the exhaustive SC outcome set."""
+"""Compare the compiled x86-64 tasks with the bounded SC and TSO outcome set."""
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +17,22 @@ class NativeSharedTests(unittest.TestCase):
         sources = [fixtures.parents[1] / f"ailig/examples/m5_shared_{i}.ailig" for i in range(2)]
         program = json.loads((sources[0].parent / "m5_shared_tasks.json").read_bytes())
         self.assertEqual(lower_shared(program), [s.read_text() for s in sources])
+        self.check_program(program)
+
+    def test_native_tso(self):
+        path = Path(__file__).resolve().parents[2] / "ailig/examples/m5_shared_tso.json"
+        program = json.loads(path.read_bytes())
+        self.check_program(program)
+        for task in program["tasks"]:
+            task["operations"][0]["order"] = "relaxed"
+            task["operations"][1]["order"] = "relaxed"
+        self.check_program(program)
+        for task in program["tasks"]:
+            task["operations"].insert(1, dict(id="barrier", op="atomic.fence", order="seq_cst"))
+        self.check_program(program)
+
+    def check_program(self, program):
+        fixtures = Path(__file__).resolve().parent
         report = explore_shared(program)["exploration"]
         allowed = {tuple(o["results"]) for o in report["outcomes"]}
         assembler = Path(shutil.which("as")).resolve()
@@ -24,7 +40,9 @@ class NativeSharedTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             objects = [work / f"task{i}.o" for i in range(2)]
-            for i, path in enumerate(sources):
+            for i, source in enumerate(lower_shared(program)):
+                path = work / f"task{i}.ailig"
+                path.write_text(source)
                 receipt = emit(path, fixtures / "ailig_m3_target_abi_0_1.json", assembler, pin,
                                objects[i], source=True, entry_symbol=f"ailig_task{i}")
                 self.assertEqual(receipt["cir_sha256"], report["tasks_sha256"][i])

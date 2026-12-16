@@ -1125,7 +1125,8 @@
         "ailig/examples/m5_device_trace.json",
         "ailig/examples/m5_dma_trace.json",
         "ailig/examples/m5_dma_irq.json",
-        "ailig/examples/m5_dma_queues.json"
+        "ailig/examples/m5_dma_queues.json",
+        "ailig/examples/m5_shared_tso.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1167,10 +1168,11 @@
         "ailig/adr/0026-shared-tasks-and-device-traces.md",
         "ailig/adr/0027-dma-handoff.md",
         "ailig/adr/0028-dma-irq.md",
-        "ailig/adr/0029-dma-queues.md"
+        "ailig/adr/0029-dma-queues.md",
+        "ailig/adr/0030-shared-x86-tso.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration.",
-      "next_action": "Extend shared memory ordering beyond SeqCst and validate typed CIR composition.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration.",
+      "next_action": "Integrate shared atomic cells into general typed CIR and validate provenance across calls.",
       "native_backend": "experimental"
     },
     {

@@ -28,3 +28,5 @@ Valide DMA com `python -m unittest ailig.tests.test_dma_memory_0_4`.
 Confira o recibo de interrupções com `ailig simulate-dma-irq-0.1 ailig/examples/m5_dma_irq.json`.
 
 Valide também `ailig simulate-dma-queues-0.1 ailig/examples/m5_dma_queues.json`. M10 e M11 estão planejados após M9.
+
+Execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` para verificar a ordenação x86-64.

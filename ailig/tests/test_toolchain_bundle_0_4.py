@@ -31,7 +31,7 @@ class ToolchainBundleTests(unittest.TestCase):
             (self.repo/'ailig/examples'/f'hosted_create_{name}_0_4.json').write_text('{}',encoding='utf-8')
         for name in ('artifact','arguments','request','response'):
             (self.repo/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json').write_text('{}',encoding='utf-8')
-        for name in ('m5_device_trace.json', 'm5_shared_tasks.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
+        for name in ('m5_device_trace.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
             (self.repo/'ailig/examples'/name).write_text('{}',encoding='utf-8')
         (self.repo/'ailig/examples/memory_owned_stack.program.json').write_text('{}',encoding='utf-8')
         self.package=self.root/'package.zip'

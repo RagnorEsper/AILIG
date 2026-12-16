@@ -1,10 +1,10 @@
-"""Bounded sequential-consistency oracle for two atomic sequence sources."""
+"""Bounded SC and x86-64 TSO oracles for two atomic sequence sources."""
 from collections import Counter
 from itertools import combinations
 from math import comb
 
 from ailig.backends.x86_64_scalar_0_1 import (
-    ATOMIC_SEQUENCE_SCHEMA, ATOMIC_SEQUENCE_SCALAR_OPS, _compile_atomic_source,
+    ATOMIC_SEQUENCE_SCHEMA, ATOMIC_SEQUENCE_SCALAR_OPS, _compile_atomic_source, _atomic_rule,
 )
 from ailig.memory_operations_0_4 import ATOMIC_FETCH_OPERATIONS
 from ailig.systems_integer_0_4 import evaluate
@@ -128,7 +128,8 @@ def lower_shared(program):
     from ailig.memory_operations_0_4 import ATOMIC_CELL_ORDERS, identifier
 
     _fields(program, ("schema", "profile", "effects", "cells", "tasks"))
-    if (program["schema"] != "ailig.shared-tasks/0.1" or program["profile"] != "freestanding"
+    tso = program["schema"] == "ailig.shared-tasks-x86-tso/0.1"
+    if (program["schema"] not in ("ailig.shared-tasks/0.1", "ailig.shared-tasks-x86-tso/0.1") or program["profile"] != "freestanding"
             or program["effects"] != ["memory", "synchronization"]):
         raise ValueError("unsupported shared profile or effects")
     cells, tasks = program["cells"], program["tasks"]
@@ -162,13 +163,17 @@ def lower_shared(program):
             if not isinstance(code, str) or code not in (*ATOMIC_CELL_ORDERS, "atomic.fence"):
                 raise ValueError("shared slots allow atomic operations only")
             fields = {"id", "op", "order"}
-            if op.get("order") != "seq_cst":
+            order = op.get("order")
+            if not tso and order != "seq_cst":
                 raise ValueError("only seq_cst supported")
-            words = ["atomic", code[7:], "seq_cst"]
+            rule = {"opcode": code[7:], "order": order}
+            words = ["atomic", code[7:], order]
             if code == "atomic.compare-exchange":
                 fields.update(("expected", "failure_order"))
-                if op.get("failure_order") != "seq_cst":
+                if not tso and op.get("failure_order") != "seq_cst":
                     raise ValueError("expected explicit seq_cst failure order")
+                rule["failure_order"] = op.get("failure_order")
+            _atomic_rule(rule)
             if code not in ("atomic.load", "atomic.fence"):
                 fields.add("value")
             for port in ("expected", "value"):
@@ -187,7 +192,7 @@ def lower_shared(program):
                 if len(names) == 2:
                     words.append("cell" + str(names.index(op["cell"])))
             if "failure_order" in fields:
-                words.append("failure=seq_cst")
+                words.append("failure=" + op["failure_order"])
             _fields(op, fields)
             if code not in ("atomic.store", "atomic.fence"):
                 previous = op["id"]
@@ -203,8 +208,77 @@ def lower_shared(program):
 
 def explore_shared(program):
     sources = lower_shared(program)
+    if program["schema"] == "ailig.shared-tasks-x86-tso/0.1":
+        return _explore_tso(program, sources)
     result = explore(sources, [c["initial"] for c in program["cells"]],
                      [t["argument"] for t in program["tasks"]])
     receipt = {"schema": "ailig.shared-tasks-receipt/0.1",
                "program_sha256": canonical_hash(program), "exploration": result}
     return {**receipt, "receipt_sha256": canonical_hash(receipt)}
+
+
+def _replace(pair, index, value):
+    return (pair[0], value) if index else (value, pair[1])
+
+
+def _transitions(state, steps, arguments):
+    pc, memory, results, buffers = state
+    for i in range(2):
+        queue = buffers[i]
+        if queue:
+            addr, value = queue[0]
+            flushed = list(memory)
+            flushed[addr] = value
+            yield f"flush{i}", (pc, tuple(flushed), results, _replace(buffers, i, queue[1:]))
+        if pc[i] == len(steps[i]):
+            continue
+        op = steps[i][pc[i]]
+        code, addr = op["opcode"], op.get("cell", 0)
+        cells, result = list(memory), results[i]
+        if code == "store" and op["order"] != "seq_cst":
+            value = arguments[i] if op["value"] == "argument" else result
+            queue += ((addr, value),)
+        elif code == "load" and op["order"] != "seq_cst":
+            result = next((v for a, v in reversed(queue) if a == addr), memory[addr])
+        elif queue:
+            # Current backend emits MFENCE, XCHG or locked RMW on these paths.
+            continue
+        else:
+            result = _step(op, cells, result, arguments[i])
+        yield f"step{i}", (_replace(pc, i, pc[i] + 1), tuple(cells),
+                           _replace(results, i, result), _replace(buffers, i, queue))
+
+
+def _explore_tso(program, sources):
+    tasks = [_compile_atomic_source(s, "task.ailig")[0] for s in sources]
+    steps = [t["operations"] for t in tasks]
+    arguments = [t["argument"] for t in program["tasks"]]
+    initial = tuple(c["initial"] for c in program["cells"])
+    # Paths reaching the same state at the same depth have identical continuations.
+    frontier = {((0, 0), initial, (None, None), ((), ())): (1, ())}
+    counts, witnesses, states = Counter(), {}, 0
+    while frontier:
+        states += len(frontier)
+        if states > 65536:
+            raise ValueError("TSO state budget exceeded")
+        following = {}
+        for state, (count, path) in frontier.items():
+            pc, memory, results, buffers = state
+            if pc == (len(steps[0]), len(steps[1])) and not any(buffers):
+                key = results + memory
+                counts[key] += count
+                witnesses.setdefault(key, list(path))
+                continue
+            for action, target in _transitions(state, steps, arguments):
+                previous, witness = following.get(target, (0, path + (action,)))
+                following[target] = (previous + count, witness)
+        frontier = following
+    report = {"schema": "ailig.shared-x86-tso/0.1", "tasks_sha256": [canonical_hash(t) for t in tasks],
+              "initial": list(initial), "arguments": arguments, "states": states,
+              "schedules": sum(counts.values()),
+              "outcomes": [{"results": list(k[:2]), "cells": list(k[2:]), "count": counts[k],
+                            "witness": witnesses[k]} for k in sorted(counts)]}
+    receipt = {"schema": "ailig.shared-tasks-x86-tso-receipt/0.1",
+               "program_sha256": canonical_hash(program),
+               "exploration": dict(report, report_sha256=canonical_hash(report))}
+    return dict(receipt, receipt_sha256=canonical_hash(receipt))

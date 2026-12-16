@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "5a9e541b848380785e4fc8696412f10931adabc70c7cec3602992a1834f634a7",
+  "catalog_sha256": "78cd4ee056b5bde472cbb14cc88f91981b73bd03087606ce53bcd0e2f8025911",
   "features": [
     {
       "evidence": {
@@ -325,7 +325,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "5f718f72e41e65bae14c20a6b9f29275a3e9cbb9bf3aca7e42b065bd879a4a00"
+            "sha256": "e09d34d69b8dc969e1b2ce700c39ceddf6e0ea90daede4eaf204d1371bcc04d8"
           }
         ],
         "rust": [],
@@ -334,7 +334,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-            "sha256": "dba048b505676c8d996b035c406ae104e27ee381e665fb7bf426bc10e853651b"
+            "sha256": "e0c42e1c685bf50842a2f3d2ae76e51dcfde41f632f32e3ee7e30856c317ebdd"
           }
         ]
       },
@@ -1372,7 +1372,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "5f718f72e41e65bae14c20a6b9f29275a3e9cbb9bf3aca7e42b065bd879a4a00"
+            "sha256": "e09d34d69b8dc969e1b2ce700c39ceddf6e0ea90daede4eaf204d1371bcc04d8"
           }
         ],
         "rust": [],
@@ -1896,7 +1896,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "e58e3a17f3ed1d7bee596b55cff86de8349cd14baf0b9173eca061bea285c947"
+            "sha256": "bfb9f46c4775225a8f3d66a33f0192816ad503f79f2ebc4ebefb3533558db3ce"
           }
         ],
         "python": [
@@ -2551,6 +2551,11 @@
             "hash_mode": "utf8-lf",
             "path": "ailig/adr/0029-dma-queues.md",
             "sha256": "4472563ac1943515979334a1ab7a8a5add4b0167bbaa4ad7a8129a2da06c6e85"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/adr/0030-shared-x86-tso.md",
+            "sha256": "b1f7fc341a6d177fcc407e25899649c1159ed4d35f5aa4a5d8a144e3fe8f7a8c"
           }
         ],
         "python": [
@@ -2572,7 +2577,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/shared_memory_0_4.py",
-            "sha256": "0594dee5ba7e015f7d4f5e0c300f9c164dfac100f170a1cdf9602c685b3c02d2"
+            "sha256": "ec8e46b83d0f3a6bf3ffbf5ac62b79f8059b9c2aa0ff03706f238b5914ba6d5b"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2662,6 +2667,11 @@
             "hash_mode": "utf8-lf",
             "path": "ailig/examples/m5_dma_queues.json",
             "sha256": "97de76e95e32ec85fc2bffa8dc3fe1461153c22a2f789133ec95504e01da6dfe"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_shared_tso.json",
+            "sha256": "a6e1997f7111f80e56605c9812b77f0148f97890427e6fce94ba227844583b9b"
           }
         ],
         "tests": [
@@ -2698,12 +2708,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_shared_memory_0_4.py",
-            "sha256": "4eb2ad0eadc8bd889585a78d7aaca58c588f776baf6b70a545fb6296b9d3c77e"
+            "sha256": "ddbe7a2d35407521b43a098bdf2170549b92d88fada4e189e05d479d3bd7cf03"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m5_shared.py",
-            "sha256": "c284108ca89a78c82524d1df2262294d6e009a0f09bac8504bab72f94e635a5f"
+            "sha256": "fc85c5a9cdef6700fe5d147f21a18020c0575caf4ede1af33f789e05f8ab253c"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2723,10 +2733,10 @@
         ]
       },
       "id": "systems-hardware",
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized SeqCst sequences. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration.",
       "milestone": "M5",
       "native_backend": "experimental",
-      "next_action": "Extend shared memory ordering beyond SeqCst and validate typed CIR composition.",
+      "next_action": "Integrate shared atomic cells into general typed CIR and validate provenance across calls.",
       "promotion": "experimental",
       "semantic_profiles": [
         "systems",
@@ -3592,7 +3602,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "3e0d4458fafb02ccfd094b67cd0e05c4f9f2c594d37b753cc8788a7d421cb933",
+  "inventory_sha256": "2b2becb753b7765fd60cdb4aed3b0c5b39a42b37e27eb675b73f953fc448043f",
   "normative_matrix_sha256": "1a62947cb18d7efc41d0d7dc00c7a65ee5440093e07c4885f50038ac21a72bb2",
   "operations": [
     {
@@ -16087,7 +16097,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/shared_memory_0_4.py",
-      "sha256": "0594dee5ba7e015f7d4f5e0c300f9c164dfac100f170a1cdf9602c685b3c02d2"
+      "sha256": "ec8e46b83d0f3a6bf3ffbf5ac62b79f8059b9c2aa0ff03706f238b5914ba6d5b"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17037,7 +17047,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_shared_memory_0_4.py",
-      "sha256": "4eb2ad0eadc8bd889585a78d7aaca58c588f776baf6b70a545fb6296b9d3c77e"
+      "sha256": "ddbe7a2d35407521b43a098bdf2170549b92d88fada4e189e05d479d3bd7cf03"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17272,7 +17282,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-      "sha256": "dba048b505676c8d996b035c406ae104e27ee381e665fb7bf426bc10e853651b"
+      "sha256": "e0c42e1c685bf50842a2f3d2ae76e51dcfde41f632f32e3ee7e30856c317ebdd"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17342,7 +17352,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "5f718f72e41e65bae14c20a6b9f29275a3e9cbb9bf3aca7e42b065bd879a4a00"
+      "sha256": "e09d34d69b8dc969e1b2ce700c39ceddf6e0ea90daede4eaf204d1371bcc04d8"
     },
     {
       "hash_mode": "utf8-lf",

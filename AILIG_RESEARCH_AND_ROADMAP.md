@@ -283,6 +283,7 @@ origem de cada referência na junção. O pacote Linux testa os dois caminhos
 fora do checkout. O [modelo SeqCst](ailig/adr/0025-shared-sc-oracle.md)
 enumera intercalações de duas tarefas sobre células da ABI especializada
 e compara as observações nativas com os resultados permitidos.
+O [modelo x86-64 TSO](ailig/adr/0030-shared-x86-tso.md) cobre filas de escrita, ordens mistas e barreiras no backend especializado.
 O [ADR 0026](ailig/adr/0026-shared-tasks-and-device-traces.md) introduz planos
 estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
 O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerência de um buffer simulado.
