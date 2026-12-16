@@ -29,3 +29,5 @@ mesmo quando caminhos especializados produzem sequências idênticas.
 Os testes comparam os módulos Python e Rust e exercitam as duas ordens, suas
 combinações e o maior argumento u64 no executável x86-64. Desvios dependentes de
 leituras concorrentes e ciclos continuam fora deste modelo.
+
+A [ADR 0033](0033-dynamic-shared.md) introduz um contrato separado para explorar desvios dinâmicos.

@@ -17,6 +17,9 @@ extern uint64_t ailig_task1(_Atomic uint64_t *, _Atomic uint64_t *, uint64_t);
 #ifndef TASK1_VALUE
 #define TASK1_VALUE 1
 #endif
+#ifndef CELL_INITIAL
+#define CELL_INITIAL 0
+#endif
 static const uint64_t arguments[] = {TASK0_VALUE, TASK1_VALUE};
 enum { rounds = 2000 };
 
@@ -29,7 +32,17 @@ static void *worker(void *arg) {
     unsigned id = *(unsigned *)arg;
     for (int i = 0; i < rounds; ++i) {
         sync_phase();
+#ifdef DYNAMIC_REFERENCE
+        // Independent C11 implementation of m5_shared_dynamic.ailig.
+        unsigned remote = 1 - id;
+        if (atomic_load_explicit(&cells[remote], memory_order_acquire) == 1)
+            atomic_thread_fence(memory_order_seq_cst);
+        else
+            atomic_store_explicit(&cells[id], arguments[id], memory_order_seq_cst);
+        result[id] = atomic_load_explicit(&cells[remote], memory_order_acquire);
+#else
         result[id] = (id ? ailig_task1 : ailig_task0)(&cells[0], &cells[1], arguments[id]);
+#endif
         sync_phase();
     }
     return NULL;
@@ -42,13 +55,18 @@ int main(void) {
     for (int j = 0; j < 2; ++j)
         if (pthread_create(&threads[j], NULL, worker, &ids[j])) return 2;
     for (int i = 0; i < rounds; ++i) {
-        atomic_store(&cells[0], 0);
-        atomic_store(&cells[1], 0);
+        atomic_store(&cells[0], CELL_INITIAL);
+        atomic_store(&cells[1], CELL_INITIAL);
         sync_phase();
         sync_phase();
+#if defined(DYNAMIC_REFERENCE) || defined(DYNAMIC_NATIVE)
+        printf("%" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 "\n",
+               result[0], result[1], atomic_load(&cells[0]), atomic_load(&cells[1]));
+#else
         if (atomic_load(&cells[0]) != arguments[0] ||
             atomic_load(&cells[1]) != arguments[1]) return 3;
         printf("%" PRIu64 " %" PRIu64 "\n", result[0], result[1]);
+#endif
     }
     for (int j = 0; j < 2; ++j)
         if (pthread_join(threads[j], NULL)) return 4;

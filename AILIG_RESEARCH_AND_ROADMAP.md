@@ -286,12 +286,13 @@ e compara as observações nativas com os resultados permitidos.
 O [modelo x86-64 TSO](ailig/adr/0030-shared-x86-tso.md) cobre filas de escrita, ordens mistas e barreiras no backend especializado.
 A [especialização do CIR](ailig/adr/0031-shared-cir.md) preserva a identidade das células em chamadas diretas e saltos incondicionais.
 Os [desvios estáticos](ailig/adr/0032-shared-branches.md) verificam a origem das células em todos os caminhos até cada junção.
+O [explorador dinâmico](ailig/adr/0033-dynamic-shared.md) avalia desvios dependentes de um resultado atômico por comparação.
 O [ADR 0026](ailig/adr/0026-shared-tasks-and-device-traces.md) introduz planos
 estruturados de tarefas e simulação de RAM volátil e MMIO em Python e Rust.
 O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerência de um buffer simulado.
 A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
 A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
-Permanecem pendentes desvios determinados por leituras atômicas concorrentes,
+O backend x86-64 emite um desvio dinâmico por tarefa. Permanecem pendentes desvios dinâmicos aninhados no backend,
 proveniência geral entre funções e as frentes de hardware abaixo.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.

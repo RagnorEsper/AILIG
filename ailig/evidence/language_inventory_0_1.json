@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "f69fafafa22ec6921234ae5ff2b30cb3ca32fb97ff42c1f6aedac46c6db9598f",
+  "catalog_sha256": "b7b5600f11c5387fa14f9b0d9dce14a7d3b5ad2fa37caa00e62bcbef3a2113f2",
   "features": [
     {
       "evidence": {
@@ -325,7 +325,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "8d252dbbf09cc87121e2f766aed8eeae6a3c0314379e718100701435236c968c"
+            "sha256": "7db08dff2040caf8925752770243347130a6011ae7fed3c47d7b3e465d625dcc"
           }
         ],
         "rust": [],
@@ -334,7 +334,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-            "sha256": "851ee7e08c49252639eba65933ccc7f48b3e660ee149626eea242fa88056289d"
+            "sha256": "edcb7339f15dc06522b044becfe0b1575f29f96cc5a0e5e821ef9d12f159412b"
           }
         ]
       },
@@ -1367,12 +1367,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "9d139d3f247643aa89d74674296a3c3911c6e8f4d023c6559ba38ceedb8d04ec"
+            "sha256": "5d1d35576bd3e7aedf0f8a6a1ea04221770fa5d4c4a452c519a09c1f5f9d06ce"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "8d252dbbf09cc87121e2f766aed8eeae6a3c0314379e718100701435236c968c"
+            "sha256": "7db08dff2040caf8925752770243347130a6011ae7fed3c47d7b3e465d625dcc"
           }
         ],
         "rust": [],
@@ -1397,7 +1397,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_composition_0_4.py",
-            "sha256": "9e1e70e9e13592076a211a87f2dd05bf908c2301f51c4337a4dfb3e33537d38e"
+            "sha256": "41a900a439344a10fb7f4caf37e12853c55d90a02a26665cc842a5121278c9b0"
           }
         ]
       },
@@ -1896,7 +1896,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "87f507e218851ef48fca79a7b0380b41443dbf6b05f31514bb9b8242749ed4d4"
+            "sha256": "81064cb35c0f9f1cdc10d95919171c8495cc8bd3bae5f929e1ca0b2c8a3716ae"
           }
         ],
         "python": [
@@ -2503,7 +2503,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "9d139d3f247643aa89d74674296a3c3911c6e8f4d023c6559ba38ceedb8d04ec"
+            "sha256": "5d1d35576bd3e7aedf0f8a6a1ea04221770fa5d4c4a452c519a09c1f5f9d06ce"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2565,14 +2565,19 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/adr/0032-shared-branches.md",
-            "sha256": "cce7c1a44ac07f61496d4b88aae54af3079886bbca46498a9fdc155cbccc8163"
+            "sha256": "7e5aa824bebbb83d8b2e87c37cfe9e072b0cbfa1fe13c670fd785a350e7be5d9"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/adr/0033-dynamic-shared.md",
+            "sha256": "3bef0127e0be7e74e01c773a090cb71352fe44dbace9d29ff4b4b57053320285"
           }
         ],
         "python": [
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "9d139d3f247643aa89d74674296a3c3911c6e8f4d023c6559ba38ceedb8d04ec"
+            "sha256": "5d1d35576bd3e7aedf0f8a6a1ea04221770fa5d4c4a452c519a09c1f5f9d06ce"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2587,7 +2592,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/shared_memory_0_4.py",
-            "sha256": "ec8e46b83d0f3a6bf3ffbf5ac62b79f8059b9c2aa0ff03706f238b5914ba6d5b"
+            "sha256": "e4cd204e3a0acd8f6565472b6e376f06fd69f262726bb5366d4f23ff8f0d9ef9"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2602,7 +2607,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/shared_cir_0_4.py",
-            "sha256": "ebf6f31b32f9f27b8498811ebaf41279d2a6523fc99a29b1683c12f4cbab8290"
+            "sha256": "5d3a4479caa7f3af140e600e3c39d4f33d3d2bc7e71e5ca58084a0f0438cde4c"
           }
         ],
         "rust": [
@@ -2702,6 +2707,16 @@
             "hash_mode": "utf8-lf",
             "path": "ailig/examples/m5_shared_branch.ailig",
             "sha256": "eab4aff1ed2d36931a00e6194a5f35daa0412e8773fc52eee1cf81b52f6cab0b"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_shared_dynamic.ailig",
+            "sha256": "ebd69b6dba1de9386e3359a728aeb8c39ae97ba58f74db77807bab575ed5ee9f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_shared_dynamic.json",
+            "sha256": "e7ee54f270140d46044a6edfb8a38f82d7405e68a94c432239cba9c2d60bc13b"
           }
         ],
         "tests": [
@@ -2728,7 +2743,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_composition_0_4.py",
-            "sha256": "9e1e70e9e13592076a211a87f2dd05bf908c2301f51c4337a4dfb3e33537d38e"
+            "sha256": "41a900a439344a10fb7f4caf37e12853c55d90a02a26665cc842a5121278c9b0"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2743,12 +2758,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m5_shared.py",
-            "sha256": "8bda83804fbfbc837f901ef429f90d1cb5bec44cd2034d11f0e090a914b67726"
+            "sha256": "0613e383e90357d74bd03d9054058e99a45664d1d9d96606cb227cbe18d39bc8"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/ailig_m5_shared.c",
-            "sha256": "22903ae1bcfc01e5bbe80b172fc4fa9c84285b91f22ed4dd63eed3eab1182e42"
+            "sha256": "1dbf66db142df49207b235714cbe2610efc2ece0300561f1bb08c4ce416cf646"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2763,10 +2778,10 @@
         ]
       },
       "id": "systems-hardware",
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Dynamic TSO exploration accepts one atomic origin per comparison in Python. Native x86-64 supports one dynamic comparison per task.",
       "milestone": "M5",
       "native_backend": "experimental",
-      "next_action": "Model branches dependent on concurrent atomic reads.",
+      "next_action": "Extend native x86-64 emission to nested dynamic branches.",
       "promotion": "experimental",
       "semantic_profiles": [
         "systems",
@@ -3632,8 +3647,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "b4cbfe0595e4a16cff6c24b0bd6198094fc9d57533ae5e4547d91a544384e731",
-  "normative_matrix_sha256": "40f3c58f5b1a7cc4d1b62afd66e3aeaaaf394dabc729838c05de763a9351ea00",
+  "inventory_sha256": "a3a4a0aa09a15d1372b9d6c8bf62b73023064373fa0938f6b89fca6107715362",
+  "normative_matrix_sha256": "f6ee34bbdf73f6ec0c4149eb1e789ce52e2cccdcd1814a69c259c79e6c7431dd",
   "operations": [
     {
       "admissions": [
@@ -16127,12 +16142,12 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/shared_cir_0_4.py",
-      "sha256": "ebf6f31b32f9f27b8498811ebaf41279d2a6523fc99a29b1683c12f4cbab8290"
+      "sha256": "5d3a4479caa7f3af140e600e3c39d4f33d3d2bc7e71e5ca58084a0f0438cde4c"
     },
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/shared_memory_0_4.py",
-      "sha256": "ec8e46b83d0f3a6bf3ffbf5ac62b79f8059b9c2aa0ff03706f238b5914ba6d5b"
+      "sha256": "e4cd204e3a0acd8f6565472b6e376f06fd69f262726bb5366d4f23ff8f0d9ef9"
     },
     {
       "hash_mode": "utf8-lf",
@@ -16507,7 +16522,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_composition_0_4.py",
-      "sha256": "9e1e70e9e13592076a211a87f2dd05bf908c2301f51c4337a4dfb3e33537d38e"
+      "sha256": "41a900a439344a10fb7f4caf37e12853c55d90a02a26665cc842a5121278c9b0"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17317,7 +17332,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-      "sha256": "851ee7e08c49252639eba65933ccc7f48b3e660ee149626eea242fa88056289d"
+      "sha256": "edcb7339f15dc06522b044becfe0b1575f29f96cc5a0e5e821ef9d12f159412b"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17387,7 +17402,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "8d252dbbf09cc87121e2f766aed8eeae6a3c0314379e718100701435236c968c"
+      "sha256": "7db08dff2040caf8925752770243347130a6011ae7fed3c47d7b3e465d625dcc"
     },
     {
       "hash_mode": "utf8-lf",

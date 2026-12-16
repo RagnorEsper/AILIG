@@ -20,3 +20,7 @@ O M5 passou a comparar as observações de duas tarefas nativas com o modelo TSO
 O M5 integrou chamadas com empréstimo e saltos incondicionais à geração de tarefas atômicas a partir do CIR de memória.
 
 O M5 passou a especializar desvios por argumento e a verificar junções no CIR compartilhado, inclusive em caminhos inativos.
+
+O M5 passou a explorar desvios por observação atômica e a comparar os resultados com uma referência C11 independente.
+
+O backend x86-64 também emite objetos com um desvio dinâmico por tarefa, validados contra o explorador TSO.

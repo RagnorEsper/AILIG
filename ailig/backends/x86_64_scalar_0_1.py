@@ -497,7 +497,8 @@ def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
     return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
 
 
-def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
+def _sequence_instructions(cir, cut=None):
+    split = None
     if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
         raise ValueError("unexpected atomic sequence CIR fields")
     cell_type = "atomic-cell-u64-wb"
@@ -515,7 +516,7 @@ def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
         if two_cells else ["movq %rsi, %r8"]
     )
     has_previous = False
-    for operation in operations:
+    for index, operation in enumerate(operations):
         if not isinstance(operation, dict) or not isinstance(operation.get("opcode"), str):
             raise ValueError("invalid atomic sequence operation")
         opcode = operation["opcode"]
@@ -554,11 +555,70 @@ def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
             else:
                 raise ValueError("atomic write requires the argument or an available previous result")
         instructions.extend(lowering)
+        if index == cut:
+            split = len(instructions)
         has_previous |= result == "u64"
     if not has_previous:
         raise ValueError("atomic sequence requires a u64 result")
     cells = ("%rdi", "%rsi") if two_cells else ("%rdi",)
+    return instructions, cells, split
+
+
+def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
+    instructions, cells, _ = _sequence_instructions(cir)
     return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
+
+
+def _dynamic_assembly(cir, entry_symbol, terminal_traps):
+    from ailig.shared_cir_0_4 import _prepare
+    from ailig.shared_memory_0_4 import lower_shared
+
+    if (set(cir) != {"schema", "module", "bindings", "task"}
+            or type(cir["task"]) is not int or cir["task"] not in (0, 1)):
+        raise ValueError("invalid dynamic task envelope")
+    base, alternatives = _prepare(cir["module"], cir["bindings"], True)
+    if any(len(paths) != 2 or any(len(guards) != 1 for _, guards in paths) for paths in alternatives):
+        raise ValueError("native tasks require one dynamic comparison per task")
+    task = cir["task"]
+    # Validate both tasks together for every possible combination.
+    paths = {}
+    true_guard, false_guard = [guards[0] for _, guards in alternatives[task]]
+    if not true_guard["expected"] or false_guard != dict(true_guard, expected=False):
+        raise ValueError("inconsistent dynamic condition")
+    for left in alternatives[0]:
+        for right in alternatives[1]:
+            program = dict(base, tasks=[left[0], right[0]])
+            sources = lower_shared(program)
+            plan, guards = (left, right)[task]
+            guard = guards[0]
+            index = next(i for i, op in enumerate(plan["operations"]) if op["id"] == guard["origin"])
+            sequence = _compile_atomic_source(sources[task], "task.ailig")[0]
+            instructions, cells, split = _sequence_instructions(sequence, index)
+            if split is None:
+                raise ValueError("missing atomic result")
+            paths[guard["expected"]] = (instructions[:split], instructions[split:])
+    if set(paths) != {False, True} or paths[True][0] != paths[False][0]:
+        raise ValueError("inconsistent dynamic prefix")
+    guard = true_guard
+    argument = cir["bindings"]["tasks"][task]["argument"]
+    # The comparison reads the atomic result in RAX. R11 is caller-saved scratch.
+    arg = "%rdx" if len(cells) == 2 else "%rsi"
+    code = [f"movabsq ${argument}, %r11", f"cmpq %r11, {arg}", "jne .Lbad_binding"]
+    if len(cells) == 2:
+        code.extend(["cmpq %rdi, %rsi", "je .Lbad_binding"])
+    code.extend(paths[True][0])
+    registers = []
+    for v in guard["operands"]:
+        if v == guard["origin"]:
+            registers.append("%rax")
+        else:
+            code.append(f"movabsq ${v}, %r11")
+            registers.append("%r11")
+    jump = "je" if guard["opcode"] == "u64.eq" else "jb"
+    code.extend([f"cmpq {registers[1]}, {registers[0]}", f"{jump} .Lmatched",
+                 *paths[False][1], "jmp .Ldone", ".Lmatched:", *paths[True][1],
+                 "jmp .Ldone", ".Lbad_binding:", "ud2", ".Ldone:"])
+    return _atomic_function(entry_symbol, code, cells if terminal_traps else ())
 
 
 def _atomic_function(entry_symbol, instructions, checked_cells):
@@ -582,6 +642,10 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") == "ailig.shared-dynamic-native/0.1":
+        if split_function is not None or export_provider:
+            raise ValueError("dynamic task does not support split emission")
+        return _dynamic_assembly(cir, entry_symbol, terminal_traps), None
     if isinstance(cir, dict) and cir.get("schema") in (ATOMIC_SCHEMA, ATOMIC_SEQUENCE_SCHEMA):
         if split_function is not None or export_provider:
             raise ValueError("atomic CIR does not support split emission")

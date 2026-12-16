@@ -249,7 +249,7 @@ def _transitions(state, steps, arguments):
                            _replace(results, i, result), _replace(buffers, i, queue))
 
 
-def _explore_tso(program, sources):
+def _explore_tso(program, sources, accept=None, max_states=65536):
     tasks = [_compile_atomic_source(s, "task.ailig")[0] for s in sources]
     steps = [t["operations"] for t in tasks]
     arguments = [t["argument"] for t in program["tasks"]]
@@ -259,7 +259,7 @@ def _explore_tso(program, sources):
     counts, witnesses, states = Counter(), {}, 0
     while frontier:
         states += len(frontier)
-        if states > 65536:
+        if states > max_states:
             raise ValueError("TSO state budget exceeded")
         following = {}
         for state, (count, path) in frontier.items():
@@ -270,6 +270,10 @@ def _explore_tso(program, sources):
                 witnesses.setdefault(key, list(path))
                 continue
             for action, target in _transitions(state, steps, arguments):
+                if accept is not None and action.startswith("step"):
+                    task = int(action[-1])
+                    if not accept(task, pc[task], target[2][task]):
+                        continue
                 previous, witness = following.get(target, (0, path + (action,)))
                 following[target] = (previous + count, witness)
         frontier = following

@@ -1,11 +1,13 @@
 """Specialize validated memory CIR templates into atomic-only task plans."""
 import json
 import operator
+from collections import Counter
+from itertools import product
 from pathlib import Path
 
 from ailig import g_memory_0_4, memory_cir_0_4
 from ailig.memory_operations_0_4 import ATOMIC_CELL_ORDERS, U64
-from ailig.shared_memory_0_4 import MAX_STEPS, _fields, explore_shared, lower_shared
+from ailig.shared_memory_0_4 import MAX_STEPS, _explore_tso, _fields, explore_shared, lower_shared
 from ailig.validator import canonical_bytes, canonical_hash
 
 EFFECTS = ["memory", "synchronization"]
@@ -17,7 +19,8 @@ COMPARISONS = {"u64.eq": operator.eq, "u64.lt": operator.lt}
 class _Paths:
     """Follow the bound path first, then replay every alternative for validation."""
 
-    def __init__(self, argument):
+    def __init__(self, argument, dynamic):
+        self.dynamic = dynamic
         if type(argument) is not int or not 0 <= argument < 2**64:
             raise ValueError("expected u64 task argument")
         self.argument = argument
@@ -33,16 +36,24 @@ class _Paths:
             raise ValueError("shared path budget exceeded")
         self.prefix = self.pending.pop()
         self.choices = ()
+        self.guards = []
+        self.feasible = True
 
     def choose(self, condition):
+        dynamic = isinstance(condition, dict)
+        predicted = True if dynamic else condition
         index = len(self.choices)
         if index < len(self.prefix):
             choice = self.prefix[index]
         else:
             if index >= 64:
                 raise ValueError("shared branch budget exceeded")
-            self.pending.append(self.choices + (not condition,))
-            choice = condition
+            self.pending.append(self.choices + (not predicted,))
+            choice = predicted
+        if dynamic:
+            self.guards.append(dict(condition, expected=choice))
+        elif choice != condition:
+            self.feasible = False
         self.choices += (choice,)
         return "true_" if choice else "false_"
 
@@ -56,24 +67,36 @@ class _Paths:
         self.visited.setdefault(context, set()).add(block["name"])
 
 
-def _compare(op, values, argument):
+def _compare(op, values, argument, dynamic):
     operands = []
     for port in op["inputs"]:
         if "literal" in port:
             operands.append(port["literal"])
         elif values.get(port["source"]) == "argument":
             operands.append(argument)
+        elif dynamic and port["source"] in values:
+            operands.append(values[port["source"]])
         else:
             raise ValueError("condition depends on a runtime value")
+    origins = {v for v in operands if isinstance(v, str)}
+    if len(origins) > 1:
+        raise ValueError("comparison requires a single atomic origin")
+    if origins:
+        return dict(origin=origins.pop(), opcode=op["op"], operands=operands)
     return COMPARISONS[op["op"]](*operands)
 
 
 def specialize(module, bindings):
     """Resolve symbolic slots before execution. No reference handle crosses tasks."""
+    return _prepare(module, bindings, False)
+
+
+def _prepare(module, bindings, dynamic):
     memory_cir_0_4.validate(module)
     _fields(bindings, ("schema", "cells", "tasks"))
     interface = module["interface"]
-    if (bindings["schema"] != "ailig.shared-bindings/0.1" or module["statics"]
+    schema = "ailig.shared-dynamic-bindings/0.1" if dynamic else "ailig.shared-bindings/0.1"
+    if (bindings["schema"] != schema or module["statics"]
             or interface["profile"] != "freestanding"):
         raise ValueError("expected freestanding shared templates without statics")
     cells, tasks = bindings["cells"], bindings["tasks"]
@@ -87,13 +110,15 @@ def specialize(module, bindings):
     signatures = {f["name"]: types[f["type_sha256"]] for f in interface["functions"]}
     program = dict(schema="ailig.shared-tasks-x86-tso/0.1", profile="freestanding",
                    effects=EFFECTS.copy(), cells=cells, tasks=[])
+    alternatives = []
     for task in tasks:
         _fields(task, ("function", "slots", "argument"))
         slots = task["slots"]
         if (task["function"] not in module["entrypoints"] or type(slots) is not list
                 or len(slots) != len(names) or any(slots.count(n) != 1 for n in names)):
             raise ValueError("expected exported task and distinct slot bindings")
-        paths = _Paths(task["argument"])
+        paths = _Paths(task["argument"], dynamic)
+        branches = []
         while paths.pending:
             paths.begin()
             ops = []
@@ -107,11 +132,16 @@ def specialize(module, bindings):
                     previous = item["id"]
             if result != previous:
                 raise ValueError("stale atomic return")
-            if paths.paths == 1:
-                program["tasks"].append({"argument": task["argument"], "operations": ops, "return": result})
+            if paths.feasible:
+                plan = {"argument": task["argument"], "operations": ops, "return": result}
+                branches.append((plan, paths.guards))
+        alternatives.append(branches)
         for context, visited in paths.visited.items():
             if len(visited) != len(bodies[context[-1][0]]["blocks"]):
                 raise ValueError("unvisited shared blocks")
+    if dynamic:
+        return program, alternatives
+    program["tasks"] = [branches[0][0] for branches in alternatives]
     lower_shared(program)
     return program
 
@@ -145,7 +175,7 @@ def _inline(name, slots, argument, bodies, signatures, ops, paths, callers):
             inputs = {p["name"]: p.get("source") for p in op["inputs"]}
             origin = op["id"] + ":value"
             if code in COMPARISONS:
-                conditions[origin] = _compare(op, values, paths.argument)
+                conditions[origin] = _compare(op, values, paths.argument, paths.dynamic)
                 continue
             if code == "call.memory":
                 args = [p.get("source") for p in op["inputs"]]
@@ -181,7 +211,7 @@ def _inline(name, slots, argument, bodies, signatures, ops, paths, callers):
         if term["kind"] == "branch":
             condition = term["condition"].get("source")
             if condition not in conditions:
-                raise ValueError("expected a local, statically known comparison")
+                raise ValueError("expected a local comparison")
             prefix = paths.choose(conditions[condition])
         elif term["kind"] != "jump":
             raise ValueError("unsupported shared terminator")
@@ -205,7 +235,56 @@ def _inline(name, slots, argument, bodies, signatures, ops, paths, callers):
     return result
 
 
+def _check_guards(guards, result):
+    for guard in guards:
+        operands = [result if v == guard["origin"] else v for v in guard["operands"]]
+        if COMPARISONS[guard["opcode"]](*operands) != guard["expected"]:
+            return False
+    return True
+
+
+def _dynamic(module, bindings):
+    base, alternatives = _prepare(module, bindings, True)
+    if len(alternatives[0]) * len(alternatives[1]) > 256:
+        raise ValueError("dynamic path pair budget exceeded")
+    counts, witnesses, records = Counter(), {}, []
+    states = 0
+    for pair in product(*alternatives):
+        program = dict(base, tasks=[task for task, _ in pair])
+        guards = [conditions for _, conditions in pair]
+        checks = {}
+        for task, conditions in enumerate(guards):
+            indices = {op["id"]: i for i, op in enumerate(pair[task][0]["operations"])}
+            for guard in conditions:
+                index = indices[guard["origin"]]
+                checks.setdefault((task, index), []).append(guard)
+
+        def accept(task, index, value):
+            return _check_guards(checks.get((task, index), ()), value)
+
+        report = _explore_tso(program, lower_shared(program), accept, 65536 - states)["exploration"]
+        states += report["states"]
+        for outcome in report["outcomes"]:
+            key = tuple(outcome["results"] + outcome["cells"])
+            counts[key] += outcome["count"]
+            witnesses.setdefault(key, dict(pair=len(records), actions=outcome["witness"]))
+        records.append(dict(guards=guards, tasks_sha256=report["tasks_sha256"],
+                            schedules=report["schedules"], report_sha256=report["report_sha256"]))
+    if not counts:
+        raise ValueError("no feasible shared schedule")
+    return dict(schema="ailig.shared-dynamic-tso/0.1", states=states, pairs=records,
+                schedules=sum(counts.values()),
+                outcomes=[dict(results=list(k[:2]), cells=list(k[2:]), count=counts[k],
+                               witness=witnesses[k]) for k in sorted(counts)])
+
+
 def execute(module, bindings):
+    if type(bindings) is dict and bindings.get("schema") == "ailig.shared-dynamic-bindings/0.1":
+        receipt = {"schema": "ailig.shared-dynamic-receipt/0.1",
+                   "memory_module_sha256": module["memory_module_sha256"],
+                   "bindings_sha256": canonical_hash(bindings),
+                   "execution": _dynamic(module, bindings)}
+        return dict(receipt, receipt_sha256=canonical_hash(receipt))
     receipt = {"schema": "ailig.shared-cir-receipt/0.1",
                "memory_module_sha256": module["memory_module_sha256"],
                "bindings_sha256": canonical_hash(bindings),

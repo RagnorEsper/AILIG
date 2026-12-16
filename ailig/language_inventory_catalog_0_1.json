@@ -1129,7 +1129,9 @@
         "ailig/examples/m5_shared_tso.json",
         "ailig/examples/m5_shared_cir.ailig",
         "ailig/examples/m5_shared_bindings.json",
-        "ailig/examples/m5_shared_branch.ailig"
+        "ailig/examples/m5_shared_branch.ailig",
+        "ailig/examples/m5_shared_dynamic.ailig",
+        "ailig/examples/m5_shared_dynamic.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1175,10 +1177,11 @@
         "ailig/adr/0029-dma-queues.md",
         "ailig/adr/0030-shared-x86-tso.md",
         "ailig/adr/0031-shared-cir.md",
-        "ailig/adr/0032-shared-branches.md"
+        "ailig/adr/0032-shared-branches.md",
+        "ailig/adr/0033-dynamic-shared.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins.",
-      "next_action": "Model branches dependent on concurrent atomic reads.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Dynamic TSO exploration accepts one atomic origin per comparison in Python. Native x86-64 supports one dynamic comparison per task.",
+      "next_action": "Extend native x86-64 emission to nested dynamic branches.",
       "native_backend": "experimental"
     },
     {

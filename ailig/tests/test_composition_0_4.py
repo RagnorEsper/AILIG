@@ -282,3 +282,75 @@ class CompositionTests(unittest.TestCase):
             else:
                 with self.assertRaisesRegex(ValueError, "path budget"):
                     specialize(module, bindings)
+
+
+class DynamicSharedTests(unittest.TestCase):
+    def setUp(self):
+        self.source = (ROOT / "examples/m5_shared_dynamic.ailig").read_text()
+        self.bindings = json.loads((ROOT / "examples/m5_shared_dynamic.json").read_bytes())
+
+    def report(self, source):
+        from ailig.shared_cir_0_4 import execute
+        return execute(memory.compile(source), self.bindings)["execution"]
+
+    def test_dynamic_reference_and_witnesses(self):
+        from collections import Counter
+        from itertools import combinations
+        from ailig.shared_cir_0_4 import execute
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "task.ailig"
+            path.write_text(self.source)
+            rust = json.loads(subprocess.check_output([BIN, "compile-g-memory-0.4", path], timeout=30))
+        self.assertEqual(rust, memory.compile(self.source))
+        report = execute(rust, self.bindings)["execution"]
+        self.assertEqual([p["schedules"] for p in report["pairs"]], [0, 4, 4, 12])
+
+        def replay(schedule):
+            pc, cells, probe, result = [0, 0], [0, 0], [None, None], [None, None]
+            for i in schedule:
+                if pc[i] == 0:
+                    probe[i] = cells[1-i]
+                elif pc[i] == 1:
+                    if probe[i] != 1:
+                        cells[i] = 1
+                else:
+                    result[i] = cells[1-i]
+                pc[i] += 1
+            self.assertEqual(pc, [3, 3])
+            return tuple(result + cells)
+
+        expected = Counter(replay([int(i in pos) for i in range(6)]) for pos in combinations(range(6), 3))
+        self.assertEqual(report["schedules"], sum(expected.values()))
+        for outcome in report["outcomes"]:
+            key = tuple(outcome["results"] + outcome["cells"])
+            self.assertEqual(outcome["count"], expected.pop(key))
+            self.assertEqual(key, replay([int(a[-1]) for a in outcome["witness"]["actions"]]))
+        self.assertFalse(expected)
+
+    def test_dynamic_initial_and_forwarding(self):
+        for cell in self.bindings["cells"]:
+            cell["initial"] = 1
+        report = self.report(self.source)
+        self.assertEqual([p["schedules"] for p in report["pairs"]], [20, 0, 0, 0])
+        for cell in self.bindings["cells"]:
+            cell["initial"] = 0
+        source = self.source.replace("u64.eq", "u64.lt").replace('"order":"seq_cst"', '"order":"release"')
+        report = self.report(source)
+        self.assertEqual([p["schedules"] for p in report["pairs"]], [20, 0, 0, 0])
+        buffered = self.report(self.source.replace('],"order":"seq_cst"', '],"order":"release"'))
+        self.assertIn([0, 0], [o["results"] for o in buffered["outcomes"]])
+        self.assertTrue(all(o["cells"] != [0, 0] for o in buffered["outcomes"]))
+
+    def test_dynamic_rejects_unbound_native_specialization(self):
+        from ailig.shared_cir_0_4 import specialize
+        with self.assertRaises(ValueError):
+            specialize(memory.compile(self.source), self.bindings)
+        self.bindings["schema"] = "ailig.shared-bindings/0.1"
+        with self.assertRaisesRegex(ValueError, "runtime value"):
+            self.report(self.source)
+
+    def test_dynamic_pair_budget(self):
+        call = next(line for line in self.source.splitlines() if line.startswith("let result:"))
+        calls = [call.replace("result:", f"temp{i}:") for i in range(4)] + [call]
+        with self.assertRaisesRegex(ValueError, "pair budget"):
+            self.report(self.source.replace(call, "\n".join(calls)))
