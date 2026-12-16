@@ -32,3 +32,5 @@ O M5 integrou comparações de duas origens no explorador TSO, no backend x86-64
 O M5 passou a verificar a origem de referências devolvidas por funções internas no backend Linux x86-64.
 
 O M5 passou a propagar referências selecionadas em execução por chamadas aninhadas, saídas e junções no backend de pilha x86-64.
+
+Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de falhas no simulador Python e no CLI Rust.

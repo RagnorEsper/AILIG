@@ -70,6 +70,9 @@ def run_file(path):
     program = json.loads(raw)
     if canonical_bytes(program) != raw or type(program) is not dict:
         raise ValueError("expected canonical JSON")
+    if program.get("schema") == "ailig.mmu-trace/0.1":
+        from ailig.mmu_memory_0_4 import execute as mmu
+        return mmu(program)
     if program.get("schema") == "ailig.dma-queues/0.1":
         from ailig.dma_memory_0_4 import execute_queues
         return execute_queues(program)

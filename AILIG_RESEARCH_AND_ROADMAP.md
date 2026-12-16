@@ -1,7 +1,7 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional em 2026-12-15 no repositório `RagnorEsper/AILIG`.
+Atualização operacional em 2026-12-16 no repositório `RagnorEsper/AILIG`.
 O M4 foi aceito e integrado à `main`. A primeira etapa do M5 foi integrada pelo
 [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
 As medições e os workflows da revisão original são registros históricos.
@@ -294,6 +294,7 @@ A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, m�
 A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
 O backend x86-64 emite [desvios aninhados e sucessivos](ailig/adr/0034-nested-shared.md) e [comparações entre duas observações atômicas](ailig/adr/0035-paired-observations.md).
 A [seleção de referências emprestadas](ailig/adr/0037-selected-borrows.md) admite múltiplas origens em retornos e junções de funções internas sobre u64. As frentes de hardware abaixo continuam em desenvolvimento.
+A [MMU simulada](ailig/adr/0038-mmu-simulation.md) verifica paginação, permissões, invalidação da TLB e falhas de usuário em Python e Rust. A emissão para um alvo físico permanece pendente.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

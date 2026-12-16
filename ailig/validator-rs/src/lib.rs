@@ -62,6 +62,7 @@ mod memory_program_0_3;
 mod memory_stateful_program_0_4;
 mod memory_value_program_0_3;
 pub mod memory_values_0_4;
+mod mmu_memory_0_4;
 mod mutation_commit;
 mod mutation_commit_journal;
 mod mutation_pending_policy;

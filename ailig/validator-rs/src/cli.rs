@@ -1462,6 +1462,11 @@ pub fn run() -> Result<i32> {
             println!("{}", crate::dma_memory_0_4::execute(&source)?);
             Ok(0)
         }
+        [_, command, input] if command == "simulate-mmu-0.1" => {
+            let source = read_epoch_source(Path::new(input))?;
+            println!("{}", crate::mmu_memory_0_4::execute(&source)?);
+            Ok(0)
+        }
         [_, command, input] if command == "simulate-device-0.1" => {
             let source = read_epoch_source(Path::new(input))?;
             println!("{}", crate::device_memory_0_4::execute(&source)?);

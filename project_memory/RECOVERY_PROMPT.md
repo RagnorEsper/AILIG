@@ -38,3 +38,5 @@ Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [explor
 Valide as [comparações de observações](../ailig/adr/0035-paired-observations.md) com os testes de composição e as fixtures nativas.
 
 Verifique a [seleção dinâmica de referências](../ailig/adr/0037-selected-borrows.md) nos testes de composição e emissão escalar.
+
+Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m unittest ailig.tests.test_device_memory_0_4` antes de ampliar os contextos simulados.

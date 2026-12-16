@@ -1,4 +1,4 @@
-# Estado em 15/12/2026
+# Estado em 16/12/2026
 
 O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
 A correção integrada pelo [PR #4](https://github.com/RagnorEsper/AILIG/pull/4) em `0dbd54f` preserva a distinção de operandos, valida arrays,
@@ -14,3 +14,5 @@ O [modelo SeqCst](../ailig/adr/0025-shared-sc-oracle.md) verifica duas tarefas n
 O [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) cobre tarefas estruturadas e simulação de RAM volátil e MMIO.
 O [ADR 0027](../ailig/adr/0027-dma-handoff.md) cobre posse e coerência em DMA simulado.
 O simulador DMA já entrega interrupções com latência e máscara. Até oito filas simuladas compartilham relógio e arbitragem por prioridade. O modelo TSO cobre ordens mistas na ABI x86-64. A especialização atômica do CIR cobre chamadas diretas e saltos. Desvios estáticos e junções preservam a identidade das células. O explorador TSO avalia desvios dependentes de observações atômicas. O backend x86-64 emite desvios aninhados e sucessivos. Comparações u64.eq e u64.lt aceitam duas observações independentes. Funções internas podem selecionar referências u64 emprestadas em execução, inclusive após junções. A análise rejeita origens potencialmente sobrepostas. O M5 continua em andamento.
+
+A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endereçamento e transições entre usuário e supervisor. A próxima etapa é a troca de contextos.

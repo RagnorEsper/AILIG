@@ -29,3 +29,5 @@ A [ADR 0034](../ailig/adr/0034-nested-shared.md) define a verificação de prefi
 A [ADR 0035](../ailig/adr/0035-paired-observations.md) conserva as observações de cada tarefa até o último uso em comparações.
 
 A [ADR 0037](../ailig/adr/0037-selected-borrows.md) amplia a [ADR 0036](../ailig/adr/0036-borrowed-returns.md) com seleção dinâmica e análise conservadora das origens possíveis em cada retorno.
+
+A [ADR 0038](../ailig/adr/0038-mmu-simulation.md) define a máquina virtual privada e a política de invalidação explícita após cada mudança de mapeamento.
