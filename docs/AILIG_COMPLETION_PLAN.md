@@ -1,7 +1,7 @@
 > **Nota de 2026-12-01:** este é um **plano operacional histórico de
 > 2026-10-28**, com proprietário antigo e estados de gaps daquele momento.
 > O roteiro **ativo** é [AILIG_RESEARCH_AND_ROADMAP.md](../AILIG_RESEARCH_AND_ROADMAP.md)
-> (M0–M9). Na origem `RagnorEsper/CDBOS-Parallel`, M0/M1 foram
+> (M0–M11). Na origem `RagnorEsper/CDBOS-Parallel`, M0/M1 foram
 > aceitos em SHAs próprios; M2 segue `in-progress` no PR #1 e a matriz
 > atual da branch registra **três gaps**. Este arquivo conserva a história
 > para auditoria; não use seus itens de `próximo passo` nem suas contagens

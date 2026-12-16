@@ -85,23 +85,33 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps):
     symbols = {body["function"]: f".Lmemory{index}" for index, body in enumerate(module["bodies"])}
     symbols[entry] = entry_symbol
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
-    for body in module["bodies"]:
-        function = body["function"]
-        lines.extend(_memory_function(body, signatures[function], types, symbols, function == entry, terminal_traps))
+    bodies = {body["function"]: body for body in module["bodies"]}
+    calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]
+                    if op["op"] == "call.memory"} for name, body in bodies.items()}
+    # Prove each callee's return origin before substituting its actual arguments.
+    returns, compiled = {}, {}
+    for function in order(calls, "$.bodies", "native stack calls"):
+        compiled[function] = _memory_function(bodies[function], signatures[function], types,
+                                              symbols, function == entry, terminal_traps, returns)
+    for function in bodies:
+        lines.extend(compiled[function])
     lines.append('.section .note.GNU-stack,"",@progbits')
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
+def _memory_function(body, signature, types, symbols, is_entry, terminal_traps, returns):
     u64 = memory_operations_0_4.U64
     unit = memory_operations_0_4.UNIT
     parameters = signature["parameters"]
     if is_entry and (parameters != [u64, u64] or signature["result"] != u64):
         raise ValueError("stack lowering requires a (u64, u64) -> u64 memory function")
+    result = signature["result"]
+    returns_reference = (result["kind"] == "reference" and result["access"] == "unique"
+                         and result["target"] == u64)
     if (len(parameters) > len(ARGUMENT_REGISTERS)
-            or signature["result"] not in (u64, unit)
+            or (result not in (u64, unit) and not returns_reference)
             or signature["effects"] not in (["memory"], ["memory", "synchronization"])):
-        raise ValueError("native stack functions require memory effects and scalar results")
+        raise ValueError("native stack functions require memory effects and scalar or borrowed results")
     for node in parameters:
         if node != u64 and (node["kind"] != "reference" or node["access"] != "unique"
                             or node["target"] != u64):
@@ -126,17 +136,20 @@ def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
         slot = slots[entry][source]
         lines.append(f"    movq {ARGUMENT_REGISTERS[index]}, {slot}")
         if parameters[index] != u64:
-            borrowed[source] = slot
+            borrowed[source] = (slot, frozenset({slot}))
     lines.append(f"    jmp {labels[entry]}")
 
-    # A reference names its original storage, never a copy of its contents.
-    # Visit all predecessors before a join and require identical provenance.
+    # A loan tracks the slot holding its address and every possible storage
+    # origin. Visit all predecessors before using the union of their origins.
+    parameter_slots = {slots[entry]["param:" + param["name"]]: index
+                       for index, param in enumerate(blocks[entry]["parameters"]) if parameters[index] != u64}
     incoming = {entry: ({}, borrowed)}
     for name in reversed(order(edges, "$.blocks", "native stack flow")):
         live, borrowed = incoming[name]
         lines.append(labels[name] + ":")
         lines.extend(_memory_block(blocks[name], types, symbols, symbol, signature,
-                                   slots, labels, blocks, incoming, live.copy(), borrowed))
+                                   slots, labels, blocks, incoming, live.copy(), borrowed.copy(),
+                                   returns, parameter_slots, body["function"]))
     lines.extend((f"{symbol}_return:", f"    addq ${frame}, %rsp", "    ret"))
     if traps:
         lines.extend((f"{symbol}_overflow:", "    ud2"))
@@ -145,7 +158,7 @@ def _memory_function(body, signature, types, symbols, is_entry, terminal_traps):
 
 
 def _memory_block(block, types, symbols, symbol, signature, slots, labels, blocks,
-                  incoming, live, borrowed):
+                  incoming, live, borrowed, returns, parameter_slots, function):
     u64 = memory_operations_0_4.U64
     locations = slots[block["name"]]
     lines = []
@@ -154,6 +167,11 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
         key = "param:" + param["name"]
         if key not in live and key not in borrowed:
             scalars[key] = locations[key]
+
+    def reference_origins(source):
+        if source in live:
+            return frozenset({live[source]})
+        return borrowed[source][1]
 
     def load_scalar(port):
         if "literal" in port:
@@ -181,6 +199,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
             if op["ownership"] != "borrow":
                 raise ValueError("native stack calls require borrowed arguments")
             seen_references = set()
+            actuals = {}
             for port, register in zip(op["inputs"], ARGUMENT_REGISTERS[:len(op["inputs"])], strict=True):
                 node = types[port["type_sha256"]]
                 source = port.get("source")
@@ -188,17 +207,24 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                     load_scalar(port)
                     lines.append(f"    movq %rax, {register}")
                 elif source in live or source in borrowed:
-                    if source in seen_references:
+                    origins = reference_origins(source)
+                    if seen_references.intersection(origins):
                         raise ValueError("native stack calls cannot alias unique references")
-                    seen_references.add(source)
+                    seen_references.update(origins)
+                    actuals[port["name"]] = origins
                     if source in live:
                         lines.append(f"    leaq {live[source]}, {register}")
                     else:
-                        lines.append(f"    movq {borrowed[source]}, {register}")
+                        lines.append(f"    movq {borrowed[source][0]}, {register}")
                 else:
                     raise ValueError("native stack call requires a live u64 reference")
             lines.append(f'    call {symbols[op["callee"]]}')
-            if types[op["outputs"][0]["type_sha256"]] == u64:
+            if op["callee"] in returns:
+                # Preserve storage identity without transferring the owner's free right.
+                origins = frozenset().union(*(actuals[f"arg{i:04d}"] for i in returns[op["callee"]]))
+                lines.append(f"    movq %rax, {slot}")
+                borrowed[result] = (slot, origins)
+            elif types[op["outputs"][0]["type_sha256"]] == u64:
                 lines.append(f"    movq %rax, {slot}")
                 scalars[result] = slot
         elif opcode in {"ref.load", "ref.store", "mem.free"} or opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
@@ -208,7 +234,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
             elif reference in borrowed:
                 if opcode == "mem.free":
                     raise ValueError("native stack functions cannot free a borrowed reference")
-                lines.append(f"    movq {borrowed[reference]}, %rdi")
+                lines.append(f"    movq {borrowed[reference][0]}, %rdi")
                 location = "(%rdi)"
             else:
                 raise ValueError("stack reference is not a live local allocation")
@@ -238,6 +264,8 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.append(f"    movq %rax, {location}")
             else:
                 del live[reference]
+                for alias in [key for key, (_, roots) in borrowed.items() if location in roots]:
+                    del borrowed[alias]
         elif opcode == "const.unit":
             continue
         elif opcode in SCALAR_LITERALS or opcode == "const.value":
@@ -271,7 +299,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
 
     def emit_edge(target, arguments):
         owned, loans = {}, {}
-        forwarded = set()
+        forwarded, origins = set(), set()
         for arg, param in zip(arguments, blocks[target]["parameters"], strict=True):
             source = arg["source"]
             dest = "param:" + param["name"]
@@ -279,26 +307,41 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.extend((f"    movq {scalars[source]}, %rax",
                               f"    movq %rax, {slots[target][dest]}"))
                 continue
-            if source in forwarded:
+            if source not in live and source not in borrowed:
+                raise ValueError("native stack edge requires a live reference")
+            roots = reference_origins(source)
+            if origins.intersection(roots):
                 raise ValueError("native stack edge cannot alias unique references")
+            origins.update(roots)
             forwarded.add(source)
             if source in live:
                 owned[dest] = live[source]
-            elif source in borrowed:
-                loans[dest] = borrowed[source]
             else:
-                raise ValueError("native stack edge requires a live reference")
+                pointer = slots[target][dest]
+                lines.extend((f"    movq {borrowed[source][0]}, %rax", f"    movq %rax, {pointer}"))
+                loans[dest] = (pointer, roots)
         if live.keys() - forwarded:
             raise ValueError("native stack edge drops a live allocation")
-        state = (owned, loans)
-        if incoming.setdefault(target, state) != state:
-            raise ValueError("native stack reference provenance differs at join")
+        if target in incoming:
+            prior_owned, prior_loans = incoming[target]
+            if prior_owned != owned or prior_loans.keys() != loans.keys():
+                raise ValueError("native stack reference provenance differs at join")
+            for dest, (pointer, roots) in loans.items():
+                loans[dest] = (pointer, roots | prior_loans[dest][1])
+        incoming[target] = (owned, loans)
         lines.append(f"    jmp {labels[target]}")
 
     term = block["terminator"]
     if term["kind"] == "return":
         if signature["result"] == u64:
             load_scalar(term["value"])
+        elif signature["result"]["kind"] == "reference":
+            loan = borrowed.get(term["value"].get("source"))
+            if loan is None or not loan[1].issubset(parameter_slots):
+                raise ValueError("cannot return a frame-local or expired reference")
+            pointer, roots = loan
+            returns.setdefault(function, set()).update(parameter_slots[root] for root in roots)
+            lines.append(f"    movq {pointer}, %rax")
         lines.append(f"    jmp {symbol}_return")
     elif term["kind"] == "jump":
         emit_edge(term["target"], term["arguments"])
@@ -497,7 +540,8 @@ def _atomic_assembly(cir, entry_symbol, *, terminal_traps):
     return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
 
 
-def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
+def _sequence_instructions(cir, spills=None):
+    boundaries = []
     if set(cir) != {"schema", "profile", "parameters", "result", "effects", "operations"}:
         raise ValueError("unexpected atomic sequence CIR fields")
     cell_type = "atomic-cell-u64-wb"
@@ -515,7 +559,7 @@ def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
         if two_cells else ["movq %rsi, %r8"]
     )
     has_previous = False
-    for operation in operations:
+    for index, operation in enumerate(operations):
         if not isinstance(operation, dict) or not isinstance(operation.get("opcode"), str):
             raise ValueError("invalid atomic sequence operation")
         opcode = operation["opcode"]
@@ -554,11 +598,118 @@ def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
             else:
                 raise ValueError("atomic write requires the argument or an available previous result")
         instructions.extend(lowering)
+        if spills and index in spills:
+            instructions.append(f"movq %rax, {spills[index]}(%rsp)")
+        boundaries.append(len(instructions))
         has_previous |= result == "u64"
     if not has_previous:
         raise ValueError("atomic sequence requires a u64 result")
     cells = ("%rdi", "%rsi") if two_cells else ("%rdi",)
+    return instructions, cells, boundaries
+
+
+def _atomic_sequence_assembly(cir, entry_symbol, *, terminal_traps):
+    instructions, cells, _ = _sequence_instructions(cir)
     return _atomic_function(entry_symbol, instructions, cells if terminal_traps else ())
+
+
+def _dynamic_assembly(cir, entry_symbol, terminal_traps):
+    from ailig.shared_cir_0_4 import _prepare
+    from ailig.shared_memory_0_4 import lower_shared
+
+    if (set(cir) != {"schema", "module", "bindings", "task"}
+            or type(cir["task"]) is not int or cir["task"] not in (0, 1)):
+        raise ValueError("invalid dynamic task envelope")
+    base, alternatives = _prepare(cir["module"], cir["bindings"], True)
+    if len(alternatives[0]) * len(alternatives[1]) > 256:
+        raise ValueError("dynamic path pair budget exceeded")
+    if any(not guards for paths in alternatives for _, guards in paths):
+        raise ValueError("expected a dynamic comparison in each task")
+    task = cir["task"]
+    # Validate every combination, compiling each local sequence only once.
+    sources = {}
+    for left, a in enumerate(alternatives[0]):
+        for right, b in enumerate(alternatives[1]):
+            program = dict(base, tasks=[a[0], b[0]])
+            sources[(left, right)[task]] = lower_shared(program)[task]
+
+    paths = []
+    saved = set()
+    for i, (plan, guards) in enumerate(alternatives[task]):
+        positions = {op["id"]: n for n, op in enumerate(plan["operations"])}
+        cursor = -1
+        decisions = []
+        for guard in guards:
+            origins = {v: positions[v] for v in guard["operands"] if isinstance(v, str)}
+            cursor = max(cursor, *origins.values())
+            saved.update(pos for pos in origins.values() if pos < cursor)
+            decisions.append((cursor, origins, guard))
+        paths.append((_compile_atomic_source(sources[i], "task.ailig")[0], decisions))
+
+    # An inner predicate may refer to an observation older than the outer one.
+    # Use uniform offsets across paths so shared prefixes remain identical.
+    spills = {origin: 8 * i for i, origin in enumerate(sorted(saved))}
+    frame = (len(spills) * 8 + 15) & ~15
+    branches = []
+    for sequence, decisions in paths:
+        instructions, cells, boundaries = _sequence_instructions(sequence, spills)
+        start = 0
+        segments = []
+        for cursor, origins, guard in decisions:
+            stop = boundaries[cursor]
+            offsets = {v: spills[pos] for v, pos in origins.items() if pos < cursor}
+            segments.append((instructions[start:stop], guard, offsets))
+            start = stop
+        segments.append((instructions[start:], None, None))
+        branches.append(segments)
+
+    argument = cir["bindings"]["tasks"][task]["argument"]
+    arg = "%rdx" if len(cells) == 2 else "%rsi"
+    code = [f"movabsq ${argument}, %r11", f"cmpq %r11, {arg}", "jne .Lbad_binding"]
+    if len(cells) == 2:
+        code.extend(["cmpq %rdi, %rsi", "je .Lbad_binding"])
+    if frame:
+        code.append(f"subq ${frame}, %rsp")
+    _emit_decisions(code, branches)
+    code.extend([".Lbad_binding:", "ud2", ".Ldone:"])
+    if frame:
+        code.append(f"addq ${frame}, %rsp")
+    return _atomic_function(entry_symbol, code, cells if terminal_traps else ())
+
+
+def _emit_decisions(code, paths):
+    block, guard, offsets = paths[0][0]
+    code.extend(block)
+    if guard is None:
+        if len(paths) != 1:
+            raise ValueError("ambiguous dynamic leaf")
+        code.append("jmp .Ldone")
+        return
+    arms = {False: [], True: []}
+    for path in paths:
+        prefix, test, slot = path[0]
+        if (prefix != block or slot != offsets or test is None
+                or test != dict(guard, expected=test["expected"])):
+            raise ValueError("inconsistent dynamic prefix")
+        arms[test["expected"]].append(path[1:])
+    if not all(arms.values()):
+        raise ValueError("missing dynamic alternative")
+    registers = []
+    for value, scratch in zip(guard["operands"], ("%rcx", "%r11"), strict=True):
+        if value in offsets:
+            code.append(f"movq {offsets[value]}(%rsp), {scratch}")
+        elif isinstance(value, str):
+            registers.append("%rax")
+            continue
+        else:
+            code.append(f"movabsq ${value}, {scratch}")
+        registers.append(scratch)
+    label = f".Lmatched_{len(code)}"
+    jump = "je" if guard["opcode"] == "u64.eq" else "jb"
+    code.extend([f"cmpq {registers[1]}, {registers[0]}", f"{jump} {label}"])
+    _emit_decisions(code, arms[False])
+    code.append(label + ":")
+    _emit_decisions(code, arms[True])
 
 
 def _atomic_function(entry_symbol, instructions, checked_cells):
@@ -582,6 +733,10 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if isinstance(cir, dict) and cir.get("schema") == "ailig.shared-dynamic-native/0.1":
+        if split_function is not None or export_provider:
+            raise ValueError("dynamic task does not support split emission")
+        return _dynamic_assembly(cir, entry_symbol, terminal_traps), None
     if isinstance(cir, dict) and cir.get("schema") in (ATOMIC_SCHEMA, ATOMIC_SEQUENCE_SCHEMA):
         if split_function is not None or export_provider:
             raise ValueError("atomic CIR does not support split emission")

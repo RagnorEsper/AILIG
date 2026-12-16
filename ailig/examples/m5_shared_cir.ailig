@@ -1,0 +1,22 @@
+ailig memory 0.4
+module m5.shared-cir
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn worker = {"effects":["memory","synchronization"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"dst","type":"ref"},{"name":"src","type":"ref"},{"name":"value","type":"u64"}]
+let result:u64 = call.memory {"callee":"transfer","effects":["memory","synchronization"],"inputs":[{"name":"arg0000","source":"param:src","type":"ref"},{"name":"arg0001","source":"param:dst","type":"ref"},{"name":"arg0002","source":"param:value","type":"u64"}],"ownership":"borrow"}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+end
+fn transfer = {"effects":["memory","synchronization"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"a","type":"ref"},{"name":"b","type":"ref"},{"name":"x","type":"u64"}]
+let publish:unit = atomic.store {"effects":["memory","synchronization"],"inputs":[{"name":"reference","source":"param:b","type":"ref"},{"name":"value","source":"param:x","type":"u64"}],"order":"release"}
+jump {"arguments":[{"source":"param:a","type":"ref"}],"target":"read"}
+endblock
+block read = [{"name":"incoming","type":"ref"}]
+let observe:u64 = atomic.load {"effects":["memory","synchronization"],"inputs":[{"name":"reference","source":"param:incoming","type":"ref"}],"order":"acquire"}
+return {"value":{"source":"observe:value","type":"u64"}}
+endblock
+end

@@ -1,0 +1,1 @@
+{"cells":[{"initial":0,"name":"left","type":"atomic-cell-u64-wb"},{"initial":0,"name":"right","type":"atomic-cell-u64-wb"}],"schema":"ailig.shared-dynamic-bindings/0.1","tasks":[{"argument":1,"function":"worker","slots":["left","right"]},{"argument":1,"function":"worker","slots":["right","left"]}]}

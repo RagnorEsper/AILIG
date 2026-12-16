@@ -98,6 +98,8 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     repository=repository.resolve();binary_dir=binary_dir.resolve()
     suffix='.exe' if 'windows' in target else ''
     inputs={f'bin/{name}{suffix}':binary_dir/f'{name}{suffix}' for name in BINARIES}
+    for name in ('m5_device_trace.json', 'm5_mmu.json', 'm5_platform.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_shared_bindings.json', 'm5_shared_dynamic.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
+        inputs['examples/' + name] = repository / 'ailig/examples' / name
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'
     for name in REFERENCE_FILES:inputs[f'reference/ailig/{name}']=repository/'ailig'/name
@@ -331,6 +333,21 @@ def smoke(prefix:Path):
         snapshot=run([graph_binary],cwd,{'command':'snapshot','source':source,'source_name':'module.ailig'})
         projected=run([graph_binary],cwd,{'command':'project','snapshot':snapshot})
         if projected!=source:raise RuntimeError('graph projection differs')
+        dma = run([binary, 'simulate-dma-0.1', prefix / 'examples/m5_dma_trace.json'], cwd)
+        irq = run([binary, 'simulate-dma-irq-0.1', prefix / 'examples/m5_dma_irq.json'], cwd)
+        queues = run([binary, 'simulate-dma-queues-0.1', prefix / 'examples/m5_dma_queues.json'], cwd)
+        if [e['vector'] for e in queues['deliveries']] != [41, 40, 40, 41]:
+            raise ValueError('DMA queue arbitration mismatch')
+        if irq['delivered'] != 2 or irq['dma_receipt_sha256'] != dma['receipt_sha256'] or irq['final'] != dma['final']:
+            raise ValueError('DMA interrupt replay mismatch')
+        if dma['cycles'] != 2 or dma['final'] != [233, 3, 0, 0, 0, 0, 0, 0] or dma['trace'][-1]['value'] != 1001:
+            raise RuntimeError('installed DMA handoff differs')
+        mmu = run([binary, 'simulate-mmu-0.1', prefix / 'examples/m5_mmu.json'], cwd)
+        if mmu['receipt_sha256'] != 'f6509615d96e814f13801a5156b104ad70b736b84454e79bd5792aa774567884':
+            raise RuntimeError('installed MMU replay differs')
+        device = run([binary, 'simulate-device-0.1', prefix / 'examples/m5_device_trace.json'], cwd)
+        if device['final'] != [42, 65535, 0] or [r['value'] for r in device['trace']] != [42, 42, 65535, 65535, 7, 0]:
+            raise RuntimeError('installed device trace differs')
         memory_source=prefix/'examples/memory_owned_stack.ailig'
         memory_program_path=prefix/'examples/memory_owned_stack.program.json'
         memory_program=json.loads(memory_program_path.read_bytes())
@@ -341,7 +358,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):
@@ -383,19 +400,80 @@ def native_smoke(prefix: Path):
     )
     flow = _native_fixture(prefix, 'm5_atomic_flow.ailig', flow_entry,
                            (b'lock cmpxchg', b'je ', b'add ', b'sub '), expected=84)
-    return {**stack, 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    return_entry = (
+        '    movq $19, %rdi\n    xorl %esi, %esi\n    call ailig_entry\n'
+        '    cmpq $19, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $1, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    returned = _native_fixture(prefix, 'm5_return_borrow.ailig', return_entry,
+                               (b'lock xadd', b'call', b'lea'))
+    selected_entry = (
+        '    movq $19, %rdi\n    movq $5, %rsi\n    call ailig_entry\n'
+        '    cmpq $19, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $1, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    selected = _native_fixture(prefix, 'm5_select_borrow.ailig', selected_entry,
+                               (b'lock xadd', b'call', b'lea'))
+    shared = json.loads(subprocess.check_output([
+        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        'examples/m5_shared_cir.ailig', 'examples/m5_shared_bindings.json',
+    ], cwd=prefix, timeout=30))
+    report = shared['execution']['exploration']
+    if report['schedules'] != 80 or [o['count'] for o in report['outcomes']] != [18, 22, 22, 18]:
+        raise RuntimeError('installed shared CIR differs')
+    branch = json.loads(subprocess.check_output([
+        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        'examples/m5_shared_branch.ailig', 'examples/m5_shared_bindings.json',
+    ], cwd=prefix, timeout=30))
+    if branch['execution'] != shared['execution'] or branch['memory_module_sha256'] == shared['memory_module_sha256']:
+        raise RuntimeError('installed shared branch specialization differs')
+    dynamic = json.loads(subprocess.check_output([
+        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        'examples/m5_shared_dynamic.ailig', 'examples/m5_shared_dynamic.json',
+    ], cwd=prefix, timeout=30))
+    if [pair['schedules'] for pair in dynamic['execution']['pairs']] != [0, 4, 4, 12]:
+        raise RuntimeError('installed dynamic branch exploration differs')
+    nested_result = _shared_branch_fixture(prefix, 'm5_shared_nested.ailig', 0)
+    paired_result = _shared_branch_fixture(prefix, 'm5_shared_paired.ailig', 1)
+    return {**stack, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
-def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42):
+def _shared_branch_fixture(prefix, name, expected_left):
+    module = json.loads(subprocess.check_output([
+        prefix / 'bin/ailig', 'compile-g-memory-0.4', prefix / 'examples' / name,
+    ], cwd=prefix, timeout=30))
+    bindings = json.loads((prefix / 'examples/m5_shared_dynamic.json').read_bytes())
+    bindings['cells'][1]['initial'] = 1
+    envelope = dict(schema='ailig.shared-dynamic-native/0.1', module=module, bindings=bindings, task=0)
+    nested_entry = (
+        '    leaq .Lleft(%rip), %rdi\n    leaq .Lright(%rip), %rsi\n'
+        '    movq $1, %rdx\n    movq %rsp, %r12\n    call ailig_entry\n'
+        '    xorl %edi, %edi\n    cmpq %rsp, %r12\n    jne .Lexit\n'
+        f'    cmpq ${expected_left}, .Lleft(%rip)\n    jne .Lexit\n    movq %rax, %rdi\n.Lexit:\n'
+    )
+    return _native_fixture(
+        prefix, name, nested_entry, (b'mfence', b'xchg', b'ud2'),
+        data='.data\n.balign 8\n.Lleft: .quad 0\n.Lright: .quad 1\n',
+        terminal_traps=True, expected=1, envelope=envelope)
+
+
+def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42, envelope=None):
     assembler, linker, disassembler = (Path('/usr/bin') / name for name in ('as', 'ld', 'objdump'))
     source = prefix / 'examples' / name
     env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
     with tempfile.TemporaryDirectory(prefix='ailig-native-smoke-') as directory:
         work = Path(directory)
         objects = [work / name for name in ('first.o', 'second.o')]
+        if envelope is not None:
+            source = work / "task.json"
+            source.write_bytes(_json(envelope))
         command = [
             sys.executable, '-E', '-S', '-m', 'ailig.backends.x86_64_scalar_0_1',
-            '--source', str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
+            *(['--source'] if envelope is None else []), str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
             '--assembler', str(assembler), '--assembler-sha256', _sha(assembler.read_bytes()),
         ]
         if terminal_traps:
@@ -407,7 +485,8 @@ def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_trap
         ]
         if receipts[0] != receipts[1] or objects[0].read_bytes() != objects[1].read_bytes():
             raise RuntimeError('installed native compiler emitted different objects')
-        if receipts[0]['source_sha256'] != _sha(source.read_bytes()):
+        identity = 'source_sha256' if envelope is None else 'cir_sha256'
+        if receipts[0][identity] != _sha(source.read_bytes()):
             raise RuntimeError('installed native compiler source identity differs')
         harness = work / 'start.s'
         harness.write_text(

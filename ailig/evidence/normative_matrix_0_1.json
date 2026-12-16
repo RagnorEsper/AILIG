@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 19,
+    "ailig_examples": 28,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -22,6 +22,15 @@
       "examples/m4_stack_u64.ailig",
       "examples/m5_atomic_flow.ailig",
       "examples/m5_atomic_u64.ailig",
+      "examples/m5_return_borrow.ailig",
+      "examples/m5_select_borrow.ailig",
+      "examples/m5_shared_0.ailig",
+      "examples/m5_shared_1.ailig",
+      "examples/m5_shared_branch.ailig",
+      "examples/m5_shared_cir.ailig",
+      "examples/m5_shared_dynamic.ailig",
+      "examples/m5_shared_nested.ailig",
+      "examples/m5_shared_paired.ailig",
       "examples/m5_structured_cas_u64.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
@@ -34,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 189,
+    "python_test_modules": 192,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -57,6 +66,8 @@
       "tests/test_composition_0_4.py",
       "tests/test_content_store.py",
       "tests/test_control_analysis_0_4.py",
+      "tests/test_device_memory_0_4.py",
+      "tests/test_dma_memory_0_4.py",
       "tests/test_ed25519.py",
       "tests/test_effect_context.py",
       "tests/test_effect_session.py",
@@ -167,6 +178,7 @@
       "tests/test_schema_conformance.py",
       "tests/test_semantic_functions_0_2.py",
       "tests/test_semantic_module_order.py",
+      "tests/test_shared_memory_0_4.py",
       "tests/test_simulated_effect.py",
       "tests/test_soft_float_0_4.py",
       "tests/test_soft_float_program_0_4.py",
@@ -245,9 +257,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 182
+    "specification_documents": 183
   },
-  "matrix_sha256": "7e09f7d2197a02da3a35a47ff8612c77316941b6677667ddda3c40a8ba31c6d4",
+  "matrix_sha256": "e841bc69471a24718ffd74d560674e06cd9eb36074445161a9ef1768630e9969",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3046,9 +3058,19 @@
       "path": "spec/AILIG_M5_ATOMIC_U64_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "c192cd976a0238cdc02b7ba10bf40ab43c45d811b0b22d610bcd4cb463368707",
+      "sha256": "fc27e08b0724d2339eefbbf831eba12f23cffdc82a16d31672fb7c24c8d9cd7b",
       "status": "",
       "title": "M5 · Contrato experimental de atomics u64",
+      "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M5_PLATFORM_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "2e0351cb63f88bfd727f2ee52f14fac1044c55f658628549bfeb8e890f5a29b3",
+      "status": "",
+      "title": "M5 · Extensão x86-64 de plataforma 0.1",
       "version": "0.1"
     },
     {
@@ -4006,7 +4028,7 @@
       "path": "spec/NORMATIVE_MATRIX_0_1.md",
       "rationale": "explicit informational/governance document",
       "replacement": null,
-      "sha256": "68cac2820334ff3fc551b110ae279d2a61b27799d16433277d98060edffdf3c2",
+      "sha256": "a292b99a757f8e10ebde6152fa5a8c55a064dd50dc09fe35cfd646fe91994ae7",
       "status": "Informative companion to the machine-generated R1 inventory. It defines the classification procedure and consolidation order, but it does not create language semantics by itself.",
       "title": "AILIG R1 Normative Matrix 0.1",
       "version": "0.1"
@@ -4794,12 +4816,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 132,
+      "experimental": 133,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 188,
+    "classified_artifacts": 189,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4844,7 +4866,7 @@
     {
       "registries": 1,
       "schemas": 105,
-      "specifications": 94,
+      "specifications": 95,
       "version": "0.1"
     },
     {

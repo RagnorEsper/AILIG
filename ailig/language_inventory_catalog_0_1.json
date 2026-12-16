@@ -1118,7 +1118,26 @@
       "source": [
         "ailig/examples/m5_atomic_u64.ailig",
         "ailig/examples/m5_structured_cas_u64.ailig",
-        "ailig/examples/m5_atomic_flow.ailig"
+        "ailig/examples/m5_atomic_flow.ailig",
+        "ailig/examples/m5_shared_0.ailig",
+        "ailig/examples/m5_shared_1.ailig",
+        "ailig/examples/m5_shared_tasks.json",
+        "ailig/examples/m5_device_trace.json",
+        "ailig/examples/m5_dma_trace.json",
+        "ailig/examples/m5_dma_irq.json",
+        "ailig/examples/m5_dma_queues.json",
+        "ailig/examples/m5_shared_tso.json",
+        "ailig/examples/m5_shared_cir.ailig",
+        "ailig/examples/m5_shared_bindings.json",
+        "ailig/examples/m5_shared_branch.ailig",
+        "ailig/examples/m5_shared_dynamic.ailig",
+        "ailig/examples/m5_shared_dynamic.json",
+        "ailig/examples/m5_shared_nested.ailig",
+        "ailig/examples/m5_shared_paired.ailig",
+        "ailig/examples/m5_return_borrow.ailig",
+        "ailig/examples/m5_select_borrow.ailig",
+        "ailig/examples/m5_mmu.json",
+        "ailig/examples/m5_platform.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1128,12 +1147,21 @@
       "python": [
         "ailig/backends/x86_64_scalar_0_1.py",
         "ailig/memory_execution_0_4.py",
-        "ailig/g_memory_0_4.py"
+        "ailig/g_memory_0_4.py",
+        "ailig/shared_memory_0_4.py",
+        "ailig/device_memory_0_4.py",
+        "ailig/dma_memory_0_4.py",
+        "ailig/shared_cir_0_4.py",
+        "ailig/mmu_memory_0_4.py",
+        "ailig/platform_memory_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/memory_operations_0_4.rs",
         "ailig/validator-rs/src/memory_execution_0_4.rs",
-        "ailig/validator-rs/src/check_source.rs"
+        "ailig/validator-rs/src/check_source.rs",
+        "ailig/validator-rs/src/device_memory_0_4.rs",
+        "ailig/validator-rs/src/dma_memory_0_4.rs",
+        "ailig/validator-rs/src/mmu_memory_0_4.rs"
       ],
       "tests": [
         "docs/fixtures/check_ailig_m5_atomic_u64.sh",
@@ -1141,14 +1169,34 @@
         "docs/fixtures/ailig_m5_atomic_u64.c",
         "ailig/tests/test_memory_execution_0_4.py",
         "ailig/tests/test_composition_0_4.py",
-        "docs/fixtures/test_ailig_m4_scalar.py"
+        "docs/fixtures/test_ailig_m4_scalar.py",
+        "ailig/tests/test_shared_memory_0_4.py",
+        "docs/fixtures/test_ailig_m5_shared.py",
+        "docs/fixtures/ailig_m5_shared.c",
+        "ailig/tests/test_device_memory_0_4.py",
+        "ailig/tests/test_dma_memory_0_4.py"
       ],
       "contracts": [
         "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
-        "ailig/spec/MEMORY_MODEL_0_3.md"
+        "ailig/spec/MEMORY_MODEL_0_3.md",
+        "ailig/adr/0025-shared-sc-oracle.md",
+        "ailig/adr/0026-shared-tasks-and-device-traces.md",
+        "ailig/adr/0027-dma-handoff.md",
+        "ailig/adr/0028-dma-irq.md",
+        "ailig/adr/0029-dma-queues.md",
+        "ailig/adr/0030-shared-x86-tso.md",
+        "ailig/adr/0031-shared-cir.md",
+        "ailig/adr/0032-shared-branches.md",
+        "ailig/adr/0033-dynamic-shared.md",
+        "ailig/adr/0034-nested-shared.md",
+        "ailig/adr/0035-paired-observations.md",
+        "ailig/adr/0036-borrowed-returns.md",
+        "ailig/adr/0037-selected-borrows.md",
+        "ailig/adr/0038-mmu-simulation.md",
+        "ailig/spec/AILIG_M5_PLATFORM_0_1.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins.",
-      "next_action": "Specify shared ownership and ordinary accesses under concurrency. Validate volatile, MMIO, DMA and privileged effects with separate emulated fixtures.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Typed platform intrinsics emit ELF. Privileged operations are inspected only. Two contexts use private simulated frame banks. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.",
+      "next_action": "Integrate freestanding startup and linkage in M6.",
       "native_backend": "experimental"
     },
     {

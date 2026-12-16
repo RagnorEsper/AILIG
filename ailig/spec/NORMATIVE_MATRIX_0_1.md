@@ -85,7 +85,7 @@ paragraph does not describe the full current admitted subset.
 
 ## Consolidation order
 
-The active order is M0–M9 in `../../AILIG_RESEARCH_AND_ROADMAP.md`, with the
+The active order is M0–M11 in `../../AILIG_RESEARCH_AND_ROADMAP.md`, with the
 target/backend direction recorded in ADR 0008. Result propagation and the common
 profile freeze are implemented; hosted, memory, systems and Graph/Patch gaps retain
 their independent gates. No roadmap text promotes them.

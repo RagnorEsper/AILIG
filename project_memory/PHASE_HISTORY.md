@@ -4,3 +4,37 @@ O [handoff cronológico](ACTIVE_HANDOFF_2026_12_01.md) distingue a origem dos
 marcos M0–M3 e o desenvolvimento independente. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
 registra o candidato para Linux x86-64. A [revisão de estabilidade](../ailig/adr/0023-value-origin-and-scalar-admission.md)
 de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
+
+15/12/2026 · Integração de #4 e #3, nesta ordem. A partir de `dfa061b`, a [nova etapa](../ailig/adr/0025-shared-sc-oracle.md) testa compartilhamento sequencialmente consistente.
+
+15/12/2026 · Projeção estruturada de tarefas SeqCst e simulação de RAM volátil e MMIO em Python e Rust.
+
+15/12/2026 · Simulação DMA em Python e Rust, paridade de recibos e verificação no pacote instalado.
+
+O M5 inclui [interrupções DMA simuladas](../ailig/adr/0028-dma-irq.md) em Python, Rust e no pacote instalado.
+
+O plano passou a incluir M10 e M11. O M5 ganhou simulação de filas DMA concorrentes e prioridade por vetor em Python e Rust.
+
+O M5 passou a comparar as observações de duas tarefas nativas com o modelo TSO em x86-64.
+
+O M5 integrou chamadas com empréstimo e saltos incondicionais à geração de tarefas atômicas a partir do CIR de memória.
+
+O M5 passou a especializar desvios por argumento e a verificar junções no CIR compartilhado, inclusive em caminhos inativos.
+
+O M5 passou a explorar desvios por observação atômica e a comparar os resultados com uma referência C11 independente.
+
+O backend x86-64 também emite objetos com um desvio dinâmico por tarefa, validados contra o explorador TSO.
+
+O M5 passou a preservar observações anteriores em desvios aninhados e a emitir chamadas sucessivas validadas pelo modelo TSO.
+
+O M5 integrou comparações de duas origens no explorador TSO, no backend x86-64 e no teste do pacote instalado.
+
+O M5 passou a verificar a origem de referências devolvidas por funções internas no backend Linux x86-64.
+
+O M5 passou a propagar referências selecionadas em execução por chamadas aninhadas, saídas e junções no backend de pilha x86-64.
+
+Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de falhas no simulador Python e no CLI Rust.
+
+Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, isolamento e inspeção de instruções privilegiadas.
+
+M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_ACCEPTANCE.json) distingue testes nativos, inspeção e simulação.

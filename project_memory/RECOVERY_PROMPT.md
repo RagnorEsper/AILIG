@@ -18,3 +18,27 @@ python -m unittest discover -s docs/fixtures -p 'test_ailig_m4_scalar.py'
 Use Linux x86-64 com GNU binutils para a suíte ELF. Atualize o histórico e
 os vínculos quando mudar a fase. Regenere as evidências afetadas antes do
 commit e confira a CI do próprio candidato.
+
+Para a etapa de compartilhamento, execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` no Linux x86-64.
+
+Execute também `python -m unittest ailig.tests.test_device_memory_0_4` e valide o pacote instalado.
+
+Valide DMA com `python -m unittest ailig.tests.test_dma_memory_0_4`.
+
+Confira o recibo de interrupções com `ailig simulate-dma-irq-0.1 ailig/examples/m5_dma_irq.json`.
+
+Valide também `ailig simulate-dma-queues-0.1 ailig/examples/m5_dma_queues.json`. M10 e M11 estão planejados após M9.
+
+Execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` para verificar a ordenação x86-64.
+
+Consulte a [ADR 0031](../ailig/adr/0031-shared-cir.md) e execute os testes de composição antes de ampliar o controle de fluxo compartilhado.
+
+Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [exploração dinâmica](../ailig/adr/0033-dynamic-shared.md) junto à [emissão aninhada](../ailig/adr/0034-nested-shared.md).
+
+Valide as [comparações de observações](../ailig/adr/0035-paired-observations.md) com os testes de composição e as fixtures nativas.
+
+Verifique a [seleção dinâmica de referências](../ailig/adr/0037-selected-borrows.md) nos testes de composição e emissão escalar.
+
+Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m unittest ailig.tests.test_device_memory_0_4` e a plataforma com `python -m unittest docs.fixtures.test_ailig_m5_shared.PlatformTests`.
+
+Confira a integração do PR #5 e o [aceite M5](../docs/AILIG_M5_ACCEPTANCE.json) antes de iniciar o M6. Comece pela convenção de entrada, pilha e ligação de uma imagem mínima.

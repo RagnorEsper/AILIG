@@ -1,14 +1,18 @@
-# Estado em 15/12/2026
+# Estado em 16/12/2026
 
 O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
-A correção em revisão preserva a distinção de operandos, valida arrays,
+A correção integrada pelo [PR #4](https://github.com/RagnorEsper/AILIG/pull/4) em `0dbd54f` preserva a distinção de operandos, valida arrays,
 classifica orçamentos e restringe a emissão escalar à ABI e aos efeitos suportados.
-O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3) desenvolve o M5.
+O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3) integrou a primeira etapa do M5 em `dfa061b`.
 Consulte a [matriz normativa](../ailig/evidence/normative_matrix_0_1.json)
 e a [retomada](RECOVERY_PROMPT.md). O avanço de um subconjunto requer
 evidência própria e mantém os critérios de lançamento independentes.
 
-A branch do M5 compõe CAS, aritmética, desvios e junções com referências
+A implementação integrada compõe CAS, aritmética, desvios e junções com referências
 únicas na pilha. Execute também `sh docs/fixtures/check_ailig_m5_atomic_u64.sh`.
-O próximo passo é formalizar o compartilhamento em memória estruturada e
-separar o contrato de dispositivos. O marco continua em andamento.
+O [modelo SeqCst](../ailig/adr/0025-shared-sc-oracle.md) verifica duas tarefas na ABI especializada.
+O [ADR 0026](../ailig/adr/0026-shared-tasks-and-device-traces.md) cobre tarefas estruturadas e simulação de RAM volátil e MMIO.
+O [ADR 0027](../ailig/adr/0027-dma-handoff.md) cobre posse e coerência em DMA simulado.
+O simulador DMA já entrega interrupções com latência e máscara. Até oito filas simuladas compartilham relógio e arbitragem por prioridade. O modelo TSO cobre ordens mistas na ABI x86-64. A especialização atômica do CIR cobre chamadas diretas e saltos. Desvios estáticos e junções preservam a identidade das células. O explorador TSO avalia desvios dependentes de observações atômicas. O backend x86-64 emite desvios aninhados e sucessivos. Comparações u64.eq e u64.lt aceitam duas observações independentes. Funções internas podem selecionar referências u64 emprestadas em execução, inclusive após junções. A análise rejeita origens potencialmente sobrepostas.
+
+A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endereçamento e transições entre usuário e supervisor. A [extensão de plataforma](../ailig/adr/0039-platform.md) acrescenta dois contextos isolados e emissão ELF64. O [aceite do M5](../docs/AILIG_M5_ACCEPTANCE.json) está vinculado à implementação do PR #5 em `77e3030`. A execução privilegiada em hardware físico permanece sem validação.
