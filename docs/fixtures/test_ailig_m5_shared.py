@@ -164,3 +164,86 @@ class NativeSharedTests(unittest.TestCase):
             ("eq", (1, 1), (0, 0)), ("eq", (4, 5), (1, 1)),
             ("eq", (2, 3), (0, 1)), ("eq", (4, 2), (1, 0)),
             ("lt", (1, 2), (2**64 - 1, 0)), ("lt", (2, 1), (0, 2**64 - 1))])
+
+
+class PlatformTests(unittest.TestCase):
+    def setUp(self):
+        from ailig import platform_memory_0_4
+        self.backend = platform_memory_0_4
+        self.source = Path(__file__).resolve().parents[2]/"ailig/examples/m5_platform.json"
+        self.program = json.loads(self.source.read_bytes())
+        self.grants = {"mmio","port","volatile","dma","cache","trap","irq","mmu","context"}
+
+    def test_contexts(self):
+        self.assertEqual(self.source.read_bytes(), self.backend.canonical_bytes(self.program))
+        result = self.backend.simulate(self.program, self.grants)
+        trace = result["trace"]
+        self.assertEqual(result["parked"], [0])
+        self.assertEqual([e["value"] for e in trace if e["op"]=="volatile8_read"], [0,42,7])
+        self.assertEqual(trace[1]["value"],123)
+        self.assertEqual(trace[3]["flags"],514)
+        self.assertEqual(trace[7]["hardware"],[4096,27,514,32768,35])
+        self.assertEqual(trace[13]["cr2"],8192)
+        self.assertEqual(trace[14]["cr3"],4096)
+        self.assertTrue(trace[-1]["user"])
+
+    def test_rejections(self):
+        for grant in self.grants:
+            with self.assertRaises(ValueError):
+                self.backend.simulate(self.program, self.grants-{grant})
+        for key, value in [("target","x86"),("effects",[]),("profile","hosted"),("asm","ret")]:
+            with self.assertRaises(ValueError):
+                self.backend.simulate(dict(self.program, **{key:value}), self.grants)
+        for key, value in [("name","nop"),("inputs",[]),("output","u64"),("capability","port")]:
+            items = self.program["intrinsics"].copy()
+            items[0] = dict(items[0], **{key:value})
+            with self.assertRaises(ValueError):
+                self.backend.simulate(dict(self.program,intrinsics=items), self.grants)
+        for idx,op,arg in [(0,"out16",65536),(0,"out16",True),(3,"switch",1),
+                           (4,"pte_r_user",49),(4,"pte_rw",49),(4,"pte_none",48),
+                           (6,"mask",0),(6,"out16",1),(6,"switch",1),(6,"pte_rw",49),
+                           (7,"entry32",1),(8,"switch",2),(15,"resume",2),(19,"resume",1)]:
+            steps = self.program["steps"].copy()
+            steps[idx] = dict(op=op,arg=arg)
+            with self.subTest(idx=idx, op=op), self.assertRaises(ValueError):
+                self.backend.simulate(dict(self.program, steps=steps), self.grants)
+
+    def test_elf(self):
+        assembler = Path(shutil.which("as"))
+        digest = hashlib.sha256(assembler.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = Path(tmp)/"test.o"
+            def build(pin):
+                return self.backend.emit(self.program,self.grants,obj,assembler,pin)
+            first = build(digest)
+            self.assertEqual(first,build(digest))
+            with self.assertRaises(ValueError):
+                build("0"*64)
+            self.assertEqual(first["elf_sha256"],hashlib.sha256(obj.read_bytes()).hexdigest())
+            dis = subprocess.check_output(["objdump","-d",obj], text=True)
+            for spec in self.program["intrinsics"]:
+                self.assertIn("<ailig_"+spec["name"]+">:",dis)
+            for opcode in ["invlpg","iretq","clflush","%cr3","%cr2","cli","sti","int3",
+                           "mfence","lfence","%gs:0x0","$0x80","%r15"]:
+                self.assertIn(opcode,dis)
+            self.assertFalse(subprocess.check_output(["nm","-u",obj]))
+            self.assertNotIn("R_X86",subprocess.check_output(["readelf","-r",obj],text=True))
+            # Execute only unprivileged memory operations on ordinary local RAM.
+            c = Path(tmp)/"ram.c"
+            c.write_text("""
+#include <stdint.h>
+extern void ailig_publish(void*,uint64_t,uint32_t,uint32_t);
+extern uint64_t ailig_status(void*);
+extern void ailig_mmio16_write(void*,uint16_t);
+extern uint16_t ailig_mmio16_read(void*);
+int main(void) {
+    uint64_t d[3]={0}, v=~0ULL;
+    ailig_publish(d,123,4,5);
+    ailig_mmio16_write(&v,0x1234);
+    return d[0]!=123 || d[1]!=((5ULL<<32)|4) || ailig_status(d)!=1 ||
+           v!=0xffffffffffff1234ULL || ailig_mmio16_read(&v)!=0x1234;
+}
+""")
+            exe = Path(tmp)/"ram"
+            subprocess.run(["cc",c,obj,"-o",exe],check=True)
+            subprocess.run([exe],check=True)

@@ -293,8 +293,8 @@ O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerê
 A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
 A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
 O backend x86-64 emite [desvios aninhados e sucessivos](ailig/adr/0034-nested-shared.md) e [comparações entre duas observações atômicas](ailig/adr/0035-paired-observations.md).
-A [seleção de referências emprestadas](ailig/adr/0037-selected-borrows.md) admite múltiplas origens em retornos e junções de funções internas sobre u64. As frentes de hardware abaixo continuam em desenvolvimento.
-A [MMU simulada](ailig/adr/0038-mmu-simulation.md) verifica paginação, permissões, invalidação da TLB e falhas de usuário em Python e Rust. A emissão para um alvo físico permanece pendente.
+A [seleção de referências emprestadas](ailig/adr/0037-selected-borrows.md) admite múltiplas origens em retornos e junções de funções internas sobre u64.
+A [MMU simulada](ailig/adr/0038-mmu-simulation.md) verifica paginação, permissões, invalidação da TLB e falhas de usuário em Python e Rust. A [extensão de plataforma](ailig/spec/AILIG_M5_PLATFORM_0_1.md) emite intrínsecos ELF64 e simula a troca de dois contextos.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:
@@ -425,9 +425,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-**Frente atual do M5:** completar a evidência de ordenação e desenvolver
-a composição tipada com o CIR geral. Para distribuição
-pública, fechar o inventário de terceiros e a revisão do runtime por alvo.
+**Frente atual do M5:** validar o objeto de plataforma, a simulação de contextos e a CI do PR #5. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|

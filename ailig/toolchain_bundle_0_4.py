@@ -98,7 +98,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     repository=repository.resolve();binary_dir=binary_dir.resolve()
     suffix='.exe' if 'windows' in target else ''
     inputs={f'bin/{name}{suffix}':binary_dir/f'{name}{suffix}' for name in BINARIES}
-    for name in ('m5_device_trace.json', 'm5_mmu.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_shared_bindings.json', 'm5_shared_dynamic.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
+    for name in ('m5_device_trace.json', 'm5_mmu.json', 'm5_platform.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_shared_bindings.json', 'm5_shared_dynamic.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
         inputs['examples/' + name] = repository / 'ailig/examples' / name
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'

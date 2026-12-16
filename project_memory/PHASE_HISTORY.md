@@ -34,3 +34,5 @@ O M5 passou a verificar a origem de referências devolvidas por funções intern
 O M5 passou a propagar referências selecionadas em execução por chamadas aninhadas, saídas e junções no backend de pilha x86-64.
 
 Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de falhas no simulador Python e no CLI Rust.
+
+Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, isolamento e inspeção de instruções privilegiadas.

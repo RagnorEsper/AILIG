@@ -1136,7 +1136,8 @@
         "ailig/examples/m5_shared_paired.ailig",
         "ailig/examples/m5_return_borrow.ailig",
         "ailig/examples/m5_select_borrow.ailig",
-        "ailig/examples/m5_mmu.json"
+        "ailig/examples/m5_mmu.json",
+        "ailig/examples/m5_platform.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1151,7 +1152,8 @@
         "ailig/device_memory_0_4.py",
         "ailig/dma_memory_0_4.py",
         "ailig/shared_cir_0_4.py",
-        "ailig/mmu_memory_0_4.py"
+        "ailig/mmu_memory_0_4.py",
+        "ailig/platform_memory_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/memory_operations_0_4.rs",
@@ -1190,10 +1192,11 @@
         "ailig/adr/0035-paired-observations.md",
         "ailig/adr/0036-borrowed-returns.md",
         "ailig/adr/0037-selected-borrows.md",
-        "ailig/adr/0038-mmu-simulation.md"
+        "ailig/adr/0038-mmu-simulation.md",
+        "ailig/spec/AILIG_M5_PLATFORM_0_1.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.",
-      "next_action": "Model context switches and address space isolation with typed exception frames.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Typed platform intrinsics emit ELF. Privileged operations are inspected only. Two contexts use private simulated frame banks. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.",
+      "next_action": "Integrate freestanding startup and linkage in M6.",
       "native_backend": "experimental"
     },
     {
