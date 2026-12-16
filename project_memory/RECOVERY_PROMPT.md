@@ -32,3 +32,5 @@ Valide também `ailig simulate-dma-queues-0.1 ailig/examples/m5_dma_queues.json`
 Execute `python -m unittest ailig.tests.test_shared_memory_0_4 docs.fixtures.test_ailig_m5_shared` para verificar a ordenação x86-64.
 
 Consulte a [ADR 0031](../ailig/adr/0031-shared-cir.md) e execute os testes de composição antes de ampliar o controle de fluxo compartilhado.
+
+Confira a [ADR 0032](../ailig/adr/0032-shared-branches.md) antes de modelar desvios dependentes de leituras concorrentes.

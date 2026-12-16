@@ -222,3 +222,63 @@ class CompositionTests(unittest.TestCase):
         alias = alias.replace('block read = [', 'block read = [{"name":"also","type":"ref"},')
         with self.assertRaises(ValueError):
             execute(memory.compile(alias), bindings)
+
+    def test_shared_branch_paths(self):
+        from ailig.shared_cir_0_4 import execute, specialize
+        source = (ROOT / "examples/m5_shared_branch.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        for opcode, literal in (("eq", 1), ("lt", 2)):
+            text = source.replace("u64.eq", "u64." + opcode).replace('"literal":1', f'"literal":{literal}')
+            module = memory.compile(text)
+            self.assertEqual(module, self.rust("compile-g-memory-0.4", text))
+            for args, orders in (((1, 1), ["release", "release"]), ((2, 2), ["seq_cst", "seq_cst"]),
+                                 ((1, 2), ["release", "seq_cst"]), ((2**64 - 1, 1), ["seq_cst", "release"])):
+                for task, argument in zip(bindings["tasks"], args):
+                    task["argument"] = argument
+                plan = specialize(module, bindings)
+                self.assertEqual([t["operations"][0]["order"] for t in plan["tasks"]], orders)
+                report = execute(module, bindings)["execution"]["exploration"]
+                self.assertEqual([0, 0] in [o["results"] for o in report["outcomes"]], args != (2, 2))
+                self.assertTrue(all(o["cells"] == list(args) for o in report["outcomes"]))
+
+    def test_shared_branch_inactive_arm(self):
+        from ailig.shared_cir_0_4 import specialize
+        source = (ROOT / "examples/m5_shared_branch.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        head, tail = source.split("block firm")
+        bad = head + "block firm" + tail.replace('jump {"arguments":[{"source":"param:a"',
+                                                  'jump {"arguments":[{"source":"param:b"')
+        module = memory.compile(bad)
+        self.assertEqual(module, self.rust("compile-g-memory-0.4", bad))
+        with self.assertRaisesRegex(ValueError, "provenance differs"):
+            specialize(module, bindings)
+        bad = source.replace('"false_arguments":[{"source":"param:a"', '"false_arguments":[{"source":"param:b"')
+        with self.assertRaisesRegex(ValueError, "aliased"):
+            specialize(memory.compile(bad), bindings)
+
+    def test_shared_branch_rejects_dynamic_guard(self):
+        from ailig.shared_cir_0_4 import specialize
+        source = (ROOT / "examples/m5_shared_branch.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        probe = ('let probe:u64 = atomic.load {"effects":["memory","synchronization"],'
+                 '"inputs":[{"name":"reference","source":"param:a","type":"ref"}],"order":"acquire"}')
+        source = source.replace("let select:", probe + "\nlet select:").replace(
+            '"name":"left","source":"param:x"', '"name":"left","source":"probe:value"')
+        with self.assertRaisesRegex(ValueError, "runtime value"):
+            specialize(memory.compile(source), bindings)
+
+    def test_shared_branch_path_limit(self):
+        from ailig.shared_cir_0_4 import specialize
+        source = (ROOT / "examples/m5_shared_branch.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        call = next(line for line in source.splitlines() if line.startswith("let result:"))
+        for count in (6, 7):
+            calls = [call.replace("result:", f"tmp{i}:") for i in range(count - 1)] + [call]
+            module = memory.compile(source.replace(call, "\n".join(calls)))
+            if count == 6:
+                # Both tasks fit the path limit but together exceed the step budget.
+                with self.assertRaisesRegex(ValueError, "schedule budget"):
+                    specialize(module, bindings)
+            else:
+                with self.assertRaisesRegex(ValueError, "path budget"):
+                    specialize(module, bindings)

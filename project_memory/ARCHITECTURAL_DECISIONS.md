@@ -19,3 +19,5 @@ A [ADR 0029](../ailig/adr/0029-dma-queues.md) define a arbitragem determinístic
 A [ADR 0030](../ailig/adr/0030-shared-x86-tso.md) separa o modelo TSO específico de x86-64 do contrato SeqCst.
 
 A [ADR 0031](../ailig/adr/0031-shared-cir.md) especifica a substituição de parâmetros por células atômicas antes da execução.
+
+A [ADR 0032](../ailig/adr/0032-shared-branches.md) limita os desvios a condições conhecidas antes da execução e verifica a origem das referências por contexto de chamada.

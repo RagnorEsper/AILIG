@@ -404,7 +404,13 @@ def native_smoke(prefix: Path):
     report = shared['execution']['exploration']
     if report['schedules'] != 80 or [o['count'] for o in report['outcomes']] != [18, 22, 22, 18]:
         raise RuntimeError('installed shared CIR differs')
-    return {**stack, 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    branch = json.loads(subprocess.check_output([
+        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        'examples/m5_shared_branch.ailig', 'examples/m5_shared_bindings.json',
+    ], cwd=prefix, timeout=30))
+    if branch['execution'] != shared['execution'] or branch['memory_module_sha256'] == shared['memory_module_sha256']:
+        raise RuntimeError('installed shared branch specialization differs')
+    return {**stack, 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42):

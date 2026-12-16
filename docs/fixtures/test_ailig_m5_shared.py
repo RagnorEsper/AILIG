@@ -55,7 +55,18 @@ class NativeSharedTests(unittest.TestCase):
                 self.assertEqual(receipt["cir_sha256"], report["tasks_sha256"][i])
             exe = work / "shared"
             subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
+                            *[f"-DTASK{i}_VALUE={task['argument']}ULL" for i, task in enumerate(program["tasks"])],
                             fixtures / "ailig_m5_shared.c", *objects, "-o", exe], check=True, timeout=30)
             rows = subprocess.check_output([exe], text=True, timeout=20).splitlines()
             self.assertEqual(len(rows), 2000)
             self.assertLessEqual({tuple(map(int, row.split())) for row in rows}, allowed)
+
+    def test_native_shared_branch(self):
+        examples = Path(__file__).resolve().parents[2] / "ailig/examples"
+        source = (examples / "m5_shared_branch.ailig").read_text()
+        bindings = json.loads((examples / "m5_shared_bindings.json").read_bytes())
+        module = g_memory_0_4.compile(source)
+        for args in ((1, 1), (2, 2), (1, 2), (2**64 - 1, 1)):
+            for task, argument in zip(bindings["tasks"], args):
+                task["argument"] = argument
+            self.check_program(shared_cir_0_4.specialize(module, bindings))
