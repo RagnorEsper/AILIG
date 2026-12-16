@@ -8,6 +8,7 @@ O projeto entrega a linguagem, a toolchain e evidência de conformidade.
 O desenvolvimento está nos marcos M0–M11. O [M4 aceito](docs/AILIG_M4_ACCEPTANCE.json)
 entrega o backend ELF64 experimental para Linux x86-64. O [M5](docs/AILIG_M5_ACCEPTANCE.json) cobre sincronização, dispositivos e controle de plataforma no escopo experimental x86-64. Instruções privilegiadas têm evidência por simulação e inspeção.
 A primeira etapa foi integrada pelo [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
+O [M6](ailig/spec/AILIG_M6_IMAGE_0_1.md) está em validação com uma imagem freestanding x86-64.
 O [exemplo de fluxo atômico](ailig/examples/m5_atomic_flow.ailig) combina
 compare-exchange, aritmética, desvio e junção em uma célula de pilha.
 O [modelo de compartilhamento](ailig/adr/0025-shared-sc-oracle.md) compara duas tarefas com a execução nativa.

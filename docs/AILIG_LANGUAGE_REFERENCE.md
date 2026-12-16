@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `79265c36541d8d2871cce63e207f5d6b18ce76577c4d6019608596d2b7b418d0`. Matriz: `e841bc69471a24718ffd74d560674e06cd9eb36074445161a9ef1768630e9969`.
+Inventário: `a600fa97ab1b11afc42e547877df29a383ce943dedbcaeb88ed2f9027534ce25`. Matriz: `547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5`.
 
 Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -29,7 +29,7 @@ Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 | [bounded-loops](#bounded-loops) | M1 | executable-subset | experimental | ausente/não aplicável | hosted, systems, freestanding, pure |
 | [conformance](#conformance) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [distribution](#distribution) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
-| [freestanding](#freestanding) | M6 | missing | not-implemented | ausente/não aplicável | freestanding |
+| [freestanding](#freestanding) | M6 | partial | experimental | freestanding | freestanding |
 | [hosted-clock](#hosted-clock) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-create](#hosted-create) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-files](#hosted-files) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
@@ -148,18 +148,18 @@ Backend nativo AILIG: `not-applicable`.
 
 OS-independent build, link and startup
 
-Limite: Profile and release obligations are declared; no AILIG-generated freestanding binary, startup/link pipeline or independent boot evidence exists. Other repository OS experiments are not language backend evidence.
+Limite: Static x86-64 image. External Linux laboratory loader, simulated mailbox and INT3. No firmware boot, TLS or physical devices.
 
-Próximo: Provide explicit entry/startup/panic/link sections and minimal boot fixtures without mandatory external OS, allocator or rich runtime; do not deliver a production kernel.
+Próximo: Extend the loader contract to a second test environment and generalize image inputs.
 
-Backend nativo AILIG: `absent`.
+Backend nativo AILIG: `experimental`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
+- source: [ailig/examples/m5_atomic_flow.ailig](../ailig/examples/m5_atomic_flow.ailig)
+- cir: [ailig/memory_cir_0_4.py](../ailig/memory_cir_0_4.py)
+- python: [ailig/freestanding_0_1.py](../ailig/freestanding_0_1.py), [ailig/platform_memory_0_4.py](../ailig/platform_memory_0_4.py), [ailig/toolchain_bundle_0_4.py](../ailig/toolchain_bundle_0_4.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md)
+- tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py)
+- contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md), [ailig/spec/AILIG_M6_IMAGE_0_1.md](../ailig/spec/AILIG_M6_IMAGE_0_1.md)
 
 ## hosted-clock
 
@@ -507,7 +507,7 @@ Atomics, volatile, MMIO and processor operations
 
 Limite: Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Typed platform intrinsics emit ELF. Privileged operations are inspected only. Two contexts use private simulated frame banks. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.
 
-Próximo: Integrate freestanding startup and linkage in M6.
+Próximo: Expand hardware evidence beyond the M6 RAM mailbox and INT3.
 
 Backend nativo AILIG: `experimental`.
 

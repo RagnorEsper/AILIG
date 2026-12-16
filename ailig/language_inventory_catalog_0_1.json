@@ -557,25 +557,38 @@
       "id": "freestanding",
       "title": "OS-independent build, link and startup",
       "milestone": "M6",
-      "status": "missing",
-      "promotion": "not-implemented",
-      "source_profiles": [],
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "freestanding"
+      ],
       "semantic_profiles": [
         "freestanding"
       ],
-      "source": [],
-      "cir": [],
-      "python": [],
+      "source": [
+        "ailig/examples/m5_atomic_flow.ailig"
+      ],
+      "cir": [
+        "ailig/memory_cir_0_4.py"
+      ],
+      "python": [
+        "ailig/freestanding_0_1.py",
+        "ailig/platform_memory_0_4.py",
+        "ailig/toolchain_bundle_0_4.py"
+      ],
       "rust": [],
-      "tests": [],
+      "tests": [
+        "docs/fixtures/test_ailig_m4_scalar.py"
+      ],
       "contracts": [
         "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
         "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "ailig/spec/CHARTER.md"
+        "ailig/spec/CHARTER.md",
+        "ailig/spec/AILIG_M6_IMAGE_0_1.md"
       ],
-      "limits": "Profile and release obligations are declared; no AILIG-generated freestanding binary, startup/link pipeline or independent boot evidence exists. Other repository OS experiments are not language backend evidence.",
-      "next_action": "Provide explicit entry/startup/panic/link sections and minimal boot fixtures without mandatory external OS, allocator or rich runtime; do not deliver a production kernel.",
-      "native_backend": "absent"
+      "limits": "Static x86-64 image. External Linux laboratory loader, simulated mailbox and INT3. No firmware boot, TLS or physical devices.",
+      "next_action": "Extend the loader contract to a second test environment and generalize image inputs.",
+      "native_backend": "experimental"
     },
     {
       "id": "typed-source",
@@ -1196,7 +1209,7 @@
         "ailig/spec/AILIG_M5_PLATFORM_0_1.md"
       ],
       "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Typed platform intrinsics emit ELF. Privileged operations are inspected only. Two contexts use private simulated frame banks. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.",
-      "next_action": "Integrate freestanding startup and linkage in M6.",
+      "next_action": "Expand hardware evidence beyond the M6 RAM mailbox and INT3.",
       "native_backend": "experimental"
     },
     {

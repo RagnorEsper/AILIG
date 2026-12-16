@@ -38,3 +38,5 @@ Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de
 Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, isolamento e inspeção de instruções privilegiadas.
 
 M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_ACCEPTANCE.json) distingue testes nativos, inspeção e simulação.
+
+Em 16/12/2026, o M6 passou a gerar e inspecionar ELF64 estático e observar o resultado 84 em um carregador de laboratório.

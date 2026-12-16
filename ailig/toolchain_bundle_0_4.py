@@ -38,9 +38,10 @@ Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
 Run independent numeric conformance: python PREFIX/bundle.py conformance PREFIX
-Linux x86-64 native compiler smoke (GNU as, ld and objdump required):
+Linux x86-64 native compiler smoke (GNU binutils and cc required):
   python PREFIX/bundle.py native-smoke PREFIX
 From PREFIX, run python -m ailig.backends.x86_64_scalar_0_1 --help.
+From PREFIX, use python -m ailig.freestanding_0_1 --help for build, inspect and smoke.
 
 Run PREFIX/bin/ailig (ailig.exe on Windows). Commands: new DIR, check DIR,
 test DIR, fmt --check DIR, build DIR. The default project uses the stable
@@ -439,7 +440,21 @@ def native_smoke(prefix: Path):
         raise RuntimeError('installed dynamic branch exploration differs')
     nested_result = _shared_branch_fixture(prefix, 'm5_shared_nested.ailig', 0)
     paired_result = _shared_branch_fixture(prefix, 'm5_shared_paired.ailig', 1)
-    return {**stack, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    with tempfile.TemporaryDirectory() as tmp:
+        image = Path(tmp) / 'fixture.elf'
+        command = [sys.executable, '-E', '-S', '-m', 'ailig.freestanding_0_1']
+        inputs = ['examples/m5_atomic_flow.ailig', '--abi', 'metadata/ailig_m3_target_abi_0_1.json']
+        def invoke(args):
+            return json.loads(subprocess.check_output(command + args, cwd=prefix, timeout=60))
+        built = invoke(['build', *inputs, '--output', image,
+                        '--assembler-sha256', _sha(Path('/usr/bin/as').read_bytes()),
+                        '--linker-sha256', _sha(Path('/usr/bin/ld').read_bytes())])
+        inspected = invoke(['inspect', image])
+        boot = invoke(['smoke', *inputs])
+        if (boot['mailbox'] != 84 or boot['trap'] != 3
+                or inspected['sha256'] != built['sha256'] or boot['sha256'] != built['sha256']):
+            raise RuntimeError('installed freestanding image differs')
+    return {**stack, 'freestanding': boot, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _shared_branch_fixture(prefix, name, expected_left):
