@@ -534,6 +534,8 @@ fn interrupted_dispatch_does_not_repeat() {
     let request = loop {
         match listener.accept() {
             Ok((mut peer, _)) => {
+                // Windows can inherit nonblocking mode from the listener.
+                peer.set_nonblocking(false).unwrap();
                 peer.set_read_timeout(Some(Duration::from_secs(10)))
                     .unwrap();
                 let mut request = [0; 8];

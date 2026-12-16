@@ -54,3 +54,5 @@ Em 16/12/2026, o PR #7 incorporou compilação e replay Rust de Flow 0.5 e verif
 Em 16/12/2026, o M7 incorporou despacho nativo dos cinco efeitos, cancelamento cooperativo, reserva persistente e recuperação offline.
 
 Em 16/12/2026, o M7 incorporou admissão assinada, conclusão assíncrona, auditoria e teste de recuperação após interrupção do processo.
+
+No teste de interrupção do PR #7 o socket aceito passa explicitamente ao modo bloqueante com timeout, inclusive no Windows (WSAEWOULDBLOCK em ced3a6a).
