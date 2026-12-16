@@ -16,3 +16,5 @@ O M5 inclui [interrupções DMA simuladas](../ailig/adr/0028-dma-irq.md) em Pyth
 O plano passou a incluir M10 e M11. O M5 ganhou simulação de filas DMA concorrentes e prioridade por vetor em Python e Rust.
 
 O M5 passou a comparar as observações de duas tarefas nativas com o modelo TSO em x86-64.
+
+O M5 integrou chamadas com empréstimo e saltos incondicionais à geração de tarefas atômicas a partir do CIR de memória.

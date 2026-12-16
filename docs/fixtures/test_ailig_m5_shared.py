@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from ailig import g_memory_0_4, shared_cir_0_4
 from ailig.backends.x86_64_scalar_0_1 import emit
 from ailig.shared_memory_0_4 import explore_shared, lower_shared
 
@@ -18,6 +19,12 @@ class NativeSharedTests(unittest.TestCase):
         program = json.loads((sources[0].parent / "m5_shared_tasks.json").read_bytes())
         self.assertEqual(lower_shared(program), [s.read_text() for s in sources])
         self.check_program(program)
+
+    def test_native_shared_cir(self):
+        examples = Path(__file__).resolve().parents[2] / "ailig/examples"
+        module = g_memory_0_4.compile((examples / "m5_shared_cir.ailig").read_text())
+        bindings = json.loads((examples / "m5_shared_bindings.json").read_bytes())
+        self.check_program(shared_cir_0_4.specialize(module, bindings))
 
     def test_native_tso(self):
         path = Path(__file__).resolve().parents[2] / "ailig/examples/m5_shared_tso.json"

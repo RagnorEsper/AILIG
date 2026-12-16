@@ -1126,7 +1126,9 @@
         "ailig/examples/m5_dma_trace.json",
         "ailig/examples/m5_dma_irq.json",
         "ailig/examples/m5_dma_queues.json",
-        "ailig/examples/m5_shared_tso.json"
+        "ailig/examples/m5_shared_tso.json",
+        "ailig/examples/m5_shared_cir.ailig",
+        "ailig/examples/m5_shared_bindings.json"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1139,7 +1141,8 @@
         "ailig/g_memory_0_4.py",
         "ailig/shared_memory_0_4.py",
         "ailig/device_memory_0_4.py",
-        "ailig/dma_memory_0_4.py"
+        "ailig/dma_memory_0_4.py",
+        "ailig/shared_cir_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/memory_operations_0_4.rs",
@@ -1169,10 +1172,11 @@
         "ailig/adr/0027-dma-handoff.md",
         "ailig/adr/0028-dma-irq.md",
         "ailig/adr/0029-dma-queues.md",
-        "ailig/adr/0030-shared-x86-tso.md"
+        "ailig/adr/0030-shared-x86-tso.md",
+        "ailig/adr/0031-shared-cir.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration.",
-      "next_action": "Integrate shared atomic cells into general typed CIR and validate provenance across calls.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows and unconditional jumps.",
+      "next_action": "Validate shared slot provenance across conditional branches and joins.",
       "native_backend": "experimental"
     },
     {

@@ -98,7 +98,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     repository=repository.resolve();binary_dir=binary_dir.resolve()
     suffix='.exe' if 'windows' in target else ''
     inputs={f'bin/{name}{suffix}':binary_dir/f'{name}{suffix}' for name in BINARIES}
-    for name in ('m5_device_trace.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
+    for name in ('m5_device_trace.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_shared_bindings.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
         inputs['examples/' + name] = repository / 'ailig/examples' / name
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'
@@ -397,7 +397,14 @@ def native_smoke(prefix: Path):
     )
     flow = _native_fixture(prefix, 'm5_atomic_flow.ailig', flow_entry,
                            (b'lock cmpxchg', b'je ', b'add ', b'sub '), expected=84)
-    return {**stack, 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    shared = json.loads(subprocess.check_output([
+        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        'examples/m5_shared_cir.ailig', 'examples/m5_shared_bindings.json',
+    ], cwd=prefix, timeout=30))
+    report = shared['execution']['exploration']
+    if report['schedules'] != 80 or [o['count'] for o in report['outcomes']] != [18, 22, 22, 18]:
+        raise RuntimeError('installed shared CIR differs')
+    return {**stack, 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42):

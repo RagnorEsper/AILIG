@@ -17,3 +17,5 @@ A [ADR 0028](../ailig/adr/0028-dma-irq.md) define o relógio virtual e o atendim
 A [ADR 0029](../ailig/adr/0029-dma-queues.md) define a arbitragem determinística sem preempção. A recompilação autônoma e as ferramentas próprias têm critérios separados após M9.
 
 A [ADR 0030](../ailig/adr/0030-shared-x86-tso.md) separa o modelo TSO específico de x86-64 do contrato SeqCst.
+
+A [ADR 0031](../ailig/adr/0031-shared-cir.md) especifica a substituição de parâmetros por células atômicas antes da execução.

@@ -169,3 +169,56 @@ class CompositionTests(unittest.TestCase):
                        SOURCE.replace("0.4", "0.9"), SOURCE.replace("return total", "return missing"),
                        CAS.replace("acq_rel", "relaxed")):
             self.rust("check", source, valid=False)
+
+    def test_shared_cir_provenance(self):
+        from ailig.shared_cir_0_4 import execute, specialize
+        from ailig.shared_memory_0_4 import lower_shared
+        source = (ROOT / "examples/m5_shared_cir.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        expected = json.loads((ROOT / "examples/m5_shared_tso.json").read_bytes())
+        module = memory.compile(source)
+        rust = self.rust("compile-g-memory-0.4", source)
+        self.assertEqual(module, rust)
+        self.assertEqual(lower_shared(specialize(module, bindings)), lower_shared(expected))
+        receipt = execute(module, bindings)
+        self.assertEqual(receipt, execute(rust, bindings))
+        self.assertEqual(receipt["execution"]["exploration"]["schedules"], 80)
+        bindings["tasks"][1]["slots"].reverse()
+        same = execute(module, bindings)
+        self.assertNotEqual(receipt["receipt_sha256"], same["receipt_sha256"])
+        self.assertEqual([o["results"] for o in same["execution"]["exploration"]["outcomes"]], [[0, 0]])
+
+    def test_shared_cir_rejects_aliases_and_escapes(self):
+        from ailig.shared_cir_0_4 import specialize
+        source = (ROOT / "examples/m5_shared_cir.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        module = memory.compile(source)
+        for patch in ({"slots": ["left", "left"]}, {"slots": ["left", "other"]},
+                      {"function": "transfer"}, {"argument": True}, {"authority": "unsafe"}):
+            with self.assertRaises(ValueError):
+                specialize(module, dict(bindings, tasks=[dict(bindings["tasks"][0], **patch),
+                                                        bindings["tasks"][1]]))
+        for invalid in (source.replace("param:src", "param:dst"), source.replace('"borrow"', '"move"'),
+                        source.replace('atomic.load {"effects":["memory","synchronization"]',
+                                       'ref.load {"effects":["memory"]').replace(',"order":"acquire"', ''),
+                        source.replace("result:value", "param:value")):
+            with self.assertRaises(ValueError):
+                specialize(memory.compile(invalid), bindings)
+        module["memory_module_sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            specialize(module, bindings)
+
+    def test_shared_jump_slot_identity(self):
+        from ailig.shared_cir_0_4 import execute
+        source = (ROOT / "examples/m5_shared_cir.ailig").read_text()
+        bindings = json.loads((ROOT / "examples/m5_shared_bindings.json").read_bytes())
+        forwarded = source.replace('"source":"param:a"', '"source":"param:b"')
+        module = memory.compile(forwarded)
+        self.assertEqual(module, self.rust("compile-g-memory-0.4", forwarded))
+        report = execute(module, bindings)["execution"]["exploration"]
+        self.assertEqual([o["results"] for o in report["outcomes"]], [[1, 1]])
+        alias = source.replace('{"source":"param:a","type":"ref"}',
+                               '{"source":"param:a","type":"ref"},{"source":"param:a","type":"ref"}')
+        alias = alias.replace('block read = [', 'block read = [{"name":"also","type":"ref"},')
+        with self.assertRaises(ValueError):
+            execute(memory.compile(alias), bindings)
