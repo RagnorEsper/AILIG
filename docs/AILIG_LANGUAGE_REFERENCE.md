@@ -16,9 +16,9 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `979daf32dc2a601ef8e0e3de1b02e5f964357d95adb143e826959f43257efd41`. Matriz: `c857aba44f2ffb5659478feed70ee805a0c01e512406d62d6b2a153bc860269d`.
+Inventário: `15a79427163fbdbcd372e223eff1d52200d887b4c49241f4af1ba7723aa93eaf`. Matriz: `373d5fd369ef96136fc92c45ef2dd39e5026e5dec6f7bec158db8a08a0258e58`.
 
-Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
+Cobertura: 35 grupos, 729 operações e 30 tipos/construtores declarados.
 
 ## Índice por recurso
 
@@ -29,6 +29,7 @@ Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 | [bounded-loops](#bounded-loops) | M1 | executable-subset | experimental | ausente/não aplicável | hosted, systems, freestanding, pure |
 | [conformance](#conformance) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [distribution](#distribution) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
+| [flow-source](#flow-source) | M7 | partial | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [freestanding](#freestanding) | M6 | partial | experimental | freestanding | freestanding |
 | [hosted-clock](#hosted-clock) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-create](#hosted-create) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
@@ -143,6 +144,23 @@ Backend nativo AILIG: `not-applicable`.
 - rust: ausente/não aplicável (ver limite)
 - tests: [ailig/tests/test_toolchain_bundle_0_4.py](../ailig/tests/test_toolchain_bundle_0_4.py)
 - contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml)
+
+## flow-source
+
+Flow source and bounded base library
+
+Limite: Separate Python dialect. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.
+
+Próximo: Extend cross-runtime evidence and integrate owned process and network providers.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_base.flow](../ailig/examples/m7_base.flow), [ailig/examples/m7_hosted.flow](../ailig/examples/m7_hosted.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_base_0_5.py](../ailig/flow_base_0_5.py)
+- rust: ausente/não aplicável (ver limite)
+- tests: [ailig/tests/test_g_flow_0_5.py](../ailig/tests/test_g_flow_0_5.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py)
+- contracts: [ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md)
 
 ## freestanding
 

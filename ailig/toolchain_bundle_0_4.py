@@ -107,7 +107,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
         inputs[f'conformance/{name}']=repository/'ailig/conformance'/name
     if oracle_binary is not None:inputs[f'conformance/native-float-oracle{suffix}']=oracle_binary
-    for folder,pattern in [('schemas','*.json'),('examples','*.ailig'),('spec','*.md')]:
+    for folder,pattern in [('schemas','*.json'),('examples','*.ailig'),('examples','*.flow'),('spec','*.md')]:
         for path in sorted((repository/'ailig'/folder).glob(pattern)):
             inputs[f'{folder}/{path.name}']=path
     for name in ('artifact','arguments','replay'):

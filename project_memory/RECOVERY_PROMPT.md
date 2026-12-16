@@ -46,3 +46,5 @@ Confira a base do PR #5 e valide o M6 com `python -m unittest docs.fixtures.test
 Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes de avançar ao M7.
 
 No M7 execute `python -m unittest ailig.tests.test_hosted_flow_0_4` após compilar os binários Rust e confira a ordem de integração dos PRs dependentes.
+
+Valide também `python -m unittest ailig.tests.test_g_flow_0_5` e os exemplos .flow no pacote Linux.

@@ -1,0 +1,15 @@
+ailig flow 0.5
+profile freestanding
+fn main
+  alloc 16
+  const 21
+  store_le 0
+  repeat 2
+    load_le 0
+    push
+  end
+  sum
+  store_be 8
+  byte 15
+  free
+end

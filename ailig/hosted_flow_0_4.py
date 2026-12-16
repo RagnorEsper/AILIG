@@ -10,7 +10,8 @@ import time
 from ailig import hosted_clock_0_4 as clock, hosted_file_0_4 as file
 from ailig import hosted_create_0_4 as create
 from ailig.hosted_create_provider_0_4 import OperatorCreateProvider
-from ailig.canonical import canonical_bytes, canonical_hash
+from ailig.canonical import canonical_bytes, canonical_hash, ValidationError
+from ailig import flow_base_0_5 as base
 
 MODULES = {"clock": clock, "read": file, "create": create}
 TYPES = {"clock": clock.ClockAuthority, "read": file.NativeFileAuthority,
@@ -31,12 +32,15 @@ def _uint(value, maximum=2**64-1):
 
 def validate(program):
     clock._exact(program, {"schema","profile","imports","functions"})
-    if (program["schema"] != "ailig.hosted-flow/0.4" or program["profile"] != "hosted"
+    modern = program["schema"] == "ailig.flow/0.5"
+    if (not (modern or program["schema"] == "ailig.hosted-flow/0.4")
+            or program["profile"] not in base.PROFILES
+            or (program["profile"] != "hosted" and (not modern or program["imports"]))
             or len(canonical_bytes(program)) > 4194304):
         raise ValueError("invalid hosted flow")
     imports, functions = program["imports"], program["functions"]
     for table in (imports, functions):
-        if type(table) is not dict or not 1 <= len(table) <= 16:
+        if type(table) is not dict or len(table) > 16 or (not modern and not table):
             raise ValueError("invalid flow table")
         for name in table:
             _name(name)
@@ -66,7 +70,10 @@ def validate(program):
                 raise ValueError("invalid instruction")
             op = instruction.get("op")
             total += 1
-            if op == "effect":
+            if modern and op == "base":
+                clock._exact(instruction, {"op","name","arg"})
+                base.check(program["profile"],instruction["name"],instruction["arg"])
+            elif op == "effect":
                 clock._exact(instruction, {"op","import"})
                 if _name(instruction["import"]) not in imports:
                     raise ValueError("unknown import")
@@ -98,14 +105,22 @@ def validate(program):
 def _run(program, invoke):
     events, value, status = [], 0, "succeeded"
     remaining = 16*1024*1024
+    state = base.State(program["profile"])
+    failure = None
 
     def walk(block):
-        nonlocal value, status, remaining
+        nonlocal value, status, remaining, failure
         for ins in block:
             if status != "succeeded":
                 return
             op = ins["op"]
-            if op == "call":
+            if op == "base":
+                try:
+                    value = state.apply(ins["name"],ins["arg"],value)
+                except ValidationError as exc:
+                    status = "base_error"
+                    failure = dict(operation=ins["name"],code=exc.message)
+            elif op == "call":
                 walk(program["functions"][ins["function"]])
             elif op == "repeat":
                 for _ in range(ins["count"]):
@@ -141,6 +156,8 @@ def _run(program, invoke):
     walk(program["functions"]["main"])
     body = dict(schema="ailig.hosted-flow-receipt/0.4",program_sha256=canonical_hash(program),
                 events=events,status=status,value=value)
+    if program["schema"] == "ailig.flow/0.5":
+        body.update(schema="ailig.flow-receipt/0.5",failure=failure)
     return dict(body,receipt_sha256=canonical_hash(body))
 
 
@@ -259,8 +276,12 @@ def example(examples):
 def smoke(examples,binary):
     import secrets
     import tempfile
-    program = example(examples)
+    from ailig import g_flow_0_5 as source
+    program = source.compile((examples/"m7_hosted.flow").read_text(),example(examples)["imports"])
     imports = program["imports"]
+    plain = source.compile((examples/"m7_base.flow").read_text())
+    if source.run(plain)["value"] != 42:
+        raise RuntimeError("base flow failed")
     timer = clock.ClockAuthority(imports["timer"]["artifact"]["artifact_sha256"],
         {"timer":["clock.monotonic-ns"]},epoch=secrets.token_hex(16))
     with tempfile.TemporaryDirectory() as directory, file.NativeFileAuthority(
@@ -268,7 +289,7 @@ def smoke(examples,binary):
         journal = Journal(Path(directory)/"charges.db",4)
         result = journal.execute(program,{"timer":timer,"input":reader},"sample")
         replay(program,result)
-        if (result["status"] != "succeeded" or
+        if (result["status"] != "succeeded" or result["value"] != 10 or
                 [e["import"] for e in result["events"]] != ["input","timer"]*2):
             raise RuntimeError("hosted flow failed")
         return {"status":"passed","charges":len(journal.recover("sample"))}

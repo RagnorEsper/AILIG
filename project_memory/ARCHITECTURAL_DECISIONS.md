@@ -37,3 +37,5 @@ O [ADR 0039](../ailig/adr/0039-platform.md) separa o catálogo de intrínsecos, 
 O [ADR 0040](../ailig/adr/0040-freestanding-image.md) separa a entrada freestanding do carregador de teste.
 
 O [ADR 0041](../ailig/adr/0041-hosted-flow.md) separa a reserva por importação da autorização de cada provedor.
+
+O [ADR 0042](../ailig/adr/0042-flow-source.md) preserva o formato 0.4 e introduz a biblioteca por perfil no formato 0.5.

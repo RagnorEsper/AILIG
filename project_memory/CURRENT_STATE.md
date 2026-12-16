@@ -20,3 +20,5 @@ A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endere
 [M6 concluído](../docs/AILIG_M6_ACCEPTANCE.json) no ambiente de laboratório na branch `m6-freestanding` baseada em `5119b44`. O [contrato da imagem](../ailig/spec/AILIG_M6_IMAGE_0_1.md) define o carregador Linux externo, a caixa simulada e INT3.
 
 M7 parcial sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) compõe kernels e registra reservas persistentes. A ABI hosted mantém os critérios próprios.
+
+Flow 0.5 oferece fonte textual e biblioteca limitada nos quatro perfis. Consulte o [contrato](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md). O interpretador é Python.

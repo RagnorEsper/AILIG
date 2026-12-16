@@ -44,3 +44,5 @@ Em 16/12/2026, o M6 passou a gerar e inspecionar ELF64 estático e observar o re
 O PR #6 registrou o aceite experimental do M6 na implementação `1664b87`. A validação cobre a imagem no carregador Linux x86-64.
 
 Em 16/12/2026, o M7 incorporou chamadas, desvios, repetição, replay e diário de quota para efeitos hosted.
+
+Em 16/12/2026, o PR #7 incorporou Flow 0.5 com coleções, memória local, serialização e importações hosted.

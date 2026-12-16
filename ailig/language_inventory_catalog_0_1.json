@@ -1518,6 +1518,47 @@
       "limits": "Finite name+shape+capacity bindings, graph/ref values and six immutable operations execute in linked four-profile value runtimes. Capacity<=64, node view<=1024 semantic bytes; scoped symbols and relative indices permit sharing/cycles without host recursion. Not raw pointers/provenance, native ABI or generative nominal types; bounded/standalone/temporal-memory paths explicitly reject graphs.",
       "next_action": "Require exact-head M1 acceptance; native/M2 memory lowering remains separate and explicitly unsupported.",
       "native_backend": "absent"
+    },
+    {
+      "id": "flow-source",
+      "title": "Flow source and bounded base library",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/examples/m7_base.flow",
+        "ailig/examples/m7_hosted.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/g_flow_0_5.py",
+        "ailig/flow_base_0_5.py"
+      ],
+      "rust": [],
+      "tests": [
+        "ailig/tests/test_g_flow_0_5.py",
+        "ailig/tests/test_hosted_flow_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md"
+      ],
+      "limits": "Separate Python dialect. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.",
+      "next_action": "Extend cross-runtime evidence and integrate owned process and network providers.",
+      "native_backend": "absent"
     }
   ]
 }
