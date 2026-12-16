@@ -8,3 +8,5 @@ antes de propor uma promoção.
 Após a distribuição estável do M9, o M10 exige recompilação reproduzível do compilador em AILIG. O M11 exige ferramentas próprias e compilação cruzada.
 
 M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. Próximo marco M7.
+
+M7 em andamento. Completar biblioteca por perfil, processos, rede e integração dos efeitos na sintaxe, mantendo os gates hosted.

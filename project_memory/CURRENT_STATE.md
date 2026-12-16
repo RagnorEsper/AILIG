@@ -18,3 +18,5 @@ O simulador DMA já entrega interrupções com latência e máscara. Até oito f
 A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endereçamento e transições entre usuário e supervisor. A [extensão de plataforma](../ailig/adr/0039-platform.md) acrescenta dois contextos isolados e emissão ELF64. O [aceite do M5](../docs/AILIG_M5_ACCEPTANCE.json) está vinculado à implementação do PR #5 em `77e3030`. A execução privilegiada em hardware físico permanece sem validação.
 
 [M6 concluído](../docs/AILIG_M6_ACCEPTANCE.json) no ambiente de laboratório na branch `m6-freestanding` baseada em `5119b44`. O [contrato da imagem](../ailig/spec/AILIG_M6_IMAGE_0_1.md) define o carregador Linux externo, a caixa simulada e INT3.
+
+M7 parcial sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) compõe kernels e registra reservas persistentes. A ABI hosted mantém os critérios próprios.

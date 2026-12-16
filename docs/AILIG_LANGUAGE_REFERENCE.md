@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `127b9148e5255f430b92ed9fb53dc93df14875e8f93d8f966c3a764883e9cc88`. Matriz: `547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5`.
+Inventário: `979daf32dc2a601ef8e0e3de1b02e5f964357d95adb143e826959f43257efd41`. Matriz: `c857aba44f2ffb5659478feed70ee805a0c01e512406d62d6b2a153bc860269d`.
 
 Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -165,52 +165,52 @@ Backend nativo AILIG: `experimental`.
 
 Capability-bound clock capture and replay
 
-Limite: Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API.
+Limite: Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Promote scoped slice with exact-head evidence and integrate general typed effect sequencing and errors without ambient authority.
+Próximo: Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py)
-- python: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py)
+- python: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
 - rust: [ailig/validator-rs/src/hosted_clock_0_4.rs](../ailig/validator-rs/src/hosted_clock_0_4.rs)
-- tests: [ailig/tests/test_hosted_clock_0_4.py](../ailig/tests/test_hosted_clock_0_4.py)
-- contracts: [ailig/spec/HOSTED_CLOCK_ABI_0_4.md](../ailig/spec/HOSTED_CLOCK_ABI_0_4.md)
+- tests: [ailig/tests/test_hosted_clock_0_4.py](../ailig/tests/test_hosted_clock_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py)
+- contracts: [ailig/spec/HOSTED_CLOCK_ABI_0_4.md](../ailig/spec/HOSTED_CLOCK_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md)
 
 ## hosted-create
 
 Operator-approved create-new publication
 
-Limite: Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees.
+Limite: Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Complete cross-session quota/recovery/trust contracts and promote typed effect integration without enabling guest approval issuance.
+Próximo: Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py)
-- python: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py)
+- python: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
 - rust: [ailig/validator-rs/src/hosted_create_0_4.rs](../ailig/validator-rs/src/hosted_create_0_4.rs), [ailig/validator-rs/src/hosted_create_store_0_4.rs](../ailig/validator-rs/src/hosted_create_store_0_4.rs)
-- tests: [ailig/tests/test_hosted_create_0_4.py](../ailig/tests/test_hosted_create_0_4.py)
-- contracts: [ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md](../ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md)
+- tests: [ailig/tests/test_hosted_create_0_4.py](../ailig/tests/test_hosted_create_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py)
+- contracts: [ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md](../ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md)
 
 ## hosted-files
 
 Handle-anchored bounded file reads
 
-Limite: Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API.
+Limite: Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Complete typed interleaved effects, guest errors, provider lifetime and platform/recovery evidence; retain handle-based path confinement.
+Próximo: Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py)
-- python: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py)
+- python: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
 - rust: [ailig/validator-rs/src/hosted_file_0_4.rs](../ailig/validator-rs/src/hosted_file_0_4.rs)
-- tests: [ailig/tests/test_hosted_file_0_4.py](../ailig/tests/test_hosted_file_0_4.py)
-- contracts: [ailig/spec/HOSTED_FILE_READ_ABI_0_4.md](../ailig/spec/HOSTED_FILE_READ_ABI_0_4.md)
+- tests: [ailig/tests/test_hosted_file_0_4.py](../ailig/tests/test_hosted_file_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py)
+- contracts: [ailig/spec/HOSTED_FILE_READ_ABI_0_4.md](../ailig/spec/HOSTED_FILE_READ_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md)
 
 ## indirect-call-tables
 

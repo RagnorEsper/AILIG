@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 192,
+    "python_test_modules": 193,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -95,6 +95,7 @@
       "tests/test_hosted_create_0_4.py",
       "tests/test_hosted_create_provider_0_4.py",
       "tests/test_hosted_file_0_4.py",
+      "tests/test_hosted_flow_0_4.py",
       "tests/test_idempotency.py",
       "tests/test_idempotency_journal.py",
       "tests/test_indirect_call_0_4.py",
@@ -257,9 +258,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 184
+    "specification_documents": 185
   },
-  "matrix_sha256": "547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5",
+  "matrix_sha256": "c857aba44f2ffb5659478feed70ee805a0c01e512406d62d6b2a153bc860269d",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3084,6 +3085,16 @@
       "version": "0.1"
     },
     {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5567176f1e7e141501375b98a475622bf995a72b1a85d82c6c8394ee5f0e8d33",
+      "status": "",
+      "title": "Fluxos hosted 0.4",
+      "version": "0.4"
+    },
+    {
       "classification": "normative",
       "path": "spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
       "rationale": "explicit R1 authority",
@@ -4826,12 +4837,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 134,
+      "experimental": 135,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 190,
+    "classified_artifacts": 191,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4894,7 +4905,7 @@
     {
       "registries": 0,
       "schemas": 50,
-      "specifications": 32,
+      "specifications": 33,
       "version": "0.4"
     }
   ]

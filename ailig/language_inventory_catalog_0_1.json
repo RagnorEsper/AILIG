@@ -791,19 +791,22 @@
         "ailig/hosted_clock_0_4.py"
       ],
       "python": [
-        "ailig/hosted_clock_0_4.py"
+        "ailig/hosted_clock_0_4.py",
+        "ailig/hosted_flow_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/hosted_clock_0_4.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_clock_0_4.py"
+        "ailig/tests/test_hosted_clock_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_CLOCK_ABI_0_4.md"
+        "ailig/spec/HOSTED_CLOCK_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md"
       ],
-      "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API.",
-      "next_action": "Promote scoped slice with exact-head evidence and integrate general typed effect sequencing and errors without ambient authority.",
+      "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.",
       "native_backend": "absent"
     },
     {
@@ -821,19 +824,22 @@
         "ailig/hosted_file_0_4.py"
       ],
       "python": [
-        "ailig/hosted_file_0_4.py"
+        "ailig/hosted_file_0_4.py",
+        "ailig/hosted_flow_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/hosted_file_0_4.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_file_0_4.py"
+        "ailig/tests/test_hosted_file_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md"
+        "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md"
       ],
-      "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API.",
-      "next_action": "Complete typed interleaved effects, guest errors, provider lifetime and platform/recovery evidence; retain handle-based path confinement.",
+      "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.",
       "native_backend": "absent"
     },
     {
@@ -851,20 +857,23 @@
         "ailig/hosted_create_0_4.py"
       ],
       "python": [
-        "ailig/hosted_create_0_4.py"
+        "ailig/hosted_create_0_4.py",
+        "ailig/hosted_flow_0_4.py"
       ],
       "rust": [
         "ailig/validator-rs/src/hosted_create_0_4.rs",
         "ailig/validator-rs/src/hosted_create_store_0_4.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_create_0_4.py"
+        "ailig/tests/test_hosted_create_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md"
       ],
-      "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees.",
-      "next_action": "Complete cross-session quota/recovery/trust contracts and promote typed effect integration without enabling guest approval issuance.",
+      "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python composes bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Extend typed source and cross-runtime flow conformance, byte quotas and recovery evidence.",
       "native_backend": "absent"
     },
     {
