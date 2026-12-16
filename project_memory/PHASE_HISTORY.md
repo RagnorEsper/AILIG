@@ -40,3 +40,5 @@ Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, 
 M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_ACCEPTANCE.json) distingue testes nativos, inspeção e simulação.
 
 Em 16/12/2026, o M6 passou a gerar e inspecionar ELF64 estático e observar o resultado 84 em um carregador de laboratório.
+
+O PR #6 registrou o aceite experimental do M6 na implementação `1664b87`. A validação cobre a imagem no carregador Linux x86-64.

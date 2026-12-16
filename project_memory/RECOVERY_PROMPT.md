@@ -42,3 +42,5 @@ Verifique a [seleção dinâmica de referências](../ailig/adr/0037-selected-bor
 Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m unittest ailig.tests.test_device_memory_0_4` e a plataforma com `python -m unittest docs.fixtures.test_ailig_m5_shared.PlatformTests`.
 
 Confira a base do PR #5 e valide o M6 com `python -m unittest docs.fixtures.test_ailig_m4_scalar.FreestandingTests` e `native-smoke` no pacote Linux instalado.
+
+Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes de avançar ao M7.

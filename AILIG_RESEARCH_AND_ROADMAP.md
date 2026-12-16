@@ -311,7 +311,7 @@ de MMU/privilégio com simulação ou emulação, inspeção do código e negati
 operações ilegais. Declarar limites da evidência de hardware.
 Não entregar drivers de produção.
 
-### M6 — Freestanding na toolchain — em validação
+### M6 — Freestanding na toolchain — concluído no ambiente de laboratório
 
 A [imagem de laboratório](ailig/spec/AILIG_M6_IMAGE_0_1.md) integra M4 e M5. O carregador externo observa a saída 84 por INT3 no Linux x86-64.
 
@@ -425,7 +425,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O M6 valida startup, ligação e imagem freestanding. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 é o próximo marco. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
