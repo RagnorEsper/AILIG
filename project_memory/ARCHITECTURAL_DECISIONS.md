@@ -25,3 +25,5 @@ A [ADR 0032](../ailig/adr/0032-shared-branches.md) limita os desvios a condiçõ
 A [ADR 0033](../ailig/adr/0033-dynamic-shared.md) separa a exploração de caminhos dinâmicos da geração de sequências estáticas.
 
 A [ADR 0034](../ailig/adr/0034-nested-shared.md) define a verificação de prefixos comuns e a preservação de observações na pilha.
+
+A [ADR 0035](../ailig/adr/0035-paired-observations.md) conserva as observações de cada tarefa até o último uso em comparações.

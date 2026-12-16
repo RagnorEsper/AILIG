@@ -158,3 +158,9 @@ class NativeSharedTests(unittest.TestCase):
                        dict(bindings=dict(bindings, schema="ailig.shared-bindings/0.1"))):
             with self.assertRaises(ValueError):
                 _dynamic_assembly(dict(envelope, **change), "ailig_entry", True)
+
+    def test_native_paired_observations(self):
+        self.check_dynamic("m5_shared_paired.ailig", [
+            ("eq", (1, 1), (0, 0)), ("eq", (4, 5), (1, 1)),
+            ("eq", (2, 3), (0, 1)), ("eq", (4, 2), (1, 0)),
+            ("lt", (1, 2), (2**64 - 1, 0)), ("lt", (2, 1), (0, 2**64 - 1))])

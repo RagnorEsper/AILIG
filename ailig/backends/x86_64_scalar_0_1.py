@@ -597,11 +597,10 @@ def _dynamic_assembly(cir, entry_symbol, terminal_traps):
         cursor = -1
         decisions = []
         for guard in guards:
-            origin = positions[guard["origin"]]
-            if origin < cursor:
-                saved.add(origin)
-            cursor = max(cursor, origin)
-            decisions.append((cursor, origin, guard))
+            origins = {v: positions[v] for v in guard["operands"] if isinstance(v, str)}
+            cursor = max(cursor, *origins.values())
+            saved.update(pos for pos in origins.values() if pos < cursor)
+            decisions.append((cursor, origins, guard))
         paths.append((_compile_atomic_source(sources[i], "task.ailig")[0], decisions))
 
     # An inner predicate may refer to an observation older than the outer one.
@@ -613,9 +612,10 @@ def _dynamic_assembly(cir, entry_symbol, terminal_traps):
         instructions, cells, boundaries = _sequence_instructions(sequence, spills)
         start = 0
         segments = []
-        for cursor, origin, guard in decisions:
+        for cursor, origins, guard in decisions:
             stop = boundaries[cursor]
-            segments.append((instructions[start:stop], guard, spills[origin] if origin < cursor else None))
+            offsets = {v: spills[pos] for v, pos in origins.items() if pos < cursor}
+            segments.append((instructions[start:stop], guard, offsets))
             start = stop
         segments.append((instructions[start:], None, None))
         branches.append(segments)
@@ -635,7 +635,7 @@ def _dynamic_assembly(cir, entry_symbol, terminal_traps):
 
 
 def _emit_decisions(code, paths):
-    block, guard, offset = paths[0][0]
+    block, guard, offsets = paths[0][0]
     code.extend(block)
     if guard is None:
         if len(paths) != 1:
@@ -645,23 +645,22 @@ def _emit_decisions(code, paths):
     arms = {False: [], True: []}
     for path in paths:
         prefix, test, slot = path[0]
-        if (prefix != block or slot != offset or test is None
+        if (prefix != block or slot != offsets or test is None
                 or test != dict(guard, expected=test["expected"])):
             raise ValueError("inconsistent dynamic prefix")
         arms[test["expected"]].append(path[1:])
     if not all(arms.values()):
         raise ValueError("missing dynamic alternative")
-    observed = "%rax"
-    if offset is not None:
-        code.append(f"movq {offset}(%rsp), %rcx")
-        observed = "%rcx"
     registers = []
-    for value in guard["operands"]:
-        if value == guard["origin"]:
-            registers.append(observed)
+    for value, scratch in zip(guard["operands"], ("%rcx", "%r11"), strict=True):
+        if value in offsets:
+            code.append(f"movq {offsets[value]}(%rsp), {scratch}")
+        elif isinstance(value, str):
+            registers.append("%rax")
+            continue
         else:
-            code.append(f"movabsq ${value}, %r11")
-            registers.append("%r11")
+            code.append(f"movabsq ${value}, {scratch}")
+        registers.append(scratch)
     label = f".Lmatched_{len(code)}"
     jump = "je" if guard["opcode"] == "u64.eq" else "jb"
     code.extend([f"cmpq {registers[1]}, {registers[0]}", f"{jump} {label}"])

@@ -79,8 +79,8 @@ def _compare(op, values, argument, dynamic):
         else:
             raise ValueError("condition depends on a runtime value")
     origins = {v for v in operands if isinstance(v, str)}
-    if len(origins) > 1:
-        raise ValueError("comparison requires a single atomic origin")
+    if len(origins) == 2:
+        return dict(origins=operands.copy(), opcode=op["op"], operands=operands)
     if origins:
         return dict(origin=origins.pop(), opcode=op["op"], operands=operands)
     return COMPARISONS[op["op"]](*operands)
@@ -235,12 +235,42 @@ def _inline(name, slots, argument, bodies, signatures, ops, paths, callers):
     return result
 
 
-def _check_guards(guards, result):
-    for guard in guards:
-        operands = [result if v == guard["origin"] else v for v in guard["operands"]]
-        if COMPARISONS[guard["opcode"]](*operands) != guard["expected"]:
-            return False
-    return True
+def _guard_filter(pair):
+    """Keep earlier observations in the TSO state through their last comparison."""
+    checks, save, expire = {}, {}, {}
+    for task, (plan, guards) in enumerate(pair):
+        indices = {op["id"]: i for i, op in enumerate(plan["operations"])}
+        last_use = {}
+        for guard in guards:
+            operands = guard["operands"]
+            origins = [v for v in operands if isinstance(v, str)]
+            end = max(indices[v] for v in origins)
+            checks.setdefault((task, end), []).append(guard)
+            for v in origins:
+                if indices[v] < end:
+                    save[task, indices[v]] = v
+                    last_use[v] = max(end, last_use.get(v, -1))
+        for v, index in last_use.items():
+            expire.setdefault((task, index), []).append(v)
+
+    def advance(task, index, result, live):
+        key = task, index
+        if key not in save and key not in checks:
+            return live
+        values = dict(live)
+        origin = pair[task][0]["operations"][index]["id"]
+        for guard in checks.get(key, ()):
+            operands = [result if v == origin else values[v] if isinstance(v, str) else v
+                        for v in guard["operands"]]
+            if COMPARISONS[guard["opcode"]](*operands) != guard["expected"]:
+                return None
+        for v in expire.get(key, ()):
+            del values[v]
+        if key in save:
+            values[origin] = result
+        return tuple(values.items())
+
+    return advance
 
 
 def _dynamic(module, bindings):
@@ -252,17 +282,8 @@ def _dynamic(module, bindings):
     for pair in product(*alternatives):
         program = dict(base, tasks=[task for task, _ in pair])
         guards = [conditions for _, conditions in pair]
-        checks = {}
-        for task, conditions in enumerate(guards):
-            indices = {op["id"]: i for i, op in enumerate(pair[task][0]["operations"])}
-            for guard in conditions:
-                index = indices[guard["origin"]]
-                checks.setdefault((task, index), []).append(guard)
-
-        def accept(task, index, value):
-            return _check_guards(checks.get((task, index), ()), value)
-
-        report = _explore_tso(program, lower_shared(program), accept, 65536 - states)["exploration"]
+        report = _explore_tso(program, lower_shared(program), _guard_filter(pair),
+                              65536 - states)["exploration"]
         states += report["states"]
         for outcome in report["outcomes"]:
             key = tuple(outcome["results"] + outcome["cells"])

@@ -249,20 +249,21 @@ def _transitions(state, steps, arguments):
                            _replace(results, i, result), _replace(buffers, i, queue))
 
 
-def _explore_tso(program, sources, accept=None, max_states=65536):
+def _explore_tso(program, sources, advance=None, max_states=65536):
     tasks = [_compile_atomic_source(s, "task.ailig")[0] for s in sources]
     steps = [t["operations"] for t in tasks]
     arguments = [t["argument"] for t in program["tasks"]]
     initial = tuple(c["initial"] for c in program["cells"])
     # Paths reaching the same state at the same depth have identical continuations.
-    frontier = {((0, 0), initial, (None, None), ((), ())): (1, ())}
+    start = ((0, 0), initial, (None, None), ((), ()))
+    frontier = {(start, ((), ())): (1, ())}
     counts, witnesses, states = Counter(), {}, 0
     while frontier:
         states += len(frontier)
         if states > max_states:
             raise ValueError("TSO state budget exceeded")
         following = {}
-        for state, (count, path) in frontier.items():
+        for (state, live), (count, path) in frontier.items():
             pc, memory, results, buffers = state
             if pc == (len(steps[0]), len(steps[1])) and not any(buffers):
                 key = results + memory
@@ -270,10 +271,14 @@ def _explore_tso(program, sources, accept=None, max_states=65536):
                 witnesses.setdefault(key, list(path))
                 continue
             for action, target in _transitions(state, steps, arguments):
-                if accept is not None and action.startswith("step"):
+                next_live = live
+                if advance is not None and action.startswith("step"):
                     task = int(action[-1])
-                    if not accept(task, pc[task], target[2][task]):
+                    observations = advance(task, pc[task], target[2][task], live[task])
+                    if observations is None:
                         continue
+                    next_live = _replace(live, task, observations)
+                target = (target, next_live)
                 previous, witness = following.get(target, (0, path + (action,)))
                 following[target] = (previous + count, witness)
         frontier = following

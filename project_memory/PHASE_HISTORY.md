@@ -26,3 +26,5 @@ O M5 passou a explorar desvios por observação atômica e a comparar os resulta
 O backend x86-64 também emite objetos com um desvio dinâmico por tarefa, validados contra o explorador TSO.
 
 O M5 passou a preservar observações anteriores em desvios aninhados e a emitir chamadas sucessivas validadas pelo modelo TSO.
+
+O M5 integrou comparações de duas origens no explorador TSO, no backend x86-64 e no teste do pacote instalado.

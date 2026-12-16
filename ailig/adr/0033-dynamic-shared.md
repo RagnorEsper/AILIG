@@ -58,3 +58,5 @@ ponteiros nulos e alinhamento. A validade da memória é obrigação do chamador
 O teste nativo liga os dois objetos à mesma infraestrutura de threads da
 referência C11 e verifica resultados e estados finais em cinco cenários.
 A [ADR 0034](0034-nested-shared.md) amplia a emissão para desvios aninhados e sucessivos.
+
+A [ADR 0035](0035-paired-observations.md) estende as comparações a duas origens atômicas independentes.

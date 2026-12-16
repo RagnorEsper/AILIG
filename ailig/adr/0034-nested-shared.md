@@ -26,3 +26,5 @@ cobrem valores assimétricos, igualdade, comparação sem sinal e chamadas
 sucessivas. O teste do pacote Linux usa o CIR produzido em Rust, compara dois
 objetos emitidos pelo backend Python e verifica resultado, célula e restauração
 da pilha. A evidência permanece limitada ao alvo Linux x86-64.
+
+A [ADR 0035](0035-paired-observations.md) amplia o limite original para duas observações por comparação.

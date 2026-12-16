@@ -385,3 +385,65 @@ class DynamicSharedTests(unittest.TestCase):
             expected[tuple(result + cells)] += 1
         self.assertEqual(report["schedules"], 70)
         self.assertEqual({tuple(o["results"] + o["cells"]): o["count"] for o in report["outcomes"]}, expected)
+
+    def test_paired_observations(self):
+        from collections import Counter
+        from itertools import combinations
+        from ailig.shared_cir_0_4 import execute
+        source = (ROOT / "examples/m5_shared_paired.ailig").read_text()
+        for opcode, initial in (("eq", [0, 0]), ("eq", [1, 0]), ("lt", [2**64 - 1, 0])):
+            text = source.replace("u64.eq", "u64." + opcode)
+            for cell, value in zip(self.bindings["cells"], initial):
+                cell["initial"] = value
+            with TemporaryDirectory() as tmp:
+                path = Path(tmp) / "paired.ailig"
+                path.write_text(text)
+                module = json.loads(subprocess.check_output([BIN, "compile-g-memory-0.4", path], timeout=30))
+            self.assertEqual(module, memory.compile(text))
+            report = execute(module, self.bindings)["execution"]
+            self.assertEqual(report["schedules"], 252)
+            self.assertEqual(len(report["pairs"]), 9)
+
+            def replay(schedule):
+                cells = initial.copy()
+                local, remote, latest, result, pc = ([0, 0] for _ in range(5))
+                for i in schedule:
+                    if pc[i] == 0:
+                        local[i] = cells[i]
+                    elif pc[i] == 1:
+                        remote[i] = cells[1-i]
+                    elif pc[i] == 2:
+                        latest[i] = cells[1-i]
+                    elif pc[i] == 3:
+                        if opcode == "eq":
+                            skip = latest[i] == 1 and remote[i] == local[i]
+                        else:
+                            skip = latest[i] < 1 and remote[i] < local[i]
+                        if not skip:
+                            cells[i] = 1
+                    else:
+                        result[i] = cells[1-i]
+                    pc[i] += 1
+                self.assertEqual(pc, [5, 5])
+                return tuple(result + cells)
+
+            expected = Counter(replay([int(i in pos) for i in range(10)]) for pos in combinations(range(10), 5))
+            for outcome in report["outcomes"]:
+                key = tuple(outcome["results"] + outcome["cells"])
+                self.assertEqual(outcome["count"], expected.pop(key))
+                self.assertEqual(replay([int(a[-1]) for a in outcome["witness"]["actions"]]), key)
+            self.assertFalse(expected)
+
+    def test_paired_guards_reuse_and_expiry(self):
+        from ailig.shared_cir_0_4 import _guard_filter
+        plan = dict(operations=[dict(id=f"op{i}") for i in range(3)])
+        guards = [dict(operands=["op0", "op1"], opcode="u64.lt", expected=True),
+                  dict(operands=["op2", "op0"], opcode="u64.eq", expected=True)]
+        advance = _guard_filter([(plan, guards), (plan, [])])
+        live = advance(0, 0, 4, ())
+        self.assertEqual(live, (("op0", 4),))
+        self.assertEqual(advance(1, 0, 99, ()), ())
+        self.assertIsNone(advance(0, 1, 3, live))
+        self.assertEqual(advance(0, 1, 5, live), live)
+        self.assertIsNone(advance(0, 2, 5, live))
+        self.assertEqual(advance(0, 2, 4, live), ())
