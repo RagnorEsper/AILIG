@@ -1101,5 +1101,42 @@ end
         self.assertFalse(result.stdout)
 
 
+class FreestandingTests(unittest.TestCase):
+    def setUp(self):
+        from ailig import freestanding_0_1
+        self.backend = freestanding_0_1
+        self.source = TARGET.parents[2]/"ailig/examples/m5_atomic_flow.ailig"
+        self.pins = [sha256(Path("/usr/bin",name).read_bytes()).hexdigest()
+                     for name in ("as","ld")]
+
+    def test_boot_from_poisoned_ram(self):
+        result = self.backend.smoke(self.source,TARGET)
+        self.assertEqual((result["mailbox"],result["trap"]),(84,3))
+        self.assertEqual([s["flags"] for s in result["segments"]],[5,6])
+
+    def test_reject_malformed_images_and_preserve_output(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)/"image"
+            self.backend.build(self.source,TARGET,out,*self.pins)
+            data = out.read_bytes()
+            for offset in [0,16,18,24,32,40,56,64,68,72,80,96,104,112,120,124,152,160,8192]:
+                with self.subTest(offset=offset), self.assertRaises(ValueError):
+                    bad = bytearray(data)
+                    bad[offset] ^= 2
+                    self.backend.inspect_image(bytes(bad))
+            for bad in [b"", data[:-1], data+b"garbage"]:
+                with self.assertRaises(ValueError):
+                    self.backend.inspect_image(bad)
+            with self.assertRaises(ValueError):
+                self.backend.build(self.source,TARGET,out,self.pins[0],"0"*64)
+            self.assertEqual(data,out.read_bytes())
+            with self.assertRaises(ValueError):
+                self.backend.smoke(out,TARGET)
+            result = subprocess.run([sys.executable,"-m","ailig.freestanding_0_1",
+                                     "inspect",self.source],capture_output=True)
+            self.assertEqual(result.returncode,1)
+            self.assertEqual(json.loads(result.stderr)["stage"],"inspect")
+
+
 if __name__ == "__main__":
     unittest.main()

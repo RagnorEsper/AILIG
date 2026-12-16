@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "db51d9c9416e28188e0b76d521ebff3c44a13bb3e82c3564a0eec12b72919249",
+  "catalog_sha256": "3be27381bf8bffde67ba7872ecbbff2ad5060b8d1490cd74f55bf719dd6bc0f5",
   "features": [
     {
       "evidence": {
@@ -325,7 +325,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "2c97e301449e39d62aaae09538ad13abb8797bcc3ccbd0de123379e418cdcaf8"
+            "sha256": "de276346fc28d3e6853d5937bb2ec7025d83f8fa6ce3efb451713983d1d50284"
           }
         ],
         "rust": [],
@@ -356,7 +356,13 @@
     },
     {
       "evidence": {
-        "cir": [],
+        "cir": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/memory_cir_0_4.py",
+            "sha256": "9ad739c466cdb6a4adaae43ad9dd62e069f904eea3a414ebbc304684557eb835"
+          }
+        ],
         "contracts": [
           {
             "hash_mode": "utf8-lf",
@@ -372,24 +378,59 @@
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/CHARTER.md",
             "sha256": "71593b85b4353fabe42a7a6241d262a51395894caf44de90c80a8a5fed704fb8"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M6_IMAGE_0_1.md",
+            "sha256": "3b6581bed74f10c0a014a8dbeb1ca78679b9ffaca7d373fa43d268ad404629cc"
           }
         ],
-        "python": [],
+        "python": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/freestanding_0_1.py",
+            "sha256": "b04bf591b7e7f08065d02933e3582482089871425bb06bd75e0291ddb9cd7582"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/platform_memory_0_4.py",
+            "sha256": "ca9a0ffcdc45c1f165461a48d88e61648c2538b2065c571f561f02fa0369e5a9"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/toolchain_bundle_0_4.py",
+            "sha256": "de276346fc28d3e6853d5937bb2ec7025d83f8fa6ce3efb451713983d1d50284"
+          }
+        ],
         "rust": [],
-        "source": [],
-        "tests": []
+        "source": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/examples/m5_atomic_flow.ailig",
+            "sha256": "20413b007d00de42af9acc6e2d9e5f67db40d8fe387a425833223910d7509b39"
+          }
+        ],
+        "tests": [
+          {
+            "hash_mode": "utf8-lf",
+            "path": "docs/fixtures/test_ailig_m4_scalar.py",
+            "sha256": "db6596d475eecb3bdf719a2adc127faad0409886fffecbf2f8397fda59f85d4a"
+          }
+        ]
       },
       "id": "freestanding",
-      "limits": "Profile and release obligations are declared; no AILIG-generated freestanding binary, startup/link pipeline or independent boot evidence exists. Other repository OS experiments are not language backend evidence.",
+      "limits": "Static x86-64 image. External Linux laboratory loader, simulated mailbox and INT3. No firmware boot, TLS or physical devices.",
       "milestone": "M6",
-      "native_backend": "absent",
-      "next_action": "Provide explicit entry/startup/panic/link sections and minimal boot fixtures without mandatory external OS, allocator or rich runtime; do not deliver a production kernel.",
-      "promotion": "not-implemented",
+      "native_backend": "experimental",
+      "next_action": "Extend the loader contract to a second test environment and generalize image inputs.",
+      "promotion": "experimental",
       "semantic_profiles": [
         "freestanding"
       ],
-      "source_profiles": [],
-      "status": "missing",
+      "source_profiles": [
+        "freestanding"
+      ],
+      "status": "partial",
       "title": "OS-independent build, link and startup"
     },
     {
@@ -1372,7 +1413,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "2c97e301449e39d62aaae09538ad13abb8797bcc3ccbd0de123379e418cdcaf8"
+            "sha256": "de276346fc28d3e6853d5937bb2ec7025d83f8fa6ce3efb451713983d1d50284"
           }
         ],
         "rust": [],
@@ -1387,7 +1428,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "ff62fab98d109520d70f3a6646844dd99b4e3ceeeff53adb828175e3bddafa40"
+            "sha256": "db6596d475eecb3bdf719a2adc127faad0409886fffecbf2f8397fda59f85d4a"
           },
           {
             "hash_mode": "utf8-lf",
@@ -1896,7 +1937,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "1f0572cae128c8a3957efcdc4f486c6b2455ec174e8adc3b6183c618339dd199"
+            "sha256": "fb20359e97aa75849099fdabb16bd84f7c6197ab3c5d337415e8249bd5f11c7b"
           }
         ],
         "python": [
@@ -1932,7 +1973,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_language_inventory_0_1.py",
-            "sha256": "2e3f2738fccedbe8de3f144c875d5a5a605ab18c69dd565718693878f61d064b"
+            "sha256": "2600c11f453d63ab4eceac1167ef54fc80d3b0d16bb121273d7f96939270b82d"
           }
         ]
       },
@@ -2823,7 +2864,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "ff62fab98d109520d70f3a6646844dd99b4e3ceeeff53adb828175e3bddafa40"
+            "sha256": "db6596d475eecb3bdf719a2adc127faad0409886fffecbf2f8397fda59f85d4a"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2856,7 +2897,7 @@
       "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Typed platform intrinsics emit ELF. Privileged operations are inspected only. Two contexts use private simulated frame banks. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges. Abstract MMU simulation uses one address space, 16 private frames and explicit TLB invalidation.",
       "milestone": "M5",
       "native_backend": "experimental",
-      "next_action": "Integrate freestanding startup and linkage in M6.",
+      "next_action": "Expand hardware evidence beyond the M6 RAM mailbox and INT3.",
       "promotion": "experimental",
       "semantic_profiles": [
         "systems",
@@ -3722,8 +3763,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "79265c36541d8d2871cce63e207f5d6b18ce76577c4d6019608596d2b7b418d0",
-  "normative_matrix_sha256": "e841bc69471a24718ffd74d560674e06cd9eb36074445161a9ef1768630e9969",
+  "inventory_sha256": "127b9148e5255f430b92ed9fb53dc93df14875e8f93d8f966c3a764883e9cc88",
+  "normative_matrix_sha256": "547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5",
   "operations": [
     {
       "admissions": [
@@ -15591,6 +15632,11 @@
     },
     {
       "hash_mode": "utf8-lf",
+      "path": "ailig/freestanding_0_1.py",
+      "sha256": "b04bf591b7e7f08065d02933e3582482089871425bb06bd75e0291ddb9cd7582"
+    },
+    {
+      "hash_mode": "utf8-lf",
       "path": "ailig/function_module_0_2.py",
       "sha256": "0456d2d613c609fbeae0dd6322c98b62a83a41ff6ef452e4f197c0f913afb48d"
     },
@@ -16787,7 +16833,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_language_inventory_0_1.py",
-      "sha256": "2e3f2738fccedbe8de3f144c875d5a5a605ab18c69dd565718693878f61d064b"
+      "sha256": "2600c11f453d63ab4eceac1167ef54fc80d3b0d16bb121273d7f96939270b82d"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17487,7 +17533,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "2c97e301449e39d62aaae09538ad13abb8797bcc3ccbd0de123379e418cdcaf8"
+      "sha256": "de276346fc28d3e6853d5937bb2ec7025d83f8fa6ce3efb451713983d1d50284"
     },
     {
       "hash_mode": "utf8-lf",

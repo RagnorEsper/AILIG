@@ -33,3 +33,5 @@ A [ADR 0037](../ailig/adr/0037-selected-borrows.md) amplia a [ADR 0036](../ailig
 A [ADR 0038](../ailig/adr/0038-mmu-simulation.md) define a máquina virtual privada e a política de invalidação explícita após cada mudança de mapeamento.
 
 O [ADR 0039](../ailig/adr/0039-platform.md) separa o catálogo de intrínsecos, as concessões externas e a simulação de contextos.
+
+O [ADR 0040](../ailig/adr/0040-freestanding-image.md) separa a entrada freestanding do carregador de teste.

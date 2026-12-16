@@ -257,9 +257,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 183
+    "specification_documents": 184
   },
-  "matrix_sha256": "e841bc69471a24718ffd74d560674e06cd9eb36074445161a9ef1768630e9969",
+  "matrix_sha256": "547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3074,6 +3074,16 @@
       "version": "0.1"
     },
     {
+      "classification": "experimental",
+      "path": "spec/AILIG_M6_IMAGE_0_1.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "3b6581bed74f10c0a014a8dbeb1ca78679b9ffaca7d373fa43d268ad404629cc",
+      "status": "",
+      "title": "M6 · Imagem de laboratório x86-64 0.1",
+      "version": "0.1"
+    },
+    {
       "classification": "normative",
       "path": "spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
       "rationale": "explicit R1 authority",
@@ -4816,12 +4826,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 133,
+      "experimental": 134,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 189,
+    "classified_artifacts": 190,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4866,7 +4876,7 @@
     {
       "registries": 1,
       "schemas": 105,
-      "specifications": 95,
+      "specifications": 96,
       "version": "0.1"
     },
     {

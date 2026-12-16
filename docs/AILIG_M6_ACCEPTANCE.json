@@ -1,0 +1,111 @@
+{
+  "schema": "ailig.m6-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M6",
+  "repository": "RagnorEsper/AILIG",
+  "implementation_commit": "1664b876284767f091c6ad74e74f9e7b00d70f55",
+  "pull_request": "https://github.com/RagnorEsper/AILIG/pull/6",
+  "target": "x86_64-unknown-none",
+  "criteria": [
+    {
+      "id": "startup-stack-static-data-and-link",
+      "status": "met",
+      "evidence": [
+        "ailig/freestanding_0_1.py",
+        "ailig/spec/AILIG_M6_IMAGE_0_1.md"
+      ]
+    },
+    {
+      "id": "ailig-entry-mailbox-and-trap",
+      "status": "met",
+      "evidence": [
+        "ailig/examples/m5_atomic_flow.ailig",
+        "ailig/platform_memory_0_4.py",
+        "docs/fixtures/test_ailig_m4_scalar.py"
+      ]
+    },
+    {
+      "id": "installed-build-inspection-and-no-hosted-imports",
+      "status": "met",
+      "evidence": [
+        "ailig/toolchain_bundle_0_4.py",
+        "ailig/freestanding_0_1.py",
+        ".github/workflows/ailig-toolchain-packages.yml"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "AILIG M3 contract",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926711"
+    },
+    {
+      "name": "AILIG third-party inventory",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926802"
+    },
+    {
+      "name": "AILIG CIR structural differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926776"
+    },
+    {
+      "name": "AILIG experimental toolchain packages",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926790"
+    },
+    {
+      "name": "AILIG reproducible Rust build",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926997"
+    },
+    {
+      "name": "AILIG CIR 10k differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926813"
+    },
+    {
+      "name": "AILIG CIR structural canonical round-trip",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926862"
+    },
+    {
+      "name": "AILIG M4 scalar ELF",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926784"
+    },
+    {
+      "name": "AILIG M5 atomic u64",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926785"
+    },
+    {
+      "name": "AILIG conformance",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49795926820"
+    }
+  ],
+  "local_tests": {
+    "python": 110,
+    "fixtures": 59,
+    "linux_bundle": [
+      "smoke",
+      "native-smoke",
+      "conformance"
+    ],
+    "mailbox": 84,
+    "trap": 3,
+    "image_sha256": "925a16b2587680f63520c26843b6c7a345bdcd323c2a676489019ae1f061b0eb"
+  },
+  "scope": {
+    "environment": "External Linux x86-64 user-mode loader, RAM-backed device and INT3. Guest ELF has no hosted imports.",
+    "excluded": [
+      "Firmware boot",
+      "TLS",
+      "Physical devices",
+      "Privileged execution"
+    ]
+  },
+  "metadata_commit_policy": "Acceptance, handoff, roadmap and generated references refer to the implementation commit above."
+}
