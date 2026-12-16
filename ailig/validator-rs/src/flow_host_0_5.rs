@@ -1,4 +1,5 @@
 //! Trusted embedding API for Flow 0.5. No grant constructors are exposed to flow source.
+pub mod trust;
 use crate::{
     Result, canonical_hash, flow_0_5 as flow, hosted_clock_0_4 as clock,
     hosted_create_0_4 as create,
@@ -59,14 +60,22 @@ fn session_path(root: &Path, id: &str) -> Result<PathBuf> {
 pub struct Journal {
     root: PathBuf,
     quota: u32,
+    policy: Option<String>,
 }
 impl Journal {
     pub fn initialize(root: &Path, quota: u32) -> Result<Self> {
+        Self::new_store(root, quota, None)
+    }
+    fn new_store(root: &Path, quota: u32, policy: Option<String>) -> Result<Self> {
         if !root.is_absolute() || !(1..=100000).contains(&quota) {
             return Err("invalid journal configuration".into());
         }
         fs::create_dir(root).map_err(ioerr)?;
-        persist(&root.join("quota"), &json!(quota))?;
+        let config = match policy {
+            Some(hash) => json!({"quota":quota,"policy":hash}),
+            None => json!(quota),
+        };
+        persist(&root.join("quota"), &config)?;
         sync_dir(root.parent().ok_or("journal parent")?)?;
         Self::open(root)
     }
@@ -74,13 +83,24 @@ impl Journal {
         if !root.is_absolute() {
             return Err("absolute journal path required".into());
         }
-        let quota = load(&root.join("quota"))?
+        let config = load(&root.join("quota"))?;
+        let (limit, policy) = if config.is_object() {
+            let hash = config["policy"]
+                .as_str()
+                .filter(|h| clock::hex(h, 64))
+                .ok_or("invalid journal policy")?;
+            (&config["quota"], Some(hash.to_owned()))
+        } else {
+            (&config, None)
+        };
+        let quota = limit
             .as_u64()
             .filter(|n| (1..=100000).contains(n))
             .ok_or("quota")? as u32;
         Ok(Self {
             root: root.to_owned(),
             quota,
+            policy,
         })
     }
     fn start(&self, id: &str, hash: &str) -> Result<PathBuf> {
@@ -413,7 +433,13 @@ pub struct Session<'a> {
     pub grants: BTreeMap<String, Grant>,
 }
 impl Session<'_> {
-    pub fn execute(mut self, source: &str, bindings: &V) -> Result<V> {
+    pub fn execute(self, source: &str, bindings: &V) -> Result<V> {
+        self.dispatch(source, bindings, None)
+    }
+    fn dispatch(mut self, source: &str, bindings: &V, signed: Option<&V>) -> Result<V> {
+        if self.journal.policy.is_some() != signed.is_some() {
+            return Err("journal admission mode mismatch".into());
+        }
         let p = compile(source, bindings)?;
         let hash = identity(&p)?;
         if hash != self.approved_sha256
@@ -434,10 +460,19 @@ impl Session<'_> {
         };
         budget.check()?;
         let dir = self.journal.start(self.id, &hash)?;
+        if let Some(ticket) = signed {
+            persist(&dir.join("approval"), ticket)?;
+        }
         let mut seq = 0;
         flow::evaluate(&p, |name, item| {
             budget.check()?;
+            if let Some(ticket) = signed {
+                trust::admit(&ticket["manifest"], name, &self.grants[name])?;
+            }
             self.journal.reserve(self.id, &dir, seq, name)?;
+            if let Some(ticket) = signed {
+                trust::window(&ticket["manifest"], trust::now()?)?;
+            }
             budget.check()?;
             let r = self
                 .grants

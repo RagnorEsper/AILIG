@@ -14,3 +14,5 @@ M7 em andamento. Validar a paridade entre runtimes para Flow 0.5, incluindo proc
 M7 parcial. Acompanhar os critérios de proteção da implantação, aprovação persistente e confiança dos provedores na matriz normativa.
 
 O despacho Rust já cobre os cinco efeitos. A promoção hosted depende da evidência operacional descrita no [contrato nativo](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md).
+
+M7 em validação de plataforma. Conferir os testes de admissão assinada e interrupção antes do aceite.

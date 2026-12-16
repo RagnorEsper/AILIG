@@ -54,3 +54,5 @@ Execute `python -m unittest ailig.tests.test_hosted_resources_0_5` e confira a e
 Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os testes dos provedores. Consulte o [contrato verificado](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md).
 
 Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --test flow_host_0_5` e confira o teste do pacote instalado.
+
+No PR #7, verificar os testes Rust de aprovação, auditoria e recuperação em Linux e Windows. Não confundir replay simples com conclusão assinada.

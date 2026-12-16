@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "f99a650d80055275fedf6b0ee7645fd48965bac708cbf7a42dfb1cc832ecc69d",
+  "catalog_sha256": "e95f83842c3760548ff4760a2b79c8fd34ff70c4b1d440c65e5a0ca809fcd38b",
   "features": [
     {
       "evidence": {
@@ -387,7 +387,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -416,7 +421,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [
@@ -440,7 +450,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -448,7 +458,7 @@
       "limits": "Python and Rust dispatch and replay. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "hosted"
@@ -482,7 +492,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -511,7 +526,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [
@@ -545,7 +565,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -553,7 +573,7 @@
       "limits": "Flow source in Python and Rust. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "pure",
@@ -677,7 +697,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -701,7 +726,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/hosted_clock_0_4.rs",
-            "sha256": "a14c4adfde2764c7ffdff4a9ffed1508badb82e12c9681d1ceba32b06c28c239"
+            "sha256": "a9f4d24156dbf37dfbecec7151e72c60f140ac76c29e32609b3901a9ffe94942"
           },
           {
             "hash_mode": "utf8-lf",
@@ -711,7 +736,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [],
@@ -734,7 +764,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -742,7 +772,7 @@
       "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "hosted"
@@ -779,7 +809,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -808,7 +843,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/hosted_create_store_0_4.rs",
-            "sha256": "711c54ca410eb8654d53bf43461135ae20d429a015158c441cf62f57c271fca6"
+            "sha256": "d439422acf8a3b9e7378797fb800fbe4e34afb06815fb9fd92eca05111e8d7c3"
           },
           {
             "hash_mode": "utf8-lf",
@@ -818,7 +853,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [],
@@ -841,7 +881,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -849,7 +889,7 @@
       "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "hosted"
@@ -886,7 +926,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -910,7 +955,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/hosted_file_0_4.rs",
-            "sha256": "76054c9b9e487fdd232e3ea5e9e3e5fc695a646051080e56919774015c03a72e"
+            "sha256": "d5620ca8302264aadf132dac96ce8002f6fad5e423d4619583f3aa8f1090959a"
           },
           {
             "hash_mode": "utf8-lf",
@@ -920,7 +965,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [],
@@ -943,7 +993,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -951,7 +1001,7 @@
       "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "hosted"
@@ -1857,7 +1907,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
-            "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2"
+            "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+            "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6"
           }
         ],
         "python": [
@@ -1886,7 +1941,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-            "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+            "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
+          },
+          {
+            "hash_mode": "utf8-lf",
+            "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+            "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
           }
         ],
         "source": [
@@ -1910,7 +1970,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-            "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+            "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
           }
         ]
       },
@@ -1918,7 +1978,7 @@
       "limits": "Python and Rust dispatch and replay. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.",
       "milestone": "M7",
       "native_backend": "absent",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "promotion": "experimental",
       "semantic_profiles": [
         "hosted"
@@ -2375,14 +2435,14 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "f7e757a847973d194be9f5d238240c23f797e5bfc5ea5873136193c59621b0a9"
+            "sha256": "56ef51b6d3d681fbe31a46a47e6fc9c71bb7bf8f10016793480fe8b4a3e269bc"
           }
         ],
         "python": [
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/normative_matrix_0_1.py",
-            "sha256": "7a19898e3e1a98d90d90c1784f149fd004abe97cee1b5321d25d6c91bf76378b"
+            "sha256": "b81dbe5450c0357ca7577a7602b0a5de161a201e902d7a1b5d72a27e8c06f743"
           },
           {
             "hash_mode": "utf8-lf",
@@ -4201,8 +4261,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "929c8ebf82788ea8867522ad02128aca22e77bd535fb3cc616447f41619e9f27",
-  "normative_matrix_sha256": "d6d4276a8bd67b3e21ecaa22411d9c2c6cdc21c6cf839028a4636d4e92382c65",
+  "inventory_sha256": "45b9a7cd9c31f1265fc7151316731af37b4e015fdca64014b46a24b718e60776",
+  "normative_matrix_sha256": "6ad95efc37f31ac006a94ad74de1d0af02ea01785504326e682f3e55ada49877",
   "operations": [
     {
       "admissions": [
@@ -15851,7 +15911,8 @@
         "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
         "spec/AILIG_M7_RESOURCES_0_5.md",
         "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing, native dispatch and independent Rust replay.",
       "state": "partial",
@@ -16526,7 +16587,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/normative_matrix_0_1.py",
-      "sha256": "7a19898e3e1a98d90d90c1784f149fd004abe97cee1b5321d25d6c91bf76378b"
+      "sha256": "b81dbe5450c0357ca7577a7602b0a5de161a201e902d7a1b5d72a27e8c06f743"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18205,8 +18266,13 @@
     },
     {
       "hash_mode": "utf8-lf",
+      "path": "ailig/validator-rs/src/flow_host_0_5/trust.rs",
+      "sha256": "e9f297ff5b29443ab30e5c069a96e1e92235fa1cbe8a4645d9acb133866bae90"
+    },
+    {
+      "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/flow_host_0_5.rs",
-      "sha256": "8401286c399b6016d4971a57b20dba2bfae8215578339917c4b04940198749ca"
+      "sha256": "0b7fda6167e313da950d8fabf44e998ab6a656ac6bc36971eae1575252661c4f"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18296,7 +18362,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/hosted_clock_0_4.rs",
-      "sha256": "a14c4adfde2764c7ffdff4a9ffed1508badb82e12c9681d1ceba32b06c28c239"
+      "sha256": "a9f4d24156dbf37dfbecec7151e72c60f140ac76c29e32609b3901a9ffe94942"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18311,12 +18377,12 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/hosted_create_store_0_4.rs",
-      "sha256": "711c54ca410eb8654d53bf43461135ae20d429a015158c441cf62f57c271fca6"
+      "sha256": "d439422acf8a3b9e7378797fb800fbe4e34afb06815fb9fd92eca05111e8d7c3"
     },
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/hosted_file_0_4.rs",
-      "sha256": "76054c9b9e487fdd232e3ea5e9e3e5fc695a646051080e56919774015c03a72e"
+      "sha256": "d5620ca8302264aadf132dac96ce8002f6fad5e423d4619583f3aa8f1090959a"
     },
     {
       "hash_mode": "utf8-lf",
@@ -19011,7 +19077,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/tests/flow_host_0_5.rs",
-      "sha256": "5577eba7195d415d4eb7681a6f59f66e5f856846b94df9bcecf383eff662f48b"
+      "sha256": "64d5b4c3c99f9b517012b9a94e1cb1b9dedc1d358ea92aded2e35735be63cecb"
     },
     {
       "hash_mode": "utf8-lf",

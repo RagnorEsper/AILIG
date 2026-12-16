@@ -273,6 +273,7 @@ def _semantic_gaps() -> list[dict[str, Any]]:
                 "spec/AILIG_M7_RESOURCES_0_5.md",
                 "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
                 "spec/AILIG_M7_NATIVE_HOST_0_5.md",
+                "spec/AILIG_M7_PROTECTED_HOST_0_5.md",
             ],
             "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing, native dispatch and independent Rust replay.",
             "blocks": ["developer-preview.p0-usable-language"],

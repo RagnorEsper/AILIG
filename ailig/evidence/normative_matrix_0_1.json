@@ -262,9 +262,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 189
+    "specification_documents": 190
   },
-  "matrix_sha256": "d6d4276a8bd67b3e21ecaa22411d9c2c6cdc21c6cf839028a4636d4e92382c65",
+  "matrix_sha256": "6ad95efc37f31ac006a94ad74de1d0af02ea01785504326e682f3e55ada49877",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2956,7 +2956,8 @@
         "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
         "spec/AILIG_M7_RESOURCES_0_5.md",
         "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; verify protected deployment, durable approval and recovery, asynchronous completion, network trust policy and platform evidence before promotion. Flow 0.5 provides bounded sequencing, native dispatch and independent Rust replay.",
       "state": "partial",
@@ -3118,9 +3119,19 @@
       "path": "spec/AILIG_M7_NATIVE_HOST_0_5.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "85bbedabf6bd851d6ef39e69ed9217e616b1611799e400ac081a330e8ed4cbd2",
+      "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1",
       "status": "",
       "title": "M7 · Despacho nativo de Flow 0.5",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6",
+      "status": "",
+      "title": "Flow 0.5 · aprovação, conclusão e auditoria do host protegido",
       "version": "0.5"
     },
     {
@@ -4886,12 +4897,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 139,
+      "experimental": 140,
       "informative": 9,
       "normative": 45,
       "superseded": 2
     },
-    "classified_artifacts": 195,
+    "classified_artifacts": 196,
     "open_semantic_gaps": 3,
     "promotion_state": "blocked"
   },
@@ -4960,7 +4971,7 @@
     {
       "registries": 0,
       "schemas": 0,
-      "specifications": 4,
+      "specifications": 5,
       "version": "0.5"
     }
   ]

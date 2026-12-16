@@ -798,7 +798,8 @@
       "rust": [
         "ailig/validator-rs/src/hosted_clock_0_4.rs",
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_hosted_clock_0_4.py",
@@ -810,10 +811,11 @@
         "ailig/spec/HOSTED_CLOCK_ABI_0_4.md",
         "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     },
     {
@@ -838,7 +840,8 @@
       "rust": [
         "ailig/validator-rs/src/hosted_file_0_4.rs",
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_hosted_file_0_4.py",
@@ -850,10 +853,11 @@
         "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md",
         "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     },
     {
@@ -879,7 +883,8 @@
         "ailig/validator-rs/src/hosted_create_0_4.rs",
         "ailig/validator-rs/src/hosted_create_store_0_4.rs",
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_hosted_create_0_4.py",
@@ -891,10 +896,11 @@
         "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md",
         "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     },
     {
@@ -991,7 +997,8 @@
       ],
       "rust": [
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_hosted_resources_0_5.py",
@@ -1003,10 +1010,11 @@
         "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
         "ailig/spec/AILIG_M7_RESOURCES_0_5.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Python and Rust dispatch and replay. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     },
     {
@@ -1592,7 +1600,8 @@
       ],
       "rust": [
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_g_flow_0_5.py",
@@ -1603,10 +1612,11 @@
       "contracts": [
         "ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Flow source in Python and Rust. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     },
     {
@@ -1634,7 +1644,8 @@
       ],
       "rust": [
         "ailig/validator-rs/src/flow_0_5.rs",
-        "ailig/validator-rs/src/flow_host_0_5.rs"
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
         "ailig/tests/test_hosted_resources_0_5.py",
@@ -1646,10 +1657,11 @@
         "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
         "ailig/spec/AILIG_M7_RESOURCES_0_5.md",
         "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
-        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md"
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
       "limits": "Python and Rust dispatch and replay. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.",
-      "next_action": "Verify deployment authority, durable approval, recovery and platform evidence before promotion.",
+      "next_action": "Validate the signed host and interrupted recovery on Linux and Windows before scoped promotion.",
       "native_backend": "absent"
     }
   ]

@@ -285,6 +285,7 @@ struct State {
 }
 #[derive(Clone)]
 pub struct FileAuthority {
+    configured_root: std::path::PathBuf,
     artifact: Arc<Value>,
     root: Arc<Dir>,
     capability: String,
@@ -294,6 +295,18 @@ pub struct FileAuthority {
     state: Arc<Mutex<State>>,
 }
 impl FileAuthority {
+    pub(crate) fn flow_scope(&self) -> Result<Value> {
+        let state = self.state.lock().map_err(|_| "file authority poisoned")?;
+        if state.cancelled || state.revoked || self.start.elapsed() >= self.ttl {
+            return Err("inactive file grant".into());
+        }
+        Ok(
+            json!({"artifact":self.artifact["artifact_sha256"],"epoch":self.epoch,
+                  "root":self.configured_root.to_str().ok_or("non-UTF8 root")?,
+                  "capability":self.capability,"calls":state.remaining,
+                  "bytes":state.bytes,"ttl_ms":self.ttl.as_millis()}),
+        )
+    }
     pub fn new(
         artifact: &Value,
         capability: &str,
@@ -313,9 +326,11 @@ impl FileAuthority {
         {
             return Err("invalid file authority configuration".into());
         }
+        let configured_root = root.to_owned();
         let root = Dir::open_ambient_dir(root, cap_std::ambient_authority())
             .map_err(|_| "file root unavailable")?;
         Ok(Self {
+            configured_root,
             artifact: Arc::new(artifact.clone()),
             root: Arc::new(root),
             capability: capability.to_owned(),

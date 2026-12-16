@@ -60,6 +60,7 @@ impl Default for CreateBudget {
 }
 
 pub struct CreateStore {
+    pub(crate) roots: (std::path::PathBuf, std::path::PathBuf),
     active: AtomicBool,
     remaining: Mutex<CreateBudget>,
     issuer: Arc<()>,
@@ -122,6 +123,7 @@ impl CreateStore {
         if root_path.starts_with(&state_path) || state_path.starts_with(&root_path) {
             return Err(invalid());
         }
+        let roots = (root_path.clone(), state_path.clone());
         let root = Dir::open_ambient_dir(root_path, cap_std::ambient_authority())?;
         let state = Dir::open_ambient_dir(state_path, cap_std::ambient_authority())?;
         let mut options = OpenOptions::new();
@@ -130,6 +132,7 @@ impl CreateStore {
         lock.try_lock_exclusive()?;
         exclusive(&state, &format!("session-{session}"), b"live-session-v1")?;
         Ok(Self {
+            roots,
             active: AtomicBool::new(true),
             remaining: Mutex::new(budget),
             issuer: Arc::new(()),

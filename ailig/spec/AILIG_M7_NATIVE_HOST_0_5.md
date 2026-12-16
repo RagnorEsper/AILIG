@@ -76,6 +76,6 @@ preserve o diário e verifique também CreateStore antes de decidir qualquer
 nova autorização. A recuperação não prova autenticidade de uma raiz
 alterada por um terceiro e não protege contra restauração de backup.
 
-O escopo permanece experimental. Faltam evidências de implantação protegida,
-auditoria durável da decisão do operador, política de confiança de rede
-e conclusão assíncrona para a promoção geral da ABI hosted.
+O [modo protegido](AILIG_M7_PROTECTED_HOST_0_5.md) acrescenta aprovação
+assinada, auditoria, tarefa assíncrona e escopo TCP local. A CLI comum
+permanece restrita ao uso por operador confiável em diários comuns.
