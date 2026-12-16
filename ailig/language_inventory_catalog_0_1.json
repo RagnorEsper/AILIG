@@ -1134,7 +1134,8 @@
         "ailig/examples/m5_shared_dynamic.json",
         "ailig/examples/m5_shared_nested.ailig",
         "ailig/examples/m5_shared_paired.ailig",
-        "ailig/examples/m5_return_borrow.ailig"
+        "ailig/examples/m5_return_borrow.ailig",
+        "ailig/examples/m5_select_borrow.ailig"
       ],
       "cir": [
         "ailig/backends/x86_64_scalar_0_1.py",
@@ -1184,10 +1185,11 @@
         "ailig/adr/0033-dynamic-shared.md",
         "ailig/adr/0034-nested-shared.md",
         "ailig/adr/0035-paired-observations.md",
-        "ailig/adr/0036-borrowed-returns.md"
+        "ailig/adr/0036-borrowed-returns.md",
+        "ailig/adr/0037-selected-borrows.md"
       ],
-      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a borrowed unique u64 reference from one proven parameter across all exits.",
-      "next_action": "Track runtime-selected reference origins across internal calls without transferring ownership.",
+      "limits": "Specialized ABI cells on x86-64 write-back RAM. Structured atomics run sequentially in both interpreters. Native freestanding control flow requires unique stack cells and identical provenance at joins. Shared task plans lower to specialized sequences with bounded SC and x86-64 TSO exploration. Volatile RAM and MMIO are simulated only. Up to eight simulated DMA queues use private buffers, whole-buffer synchronization, one outstanding cycle per queue and non-preemptive interrupt arbitration. Python specializes atomic-only memory CIR across direct borrows, jumps and static branches with identical slot origins at joins. Python TSO exploration and native x86-64 support nested and successive branches with up to two atomic origins per comparison and 256 path pairs. Internal native calls can return a dynamically selected borrowed unique u64 reference. Overlapping possible origins are conservatively rejected at calls and edges.",
+      "next_action": "Extend typed target operations and validate privilege boundaries in simulation.",
       "native_backend": "experimental"
     },
     {

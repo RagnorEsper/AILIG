@@ -161,6 +161,19 @@ class CompositionTests(unittest.TestCase):
                 self.assertEqual(receipt["result"]["value"], a if swapped else (a+b) % 2**64)
                 self.assertEqual(receipt["memory_state"]["total_bytes"], 0)
 
+    def test_selected_borrow_receipts(self):
+        source = (ROOT / "examples/m5_select_borrow.ailig").read_text()
+        model = fixture("freestanding", 64).model
+        module = memory.compile(source)
+        self.assertEqual(module, self.rust("compile-g-memory-0.4", source))
+        for a, b in ((41, 1), (19, 0), (2**64 - 1, 1), (1, 2**64 - 1), (17, 42)):
+            program = execution.build_program(module, model, [], "main", arguments(module, a, b),
+                                              limits(16, 100, 100, 4096, 8192))
+            receipt = execution.execute(program)
+            self.assertEqual(receipt, self.rust("execute-structured-memory-program-0.4", program))
+            self.assertEqual(receipt["result"]["value"], (a + 1) % 2**64 if b == 1 else a)
+            self.assertEqual(receipt["memory_state"]["total_bytes"], 0)
+
     def test_atomic_flow_receipts(self):
         model = fixture("freestanding", 64).model
         module = memory.compile(FLOW)

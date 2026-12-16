@@ -37,4 +37,4 @@ Confira as [regras estáticas](../ailig/adr/0032-shared-branches.md) e a [explor
 
 Valide as [comparações de observações](../ailig/adr/0035-paired-observations.md) com os testes de composição e as fixtures nativas.
 
-Valide a [proveniência entre funções](../ailig/adr/0036-borrowed-returns.md) com os testes de composição e de emissão escalar antes de ampliar a seleção de origens.
+Verifique a [seleção dinâmica de referências](../ailig/adr/0037-selected-borrows.md) nos testes de composição e emissão escalar.

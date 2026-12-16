@@ -1,5 +1,6 @@
 # 0036 — Proveniência de referências devolvidas em chamadas nativas
 
+A [ADR 0037](0037-selected-borrows.md) substitui a restrição de origem única deste registro.
 O backend Linux x86-64 amplia o [fluxo de pilha](0024-atomic-stack-flow.md)
 para funções internas que devolvem uma referência única a u64 recebida por
 empréstimo. A entrada pública continua recebendo dois u64 e devolvendo u64.

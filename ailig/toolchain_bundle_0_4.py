@@ -406,6 +406,15 @@ def native_smoke(prefix: Path):
     )
     returned = _native_fixture(prefix, 'm5_return_borrow.ailig', return_entry,
                                (b'lock xadd', b'call', b'lea'))
+    selected_entry = (
+        '    movq $19, %rdi\n    movq $5, %rsi\n    call ailig_entry\n'
+        '    cmpq $19, %rax\n    jne .Lfail\n'
+        '    movq $41, %rdi\n    movq $1, %rsi\n    call ailig_entry\n'
+        '    movq %rax, %rdi\n    jmp .Lexit\n'
+        '.Lfail:\n    xorl %edi, %edi\n.Lexit:\n'
+    )
+    selected = _native_fixture(prefix, 'm5_select_borrow.ailig', selected_entry,
+                               (b'lock xadd', b'call', b'lea'))
     shared = json.loads(subprocess.check_output([
         sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
         'examples/m5_shared_cir.ailig', 'examples/m5_shared_bindings.json',
@@ -427,7 +436,7 @@ def native_smoke(prefix: Path):
         raise RuntimeError('installed dynamic branch exploration differs')
     nested_result = _shared_branch_fixture(prefix, 'm5_shared_nested.ailig', 0)
     paired_result = _shared_branch_fixture(prefix, 'm5_shared_paired.ailig', 1)
-    return {**stack, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    return {**stack, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _shared_branch_fixture(prefix, name, expected_left):

@@ -30,3 +30,5 @@ O M5 passou a preservar observações anteriores em desvios aninhados e a emitir
 O M5 integrou comparações de duas origens no explorador TSO, no backend x86-64 e no teste do pacote instalado.
 
 O M5 passou a verificar a origem de referências devolvidas por funções internas no backend Linux x86-64.
+
+O M5 passou a propagar referências selecionadas em execução por chamadas aninhadas, saídas e junções no backend de pilha x86-64.

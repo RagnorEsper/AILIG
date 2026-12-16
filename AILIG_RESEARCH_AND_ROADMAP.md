@@ -293,7 +293,7 @@ O [modelo DMA](ailig/adr/0027-dma-handoff.md) verifica posse, direção e coerê
 A [simulação de interrupções](ailig/adr/0028-dma-irq.md) cobre latência, máscara e atendimento por época.
 A [arbitragem DMA](ailig/adr/0029-dma-queues.md) ordena interrupções de até oito filas simuladas.
 O backend x86-64 emite [desvios aninhados e sucessivos](ailig/adr/0034-nested-shared.md) e [comparações entre duas observações atômicas](ailig/adr/0035-paired-observations.md).
-O [retorno de empréstimos](ailig/adr/0036-borrowed-returns.md) preserva uma origem única entre funções. Faltam origens escolhidas em execução e as frentes de hardware abaixo.
+A [seleção de referências emprestadas](ailig/adr/0037-selected-borrows.md) admite múltiplas origens em retornos e junções de funções internas sobre u64. As frentes de hardware abaixo continuam em desenvolvimento.
 
 - Atomics, fences, ordenação e política de data race; volatile não substitui atomic.
 - MMIO/port I/O quando aplicável: larguras, endereços, ordem e efeitos. DMA:

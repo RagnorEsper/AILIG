@@ -136,13 +136,13 @@ def _memory_function(body, signature, types, symbols, is_entry, terminal_traps, 
         slot = slots[entry][source]
         lines.append(f"    movq {ARGUMENT_REGISTERS[index]}, {slot}")
         if parameters[index] != u64:
-            borrowed[source] = slot
+            borrowed[source] = (slot, frozenset({slot}))
     lines.append(f"    jmp {labels[entry]}")
 
-    # A reference names its original storage, never a copy of its contents.
-    # Visit all predecessors before a join and require identical provenance.
+    # A loan tracks the slot holding its address and every possible storage
+    # origin. Visit all predecessors before using the union of their origins.
     parameter_slots = {slots[entry]["param:" + param["name"]]: index
-                       for index, param in enumerate(blocks[entry]["parameters"])}
+                       for index, param in enumerate(blocks[entry]["parameters"]) if parameters[index] != u64}
     incoming = {entry: ({}, borrowed)}
     for name in reversed(order(edges, "$.blocks", "native stack flow")):
         live, borrowed = incoming[name]
@@ -167,6 +167,11 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
         key = "param:" + param["name"]
         if key not in live and key not in borrowed:
             scalars[key] = locations[key]
+
+    def reference_origins(source):
+        if source in live:
+            return frozenset({live[source]})
+        return borrowed[source][1]
 
     def load_scalar(port):
         if "literal" in port:
@@ -202,19 +207,23 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                     load_scalar(port)
                     lines.append(f"    movq %rax, {register}")
                 elif source in live or source in borrowed:
-                    origin = live.get(source, borrowed.get(source))
-                    if origin in seen_references:
+                    origins = reference_origins(source)
+                    if seen_references.intersection(origins):
                         raise ValueError("native stack calls cannot alias unique references")
-                    seen_references.add(origin)
-                    actuals[port["name"]] = origin
-                    instruction = "movq" if origin in parameter_slots else "leaq"
-                    lines.append(f"    {instruction} {origin}, {register}")
+                    seen_references.update(origins)
+                    actuals[port["name"]] = origins
+                    if source in live:
+                        lines.append(f"    leaq {live[source]}, {register}")
+                    else:
+                        lines.append(f"    movq {borrowed[source][0]}, {register}")
                 else:
                     raise ValueError("native stack call requires a live u64 reference")
             lines.append(f'    call {symbols[op["callee"]]}')
             if op["callee"] in returns:
                 # Preserve storage identity without transferring the owner's free right.
-                borrowed[result] = actuals[f'arg{returns[op["callee"]]:04d}']
+                origins = frozenset().union(*(actuals[f"arg{i:04d}"] for i in returns[op["callee"]]))
+                lines.append(f"    movq %rax, {slot}")
+                borrowed[result] = (slot, origins)
             elif types[op["outputs"][0]["type_sha256"]] == u64:
                 lines.append(f"    movq %rax, {slot}")
                 scalars[result] = slot
@@ -225,10 +234,8 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
             elif reference in borrowed:
                 if opcode == "mem.free":
                     raise ValueError("native stack functions cannot free a borrowed reference")
-                location = borrowed[reference]
-                if location in parameter_slots:
-                    lines.append(f"    movq {location}, %rdi")
-                    location = "(%rdi)"
+                lines.append(f"    movq {borrowed[reference][0]}, %rdi")
+                location = "(%rdi)"
             else:
                 raise ValueError("stack reference is not a live local allocation")
             if opcode in memory_operations_0_4.ATOMIC_CELL_ORDERS:
@@ -257,7 +264,7 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.append(f"    movq %rax, {location}")
             else:
                 del live[reference]
-                for alias in [key for key, origin in borrowed.items() if origin == location]:
+                for alias in [key for key, (_, roots) in borrowed.items() if location in roots]:
                     del borrowed[alias]
         elif opcode == "const.unit":
             continue
@@ -300,22 +307,28 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
                 lines.extend((f"    movq {scalars[source]}, %rax",
                               f"    movq %rax, {slots[target][dest]}"))
                 continue
-            origin = live.get(source, borrowed.get(source))
-            if origin in origins:
+            if source not in live and source not in borrowed:
+                raise ValueError("native stack edge requires a live reference")
+            roots = reference_origins(source)
+            if origins.intersection(roots):
                 raise ValueError("native stack edge cannot alias unique references")
-            origins.add(origin)
+            origins.update(roots)
             forwarded.add(source)
             if source in live:
                 owned[dest] = live[source]
-            elif source in borrowed:
-                loans[dest] = borrowed[source]
             else:
-                raise ValueError("native stack edge requires a live reference")
+                pointer = slots[target][dest]
+                lines.extend((f"    movq {borrowed[source][0]}, %rax", f"    movq %rax, {pointer}"))
+                loans[dest] = (pointer, roots)
         if live.keys() - forwarded:
             raise ValueError("native stack edge drops a live allocation")
-        state = (owned, loans)
-        if incoming.setdefault(target, state) != state:
-            raise ValueError("native stack reference provenance differs at join")
+        if target in incoming:
+            prior_owned, prior_loans = incoming[target]
+            if prior_owned != owned or prior_loans.keys() != loans.keys():
+                raise ValueError("native stack reference provenance differs at join")
+            for dest, (pointer, roots) in loans.items():
+                loans[dest] = (pointer, roots | prior_loans[dest][1])
+        incoming[target] = (owned, loans)
         lines.append(f"    jmp {labels[target]}")
 
     term = block["terminator"]
@@ -323,13 +336,12 @@ def _memory_block(block, types, symbols, symbol, signature, slots, labels, block
         if signature["result"] == u64:
             load_scalar(term["value"])
         elif signature["result"]["kind"] == "reference":
-            origin = borrowed.get(term["value"].get("source"))
-            if origin not in parameter_slots:
+            loan = borrowed.get(term["value"].get("source"))
+            if loan is None or not loan[1].issubset(parameter_slots):
                 raise ValueError("cannot return a frame-local or expired reference")
-            index = parameter_slots[origin]
-            if returns.setdefault(function, index) != index:
-                raise ValueError("reference return provenance differs across exits")
-            lines.append(f"    movq {origin}, %rax")
+            pointer, roots = loan
+            returns.setdefault(function, set()).update(parameter_slots[root] for root in roots)
+            lines.append(f"    movq {pointer}, %rax")
         lines.append(f"    jmp {symbol}_return")
     elif term["kind"] == "jump":
         emit_edge(term["target"], term["arguments"])

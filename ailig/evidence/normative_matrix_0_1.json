@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 27,
+    "ailig_examples": 28,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -23,6 +23,7 @@
       "examples/m5_atomic_flow.ailig",
       "examples/m5_atomic_u64.ailig",
       "examples/m5_return_borrow.ailig",
+      "examples/m5_select_borrow.ailig",
       "examples/m5_shared_0.ailig",
       "examples/m5_shared_1.ailig",
       "examples/m5_shared_branch.ailig",
@@ -258,7 +259,7 @@
     ],
     "specification_documents": 182
   },
-  "matrix_sha256": "6aae273263c1bb0b17c67765db522bab24beded59d93f2610ae046c65a9707dd",
+  "matrix_sha256": "126d7ca3cbc681a8701c4862c86ebe3898e382a911c7a753471ffc307ed5a72d",
   "operation_registry": {
     "classes": {
       "effect": 5,
