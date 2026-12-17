@@ -17,6 +17,8 @@ class ToolchainBundleTests(unittest.TestCase):
         for directory in ['schemas','spec','examples','validator-rs','conformance']:(self.repo/'ailig'/directory).mkdir(parents=True)
         (self.repo/'ailig/toolchain_bundle_0_4.py').write_bytes(Path(bundle.__file__).read_bytes())
         for name in bundle.REFERENCE_FILES:(self.repo/'ailig'/name).write_text('# reference fixture\n',encoding='utf-8')
+        vectors = Path(bundle.__file__).parent / 'conformance/graph_repairs_0_5.json'
+        (self.repo / 'ailig/conformance/graph_repairs_0_5.json').write_bytes(vectors.read_bytes())
         for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
             (self.repo/'ailig/conformance'/name).write_text('reference fixture\n',encoding='utf-8')
         for name in ['Cargo.toml','Cargo.lock']:(self.repo/'ailig/validator-rs'/name).write_text('test fixture',encoding='utf-8')
@@ -48,6 +50,7 @@ class ToolchainBundleTests(unittest.TestCase):
         for name in bundle.BINARIES:
             self.assertEqual((self.bin/(name+'.exe')).read_bytes(),(prefix/'bin'/(name+'.exe')).read_bytes())
         self.assertTrue((prefix/'bundle.py').is_file())
+        self.assertTrue((prefix/'conformance/graph_repairs_0_5.json').is_file())
         self.assertFalse((prefix/'source/.git').exists())
 
     def test_existing_files_and_installations_are_preserved(self):

@@ -64,4 +64,4 @@ No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-struct
 
 Para retomar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
 
-Retomar pelo M8. Validar tools.m8.test_projection e a projeção instalada. Verificar diagnose e verify_diagnostics. Avançar na reprodução de edições e reparos no pacote. Reservar a Benchmark Suite completa para depois da revisão M0–M9.
+Retomar pelo M8. Validar tools.m8.test_projection e a projeção instalada. Verificar diagnose e verify_diagnostics. Conferir repair_reports no smoke instalado e revisar as pendências do M8. Reservar a Benchmark Suite completa para depois da revisão M0–M9.

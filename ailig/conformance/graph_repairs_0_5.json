@@ -1,0 +1,938 @@
+{
+  "schema": "ailig.repair-vectors/0.5",
+  "tasks": {
+    "ambiguous": {
+      "report_sha256": "ce7a09136def6c6915a0421bf5ff1158f54cc63e0051316aac7e357c26230ab8",
+      "request": {
+        "allowed": [
+          [
+            "bench",
+            "pick",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return z"
+              }
+            ],
+            "patch_sha256": "1f2d9df12d452f26bd4fca71bdf2d5d79b69e9436befbcc5b1529404509d0e88",
+            "schema": "ailig.cfg-patch/0.5"
+          },
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return y"
+              }
+            ],
+            "patch_sha256": "88a51c20fc2a28eb3e87ab564501bb4cbb43d78cbfe8e412726c1a1c347c2c95",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 2
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 7
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 5
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 9
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 9
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 0
+            },
+            "module": "bench"
+          }
+        ],
+        "command": "repair_cfg",
+        "snapshots": [
+          {
+            "linked_sha256": "e612e9578143a4214c113937052148b25fe1d02ac8c210b7a70ec48f0a530ab7",
+            "nodes": [],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "1be49cac5c6199cd74d4cba0d74c09443fbfdb67fc997552bbf2a943a5dd74fd",
+            "source": "ailig 0.3\nmodule bench\nprofile pure\nexport fn pick(x:u64, y:u64, z:u64) -> u64\n  block entry(x:u64, y:u64, z:u64)\n    return x\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "consumer-veto": {
+      "report_sha256": "7355a41793d92449b76b4c029b083a2d1705b63d3769a7587eac20881e632bb7",
+      "request": {
+        "allowed": [
+          [
+            "arithmetic",
+            "compute",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "ebc2d6d8afe033d204ec1b4eb8a186ee6612d5eefd772cd8415ec981854c5f7e",
+            "edits": [
+              {
+                "site": [
+                  "arithmetic",
+                  "compute",
+                  "entry"
+                ],
+                "statement": "return value"
+              }
+            ],
+            "patch_sha256": "356c40049d6bbfd5e0833f3b62c19816f41c8c470b599fea4fb69bf549dc5826",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 21
+              }
+            ],
+            "entrypoint": "compute",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 21
+            },
+            "module": "arithmetic"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 21
+              }
+            ],
+            "entrypoint": "main",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 42
+            },
+            "module": "consumer"
+          }
+        ],
+        "command": "repair_linked",
+        "expected_link": "c52346ae24efd55bf4b52a2751b72a8aa68610d7daa5519e3bef39dc07d8c6bf",
+        "intermediates": {
+          "middle": "ailig 0.3\nmodule relay\nprofile pure\nimport lib.compute(value:u64) -> u64\nexport fn main(value:u64) -> u64\n  block entry(value:u64)\n    let result:u64 = call lib.compute value\n    return result\nend\n"
+        },
+        "packages": {
+          "arithmetic": "lib"
+        },
+        "root": "ailig 0.3\nmodule consumer\nprofile pure\nimport middle.main(value:u64) -> u64\nexport fn main(value:u64) -> u64\n  block entry(value:u64)\n    let result:u64 = call middle.main value\n    return result\nend\n",
+        "snapshots": [
+          {
+            "linked_sha256": "05c6104275033023253cd630b8edf180366372d14fd525cf901a24c6bd848602",
+            "nodes": [
+              {
+                "block": "entry",
+                "cir": {
+                  "effects": [],
+                  "id": "twice",
+                  "inputs": [
+                    {
+                      "name": "left",
+                      "source": "param:value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    },
+                    {
+                      "name": "right",
+                      "source": "param:value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    }
+                  ],
+                  "op": "u64.add.checked",
+                  "outputs": [
+                    {
+                      "name": "value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    }
+                  ]
+                },
+                "function": "compute",
+                "line": 6,
+                "node_id": "bf796ddf625dd63c89af10f0b0d48d961889d2673c0e5cd166b2847c848c0f59",
+                "operation": "twice",
+                "revision_sha256": "02e3e31a6b39d93d69b5ffc0201d53e2778f13e166d2fbfec4cceb3fe1c4e4f0",
+                "statement": "let twice:u64 = u64.add.checked value value"
+              }
+            ],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "4b0dfe2ffed403325866316f77664d49c74780f4bb32f5ede30707bd2f4989fa",
+            "source": "ailig 0.3\nmodule arithmetic\nprofile pure\nexport fn compute(value:u64) -> u64\n  block entry(value:u64)\n    let twice:u64 = u64.add.checked value value\n    return twice\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "denied": {
+      "report_sha256": "b5e4370fbafecac422fed6c831071ade1ca405907ded20d82e4f27cc6cf5858e",
+      "request": {
+        "allowed": [],
+        "candidates": [
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return y"
+              }
+            ],
+            "patch_sha256": "88a51c20fc2a28eb3e87ab564501bb4cbb43d78cbfe8e412726c1a1c347c2c95",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 3
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 2
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 7
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 5
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 9
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 9
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 0
+            },
+            "module": "bench"
+          }
+        ],
+        "command": "repair_cfg",
+        "snapshots": [
+          {
+            "linked_sha256": "e612e9578143a4214c113937052148b25fe1d02ac8c210b7a70ec48f0a530ab7",
+            "nodes": [],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "1be49cac5c6199cd74d4cba0d74c09443fbfdb67fc997552bbf2a943a5dd74fd",
+            "source": "ailig 0.3\nmodule bench\nprofile pure\nexport fn pick(x:u64, y:u64, z:u64) -> u64\n  block entry(x:u64, y:u64, z:u64)\n    return x\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "first": {
+      "report_sha256": "0769c0461d7a58666512ec372ea50b43979932a9a3b1f1da7ee35d0aa409385e",
+      "request": {
+        "allowed": [
+          [
+            "bench",
+            "pick",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return y"
+              }
+            ],
+            "patch_sha256": "88a51c20fc2a28eb3e87ab564501bb4cbb43d78cbfe8e412726c1a1c347c2c95",
+            "schema": "ailig.cfg-patch/0.5"
+          },
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return z"
+              }
+            ],
+            "patch_sha256": "1f2d9df12d452f26bd4fca71bdf2d5d79b69e9436befbcc5b1529404509d0e88",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 3
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 2
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 7
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 5
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 9
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 9
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 0
+            },
+            "module": "bench"
+          }
+        ],
+        "command": "repair_cfg",
+        "snapshots": [
+          {
+            "linked_sha256": "e612e9578143a4214c113937052148b25fe1d02ac8c210b7a70ec48f0a530ab7",
+            "nodes": [],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "1be49cac5c6199cd74d4cba0d74c09443fbfdb67fc997552bbf2a943a5dd74fd",
+            "source": "ailig 0.3\nmodule bench\nprofile pure\nexport fn pick(x:u64, y:u64, z:u64) -> u64\n  block entry(x:u64, y:u64, z:u64)\n    return x\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "linked": {
+      "report_sha256": "cc96772c5d3f75bcab71c6a69273f225e620d2791f6206e328be237926e6a255",
+      "request": {
+        "allowed": [
+          [
+            "arithmetic",
+            "compute",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "ebc2d6d8afe033d204ec1b4eb8a186ee6612d5eefd772cd8415ec981854c5f7e",
+            "edits": [
+              {
+                "site": [
+                  "arithmetic",
+                  "compute",
+                  "entry"
+                ],
+                "statement": "return value"
+              }
+            ],
+            "patch_sha256": "356c40049d6bbfd5e0833f3b62c19816f41c8c470b599fea4fb69bf549dc5826",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 21
+              }
+            ],
+            "entrypoint": "compute",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 21
+            },
+            "module": "arithmetic"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 21
+              }
+            ],
+            "entrypoint": "main",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 21
+            },
+            "module": "consumer"
+          }
+        ],
+        "command": "repair_linked",
+        "expected_link": "c52346ae24efd55bf4b52a2751b72a8aa68610d7daa5519e3bef39dc07d8c6bf",
+        "intermediates": {
+          "middle": "ailig 0.3\nmodule relay\nprofile pure\nimport lib.compute(value:u64) -> u64\nexport fn main(value:u64) -> u64\n  block entry(value:u64)\n    let result:u64 = call lib.compute value\n    return result\nend\n"
+        },
+        "packages": {
+          "arithmetic": "lib"
+        },
+        "root": "ailig 0.3\nmodule consumer\nprofile pure\nimport middle.main(value:u64) -> u64\nexport fn main(value:u64) -> u64\n  block entry(value:u64)\n    let result:u64 = call middle.main value\n    return result\nend\n",
+        "snapshots": [
+          {
+            "linked_sha256": "05c6104275033023253cd630b8edf180366372d14fd525cf901a24c6bd848602",
+            "nodes": [
+              {
+                "block": "entry",
+                "cir": {
+                  "effects": [],
+                  "id": "twice",
+                  "inputs": [
+                    {
+                      "name": "left",
+                      "source": "param:value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    },
+                    {
+                      "name": "right",
+                      "source": "param:value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    }
+                  ],
+                  "op": "u64.add.checked",
+                  "outputs": [
+                    {
+                      "name": "value",
+                      "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0"
+                    }
+                  ]
+                },
+                "function": "compute",
+                "line": 6,
+                "node_id": "bf796ddf625dd63c89af10f0b0d48d961889d2673c0e5cd166b2847c848c0f59",
+                "operation": "twice",
+                "revision_sha256": "02e3e31a6b39d93d69b5ffc0201d53e2778f13e166d2fbfec4cceb3fe1c4e4f0",
+                "statement": "let twice:u64 = u64.add.checked value value"
+              }
+            ],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "4b0dfe2ffed403325866316f77664d49c74780f4bb32f5ede30707bd2f4989fa",
+            "source": "ailig 0.3\nmodule arithmetic\nprofile pure\nexport fn compute(value:u64) -> u64\n  block entry(value:u64)\n    let twice:u64 = u64.add.checked value value\n    return twice\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "no-match": {
+      "report_sha256": "3ff61ce1717763517959f7880bd7efde3132a2ccf496c9565b1bee5397fe21e0",
+      "request": {
+        "allowed": [
+          [
+            "bench",
+            "pick",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return z"
+              }
+            ],
+            "patch_sha256": "1f2d9df12d452f26bd4fca71bdf2d5d79b69e9436befbcc5b1529404509d0e88",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 3
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 2
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 7
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 5
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 9
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 9
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 0
+            },
+            "module": "bench"
+          }
+        ],
+        "command": "repair_cfg",
+        "snapshots": [
+          {
+            "linked_sha256": "e612e9578143a4214c113937052148b25fe1d02ac8c210b7a70ec48f0a530ab7",
+            "nodes": [],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "1be49cac5c6199cd74d4cba0d74c09443fbfdb67fc997552bbf2a943a5dd74fd",
+            "source": "ailig 0.3\nmodule bench\nprofile pure\nexport fn pick(x:u64, y:u64, z:u64) -> u64\n  block entry(x:u64, y:u64, z:u64)\n    return x\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    },
+    "retry": {
+      "report_sha256": "30f0875f8b493e349341af1e397b91905d4a22e000429a4cab9f7accdf9b1236",
+      "request": {
+        "allowed": [
+          [
+            "bench",
+            "pick",
+            "entry"
+          ]
+        ],
+        "candidates": [
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return missing"
+              }
+            ],
+            "patch_sha256": "ea88cec7facab36fe84c768748464f49377d78fa06cab9c608173f56d1b8fdf3",
+            "schema": "ailig.cfg-patch/0.5"
+          },
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return z"
+              }
+            ],
+            "patch_sha256": "1f2d9df12d452f26bd4fca71bdf2d5d79b69e9436befbcc5b1529404509d0e88",
+            "schema": "ailig.cfg-patch/0.5"
+          },
+          {
+            "base": "20b6ada8646fcecc25c56cf202f3f3bccc76e8bdc7e4b74032a670c5e25063db",
+            "edits": [
+              {
+                "site": [
+                  "bench",
+                  "pick",
+                  "entry"
+                ],
+                "statement": "return y"
+              }
+            ],
+            "patch_sha256": "88a51c20fc2a28eb3e87ab564501bb4cbb43d78cbfe8e412726c1a1c347c2c95",
+            "schema": "ailig.cfg-patch/0.5"
+          }
+        ],
+        "cases": [
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 2
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 3
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 2
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 5
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 7
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 5
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 9
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 1
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 9
+            },
+            "module": "bench"
+          },
+          {
+            "arguments": [
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              },
+              {
+                "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+                "value": 0
+              }
+            ],
+            "entrypoint": "pick",
+            "expected": {
+              "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+              "value": 0
+            },
+            "module": "bench"
+          }
+        ],
+        "command": "repair_cfg",
+        "snapshots": [
+          {
+            "linked_sha256": "e612e9578143a4214c113937052148b25fe1d02ac8c210b7a70ec48f0a530ab7",
+            "nodes": [],
+            "read_only": true,
+            "schema": "ailig.ai-snapshot/0.4",
+            "snapshot_sha256": "1be49cac5c6199cd74d4cba0d74c09443fbfdb67fc997552bbf2a943a5dd74fd",
+            "source": "ailig 0.3\nmodule bench\nprofile pure\nexport fn pick(x:u64, y:u64, z:u64) -> u64\n  block entry(x:u64, y:u64, z:u64)\n    return x\nend\n",
+            "source_name": "module.ailig"
+          }
+        ]
+      }
+    }
+  }
+}

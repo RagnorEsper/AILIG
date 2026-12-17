@@ -11,7 +11,7 @@ M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.jso
 
 ## Sequência de entrega
 
-1. M8 em andamento. Projeção e diagnósticos integrados à distribuição. Consolidar a reprodução das tarefas de edição e reparo no pacote.
+1. M8 em andamento. Projeção e diagnósticos integrados à distribuição. Sete tarefas de edição e reparo integradas ao pacote. Revisar os critérios de saída antes do aceite.
 2. M9. Demonstrar independência operacional e distribuição verificável em instalação limpa.
 3. Revisar M0–M9, corrigir divergências e congelar a referência.
 4. Executar a AILIG Benchmark Suite comparativa com programas complexos e telemetria real.

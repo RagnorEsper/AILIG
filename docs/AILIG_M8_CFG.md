@@ -260,3 +260,22 @@ Um relatório válido de rejeição retorna código 0. A automação deve verifi
 `status` antes de continuar. Falhas de protocolo ou divergência de relatório
 retornam código 1 sem resultado em stdout. A reprodução confirma o conteúdo
 do relatório, sem autenticar seu autor.
+
+## Conformidade de reparos no pacote
+
+O comando `python PREFIX/bundle.py smoke PREFIX` usa os sete vetores
+instalados em `conformance/graph_repairs_0_5.json`. Cada vetor inclui os
+dados de entrada e o hash esperado do relatório produzido pela referência
+Python. A execução usa o binário Rust do pacote, sem importar o repositório.
+
+Quatro tarefas exigem edição aceita e três exigem abstenção. O teste confere
+o conjunto de tarefas, o hash e o estado, reproduz todos os relatórios e
+reaplica cada edição aceita de forma independente. Inclui uma ligação
+transitiva e a recusa de uma mudança incompatível com o consumidor.
+O campo `repair_reports` do resultado associa cada tarefa ao hash validado.
+
+Para conferir a origem dos vetores, execute `python -m unittest tools.m8.test_repairs`
+na raiz do repositório após compilar o ailig-graph. O gerador
+`python -m tools.m8.repair_vectors` escreve os vetores na saída padrão.
+Todos os exemplos são visíveis ao seletor nesta verificação de conformidade.
+A avaliação comparativa continua reservada para depois da revisão geral.
