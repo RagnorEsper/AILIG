@@ -82,3 +82,57 @@ class Projection(unittest.TestCase):
             run = subprocess.run([binary], input=json.dumps(req).encode(), capture_output=True, timeout=30)
             self.assertEqual((run.returncode, run.stdout), (1, b""))
             self.assertIn(b"projection replay mismatch", run.stderr)
+
+
+class Diagnostics(unittest.TestCase):
+    def setUp(self):
+        self.source = Path("ailig/examples/soft_float_structured.ailig").read_text(encoding="utf-8")
+        default = "ailig/validator-rs/target/debug/ailig-graph" + (".exe" if os.name == "nt" else "")
+        self.commands = [[os.environ.get("AILIG_GRAPH_BIN", default)], [sys.executable, "-m", "tools.m8.projection"]]
+
+    def check_case(self, source, code=None, line=None, name="exemplo.ailig"):
+        from tools.m8.projection import diagnose
+        expected = diagnose(source, name)
+        if code:
+            self.assertIsNone(expected["snapshot_sha256"])
+            self.assertEqual(expected["status"], "rejected")
+            diagnostic, = expected["diagnostics"]
+            self.assertEqual((diagnostic["code"], diagnostic["line"]), (code, line))
+        else:
+            self.assertEqual(expected["diagnostics"], [])
+            self.assertEqual(expected["snapshot_sha256"], build_snapshot(source, name)["snapshot_sha256"])
+        req = dict(command="diagnose", source=source, source_name=name)
+        for cmd in self.commands:
+            raw = subprocess.check_output(cmd, input=json.dumps(req).encode(), timeout=30)
+            self.assertEqual(json.loads(raw), expected)
+        return expected
+
+    def test_source_limits(self):
+        self.check_case("é" * 32769, "invalid_source_bounds", 0)
+        self.check_case(self.source + "\r", "invalid_source_bounds", 0)
+        self.check_case(self.source, "invalid_source_name", 0, "")
+
+    def test_compiler_diagnostics(self):
+        self.check_case(self.source)
+        self.check_case("", "invalid_header", 1)
+        self.check_case(self.source.replace("profile pure", "profile bad"), "unsupported_profile", 3)
+        self.check_case(self.source.replace("call double", "call missing"), "unknown_callee", 6)
+        self.check_case(self.source.replace("return result", "return missing"), "unknown_value", 11)
+        self.check_case(self.source.replace("return result", "return   result"))
+        self.check_case(self.source.replace("return(result:f32)", "return(result:bool)"),
+                        "return_type_mismatch", 11)
+
+    def test_replay(self):
+        from tools.m8.projection import diagnose
+        report = diagnose("", "bad")
+        req = dict(command="verify_diagnostics", source="", source_name="bad", report=report)
+        for cmd in self.commands:
+            self.assertEqual(json.loads(subprocess.check_output(cmd, input=json.dumps(req).encode(), timeout=30)), report)
+        report["diagnostics"][0]["line"] = 4
+        del report["report_sha256"]
+        report["report_sha256"] = canonical_hash(report)
+        for cmd in self.commands:
+            for source in ("", self.source):
+                raw = json.dumps(dict(req, source=source)).encode()
+                run = subprocess.run(cmd, input=raw, capture_output=True, timeout=30)
+                self.assertEqual((run.returncode, run.stdout), (1, b""))

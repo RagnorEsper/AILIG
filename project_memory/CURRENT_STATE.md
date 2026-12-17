@@ -70,3 +70,5 @@ M8 — Classificador local com BPE avaliado em 18 instruções. Verificação re
 M8 parcial — Projeção auditável no repositório com verificação de origem, efeitos diretos e destinos. Comparação completa adiada para depois do M9 e da revisão M0–M9.
 
 M8 — Projeção nativa, verificação de recibos e comparação com Python no pacote Linux x86-64 validadas em instalação temporária.
+
+M8 — Diagnósticos estruturados e verificação por recompilação em Python e Rust. Corrigida a classificação de variáveis desconhecidas em return no Rust.

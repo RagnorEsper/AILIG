@@ -53,6 +53,8 @@ fn main() {
                 graph::audit_projection(&value["snapshot"], &value["node_ids"])
             }
             Some("verify_projection") => graph::verify_projection(&value),
+            Some("diagnose") => graph::diagnose(&value),
+            Some("verify_diagnostics") => graph::verify_diagnostics(&value),
             Some("project") => graph::project(&value["snapshot"]),
             Some("select") => graph::select(&value["snapshot"], &value["node_ids"]),
             Some("patch") => graph::build_patch(&value["snapshot"], &value["replacements"]),

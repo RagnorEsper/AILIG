@@ -240,3 +240,23 @@ O teste `python PREFIX/bundle.py smoke PREFIX` audita um exemplo com chamada
 direta, confere o hash da seleção e reproduz o relatório nativo. No Linux
 x86-64, também exige a mesma projeção na implementação Python instalada.
 O campo `projection_sha256` identifica o relatório verificado.
+
+## Diagnósticos estruturados
+
+O binário `ailig-graph`, a referência `python -m tools.m8.projection` e a
+versão Linux instalada `python -m ailig.audit_projection` aceitam o comando
+JSON `diagnose` com `source` e `source_name`. O nome identifica a origem
+lógica. Nenhum desses comandos abre o arquivo informado ou executa o programa.
+
+O relatório `ailig.graph-diagnostics/0.5` associa a fonte e o nome ao resultado.
+Em caso de sucesso, `status` vale `accepted` e `snapshot_sha256` identifica o
+snapshot recompilado. Em caso de rejeição, `status` vale `rejected` e o hash
+do snapshot é nulo. O primeiro diagnóstico traz fase, gravidade, código,
+linha e coluna. As posições começam em 1. Zero indica ausência de posição
+para limites de entrada ou falha na construção do snapshot.
+
+O comando `verify_diagnostics` exige ainda `report` e recompila a entrada.
+Um relatório válido de rejeição retorna código 0. A automação deve verificar
+`status` antes de continuar. Falhas de protocolo ou divergência de relatório
+retornam código 1 sem resultado em stdout. A reprodução confirma o conteúdo
+do relatório, sem autenticar seu autor.

@@ -621,3 +621,43 @@ pub fn verify_projection(request: &Value) -> Result<Value> {
     }
     Ok(expected)
 }
+
+/// Keep the first frontend code and location independent of message wording.
+pub fn diagnose(request: &Value) -> Result<Value> {
+    use sha2::{Digest, Sha256};
+    let source = text(request, "source")?;
+    let name = text(request, "source_name")?;
+    let mut report = json!({"schema":"ailig.graph-diagnostics/0.5","source_name":name,
+        "source_sha256":format!("{:x}",Sha256::digest(source.as_bytes())),
+        "read_only":true,"status":"rejected","snapshot_sha256":null,"diagnostics":[]});
+    let error = if name.is_empty() || name.len() > 4096 || name.contains('\\') {
+        Some(("input", "invalid_source_name".to_owned(), 0, 0))
+    } else if source.len() > 65536 || forbidden(source) {
+        Some(("input", "invalid_source_bounds".to_owned(), 0, 0))
+    } else {
+        match compile_g_structured_0_3(source) {
+            Err(err) => Some(("frontend", err.code, err.line, err.column)),
+            Ok(_) => match build_snapshot(source, name) {
+                Err(_) => Some(("snapshot", "snapshot_rejected".to_owned(), 0, 0)),
+                Ok(snapshot) => {
+                    report["status"] = json!("accepted");
+                    report["snapshot_sha256"] = snapshot["snapshot_sha256"].clone();
+                    None
+                }
+            },
+        }
+    };
+    if let Some((phase, code, line, column)) = error {
+        report["diagnostics"] =
+            json!([{"severity":"error","phase":phase,"code":code,"line":line,"column":column}]);
+    }
+    signed(report, "report_sha256")
+}
+
+pub fn verify_diagnostics(request: &Value) -> Result<Value> {
+    let report = diagnose(request)?;
+    if report != request["report"] {
+        return Err("diagnostics replay mismatch".into());
+    }
+    Ok(report)
+}

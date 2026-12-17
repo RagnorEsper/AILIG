@@ -990,6 +990,8 @@ pub fn compile_g_structured_0_3(
                 }))
             };
             let terminator = if let Some(value) = term.strip_prefix("return ") {
+                let value = value.trim();
+                let returned = edge(value)?;
                 if available.get(value).map(|v| v.0.as_str()) != Some(function.result_text.as_str())
                 {
                     return error(
@@ -998,7 +1000,7 @@ pub fn compile_g_structured_0_3(
                         "return type differs from function",
                     );
                 }
-                json!({"kind":"return","value":edge(value)?})
+                json!({"kind":"return","value":returned})
             } else if term.starts_with("jump ") {
                 let (name, values) = target(term, "jump ", *line)?;
                 json!({

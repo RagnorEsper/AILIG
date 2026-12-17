@@ -38,6 +38,49 @@ def verify(snapshot, node_ids, report):
     return expected
 
 
+def diagnose(source, source_name):
+    from hashlib import sha256
+    from ailig.ai_typed_patch_0_4 import build_snapshot, MAX_SOURCE_BYTES
+    from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
+    from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
+
+    if type(source) is not str or type(source_name) is not str:
+        raise ValueError("source and source_name must be strings")
+    data = source.encode("utf-8")
+    report = dict(schema="ailig.graph-diagnostics/0.5", source_name=source_name,
+                  source_sha256=sha256(data).hexdigest(), status="rejected",
+                  read_only=True, diagnostics=[], snapshot_sha256=None)
+
+    def reject(phase, code, line=0, column=0):
+        report["diagnostics"].append(dict(severity="error", phase=phase, code=code,
+                                          line=line, column=column))
+
+    if not source_name or len(source_name.encode()) > 4096 or "\\" in source_name:
+        reject("input", "invalid_source_name")
+    elif len(data) > MAX_SOURCE_BYTES or any(c in source for c in "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"):
+        reject("input", "invalid_source_bounds")
+    else:
+        try:
+            compile_g_structured_0_3(source)
+        except BoundedSyntaxError as error:
+            reject("frontend", error.code, error.line, error.column)
+        else:
+            try:
+                snap = build_snapshot(source, source_name)
+            except ValueError:
+                reject("snapshot", "snapshot_rejected")
+            else:
+                report.update(status="accepted", snapshot_sha256=snap["snapshot_sha256"])
+    return dict(report, report_sha256=canonical_hash(report))
+
+
+def verify_diagnostics(source, source_name, report):
+    expected = diagnose(source, source_name)
+    if not equal(expected, report):
+        raise ValueError("diagnostics replay mismatch")
+    return expected
+
+
 def main():
     try:
         raw = sys.stdin.buffer.read(4194305)
@@ -46,11 +89,14 @@ def main():
         req = json.loads(raw.decode("utf-8"))
         if type(req) is not dict:
             raise ValueError("expected object")
-        args = req["snapshot"], req["node_ids"]
-        if req["command"] == "project":
-            output = project(*args)
+        if req["command"] == "diagnose":
+            output = diagnose(req["source"], req["source_name"])
+        elif req["command"] == "verify_diagnostics":
+            output = verify_diagnostics(req["source"], req["source_name"], req["report"])
+        elif req["command"] == "project":
+            output = project(req["snapshot"], req["node_ids"])
         elif req["command"] == "verify":
-            output = verify(*args, req["report"])
+            output = verify(req["snapshot"], req["node_ids"], req["report"])
         else:
             raise ValueError("unknown command")
     except (ValueError, TypeError, KeyError, RecursionError) as exc:
