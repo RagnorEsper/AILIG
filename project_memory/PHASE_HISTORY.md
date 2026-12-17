@@ -62,3 +62,5 @@ M7 aceito no [escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) com conferênci
 Revisão após `12037e7` no PR #7. Preservadas as evidências históricas.
 Adicionados testes de regressão aos fluxos de conformidade e às fixtures de M3 e M4.
 As edições locais agora preservam a estrutura compilada.
+
+M8 sobre 2ba7606 · Transações em memória com rejeição de revisão obsoleta e falha integral se um módulo não compilar.

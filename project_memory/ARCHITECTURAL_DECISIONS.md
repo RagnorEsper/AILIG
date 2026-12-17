@@ -51,3 +51,5 @@ O [ADR 0046](../ailig/adr/0046-signed-flow.md) separa chaves de operador e runti
 A [ABI hosted](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md) congela a fronteira lógica do Flow 0.5. Os provedores permanecem experimentais e o núcleo compartilhado mantém 141 operações.
 
 O [ADR 0047](../ailig/adr/0047-local-edit-structure.md) separa alterações locais de expressão e futuras transações de grafo.
+
+O escopo de edição de terminadores é externo à proposta e separado do escopo de operações. Cada transação vincula todo o conjunto de módulos.

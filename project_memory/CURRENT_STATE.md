@@ -30,3 +30,9 @@ O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assina
 A revisão de M0–M7 no PR #7 inclui regressões para os contratos de JSON, fonte,
 emissão, imagem e vínculos hosted. O [ADR 0047](../ailig/adr/0047-local-edit-structure.md)
 define o limite das edições de operação na preparação do M8.
+
+## M8 · Transações de fluxo
+
+A [API experimental](../docs/AILIG_M8_CFG.md) altera terminadores em vários
+módulos puros. A coordenação é Python. A CI compara os snapshots com Rust.
+Continuam pendentes interfaces entre módulos, renomeação e avaliação de reparos.

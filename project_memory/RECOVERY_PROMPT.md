@@ -61,3 +61,5 @@ Retomar pelo M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). 
 Após compilar os binários Rust, rode `python -m unittest ailig.tests.test_review_contracts_0_4`.
 Em Linux x86-64, execute também `python -m unittest discover -s docs/fixtures -p 'test_ailig*.py'`.
 No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-structure.md) ao criar operações de grafo.
+
+Para retomar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
