@@ -207,3 +207,21 @@ demais alternativas. Três controles separados distinguem as três respostas.
 
 O corpus é pequeno e sintético, com uma única função e três ações fechadas.
 Os números não estimam desempenho de LLM, custo de API ou economia de tokens.
+
+## Projeção auditável
+
+Na raiz do repositório, `python -m tools.m8.projection` lê uma solicitação JSON
+de até 4 MiB da entrada padrão. Use `command` igual a `project`, o `snapshot`
+de um módulo puro e uma lista `node_ids` com 1 a 64 IDs distintos.
+O relatório inclui o caminho lógico e o hash da fonte, as posições com
+linha e coluna iniciadas em 1 e fim exclusivo, entradas, saídas, efeitos
+diretos e destinos de chamadas. Os efeitos não incluem uma análise
+transitiva dos corpos chamados. O caminho não é aberto pela ferramenta.
+
+Para conferir o relatório, envie `command` igual a `verify` com o mesmo
+snapshot, a seleção original e o campo `report`. O verificador reconstrói
+os dados do compilador. Uma divergência retorna código 1 e um diagnóstico
+JSON em stderr. O relatório não autoriza edições ou implantação.
+
+Execute `python -m unittest tools.m8.test_projection` após compilar o
+ailig-graph. O hash do contexto selecionado é comparado com o binário Rust.

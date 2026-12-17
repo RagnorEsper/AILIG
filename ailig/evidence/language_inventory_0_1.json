@@ -24,7 +24,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/AILIG_M8_CFG.md",
-            "sha256": "ddb46197cf4a44439966a77b886a3ea8ebe9d1220a83a7061fda28a409757f55"
+            "sha256": "ba80d35dc3cf705e43b12cbfc0b5479cb72f6b8e86d6817b1e0c864e1224b61a"
           }
         ],
         "python": [
@@ -2610,7 +2610,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "f90ff20cd86cee2dd9dd42ea226081ceb8b07907c5e613bb4f7943268649524a"
+            "sha256": "8fb4d24356c5a1d9ebd5f9805f9210933b9ab6d0b4e9497d003bbcfb1ff95781"
           }
         ],
         "python": [
@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "135e995db81746309e4075ca41a1081b8b02778e02406390ac576c62efeb65ee",
+  "inventory_sha256": "f2a202b6a917a0a94480ff048fe179564e28540588404c3051cb27ff74566a07",
   "normative_matrix_sha256": "0a519ffb1e5dffbec7717cfc7a6fe42ab5e28dd1f0f7eafb374a2198eb6bff8b",
   "operations": [
     {

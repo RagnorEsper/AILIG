@@ -66,3 +66,5 @@ M8 — Edição e verificação de exportações em Python e Rust para módulos 
 M8 — Avaliação de cinco tarefas com candidatos fixos, controles de regressão e evidência reproduzível. Medição com modelos e tokenizadores ainda pendente.
 
 M8 — Classificador local com BPE avaliado em 18 instruções. Verificação reproduzida no pacote Linux x86-64. Avaliação com LLM pendente.
+
+M8 parcial — Projeção auditável no repositório com verificação de origem, efeitos diretos e destinos. Comparação completa adiada para depois do M9 e da revisão M0–M9.

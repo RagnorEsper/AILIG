@@ -53,3 +53,5 @@ A [ABI hosted](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md) congela a fronteira l
 O [ADR 0047](../ailig/adr/0047-local-edit-structure.md) separa alterações locais de expressão e futuras transações de grafo.
 
 O escopo de edição de terminadores é externo à proposta e separado do escopo de operações. Cada transação vincula todo o conjunto de módulos.
+
+Decisão — Separar a conformidade contínua da comparação de desempenho. A versão 1.0 depende da revisão geral, avaliação, otimização e revalidação. Preservar M10 e M11 como trilha de autonomia.

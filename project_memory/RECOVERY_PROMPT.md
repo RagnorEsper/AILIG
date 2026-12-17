@@ -63,3 +63,5 @@ Em Linux x86-64, execute também `python -m unittest discover -s docs/fixtures -
 No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-structure.md) ao criar operações de grafo.
 
 Para retomar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
+
+Retomar pelo M8. Validar tools.m8.test_projection e integrar a projeção à distribuição. Reservar a Benchmark Suite completa para depois da revisão M0–M9.
