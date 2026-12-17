@@ -116,3 +116,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Conferidos os dois pacotes da execução 50101793756. Adicionados guia instalado e inspeção ELF/PE.
 
 - 17/12/2026 — M9. Medidos check, build, exec e ELF. Adicionado ensaio Linux em contêiner sem rede.
+
+- 17/12/2026 — M9. Conferido o artefato 17141636181. Comparados os pacotes Linux 54b924ad e eaddd086 em três cargas com desvios.

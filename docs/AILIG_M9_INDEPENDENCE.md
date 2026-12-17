@@ -81,3 +81,30 @@ Compare medianas e picos em máquinas equivalentes, com a mesma carga e os
 mesmos programas. O projeto padrão cobre check, build e exec. A prova ELF
 usa m4_stack_u64. Os resultados não estabelecem limites de regressão para
 programas complexos nem representam o desempenho de outros alvos.
+
+## Comparação de programas com desvios
+
+O perfil 0.2 gera três programas estruturados com 8, 32 e 64 lançamentos.
+Cada lançamento atualiza um saldo, escolhe uma de duas taxas e reúne os
+caminhos no próximo bloco. Os 26, 98 e 194 blocos são explícitos no fonte.
+O cálculo em Python fornece os resultados esperados de 34, 38 e 37.
+A medição verifica cada execução e a repetibilidade do hash de cada build.
+
+Para comparar dois ZIPs no mesmo host, salve a saída do primeiro comando
+de medição em base.json e acrescente `--baseline base.json` ao segundo.
+O relatório divide cada medida atual pela anterior. A ferramenta exige
+o mesmo modelo de CPU, kernel, libc, fonte e resultado esperado. Confere
+as sete amostras e recalcula as medianas e máximos antes da divisão.
+
+A [base 54b924ad](m9/ledger-base.json) e a [revisão eaddd086](m9/ledger-current.json)
+produziram artefatos idênticos nos três tamanhos. O código Rust permaneceu
+igual entre as revisões. Mesmo assim a mediana de check com 64 lançamentos
+variou cerca de 16%. Uma única comparação sequencial não demonstra regressão.
+Repita em ordem alternada e controle a concorrência antes de fixar limites.
+
+Na [execução 50105543704](https://github.com/RagnorEsper/AILIG/actions/runs/50105543704),
+o pacote eaddd086 passou na auditoria e conformidade numérica sem rede.
+A [evidência Linux](m9/linux-offline.json) inclui o digest da imagem e o
+relatório de recursos do host. O workflow fixa essa imagem para as próximas
+execuções. Revalidar o pacote ao atualizar a imagem. Windows MSVC continua
+com auditoria sem checkout em executor hospedado.

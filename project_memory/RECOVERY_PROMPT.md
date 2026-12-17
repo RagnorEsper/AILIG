@@ -73,3 +73,5 @@ No PR #9, verificar os jobs audit e a revisão em audit.json de cada plataforma 
 Verificar os novos jobs inspect do PR #9. Os arquivos docs/m9 registram a revisão 54b924ad e devem permanecer vinculados aos ZIPs daquela execução.
 
 Conferir ailig-linux-runtime, imagem, relatório offline e amostras. RSS nulo significa dado indisponível.
+
+Para M9, consultar docs/m9/linux-offline.json e ledger-current.json. Conferir linux-runtime com a imagem fixada e o perfil 0.2.
