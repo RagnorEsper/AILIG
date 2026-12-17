@@ -132,6 +132,13 @@ jobs:
               if (aggregate["calls"] != 33 or aggregate["rejected"] != 6 or
                       aggregate["fixture_sha256"] != hashlib.sha256(fixture.read_bytes()).hexdigest()):
                   raise SystemExit("aggregate ABI evidence differs")
+              records = native["abi"]["compiled_records"]
+              if set(records) != {"copy", "option", "none"}:
+                  raise SystemExit("missing record emission evidence")
+              for mode, row in records.items():
+                  example = root / f"ailig/examples/m9_record_{mode}.ailig"
+                  if row["calls"] != 4 or row["source_sha256"] != hashlib.sha256(example.read_bytes()).hexdigest():
+                      raise SystemExit("record emission evidence differs")
               evidence["abi"] = native["abi"]
           (temp / "installed.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
       - uses: actions/upload-artifact@v4

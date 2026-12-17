@@ -190,3 +190,26 @@ o retorno. O relatório inclui os hashes da rotina de referência e do ELF.
 A suíte de regressão injeta oito alterações na rotina de teste para verificar
 se o chamador detecta escritas parciais, alterações das guardas, escrita
 após erro, extensão incorreta e aceitação de preenchimento inválido.
+
+## Emissão nativa de registros no Linux x86-64
+
+O emissor aceita uma função freestanding sem efeitos, com um bloco, um
+parâmetro de registro plano e retorno por endereço oculto. O registro contém
+de 1 a 32 campos u8, u16, u32 ou u64. A função pode extrair campos por
+record.get e concluir com record.make, option.some ou option.none. O layout
+vem de physical_layout_0_4. Use --source e --terminal-traps com a ABI M3.
+Não há suporte nesta extensão para funções auxiliares, chamadas entre módulos,
+agregados aninhados, cálculos intermediários ou despacho indireto.
+
+O chamador fornece buffers distintos, acessíveis e com vida útil válida.
+O código verifica endereços nulos, alinhamento, sobreposição e preenchimento
+da entrada antes de escrever. Falhas provocam UD2. O resultado tem padding
+e bytes inativos zerados. Essas verificações não comprovam que o endereço
+está mapeado ou que o buffer tem o tamanho declarado.
+
+O teste instalado compila duas vezes cada exemplo, compara os objetos e
+executa quatro chamadas por programa, com entrada somente para leitura
+e guardas no retorno. Os casos são [reordenação](../ailig/examples/m9_record_copy.ailig),
+[presença](../ailig/examples/m9_record_option.ailig) e
+[ausência](../ailig/examples/m9_record_none.ailig). A evidência aparece em
+abi.compiled_records, separada da rotina de referência do M3.

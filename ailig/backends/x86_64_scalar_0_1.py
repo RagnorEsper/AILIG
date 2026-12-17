@@ -728,6 +728,82 @@ def _atomic_function(entry_symbol, instructions, checked_cells):
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
+def _record_assembly(body, signature, symbol):
+    """Lower a flat unsigned record projection to an M3 hidden return slot."""
+    from ailig.physical_layout_0_4 import build
+
+    def layout(node):
+        return build(dict(profile='freestanding', type=node, representation='native',
+                          target=dict(pointer_bits=64, endianness='little', maximum_alignment=16)))['layout']
+
+    def fields(node):
+        if node['kind'] != 'record' or not 1 <= len(node['fields']) <= 32:
+            raise ValueError('expected a flat record with 1..32 fields')
+        for field in node['fields']:
+            if field['type'].get('name') not in ('u8', 'u16', 'u32', 'u64'):
+                raise ValueError('expected unsigned scalar fields')
+        return {f['name']: (f['offset_bytes'], f['layout']['size_bytes'])
+                for f in layout(node)['fields']}
+
+    if signature['effects'] or signature['abi'] != 'ailig' or len(body['blocks']) != 1:
+        raise ValueError('record emission requires one pure entry block')
+    source, = signature['parameters']
+    inputs = fields(source)
+    result = signature['result']
+    block = body['blocks'][0]
+    param, = block['parameters']
+    ops = block['operations']
+    if not ops or block['terminator'].get('kind') != 'return' or (
+            block['terminator']['value'].get('source') != ops[-1]['id'] + ':value'):
+        raise ValueError('expected direct aggregate return')
+    offsets = {}
+    for op in ops[:-1]:
+        if op['op'] != 'record.get' or op['inputs'][0].get('source') != 'param:' + param['name']:
+            raise ValueError('expected projections of the input record')
+        offsets[op['id'] + ':value'] = inputs[op['selector']]
+    last = ops[-1]
+    shape = layout(result)
+    tag = None
+    if result['kind'] == 'record' and last['op'] == 'record.make':
+        destinations = fields(result)
+    elif result['kind'] == 'option' and last['op'] in ('option.none', 'option.some'):
+        if result['value'].get('name') not in ('u8', 'u16', 'u32', 'u64'):
+            raise ValueError('expected unsigned option payload')
+        tag = int(last['op'] == 'option.some')
+        destinations = {'payload': (shape['payload_offset_bytes'], layout(result['value'])['size_bytes'])} if tag else {}
+    else:
+        raise ValueError('unsupported aggregate constructor')
+    lines = ['.text', f'.globl {symbol}', f'.hidden {symbol}', f'.type {symbol},@function', symbol + ':']
+    for register, desc in (('%rsi', layout(source)), ('%rdi', shape)):
+        lines.extend([f'testq {register}, {register}', 'jz .Linvalid'])
+        if desc['alignment'] > 1:
+            lines.extend([f"testq ${desc['alignment'] - 1}, {register}", 'jnz .Linvalid'])
+    lines.extend(['movq %rdi, %rax', 'subq %rsi, %rax',
+                  f"cmpq ${layout(source)['size_bytes']}, %rax", 'jb .Linvalid',
+                  'movq %rsi, %rax', 'subq %rdi, %rax',
+                  f"cmpq ${shape['size_bytes']}, %rax", 'jb .Linvalid'])
+    occupied = {i for start, width in inputs.values() for i in range(start, start + width)}
+    for i in range(layout(source)['size_bytes']):
+        if i not in occupied:
+            lines.extend([f'cmpb $0, {i}(%rsi)', 'jne .Linvalid'])
+    # Slots are distinct by ABI contract. Initialize all padding and inactive bytes.
+    lines.extend([f"movb $0, {i}(%rdi)" for i in range(shape['size_bytes'])])
+    if tag is not None:
+        lines.append(f'movl ${tag}, (%rdi)')
+    for port in last['inputs']:
+        if port.get('source') not in offsets:
+            raise ValueError('aggregate fields must come from record.get')
+        src, width = offsets[port['source']]
+        dst, size = destinations[port['name']]
+        if width != size:
+            raise ValueError('aggregate copy width mismatch')
+        reg = {1: '%al', 2: '%ax', 4: '%eax', 8: '%rax'}[width]
+        lines.extend([f'mov {src}(%rsi), {reg}', f'mov {reg}, {dst}(%rdi)'])
+    lines.extend(['ret', '.Linvalid:', 'ud2', f'.size {symbol},.-{symbol}',
+                  '.section .note.GNU-stack,"",@progbits'])
+    return ('\n'.join(lines) + '\n').encode('ascii')
+
+
 def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
               provider_raw, export_provider, laboratory_startup=False):
     cir = json.loads(raw.decode("utf-8"))
@@ -759,6 +835,12 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
     u64 = {"kind": "primitive", "name": "u64"}
     u32 = {"kind": "primitive", "name": "u32"}
+    if len(interface["functions"]) == 1:
+        signature = types[interface["functions"][0]["type_sha256"]]
+        if signature["result"]["kind"] in ("record", "option"):
+            if not terminal_traps or split_function or export_provider or laboratory_startup:
+                raise ValueError("aggregate entry requires standalone emission and terminal traps")
+            return _record_assembly(linked["bodies"][0], signature, entry_symbol), None
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
         if signature["abi"] != "ailig" or signature["effects"]:

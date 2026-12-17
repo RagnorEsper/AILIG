@@ -128,3 +128,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Adicionados 31 testes de efeitos e quatro chamadas ELF com verificação de registradores, retorno e flag de direção.
 
 - 17/12/2026 — M9. Exercitadas 33 chamadas de agregados e oito mutações negativas da rotina de referência Linux x86-64.
+
+- 17/12/2026 — M9. Implementada emissão de registros e opções com validação de alinhamento, sobreposição e preenchimento. Cobertura de rejeição com UD2.

@@ -134,6 +134,54 @@ class ScalarEmissionTests(unittest.TestCase):
             capture_output=True, timeout=45,
         )
 
+    def test_record_argument_boundaries(self):
+        source = Path('ailig/examples/m9_record_option.ailig').read_text(encoding='utf-8')
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / 'record.o'
+        self.assertNotEqual(self.run_emitter(obj).returncode, 0)
+        self.assertFalse(obj.exists())
+        result = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for label, change in (
+            ('valid', ''), ('internal padding', 'movb $1, 1(%rsi)'),
+            ('tail padding', 'movb $1, 23(%rsi)'), ('null input', 'xor %esi, %esi'),
+            ('null output', 'xor %edi, %edi'), ('input alignment', 'inc %rsi'),
+            ('output alignment', 'inc %rdi'), ('same slot', 'mov %rsi, %rdi'),
+            ('partial overlap', 'lea 16(%rsi), %rdi'), ('reverse overlap', 'lea -8(%rsi), %rdi'),
+        ):
+            with self.subTest(label=label):
+                asm = self.root / 'wrapper.s'
+                asm.write_text(f""".text
+.globl _start
+_start:
+    subq $64, %rsp
+    mov %rsp, %rdi
+    lea 16(%rsp), %rsi
+    movq $0, (%rsi)
+    movq $42, 8(%rsi)
+    movq $0, 16(%rsi)
+    {change}
+    call ailig_entry
+    mov 8(%rsp), %rdi
+    mov $60, %eax
+    syscall
+.section .note.GNU-stack,"",@progbits
+""", encoding='ascii')
+                wrapper, exe = self.root / 'wrapper.o', self.root / 'check'
+                subprocess.run([self.assembler, '-o', wrapper, asm], check=True)
+                subprocess.run(['ld', '-o', exe, wrapper, obj], check=True)
+                status = subprocess.run([exe], cwd=self.root, timeout=5).returncode
+                self.assertEqual(status, -signal.SIGILL if change else 42)
+
+    def test_record_call_rejects_unsupported_computation(self):
+        source = Path('ailig/examples/m9_record_option.ailig').read_text(encoding='utf-8')
+        source = source.replace('    let result:', '    let x:u64 = u64.add.wrapping field field\n    let result:')
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / 'record.o'
+        result = self.run_emitter(obj, terminal_traps=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(obj.exists())
+
     def test_reproducible_elf_executes_wrapping_add(self):
         obj = self.root / "first.o"
         second = self.root / "second.o"

@@ -96,3 +96,5 @@ M9 — Conferidos os relatórios de 110ac66 nos dois alvos. Suíte de memória e
 M9 — Conferidos os relatórios de memória de f52bdcdc em Linux e Windows. Implementados efeitos e prova de ABI escalar Linux.
 
 M9 — A revisão 225c6ed passou em 31 verificações de efeitos nos dois alvos. Linux inclui prova de agregados com a rotina de referência M3.
+
+M9 — O emissor ELF Linux admite projeções de registros planos para registros e opções. Os três exemplos passaram em 12 chamadas no pacote local.

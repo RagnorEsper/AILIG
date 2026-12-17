@@ -1,0 +1,9 @@
+ailig 0.4
+module native.record
+profile freestanding
+export fn main(arg:record<a:u8,b:u64,c:u16>) -> option<u64>
+  block entry(arg:record<a:u8,b:u64,c:u16>)
+    let field:u64 = record.get b arg
+    let result:option<u64> = option.some field
+    return result
+end

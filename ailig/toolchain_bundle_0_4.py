@@ -655,6 +655,28 @@ def aggregate_probe(fixture):
                     fixture_sha256=_sha(source), executable_sha256=_sha(exe.read_bytes()))
 
 
+def compiled_records(prefix):
+    """Call real AILIG objects with read-only input and guarded result slots."""
+    reports = {}
+    for mode in ('copy', 'option', 'none'):
+        lines = ['subq $32, %rsp']
+        records = ['.section .rodata', '.balign 8']
+        for i, value in enumerate((0, 42, 1 << 63, (1 << 64) - 1)):
+            a, c = 255 - i, 65535 - i
+            records.extend([f'.Lrecord{i}:', f'.quad {a}, {value}, {c}'])
+            lines.extend([f'movq $-1, {offset}(%rsp)' for offset in (0, 8, 16, 24)])
+            lines.extend(['leaq 8(%rsp), %rdi', f'leaq .Lrecord{i}(%rip), %rsi', 'call ailig_entry'])
+            expected = {'copy': (c | (a << 16), value), 'option': (1, value), 'none': (0, 0)}[mode]
+            for j, word in enumerate((-1, *expected, -1)):
+                lines.extend([f'movabsq ${word}, %r10', f'cmpq %r10, {j * 8}(%rsp)', 'jne .Lbad'])
+        lines.extend(['movl $42, %edi', 'jmp .Ldone', '.Lbad:', 'movl $1, %edi', '.Ldone:'])
+        result = _native_fixture(prefix, f'm9_record_{mode}.ailig', '\n'.join(lines) + '\n',
+                                 (b'ud2',), data='\n'.join(records) + '\n', terminal_traps=True)
+        reports[mode] = dict(calls=4, object_sha256=result['emission']['object_sha256'],
+                             source_sha256=result['emission']['source_sha256'])
+    return reports
+
+
 def native_smoke(prefix: Path):
     prefix = prefix.resolve(strict=True)
     if json.loads((prefix / 'manifest.json').read_bytes())['target'] != 'x86_64-unknown-linux-gnu':
@@ -671,6 +693,7 @@ def native_smoke(prefix: Path):
     cells = '.data\n.balign 8\n.Lpayload: .quad 0\n.Lsignal: .quad 0\n'
     stack = _native_fixture(prefix, 'm4_stack_u64.ailig', stack_entry, (b'(%rsp)',), data=stack_data)
     stack['abi'] = dict(calls=len(STACK_VALUES), preserved=[*PRESERVED, 'rsp'], direction_flag='clear')
+    stack['abi']['compiled_records'] = compiled_records(prefix)
     stack['abi']['aggregate_fixture'] = aggregate_probe(prefix / 'metadata/ailig_m3_aggregate_call.s')
     atomic = _native_fixture(
         prefix, 'm5_atomic_u64.ailig', atomic_entry, (b'lock xadd', b'mfence', b'ud2'),
