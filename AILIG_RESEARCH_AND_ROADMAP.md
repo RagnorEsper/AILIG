@@ -345,7 +345,10 @@ evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
 
-Evolui dos snapshots atuais junto de M1/M2 e dos backends.
+A [revisão das edições locais](ailig/adr/0047-local-edit-structure.md) preserva
+a estrutura do módulo compilado e os destinos de chamadas em Python e Rust.
+O próximo passo é uma transação explícita de grafo com identidade e escopo
+próprios. Os aceites de M0 a M7 permanecem nos SHAs originais.
 
 - Patches de CFG, interfaces e múltiplos módulos, identidade em rename/move,
   dependências, transações e rejeição de revisões obsoletas.

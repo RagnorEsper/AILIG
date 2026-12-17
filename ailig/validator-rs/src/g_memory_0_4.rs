@@ -49,6 +49,9 @@ fn compile_spans(source: &str) -> Result<(Value, Vec<Value>)> {
     if source.len() > 1048576 {
         return Err("memory source exceeds 1 MiB".into());
     }
+    if !crate::source_alias_0_4::valid_lines(source) {
+        return Err("expected LF or CRLF statement boundaries".into());
+    }
     let lines = source
         .lines()
         .enumerate()

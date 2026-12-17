@@ -100,7 +100,8 @@ def build(source, abi, output, assembler_hash, linker_hash):
         raise ValueError("tool digest mismatch")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         w = Path(tmp).resolve()
-        receipt = emit(source, abi, assembler, assembler_hash, w/"main.o", source=True)
+        receipt = emit(source, abi, assembler, assembler_hash, w/"main.o", source=True,
+                       laboratory_startup=True)
         catalog = platform.catalog()
         program = dict(schema="ailig.platform/0.1", target=platform.TARGET,
                        profile="freestanding", effects=platform.EFFECTS, steps=[],

@@ -9,4 +9,4 @@ Após a distribuição estável do M9, o M10 exige recompilação reproduzível 
 
 M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. [M7 aceito no Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json).
 
-M8 em andamento. Priorizar transações de patch em grafos, preservação de identidade e testes comportamentais. A distribuição continua bloqueada.
+M8 em andamento. A edição de operação preserva a [estrutura compilada](../ailig/adr/0047-local-edit-structure.md). Priorizar transações de patch em grafos, preservação de identidade e testes comportamentais. A distribuição continua bloqueada.

@@ -2,6 +2,21 @@
 use crate::g_bounded_parser_0_3::{FrontendResult, error};
 use std::collections::BTreeMap;
 
+// Keep physical statement boundaries identical across both frontends.
+pub(crate) fn valid_lines(source: &str) -> bool {
+    let mut chars = source.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\r' if chars.next() != Some('\n') => return false,
+            '\u{b}' | '\u{c}' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}' => {
+                return false;
+            }
+            _ => {}
+        }
+    }
+    true
+}
+
 pub(crate) struct Definition {
     pub name: String,
     pub line: usize,
@@ -146,6 +161,9 @@ fn append(result: &mut Vec<String>, size: &mut usize, text: String) -> FrontendR
     Ok(())
 }
 pub(crate) fn expand(source: &str) -> FrontendResult<Expansion> {
+    if !valid_lines(source) {
+        return fail(1, "expected LF or CRLF statement boundaries");
+    }
     if !source.lines().any(|s| s.trim().starts_with("alias ")) {
         return Ok(Expansion {
             source: source.into(),

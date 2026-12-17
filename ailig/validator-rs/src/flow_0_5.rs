@@ -257,6 +257,9 @@ pub(crate) fn compile(src: &str, bindings: &V) -> Result<V> {
             return Err("table limit".into());
         }
     }
+    if imports.len() != bindings.as_object().ok_or("bindings")?.len() {
+        return Err("undeclared Flow binding".into());
+    }
     if !functions.contains_key("main") {
         return Err("missing main".into());
     }

@@ -58,3 +58,7 @@ Em 16/12/2026, o M7 incorporou admissão assinada, conclusão assíncrona, audit
 No teste de interrupção do PR #7 o socket aceito passa explicitamente ao modo bloqueante com timeout, inclusive no Windows (WSAEWOULDBLOCK em ced3a6a).
 
 M7 aceito no [escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) com conferência da CI do PR #7. O próximo marco é o M8.
+
+Revisão após `12037e7` no PR #7. Preservadas as evidências históricas.
+Adicionados testes de regressão aos fluxos de conformidade e às fixtures de M3 e M4.
+As edições locais agora preservam a estrutura compilada.

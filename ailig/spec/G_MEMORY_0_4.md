@@ -52,3 +52,9 @@ block and operation line positions; changing and rehashing a map is insufficient
 without recompilation. Compilation is not execution or capability admission:
 bind the compiled module to a model, capabilities, arguments and execution limits
 with `memory_execution_0_4.build_program`, then execute the bounded program.
+
+## Physical lines
+
+Use LF or CRLF. Both compilers reject bare CR, VT, FF, U+001C through
+U+001E, NEL, U+2028 and U+2029 as raw separators, including in comments.
+Source maps bind the original bytes. JSON booleans and integers remain distinct.

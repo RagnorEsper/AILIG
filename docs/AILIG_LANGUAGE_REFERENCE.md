@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `9792004a3ea04c7721c096f1cb4dfb833977b259f024ae1e193cf8169b1f7b34`. Matriz: `ecaa63b273858b8f56a920b89ef7e535b2804c1875267c47b66e73e79257fa5f`.
+Inventário: `b9650454a10536bc710ffb7a9d427ebccca3cdd2d6194a2c5e8699826ea4e209`. Matriz: `b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22`.
 
 Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -76,8 +76,8 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py)
 - python: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py), [ailig/ai_patch_benchmark_0_4.py](../ailig/ai_patch_benchmark_0_4.py)
 - rust: [ailig/validator-rs/src/ai_typed_patch_0_4.rs](../ailig/validator-rs/src/ai_typed_patch_0_4.rs)
-- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py)
-- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md)
+- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
+- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md), [ailig/adr/0047-local-edit-structure.md](../ailig/adr/0047-local-edit-structure.md)
 
 ## approved-create-provider
 
@@ -212,7 +212,7 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
 - python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
 - rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
-- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
 
 ## hosted-clock
@@ -365,7 +365,7 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/structured_memory_ssa_0_4.py](../ailig/structured_memory_ssa_0_4.py), [ailig/structured_memory_join_0_4.py](../ailig/structured_memory_join_0_4.py), [ailig/structured_memory_unified_0_4.py](../ailig/structured_memory_unified_0_4.py)
 - python: [ailig/structured_memory_ssa_0_4.py](../ailig/structured_memory_ssa_0_4.py), [ailig/structured_memory_join_0_4.py](../ailig/structured_memory_join_0_4.py), [ailig/structured_memory_unified_0_4.py](../ailig/structured_memory_unified_0_4.py), [ailig/structured_memory_loop_invariant_0_4.py](../ailig/structured_memory_loop_invariant_0_4.py)
 - rust: [ailig/validator-rs/src/structured_memory_ssa_0_4.rs](../ailig/validator-rs/src/structured_memory_ssa_0_4.rs), [ailig/validator-rs/src/structured_memory_join_0_4.rs](../ailig/validator-rs/src/structured_memory_join_0_4.rs), [ailig/validator-rs/src/structured_memory_unified_0_4.rs](../ailig/validator-rs/src/structured_memory_unified_0_4.rs), [ailig/validator-rs/src/structured_memory_loop_invariant_0_4.rs](../ailig/validator-rs/src/structured_memory_loop_invariant_0_4.rs)
-- tests: [ailig/tests/test_structured_memory_ssa_0_4.py](../ailig/tests/test_structured_memory_ssa_0_4.py), [ailig/tests/test_structured_memory_join_0_4.py](../ailig/tests/test_structured_memory_join_0_4.py), [ailig/tests/test_structured_memory_unified_0_4.py](../ailig/tests/test_structured_memory_unified_0_4.py), [ailig/tests/test_structured_memory_loop_invariant_0_4.py](../ailig/tests/test_structured_memory_loop_invariant_0_4.py)
+- tests: [ailig/tests/test_structured_memory_ssa_0_4.py](../ailig/tests/test_structured_memory_ssa_0_4.py), [ailig/tests/test_structured_memory_join_0_4.py](../ailig/tests/test_structured_memory_join_0_4.py), [ailig/tests/test_structured_memory_unified_0_4.py](../ailig/tests/test_structured_memory_unified_0_4.py), [ailig/tests/test_structured_memory_loop_invariant_0_4.py](../ailig/tests/test_structured_memory_loop_invariant_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md](../ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md), [ailig/spec/STRUCTURED_MEMORY_JOIN_0_4.md](../ailig/spec/STRUCTURED_MEMORY_JOIN_0_4.md), [ailig/spec/STRUCTURED_MEMORY_UNIFIED_0_4.md](../ailig/spec/STRUCTURED_MEMORY_UNIFIED_0_4.md)
 
 ## named-types-dispatch
@@ -450,7 +450,7 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/typed_module_0_3.py](../ailig/typed_module_0_3.py), [ailig/structured_linked_module_0_3.py](../ailig/structured_linked_module_0_3.py)
 - python: [ailig/g_profile_0_4.py](../ailig/g_profile_0_4.py)
 - rust: [ailig/validator-rs/src/g_profile_0_4.rs](../ailig/validator-rs/src/g_profile_0_4.rs)
-- tests: [ailig/tests/test_g_profile_0_4.py](../ailig/tests/test_g_profile_0_4.py), [ailig/tests/test_profile_control_0_4.py](../ailig/tests/test_profile_control_0_4.py), [ailig/tests/test_source_projection_budget_0_4.py](../ailig/tests/test_source_projection_budget_0_4.py)
+- tests: [ailig/tests/test_g_profile_0_4.py](../ailig/tests/test_g_profile_0_4.py), [ailig/tests/test_profile_control_0_4.py](../ailig/tests/test_profile_control_0_4.py), [ailig/tests/test_source_projection_budget_0_4.py](../ailig/tests/test_source_projection_budget_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/G_PROFILE_0_4.md](../ailig/spec/G_PROFILE_0_4.md), [ailig/adr/0015-explicit-profile-value-source.md](../ailig/adr/0015-explicit-profile-value-source.md), [ailig/adr/0017-four-profile-value-control.md](../ailig/adr/0017-four-profile-value-control.md)
 
 ## project-toolchain
@@ -501,7 +501,7 @@ Backend nativo AILIG: `not-applicable`.
 - cir: ausente/não aplicável (ver limite)
 - python: [ailig/normative_matrix_0_1.py](../ailig/normative_matrix_0_1.py), [ailig/profile_compatibility_matrix_0_3.py](../ailig/profile_compatibility_matrix_0_3.py), [ailig/language_inventory_0_1.py](../ailig/language_inventory_0_1.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_profile_compatibility_matrix_0_3.py](../ailig/tests/test_profile_compatibility_matrix_0_3.py), [ailig/tests/test_language_inventory_0_1.py](../ailig/tests/test_language_inventory_0_1.py)
+- tests: [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_profile_compatibility_matrix_0_3.py](../ailig/tests/test_profile_compatibility_matrix_0_3.py), [ailig/tests/test_language_inventory_0_1.py](../ailig/tests/test_language_inventory_0_1.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md), [ailig/spec/NORMATIVE_MATRIX_0_1.md](../ailig/spec/NORMATIVE_MATRIX_0_1.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [AILIG_RESEARCH_AND_ROADMAP.md](../AILIG_RESEARCH_AND_ROADMAP.md)
 
 ## reference-pointer-slice

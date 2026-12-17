@@ -45,3 +45,9 @@ reference-interpreter call-stack admission policy.
 Source formatting uses the budget-preserving compact fallback of ADR0020 when
 normal indentation or alias expansion would exceed the admitted 1 MiB source
 budget. It retains the declared profile and epoch directive.
+
+## Physical lines
+
+Use LF or CRLF. Both compilers reject bare CR, VT, FF, U+001C through
+U+001E, NEL, U+2028 and U+2029 as raw separators, including in comments.
+Source maps bind the original bytes. JSON booleans and integers remain distinct.

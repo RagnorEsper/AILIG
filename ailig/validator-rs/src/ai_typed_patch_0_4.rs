@@ -40,7 +40,7 @@ fn forbidden(source: &str) -> bool {
     source.chars().any(|c| {
         matches!(
             c,
-            '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+            '\r' | '\u{b}' | '\u{c}' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
         )
     })
 }
@@ -77,6 +77,10 @@ fn scope(value: &Value) -> Result<BTreeSet<String>> {
 }
 
 pub fn build_snapshot(source: &str, name: &str) -> Result<Value> {
+    Ok(compile_snapshot(source, name)?.0)
+}
+
+fn compile_snapshot(source: &str, name: &str) -> Result<(Value, Value)> {
     if source.len() > 65536 || forbidden(source) {
         return Err("source exceeds bounded LF contract".into());
     }
@@ -112,12 +116,16 @@ pub fn build_snapshot(source: &str, name: &str) -> Result<Value> {
         return Err("node limit exceeded".into());
     }
     nodes.sort_by(|a, b| a["node_id"].as_str().cmp(&b["node_id"].as_str()));
-    signed(
+    let snapshot = signed(
         json!({"schema":"ailig.ai-snapshot/0.4","source_name":name,"source":source,"linked_sha256":linked["linked_sha256"],"nodes":nodes,"read_only":true}),
         "snapshot_sha256",
-    )
+    )?;
+    Ok((snapshot, linked))
 }
 pub fn validate_snapshot(value: &Value) -> Result<()> {
+    replay_snapshot(value).map(|_| ())
+}
+fn replay_snapshot(value: &Value) -> Result<Value> {
     exact(
         value,
         &[
@@ -131,10 +139,11 @@ pub fn validate_snapshot(value: &Value) -> Result<()> {
         ],
     )?;
     check_hash(value, "snapshot_sha256")?;
-    if *value != build_snapshot(text(value, "source")?, text(value, "source_name")?)? {
+    let (expected, linked) = compile_snapshot(text(value, "source")?, text(value, "source_name")?)?;
+    if *value != expected {
         return Err("snapshot replay mismatch".into());
     }
-    Ok(())
+    Ok(linked)
 }
 pub fn project(value: &Value) -> Result<Value> {
     validate_snapshot(value)?;
@@ -212,8 +221,38 @@ pub fn build_patch(snapshot: &Value, replacements: &Value) -> Result<Value> {
     validate_patch(&patch)?;
     Ok(patch)
 }
+// Consume a fresh compiler result. Preserve all fields other than derived
+// hashes and editable expression data, including indirect dispatch selectors.
+fn graph_structure(mut linked: Value) -> Result<Value> {
+    linked
+        .as_object_mut()
+        .ok_or("module")?
+        .remove("linked_sha256");
+    for body in linked["bodies"].as_array_mut().ok_or("bodies")? {
+        body.as_object_mut().ok_or("body")?.remove("body_sha256");
+        for block in body["blocks"].as_array_mut().ok_or("blocks")? {
+            for op in block["operations"].as_array_mut().ok_or("operations")? {
+                if op["op"] == "call.table" {
+                    op["inputs"]
+                        .as_array_mut()
+                        .ok_or("inputs")?
+                        .retain(|p| p["name"] == "selector");
+                } else {
+                    let direct = op["op"] == "call.pure";
+                    let fields = op.as_object_mut().ok_or("operation")?;
+                    fields.remove("inputs");
+                    if !direct {
+                        fields.remove("op");
+                    }
+                }
+            }
+        }
+    }
+    Ok(linked)
+}
+
 pub fn apply(snapshot: &Value, patch: &Value, allowed: &Value) -> Result<Value> {
-    validate_snapshot(snapshot)?;
+    let before = replay_snapshot(snapshot)?;
     validate_patch(patch)?;
     let scope = scope(allowed)?;
     if patch["base_snapshot_sha256"] != snapshot["snapshot_sha256"] {
@@ -252,7 +291,10 @@ pub fn apply(snapshot: &Value, patch: &Value, allowed: &Value) -> Result<Value> 
         );
         changed.push(id.to_owned());
     }
-    let updated = build_snapshot(&lines.concat(), text(snapshot, "source_name")?)?;
+    let (updated, after) = compile_snapshot(&lines.concat(), text(snapshot, "source_name")?)?;
+    if graph_structure(before)? != graph_structure(after)? {
+        return Err("operation patch changed program structure".into());
+    }
     let new = updated["nodes"]
         .as_array()
         .unwrap()

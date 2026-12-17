@@ -26,3 +26,7 @@ Flow 0.5 oferece fonte textual e biblioteca limitada nos quatro perfis. Consulte
 O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. O [host Rust](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) despacha os cinco efeitos e verifica os recibos offline. A CLI nativa autoriza relógio e leitura.
 
 O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assinaturas independentes e admite tarefas assíncronas. Linux e Windows validados para esse escopo. M8 é o próximo marco.
+
+A revisão de M0–M7 no PR #7 inclui regressões para os contratos de JSON, fonte,
+emissão, imagem e vínculos hosted. O [ADR 0047](../ailig/adr/0047-local-edit-structure.md)
+define o limite das edições de operação na preparação do M8.

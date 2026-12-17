@@ -767,10 +767,12 @@
         "ailig/validator-rs/src/ai_typed_patch_0_4.rs"
       ],
       "tests": [
-        "ailig/tests/test_ai_typed_patch_0_4.py"
+        "ailig/tests/test_ai_typed_patch_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
-        "ailig/spec/AI_TYPED_PATCH_0_4.md"
+        "ailig/spec/AI_TYPED_PATCH_0_4.md",
+        "ailig/adr/0047-local-edit-structure.md"
       ],
       "limits": "Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality.",
       "next_action": "Extend typed graph edits with explicit identity policy, behavioral checks, transactional multi-module changes and reproducible model/tokenizer evaluation.",
@@ -1161,7 +1163,8 @@
         "ailig/tests/test_structured_memory_ssa_0_4.py",
         "ailig/tests/test_structured_memory_join_0_4.py",
         "ailig/tests/test_structured_memory_unified_0_4.py",
-        "ailig/tests/test_structured_memory_loop_invariant_0_4.py"
+        "ailig/tests/test_structured_memory_loop_invariant_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md",
@@ -1367,7 +1370,8 @@
       "tests": [
         "ailig/tests/test_normative_matrix_0_1.py",
         "ailig/tests/test_profile_compatibility_matrix_0_3.py",
-        "ailig/tests/test_language_inventory_0_1.py"
+        "ailig/tests/test_language_inventory_0_1.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/CHARTER.md",
@@ -1509,7 +1513,8 @@
       "tests": [
         "ailig/tests/test_g_profile_0_4.py",
         "ailig/tests/test_profile_control_0_4.py",
-        "ailig/tests/test_source_projection_budget_0_4.py"
+        "ailig/tests/test_source_projection_budget_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/G_PROFILE_0_4.md",
@@ -1698,7 +1703,8 @@
         "ailig/tests/test_flow_rust_0_5.py",
         "ailig/validator-rs/tests/flow_host_0_5.rs",
         "ailig/tests/test_hosted_flow_0_4.py",
-        "ailig/tests/test_normative_matrix_0_1.py"
+        "ailig/tests/test_normative_matrix_0_1.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md",

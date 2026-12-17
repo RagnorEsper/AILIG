@@ -14,6 +14,8 @@ def compile(source, bindings=None):
     if type(source) is not str or len(source.encode()) > 65536 or not source.isascii():
         raise ValueError("expected bounded ASCII flow source")
     bindings = {} if bindings is None else bindings
+    if type(bindings) is not dict:
+        raise ValueError("expected Flow bindings object")
     rows = [(i,line.split("#",1)[0].split()) for i,line in enumerate(source.splitlines(),1)]
     rows = [(i,t) for i,t in rows if t]
     pos = 0
@@ -80,7 +82,8 @@ def compile(source, bindings=None):
         if t[0]=="import" and len(t)==3 and not functions:
             name = flow._name(t[1])
             if (profile != "hosted" or name in imports or name not in bindings
-                    or t[2] not in flow.MODULES or bindings[name]["kind"] != t[2]):
+                    or t[2] not in flow.MODULES or type(bindings[name]) is not dict
+                    or bindings[name].get("kind") != t[2]):
                 fail("invalid effect binding")
             imports[name] = deepcopy(bindings[name])
         elif t[0]=="fn" and len(t)==2:
@@ -92,6 +95,8 @@ def compile(source, bindings=None):
                 fail("unexpected else")
         else:
             fail("invalid declaration")
+    if imports.keys() != bindings.keys():
+        raise ValueError("undeclared Flow binding")
     program = dict(schema="ailig.flow/0.5",profile=profile,imports=imports,functions=functions)
     flow.validate(program)
     return program

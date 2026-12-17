@@ -57,3 +57,7 @@ Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/
 
 Ao modificar o host, revalidar aprovação, auditoria e recuperação em Linux e Windows.
 Retomar pelo M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). Não confundir replay simples com conclusão assinada.
+
+Após compilar os binários Rust, rode `python -m unittest ailig.tests.test_review_contracts_0_4`.
+Em Linux x86-64, execute também `python -m unittest discover -s docs/fixtures -p 'test_ailig*.py'`.
+No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-structure.md) ao criar operações de grafo.

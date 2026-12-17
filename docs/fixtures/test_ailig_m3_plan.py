@@ -7,6 +7,14 @@ from check_ailig_m3_plan import check_link, check_steps
 
 
 class LoweringPlanTests(unittest.TestCase):
+    def test_m3_trap_configuration(self):
+        steps = [("f:1", "int.add.checked")]
+        plan = [("f:1", "integer-add-with-overflow-trap")]
+        check_steps(steps, plan, terminal_traps=True)
+        for bad in (False, "false", 1):
+            with self.subTest(value=repr(bad)), self.assertRaises(ValueError):
+                check_steps(steps, plan, terminal_traps=bad)
+
     def test_preserves_arithmetic_policies_and_call_order(self):
         check_steps(
             [

@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
 
+from ailig.memory_json_0_4 import equal
 from ailig.validator import ValidationError, canonical_hash
 
 
@@ -365,7 +366,7 @@ def validate_normative_matrix(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValidationError("$", "normative matrix must be an object")
     rebuilt = build_normative_matrix()
-    if value != rebuilt:
+    if not equal(rebuilt, value):
         raise ValidationError("$", "normative matrix does not match the live R1 inventory")
     return value
 

@@ -61,9 +61,14 @@ run requires --approve-create CAP ROOT PRIVATE_STATE SESSION_HEX32 NONCE_HEX32.
 Examples: examples/hosted_create_*_0_4.json. Existing targets are never replaced.
 This is not automatic guest consent. A persistent serve-approved provider can
 execute one already approved intent; its guest wire cannot issue approval or
-change paths/arguments. See spec/HOSTED_FILE_CREATE_ABI_0_4.md. Cross-session
-disk quotas, trusted recovery, process/network and
-general effect sequencing remain pending. Low-level float/graph tools and contracts are included.
+change paths/arguments. See spec/HOSTED_FILE_CREATE_ABI_0_4.md. Flow 0.5 sequences
+clock, read, approved creation, direct child processes and connected TCP.
+Bindings must exactly match the declared imports. The Flow CLI grants only
+clock and read. Signed approval, completion audit and recovery require the
+embedded Rust host with private state. Its TCP policy permits loopback only.
+Persistent charges count imports. Physical disk quotas remain outside scope.
+See spec/HOSTED_CAPABILITY_ABI_0_5.md and spec/AILIG_M7_PROTECTED_HOST_0_5.md.
+Low-level float/graph tools and contracts are included.
 
 This installer does not edit PATH, registry, services or system settings. Its
 destination must be a new directory in a parent controlled by the caller.

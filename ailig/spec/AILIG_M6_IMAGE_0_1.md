@@ -45,3 +45,10 @@ confere RSP, a caixa em RAM e o preenchimento zerado. Nenhuma syscall do
 carregador é ligada na imagem. A execução cobre o ambiente de teste em
 modo usuário. Não comprova boot por firmware, troca de privilégio, MMIO
 físico ou operação em placa. Não execute a imagem diretamente no shell.
+
+## Entrada do laboratório
+
+A construção aceita apenas módulos completos com entrada `(u64, u64) -> u64`.
+O emissor verifica o módulo que vai gerar o objeto. Uma assinatura de tabela
+com seletor u32 ou uma entrada especializada com células atômicas é rejeitada
+antes da publicação. Esses objetos continuam disponíveis para outros chamadores.

@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 196,
+    "python_test_modules": 197,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -178,6 +178,7 @@
       "tests/test_result_cir_0_3.py",
       "tests/test_result_value_0_3.py",
       "tests/test_retry_plan.py",
+      "tests/test_review_contracts_0_4.py",
       "tests/test_rust_g_structured_transaction_batch_cli_0_3.py",
       "tests/test_schema_conformance.py",
       "tests/test_semantic_functions_0_2.py",
@@ -264,7 +265,7 @@
     ],
     "specification_documents": 191
   },
-  "matrix_sha256": "ecaa63b273858b8f56a920b89ef7e535b2804c1875267c47b66e73e79257fa5f",
+  "matrix_sha256": "b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3067,7 +3068,7 @@
       "path": "spec/AILIG_M6_IMAGE_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "3b6581bed74f10c0a014a8dbeb1ca78679b9ffaca7d373fa43d268ad404629cc",
+      "sha256": "7b4a7a32b48465b4440021d96219314a25886fd5d185d8e450be3f894d02b455",
       "status": "",
       "title": "M6 · Imagem de laboratório x86-64 0.1",
       "version": "0.1"
@@ -3157,7 +3158,7 @@
       "path": "spec/AI_TYPED_PATCH_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "357c3bbc6a39d8ba226a0deacac63059b89b6b67a9648ade2130d60827d33581",
+      "sha256": "c6c18e8b3f73e576752723d8a00a813bdf93448ed62a87473af507f4c372bf8d",
       "status": "experimental candidate. This is a bounded executable slice of `ai-graph-patch`, not promotion of that gap or a general refactoring engine.",
       "title": "Experimental typed local AI patches 0.4",
       "version": "0.4"
@@ -3557,7 +3558,7 @@
       "path": "spec/G_MEMORY_0_4.md",
       "rationale": "explicit R1 authority",
       "replacement": null,
-      "sha256": "a5bdab31cef9500e51f29fa85a0281e9d049d33bbede9032035f9ceb7a30dfa8",
+      "sha256": "4aa88bb367c582b8c72ab675f061b5bd7d929bf66f2237d38d515c473e173888",
       "status": "",
       "title": "AILIG-G explicit memory source 0.4",
       "version": "0.4"
@@ -3567,7 +3568,7 @@
       "path": "spec/G_PROFILE_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "b2433932a4208c3969bd0fa70be7f79f8125a2b3386b4f9406d7a8a597b38609",
+      "sha256": "e59615ae8f0afb7d353982fda8c426b2b50eaa16bc456b6fde40ca483bfc1ae3",
       "status": "experimental frontend; no promotion of profile effects or native backend.",
       "title": "Four-profile value source projection 0.4",
       "version": "0.4"
