@@ -279,3 +279,20 @@ na raiz do repositório após compilar o ailig-graph. O gerador
 `python -m tools.m8.repair_vectors` escreve os vetores na saída padrão.
 Todos os exemplos são visíveis ao seletor nesta verificação de conformidade.
 A avaliação comparativa continua reservada para depois da revisão geral.
+
+## Aceite experimental
+
+O [registro de aceite](AILIG_M8_ACCEPTANCE.json) identifica a implementação
+e as nove execuções de CI. O alvo local é Linux x86-64 com os binários de
+depuração compilados com Cargo e dependências travadas a partir da árvore
+Git indicada. O pacote experimental foi criado com `create_bundle` e
+instalado com `install` em diretório temporário. O verificador externo usa
+apenas a biblioteca padrão do Python e os arquivos instalados.
+
+Para reproduzir a verificação, use o pacote da revisão indicada e execute
+`python -I tools/m8/acceptance.py PREFIX --check docs/AILIG_M8_ACCEPTANCE.json`
+na raiz do repositório. O comando muda para um diretório vazio, executa
+o smoke e verifica edição, escopo, revisão obsoleta, renomeação, reversão,
+exportação e transferência. O registro não autentica o publicador.
+A promoção normativa de ai-graph-patch e a distribuição estável continuam
+sujeitas a revisão própria.

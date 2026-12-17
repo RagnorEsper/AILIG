@@ -343,7 +343,7 @@ O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de re
 timeout, falhas e recuperação. Não prometer quota hard/sandbox sem mecanismo e
 evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
-### M8 — Desenvolvimento e auditoria nativos para IA — parcial
+### M8 — Desenvolvimento e auditoria nativos para IA — aceite experimental
 A projeção auditável está disponível no binário ailig-graph e no pacote Python Linux x86-64.
 A [avaliação de reparos](docs/AILIG_M8_CFG.md#avaliação-reproduzível-de-seleção) com candidatos fixos está disponível no pacote Linux x86-64.
 O classificador local e o tokenizador BPE foram avaliados em 18 instruções de teste. A avaliação com LLM permanece aberta.
@@ -463,7 +463,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O próximo marco é o M8. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O [aceite experimental do M8](docs/AILIG_M8_ACCEPTANCE.json) cobre grafos puros no Linux x86-64. O próximo marco é o M9. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|

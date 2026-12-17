@@ -106,3 +106,5 @@ M8 — Projeção nativa, verificação de recibos e comparação com Python no 
 M8 — Diagnósticos estruturados e verificação por recompilação em Python e Rust. Corrigida a classificação de variáveis desconhecidas em return no Rust.
 
 M8 — Sete verificações de reparos no pacote, quatro edições aceitas e três abstenções. Instalação Linux x86-64 validada.
+
+M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.

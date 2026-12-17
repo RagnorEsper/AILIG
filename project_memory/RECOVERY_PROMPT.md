@@ -56,12 +56,12 @@ Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os 
 Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --test flow_host_0_5` e confira o teste do pacote instalado.
 
 Ao modificar o host, revalidar aprovação, auditoria e recuperação em Linux e Windows.
-Retomar pelo M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). Não confundir replay simples com conclusão assinada.
+Revisar M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). Não confundir replay simples com conclusão assinada.
 
 Após compilar os binários Rust, rode `python -m unittest ailig.tests.test_review_contracts_0_4`.
 Em Linux x86-64, execute também `python -m unittest discover -s docs/fixtures -p 'test_ailig*.py'`.
 No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-structure.md) ao criar operações de grafo.
 
-Para retomar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
+Para verificar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
 
-Retomar pelo M8. Validar tools.m8.test_projection e a projeção instalada. Verificar diagnose e verify_diagnostics. Conferir repair_reports no smoke instalado e revisar as pendências do M8. Reservar a Benchmark Suite completa para depois da revisão M0–M9.
+Retomar pelo M9. Conferir o aceite experimental de M8 e priorizar instalação limpa, matriz de suporte, dependências e proveniência. Manter a avaliação comparativa após revisão M0–M9.
