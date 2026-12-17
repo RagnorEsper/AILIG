@@ -1,0 +1,43 @@
+{
+  "evidence_sha256": {
+    "ailig-audit-x86_64-pc-windows-msvc/audit.json": "8c702522f9eefa823d4911c5ead865477704b9914877b308222f1136b315cbd7",
+    "ailig-audit-x86_64-unknown-linux-gnu/audit.json": "098654b203bd2da58e897d62753dc3ea7050d829b5272124db0ccca24e001cf2",
+    "ailig-distribution-x86_64-pc-windows-msvc/distribution.json": "94e94b559ab311ee6aad82dd93517dff0a77524f921117f84b7e04b396b59547",
+    "ailig-distribution-x86_64-unknown-linux-gnu/distribution.json": "51fafafcf93ab4f99664871d35cc742cb5c659f3ec7f69a407e0fc9c294f36ea",
+    "ailig-installed-x86_64-pc-windows-msvc/installed.json": "33d839530059347f23dab6cac8d06586596f6e2f97bd0b9d1b19fd4cb968e8e2",
+    "ailig-installed-x86_64-unknown-linux-gnu/installed.json": "c8af27de635c78ff28426bbec5f1e2eff4d6b58517b6664711192ecc545bce7e",
+    "ailig-linux-runtime/image.txt": "d2bd9ca4c9805c06a8043472e641675334ccbf81f680ae56391c633966beeb9e",
+    "ailig-linux-runtime/offline.json": "41a282dfe8320e807b2def524c6fa8aea577741e9338b02c6f82d4d4fbb6c7d8",
+    "ailig-linux-runtime/resources.json": "fd4882627374e4968f547e4b2454b02c7935e43923aa90b28c76a84aa2b90983",
+    "ailig-native-float-x86_64-pc-windows-msvc/native-float-report.json": "c4a269325d19238d59b21abb54cf46260c101f2cbfdd995d96b3f714a8c66bde",
+    "ailig-native-float-x86_64-unknown-linux-gnu/native-float-report.json": "d9436a519cb2f274024bb2b3bae2f848b2e6c82f0dc4cb2a5fb098d7b3c973f4",
+    "ailig-toolchain-x86_64-pc-windows-msvc/ailig-0.1.0-local-x86_64-pc-windows-msvc.zip.sha256": "3c5d98b1c2e68d4a24cdc8a99e5bde1aec9b60773e57f5f0ea1a475fd3e9334a",
+    "ailig-toolchain-x86_64-unknown-linux-gnu/ailig-0.1.0-local-x86_64-unknown-linux-gnu.zip.sha256": "2bf1a1708bf61226db59fb785d64f51c51e0c62f951db9e8078730554273f3b4"
+  },
+  "packages": {
+    "x86_64-pc-windows-msvc": {
+      "dependencies": {
+        "packages": 56,
+        "runtime_review": "pending: inspect linked binaries, Rust sysroot and applicable native runtime",
+        "texts": 125
+      },
+      "manifest_sha256": "9f241572fbdb32a5340782ab7a76384c6cf0f3f93bd7cce99d84d529941d8ca1",
+      "sha256": "d7af5f2241ffa2563ccbe31feb6ea68558cfddec15cdf03077bbcebdf35348ca"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "dependencies": {
+        "packages": 55,
+        "runtime_review": "pending: inspect linked binaries, Rust sysroot and applicable native runtime",
+        "texts": 130
+      },
+      "manifest_sha256": "789549cc07d3c1f1cc61fbc85baf170207f6a0a749d7dd7814a5eb6880c15af0",
+      "sha256": "e3fbaa11f5663e1d070ccc1219262a6962b05039741f1d729d140dfba3ee08d2"
+    }
+  },
+  "release_ready": false,
+  "report_sha256": "0b14e980ca89b5c695921f6fdb093bd566a7aeff505eadca1a4e0ff565917bc8",
+  "run_id": 50173263748,
+  "schema": "ailig.package-candidate/0.1",
+  "source_revision": "a7c0a004f86f973317433d0c36fb243516e98b55",
+  "status": "verified-unsigned"
+}

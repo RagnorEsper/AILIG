@@ -91,3 +91,5 @@ Conferir abi.compiled_records no relatório instalado Linux do PR #9. Distinguir
 No PR #9, confirmar os sete itens de abi.compiled_records em Linux e verificar a CI de conformidade geral.
 
 Conferir calls e chain entre os nove itens de abi.compiled_records no Linux e verificar a CI do PR #9.
+
+Conferir o job candidate e o artefato ailig-package-candidate no PR #9. verified-unsigned mantém a promoção bloqueada.

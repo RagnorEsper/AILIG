@@ -237,3 +237,29 @@ Os exemplos de [sequência](../ailig/examples/m9_record_calls.ailig) e
 programas e 36 chamadas de entrada no pacote. A suíte compara 192 execuções
 com o interpretador, confere as instruções de chamada na desmontagem e
 verifica rejeições por UD2.
+
+## Conferência conjunta dos pacotes
+
+O job candidate baixa os 11 artefatos da mesma execução do workflow de
+pacotes. Confere os dois ZIPs contra os hashes fornecidos pelos jobs de
+construção, repete a inspeção ELF e PE e cruza os relatórios de instalação,
+auditoria, aritmética nativa, execução offline e recursos. Também confere
+os avisos do projeto, os textos de licença do inventário Cargo e os arquivos
+de referência usados nas provas. Para LICENSE, NOTICE, Cargo.toml e Cargo.lock
+no Windows, admite a conversão integral de LF para CRLF na comparação com o
+checkout Linux. Os hashes dos arquivos distribuídos usam os bytes originais.
+
+O [primeiro relatório](m9/candidate-a7c0a00.json) foi gerado localmente sobre
+os artefatos da [execução 50173263748](https://github.com/RagnorEsper/AILIG/actions/runs/50173263748)
+da revisão a7c0a00. Para reproduzir, mantenha uma pasta por artefato com
+o nome original e use os hashes da construção e a revisão completa.
+
+```sh
+python3 -m ailig.packaging.candidate evidence --revision COMMIT --run-id RUN_ID --linux LINUX_SHA256 --windows WINDOWS_SHA256
+```
+
+O relatório registra os hashes dos pacotes e das evidências. O estado
+verified-unsigned mantém release_ready falso. O identificador da execução e
+a revisão são entradas fornecidas pelo chamador. O relatório não autentica
+o publicador. Faltam assinatura de distribuição e revisão das dependências
+de execução, incluindo os componentes do toolchain Rust.

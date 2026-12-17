@@ -134,3 +134,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Comparadas 128 execuções nativas com o interpretador em quatro programas de registros aninhados.
 
 - 17/12/2026 — M9. Adicionadas chamadas de registros com áreas de pilha separadas, limite de expansão e comparação nativa com o interpretador.
+
+- 17/12/2026 — M9. Integrada a verificação conjunta de pacotes, inventários, licenças e evidências Linux e Windows.

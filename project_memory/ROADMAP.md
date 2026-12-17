@@ -48,3 +48,5 @@ M9 — Geração inicial de registros implementada. Permanecem agregados aninhad
 M9 — Registros aninhados implementados para uma função sem efeitos. Permanecem chamadas entre funções e proveniência de distribuição.
 
 M9 — Chamadas locais lineares implementadas. Permanecem fora do recorte chamadas entre módulos com agregados. Revisar proveniência da distribuição.
+
+M9 — Conferência conjunta implementada. Revisar componentes do runtime, identidade do publicador e assinatura antes de promover uma distribuição.

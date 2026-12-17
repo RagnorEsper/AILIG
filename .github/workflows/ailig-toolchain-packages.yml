@@ -286,3 +286,32 @@ jobs:
             offline.json
             resources.json
           if-no-files-found: error
+
+  candidate:
+    needs: [package, inspect, linux-runtime]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-*
+          path: evidence
+          merge-multiple: false
+      - name: Cross-check both packages and their evidence
+        env:
+          LINUX: ${{ needs.package.outputs.linux }}
+          WINDOWS: ${{ needs.package.outputs.windows }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 -m unittest ailig.packaging.test_candidate -v
+          python3 -m ailig.packaging.candidate evidence --revision "$REVISION" \
+            --run-id "$GITHUB_RUN_ID" --linux "$LINUX" --windows "$WINDOWS" > candidate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-package-candidate
+          path: candidate.json
+          if-no-files-found: error
