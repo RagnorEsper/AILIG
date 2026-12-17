@@ -82,3 +82,5 @@ M9 parcial. O [ciclo instalado](../docs/AILIG_M9_INDEPENDENCE.md) passou em Linu
 M9 — Auditoria de ZIP com duas execuções reproduzida localmente em Linux sem ferramentas no PATH. Acompanhar o job audit por alvo.
 
 M9 — Ciclo sem checkout aprovado duas vezes em cada alvo na revisão 54b924ad. ZIPs e relatórios conferidos em docs/m9. Windows GNU sem validação.
+
+M9 — Inspeção de pacotes aprovada em b0f07edd. Medições Linux locais em docs/m9/linux-resources.json. Confirmar linux-runtime na CI.

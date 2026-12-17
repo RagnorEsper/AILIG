@@ -58,3 +58,26 @@ python -I bundle.py audit PACKAGE.zip --sha256 SHA256 --target TARGET --revision
 ```
 
 A correspondência com o job de origem não equivale a uma assinatura de release.
+
+## Recursos e execução offline
+
+A etapa linux-runtime monta somente o ZIP, o checksum e o instalador em uma
+imagem Python sem rede e verifica a ausência de rustc, cargo, git e cc no PATH.
+O digest da imagem acompanha o relatório. A medição ocorre separadamente
+no host Linux com cc e binutils disponíveis.
+
+```sh
+python3 -m ailig.packaging.resources PACKAGE.zip --sha256 SHA256 --revision COMMIT
+```
+
+O [registro inicial](m9/linux-resources.json) usa o pacote Linux de 54b924ad
+no host local. Um processo C pequeno cria cada filho e lê wait4, evitando
+atribuir a memória do controlador Python ao programa medido. São sete
+amostras após um aquecimento por operação. O tempo inclui criação do processo
+e I/O. O pico RSS em KiB fica nulo quando o kernel retorna zero. A CPU é
+a soma de tempo de usuário e de sistema em microssegundos.
+
+Compare medianas e picos em máquinas equivalentes, com a mesma carga e os
+mesmos programas. O projeto padrão cobre check, build e exec. A prova ELF
+usa m4_stack_u64. Os resultados não estabelecem limites de regressão para
+programas complexos nem representam o desempenho de outros alvos.

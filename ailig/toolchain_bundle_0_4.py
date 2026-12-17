@@ -710,7 +710,7 @@ def _shared_branch_fixture(prefix, name, expected_left):
         terminal_traps=True, expected=1, envelope=envelope)
 
 
-def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42, envelope=None):
+def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_traps=False, expected=42, envelope=None, observe=None):
     assembler, linker, disassembler = (Path('/usr/bin') / name for name in ('as', 'ld', 'objdump'))
     source = prefix / 'examples' / name
     env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'}
@@ -752,6 +752,8 @@ def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_trap
         )
         if b'<ailig_entry>:' not in disassembly or any(marker not in disassembly for marker in instructions):
             raise RuntimeError(f'installed native fixture disassembly differs: {name}')
+        if observe is not None:
+            observe(executable)
         process = subprocess.run([executable], cwd=work, env=env, timeout=10)
         if process.returncode != expected:
             raise RuntimeError(f'installed native fixture did not return {expected}: {name}')

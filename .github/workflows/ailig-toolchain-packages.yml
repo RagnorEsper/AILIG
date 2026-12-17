@@ -43,7 +43,7 @@ jobs:
           RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo build --release --locked --bins --target ${{ matrix.target }} --manifest-path ailig/validator-rs/Cargo.toml
       - name: Verify bundle safety tests
-        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 ailig.packaging.test_distribution -v
+        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 ailig.packaging.test_distribution ailig.packaging.test_resources -v
       - name: Compare rational floats with independent native arithmetic
         shell: python
         env:
@@ -201,4 +201,52 @@ jobs:
         with:
           name: ailig-distribution-${{ matrix.target }}
           path: distribution.json
+          if-no-files-found: error
+
+  linux-runtime:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DIGEST: ${{ needs.package.outputs.linux }}
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-x86_64-unknown-linux-gnu
+          path: input
+      - name: Run offline in a minimal Python image without the checkout
+        run: |
+          cp ailig/toolchain_bundle_0_4.py input/bundle.py
+          docker pull python:3.12-slim-trixie
+          image=$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim-trixie)
+          echo "$image" > image.txt
+          docker run --rm --network none --read-only --cap-drop ALL --user 65534:65534 \
+            --tmpfs /tmp:exec,mode=1777,size=512m -v "$PWD/input:/input:ro" \
+            -e DIGEST -e REVISION "$image" sh -ec '
+              for tool in rustc cargo git cc; do
+                if command -v "$tool"; then exit 1; fi
+              done
+              cd /tmp
+              set -- /input/*.zip
+              python -I /input/bundle.py audit "$1" --sha256 "$DIGEST" \
+                --revision "$REVISION" --target x86_64-unknown-linux-gnu
+              python -I /input/bundle.py install "$1" /tmp/dist --sha256 "$DIGEST" >/dev/null
+              python -I /tmp/dist/bundle.py conformance /tmp/dist >&2
+            ' > offline.json
+      - name: Measure structured CLI and native ELF processes
+        run: |
+          python3 -m ailig.packaging.resources input/*.zip --sha256 "$DIGEST" \
+            --revision "$REVISION" > resources.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-linux-runtime
+          path: |
+            image.txt
+            offline.json
+            resources.json
           if-no-files-found: error
