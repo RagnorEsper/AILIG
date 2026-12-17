@@ -122,3 +122,18 @@ a execução Python com os valores, falhas aritméticas e rejeições esperados.
 A instalação compara cada transação Rust completa com o hash canônico da
 referência, incluindo os diagnósticos e o mapa de origem. Os testes regeneram
 a referência sem reescrever o arquivo. Esta prova não cobre todos os perfis.
+
+## Tipos estruturados e Unicode
+
+A suíte instalada inclui mais 70 transações. São 5 programas básicos adaptados
+para blocos explícitos, 4 casos de operações algébricas e propagação de Result,
+27 casos de argumentos válidos e inválidos e 34 conversões e comparações de
+caracteres. O total de 251 transações inclui os 181 casos de inteiros.
+As campanhas de ponto flutuante são contabilizadas separadamente.
+
+Para reproduzir a referência execute `python -m ailig.packaging.typed_reference`.
+Cada argumento recebe o identificador de tipo do parâmetro de entrada. A
+referência verifica os valores ou o código invalid_arguments antes de gerar
+o hash da transação completa. O validador Rust instalado deve reproduzir
+esse hash. Os relatórios ailig-installed por alvo vinculam o resultado à
+revisão e ao SHA-256 do ZIP.

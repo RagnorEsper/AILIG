@@ -20,7 +20,7 @@ class ToolchainBundleTests(unittest.TestCase):
         for name in bundle.REFERENCE_FILES:(self.repo/'ailig'/name).write_text('# reference fixture\n',encoding='utf-8')
         vectors = Path(bundle.__file__).parent / 'conformance/graph_repairs_0_5.json'
         (self.repo / 'ailig/conformance/graph_repairs_0_5.json').write_bytes(vectors.read_bytes())
-        for name in ('installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
+        for name in ('installed_types_0_3.json','installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
             (self.repo/'ailig/conformance'/name).write_text('reference fixture\n',encoding='utf-8')
         for name in ['Cargo.toml','Cargo.lock']:(self.repo/'ailig/validator-rs'/name).write_text('test fixture',encoding='utf-8')
         for name in bundle.BINARIES:(self.bin/(name+'.exe')).write_bytes(b'MZ unit-test executable fixture')
@@ -142,6 +142,24 @@ class IndependenceTests(unittest.TestCase):
             manifest.write_text(json.dumps(dict(target='unsupported', files=files)))
             with self.assertRaisesRegex(ValueError, 'incompatible package target'):
                 bundle.independence(prefix)
+
+
+class InstalledTypeTests(unittest.TestCase):
+    def test_typed_reference_matches_python_transactions(self):
+        from ailig.packaging.typed_reference import OUTPUT, generate
+        vectors = json.loads(OUTPUT.read_bytes())
+        self.assertEqual(vectors, generate())
+        self.assertEqual(len(vectors['cases']), 70)
+
+    def test_incomplete_suite_fails_before_launch(self):
+        from ailig.conformance.run_installed_0_4 import typed_campaign
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory)
+            (prefix / 'conformance').mkdir()
+            data = dict(schema='ailig.installed-types/0.3', cases={})
+            (prefix / 'conformance/installed_types_0_3.json').write_bytes(json.dumps(data).encode())
+            with self.assertRaisesRegex(ValueError, 'incomplete typed'):
+                typed_campaign(prefix)
 
 
 class InstalledIntegerTests(unittest.TestCase):

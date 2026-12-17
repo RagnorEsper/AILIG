@@ -1,0 +1,954 @@
+{
+  "schema": "ailig.installed-types/0.3",
+  "limits": {
+    "schema": "ailig.structured-linked-execution-limits/0.3",
+    "max_call_depth": 8,
+    "max_operations": 400,
+    "max_trace_entries": 400,
+    "max_argument_bytes": 2048,
+    "max_live_value_bytes": 2048,
+    "read_only": true,
+    "limits_sha256": "813928788b2e3c1b71e7421c518b1104946388d51124cbcace5d07cc1c6eb0d5"
+  },
+  "cases": {
+    "bool-not": {
+      "source": "ailig 0.3\nmodule freeze.bool-not\nprofile pure\nexport fn main(value:bool) -> bool\n  block entry(value:bool)\n    let result:bool = bool.not value\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "c60fdbc07be53fceebbca7ddf90fe4fb5d56fc871911958796f9a2996423b098",
+          "value": true
+        }
+      ],
+      "entry": "main",
+      "digest": "5722284c25da2814015b44d83cb706e9dd3a6d2eda427f5364e0d708b11dba75"
+    },
+    "u64-add": {
+      "source": "ailig 0.3\nmodule freeze.u64-add\nprofile pure\nexport fn main(left:u64,right:u64) -> u64\n  block entry(left:u64,right:u64)\n    let result:u64 = u64.add.checked left right\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+          "value": 40
+        },
+        {
+          "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+          "value": 2
+        }
+      ],
+      "entry": "main",
+      "digest": "4fe41d7e29ad1e7f1f8ec945e7e391f4c2695d552b7afdcfff33e880cccae305"
+    },
+    "i64-sub": {
+      "source": "ailig 0.3\nmodule freeze.i64-sub\nprofile pure\nexport fn main(left:i64,right:i64) -> i64\n  block entry(left:i64,right:i64)\n    let result:i64 = i64.sub.checked left right\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+          "value": -9
+        },
+        {
+          "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+          "value": 4
+        }
+      ],
+      "entry": "main",
+      "digest": "fdbf9dad29693edb1be83fe78e67f75f818d29b6c714bdd06ff0bf17181ef71e"
+    },
+    "bytes-concat": {
+      "source": "ailig 0.3\nmodule freeze.bytes-concat\nprofile pure\nexport fn main(left:bytes<4>,right:bytes<4>) -> bytes<8>\n  block entry(left:bytes<4>,right:bytes<4>)\n    let result:bytes<8> = bytes.concat left right\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "df311d5dad3de66ae6feef3f2b94443f6e777b42898d4872235032c682f13ed3",
+          "value": {
+            "bytes": "QQ"
+          }
+        },
+        {
+          "type_sha256": "df311d5dad3de66ae6feef3f2b94443f6e777b42898d4872235032c682f13ed3",
+          "value": {
+            "bytes": "Qg"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "3fc4b0ce86c2d3cbd37e62001336e24aaa66d6a18fc66733aa7b69c6ec10a2bc"
+    },
+    "string-concat": {
+      "source": "ailig 0.3\nmodule freeze.string-concat\nprofile pure\nexport fn main(left:string<8>,right:string<8>) -> string<16>\n  block entry(left:string<8>,right:string<8>)\n    let result:string<16> = string.concat left right\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "3a55a96c1efea728265c08e98625bb1b0fa2d8dd138be1014fb632846d9c0c8d",
+          "value": "ol\u00e1"
+        },
+        {
+          "type_sha256": "3a55a96c1efea728265c08e98625bb1b0fa2d8dd138be1014fb632846d9c0c8d",
+          "value": " IA"
+        }
+      ],
+      "entry": "main",
+      "digest": "267d9dfb89429fabf470ab6e45d514085d60611f3c1351c9cac8a28e80efb732"
+    },
+    "make-none": {
+      "source": "ailig 0.3\nmodule structured.algebraic.conformance\nprofile pure\nexport fn make-none() -> option<u64>\n  block entry()\n    let absent:option<u64> = option.none\n    return absent\nend\nexport fn pipeline(flag:bool,number:u64) -> u64\n  block entry(flag:bool,number:u64)\n    let numbers:array<u64,2> = array.make number number\n    let array-first:u64 = array.get 0 numbers\n    let payload:record<flag:bool,number:u64> = record.make flag array-first\n    let record-number:u64 = record.get number payload\n    let pair:tuple<u64,bool> = tuple.make record-number flag\n    let first:u64 = tuple.get 0 pair\n    let tagged:variant<failed:string<16>,ready:u64> = variant.make ready first\n    let is-ready:bool = variant.is-case ready tagged\n    let untagged:u64 = variant.case-value ready tagged\n    let optional:option<u64> = option.some untagged\n    let is-some:bool = option.is-some optional\n    let unwrapped:u64 = option.some-value optional\n    return unwrapped\nend\n",
+      "arguments": [],
+      "entry": "make-none",
+      "digest": "2deffaf2b0d89c63eaa04b5990277bd09ce35275517fb89e4d398d3a46247a4a"
+    },
+    "pipeline-roundtrip": {
+      "source": "ailig 0.3\nmodule structured.algebraic.conformance\nprofile pure\nexport fn make-none() -> option<u64>\n  block entry()\n    let absent:option<u64> = option.none\n    return absent\nend\nexport fn pipeline(flag:bool,number:u64) -> u64\n  block entry(flag:bool,number:u64)\n    let numbers:array<u64,2> = array.make number number\n    let array-first:u64 = array.get 0 numbers\n    let payload:record<flag:bool,number:u64> = record.make flag array-first\n    let record-number:u64 = record.get number payload\n    let pair:tuple<u64,bool> = tuple.make record-number flag\n    let first:u64 = tuple.get 0 pair\n    let tagged:variant<failed:string<16>,ready:u64> = variant.make ready first\n    let is-ready:bool = variant.is-case ready tagged\n    let untagged:u64 = variant.case-value ready tagged\n    let optional:option<u64> = option.some untagged\n    let is-some:bool = option.is-some optional\n    let unwrapped:u64 = option.some-value optional\n    return unwrapped\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "c60fdbc07be53fceebbca7ddf90fe4fb5d56fc871911958796f9a2996423b098",
+          "value": true
+        },
+        {
+          "type_sha256": "56f9a4e706045dd915e5f96d92089e56fbd6c86d9375af1f85d68c030bab2eb0",
+          "value": 42
+        }
+      ],
+      "entry": "pipeline",
+      "digest": "e1444b2d4e5e82212d8027802883c3aa6ccf5890658c86591950e7ea66797efe"
+    },
+    "error-propagation": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "error",
+            "value": "falha"
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "ab90eae756062c29347faed5185904e36285d662c044cc82e7c7b0599fece0f4"
+    },
+    "ok-propagation": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "ok",
+            "value": 42
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "3eddf2eb2153506c589d71b886d57c488a67b7e50960602382a609f25f788d2f"
+    },
+    "array-basic": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:array<u64,3>) -> array<u64,3>\n  block entry(arg:array<u64,3>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "9a19e85192f3a9385944f19a61a996e8d51e615ac9ba7f996c486fd860a3532c",
+          "value": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "63e312e30837c513deb7c54f101c460a636e00debb1d0e161ddf7183992251c8"
+    },
+    "record-basic": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:record<count:u64,label:string<8>>) -> record<count:u64,label:string<8>>\n  block entry(arg:record<count:u64,label:string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "3e21cad406a527b936a5a3cb59a87fc0c19ba4a2f169d56d862c888091b0efac",
+          "value": {
+            "count": 42,
+            "label": "ok"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "a1c35e3b58e8c71eb2261d6cd1184f88eedb58b31423c6a9628af755d11efda6"
+    },
+    "tuple-basic": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:tuple<u64,string<8>>) -> tuple<u64,string<8>>\n  block entry(arg:tuple<u64,string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "b8e03612ee4278edfe1ca89482fd417cee7498c15c9d26c2acaf7534829fb37c",
+          "value": [
+            42,
+            "ok"
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "c63978bcc9073912e3685b014905cfd78276f074c53cf0d88f73674e78759552"
+    },
+    "variant-ready": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:variant<failed:string<8>,ready:u64>) -> variant<failed:string<8>,ready:u64>\n  block entry(arg:variant<failed:string<8>,ready:u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "92d770327579f53b55659215e2e69066370b9af93a4b8a915f0c52f614c14286",
+          "value": {
+            "case": "ready",
+            "value": 42
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "70c2e3cd5dcdf9d767b338e3120c4f5491246de49a4d1a15ca40c1859ccec4fc"
+    },
+    "variant-failed": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:variant<failed:string<8>,ready:u64>) -> variant<failed:string<8>,ready:u64>\n  block entry(arg:variant<failed:string<8>,ready:u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "92d770327579f53b55659215e2e69066370b9af93a4b8a915f0c52f614c14286",
+          "value": {
+            "case": "failed",
+            "value": "error"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "6080f2d5594354303802d0fcd4367b2c5ef5ca0438d6ab875d2d19cfbe19025f"
+    },
+    "option-none": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:option<u64>) -> option<u64>\n  block entry(arg:option<u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "dfb82c3d85bb5707f050ad8ce2e3d39584965b482d4f9f3f683940099fed022b",
+          "value": {
+            "case": "none"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "a727a953a77ca4bd57b6c1a78ff8834b720b88b1481037ba04847445a64ac572"
+    },
+    "option-some": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:option<u64>) -> option<u64>\n  block entry(arg:option<u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "dfb82c3d85bb5707f050ad8ce2e3d39584965b482d4f9f3f683940099fed022b",
+          "value": {
+            "case": "some",
+            "value": 42
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "f842d32bcf079d03d131dfe91823f5dd80b4071535ba4a54083458e9b0d82ec6"
+    },
+    "ok-zero": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "ok",
+            "value": 0
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "09337ffce4e5afe99ad76e837f30c09d56c333f9d64e546c66fbd550457a9a33"
+    },
+    "ok-max": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "ok",
+            "value": 18446744073709551615
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "56e2f33625a4962300389310f5d21a0b083cc97d78e97a25658ad7e132831c33"
+    },
+    "error-text": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "error",
+            "value": "falha"
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "ab90eae756062c29347faed5185904e36285d662c044cc82e7c7b0599fece0f4"
+    },
+    "array-short": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:array<u64,3>) -> array<u64,3>\n  block entry(arg:array<u64,3>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "9a19e85192f3a9385944f19a61a996e8d51e615ac9ba7f996c486fd860a3532c",
+          "value": [
+            1,
+            2
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "f0012dc2d6fbdb47e013f9bda23f17e27f475e8e3ae0589eaf87988b7cc7bec3"
+    },
+    "array-long": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:array<u64,3>) -> array<u64,3>\n  block entry(arg:array<u64,3>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "9a19e85192f3a9385944f19a61a996e8d51e615ac9ba7f996c486fd860a3532c",
+          "value": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "c65867db66bd301cb2b6fc899c77b4818591be628b915d57672f1359b029f41e"
+    },
+    "array-wrong-element": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:array<u64,3>) -> array<u64,3>\n  block entry(arg:array<u64,3>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "9a19e85192f3a9385944f19a61a996e8d51e615ac9ba7f996c486fd860a3532c",
+          "value": [
+            1,
+            -1,
+            3
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "0f67ff70a40d1f6ac979994952197a72d1bf7921a3250047a38cc03cc7d24434"
+    },
+    "record-missing-field": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:record<count:u64,label:string<8>>) -> record<count:u64,label:string<8>>\n  block entry(arg:record<count:u64,label:string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "3e21cad406a527b936a5a3cb59a87fc0c19ba4a2f169d56d862c888091b0efac",
+          "value": {
+            "count": 42
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "7c3ce9000339656428bf7c83682124ccff6e7e950e65140621fbd1433155d3ce"
+    },
+    "record-ambient-field": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:record<count:u64,label:string<8>>) -> record<count:u64,label:string<8>>\n  block entry(arg:record<count:u64,label:string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "3e21cad406a527b936a5a3cb59a87fc0c19ba4a2f169d56d862c888091b0efac",
+          "value": {
+            "count": 42,
+            "label": "ok",
+            "metadata": {}
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "294318bf805eadad216161836cea631afde6cf12267cc2e49b2a18d343551f04"
+    },
+    "record-wrong-field": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:record<count:u64,label:string<8>>) -> record<count:u64,label:string<8>>\n  block entry(arg:record<count:u64,label:string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "3e21cad406a527b936a5a3cb59a87fc0c19ba4a2f169d56d862c888091b0efac",
+          "value": {
+            "count": -1,
+            "label": "ok"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "d376737798f36651dea4fde35cf8b1f7cf87059b26dbdf618646ca26227af955"
+    },
+    "tuple-short": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:tuple<u64,string<8>>) -> tuple<u64,string<8>>\n  block entry(arg:tuple<u64,string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "b8e03612ee4278edfe1ca89482fd417cee7498c15c9d26c2acaf7534829fb37c",
+          "value": [
+            42
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "4930639aacec46af1fb376361e28649d405f3c816eb7144be54ec6dc7916efc8"
+    },
+    "tuple-wrong-element": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:tuple<u64,string<8>>) -> tuple<u64,string<8>>\n  block entry(arg:tuple<u64,string<8>>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "b8e03612ee4278edfe1ca89482fd417cee7498c15c9d26c2acaf7534829fb37c",
+          "value": [
+            42,
+            7
+          ]
+        }
+      ],
+      "entry": "main",
+      "digest": "ea472b4d1ad61b866bb69419db9ecbeddd05d3ec2132e10b8abac6eee89619a6"
+    },
+    "variant-unknown-case": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:variant<failed:string<8>,ready:u64>) -> variant<failed:string<8>,ready:u64>\n  block entry(arg:variant<failed:string<8>,ready:u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "92d770327579f53b55659215e2e69066370b9af93a4b8a915f0c52f614c14286",
+          "value": {
+            "case": "pending",
+            "value": 42
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "92f1f2bc13540593742f07b4fc4616c2feb24b355667341ffb7fb94a848d933c"
+    },
+    "variant-ambient-field": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:variant<failed:string<8>,ready:u64>) -> variant<failed:string<8>,ready:u64>\n  block entry(arg:variant<failed:string<8>,ready:u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "92d770327579f53b55659215e2e69066370b9af93a4b8a915f0c52f614c14286",
+          "value": {
+            "case": "ready",
+            "value": 42,
+            "metadata": {}
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "f2ca9b76e01ff9f98d5052ba72e540dfc764accda45728a7504812e4df4fae76"
+    },
+    "option-none-payload": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:option<u64>) -> option<u64>\n  block entry(arg:option<u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "dfb82c3d85bb5707f050ad8ce2e3d39584965b482d4f9f3f683940099fed022b",
+          "value": {
+            "case": "none",
+            "value": 0
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "0b027032d32056b1f23c3f088ca4b1e39d09f8ea011363888389806d39ae3c05"
+    },
+    "option-some-missing": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:option<u64>) -> option<u64>\n  block entry(arg:option<u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "dfb82c3d85bb5707f050ad8ce2e3d39584965b482d4f9f3f683940099fed022b",
+          "value": {
+            "case": "some"
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "c344c72e2a761bbc2ab2ff03be10a719572539773181be834f4a2e747caa6dee"
+    },
+    "option-wrong-payload": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(arg:option<u64>) -> option<u64>\n  block entry(arg:option<u64>)\n    return arg\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "dfb82c3d85bb5707f050ad8ce2e3d39584965b482d4f9f3f683940099fed022b",
+          "value": {
+            "case": "some",
+            "value": -1
+          }
+        }
+      ],
+      "entry": "main",
+      "digest": "5312d7aab55eb620497f04497e837a30838d843edd032a0ecebdf45537bfe10c"
+    },
+    "unknown-case": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "pending",
+            "value": 0
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "68efca187b5139540c478be9458dd3dfa48729f78beb316cf61bfc986171a5e1"
+    },
+    "ok-wrong-domain": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "ok",
+            "value": -1
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "0da3ae9cb37309e0094b56a97c757fd8851f5a7aabccce7bd3b1a14639966bd3"
+    },
+    "error-over-capacity": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "error",
+            "value": "12345678901234567"
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "48018c634aefa9c8894a584220dfc5e03757e7c3619ecee5a8c56909159f87a1"
+    },
+    "ambient-field": {
+      "source": "ailig 0.3\nmodule structured.result.conformance\nprofile pure\nexport fn propagate(incoming:result<u64,string<16>>) -> result<u64,string<16>>\n  block entry(incoming:result<u64,string<16>>)\n    let is-ok:bool = result.is-ok incoming\n    branch is-ok then success(incoming) else error(incoming)\n  block error(incoming:result<u64,string<16>>)\n    let payload:string<16> = result.error-value incoming\n    let propagated:result<u64,string<16>> = result.error payload\n    return propagated\n  block success(incoming:result<u64,string<16>>)\n    let payload:u64 = result.ok-value incoming\n    let propagated:result<u64,string<16>> = result.ok payload\n    return propagated\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "824b2d0b9c3e451271cadec96f972a9a10dd66cfa3cfc8f89e5eafb0d7eb49b0",
+          "value": {
+            "case": "ok",
+            "value": 1,
+            "metadata": {}
+          }
+        }
+      ],
+      "entry": "propagate",
+      "digest": "c9c333947376a30abec67736c3d1ee8d5ec8a8aecd8e2007c6826a469086bcf6"
+    },
+    "encode-nul": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u0000"
+        }
+      ],
+      "entry": "main",
+      "digest": "9d079285d86c19e68fd474514035fc9bd6bde02c673046758211dd4cf58583e3"
+    },
+    "decode-nul": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 0
+        }
+      ],
+      "entry": "main",
+      "digest": "14789c8b75edb79faf0ca0a06824617be66fa853d6aca00f0b3c43e8eb2b7d7a"
+    },
+    "encode-ascii-a": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "ad82e25e317c7805443893d746724a140286aae2c4802f3ccafef06b3764dd07"
+    },
+    "decode-ascii-a": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 65
+        }
+      ],
+      "entry": "main",
+      "digest": "2141cc64877f60c08703c3d1152a2f80afcaeafdb0ce15d1c1bd6d8ea940f44b"
+    },
+    "encode-latin-small-e-acute": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "cccf7132f7db5d096419b7a4bdaf5b8f268aad116e6883bc2f92211a6c32e4c3"
+    },
+    "decode-latin-small-e-acute": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 233
+        }
+      ],
+      "entry": "main",
+      "digest": "05b1e5cd0abc313be1986ae7894435ade21ad63c10b40897596ca7b951cf472e"
+    },
+    "encode-before-surrogate": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud7ff"
+        }
+      ],
+      "entry": "main",
+      "digest": "8c5ff3ac6f220545b1e9f616950d7116076417736a0de6865e9215b98f8b66b7"
+    },
+    "decode-before-surrogate": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 55295
+        }
+      ],
+      "entry": "main",
+      "digest": "4e28dad807f7d40b61d413c1bd424aa35a7774da4b9fdcf77a41cfe6e7a43307"
+    },
+    "encode-after-surrogate": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "a27d09d7764f38eba9c1811daa353677c11f611fcd5b0a929f579580493c58e7"
+    },
+    "decode-after-surrogate": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 57344
+        }
+      ],
+      "entry": "main",
+      "digest": "1406aac098394e15c356e0160a17dc2e1df3fef17e8e03b687ca012d4e7a4587"
+    },
+    "encode-emoji-grinning-face": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        }
+      ],
+      "entry": "main",
+      "digest": "a93e210d995c22cee2edf5fcd5df1e98e3cbab277e45d89b3fc7f6dbd15625ed"
+    },
+    "decode-emoji-grinning-face": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 128512
+        }
+      ],
+      "entry": "main",
+      "digest": "6ade6656dc04b48a9a4efedf84160c709589b731f353a9a38fa7fd9eabd648c2"
+    },
+    "encode-maximum-scalar": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(c:char) -> u32\n  block entry(c:char)\n    let result:u32 = char.to-u32 c\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\udbff\udfff"
+        }
+      ],
+      "entry": "main",
+      "digest": "18986b5794b375e1a95668d3b6c43749365a11d2e0e5b6bc0c6de3a9042be08b"
+    },
+    "decode-maximum-scalar": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 1114111
+        }
+      ],
+      "entry": "main",
+      "digest": "ea4b5c85666fd8287e4217fe8c3637c80ed1aa61804eb2464f8da01a65c09f74"
+    },
+    "invalid-scalar-55296": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 55296
+        }
+      ],
+      "entry": "main",
+      "digest": "7dcc0093e637985facb77c4d940c739e0f23c70ef8cabcd4ddcc3fe66aa23b5a"
+    },
+    "invalid-scalar-56320": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 56320
+        }
+      ],
+      "entry": "main",
+      "digest": "55cb0961c5d6a2232446d8e84e933efc2b3569e59bd15d36791a7a7867a05c4d"
+    },
+    "invalid-scalar-57343": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 57343
+        }
+      ],
+      "entry": "main",
+      "digest": "e5f028d5b137ec5239f7641a9e107f5799c1851c5df084e87836e508be1cdd4d"
+    },
+    "invalid-scalar-1114112": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 1114112
+        }
+      ],
+      "entry": "main",
+      "digest": "cc8c79ea25250035d90f7a60379a95f79e8546e96b87827429d6bfd24b6f63c9"
+    },
+    "invalid-scalar-4294967295": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(n:u32) -> option<char>\n  block entry(n:u32)\n    let result:option<char> = char.from-u32 n\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "1a3719c45a6674bc061ec8aeec52d52b1fd256b0281c389f1569a66aecefaf0d",
+          "value": 4294967295
+        }
+      ],
+      "entry": "main",
+      "digest": "9ed8a70f1aee5a51fec02918e93d475a5bfd0345abe49bae1ab7431f1a46a25d"
+    },
+    "compare-0-eq": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.eq a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "0281a30d7dd5c9ea37b0548dd0a91c00c0d587230c71f7e1888aa248ddc7dbab"
+    },
+    "compare-0-lt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.lt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "5f628ba8bbbe249c928acaacd1d93fd700215ca5efdab8f66f3fb2ba47bac228"
+    },
+    "compare-0-le": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.le a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "5a0348fa62dd3aa24094e8731867246cfa88b440375309c9a0b1d7ed36bde3dc"
+    },
+    "compare-0-gt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.gt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "32facc7824baf30f0429024c463212b1c52d0339830f1bb38ba183d8407fe8d7"
+    },
+    "compare-0-ge": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.ge a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        }
+      ],
+      "entry": "main",
+      "digest": "a63b87f553e1a747bab391b36416f67ecdc4d99b3eccdf29b65a183f230b4cf7"
+    },
+    "compare-1-eq": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.eq a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "4fe502ded2ad6068ed37a5e8a4b6c37ab2abb6d380b1a4269d53ba0101d54124"
+    },
+    "compare-1-lt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.lt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "81a344ec1b1413ca70dc5113b92280dfe6f32a315a14fc428a5defbce07156c5"
+    },
+    "compare-1-le": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.le a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "9203bffea1e50b40da66aeb3c3c8cf9b90cf4b8bcea1975359d065775ef32b4a"
+    },
+    "compare-1-gt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.gt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "901e143768b2a74e26bd713f5301268bd3d9e120bfec0ed3e0b1cc2917fb7f3b"
+    },
+    "compare-1-ge": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.ge a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "A"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\u00e9"
+        }
+      ],
+      "entry": "main",
+      "digest": "5e49ea6e0f90ad48efee3067efe845deaa4dc13125e8c95e601cad8511bfa005"
+    },
+    "compare-2-eq": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.eq a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "c15e078023fd36a3cad10e58c2b688c5d994b20b0ca0b3b0c004e48e2805fc75"
+    },
+    "compare-2-lt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.lt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "f6fe2e0dd1d8fd350a9c468a835597ce4195a896a58c3610eab67f1499f013ea"
+    },
+    "compare-2-le": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.le a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "730573cfe48fb65f92489df1c6cb5b156b126e2d0e7c020a2d31c8d038218178"
+    },
+    "compare-2-gt": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.gt a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "5d2548b1e76437e69995c3d2f8c9d9008ac8e27c4007de04f6aa5818c3b21926"
+    },
+    "compare-2-ge": {
+      "source": "ailig 0.3\nmodule typed.probe\nprofile pure\nexport fn main(a:char,b:char) -> bool\n  block entry(a:char,b:char)\n    let result:bool = char.ge a b\n    return result\nend\n",
+      "arguments": [
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ud83d\ude00"
+        },
+        {
+          "type_sha256": "d3110496a7c82516e59f512001df7dcb048717d51e134e8d57da3ca2255b0f11",
+          "value": "\ue000"
+        }
+      ],
+      "entry": "main",
+      "digest": "f67df535849ee4c9bab41120d2f7d1cf3b8f1f22a4a65c751eb1a764844821b7"
+    }
+  }
+}

@@ -11,12 +11,12 @@ import tempfile
 
 def check_batch(expected, transactions):
     if not isinstance(transactions, list) or len(expected) != len(transactions):
-        raise ValueError('incomplete integer transaction batch')
+        raise ValueError('incomplete transaction batch')
     for (entry, digest), tx in zip(expected.items(), transactions):
         raw = json.dumps(tx, sort_keys=True, ensure_ascii=False, separators=(',', ':'),
                          allow_nan=False).encode()
         if tx['entrypoint'] != entry or hashlib.sha256(raw).hexdigest() != digest:
-            raise ValueError(f'integer transaction mismatch: {entry}')
+            raise ValueError(f'transaction mismatch: {entry}')
 
 
 def integer_campaign(prefix):
@@ -41,6 +41,27 @@ def integer_campaign(prefix):
     if len(seen) != 181 or vectors['schema'] != 'ailig.installed-integers/0.3':
         raise ValueError('incomplete integer conformance suite')
     return dict(cases=len(seen), vectors_sha256=vectors['vectors_sha256'], status='passed')
+
+
+def typed_campaign(prefix):
+    vectors = json.loads((prefix / 'conformance/installed_types_0_3.json').read_bytes())
+    if vectors['schema'] != 'ailig.installed-types/0.3' or len(vectors['cases']) != 70:
+        raise ValueError('incomplete typed conformance suite')
+    binary = prefix / 'bin' / ('ailig-validator.exe' if os.name == 'nt' else 'ailig-validator')
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / 'limits.json').write_bytes(json.dumps(vectors['limits']).encode())
+        for name, case in vectors['cases'].items():
+            (root / 'typed.ailig').write_bytes(case['source'].encode())
+            (root / 'args.json').write_bytes(json.dumps(case['arguments']).encode())
+            raw = subprocess.check_output([
+                binary, 'run-g-structured-transaction-0.3', 'typed.ailig', 'typed.ailig',
+                case['entry'], 'args.json', 'limits.json'], cwd=root, timeout=30)
+            try:
+                check_batch({case['entry']: case['digest']}, [json.loads(raw)])
+            except ValueError as exc:
+                raise ValueError(f'typed transaction mismatch: {name}') from exc
+    return dict(cases=len(vectors['cases']), status='passed')
 
 
 def main():
@@ -74,6 +95,7 @@ def main():
     if oracle.is_file():
         result['native_campaign'] = campaign(oracle, rational, source_revision=manifest['source_revision'])
     result['integers'] = integer_campaign(prefix)
+    result['types'] = typed_campaign(prefix)
     result['status'] = 'passed'
     print(json.dumps(result, indent=2))
 

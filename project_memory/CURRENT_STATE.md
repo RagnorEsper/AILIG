@@ -88,3 +88,5 @@ M9 — Inspeção de pacotes aprovada em b0f07edd. Medições Linux locais em do
 M9 — Linux offline e conformidade numérica aprovados em eaddd086. Perfil 0.2 mede programas de até 194 blocos. Evidências em docs/m9.
 
 M9 — Pacote Linux recompilado passou em 181 transações inteiras, conformidade numérica e smoke. Diagnósticos de i128 e u128 corrigidos.
+
+M9 — Os pacotes de 4dba848 passaram nos jobs de construção Linux GNU e Windows MSVC. A suíte instalada passa a incluir 70 transações adicionais.

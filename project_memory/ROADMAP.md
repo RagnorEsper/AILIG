@@ -34,3 +34,5 @@ M9 — Expandir as medições com cargas complexas e comparar revisões em ambie
 M9 — Execução offline Linux validada. Priorizar conformidade distribuída, proveniência e avaliação de variação entre repetições.
 
 M9 — Estender verificação instalada aos demais perfis após conferir os inteiros no Windows MSVC.
+
+M9 — Conferir os relatórios ailig-installed de 251 transações. Ampliar cobertura de memória, concorrência e efeitos.

@@ -120,3 +120,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Conferido o artefato 17141636181. Comparados os pacotes Linux 54b924ad e eaddd086 em três cargas com desvios.
 
 - 17/12/2026 — M9. Adicionada referência instalada de inteiros e corrigidos dois erros de diagnóstico de intervalo no Rust.
+
+- 17/12/2026 — M9. Adicionados casos estruturados e Unicode e relatório instalado por plataforma.

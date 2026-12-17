@@ -77,3 +77,5 @@ Conferir ailig-linux-runtime, imagem, relatório offline e amostras. RSS nulo si
 Para M9, consultar docs/m9/linux-offline.json e ledger-current.json. Conferir linux-runtime com a imagem fixada e o perfil 0.2.
 
 Revalidar o inventário depois de editar o roadmap ou os workflows. Conferir registry check e pacotes do PR #9.
+
+Verificar os artefatos ailig-installed por alvo do PR #9 e distinguir os totais de inteiros, tipos estruturados e ponto flutuante.
