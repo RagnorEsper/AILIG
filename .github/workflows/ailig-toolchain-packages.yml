@@ -111,9 +111,14 @@ jobs:
               [sys.executable, "-I", str(prefix / "bundle.py"), "conformance", str(prefix)], cwd=temp))
           if report["source_revision"] != head or report["status"] != "passed":
               raise SystemExit("installed conformance identity mismatch")
-          for key, count in (("integers", 181), ("types", 70)):
+          for key, count in (("integers", 181), ("types", 70), ("memory", 45)):
               if report[key]["status"] != "passed" or report[key]["cases"] != count:
                   raise SystemExit("incomplete installed suite: " + key)
+          if report["memory"]["rejected"] != 20:
+              raise SystemExit("incomplete memory rejection suite")
+          if target == "x86_64-unknown-linux-gnu" and report.get("shared") != dict(
+                  status="passed", cases=16, schedules=704):
+              raise SystemExit("shared memory model coverage differs")
           evidence = dict(target=target, package_sha256=package["sha256"], report=report)
           (temp / "installed.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
           if target == "x86_64-unknown-linux-gnu":

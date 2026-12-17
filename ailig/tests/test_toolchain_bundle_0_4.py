@@ -20,7 +20,7 @@ class ToolchainBundleTests(unittest.TestCase):
         for name in bundle.REFERENCE_FILES:(self.repo/'ailig'/name).write_text('# reference fixture\n',encoding='utf-8')
         vectors = Path(bundle.__file__).parent / 'conformance/graph_repairs_0_5.json'
         (self.repo / 'ailig/conformance/graph_repairs_0_5.json').write_bytes(vectors.read_bytes())
-        for name in ('installed_types_0_3.json','installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
+        for name in ('installed_memory_0_4.json','installed_types_0_3.json','installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
             (self.repo/'ailig/conformance'/name).write_text('reference fixture\n',encoding='utf-8')
         for name in ['Cargo.toml','Cargo.lock']:(self.repo/'ailig/validator-rs'/name).write_text('test fixture',encoding='utf-8')
         for name in bundle.BINARIES:(self.bin/(name+'.exe')).write_bytes(b'MZ unit-test executable fixture')
@@ -142,6 +142,33 @@ class IndependenceTests(unittest.TestCase):
             manifest.write_text(json.dumps(dict(target='unsupported', files=files)))
             with self.assertRaisesRegex(ValueError, 'incompatible package target'):
                 bundle.independence(prefix)
+
+
+class InstalledMemoryTests(unittest.TestCase):
+    def test_memory_model_reference(self):
+        from ailig.packaging.memory_reference import OUTPUT, generate
+        vectors = json.loads(OUTPUT.read_bytes())
+        self.assertEqual(vectors, generate())
+        cases = vectors['cases']
+        self.assertEqual(len(cases), 45)
+        self.assertEqual(sum(c['receipt'] is None for c in cases.values()), 20)
+
+    def test_shared_model_counts(self):
+        from ailig.installed_shared_0_4 import campaign
+        self.assertEqual(campaign(Path(bundle.__file__).parent / 'examples'),
+                         dict(status='passed', cases=16, schedules=704))
+
+    def test_memory_input_mismatch_before_execution(self):
+        from ailig.conformance.run_installed_0_4 import memory_campaign
+        from ailig.packaging.memory_reference import OUTPUT
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp)
+            (prefix / 'examples').mkdir()
+            (prefix / 'conformance').mkdir()
+            (prefix / 'conformance' / OUTPUT.name).write_bytes(OUTPUT.read_bytes())
+            (prefix / 'examples/m5_device_trace.json').write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError, 'memory input mismatch'):
+                memory_campaign(prefix)
 
 
 class InstalledTypeTests(unittest.TestCase):

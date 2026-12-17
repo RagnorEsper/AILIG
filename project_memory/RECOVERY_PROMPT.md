@@ -79,3 +79,5 @@ Para M9, consultar docs/m9/linux-offline.json e ledger-current.json. Conferir li
 Revalidar o inventário depois de editar o roadmap ou os workflows. Conferir registry check e pacotes do PR #9.
 
 Verificar os artefatos ailig-installed por alvo do PR #9 e distinguir os totais de inteiros, tipos estruturados e ponto flutuante.
+
+Conferir os relatórios ailig-installed do PR #9. Esperados 45 casos de memória em ambos os alvos e 16 casos adicionais de modelo concorrente no Linux.

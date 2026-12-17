@@ -1,0 +1,500 @@
+{
+  "schema": "ailig.installed-memory/0.4",
+  "cases": {
+    "device/base": {
+      "example": "device_trace",
+      "path": [],
+      "value": null,
+      "input_sha256": "8d6b75ea9850e329c3643f62deb3c242036ec3693a22224ab9c0b38f912c241e",
+      "receipt": "5f7a59531e7876fcfcfa677cfa97f96609dce34767729af5a7ed2d6120923d8c"
+    },
+    "dma/base": {
+      "example": "dma_trace",
+      "path": [],
+      "value": null,
+      "input_sha256": "76a13bbad397183a8b2f8a4aaa52f6fabed17e00eedf88c3c8cedef490075a2b",
+      "receipt": "b17d501139620532a207e8e39c8116ca6b184ac72f69dc53a5f43aa674c2f5ec"
+    },
+    "dma-irq/base": {
+      "example": "dma_irq",
+      "path": [],
+      "value": null,
+      "input_sha256": "552f0a8315e42f84526d0d66b8a94401be7e5db501586d53904367cea1a47af3",
+      "receipt": "b5e0057b148be7174274249a30725e635fb5160d543da10f6a3cd96603582488"
+    },
+    "dma-queues/base": {
+      "example": "dma_queues",
+      "path": [],
+      "value": null,
+      "input_sha256": "97de76e95e32ec85fc2bffa8dc3fe1461153c22a2f789133ec95504e01da6dfe",
+      "receipt": "4ada54ebd6ae34d01efd9a31bdd55af77ea7592935e5540e61c46a9cc5ce4635"
+    },
+    "mmu/base": {
+      "example": "mmu",
+      "path": [],
+      "value": null,
+      "input_sha256": "32787b76c60ea09b1dd5e6dc3e4e772c6f4499e02a89404ee6602417a2b4d733",
+      "receipt": "99f3a0189864dcc002f59a46e9e130083d848ded019284fa85a85daa52683566"
+    },
+    "device/0": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 0,
+      "input_sha256": "90bf168030948148d8bdafa9c924d2e04af5acd9d43c063d2ded7ca83fcbf474",
+      "receipt": "d059d479f8e1244fa7d341d19e686fdb2c0a016b4b7492289c45d3aa1ec44ca9"
+    },
+    "device/1": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 1,
+      "input_sha256": "464ead0e4cf7e74cdbc94afc0509f95b5c7b1f1aaabff08e5cd386635f3dde4d",
+      "receipt": "f412d6070907f9fa949cba25305c8b27ff1ef6f293a44e87527f18084d657e26"
+    },
+    "device/2147483648": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 2147483648,
+      "input_sha256": "4fa022edab9b116d08ae9bcc7fa0386ff33fc85342a8c218ea06df9bfa896d84",
+      "receipt": "334a2754a77213596d1dc446398cf39e5b1ec91616c3cfee363bf345dee964ff"
+    },
+    "device/4294967295": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 4294967295,
+      "input_sha256": "35418a775dc0ebe56a3c9476b44ea7240a859510bfddb44e911c3ea3c0a9f41b",
+      "receipt": "111b5cef35a46826e78c3394a23394819431ef3e39edad2171f4bce1b2afe0b6"
+    },
+    "device/overflow": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 4294967296,
+      "input_sha256": "a982367661a423a33ca077fa8ba6ea1b77e57d658ed05808f7dfec7c2d554653",
+      "receipt": null
+    },
+    "device/boolean": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": true,
+      "input_sha256": "7fb9f422b44de00f124c353cb1d835b00689ee5488beab43bddd25aed22f73a4",
+      "receipt": null
+    },
+    "dma/0": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 0,
+      "input_sha256": "9646b5f0ba81f7f849487742b0e56387295fbbeebec0f688cd31fc80d158c185",
+      "receipt": "2448f5509bab5c4be3d2d0396b65a86204ee7b4f58f7af000433a1e615c1da30"
+    },
+    "dma/1": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 1,
+      "input_sha256": "27e6ad1f7f0574347367139afb8a17c852cd21d2468ecf02fcb26a7718f58b3c",
+      "receipt": "88da50a0ad2c75a3c0148cf8fb70012f2477095c5d7225463963409f3e6cf3b7"
+    },
+    "dma/32768": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 32768,
+      "input_sha256": "772a29429b72c40c36a5871cafe50896983e7d62a044b4aa4a92dfd731d684e5",
+      "receipt": "0ed627dc042d6782905bd28c2396d0b80535611ec866384a3bb68fa81f2cd508"
+    },
+    "dma/65535": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65535,
+      "input_sha256": "6995647ab7878262735db0025350ae64de3dcf70bf4be761079d912fe7ad8e75",
+      "receipt": "a328e44d3797ec6030aac81e9379cdb02d1f736b71358e5959e32a03238a82ea"
+    },
+    "dma/overflow": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65536,
+      "input_sha256": "4c01fcf3d78be61185f1fe072c3f6ebba29854c2e2285c11f9a777be83a6d12c",
+      "receipt": null
+    },
+    "dma/boolean": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "value"
+      ],
+      "value": true,
+      "input_sha256": "1cda1b720c45861ea24c10f94b45dbf895a820a3c63cb5387b3dd63dc54b862b",
+      "receipt": null
+    },
+    "dma-irq/0": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 0,
+      "input_sha256": "247abfb8918b03427f24577eabbd37dbd36e8d6df58de0264ef6bde3b021ad8a",
+      "receipt": "6bfe5e40727a700cfdd454442e8f3819a66fe151724c8dfb9d95bc081283c296"
+    },
+    "dma-irq/1": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 1,
+      "input_sha256": "9dbecfc57b17e1d14090455027706057cda78c8c56e90a15222e19d41faae9d6",
+      "receipt": "4c9f8b1b01bc531a2b8bd69f7f81818082cb858199c175caf9e07a075e97c3b0"
+    },
+    "dma-irq/32768": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 32768,
+      "input_sha256": "ec9cecf46a0a7df29817baa02466fe554cdffede650f799c9d361db4cb327a8d",
+      "receipt": "45540ee4dd296f3ba8f4cb844afc4a54827faa2ddc3cd5f20d33c200565e11c5"
+    },
+    "dma-irq/65535": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65535,
+      "input_sha256": "7eb354d4ee402c01912eedb3916d18471581422c86d6eb6562f9bc9a563323f1",
+      "receipt": "37f160ffa888bb3d79d0a6cfda062251abd226eda2f488c4c75fc410fae0498c"
+    },
+    "dma-irq/overflow": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65536,
+      "input_sha256": "996d11a15504f98610e20fc36d403bee8eadd56f875a850c0f36860d3ef10dff",
+      "receipt": null
+    },
+    "dma-irq/boolean": {
+      "example": "dma_irq",
+      "path": [
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": true,
+      "input_sha256": "7015869a919403e001cb2b444e3a883671faed36576a6a781249981c16f9555b",
+      "receipt": null
+    },
+    "dma-queues/0": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 0,
+      "input_sha256": "37959a9210e4fa90200c57dcd72dcd640c52d33a39a72223b3fb656ec9011ac7",
+      "receipt": "5ad024ac4ecd1967699015f37481a579ac701982931a5be67087537e3443acda"
+    },
+    "dma-queues/1": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 1,
+      "input_sha256": "f948736928ba5878cda489680077d6f59f4e1a56aa0fc25deee50c49d999ebc2",
+      "receipt": "8242fdb11e2f8c05e112e3b7796554c79ab9f4428c13de2d83ddc8cf8eedefd1"
+    },
+    "dma-queues/32768": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 32768,
+      "input_sha256": "4492ff88b8ac7b4655c6f7c50845ee4fcf89295f91932566f9a2901b40571a96",
+      "receipt": "2295d40f824811a9ad6282647a4316dac65619d58f220542087c5b725b92044a"
+    },
+    "dma-queues/65535": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65535,
+      "input_sha256": "ec1822eb167f785bc9e3ff9a7c60b75e3dc9de63f3ce5084fbb3ff46444691f8",
+      "receipt": "d92b2d5843526069a3e7a262a6dfa7b68f5e2e34c18d1035db84a592716497c1"
+    },
+    "dma-queues/overflow": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": 65536,
+      "input_sha256": "1a03faebe7c2219d55d5e4597669f724831f32ead51b5922e2b52ca40bac6e0d",
+      "receipt": null
+    },
+    "dma-queues/boolean": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "dma",
+        "operations",
+        0,
+        "value"
+      ],
+      "value": true,
+      "input_sha256": "206d33daa362c96e7639030a9ea4bfa11c61e8e4414db94a67c486afa83e8706",
+      "receipt": null
+    },
+    "mmu/0": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": 0,
+      "input_sha256": "ece272e144060cbf0ac91b86810451d08e784f357f7837ca82e51b306143de9c",
+      "receipt": "a4c826308dd11978590ab834c3d7e28a5e04f4c650f80d22c415b00de249bc66"
+    },
+    "mmu/1": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": 1,
+      "input_sha256": "ab1492ed16acc14fb65190bf495cde1438f4616130e3d5adcf9a1d3f6a942874",
+      "receipt": "4a7d65a41371e92a2b498de8b3d1f10e10c685d930e8ec0f8a29b0837557c7bb"
+    },
+    "mmu/128": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": 128,
+      "input_sha256": "f13d5ca5da6166204e7fd54ab7dfbab267a15055a1ab7f3fd58d51c88e7f63dc",
+      "receipt": "415241acd5cedb8f713c5d9e6c219ce1626e358646ba8d91ae406fa2c9081a4d"
+    },
+    "mmu/255": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": 255,
+      "input_sha256": "316139a705430bf9374e4b70ecb9a6215b1556bee3a3745be6ddf94e5f640836",
+      "receipt": "d70378c70214f87060d61cf3de91dceea0dfb555106133e7e37193852751536a"
+    },
+    "mmu/overflow": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": 256,
+      "input_sha256": "5a0476aa0beb4290d7bd67077209e78669a6cd22a0bbd00263912be75d6cb63f",
+      "receipt": null
+    },
+    "mmu/boolean": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        2,
+        "value"
+      ],
+      "value": true,
+      "input_sha256": "70fa28c87ce9a0bb9296721904accb0ae2abd13d74bb63a54b24c995c8c57f16",
+      "receipt": null
+    },
+    "device/authority": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "authority"
+      ],
+      "value": "memory.volatile-read",
+      "input_sha256": "361445aa751b54866d2bdea7fde65bb4f67000481103fb3d4a8ffbebfbfabb6d",
+      "receipt": null
+    },
+    "device/alignment": {
+      "example": "device_trace",
+      "path": [
+        "operations",
+        0,
+        "offset"
+      ],
+      "value": 1,
+      "input_sha256": "ce8a4876c01fe1925f45dc2a3ae04ec3fd6aaca59d370791b72af8e5cf44821e",
+      "receipt": null
+    },
+    "dma/epoch": {
+      "example": "dma_trace",
+      "path": [
+        "operations",
+        0,
+        "epoch"
+      ],
+      "value": 1,
+      "input_sha256": "2e26bcc357a659462f2d5b77b0669b5278358d77a09221d684f8c8eb8f92929a",
+      "receipt": null
+    },
+    "dma/direction": {
+      "example": "dma_trace",
+      "path": [
+        "direction"
+      ],
+      "value": "to-device",
+      "input_sha256": "6938382df70f9e02e0f26d893b1c52d64587073126b5a72bde5f0080b51990d4",
+      "receipt": null
+    },
+    "dma-irq/ack": {
+      "example": "dma_irq",
+      "path": [
+        "timeline",
+        10,
+        "vector"
+      ],
+      "value": 41,
+      "input_sha256": "1677f6f1f848fd1f7a3363d3794a8c7a08ad7c1843921c137de164cf314ed67e",
+      "receipt": null
+    },
+    "dma-irq/latency": {
+      "example": "dma_irq",
+      "path": [
+        "latency"
+      ],
+      "value": 0,
+      "input_sha256": "da568cddcf489075043cccf658a9ef9f549a1e5ed4c12ab908bf14762508206f",
+      "receipt": null
+    },
+    "dma-queues/duplicate": {
+      "example": "dma_queues",
+      "path": [
+        "queues",
+        1,
+        "vector"
+      ],
+      "value": 40,
+      "input_sha256": "8f493e32bc21009bf595364c1ad01d6fd6badd72c3c34d869644245068541905",
+      "receipt": null
+    },
+    "dma-queues/unknown": {
+      "example": "dma_queues",
+      "path": [
+        "timeline",
+        0,
+        "vector"
+      ],
+      "value": 99,
+      "input_sha256": "ace3c3806287f221a084e13f3c7b5f7c21781b48b4e59e033f4458112743e0ab",
+      "receipt": null
+    },
+    "mmu/rights": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        0,
+        "rights"
+      ],
+      "value": "rwx",
+      "input_sha256": "037b04a71455f3b107a3ada22b0fcad8283f27c975c33f76aa049b266d91984b",
+      "receipt": null
+    },
+    "mmu/token": {
+      "example": "mmu",
+      "path": [
+        "operations",
+        7,
+        "token"
+      ],
+      "value": 2,
+      "input_sha256": "ba1b60d5d071a7104607ae3b30ad0435bd486c642e07269a24e8ccd1179a2163",
+      "receipt": null
+    }
+  }
+}

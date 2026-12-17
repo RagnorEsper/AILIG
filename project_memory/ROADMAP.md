@@ -36,3 +36,5 @@ M9 — Execução offline Linux validada. Priorizar conformidade distribuída, p
 M9 — Estender verificação instalada aos demais perfis após conferir os inteiros no Windows MSVC.
 
 M9 — Conferir os relatórios ailig-installed de 251 transações. Ampliar cobertura de memória, concorrência e efeitos.
+
+M9 — Após a validação remota da suíte de memória, ampliar conformidade de efeitos e ABI e revisar proveniência.

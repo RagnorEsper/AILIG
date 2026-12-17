@@ -137,3 +137,19 @@ referência verifica os valores ou o código invalid_arguments antes de gerar
 o hash da transação completa. O validador Rust instalado deve reproduzir
 esse hash. Os relatórios ailig-installed por alvo vinculam o resultado à
 revisão e ao SHA-256 do ZIP.
+
+## Memória e concorrência
+
+A revisão 110ac66 teve os 251 casos anteriores confirmados nos relatórios
+de Linux GNU e Windows MSVC. A nova suíte acrescenta 45 casos dos simuladores
+de dispositivos, DMA, interrupções, filas e MMU. Os 25 casos válidos exigem
+igualdade do hash do recibo completo entre Python e Rust. Os outros 20 exigem
+rejeição estruturada com saída 2. A entrada canônica de cada caso também é
+verificada. Para regenerar a referência use
+`python -m ailig.packaging.memory_reference`.
+
+O pacote Linux inclui ainda o modelo Python de memória compartilhada.
+São 16 casos com duas tarefas, quatro pares de valores e execução com e
+sem barreira nos modelos SC e x86-TSO. São conferidos os resultados finais
+e as contagens por resultado em 704 escalonamentos simulados. Não há medição
+do escalonador do sistema operacional ou de hardware concorrente nesta prova.

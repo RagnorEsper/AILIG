@@ -1,4 +1,4 @@
-"""Run numeric reference conformance from a verified private installation."""
+"""Run installed reference conformance from a verified private installation."""
 import hashlib
 import json
 import os
@@ -64,6 +64,43 @@ def typed_campaign(prefix):
     return dict(cases=len(vectors['cases']), status='passed')
 
 
+def memory_campaign(prefix):
+    vectors = json.loads((prefix / 'conformance/installed_memory_0_4.json').read_bytes())
+    if vectors['schema'] != 'ailig.installed-memory/0.4' or len(vectors['cases']) != 45:
+        raise ValueError('incomplete memory suite')
+    binary = prefix / 'bin' / ('ailig.exe' if os.name == 'nt' else 'ailig')
+    rejected = 0
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / 'program.json'
+        for name, case in vectors['cases'].items():
+            model = name.split('/')[0]
+            program = json.loads((prefix / f"examples/m5_{case['example']}.json").read_bytes())
+            steps = case['path']
+            if steps:
+                node = program
+                for key in steps[:-1]:
+                    node = node[key]
+                node[steps[-1]] = case['value']
+            raw = json.dumps(program, sort_keys=True, separators=(',', ':')).encode()
+            if hashlib.sha256(raw).hexdigest() != case['input_sha256']:
+                raise ValueError(f'memory input mismatch: {name}')
+            path.write_bytes(raw)
+            process = subprocess.run([binary, f'simulate-{model}-0.1', path],
+                                     cwd=directory, timeout=30, capture_output=True)
+            result = json.loads(process.stdout or process.stderr)
+            if case['receipt'] is None:
+                if process.returncode != 2 or result.get('valid') is not False or not result.get('error'):
+                    raise ValueError(f'expected rejection: {name}')
+                rejected += 1
+            else:
+                receipt = json.dumps(result, sort_keys=True, separators=(',', ':')).encode()
+                if process.returncode or hashlib.sha256(receipt).hexdigest() != case['receipt']:
+                    raise ValueError(f'memory receipt mismatch: {name}')
+    if rejected != 20:
+        raise ValueError('incomplete rejection coverage')
+    return dict(cases=45, rejected=rejected, status='passed')
+
+
 def main():
     prefix = Path(sys.argv[1]).resolve(strict=True)
     if (prefix / 'manifest.json').stat().st_size > 512 * 1024:
@@ -96,6 +133,10 @@ def main():
         result['native_campaign'] = campaign(oracle, rational, source_revision=manifest['source_revision'])
     result['integers'] = integer_campaign(prefix)
     result['types'] = typed_campaign(prefix)
+    result['memory'] = memory_campaign(prefix)
+    if manifest['target'] == 'x86_64-unknown-linux-gnu':
+        result['shared'] = json.loads(subprocess.check_output(
+            [sys.executable, '-E', '-S', '-m', 'ailig.installed_shared_0_4'], cwd=prefix, timeout=30))
     result['status'] = 'passed'
     print(json.dumps(result, indent=2))
 
