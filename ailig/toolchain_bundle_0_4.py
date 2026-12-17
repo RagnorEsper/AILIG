@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import platform
 import stat
 import subprocess
 import sys
@@ -355,6 +356,39 @@ def independence(prefix: Path):
                       corrected_test=tests['report_sha256'], build=checked['build_sha256'],
                       artifact=build['artifact_sha256'], result=executed['value'])
         return dict(record, report_sha256=_sha(_json(record)))
+
+
+def audit_package(package: Path, digest: str, target: str, revision: str):
+    """Match external build expectations before executing any installed command."""
+    manifest = verify(package, digest)
+    if manifest['target'] != target or manifest['source_revision'] != revision:
+        raise ValueError('package target or revision differs from expected build')
+    if (platform.machine().lower() not in ('amd64', 'x86_64') or
+            platform.system() != ('Windows' if 'windows' in target else 'Linux')):
+        raise ValueError('package incompatible with audit host')
+    with tempfile.TemporaryDirectory(prefix='ailig-audit-') as temp:
+        prefix = Path(temp) / 'installed tools'
+        install(package, prefix, digest)
+
+        def run():
+            raw = subprocess.check_output(
+                [sys.executable, '-I', str(prefix / 'bundle.py'), 'independence', str(prefix)],
+                cwd=temp, timeout=180)
+            result = json.loads(raw)
+            signature = result.pop('report_sha256')
+            if (_sha(_json(result)) != signature or result['status'] != 'passed'
+                    or result['target'] != target or result['source_revision'] != revision
+                    or result['result'] != 42):
+                raise ValueError('invalid independence evidence')
+            return dict(result, report_sha256=signature)
+
+        evidence = run()
+        if run() != evidence:
+            raise ValueError('non-repeatable independence evidence')
+    report = dict(schema='ailig.package-audit/0.1', package_sha256=digest,
+                  host=platform.system(), release=platform.release(), machine=platform.machine(),
+                  python=platform.python_version(), runs=2, independence=evidence)
+    return dict(report, report_sha256=_sha(_json(report)))
 
 
 def smoke(prefix:Path):
@@ -734,6 +768,11 @@ def main():
     for command in ('verify','install'):
         child=sub.add_parser(command);child.add_argument('package',type=Path);child.add_argument('--sha256',required=True)
         if command=='install':child.add_argument('prefix',type=Path)
+    audit = sub.add_parser('audit')
+    audit.add_argument('package', type=Path)
+    audit.add_argument('--sha256', required=True)
+    audit.add_argument('--target', choices=TARGETS, required=True)
+    audit.add_argument('--revision', required=True)
     standalone=sub.add_parser('independence');standalone.add_argument('prefix',type=Path)
     check=sub.add_parser('smoke');check.add_argument('prefix',type=Path)
     native=sub.add_parser('native-smoke');native.add_argument('prefix',type=Path)
@@ -745,6 +784,8 @@ def main():
         if head!=args.revision or dirty:raise ValueError('bundle CLI requires the exact clean source revision')
         result=create_bundle(args.repository,args.binary_dir,args.output,target=args.target,revision=args.revision,oracle_binary=args.oracle_binary)
         result={'path':result['path'],'sha256':result['sha256'],'target':result['manifest']['target'],'source_revision':result['manifest']['source_revision'],'files':len(result['manifest']['files'])}
+    elif args.command == 'audit':
+        result = audit_package(args.package, args.sha256, args.target, args.revision)
     elif args.command=='verify':result=verify(args.package,args.sha256)
     elif args.command=='install':result=install(args.package,args.prefix,args.sha256)
     elif args.command=='independence':result=independence(args.prefix)

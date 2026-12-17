@@ -24,3 +24,5 @@ não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
 trilha de autonomia definida no roadmap canônico.
 
 M9 em andamento. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
+
+M9 — Conferir os artefatos ailig-audit de Linux GNU e Windows MSVC antes do aceite. Windows GNU segue sem validação.

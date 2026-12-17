@@ -78,3 +78,5 @@ M8 — Sete verificações de reparos no pacote, quatro edições aceitas e trê
 M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.
 
 M9 parcial. O [ciclo instalado](../docs/AILIG_M9_INDEPENDENCE.md) passou em Linux x86_64 GNU com binários de depuração.
+
+M9 — Auditoria de ZIP com duas execuções reproduzida localmente em Linux sem ferramentas no PATH. Acompanhar o job audit por alvo.

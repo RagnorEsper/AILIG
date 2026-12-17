@@ -67,3 +67,5 @@ Para verificar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `pytho
 Retomar pelo M9. Conferir o aceite experimental de M8 e priorizar instalação limpa, matriz de suporte, dependências e proveniência. Manter a avaliação comparativa após revisão M0–M9.
 
 Repetir [independence](../docs/AILIG_M9_INDEPENDENCE.md) em máquinas limpas com os ZIPs publicados pela CI, sem presumir isolamento completo pelo PATH.
+
+No PR #9, verificar os jobs audit e a revisão em audit.json de cada plataforma antes de registrar o resultado.

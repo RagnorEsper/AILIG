@@ -110,3 +110,5 @@ M8 — Sete verificações de reparos no pacote, quatro edições aceitas e trê
 M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.
 
 - 17/12/2026 — M9. Adicionado independence ao smoke do pacote e verificada a repetibilidade do relatório no Linux.
+
+- 17/12/2026 — M9. Verificação do ZIP baixado por revisão, alvo e digest em job separado, com relatório por plataforma.

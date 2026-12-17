@@ -42,6 +42,15 @@ class ToolchainBundleTests(unittest.TestCase):
     def build(self,output=None):
         return bundle.create_bundle(self.repo,self.bin,output or self.package,target='x86_64-pc-windows-gnu',revision='a'*40)
 
+    def test_audit_rejects_unexpected_build_before_execution(self):
+        digest = self.build()['sha256']
+        for target, revision in [('x86_64-pc-windows-msvc', 'a' * 40),
+                                 ('x86_64-pc-windows-gnu', 'b' * 40)]:
+            with self.assertRaisesRegex(ValueError, 'expected build'):
+                bundle.audit_package(self.package, digest, target, revision)
+        with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+            bundle.audit_package(self.package, '0' * 64, target, revision)
+
     def test_identical_inputs_produce_identical_archives_and_verified_install(self):
         first=self.build();second=self.build(self.root/'second.zip')
         self.assertEqual(first['sha256'],second['sha256'])

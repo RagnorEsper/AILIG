@@ -12,6 +12,9 @@ permissions:
 
 jobs:
   package:
+    outputs:
+      linux: ${{ steps.pack.outputs.linux }}
+      windows: ${{ steps.pack.outputs.windows }}
     strategy:
       fail-fast: false
       matrix:
@@ -72,6 +75,7 @@ jobs:
           path: ${{ runner.temp }}/native-float-report.json
           if-no-files-found: error
       - name: Package and test from isolated installed directory
+        id: pack
         shell: python
         env:
           AILIG_PACKAGE_TARGET: ${{ matrix.target }}
@@ -97,6 +101,9 @@ jobs:
           )
           checksum = temp / (output.name + ".sha256")
           checksum.write_text(package["sha256"] + "  " + output.name + "\n", encoding="utf-8")
+          key = "windows" if "windows" in target else "linux"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+              print(key + "=" + package["sha256"], file=outputs)
           prefix = temp / "ailig-installed"
           install(output, prefix, package["sha256"])
           subprocess.run([sys.executable, str(prefix / "bundle.py"), "smoke", str(prefix)], cwd=temp, check=True)
@@ -109,4 +116,55 @@ jobs:
           path: |
             ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip
             ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip.sha256
+          if-no-files-found: error
+
+  audit:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            key: linux
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            key: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-${{ matrix.target }}
+      - name: Verify downloaded package without checkout
+        shell: python
+        env:
+          TARGET: ${{ matrix.target }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          DIGEST: ${{ needs.package.outputs[matrix.key] }}
+        run: |
+          import hashlib, os, pathlib, subprocess, sys, zipfile
+          target = os.environ["TARGET"]
+          package = pathlib.Path("ailig-0.1.0-local-" + target + ".zip").resolve()
+          digest = os.environ["DIGEST"]
+          if hashlib.sha256(package.read_bytes()).hexdigest() != digest:
+              raise SystemExit("download differs from build output")
+          if pathlib.Path(str(package) + ".sha256").read_text().strip() != digest + "  " + package.name:
+              raise SystemExit("checksum file differs from build output")
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          cli = temp / "audit.py"
+          with zipfile.ZipFile(package) as archive:
+              cli.write_bytes(archive.read("bundle.py"))
+          os.environ["PATH"] = str(temp / "empty-path")
+          report = subprocess.check_output(
+              [sys.executable, "-I", str(cli), "audit", str(package), "--sha256", digest,
+               "--target", target, "--revision", os.environ["REVISION"]], cwd=temp)
+          pathlib.Path("audit.json").write_bytes(report)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-audit-${{ matrix.target }}
+          path: audit.json
           if-no-files-found: error
