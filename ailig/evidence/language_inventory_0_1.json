@@ -343,14 +343,14 @@
           {
             "hash_mode": "utf8-lf",
             "path": ".github/workflows/ailig-toolchain-packages.yml",
-            "sha256": "07fb9d327af4414e543d2eb585179834f2ba2b90fd8598a16d700202bcc54d75"
+            "sha256": "966469f1ef9a492f05af8d59e1643c3e9b406217db9207e8d86208b710f11815"
           }
         ],
         "python": [
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "2ffcbf2411fd9ccba6744e294ea939fc6b59d4e9b3a21b83565b3799d8219c9c"
+            "sha256": "f5060510f0adc0830fb5c03d6b5f0b3953d60c95adba5126824d8785b5bfec3f"
           }
         ],
         "rust": [],
@@ -359,7 +359,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-            "sha256": "bfc077a20d33ede5d6c959366aadfa5a450cae20f0a99bc295659683d7457a6f"
+            "sha256": "2a8c1c61a0e1538b535d3fd6cd966b95d507a37c52c41edf0a77ac5df6dc8e7a"
           }
         ]
       },
@@ -660,7 +660,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "2ffcbf2411fd9ccba6744e294ea939fc6b59d4e9b3a21b83565b3799d8219c9c"
+            "sha256": "f5060510f0adc0830fb5c03d6b5f0b3953d60c95adba5126824d8785b5bfec3f"
           }
         ],
         "rust": [],
@@ -1999,7 +1999,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "2ffcbf2411fd9ccba6744e294ea939fc6b59d4e9b3a21b83565b3799d8219c9c"
+            "sha256": "f5060510f0adc0830fb5c03d6b5f0b3953d60c95adba5126824d8785b5bfec3f"
           }
         ],
         "rust": [],
@@ -2019,7 +2019,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": ".github/workflows/ailig-toolchain-packages.yml",
-            "sha256": "07fb9d327af4414e543d2eb585179834f2ba2b90fd8598a16d700202bcc54d75"
+            "sha256": "966469f1ef9a492f05af8d59e1643c3e9b406217db9207e8d86208b710f11815"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2610,7 +2610,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "a0cd7f708a94cacc0e73b703bdf96da800c8170a7fe10879c8abc2801df2adb5"
+            "sha256": "e87228420b554c06eb1168ef8e18c2f95f8e955abf2669b61b047876a7608698"
           }
         ],
         "python": [
@@ -3876,7 +3876,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/validator-rs/src/g_structured_parser_0_3.rs",
-            "sha256": "c6972caff9242b1f5004fb81676307e991c74364a5e367219bde3ba174376697"
+            "sha256": "1c55df4f6981ace3290548a0883149db639e9ad17ffb084350ac4e94583c4845"
           },
           {
             "hash_mode": "utf8-lf",
@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "4efe23b3533558261b354cbefeab07257457cef03800430bfce9be953c4a0f92",
+  "inventory_sha256": "6a84912679bcf92901fb57cc45478f2fc409f5af74c605b0bf7b389201060858",
   "normative_matrix_sha256": "1e269ab92955d81f7530d25bd359f306129333843b282d3ddd86f301c5ff2f76",
   "operations": [
     {
@@ -18210,7 +18210,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_toolchain_bundle_0_4.py",
-      "sha256": "bfc077a20d33ede5d6c959366aadfa5a450cae20f0a99bc295659683d7457a6f"
+      "sha256": "2a8c1c61a0e1538b535d3fd6cd966b95d507a37c52c41edf0a77ac5df6dc8e7a"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18280,7 +18280,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "2ffcbf2411fd9ccba6744e294ea939fc6b59d4e9b3a21b83565b3799d8219c9c"
+      "sha256": "f5060510f0adc0830fb5c03d6b5f0b3953d60c95adba5126824d8785b5bfec3f"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18555,7 +18555,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/g_structured_parser_0_3.rs",
-      "sha256": "c6972caff9242b1f5004fb81676307e991c74364a5e367219bde3ba174376697"
+      "sha256": "1c55df4f6981ace3290548a0883149db639e9ad17ffb084350ac4e94583c4845"
     },
     {
       "hash_mode": "utf8-lf",
@@ -19280,7 +19280,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/tests/fixed_width_integer_value_0_3.rs",
-      "sha256": "f46d0975b16933cc24d6a9c77c7e9ed68244a2c979169f1986586b76e91ec773"
+      "sha256": "30ea7ebdad35f7015e90486653ad09ebd29cd1f15b46199db145d12956e75e8f"
     },
     {
       "hash_mode": "utf8-lf",

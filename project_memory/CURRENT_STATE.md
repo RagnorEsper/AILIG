@@ -86,3 +86,5 @@ M9 — Ciclo sem checkout aprovado duas vezes em cada alvo na revisão 54b924ad.
 M9 — Inspeção de pacotes aprovada em b0f07edd. Medições Linux locais em docs/m9/linux-resources.json. Confirmar linux-runtime na CI.
 
 M9 — Linux offline e conformidade numérica aprovados em eaddd086. Perfil 0.2 mede programas de até 194 blocos. Evidências em docs/m9.
+
+M9 — Pacote Linux recompilado passou em 181 transações inteiras, conformidade numérica e smoke. Diagnósticos de i128 e u128 corrigidos.

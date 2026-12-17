@@ -20,7 +20,7 @@ class ToolchainBundleTests(unittest.TestCase):
         for name in bundle.REFERENCE_FILES:(self.repo/'ailig'/name).write_text('# reference fixture\n',encoding='utf-8')
         vectors = Path(bundle.__file__).parent / 'conformance/graph_repairs_0_5.json'
         (self.repo / 'ailig/conformance/graph_repairs_0_5.json').write_bytes(vectors.read_bytes())
-        for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
+        for name in ('installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
             (self.repo/'ailig/conformance'/name).write_text('reference fixture\n',encoding='utf-8')
         for name in ['Cargo.toml','Cargo.lock']:(self.repo/'ailig/validator-rs'/name).write_text('test fixture',encoding='utf-8')
         for name in bundle.BINARIES:(self.bin/(name+'.exe')).write_bytes(b'MZ unit-test executable fixture')
@@ -142,6 +142,21 @@ class IndependenceTests(unittest.TestCase):
             manifest.write_text(json.dumps(dict(target='unsupported', files=files)))
             with self.assertRaisesRegex(ValueError, 'incompatible package target'):
                 bundle.independence(prefix)
+
+
+class InstalledIntegerTests(unittest.TestCase):
+    def test_reference_matches_python_transactions(self):
+        from ailig.packaging.integer_reference import OUTPUT, generate
+        self.assertEqual(json.loads(OUTPUT.read_bytes()), generate())
+
+    def test_missing_reordered_or_modified_transactions_fail(self):
+        from ailig.conformance.run_installed_0_4 import check_batch
+        rows = [dict(entrypoint=name, result=True) for name in ('one', 'two')]
+        expected = {row['entrypoint']: bundle._sha(bundle._json(row)) for row in rows}
+        check_batch(expected, rows)
+        for changed in (rows[:1], rows[::-1], [dict(rows[0], result=1), rows[1]]):
+            with self.assertRaises(ValueError):
+                check_batch(expected, changed)
 
 
 if __name__ == '__main__':

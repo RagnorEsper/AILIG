@@ -108,3 +108,17 @@ A [evidência Linux](m9/linux-offline.json) inclui o digest da imagem e o
 relatório de recursos do host. O workflow fixa essa imagem para as próximas
 execuções. Revalidar o pacote ao atualizar a imagem. Windows MSVC continua
 com auditoria sem checkout em executor hospedado.
+
+## Conformidade instalada de inteiros
+
+O comando `python -I PREFIX/bundle.py conformance PREFIX` também executa
+181 transações com o ailig-validator instalado. A cobertura inclui 20 limites
+válidos, 140 operações e 21 literais inválidos de 8 a 128 bits. Os três
+casos de agregados do corpus original permanecem nos testes de tipos.
+
+Para atualizar a referência após uma mudança semântica revisada, execute
+`python -m ailig.packaging.integer_reference` no checkout. A geração confronta
+a execução Python com os valores, falhas aritméticas e rejeições esperados.
+A instalação compara cada transação Rust completa com o hash canônico da
+referência, incluindo os diagnósticos e o mapa de origem. Os testes regeneram
+a referência sem reescrever o arquivo. Esta prova não cobre todos os perfis.

@@ -32,3 +32,5 @@ M9 — Relatórios de 54b924ad conferidos. Restam instalação sem Rust no disco
 M9 — Expandir as medições com cargas complexas e comparar revisões em ambiente controlado.
 
 M9 — Execução offline Linux validada. Priorizar conformidade distribuída, proveniência e avaliação de variação entre repetições.
+
+M9 — Estender verificação instalada aos demais perfis após conferir os inteiros no Windows MSVC.

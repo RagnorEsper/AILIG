@@ -5,6 +5,42 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
+import subprocess
+import tempfile
+
+
+def check_batch(expected, transactions):
+    if not isinstance(transactions, list) or len(expected) != len(transactions):
+        raise ValueError('incomplete integer transaction batch')
+    for (entry, digest), tx in zip(expected.items(), transactions):
+        raw = json.dumps(tx, sort_keys=True, ensure_ascii=False, separators=(',', ':'),
+                         allow_nan=False).encode()
+        if tx['entrypoint'] != entry or hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError(f'integer transaction mismatch: {entry}')
+
+
+def integer_campaign(prefix):
+    vectors = json.loads((prefix / 'conformance/installed_integers_0_3.json').read_bytes())
+    binary = prefix / 'bin' / ('ailig-validator.exe' if os.name == 'nt' else 'ailig-validator')
+    seen = set()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / 'args.json').write_bytes(b'[]')
+        (root / 'limits.json').write_bytes(json.dumps(vectors['limits']).encode())
+        for batch in vectors['batches']:
+            expected = batch['expected']
+            if not expected or seen.intersection(expected):
+                raise ValueError('empty or repeated integer cases')
+            seen.update(expected)
+            (root / 'integer.ailig').write_bytes(batch['source'].encode())
+            (root / 'entries.json').write_bytes(json.dumps(list(expected)).encode())
+            raw = subprocess.check_output([
+                binary, 'run-g-structured-transactions-0.3', 'integer.ailig', 'integer.ailig',
+                'entries.json', 'args.json', 'limits.json'], cwd=root, timeout=30)
+            check_batch(expected, json.loads(raw))
+    if len(seen) != 181 or vectors['schema'] != 'ailig.installed-integers/0.3':
+        raise ValueError('incomplete integer conformance suite')
+    return dict(cases=len(seen), vectors_sha256=vectors['vectors_sha256'], status='passed')
 
 
 def main():
@@ -37,6 +73,7 @@ def main():
     oracle = prefix / 'conformance' / ('native-float-oracle' + suffix)
     if oracle.is_file():
         result['native_campaign'] = campaign(oracle, rational, source_revision=manifest['source_revision'])
+    result['integers'] = integer_campaign(prefix)
     result['status'] = 'passed'
     print(json.dumps(result, indent=2))
 

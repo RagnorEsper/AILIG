@@ -116,7 +116,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'
     for name in REFERENCE_FILES:inputs[f'reference/ailig/{name}']=repository/'ailig'/name
-    for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
+    for name in ('installed_integers_0_3.json','soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
         inputs[f'conformance/{name}']=repository/'ailig/conformance'/name
     if oracle_binary is not None:inputs[f'conformance/native-float-oracle{suffix}']=oracle_binary
     for folder,pattern in [('schemas','*.json'),('examples','*.ailig'),('examples','*.flow'),('spec','*.md')]:
