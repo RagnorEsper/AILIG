@@ -59,4 +59,4 @@ M8 — Seleção, abstenção e verificação de reparos por exemplos em Python 
 
 M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.
 
-M8 — Transferência de grupos privados entre módulos em Python com verificação do recibo. Implementação nativa da transferência em Rust pendente.
+M8 — Transferência de grupos privados entre módulos e verificação de recibos em Python e Rust.

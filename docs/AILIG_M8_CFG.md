@@ -112,7 +112,7 @@ o relatório omite o resultado. O sucesso vale apenas para os exemplos fornecido
 a seleção. No ailig-graph, os comandos homônimos recebem os campos por nome,
 com `allowed` em lista de trios e `report` para verificação.
 
-## Transferência entre módulos em Python
+## Transferência entre módulos em Python e Rust
 
 `workspace_revision(snapshots)` calcula a revisão validada da coleção.
 `move_private(snapshots, expected_revision, source, destination, names, allowed)`
@@ -126,5 +126,7 @@ O recibo associa os IDs das operações antes e depois da transferência.
 `verify_move` recebe o relatório e os mesmos argumentos e refaz a operação.
 Os comentários internos acompanham a função. Comentários externos permanecem
 na origem. A operação inversa pode mudar espaços e linhas em branco.
-O compilador Rust valida os snapshots nos testes. A transferência é executada
-em memória pela API Python.
+O binário Rust ailig-graph oferece os comandos `move_private` e `verify_move`.
+Ambos recebem `snapshots`, `expected_revision`, `source`, `destination`, uma lista
+`names` sem duplicatas e `allowed` como lista de trios. A verificação também
+recebe `report` e recalcula o resultado completo em memória.

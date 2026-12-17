@@ -24,6 +24,8 @@ fn main() {
                 &value["receipts"],
                 &value["plan"],
             ),
+            Some("move_private") => graph::workspace::moves::move_private(&value),
+            Some("verify_move") => graph::workspace::moves::verify_move(&value),
             Some("apply_linked") => graph::workspace::apply_linked(&value),
             Some("repair_linked") => graph::workspace::repair_linked(&value),
             Some("verify_linked_repair") => graph::workspace::verify_linked_repair(&value),

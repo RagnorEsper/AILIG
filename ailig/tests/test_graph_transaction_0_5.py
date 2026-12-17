@@ -487,3 +487,45 @@ end
             cfg.move_private(base, revision, "left", "right", {"first"}, self.allowed)
         with self.assertRaisesRegex(ValueError, "conflicting"):
             cfg.move_private(base, revision, "left", "right", self.names, self.allowed)
+
+    def request(self):
+        return dict(command="move_private", snapshots=self.base[::-1], expected_revision=self.revision,
+                    source="left", destination="right", names=["second", "first"],
+                    allowed=[list(k) for k in sorted(self.allowed)])
+
+    def test_native_round_trip(self):
+        req = self.request()
+        result = cfg.move_private(*self.args)
+        check_native(self, req, result)
+        check_native(self, dict(req, command="verify_move", report=result), result)
+        reverse = {("right", "left", n) for n in self.names}
+        rev = result["receipt"]["after"]
+        inverse = cfg.move_private(result["snapshots"], rev, "right", "left", self.names, reverse)
+        check_native(self, dict(req, snapshots=result["snapshots"], source="right", destination="left",
+                                expected_revision=rev, allowed=[list(k) for k in sorted(reverse)]), inverse)
+        receipt = result["receipt"]
+        receipt["nodes"].clear()
+        del receipt["receipt_sha256"]
+        receipt["receipt_sha256"] = cfg.canonical_hash(receipt)
+        check_native(self, dict(req, command="verify_move", report=result))
+
+    def test_native_move_denials(self):
+        req = self.request()
+        for change in (dict(names=["first"]), dict(names=["second"]), dict(names=["first", "first"]),
+                       dict(names=["entrypoint"], allowed=[["left", "right", "entrypoint"]]),
+                       dict(expected_revision="0" * 64), dict(allowed=[]), dict(destination="left")):
+            check_native(self, dict(req, **change))
+        base = [self.base[0], build_snapshot(self.base[1]["source"].replace("other", "second"))]
+        req.update(snapshots=base, expected_revision=cfg.workspace_revision(base))
+        check_native(self, req)
+        check_native(self, dict(req, names=["first"]))
+
+    def test_native_table_boundary(self):
+        src = (ROOT / "examples/indirect_call.ailig").read_text(encoding="utf-8")
+        base = [build_snapshot(src), self.base[1]]
+        rev = cfg.workspace_revision(base)
+        allowed = {("dispatch", "right", "double")}
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            cfg.move_private(base, rev, "dispatch", "right", {"double"}, allowed)
+        check_native(self, dict(self.request(), snapshots=base, expected_revision=rev, source="dispatch",
+                                names=["double"], allowed=[["dispatch", "right", "double"]]))
