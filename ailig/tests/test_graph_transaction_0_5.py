@@ -115,3 +115,42 @@ class LinkedTransactions(unittest.TestCase):
             cfg.apply_linked(self.root + "\n", self.base, self.packages, self.digest, self.patch, {self.site})
         with self.assertRaisesRegex(ValueError, "signature"):
             cfg.link_workspace(self.root.replace("value:u64", "value:bool", 1), self.base, self.packages)
+
+
+class PrivateRename(unittest.TestCase):
+    def setUp(self):
+        src = (ROOT / "examples/indirect_call.ailig").read_text(encoding="utf-8")
+        self.table = build_snapshot(src)
+        self.direct = build_snapshot("# double\n" + src.replace(
+            "call.table double,identity index value", "call double value"))
+
+    def test_swap_and_inverse(self):
+        names = {"double": "identity", "identity": "double"}
+        old = self.direct
+        result = cfg.rename_private(old, old["snapshot_sha256"], names, set(names))
+        new = result["snapshot"]
+        self.assertIn("call identity value", new["source"])
+        self.assertTrue(new["source"].startswith("# double\n"))
+        inverse = cfg.rename_private(new, new["snapshot_sha256"], names, set(names))
+        self.assertEqual(inverse["snapshot"], old)
+        for a, b in result["receipt"]["nodes"].items():
+            self.assertEqual(inverse["receipt"]["nodes"][b], a)
+
+    def test_table_parity(self):
+        old = self.table
+        new = cfg.rename_private(old, old["snapshot_sha256"], {"double": "dup"}, {"double"})["snapshot"]
+        self.assertIn("call.table dup,identity", new["source"])
+        binary = ROOT / "validator-rs/target/debug" / ("ailig-graph.exe" if os.name == "nt" else "ailig-graph")
+        wire = dict(command="snapshot", source=new["source"], source_name=new["source_name"])
+        self.assertEqual(json.loads(subprocess.check_output([binary], input=canonical_bytes(wire), timeout=30)), new)
+
+    def test_denials(self):
+        s = self.table
+        for k, v in [("double", "identity"), ("choose", "app"), ("double", "zzz"),
+                     ("double", "bad name"), ("missing", "new")]:
+            with self.subTest(target=v), self.assertRaises(ValueError):
+                cfg.rename_private(s, s["snapshot_sha256"], {k: v}, {k})
+        with self.assertRaisesRegex(ValueError, "scope"):
+            cfg.rename_private(s, s["snapshot_sha256"], {"double": "dup"}, set())
+        with self.assertRaisesRegex(ValueError, "stale"):
+            cfg.rename_private(s, "0"*64, {"double": "dup"}, {"double"})

@@ -215,3 +215,90 @@ def apply_linked(root, snapshots, packages, expected_link, patch, allowed):
                            after=after["link"]["link_sha256"],
                            transaction=result["receipt"]["receipt_sha256"]), "receipt_sha256")
     return dict(transaction=result, workspace=after, receipt=receipt)
+
+
+def _rename_source(source, names):
+    """Move whole declarations to canonical order, preserving comments and literals."""
+    import re
+    from ailig.g_structured_parser_0_3 import FUNCTION, LET
+
+    lines = source.split("\n")
+    sections = {}
+    active = None
+    for i, raw in enumerate(lines):
+        line = raw.strip()
+        header = FUNCTION.fullmatch(line)
+        if header:
+            old = header[2]
+            active = names.get(old, old)
+            start = i
+            offset = len(raw) - len(raw.lstrip()) + header.start(2)
+            lines[i] = raw[:offset] + active + raw[offset + len(old):]
+        elif line == "end" and active is not None:
+            sections[active] = lines[start:i + 1]
+            lines[start] = None
+            for j in range(start + 1, i + 1):
+                lines[j] = False
+            active = None
+        elif active is not None and (let := LET.fullmatch(line)):
+            match = re.match(r"call(?:\.table)?\s+(\S+)", let[3])
+            if match:
+                targets = ",".join(names.get(t, t) for t in match[1].split(","))
+                offset = len(raw) - len(raw.lstrip()) + let.start(3) + match.start(1)
+                lines[i] = raw[:offset] + targets + raw[offset + len(match[1]):]
+    ordered = iter(sorted(sections))
+    return "\n".join("\n".join(sections[next(ordered)]) if row is None else row
+                     for row in lines if row is not False)
+
+
+def rename_private(snapshot, expected_revision, names, allowed):
+    """Simultaneous scoped rename. Preserve typed bodies modulo function names."""
+    import re
+    from ailig.g_bounded_parser_0_3 import IDENTIFIER
+
+    before = _replay(snapshot)
+    if snapshot["snapshot_sha256"] != expected_revision:
+        raise ValueError("stale rename")
+    if type(names) is not dict or not 1 <= len(names) <= 64:
+        raise ValueError("invalid rename count")
+    if type(allowed) not in (set, frozenset) or not names.keys() <= allowed:
+        raise ValueError("outside rename scope")
+    functions = before["interface"]["functions"]
+    private = {f["name"] for f in functions if not f["export"]}
+    if not names.keys() <= private or any(
+        type(v) is not str or not re.fullmatch(IDENTIFIER, v) or k == v for k, v in names.items()
+    ):
+        raise ValueError("invalid private rename")
+    if len({names.get(f["name"], f["name"]) for f in functions}) != len(functions):
+        raise ValueError("function name collision")
+
+    source = _rename_source(snapshot["source"], names)
+    updated, after = _compile_snapshot(source, snapshot["source_name"])
+    expected = deepcopy(functions)
+    for f in expected:
+        f["name"] = names.get(f["name"], f["name"])
+    expected.sort(key=lambda f: f["name"])
+    if (not equal(expected, after["interface"]["functions"])
+            or not equal(before["interface"]["types"], after["interface"]["types"])
+            or before["entrypoints"] != after["entrypoints"]):
+        raise ValueError("interface drift")
+    bodies = {b["function"]: b for b in after["bodies"]}
+    for body in before["bodies"]:
+        new = bodies[names.get(body["function"], body["function"])]
+        blocks = deepcopy(body["blocks"])
+        for block in blocks:
+            for op in block["operations"]:
+                if "callee" in op:
+                    op["callee"] = names.get(op["callee"], op["callee"])
+                if "callees" in op:
+                    op["callees"] = [names.get(t, t) for t in op["callees"]]
+        if body["entry_block"] != new["entry_block"] or not equal(blocks, new["blocks"]):
+            raise ValueError("control or operand drift")
+
+    ids = {(n["function"], n["block"], n["operation"]): n["node_id"] for n in updated["nodes"]}
+    lineage = {n["node_id"]: ids[names.get(n["function"], n["function"]), n["block"], n["operation"]]
+               for n in snapshot["nodes"]}
+    receipt = _signed(dict(schema="ailig.rename/0.5", before=expected_revision,
+                           after=updated["snapshot_sha256"], names=dict(names), nodes=lineage),
+                      "receipt_sha256")
+    return dict(snapshot=updated, receipt=receipt)

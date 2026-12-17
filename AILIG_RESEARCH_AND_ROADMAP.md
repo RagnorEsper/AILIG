@@ -345,6 +345,8 @@ evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
 
+A renomeação simultânea de funções privadas em Python registra a correspondência entre operações antes e depois da edição.
+
 A [revisão das edições locais](ailig/adr/0047-local-edit-structure.md) preserva
 a estrutura do módulo compilado e os destinos de chamadas em Python e Rust.
 A [transação de terminadores](docs/AILIG_M8_CFG.md) cobre múltiplos módulos independentes em memória, com seleção por exemplos, abstenção, replay e ligação de provedores diretos em Python. Os aceites de M0 a M7 permanecem nos SHAs originais.

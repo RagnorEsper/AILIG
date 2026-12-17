@@ -49,3 +49,16 @@ de devolver o novo conjunto. O recibo liga ambos os hashes à transação.
 O consumidor fica fixo. Tabelas indiretas nos provedores, dependências
 transitivas e publicação persistente permanecem fora do escopo. A operação
 não executa automaticamente os testes comportamentais do consumidor.
+
+## Renomeação simultânea no módulo (Python)
+
+`rename_private` exige a revisão do snapshot e um conjunto de funções autorizadas.
+Aceita de 1 a 64 renomeações privadas, inclusive permutas sem colisão.
+Atualiza chamadas diretas e tabelas fechadas sem reordenar seus índices.
+O compilador rejeita tabelas que perdem a ordem canônica. A comparação do
+grafo tipado exige os mesmos blocos, operandos e destinos após a substituição.
+As exportações permanecem intactas.
+
+O campo `nodes` do recibo `ailig.rename/0.5` relaciona cada ID anterior ao ID
+resultante nessa revisão. A correspondência pressupõe posições preservadas
+e não garante identidade após mover operações.
