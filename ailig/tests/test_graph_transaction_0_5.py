@@ -421,3 +421,69 @@ class RenameHistory(unittest.TestCase):
                 run = self.native(command, **changes)
                 self.assertEqual(run.returncode, 1, run.stderr)
                 self.assertFalse(run.stdout)
+
+
+class PrivateMove(unittest.TestCase):
+    def setUp(self):
+        from ailig.tests.test_g_structured_linker_0_3 import DEPENDENCY
+        left = DEPENDENCY.replace("math.package", "left").replace("double", "entrypoint")
+        right = DEPENDENCY.replace("math.package", "right").replace("double", "other")
+        group = """
+fn first(value:u64) -> u64
+  block entry(value:u64)
+    let result:u64 = call second value
+    return result
+end
+fn second(value:u64) -> u64
+  block entry(value:u64)
+    let result:u64 = u64.add.checked value value
+    return result
+end
+"""
+        self.base = [build_snapshot(left + group, "a.ailig"), build_snapshot(right, "b.ailig")]
+        self.revision = cfg.canonical_hash(dict(left=self.base[0]["snapshot_sha256"],
+                                                right=self.base[1]["snapshot_sha256"]))
+        self.names = {"first", "second"}
+        self.allowed = {("left", "right", name) for name in self.names}
+        self.args = (self.base, self.revision, "left", "right", self.names, self.allowed)
+
+    def test_move_and_replay(self):
+        report = cfg.move_private(*self.args)
+        self.assertEqual(cfg.verify_move(report, *self.args), report)
+        self.assertEqual(cfg.move_private(self.base[::-1], *self.args[1:]), report)
+        left, right = report["snapshots"]
+        self.assertNotIn("fn first(", left["source"])
+        self.assertIn("call second value", right["source"])
+        self.assertEqual(len(report["receipt"]["nodes"]), 4)
+        for snap in report["snapshots"]:
+            check_native(self, dict(command="snapshot", source=snap["source"],
+                                    source_name=snap["source_name"]), snap)
+        inverse = cfg.move_private(report["snapshots"], report["receipt"]["after"], "right", "left",
+                                   self.names, {("right", "left", n) for n in self.names})
+        for old, new in report["receipt"]["nodes"].items():
+            self.assertEqual(inverse["receipt"]["nodes"][new], old)
+        report["receipt"]["nodes"].clear()
+        del report["receipt"]["receipt_sha256"]
+        report["receipt"]["receipt_sha256"] = cfg.canonical_hash(report["receipt"])
+        with self.assertRaisesRegex(ValueError, "replay"):
+            cfg.verify_move(report, *self.args)
+
+    def test_reject_partial_or_unauthorized_moves(self):
+        old = deepcopy(self.base)
+        for name in ("first", "second", "entrypoint", "missing"):
+            with self.assertRaises(ValueError):
+                cfg.move_private(*self.args[:4], {name}, {("left", "right", name)})
+        with self.assertRaisesRegex(ValueError, "scope"):
+            cfg.move_private(*self.args[:-1], set())
+        with self.assertRaisesRegex(ValueError, "stale"):
+            cfg.move_private(self.base, "0" * 64, *self.args[2:])
+        self.assertEqual(self.base, old)
+
+    def test_reject_silent_rebinding(self):
+        right = self.base[1]["source"].replace("other", "second")
+        base = [self.base[0], build_snapshot(right, "b.ailig")]
+        revision = cfg.workspace_revision(base)
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            cfg.move_private(base, revision, "left", "right", {"first"}, self.allowed)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            cfg.move_private(base, revision, "left", "right", self.names, self.allowed)

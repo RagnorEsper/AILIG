@@ -111,3 +111,20 @@ o relatório omite o resultado. O sucesso vale apenas para os exemplos fornecido
 `verify_linked_repair` recebe o relatório antes dos mesmos argumentos e repete
 a seleção. No ailig-graph, os comandos homônimos recebem os campos por nome,
 com `allowed` em lista de trios e `report` para verificação.
+
+## Transferência entre módulos em Python
+
+`workspace_revision(snapshots)` calcula a revisão validada da coleção.
+`move_private(snapshots, expected_revision, source, destination, names, allowed)`
+move um conjunto de 1 a 64 funções privadas entre módulos puros. O chamador
+fornece os nomes em conjunto e autoriza trios de origem, destino e função.
+As funções movidas podem chamar umas às outras. Nenhuma chamada direta ou
+por tabela pode cruzar o limite do conjunto, mesmo quando existe um símbolo
+homônimo no destino. Exportações e assinaturas permanecem intactas.
+
+O recibo associa os IDs das operações antes e depois da transferência.
+`verify_move` recebe o relatório e os mesmos argumentos e refaz a operação.
+Os comentários internos acompanham a função. Comentários externos permanecem
+na origem. A operação inversa pode mudar espaços e linhas em branco.
+O compilador Rust valida os snapshots nos testes. A transferência é executada
+em memória pela API Python.

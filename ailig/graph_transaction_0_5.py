@@ -421,3 +421,107 @@ def rollback_renames(original, current, receipts, plan):
     """Restore the exact prior source in memory only after full replay."""
     replay_renames(original, current, receipts, plan)
     return deepcopy(original)
+
+
+def workspace_revision(snapshots):
+    """Validate the snapshot set and return its order-independent revision."""
+    return _index(snapshots)[2]
+
+
+def _function_ranges(source):
+    from ailig.g_structured_parser_0_3 import FUNCTION
+
+    lines = source.split("\n")
+    ranges = {}
+    active = None
+    for i, raw in enumerate(lines):
+        if header := FUNCTION.fullmatch(raw.strip()):
+            active = header[2]
+            start = i
+        elif active is not None and raw.strip() == "end":
+            ranges[active] = (start, i + 1)
+            active = None
+    return lines, ranges
+
+
+def _move_sections(source, destination, names):
+    lines, ranges = _function_ranges(source)
+    target, existing = _function_ranges(destination)
+    inserts = {}
+    for name in sorted(names):
+        start, end = ranges[name]
+        pos = min((i for key, (i, _) in existing.items() if key > name),
+                  default=max(j for _, j in existing.values()))
+        inserts.setdefault(pos, []).extend(lines[start:end])
+        lines[start:end] = [None] * (end - start)
+    for pos in sorted(inserts, reverse=True):
+        target[pos:pos] = inserts[pos]
+    return "\n".join(row for row in lines if row is not None), "\n".join(target)
+
+
+def move_private(snapshots, expected_revision, source, destination, names, allowed):
+    """Move a closed group of private functions between two pure modules."""
+    modules, _, revision = _index(snapshots)
+    if revision != expected_revision:
+        raise ValueError("stale move")
+    if (type(source) is not str or type(destination) is not str or source == destination
+            or not {source, destination} <= modules.keys()):
+        raise ValueError("invalid move endpoints")
+    if (type(names) not in (set, frozenset) or not 1 <= len(names) <= 64
+            or any(type(name) is not str for name in names)
+            or type(allowed) not in (set, frozenset)
+            or not {(source, destination, name) for name in names} <= allowed):
+        raise ValueError("invalid move scope")
+
+    def owner(module, name):
+        return destination if module == source and name in names else module
+
+    def signatures(linked):
+        return {f["name"]: f for f in linked["interface"]["functions"]}
+
+    endpoints = (source, destination)
+    before = {key: _replay(modules[key]) for key in endpoints}
+    private = {k for k, f in signatures(before[source]).items() if not f["export"]}
+    if not names <= private or names & signatures(before[destination]).keys():
+        raise ValueError("missing, exported or conflicting function")
+    expected = {key: {} for key in endpoints}
+    for key, linked in before.items():
+        declarations = signatures(linked)
+        for body in linked["bodies"]:
+            name = body["function"]
+            new_key = owner(key, name)
+            expected[new_key][name] = (declarations[name], body["entry_block"], body["blocks"])
+            for block in body["blocks"]:
+                for op in block["operations"]:
+                    targets = [op["callee"]] if "callee" in op else op.get("callees", [])
+                    if any(owner(key, t) != new_key for t in targets):
+                        raise ValueError("move crosses a call boundary")
+
+    sources = _move_sections(*(modules[key]["source"] for key in endpoints), names)
+    result = deepcopy(modules)
+    for key, text in zip(endpoints, sources, strict=True):
+        result[key], linked = _compile_snapshot(text, modules[key]["source_name"])
+        declarations = signatures(linked)
+        actual = {b["function"]: (declarations[b["function"]], b["entry_block"], b["blocks"])
+                  for b in linked["bodies"]}
+        if (linked["interface"]["module"] != key or before[key]["entrypoints"] != linked["entrypoints"]
+                or actual != expected[key]):
+            raise ValueError("move changed typed functions")
+
+    ids = {(key, n["function"], n["block"], n["operation"]): n["node_id"]
+           for key, snap in result.items() for n in snap["nodes"]}
+    lineage = {n["node_id"]: ids[owner(key, n["function"]), n["function"], n["block"], n["operation"]]
+               for key, snap in modules.items() for n in snap["nodes"]}
+    if len(set(lineage.values())) != len(ids) or len(lineage) != len(ids):
+        raise ValueError("incomplete operation mapping")
+    after = canonical_hash({k: v["snapshot_sha256"] for k, v in result.items()})
+    receipt = _signed(dict(schema="ailig.move/0.5", before=revision, after=after, source=source,
+                           destination=destination, names=sorted(names), nodes=lineage), "receipt_sha256")
+    return dict(snapshots=[result[k] for k in sorted(result)], receipt=receipt)
+
+
+def verify_move(report, *args, **kwargs):
+    expected = move_private(*args, **kwargs)
+    if not equal(expected, report):
+        raise ValueError("move replay mismatch")
+    return expected

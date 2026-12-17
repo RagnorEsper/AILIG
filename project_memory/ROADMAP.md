@@ -24,3 +24,5 @@ M8 parcial — Replay e reversão em memória de até 16 renomeações em lote d
 M8 — Seleção, abstenção e verificação de reparos por exemplos em Python e Rust para módulos independentes.
 
 M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.
+
+M8 — Transferência de grupos privados entre módulos em Python com verificação do recibo. Implementação nativa da transferência em Rust pendente.

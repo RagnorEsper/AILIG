@@ -346,6 +346,7 @@ evidência. Promover `hosted-capability-abi` pelos próprios gates.
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
 
 A renomeação simultânea de funções privadas em Python e Rust registra a correspondência entre operações antes e depois da edição.
+A API Python também transfere grupos fechados de funções privadas entre módulos e verifica a correspondência das operações.
 
 A [revisão das edições locais](ailig/adr/0047-local-edit-structure.md) preserva
 a estrutura do módulo compilado e os destinos de chamadas em Python e Rust.
