@@ -37,6 +37,8 @@ Verify: python bundle.py verify PACKAGE.zip --sha256 EXPECTED_SHA256
 Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
+bin/ailig-graph accepts audit_projection and verify_projection on JSON stdin.
+Linux x86-64 Python projection from PREFIX: python -m ailig.audit_projection
 Run independent numeric conformance: python PREFIX/bundle.py conformance PREFIX
 Linux x86-64 fixed repair benchmark from PREFIX: python -m ailig.cfg_benchmark_0_5 --check --measure
 Linux x86-64 local model evaluation from PREFIX: python -m ailig.cfg_model_eval_0_5 --check --measure
@@ -131,6 +133,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
         path=repository/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json'
         inputs[f'examples/{path.name}']=path
     if target == 'x86_64-unknown-linux-gnu':
+        inputs['ailig/audit_projection.py'] = repository / 'tools/m8/projection.py'
         for path in sorted((repository / 'ailig').glob('*.py')):
             inputs[f'ailig/{path.name}'] = path
         for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json', 'evidence/cfg_benchmark_0_5.json', 'evidence/cfg_model_eval_0_5.json'):
@@ -368,6 +371,17 @@ def smoke(prefix:Path):
         snapshot=run([graph_binary],cwd,{'command':'snapshot','source':source,'source_name':'module.ailig'})
         projected=run([graph_binary],cwd,{'command':'project','snapshot':snapshot})
         if projected!=source:raise RuntimeError('graph projection differs')
+        selection = dict(snapshot=snapshot, node_ids=[node['node_id'] for node in snapshot['nodes']])
+        report = run([graph_binary], cwd, dict(selection, command='audit_projection'))
+        verified = run([graph_binary], cwd, dict(selection, command='verify_projection', report=report))
+        context = run([graph_binary], cwd, dict(selection, command='select'))
+        if (verified != report or report['context_sha256'] != context['context_sha256']
+                or not any(node['targets'] == ['double'] for node in report['nodes'])):
+            raise RuntimeError('installed graph audit differs')
+        if json.loads((prefix/'manifest.json').read_text())['target'] == 'x86_64-unknown-linux-gnu':
+            audit = [sys.executable, '-E', '-S', '-m', 'ailig.audit_projection']
+            if run(audit, prefix, dict(selection, command='verify', report=report)) != report:
+                raise RuntimeError('installed Python projection differs from Rust')
         dma = run([binary, 'simulate-dma-0.1', prefix / 'examples/m5_dma_trace.json'], cwd)
         irq = run([binary, 'simulate-dma-irq-0.1', prefix / 'examples/m5_dma_irq.json'], cwd)
         queues = run([binary, 'simulate-dma-queues-0.1', prefix / 'examples/m5_dma_queues.json'], cwd)
@@ -393,7 +407,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'projection_sha256':report['projection_sha256'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):

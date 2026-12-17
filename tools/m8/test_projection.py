@@ -64,3 +64,21 @@ class Projection(unittest.TestCase):
         req = dict(command="select", snapshot=self.snap, node_ids=self.ids[::-1])
         native = json.loads(subprocess.check_output([binary], input=json.dumps(req).encode(), timeout=30))
         self.assertEqual(native["context_sha256"], project(self.snap, self.ids)["context_sha256"])
+
+    def test_native_projection_and_replay(self):
+        default = "ailig/validator-rs/target/debug/ailig-graph" + (".exe" if os.name == "nt" else "")
+        binary = os.environ.get("AILIG_GRAPH_BIN", default)
+        for inputs in (self.ids, self.ids[:1], self.ids[::-1]):
+            expected = project(self.snap, inputs)
+            req = dict(command="audit_projection", snapshot=self.snap, node_ids=inputs)
+            raw = subprocess.check_output([binary], input=json.dumps(req).encode(), timeout=30)
+            self.assertEqual(json.loads(raw), expected)
+            req.update(command="verify_projection", report=expected)
+            raw = subprocess.check_output([binary], input=json.dumps(req).encode(), timeout=30)
+            self.assertEqual(json.loads(raw), expected)
+            expected["nodes"][0]["origin"]["line"] += 1
+            del expected["projection_sha256"]
+            expected["projection_sha256"] = canonical_hash(expected)
+            run = subprocess.run([binary], input=json.dumps(req).encode(), capture_output=True, timeout=30)
+            self.assertEqual((run.returncode, run.stdout), (1, b""))
+            self.assertIn(b"projection replay mismatch", run.stderr)

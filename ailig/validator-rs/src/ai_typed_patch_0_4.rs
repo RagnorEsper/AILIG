@@ -561,3 +561,63 @@ pub fn rollback_renames(
 }
 
 pub mod workspace;
+
+/// Reconstruct provenance from source and the independently validated selection.
+pub fn audit_projection(snapshot: &Value, ids: &Value) -> Result<Value> {
+    let context = select(snapshot, ids)?;
+    let mapping = build_g_structured_source_map_0_3(
+        text(snapshot, "source")?,
+        text(snapshot, "source_name")?,
+    )?;
+    let mut positions = BTreeMap::new();
+    for entry in mapping["entries"].as_array().ok_or("missing source map")? {
+        if entry["kind"] == "operation" {
+            let key = (
+                text(entry, "function")?,
+                text(entry, "block")?,
+                text(entry, "identity")?,
+            );
+            if positions.insert(key, entry).is_some() {
+                return Err("duplicate operation position".into());
+            }
+        }
+    }
+    let mut rows = Vec::new();
+    for node in context["nodes"].as_array().ok_or("missing selection")? {
+        let key = (
+            text(node, "function")?,
+            text(node, "block")?,
+            text(node, "operation")?,
+        );
+        let pos = positions.get(&key).ok_or("missing operation position")?;
+        let cir = &node["cir"];
+        let targets = match cir.get("callee") {
+            Some(target) => json!([target]),
+            None => cir.get("callees").cloned().unwrap_or_else(|| json!([])),
+        };
+        rows.push(json!({
+            "node_id":node["node_id"],"revision_sha256":node["revision_sha256"],
+            "function":key.0,"block":key.1,"operation":key.2,"opcode":cir["op"],
+            "origin":{"line":pos["line"],"column":pos["column"],"end_column":pos["end_column"]},
+            "statement":node["statement"],"direct_effects":cir["effects"],
+            "targets":targets,"inputs":cir["inputs"],"outputs":cir["outputs"]
+        }));
+    }
+    signed(
+        json!({
+            "schema":"ailig.audit-projection/0.5","read_only":true,"nodes":rows,
+            "source_name":snapshot["source_name"],"source_sha256":mapping["source_sha256"],
+            "snapshot_sha256":snapshot["snapshot_sha256"],"context_sha256":context["context_sha256"],
+            "linked_sha256":mapping["linked_sha256"]
+        }),
+        "projection_sha256",
+    )
+}
+
+pub fn verify_projection(request: &Value) -> Result<Value> {
+    let expected = audit_projection(&request["snapshot"], &request["node_ids"])?;
+    if request["report"] != expected {
+        return Err("projection replay mismatch".into());
+    }
+    Ok(expected)
+}

@@ -344,6 +344,7 @@ timeout, falhas e recuperação. Não prometer quota hard/sandbox sem mecanismo 
 evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
+A projeção auditável está disponível no binário ailig-graph e no pacote Python Linux x86-64.
 A [avaliação de reparos](docs/AILIG_M8_CFG.md#avaliação-reproduzível-de-seleção) com candidatos fixos está disponível no pacote Linux x86-64.
 O classificador local e o tokenizador BPE foram avaliados em 18 instruções de teste. A avaliação com LLM permanece aberta.
 

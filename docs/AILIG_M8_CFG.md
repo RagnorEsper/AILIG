@@ -225,3 +225,18 @@ JSON em stderr. O relatório não autoriza edições ou implantação.
 
 Execute `python -m unittest tools.m8.test_projection` após compilar o
 ailig-graph. O hash do contexto selecionado é comparado com o binário Rust.
+
+### Distribuição e verificação nativa
+
+O binário instalado `bin/ailig-graph` recebe os mesmos campos no stdin.
+Use `command` igual a `audit_projection` para criar o relatório ou
+`verify_projection` para reconstruí-lo e compará-lo com `report`.
+O comando anterior `project` continua retornando o texto da fonte.
+O verificador nativo retorna código 1 sem resultado parcial em caso de falha.
+
+No pacote Linux x86-64, execute `python -m ailig.audit_projection` na raiz
+instalada para usar a referência Python com os comandos `project` e `verify`.
+O teste `python PREFIX/bundle.py smoke PREFIX` audita um exemplo com chamada
+direta, confere o hash da seleção e reproduz o relatório nativo. No Linux
+x86-64, também exige a mesma projeção na implementação Python instalada.
+O campo `projection_sha256` identifica o relatório verificado.

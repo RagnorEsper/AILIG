@@ -49,6 +49,10 @@ fn main() {
                 value["source"].as_str().ok_or("missing source")?,
                 value["source_name"].as_str().ok_or("missing source name")?,
             ),
+            Some("audit_projection") => {
+                graph::audit_projection(&value["snapshot"], &value["node_ids"])
+            }
+            Some("verify_projection") => graph::verify_projection(&value),
             Some("project") => graph::project(&value["snapshot"]),
             Some("select") => graph::select(&value["snapshot"], &value["node_ids"]),
             Some("patch") => graph::build_patch(&value["snapshot"], &value["replacements"]),
