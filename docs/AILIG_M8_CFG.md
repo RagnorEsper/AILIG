@@ -97,3 +97,17 @@ Os comandos Rust `replay_renames` e `rollback_renames` recebem `original`,
 `current`, `receipts` e `plan`. Cada etapa usa uma lista JSON em `allowed`.
 O primeiro devolve o mapa de IDs e o segundo devolve o snapshot original.
 Ambos rejeitam divergências sem emitir resultado parcial.
+
+## Reparo com consumidor vinculado
+
+Em Python, `repair_linked(root, snapshots, packages, expected_link, candidates,
+allowed, cases, *, intermediates=None)` verifica a revisão antes da seleção.
+Cada proposta válida é religada e testada contra exemplos do consumidor e
+de cada módulo folha. Os nomes do consumidor e das folhas devem ser distintos.
+Os intermediários fixos são exercitados pelas chamadas do consumidor.
+A primeira falha interrompe a avaliação da proposta. Se nenhuma for aceita,
+o relatório omite o resultado. O sucesso vale apenas para os exemplos fornecidos.
+
+`verify_linked_repair` recebe o relatório antes dos mesmos argumentos e repete
+a seleção. No ailig-graph, os comandos homônimos recebem os campos por nome,
+com `allowed` em lista de trios e `report` para verificação.

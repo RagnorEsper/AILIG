@@ -22,3 +22,5 @@ M8 — Renomeação privada em Python e Rust com paridade testada em chamadas di
 M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python e Rust.
 
 M8 — Seleção, abstenção e verificação de reparos por exemplos em Python e Rust para módulos independentes.
+
+M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.

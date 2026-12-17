@@ -25,6 +25,8 @@ fn main() {
                 &value["plan"],
             ),
             Some("apply_linked") => graph::workspace::apply_linked(&value),
+            Some("repair_linked") => graph::workspace::repair_linked(&value),
+            Some("verify_linked_repair") => graph::workspace::verify_linked_repair(&value),
             Some("repair_cfg") => graph::workspace::repair_cfg(&value),
             Some("verify_cfg_repair") => graph::workspace::verify_cfg_repair(&value),
             Some("apply_cfg") => graph::workspace::apply_cfg(&value),

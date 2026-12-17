@@ -95,6 +95,26 @@ def apply(snapshots, patch, allowed):
 
 def repair(snapshots, candidates, allowed, cases):
     """Try scoped edits in order against caller-owned typed examples."""
+    return _repair(snapshots, candidates, allowed, cases, None)
+
+
+def repair_linked(root, snapshots, packages, expected_link, candidates, allowed, cases, *, intermediates=None):
+    """Require examples for the fixed consumer and each editable leaf."""
+    before = link_workspace(root, snapshots, packages, intermediates=intermediates)
+    if before["link"]["link_sha256"] != expected_link:
+        raise ValueError("stale consumer or dependency")
+    consumer = before["link"]["linked"]["interface"]["module"]
+    return _repair(snapshots, candidates, allowed, cases,
+                   (consumer, root, packages, expected_link, intermediates))
+
+
+def verify_linked_repair(report, *args, **kwargs):
+    if not equal(repair_linked(*args, **kwargs), report):
+        raise ValueError("linked repair replay mismatch")
+    return report
+
+
+def _repair(snapshots, candidates, allowed, cases, context):
     from ailig.canonical import canonical_bytes
     from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
     from ailig.structured_linked_outcome_0_3 import execute_structured_linked_module_outcome_0_3
@@ -112,22 +132,35 @@ def repair(snapshots, candidates, allowed, cases):
                 or type(case["arguments"]) is not list or type(case["expected"]) is not dict
                 or set(case["expected"]) != {"type_sha256", "value"}):
             raise ValueError("invalid example")
-    if {case["module"] for case in cases} != modules.keys():
+    required = set(modules)
+    if context is not None:
+        consumer, root, packages, expected_link, intermediates = context
+        if consumer in required:
+            raise ValueError("ambiguous consumer module")
+        required.add(consumer)
+    if {case["module"] for case in cases} != required:
         raise ValueError("examples must cover every module")
     limits = build_structured_linked_execution_limits_0_3(16, 1024, 2048, 65536, 262144)
     attempts = []
     report = dict(schema="ailig.cfg-repair/0.5", base=revision, cases_sha256=canonical_hash(cases),
                   scope_sha256=canonical_hash(sorted(allowed)), limits=limits, attempts=attempts,
                   status="abstained")
+    if context is not None:
+        report.update(schema="ailig.cfg-linked-repair/0.5", expected_link=expected_link)
     for candidate in candidates:
         row = dict(candidate_sha256=canonical_hash(candidate), status="rejected", outcomes=[])
         attempts.append(row)
         try:
-            result = apply(snapshots, candidate, allowed)
+            transaction = apply(snapshots, candidate, allowed)
+            result = transaction
+            if context is not None:
+                result = _relink(root, packages, expected_link, transaction, intermediates)
         except ValueError:
             continue
         compiled = {name: _replay(snap) for name, snap in
-                    zip(sorted(modules), result["snapshots"], strict=True)}
+                    zip(sorted(modules), transaction["snapshots"], strict=True)}
+        if context is not None:
+            compiled[consumer] = result["workspace"]["link"]["linked"]
         for case in cases:
             outcome = execute_structured_linked_module_outcome_0_3(
                 compiled[case["module"]], case["entrypoint"], case["arguments"], limits)
@@ -264,6 +297,10 @@ def apply_linked(root, snapshots, packages, expected_link, patch, allowed, *, in
     if before["link"]["link_sha256"] != expected_link:
         raise ValueError("stale consumer or dependency")
     result = apply(snapshots, patch, allowed)
+    return _relink(root, packages, expected_link, result, intermediates)
+
+
+def _relink(root, packages, expected_link, result, intermediates):
     after = link_workspace(root, result["snapshots"], packages, intermediates=intermediates)
     receipt = _signed(dict(schema="ailig.cfg-link-receipt/0.5", before=expected_link,
                            after=after["link"]["link_sha256"],

@@ -323,7 +323,11 @@ pub fn apply_linked(request: &Value) -> Result<Value> {
     if link_workspace(request)?["link"]["link_sha256"] != expected {
         return Err("stale consumer or dependency".into());
     }
-    let transaction = apply_cfg(request)?;
+    relink(request, apply_cfg(request)?)
+}
+
+fn relink(request: &Value, transaction: Value) -> Result<Value> {
+    let expected = text(request, "expected_link")?;
     let mut next = request.clone();
     next["snapshots"] = transaction["snapshots"].clone();
     let workspace = link_workspace(&next)?;
@@ -336,6 +340,19 @@ pub fn apply_linked(request: &Value) -> Result<Value> {
 
 /// Evaluate candidates in caller order. Failed candidates never update the base.
 pub fn repair_cfg(request: &Value) -> Result<Value> {
+    repair(request, None)
+}
+
+pub fn repair_linked(request: &Value) -> Result<Value> {
+    let before = link_workspace(request)?;
+    if before["link"]["link_sha256"] != text(request, "expected_link")? {
+        return Err("stale consumer or dependency".into());
+    }
+    let consumer = text(&before["link"]["linked"]["interface"], "module")?;
+    repair(request, Some(consumer))
+}
+
+fn repair(request: &Value, consumer: Option<&str>) -> Result<Value> {
     let index = index(request)?;
     if !index
         .allowed
@@ -364,6 +381,11 @@ pub fn repair_cfg(request: &Value) -> Result<Value> {
         text(case, "entrypoint")?;
         case["arguments"].as_array().ok_or("invalid arguments")?;
     }
+    if let Some(name) = consumer
+        && (index.modules.contains_key(name) || !covered.remove(name))
+    {
+        return Err("missing or ambiguous consumer".into());
+    }
     if !covered
         .into_iter()
         .eq(index.modules.keys().map(String::as_str))
@@ -375,6 +397,10 @@ pub fn repair_cfg(request: &Value) -> Result<Value> {
         "cases_sha256":canonical_hash(&request["cases"])?,
         "scope_sha256":canonical_hash(&json!(index.allowed))?,
         "limits":limits,"status":"abstained"});
+    if consumer.is_some() {
+        report["schema"] = json!("ailig.cfg-linked-repair/0.5");
+        report["expected_link"] = request["expected_link"].clone();
+    }
     let mut attempts = Vec::new();
     for candidate in candidates {
         let mut row = json!({"candidate_sha256":canonical_hash(candidate)?,"status":"rejected","outcomes":[]});
@@ -387,6 +413,19 @@ pub fn repair_cfg(request: &Value) -> Result<Value> {
             let linked = replay_snapshot(snap)?;
             compiled.insert(text(&linked["interface"], "module")?.to_owned(), linked);
         }
+        let result = if let Some(name) = consumer {
+            let Ok(linked) = relink(request, result) else {
+                attempts.push(row);
+                continue;
+            };
+            compiled.insert(
+                name.to_owned(),
+                linked["workspace"]["link"]["linked"].clone(),
+            );
+            linked
+        } else {
+            result
+        };
         let mut outcomes = Vec::new();
         let mut passed = true;
         for case in cases {
@@ -423,6 +462,14 @@ pub fn verify_cfg_repair(request: &Value) -> Result<Value> {
     let report = repair_cfg(request)?;
     if report != request["report"] {
         return Err("repair replay mismatch".into());
+    }
+    Ok(report)
+}
+
+pub fn verify_linked_repair(request: &Value) -> Result<Value> {
+    let report = repair_linked(request)?;
+    if report != request["report"] {
+        return Err("linked repair replay mismatch".into());
     }
     Ok(report)
 }

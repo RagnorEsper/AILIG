@@ -84,3 +84,5 @@ M8 — Ligação direta e transitiva em Rust validada contra Python antes e depo
 M8 — Comandos Rust apply_cfg e apply_linked com validação de escopo, revisão e recibos comparados com Python.
 
 M8 — Seleção, abstenção e verificação de reparos por exemplos em Python e Rust para módulos independentes.
+
+M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.

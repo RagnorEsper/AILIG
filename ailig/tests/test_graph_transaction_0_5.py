@@ -176,6 +176,51 @@ class LinkedTransactions(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(json.loads(run.stdout), expected)
 
+    def linked_examples(self):
+        interface = self.before["link"]["linked"]["interface"]
+        ty = next(t["type_sha256"] for t in interface["types"] if t["type"].get("name") == "u64")
+        return [dict(module=module, entrypoint=fn, arguments=[dict(type_sha256=ty, value=21)],
+                     expected=dict(type_sha256=ty, value=21))
+                for module, fn in [("math.package", "double"), ("app.root", "main")]]
+
+    def test_linked_repair(self):
+        layers = {"mid": self.root.replace("app.root", "middle")}
+        root = self.root.replace("demo.math.double", "mid.main")
+        digest = cfg.link_workspace(root, self.base, self.packages, intermediates=layers)["link"]["link_sha256"]
+        cases = self.linked_examples()
+        args = (root, self.base, self.packages, digest, [{}, self.patch], {self.site}, cases)
+        req = dict(command="repair_linked", root=root, snapshots=self.base, packages=self.packages,
+                   expected_link=digest, candidates=args[4], allowed=[list(self.site)], cases=cases,
+                   intermediates=layers)
+        report = cfg.repair_linked(*args, intermediates=layers)
+        self.assertEqual(report["status"], "examples-passed")
+        check_native(self, req, report)
+        req.update(command="verify_linked_repair", report=report)
+        check_native(self, req, report)
+        self.assertEqual(cfg.verify_linked_repair(report, *args, intermediates=layers), report)
+        report["attempts"][1]["outcomes"].pop()
+        del report["report_sha256"]
+        report["report_sha256"] = cfg.canonical_hash(report)
+        check_native(self, req)
+        with self.assertRaisesRegex(ValueError, "replay"):
+            cfg.verify_linked_repair(report, *args, intermediates=layers)
+
+    def test_consumer_can_veto_repair(self):
+        cases = self.linked_examples()
+        cases[1]["expected"]["value"] = 42
+        args = (self.root, self.base, self.packages, self.digest, [self.patch], {self.site})
+        req = dict(command="repair_linked", root=self.root, snapshots=self.base, packages=self.packages,
+                   expected_link=self.digest, candidates=[self.patch], allowed=[list(self.site)], cases=cases)
+        report = cfg.repair_linked(*args, cases)
+        self.assertEqual(report["status"], "abstained")
+        self.assertEqual(len(report["attempts"][0]["outcomes"]), 2)
+        self.assertNotIn("result", report)
+        check_native(self, req, report)
+        check_native(self, dict(req, cases=cases[:1]))
+        check_native(self, dict(req, expected_link="0" * 64, candidates=[]))
+        with self.assertRaisesRegex(ValueError, "every module"):
+            cfg.repair_linked(*args, cases[:1])
+
     def test_native_direct(self):
         self.native_link(self.root, self.base, {}, self.before)
 
