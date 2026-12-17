@@ -1,4 +1,4 @@
-//! Scoped export edits for standalone pure snapshots.
+//! Scoped export edits for pure snapshots and linked providers.
 use super::moves::{functions, ranges};
 use super::{replay_snapshot, signed, text};
 use crate::Result;
@@ -72,6 +72,62 @@ pub fn verify_exports(request: &Value) -> Result<Value> {
     let expected = edit_exports(request)?;
     if request["report"] != expected {
         return Err("export replay mismatch".into());
+    }
+    Ok(expected)
+}
+
+pub fn edit_linked_exports(request: &Value) -> Result<Value> {
+    let before = super::link_workspace(request)?;
+    let expected = text(request, "expected_link")?;
+    if before["link"]["link_sha256"] != expected {
+        return Err("stale consumer or dependency".into());
+    }
+    let changes = request["changes"]
+        .as_object()
+        .ok_or("invalid provider changes")?;
+    let allowed = request["allowed"]
+        .as_object()
+        .ok_or("invalid provider scope")?;
+    let mut modules = std::collections::BTreeMap::new();
+    for snap in request["snapshots"].as_array().ok_or("invalid snapshots")? {
+        let linked = replay_snapshot(snap)?;
+        modules.insert(
+            text(&linked["interface"], "module")?.to_owned(),
+            snap.clone(),
+        );
+    }
+    if changes.is_empty() || changes.len() > modules.len() {
+        return Err("invalid changes".into());
+    }
+    let mut providers = json!({});
+    for (name, plan) in changes {
+        let snap = modules.get_mut(name).ok_or("unknown provider")?;
+        let scope = allowed.get(name).ok_or("missing provider scope")?;
+        let mut result = edit_exports(
+            &json!({"snapshot":snap,"expected_revision":snap["snapshot_sha256"],
+            "changes":plan,"allowed":scope}),
+        )?;
+        *snap = result["snapshot"].take();
+        providers[name] = result["receipt"].take();
+    }
+    let mut next = request.clone();
+    next["snapshots"] = Value::Array(modules.into_values().collect());
+    let workspace = super::link_workspace(&next)?;
+    if before["link"]["linked"] != workspace["link"]["linked"] {
+        return Err("compiled consumer changed".into());
+    }
+    let receipt = signed(
+        json!({"schema":"ailig.linked-exports/0.5","before":expected,
+        "after":workspace["link"]["link_sha256"],"providers":providers}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"snapshots":next["snapshots"],"workspace":workspace,"receipt":receipt}))
+}
+
+pub fn verify_linked_exports(request: &Value) -> Result<Value> {
+    let expected = edit_linked_exports(request)?;
+    if request["report"] != expected {
+        return Err("linked export replay mismatch".into());
     }
     Ok(expected)
 }

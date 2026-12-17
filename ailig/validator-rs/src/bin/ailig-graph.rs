@@ -24,6 +24,10 @@ fn main() {
                 &value["receipts"],
                 &value["plan"],
             ),
+            Some("edit_linked_exports") => graph::workspace::exports::edit_linked_exports(&value),
+            Some("verify_linked_exports") => {
+                graph::workspace::exports::verify_linked_exports(&value)
+            }
             Some("edit_exports") => graph::workspace::exports::edit_exports(&value),
             Some("verify_exports") => graph::workspace::exports::verify_exports(&value),
             Some("move_private") => graph::workspace::moves::move_private(&value),

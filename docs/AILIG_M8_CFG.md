@@ -52,7 +52,7 @@ independentes, `apply_cfg` recebe apenas `snapshots`, `patch` e `allowed`.
 
 Em Python, `link_workspace(root, snapshots, packages)` recebe a fonte do
 consumidor e um mapa de módulo para nome de pacote. Recompila cada provedor
-com uma exportação e verifica os imports tipados pelo linker 0.3. O lock
+com uma ou mais exportações e verifica os imports tipados pelo linker 0.3. O lock
 em memória vincula a fonte, o mapa e a revisão dos provedores.
 
 `apply_linked(root, snapshots, packages, expected_link, patch, allowed)`
@@ -63,7 +63,7 @@ e publicação persistente permanecem fora do escopo. A operação
 não executa automaticamente os testes comportamentais do consumidor.
 Ambas as funções aceitam `intermediates`, um mapa opcional de pacote para fonte.
 A ligação percorre os imports com até 16 pacotes e 64 corpos importados por camada.
-Cada intermediário tem uma exportação e seu hash de ligação identifica a dependência
+Cada intermediário tem pelo menos uma exportação e seu hash de ligação identifica a dependência
 no lock em memória do consumidor imediato. O campo `layers` registra esses hashes.
 Ciclos, pacotes inalcançáveis e acessos a símbolos internos são rejeitados.
 
@@ -145,3 +145,19 @@ como primeiro argumento e refaz a edição. Os comandos homônimos de ailig-grap
 usam os mesmos campos JSON e `report` para a verificação. A validação preserva
 assinaturas, corpos e operações. Remover exportações pode quebrar consumidores
 externos, que precisam ser religados antes de qualquer publicação.
+
+## Exportações de provedores vinculados
+
+`edit_linked_exports(root, snapshots, packages, expected_link, changes, allowed,
+*, intermediates=None)` aplica alterações em lote aos módulos folha.
+Os mapas de alterações e autorizações são indexados por módulo e depois por
+função. A primeira exportação na ordem canônica identifica a entrada do
+manifesto em memória. Todas as exportações ficam disponíveis para importação
+explícita. O consumidor e os intermediários permanecem fixos.
+
+A operação verifica a revisão inicial, refaz a ligação e exige igualdade
+integral do consumidor compilado. Uma importação quebrada invalida o lote.
+O recibo registra os hashes das duas ligações e os recibos individuais.
+`verify_linked_exports` recebe também o relatório como primeiro argumento.
+Os comandos homônimos em Rust usam os campos por nome e `report` para
+verificação. A garantia cobre o grafo fornecido pelo chamador.

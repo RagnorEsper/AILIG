@@ -61,4 +61,4 @@ M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumido
 
 M8 — Transferência de grupos privados entre módulos e verificação de recibos em Python e Rust.
 
-M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores pendente.
+M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores diretos e transitivos implementada.

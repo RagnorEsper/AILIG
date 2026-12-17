@@ -24,7 +24,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/AILIG_M8_CFG.md",
-            "sha256": "aee7a82c565cf5ab850db263a2f43b55a92c70519511fc5f82555afe1ac7cae2"
+            "sha256": "ade24033ee282cc22ff0814500fad571538c39a72228e34bf3795236b839f9d3"
           }
         ],
         "python": [
@@ -41,7 +41,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/graph_transaction_0_5.py",
-            "sha256": "b8c0df0230f6f5de72d60c413632a49bb57a72f1757c53a265563a28edf5da5d"
+            "sha256": "4e471ce21b394c3ad807feed58a4944c7e7dc7e3fe9af42bbbd3f924a3f9d3b6"
           }
         ],
         "rust": [
@@ -72,7 +72,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_graph_transaction_0_5.py",
-            "sha256": "224ac246a607a0e2ee81224e01e31cd4f2c43e33dbc24f47b8067a1bba089d4a"
+            "sha256": "7e1070a1daac6fa8caef2aed8afbac598ec8329c5b747619c1833d942ae8a1db"
           }
         ]
       },
@@ -2610,7 +2610,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "de117746978a693808f24e55cf08e767cbbc16070e79cdd2d8bb0af3e24c2e12"
+            "sha256": "a8158dfeff0321d3e5b485b644e2957d50e02dc8f99824812782bec0413e5e5e"
           }
         ],
         "python": [
@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "04097c7c2763be005db0cb9445d6e628ce3042888213c73a978b67f2c00fedd0",
+  "inventory_sha256": "7d1543e0e0f801188834727a70643c8f522a487d115bbef510267539751e1d2c",
   "normative_matrix_sha256": "5a245dbc37d0e1162704ed1a0baeb1751d3cd640adb660b976ba843c27cbfb67",
   "operations": [
     {
@@ -16415,7 +16415,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/graph_transaction_0_5.py",
-      "sha256": "b8c0df0230f6f5de72d60c413632a49bb57a72f1757c53a265563a28edf5da5d"
+      "sha256": "4e471ce21b394c3ad807feed58a4944c7e7dc7e3fe9af42bbbd3f924a3f9d3b6"
     },
     {
       "hash_mode": "utf8-lf",
@@ -17495,7 +17495,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_graph_transaction_0_5.py",
-      "sha256": "224ac246a607a0e2ee81224e01e31cd4f2c43e33dbc24f47b8067a1bba089d4a"
+      "sha256": "7e1070a1daac6fa8caef2aed8afbac598ec8329c5b747619c1833d942ae8a1db"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18295,7 +18295,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/ai_typed_patch_0_4/workspace/exports.rs",
-      "sha256": "f4c1ed4de5960d36f398341de4e7caceed73d2c1ea17ef662680f87754454d48"
+      "sha256": "577787a0cf146092b74a368e8ead60d1e878c75ab5eda6d5eff56ed8b99d942b"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18305,7 +18305,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/ai_typed_patch_0_4/workspace.rs",
-      "sha256": "89aefb81e5ad04ca5a17b5f2a16a72219b28ad0169f07cf8a8b93d20a9add2d5"
+      "sha256": "30d0cf71377a459eccb14823ec4b6ad76e7df9aa959b23f46f3f3ec66e8c669c"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18345,7 +18345,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/bin/ailig-graph.rs",
-      "sha256": "57bfd40dcf617a965c13ba52ee7c89abfefb86f6e363f22ec1cf20c8b28c1f64"
+      "sha256": "cd997261d9824fcadd8e857cc547fad46e8a3054bb82a8dae3e4ad192ce3479f"
     },
     {
       "hash_mode": "utf8-lf",

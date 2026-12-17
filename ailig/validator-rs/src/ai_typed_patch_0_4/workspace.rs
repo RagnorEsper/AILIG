@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 fn provider(linked: &Value) -> Result<&str> {
     let exports = linked["entrypoints"].as_array().ok_or("missing exports")?;
-    if exports.len() != 1
+    if exports.is_empty()
         || linked["bodies"].as_array().unwrap().iter().any(|body| {
             body["blocks"].as_array().unwrap().iter().any(|block| {
                 block["operations"]
@@ -18,7 +18,7 @@ fn provider(linked: &Value) -> Result<&str> {
             })
         })
     {
-        return Err("expected one export and direct provider calls".into());
+        return Err("expected exports and direct provider calls".into());
     }
     exports[0].as_str().ok_or_else(|| "invalid export".into())
 }

@@ -578,3 +578,66 @@ class ExportChanges(unittest.TestCase):
                 cfg.edit_exports(**args)
             check_native(self, dict(command="edit_exports", **args))
         self.assertEqual(self.old, original)
+
+
+class LinkedExports(unittest.TestCase):
+    def setUp(self):
+        from ailig.tests.test_g_structured_linker_0_3 import DEPENDENCY, ROOT as consumer
+        src = DEPENDENCY + """fn extra(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end
+"""
+        self.snapshots = [build_snapshot(src.replace("math.package", name), name + ".ailig")
+                          for name in ("alpha", "beta")]
+        self.root = consumer.replace("import demo.math.double", "import demo.beta.double(value:u64) -> u64\nimport demo.math.double")
+        self.packages = {"alpha": "demo.math", "beta": "demo.beta"}
+        self.plan = {name: {"extra": True} for name in self.packages}
+
+    def request(self, transitive=False):
+        layers = {"mid": self.root.replace("app.root", "middle")} if transitive else {}
+        if transitive:
+            from ailig.tests.test_g_structured_linker_0_3 import ROOT as consumer
+            root = consumer.replace("demo.math.double", "mid.main")
+        else:
+            root = self.root
+        before = cfg.link_workspace(root, self.snapshots, self.packages, intermediates=layers)
+        return dict(root=root, intermediates=layers, snapshots=self.snapshots[::-1], packages=self.packages,
+                    expected_link=before["link"]["link_sha256"], changes=self.plan, allowed=deepcopy(self.plan))
+
+    def test_batch_and_inverse(self):
+        for transitive in (False, True):
+            req = self.request(transitive)
+            result = cfg.edit_linked_exports(**req)
+            self.assertNotEqual(req["expected_link"], result["receipt"]["after"])
+            check_native(self, dict(req, command="edit_linked_exports"), result)
+            check_native(self, dict(req, command="verify_linked_exports", report=result), result)
+            inverse = {k: {"extra": False} for k in self.plan}
+            back = dict(req, changes=inverse, allowed=deepcopy(inverse), snapshots=result["snapshots"],
+                        expected_link=result["receipt"]["after"])
+            restored = cfg.edit_linked_exports(**back)
+            self.assertEqual(restored["snapshots"], self.snapshots)
+            self.assertEqual(restored["receipt"]["after"], req["expected_link"])
+            check_native(self, dict(back, command="edit_linked_exports"), restored)
+
+    def test_broken_import_or_scope_aborts_batch(self):
+        req = self.request(True)
+        old = deepcopy(self.snapshots)
+        broken = dict(self.plan, beta={"extra": True, "double": False})
+        for change in (dict(changes=broken, allowed=deepcopy(broken)), dict(expected_link="0"*64),
+                       dict(allowed={"alpha": {"extra": True}}), dict(changes={})):
+            invalid = dict(req, **change)
+            with self.assertRaises(ValueError):
+                cfg.edit_linked_exports(**invalid)
+            check_native(self, dict(invalid, command="edit_linked_exports"))
+        self.assertEqual(old, self.snapshots)
+
+    def test_forged_provider_receipt(self):
+        req = self.request()
+        report = cfg.edit_linked_exports(**req)
+        receipt = report["receipt"]
+        del receipt["providers"]["beta"], receipt["receipt_sha256"]
+        receipt["receipt_sha256"] = cfg.canonical_hash(receipt)
+        with self.assertRaisesRegex(ValueError, "replay"):
+            cfg.verify_linked_exports(report, **req)
+        check_native(self, dict(req, command="verify_linked_exports", report=report))

@@ -202,8 +202,8 @@ def link_workspace(root, snapshots, packages, *, intermediates=None):
 
     for name, snap in sorted(modules.items()):
         linked = _replay(snap)
-        if len(linked["entrypoints"]) != 1:
-            raise ValueError("expected one export per package")
+        if not linked["entrypoints"]:
+            raise ValueError("expected at least one export per package")
         for body in linked["bodies"]:
 
             if any(op["op"] == "call.table" for block in body["blocks"] for op in block["operations"]):
@@ -247,7 +247,7 @@ def link_workspace(root, snapshots, packages, *, intermediates=None):
                 layer = visit(child, canonical_hash(dict(package=name, source=child)))
                 active.remove(name)
                 linked = layer["link"]["linked"]
-                if len(linked["entrypoints"]) != 1 or any(
+                if not linked["entrypoints"] or any(
                     op["op"] == "call.table" for body in linked["bodies"]
                     for block in body["blocks"] for op in block["operations"]
                 ):
@@ -573,4 +573,36 @@ def verify_exports(report, snapshot, expected_revision, changes, allowed):
     expected = edit_exports(snapshot, expected_revision, changes, allowed)
     if not equal(expected, report):
         raise ValueError("export replay mismatch")
+    return expected
+
+
+def edit_linked_exports(root, snapshots, packages, expected_link, changes, allowed, *, intermediates=None):
+    """Stage visibility changes and preserve the compiled consumer exactly."""
+    before = link_workspace(root, snapshots, packages, intermediates=intermediates)["link"]
+    if expected_link != before["link_sha256"]:
+        raise ValueError("stale consumer or dependency")
+    modules, _, _ = _index(snapshots)
+    if (type(changes) is not dict or not changes or type(allowed) is not dict
+            or not changes.keys() <= modules.keys() or not changes.keys() <= allowed.keys()):
+        raise ValueError("invalid provider scope")
+    receipts = {}
+    for name in sorted(changes):
+        old = modules[name]
+        result = edit_exports(old, old["snapshot_sha256"], changes[name], allowed[name])
+        modules[name] = result["snapshot"]
+        receipts[name] = result["receipt"]
+    updated = [deepcopy(modules[k]) for k in sorted(modules)]
+    workspace = link_workspace(root, updated, packages, intermediates=intermediates)
+    if not equal(before["linked"], workspace["link"]["linked"]):
+        raise ValueError("compiled consumer changed")
+    receipt = _signed(dict(schema="ailig.linked-exports/0.5", before=expected_link,
+                           after=workspace["link"]["link_sha256"], providers=receipts),
+                      "receipt_sha256")
+    return dict(snapshots=updated, workspace=workspace, receipt=receipt)
+
+
+def verify_linked_exports(report, *args, **kwargs):
+    expected = edit_linked_exports(*args, **kwargs)
+    if not equal(expected, report):
+        raise ValueError("linked export replay mismatch")
     return expected
