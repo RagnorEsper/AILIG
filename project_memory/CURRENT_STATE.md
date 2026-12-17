@@ -36,3 +36,5 @@ define o limite das edições de operação na preparação do M8.
 A [API experimental](../docs/AILIG_M8_CFG.md) altera terminadores em vários
 módulos puros. A coordenação é Python. A CI compara os snapshots com Rust.
 Continuam pendentes interfaces entre módulos, renomeação e avaliação de reparos.
+
+M8 · O [reparo por exemplos](../docs/AILIG_M8_CFG.md) verifica todos os módulos em Python, registra tentativas e permite repetir a avaliação.

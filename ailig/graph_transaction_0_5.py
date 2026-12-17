@@ -91,3 +91,59 @@ def apply(snapshots, patch, allowed):
                            patch_sha256=patch["patch_sha256"], modules=sorted(pending)),
                       "receipt_sha256")
     return {"snapshots": [result[k] for k in sorted(result)], "receipt": receipt}
+
+
+def repair(snapshots, candidates, allowed, cases):
+    """Try scoped edits in order against caller-owned typed examples."""
+    from ailig.canonical import canonical_bytes
+    from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
+    from ailig.structured_linked_outcome_0_3 import execute_structured_linked_module_outcome_0_3
+
+    modules, sites, revision = _index(snapshots)
+    if type(allowed) not in (set, frozenset) or not allowed <= sites.keys():
+        raise ValueError("invalid scope")
+    if type(candidates) is not list or len(candidates) > 8:
+        raise ValueError("expected at most eight candidates")
+    if type(cases) is not list or not 1 <= len(cases) <= 32 or len(canonical_bytes(cases)) > 65536:
+        raise ValueError("invalid example budget")
+    for case in cases:
+        if (type(case) is not dict or set(case) != {"module", "entrypoint", "arguments", "expected"}
+                or type(case["module"]) is not str or type(case["entrypoint"]) is not str
+                or type(case["arguments"]) is not list or type(case["expected"]) is not dict
+                or set(case["expected"]) != {"type_sha256", "value"}):
+            raise ValueError("invalid example")
+    if {case["module"] for case in cases} != modules.keys():
+        raise ValueError("examples must cover every module")
+    limits = build_structured_linked_execution_limits_0_3(16, 1024, 2048, 65536, 262144)
+    attempts = []
+    report = dict(schema="ailig.cfg-repair/0.5", base=revision, cases_sha256=canonical_hash(cases),
+                  scope_sha256=canonical_hash(sorted(allowed)), limits=limits, attempts=attempts,
+                  status="abstained")
+    for candidate in candidates:
+        row = dict(candidate_sha256=canonical_hash(candidate), status="rejected", outcomes=[])
+        attempts.append(row)
+        try:
+            result = apply(snapshots, candidate, allowed)
+        except ValueError:
+            continue
+        compiled = {name: _replay(snap) for name, snap in
+                    zip(sorted(modules), result["snapshots"], strict=True)}
+        for case in cases:
+            outcome = execute_structured_linked_module_outcome_0_3(
+                compiled[case["module"]], case["entrypoint"], case["arguments"], limits)
+            row["outcomes"].append(outcome["outcome_sha256"])
+            if outcome["status"] != "succeeded" or not equal(case["expected"], outcome["receipt"]["result"]):
+                row["status"] = "example-failed"
+                break
+        else:
+            row["status"] = "accepted"
+            report.update(status="examples-passed", result=result)
+            break
+    return _signed(report, "report_sha256")
+
+
+def verify_repair(report, snapshots, candidates, allowed, cases):
+    """Recompute all attempted changes and outcomes without publishing changes."""
+    if not equal(repair(snapshots, candidates, allowed, cases), report):
+        raise ValueError("repair replay mismatch")
+    return report

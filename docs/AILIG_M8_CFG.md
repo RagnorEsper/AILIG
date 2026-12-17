@@ -19,5 +19,19 @@ imutáveis durante a chamada.
 Os [testes](../ailig/tests/test_graph_transaction_0_5.py) comparam a saída
 com o compilador Rust. Os módulos são independentes. A coordenação em memória
 não grava arquivos, não executa o programa e não concede permissão de implantação.
-Persistência concorrente, dependências entre módulos e validação comportamental
+Persistência concorrente, dependências entre módulos e avaliação com modelos
 permanecem separadas.
+
+## Reparo por exemplos
+
+A API Python `repair(snapshots, candidates, allowed, cases)` avalia até oito
+propostas na ordem recebida. O chamador fornece de 1 a 32 casos em até 64 KiB
+canônicos. Cada caso identifica module, entrypoint, arguments e expected.
+O resultado esperado contém type_sha256 e value. Todos os módulos devem ter
+cobertura, inclusive os preservados. A execução é pura e limitada por caso.
+
+A primeira proposta que satisfaz todos os exemplos retorna examples-passed.
+Se nenhuma passar, abstained omite o resultado. O relatório registra os hashes
+do escopo, dos exemplos, das propostas tentadas e das execuções. A função
+`verify_repair(report, snapshots, candidates, allowed, cases)` recalcula o
+relatório inteiro. Os exemplos não demonstram correção para entradas arbitrárias.

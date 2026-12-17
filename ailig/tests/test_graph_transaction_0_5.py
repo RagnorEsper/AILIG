@@ -52,3 +52,37 @@ class GraphTransactions(unittest.TestCase):
         for sep in ("\n", "\x1c", "\u2028"):
             with self.assertRaises(ValueError):
                 cfg.propose(self.base, {("alpha", "choose", "entry"): "jump return(value)" + sep + "#"})
+
+    def examples(self):
+        from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
+        interface = compile_g_structured_0_3(self.base[0]["source"])[0]
+        types = {t["type"]["name"]: t["type_sha256"] for t in interface["types"]
+                 if t["type"]["kind"] == "primitive"}
+        one = dict(type_sha256=types["f32"], value={"bits": "3f800000"})
+        return [dict(module=name, entrypoint="choose",
+                     arguments=[dict(type_sha256=types["bool"], value=True), one], expected=one)
+                for name in ("alpha", "beta")]
+
+    def test_behavioral_selection_and_replay(self):
+        partial = cfg.propose(self.base, {k: v for k, v in self.edits.items() if k[0] == "alpha"})
+        args = (self.base, [{}, partial, self.patch], self.scope, self.examples())
+        report = cfg.repair(*args)
+        self.assertEqual([a["status"] for a in report["attempts"]],
+                         ["rejected", "example-failed", "accepted"])
+        self.assertEqual(cfg.verify_repair(report, *args), report)
+        report["attempts"][1]["outcomes"].clear()
+        del report["report_sha256"]
+        report["report_sha256"] = cfg.canonical_hash(report)
+        with self.assertRaisesRegex(ValueError, "replay"):
+            cfg.verify_repair(report, *args)
+
+    def test_abstention_and_coverage(self):
+        cases = self.examples()
+        with self.assertRaisesRegex(ValueError, "every module"):
+            cfg.repair(self.base, [self.patch], self.scope, cases[:1])
+        with self.assertRaises(ValueError):
+            cfg.repair(self.base, [self.patch] * 9, self.scope, cases)
+        cases[-1]["expected"] = dict(cases[-1]["expected"], value={"bits": "40000000"})
+        report = cfg.repair(self.base, [self.patch], self.scope, cases)
+        self.assertEqual(report["status"], "abstained")
+        self.assertNotIn("result", report)
