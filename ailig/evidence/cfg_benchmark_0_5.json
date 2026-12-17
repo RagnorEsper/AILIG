@@ -1,0 +1,192 @@
+{
+  "benchmark_sha256": "3e4152b18dc0366060b81d812c48c3b340d62cdfb19fc0a15c36a5c196a19447",
+  "candidates": "fixed",
+  "model": null,
+  "schema": "ailig.cfg-benchmark/0.5",
+  "tasks": [
+    {
+      "after": [
+        {
+          "outcome_sha256": "7831be6bd4829436bc44aeaa425ac0f2cde79b62ecf0e2536c3632ef2bfc9b13",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "c87df2eb421016e41927379bb67190bd6344df75e7558dc1e87ec6cea014d89d",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "a345e178c347db6c9d9e5b837a5a246c297d1f580f7310e465bd7ee62ded48f1",
+          "passed": true
+        }
+      ],
+      "attempts": [
+        "accepted"
+      ],
+      "before": [
+        {
+          "outcome_sha256": "4ba8639640e4f04b554a1e5a004d5ca81f56fa95c28368375895e2485ee22fc8",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "3c7d0cef31be38f0a5afa68bb2ef885ce9b3cc338bee31303433c6f259747549",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "9572fafd5c557b7eb0ee32170da3cd5d4577a3737b53ffbb152b49e3a0bc7cd6",
+          "passed": true
+        }
+      ],
+      "holdout_sha256": "a8c5bee45a4da363bae596acffe42871a5f7ff13639782e68228a0dfea55dbe6",
+      "regressions": [],
+      "report_sha256": "777320005c93fc8c4d22f482a1ed6efb47c9de043232c9b3a1aab12fb2332795",
+      "request_sha256": "231b47c93eaf400f488291b24b11ef8b7a0b5688377f64532e42928a2e6decba",
+      "status": "passed",
+      "task": "first"
+    },
+    {
+      "after": [
+        {
+          "outcome_sha256": "7831be6bd4829436bc44aeaa425ac0f2cde79b62ecf0e2536c3632ef2bfc9b13",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "c87df2eb421016e41927379bb67190bd6344df75e7558dc1e87ec6cea014d89d",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "a345e178c347db6c9d9e5b837a5a246c297d1f580f7310e465bd7ee62ded48f1",
+          "passed": true
+        }
+      ],
+      "attempts": [
+        "rejected",
+        "example-failed",
+        "accepted"
+      ],
+      "before": [
+        {
+          "outcome_sha256": "4ba8639640e4f04b554a1e5a004d5ca81f56fa95c28368375895e2485ee22fc8",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "3c7d0cef31be38f0a5afa68bb2ef885ce9b3cc338bee31303433c6f259747549",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "9572fafd5c557b7eb0ee32170da3cd5d4577a3737b53ffbb152b49e3a0bc7cd6",
+          "passed": true
+        }
+      ],
+      "holdout_sha256": "a8c5bee45a4da363bae596acffe42871a5f7ff13639782e68228a0dfea55dbe6",
+      "regressions": [],
+      "report_sha256": "22135a7e6d4e96e6354900c0b64992c3c1553c881b80f33d3fa0f95fc110345d",
+      "request_sha256": "e6edae5abae3dd2b869626700ad410bbe20a238719dfe6817ef54eb8f3a2e70d",
+      "status": "passed",
+      "task": "retry"
+    },
+    {
+      "after": null,
+      "attempts": [
+        "example-failed"
+      ],
+      "before": [
+        {
+          "outcome_sha256": "4ba8639640e4f04b554a1e5a004d5ca81f56fa95c28368375895e2485ee22fc8",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "3c7d0cef31be38f0a5afa68bb2ef885ce9b3cc338bee31303433c6f259747549",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "9572fafd5c557b7eb0ee32170da3cd5d4577a3737b53ffbb152b49e3a0bc7cd6",
+          "passed": true
+        }
+      ],
+      "holdout_sha256": "a8c5bee45a4da363bae596acffe42871a5f7ff13639782e68228a0dfea55dbe6",
+      "regressions": [],
+      "report_sha256": "d2321e14a71453ff249dfca031d3d523b6992894beab0b2bf99a1f8b9971dd74",
+      "request_sha256": "0e5da2552982f29295798a12194c31b98c9acca7ac17665fe8c7473235d3fdbe",
+      "status": "abstained",
+      "task": "no-match"
+    },
+    {
+      "after": null,
+      "attempts": [
+        "rejected"
+      ],
+      "before": [
+        {
+          "outcome_sha256": "4ba8639640e4f04b554a1e5a004d5ca81f56fa95c28368375895e2485ee22fc8",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "3c7d0cef31be38f0a5afa68bb2ef885ce9b3cc338bee31303433c6f259747549",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "9572fafd5c557b7eb0ee32170da3cd5d4577a3737b53ffbb152b49e3a0bc7cd6",
+          "passed": true
+        }
+      ],
+      "holdout_sha256": "a8c5bee45a4da363bae596acffe42871a5f7ff13639782e68228a0dfea55dbe6",
+      "regressions": [],
+      "report_sha256": "a1cdd4b8249bfbbab9331ffc7106cb5e5025c80d70e47815e377540744251e4d",
+      "request_sha256": "c7a65e8de94064851e35a9fca8647644ddd9345578bae65bd8844432ce2a73dc",
+      "status": "abstained",
+      "task": "denied"
+    },
+    {
+      "after": [
+        {
+          "outcome_sha256": "ab128115983804b69c0e57f9864e33c9ca19fb520b0a7b83bca38ee1561377e3",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "42b1c304b41a166ea525569c90621574ec2d93fae46a4b792156b680396640cb",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "2626d6d43aa413483eecf54f477304b94f8fd20b66a981c3a98421ef08b9dacc",
+          "passed": true
+        }
+      ],
+      "attempts": [
+        "accepted"
+      ],
+      "before": [
+        {
+          "outcome_sha256": "4ba8639640e4f04b554a1e5a004d5ca81f56fa95c28368375895e2485ee22fc8",
+          "passed": true
+        },
+        {
+          "outcome_sha256": "3c7d0cef31be38f0a5afa68bb2ef885ce9b3cc338bee31303433c6f259747549",
+          "passed": false
+        },
+        {
+          "outcome_sha256": "9572fafd5c557b7eb0ee32170da3cd5d4577a3737b53ffbb152b49e3a0bc7cd6",
+          "passed": true
+        }
+      ],
+      "holdout_sha256": "a8c5bee45a4da363bae596acffe42871a5f7ff13639782e68228a0dfea55dbe6",
+      "regressions": [
+        0
+      ],
+      "report_sha256": "9e54f0d0e487814945c435d9b1a04dfa7dce71060f13a3069e0395ca5b9f7e77",
+      "request_sha256": "3b6a5a04fcb40194d65334e99e88499b62f56bdf415cdcc869ac0c4469e3d262",
+      "status": "holdout-failed",
+      "task": "ambiguous"
+    }
+  ],
+  "tokenizer": null,
+  "tokens": null,
+  "totals": {
+    "abstained": 2,
+    "attempts": 7,
+    "example_failures": 2,
+    "holdout-failed": 1,
+    "passed": 2,
+    "regressions": 1,
+    "rejected": 2
+  }
+}

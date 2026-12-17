@@ -761,20 +761,23 @@
       ],
       "python": [
         "ailig/ai_typed_patch_0_4.py",
-        "ailig/ai_patch_benchmark_0_4.py"
+        "ailig/ai_patch_benchmark_0_4.py",
+        "ailig/graph_transaction_0_5.py"
       ],
       "rust": [
         "ailig/validator-rs/src/ai_typed_patch_0_4.rs"
       ],
       "tests": [
         "ailig/tests/test_ai_typed_patch_0_4.py",
-        "ailig/tests/test_review_contracts_0_4.py"
+        "ailig/tests/test_review_contracts_0_4.py",
+        "ailig/tests/test_graph_transaction_0_5.py"
       ],
       "contracts": [
         "ailig/spec/AI_TYPED_PATCH_0_4.md",
-        "ailig/adr/0047-local-edit-structure.md"
+        "ailig/adr/0047-local-edit-structure.md",
+        "docs/AILIG_M8_CFG.md"
       ],
-      "limits": "Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality.",
+      "limits": "Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality. Python coordinates in-memory terminator edits across independent modules. Rust verifies resulting snapshots in tests.",
       "next_action": "Extend typed graph edits with explicit identity policy, behavioral checks, transactional multi-module changes and reproducible model/tokenizer evaluation.",
       "native_backend": "absent"
     },

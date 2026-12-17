@@ -30,3 +30,49 @@ O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assina
 A revisão de M0–M7 no PR #7 inclui regressões para os contratos de JSON, fonte,
 emissão, imagem e vínculos hosted. O [ADR 0047](../ailig/adr/0047-local-edit-structure.md)
 define o limite das edições de operação na preparação do M8.
+
+## M8 · Transações de fluxo
+
+A [API experimental](../docs/AILIG_M8_CFG.md) altera terminadores em vários
+módulos puros. A coordenação é Python. A CI compara os snapshots com Rust.
+Continuam pendentes interfaces entre módulos, renomeação e avaliação de reparos.
+
+M8 · O [reparo por exemplos](../docs/AILIG_M8_CFG.md) verifica todos os módulos em Python, registra tentativas e permite repetir a avaliação.
+
+M8 · A [ligação direta](../docs/AILIG_M8_CFG.md) verifica consumidores e provedores antes e depois da edição. Continuam pendentes dependências transitivas e renomeação.
+
+M8 parcial — O editor Python aceita renomeações privadas simultâneas com rastreio de operações por revisão.
+
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
+
+M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.
+
+M8 — Replay e reversão de históricos em Rust com testes diferenciais contra Python.
+
+M8 — Ligação transitiva em memória com intermediários fixos, revalidação após edição e teste de execução em quatro módulos.
+
+M8 — Ligação direta e transitiva em Rust validada contra Python antes e depois de edições.
+
+M8 — Comandos Rust apply_cfg e apply_linked com validação de escopo, revisão e recibos comparados com Python.
+
+M8 — Seleção, abstenção e verificação de reparos por exemplos em Python e Rust para módulos independentes.
+
+M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.
+
+M8 — Transferência de grupos privados entre módulos e verificação de recibos em Python e Rust.
+
+M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores diretos e transitivos implementada.
+
+M8 — Avaliação de cinco tarefas com candidatos fixos, controles de regressão e evidência reproduzível. Medição com modelos e tokenizadores ainda pendente.
+
+M8 — Classificador local com BPE avaliado em 18 instruções. Verificação reproduzida no pacote Linux x86-64. Avaliação com LLM pendente.
+
+M8 parcial — Projeção auditável no repositório com verificação de origem, efeitos diretos e destinos. Comparação completa adiada para depois do M9 e da revisão M0–M9.
+
+M8 — Projeção nativa, verificação de recibos e comparação com Python no pacote Linux x86-64 validadas em instalação temporária.
+
+M8 — Diagnósticos estruturados e verificação por recompilação em Python e Rust. Corrigida a classificação de variáveis desconhecidas em return no Rust.
+
+M8 — Sete verificações de reparos no pacote, quatro edições aceitas e três abstenções. Instalação Linux x86-64 validada.
+
+M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.

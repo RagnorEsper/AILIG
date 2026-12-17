@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `b9650454a10536bc710ffb7a9d427ebccca3cdd2d6194a2c5e8699826ea4e209`. Matriz: `b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22`.
+Inventário: `fa1663bc577aaa0e194cc513b6ae943ac7fa796adbe47cdd9f59a30b6deeb19d`. Matriz: `9cc5e8c8332f23127962afda3a5fb85cbe0c566a5bd1c5a2f5ee7ed67637e513`.
 
 Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 
@@ -66,7 +66,7 @@ Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 
 Typed graph snapshots, local patches and bounded repair
 
-Limite: Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality.
+Limite: Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality. Python coordinates in-memory terminator edits across independent modules. Rust verifies resulting snapshots in tests.
 
 Próximo: Extend typed graph edits with explicit identity policy, behavioral checks, transactional multi-module changes and reproducible model/tokenizer evaluation.
 
@@ -74,10 +74,10 @@ Backend nativo AILIG: `absent`.
 
 - source: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py)
 - cir: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py)
-- python: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py), [ailig/ai_patch_benchmark_0_4.py](../ailig/ai_patch_benchmark_0_4.py)
+- python: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py), [ailig/ai_patch_benchmark_0_4.py](../ailig/ai_patch_benchmark_0_4.py), [ailig/graph_transaction_0_5.py](../ailig/graph_transaction_0_5.py)
 - rust: [ailig/validator-rs/src/ai_typed_patch_0_4.rs](../ailig/validator-rs/src/ai_typed_patch_0_4.rs)
-- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
-- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md), [ailig/adr/0047-local-edit-structure.md](../ailig/adr/0047-local-edit-structure.md)
+- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py), [ailig/tests/test_graph_transaction_0_5.py](../ailig/tests/test_graph_transaction_0_5.py)
+- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md), [ailig/adr/0047-local-edit-structure.md](../ailig/adr/0047-local-edit-structure.md), [docs/AILIG_M8_CFG.md](../docs/AILIG_M8_CFG.md)
 
 ## approved-create-provider
 

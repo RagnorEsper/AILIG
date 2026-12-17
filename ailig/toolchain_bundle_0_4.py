@@ -37,7 +37,11 @@ Verify: python bundle.py verify PACKAGE.zip --sha256 EXPECTED_SHA256
 Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
+bin/ailig-graph accepts audit_projection, verify_projection, diagnose and verify_diagnostics on JSON stdin.
+Linux x86-64 Python projection from PREFIX: python -m ailig.audit_projection
 Run independent numeric conformance: python PREFIX/bundle.py conformance PREFIX
+Linux x86-64 fixed repair benchmark from PREFIX: python -m ailig.cfg_benchmark_0_5 --check --measure
+Linux x86-64 local model evaluation from PREFIX: python -m ailig.cfg_model_eval_0_5 --check --measure
 Linux x86-64 native compiler smoke (GNU binutils and cc required):
   python PREFIX/bundle.py native-smoke PREFIX
 From PREFIX, run python -m ailig.backends.x86_64_scalar_0_1 --help.
@@ -106,6 +110,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     inputs={f'bin/{name}{suffix}':binary_dir/f'{name}{suffix}' for name in BINARIES}
     for name in ('m5_device_trace.json', 'm5_mmu.json', 'm5_platform.json', 'm5_shared_tasks.json', 'm5_shared_tso.json', 'm5_shared_bindings.json', 'm5_shared_dynamic.json', 'm5_dma_trace.json', 'm5_dma_irq.json', 'm5_dma_queues.json'):
         inputs['examples/' + name] = repository / 'ailig/examples' / name
+    inputs['conformance/graph_repairs_0_5.json'] = repository / 'ailig/conformance/graph_repairs_0_5.json'
     inputs['bundle.py']=repository/'ailig/toolchain_bundle_0_4.py'
     inputs['examples/memory_owned_stack.program.json']=repository/'ailig/examples/memory_owned_stack.program.json'
     for name in REFERENCE_FILES:inputs[f'reference/ailig/{name}']=repository/'ailig'/name
@@ -129,9 +134,10 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
         path=repository/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json'
         inputs[f'examples/{path.name}']=path
     if target == 'x86_64-unknown-linux-gnu':
+        inputs['ailig/audit_projection.py'] = repository / 'tools/m8/projection.py'
         for path in sorted((repository / 'ailig').glob('*.py')):
             inputs[f'ailig/{path.name}'] = path
-        for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json'):
+        for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json', 'evidence/cfg_benchmark_0_5.json', 'evidence/cfg_model_eval_0_5.json'):
             inputs[f'ailig/{name}'] = repository / 'ailig' / name
         inputs['metadata/ailig_m3_target_abi_0_1.json'] = (
             repository / 'docs/fixtures/ailig_m3_target_abi_0_1.json'
@@ -222,6 +228,41 @@ def install(package:Path,prefix:Path,expected_sha256:str):
             path.chmod(item['mode'])
         with (prefix/'manifest.json').open('xb') as output:output.write(_json(manifest))
     return {'installed':str(prefix),'target':manifest['target'],'source_revision':manifest['source_revision']}
+
+
+def _repair_smoke(vectors, invoke):
+    expected = {
+        'first': 'examples-passed', 'retry': 'examples-passed',
+        'no-match': 'abstained', 'denied': 'abstained',
+        'ambiguous': 'examples-passed', 'linked': 'examples-passed',
+        'consumer-veto': 'abstained',
+    }
+    if vectors.get('schema') != 'ailig.repair-vectors/0.5' or set(vectors['tasks']) != set(expected):
+        raise ValueError('invalid repair inventory')
+    hashes = {}
+    for name, status in expected.items():
+        vector = vectors['tasks'][name]
+        req = vector['request']
+        linked = name in ('linked', 'consumer-veto')
+        if req['command'] != ('repair_linked' if linked else 'repair_cfg'):
+            raise ValueError('wrong repair command')
+        report = invoke(req)
+        unsigned = {k: v for k, v in report.items() if k != 'report_sha256'}
+        digest = _sha(_json(unsigned))
+        if (digest != report.get('report_sha256') or digest != vector['report_sha256']
+                or report.get('status') != status or ('result' in report) != (status == 'examples-passed')):
+            raise ValueError(f'repair result differs for {name}')
+        verify = 'verify_linked_repair' if linked else 'verify_cfg_repair'
+        if _json(invoke(dict(req, command=verify, report=report))) != _json(report):
+            raise ValueError(f'repair replay differs for {name}')
+        if 'result' in report:
+            patch = req['candidates'][len(report['attempts']) - 1]
+            edit = dict(req, command='apply_linked' if linked else 'apply_cfg', patch=patch)
+            del edit['cases'], edit['candidates']
+            if _json(invoke(edit)) != _json(report['result']):
+                raise ValueError(f'edit differs for {name}')
+        hashes[name] = digest
+    return hashes
 
 
 def smoke(prefix:Path):
@@ -363,9 +404,35 @@ def smoke(prefix:Path):
             raise RuntimeError('systems integer installed smoke differs')
         source=(prefix/'examples/soft_float_structured.ailig').read_text(encoding='utf-8')
         graph_binary=prefix/'bin'/f'ailig-graph{suffix}'
+        vectors = json.loads((prefix / 'conformance/graph_repairs_0_5.json').read_bytes())
+        repairs = _repair_smoke(vectors, lambda req: run([graph_binary], cwd, req))
         snapshot=run([graph_binary],cwd,{'command':'snapshot','source':source,'source_name':'module.ailig'})
         projected=run([graph_binary],cwd,{'command':'project','snapshot':snapshot})
         if projected!=source:raise RuntimeError('graph projection differs')
+        diagnostic_req = dict(command='diagnose', source=source, source_name='module.ailig')
+        accepted = run([graph_binary], cwd, diagnostic_req)
+        if accepted['snapshot_sha256'] != snapshot['snapshot_sha256']:
+            raise RuntimeError('installed diagnostic snapshot differs')
+        invalid = dict(diagnostic_req, source=source.replace('return result', 'return missing'))
+        rejected = run([graph_binary], cwd, invalid)
+        if rejected['status'] != 'rejected' or rejected['diagnostics'][0]['code'] != 'unknown_value':
+            raise RuntimeError('installed diagnostic classification differs')
+        replay = dict(invalid, command='verify_diagnostics', report=rejected)
+        if run([graph_binary], cwd, replay) != rejected:
+            raise RuntimeError('installed diagnostic replay differs')
+        selection = dict(snapshot=snapshot, node_ids=[node['node_id'] for node in snapshot['nodes']])
+        report = run([graph_binary], cwd, dict(selection, command='audit_projection'))
+        verified = run([graph_binary], cwd, dict(selection, command='verify_projection', report=report))
+        context = run([graph_binary], cwd, dict(selection, command='select'))
+        if (verified != report or report['context_sha256'] != context['context_sha256']
+                or not any(node['targets'] == ['double'] for node in report['nodes'])):
+            raise RuntimeError('installed graph audit differs')
+        if json.loads((prefix/'manifest.json').read_text())['target'] == 'x86_64-unknown-linux-gnu':
+            audit = [sys.executable, '-E', '-S', '-m', 'ailig.audit_projection']
+            if run(audit, prefix, replay) != rejected or run(audit, prefix, diagnostic_req) != accepted:
+                raise RuntimeError('installed Python diagnostics differ from Rust')
+            if run(audit, prefix, dict(selection, command='verify', report=report)) != report:
+                raise RuntimeError('installed Python projection differs from Rust')
         dma = run([binary, 'simulate-dma-0.1', prefix / 'examples/m5_dma_trace.json'], cwd)
         irq = run([binary, 'simulate-dma-irq-0.1', prefix / 'examples/m5_dma_irq.json'], cwd)
         queues = run([binary, 'simulate-dma-queues-0.1', prefix / 'examples/m5_dma_queues.json'], cwd)
@@ -391,7 +458,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'repair_reports':repairs,'diagnostics':'passed','projection_sha256':report['projection_sha256'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):

@@ -9,4 +9,16 @@ Após a distribuição estável do M9, o M10 exige recompilação reproduzível 
 
 M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. [M7 aceito no Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json).
 
-M8 em andamento. A edição de operação preserva a [estrutura compilada](../ailig/adr/0047-local-edit-structure.md). Priorizar transações de patch em grafos, preservação de identidade e testes comportamentais. A distribuição continua bloqueada.
+## Sequência de entrega
+
+1. [M8 aceito no escopo experimental](../docs/AILIG_M8_ACCEPTANCE.json) para grafos puros em Linux x86-64.
+2. M9 em andamento. Demonstrar independência operacional e distribuição verificável em instalação limpa.
+3. Revisar M0–M9, corrigir divergências e congelar a referência.
+4. Executar a AILIG Benchmark Suite comparativa com programas complexos e telemetria real.
+5. Otimizar com base nos dados e repetir os testes comparativos.
+6. Validar segurança e compatibilidade antes de liberar a versão 1.0.
+
+Testes funcionais, conformidade e regressão continuam durante o desenvolvimento.
+Os pilotos de avaliação permanecem como histórico. O adiamento da comparação
+não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
+trilha de autonomia definida no roadmap canônico.

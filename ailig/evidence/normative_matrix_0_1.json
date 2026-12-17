@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 197,
+    "python_test_modules": 201,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -60,6 +60,8 @@
       "tests/test_bounded_structured_0_3.py",
       "tests/test_call_graph_0_4.py",
       "tests/test_canonical_api.py",
+      "tests/test_cfg_benchmark_0_5.py",
+      "tests/test_cfg_model_eval_0_5.py",
       "tests/test_char_language_0_3.py",
       "tests/test_char_semantics_0_3.py",
       "tests/test_cir_0_1_roundtrip.py",
@@ -93,6 +95,7 @@
       "tests/test_g_profile_0_4.py",
       "tests/test_g_structured_linker_0_3.py",
       "tests/test_g_structured_parser_0_3.py",
+      "tests/test_graph_transaction_0_5.py",
       "tests/test_hosted_clock_0_4.py",
       "tests/test_hosted_create_0_4.py",
       "tests/test_hosted_create_provider_0_4.py",
@@ -109,6 +112,7 @@
       "tests/test_linked_execution_outcome_0_2.py",
       "tests/test_linked_execution_requirements_0_2.py",
       "tests/test_linked_module_0_2.py",
+      "tests/test_m8_acceptance.py",
       "tests/test_memory_access_plan_0_3.py",
       "tests/test_memory_execution_0_4.py",
       "tests/test_memory_model_0_3.py",
@@ -265,7 +269,7 @@
     ],
     "specification_documents": 191
   },
-  "matrix_sha256": "b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22",
+  "matrix_sha256": "9cc5e8c8332f23127962afda3a5fb85cbe0c566a5bd1c5a2f5ee7ed67637e513",
   "operation_registry": {
     "classes": {
       "effect": 5,

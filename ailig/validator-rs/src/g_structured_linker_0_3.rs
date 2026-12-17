@@ -319,3 +319,13 @@ pub fn link_g_structured_packages_0_3(
     value["link_sha256"] = json!(canonical_hash(&value)?);
     Ok(value)
 }
+
+pub(crate) fn imported_packages(source: &str) -> Result<BTreeSet<String>> {
+    let mut packages = BTreeSet::new();
+    for (index, line) in source.lines().enumerate() {
+        if let Some(import) = parse_import(line.trim(), index + 1)? {
+            packages.insert(import.package);
+        }
+    }
+    Ok(packages)
+}

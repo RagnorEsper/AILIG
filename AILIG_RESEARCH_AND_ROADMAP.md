@@ -51,7 +51,7 @@ são inventário, não percentual de conclusão.
 | Projetos | Módulos/imports, dependências transitivas, locks, build autocontido, store/aliases, check/test/fmt/run/exec | Build contém CIR executada pelo interpretador |
 | Backends | Interpretadores Python/Rust, emissor ELF64 Linux x86-64 e fixtures ligadas fora do checkout | Startup freestanding completo, memória geral e suporte a outros alvos seguem pendentes |
 | Hosted | Clock, leitura limitada e create-new autorizado; provider executa uma intenção congelada | Fronteiras especializadas; efeitos intercalados/processos/rede e quotas/recuperação incompletos |
-| IA | Snapshot, seleção e patch tipado por operação, revisão por hash, recompilação e reparo limitado | Não é refatoração geral de CFG/interfaces/múltiplos módulos; benchmark mede bytes, não qualidade do modelo/tokens |
+| IA | Edição tipada, transações de CFG, interfaces, projeção e reparo por exemplos | Escopo experimental. Comparação entre modelos reservada para depois da revisão geral |
 | Distribuição | Pacotes experimentais Linux/Windows, checksums e instalação/smoke fora do checkout | Não é release pública assinada; conformance externa cobre campanha numérica, não toda a linguagem |
 | Confiabilidade | Differential, fuzz, round-trip, registries e CI Windows/Linux | Promoção bloqueada; não há garantia geral de correção/segurança/desempenho |
 
@@ -343,12 +343,19 @@ O [fluxo hosted](ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) intercala kernels de re
 timeout, falhas e recuperação. Não prometer quota hard/sandbox sem mecanismo e
 evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
-### M8 — Desenvolvimento e auditoria nativos para IA — parcial
+### M8 — Desenvolvimento e auditoria nativos para IA — aceite experimental
+A projeção auditável está disponível no binário ailig-graph e no pacote Python Linux x86-64.
+A [avaliação de reparos](docs/AILIG_M8_CFG.md#avaliação-reproduzível-de-seleção) com candidatos fixos está disponível no pacote Linux x86-64.
+O classificador local e o tokenizador BPE foram avaliados em 18 instruções de teste. A avaliação com LLM permanece aberta.
+
+Python e Rust permitem alterar a visibilidade de funções em módulos independentes e provedores vinculados, com verificação de recibos e compatibilidade do consumidor.
+
+A renomeação simultânea de funções privadas em Python e Rust registra a correspondência entre operações antes e depois da edição.
+Python e Rust também transferem grupos fechados de funções privadas entre módulos e verificam a correspondência das operações.
 
 A [revisão das edições locais](ailig/adr/0047-local-edit-structure.md) preserva
 a estrutura do módulo compilado e os destinos de chamadas em Python e Rust.
-O próximo passo é uma transação explícita de grafo com identidade e escopo
-próprios. Os aceites de M0 a M7 permanecem nos SHAs originais.
+A [transação de terminadores](docs/AILIG_M8_CFG.md) cobre múltiplos módulos independentes em memória, com seleção por exemplos do consumidor e dos módulos folha, abstenção, replay e edição de módulos folha com ligação direta e transitiva em Python e Rust. Os aceites de M0 a M7 permanecem nos SHAs originais.
 
 - Patches de CFG, interfaces e múltiplos módulos, identidade em rename/move,
   dependências, transações e rejeição de revisões obsoletas.
@@ -356,17 +363,21 @@ próprios. Os aceites de M0 a M7 permanecem nos SHAs originais.
   multiwriter durável é requisito da integração que o utilizar, não deste slice.
 - Interface estruturada estável de compilação/testes/diagnóstico e projeção
   auditável com origem/efeitos; editor/LSP é melhoria, não substitui contratos.
-- Reparo validado por testes comportamentais e abstenção. Avaliação reproduzível
-  com modelos/tokenizadores fixados: sucesso, erros, regressões, tentativas,
-  tokens, tempo e memória. Bytes não provam economia de tokens ou correção.
+- Reparo validado por testes comportamentais, abstenção e reprodução dos
+  recibos. Verificar origem e efeitos por meio da [projeção auditável](docs/AILIG_M8_CFG.md#projeção-auditável).
 
-**Saída:** tarefas reproduzíveis a partir do pacote com evidência auditável e
-avaliação publicada. `ai-graph-patch` exige promoção própria; validade estrutural
-não equivale a correção do comportamento.
+**Saída do M8** — Reproduzir no pacote as tarefas funcionais, diagnósticos,
+controles de escopo, projeções e verificações. Publicar evidência auditável.
+A comparação entre linguagens e modelos passa para depois do M9 e da revisão
+geral. Os pilotos existentes permanecem como registros experimentais.
+A promoção de `ai-graph-patch` continua sujeita aos critérios próprios.
 
-### M9 — Conformance de sistemas e distribuição estável — parcial
+### M9 — Independência operacional, conformidade e distribuição — parcial
 
-Trabalho contínuo desde agora; conclusão depende dos marcos aplicáveis.
+Demonstrar em instalação limpa que o pacote permite criar, compilar,
+executar, testar e diagnosticar programas sem checkout do projeto no alvo
+declarado. Registrar dependências de execução e de construção separadamente.
+A autonomia do compilador e das ferramentas continua nos marcos M10 e M11.
 
 - Differential/fuzz/property tests de backend/perfil/alvo: falhas, memória,
   concorrência, ABI e efeitos. Distribuir conformance completa sem checkout.
@@ -380,6 +391,28 @@ Trabalho contínuo desde agora; conclusão depende dos marcos aplicáveis.
 **Saída:** avaliação externa reproduzível e gates de release satisfeitos no SHA
 exato. Developer Preview é subconjunto inicial, não prontidão para kernels.
 Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência do nome.
+
+### Depois do M9 — preparação da versão 1.0
+
+1. **Revisão geral.** Auditar os aceites M0–M9, reconciliar contratos e
+   implementações, corrigir regressões e congelar uma revisão de referência.
+2. **AILIG Benchmark Suite.** Comparar programas equivalentes em AILIG,
+   Python, Rust e C nos recursos comuns. Incluir interpretador, compressor,
+   banco em memória e máquina virtual. Registrar limitações por perfil.
+   Comparar texto, grafo e projeção seletiva, com manutenção em 100 mudanças.
+   Fixar modelos, tokenizadores e versões em sessões independentes. Publicar
+   acertos, erros, abstenções, regressões, tentativas, tempo, memória e tokens
+   de entrada, saída e raciocínio quando disponíveis. Marcar dados ausentes
+   e distinguir telemetria de inferência de contagens locais.
+3. **Otimização.** Priorizar gargalos medidos, repetir a mesma suíte e comparar
+   com a referência congelada. Exigir preservação da correção funcional.
+4. **Versão 1.0.** Revalidar segurança, compatibilidade, instalação e
+   proveniência no SHA candidato. Publicar apenas com os critérios de
+   lançamento satisfeitos e as limitações documentadas.
+
+Manter testes funcionais, conformidade, fuzzing e regressão em todas as
+etapas. As metas de desempenho são hipóteses experimentais. M10 e M11
+permanecem na trilha de autonomia, com as dependências descritas abaixo.
 
 ### M10 — Compilador em AILIG e bootstrap reproduzível — planejado
 
@@ -424,19 +457,20 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 1. M0–M3 aceitos nos SHAs de origem registrados.
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
-4. M10 → M11 — recompilação em AILIG e autonomia das ferramentas.
+4. Revisão geral → AILIG Benchmark Suite → otimização → versão 1.0.
+5. Trilha de autonomia M10 → M11 — recompilação em AILIG e ferramentas próprias.
 
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O próximo marco é o M8. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O [aceite experimental do M8](docs/AILIG_M8_ACCEPTANCE.json) cobre grafos puros no Linux x86-64. O próximo marco é o M9. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
 | `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Pilha escalar nativa validada no M4. Lowering geral e proveniência física pendentes |
 | `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
 | `hosted-capability-abi` (promovido apenas em Flow 0.5) | M7 | Distribuição/confiabilidade; integração de aplicação separada |
-| `ai-graph-patch` | M8 | Avaliação com modelos e toolchain auditável completa |
+| `ai-graph-patch` | M8 | Ferramentas auditáveis no M8. Comparação com modelos após revisão geral |
 
 Fechar os dois gaps restantes não conclui automaticamente a linguagem. A matriz permanece
 autoridade sobre seus gaps; este plano não os renomeia nem os promove.
