@@ -52,3 +52,5 @@ M9 — Chamadas locais lineares implementadas. Permanecem fora do recorte chamad
 M9 — Conferência conjunta implementada. Revisar componentes do runtime, identidade do publicador e assinatura antes de promover uma distribuição.
 
 M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.

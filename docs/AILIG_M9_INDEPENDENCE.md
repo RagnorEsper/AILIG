@@ -280,3 +280,15 @@ Para Windows, use o alvo x86_64-pc-windows-msvc. A verificação autentica
 o relatório em relação à chave fornecida. Ela não repete a auditoria das
 evidências. A CI usa chaves descartáveis nos testes. O relatório original
 permanece verified-unsigned e a saída mantém release_ready falso.
+
+### Controle de dependências diretas
+
+O [candidato d47975f](m9/candidate-d47975f.json) foi recalculado localmente
+com os artefatos da [execução 50179827293](https://github.com/RagnorEsper/AILIG/actions/runs/50179827293).
+A coleta compara o formato, as bibliotecas importadas e, no Linux, a maior
+versão de símbolo GLIBC por executável com os relatórios de referência
+`docs/m9/x86_64-*.json`. Mudanças exigem revisão do relatório de referência.
+Os cinco executáveis de cada alvo coincidiram. No Linux, a maior versão
+observada foi GLIBC_2.39. A inspeção não cobre bibliotecas carregadas
+dinamicamente em execução, dependências transitivas ou componentes
+estáticos do Rust. A revisão de distribuição continua aberta.

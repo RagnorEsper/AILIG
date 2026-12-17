@@ -95,3 +95,5 @@ Conferir calls e chain entre os nove itens de abi.compiled_records no Linux e ve
 Conferir o job candidate e o artefato ailig-package-candidate no PR #9. verified-unsigned mantém a promoção bloqueada.
 
 M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.

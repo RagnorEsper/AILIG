@@ -138,3 +138,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Integrada a verificação conjunta de pacotes, inventários, licenças e evidências Linux e Windows.
 
 M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.

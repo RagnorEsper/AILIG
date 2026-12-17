@@ -48,3 +48,32 @@ class CandidateTests(unittest.TestCase):
                                     (c.LINUX, 'xyz', 'other'), (c.LINUX, 'xyz', 'abc')]:
             with self.assertRaises(ValueError):
                 c.installed(data, target, rev, digest, {}, {})
+
+
+class RuntimeTests(unittest.TestCase):
+    def profile(self, target):
+        return c.decode((c.ROOT / 'docs/m9' / (target + '.json')).read_bytes())['direct_imports']
+
+    def test_supported_targets(self):
+        for target in (c.LINUX, c.WINDOWS):
+            rows = self.profile(target)
+            self.assertEqual(c.runtime_profile(target, rows)['direct_imports'], rows)
+
+    def test_changed_library_or_version(self):
+        for target in (c.LINUX, c.WINDOWS):
+            rows = self.profile(target)
+            rows['ailig']['libraries'].append('unexpected')
+            with self.assertRaisesRegex(ValueError, 'changed: ailig'):
+                c.runtime_profile(target, rows)
+        rows = self.profile(c.LINUX)
+        rows['ailig']['highest_glibc_symbol'] = '2.99'
+        with self.assertRaisesRegex(ValueError, 'changed: ailig'):
+            c.runtime_profile(c.LINUX, rows)
+
+    def test_missing_or_wrong_target(self):
+        with self.assertRaises(ValueError):
+            c.runtime_profile(c.LINUX, self.profile(c.WINDOWS))
+        rows = self.profile(c.WINDOWS)
+        del rows['native-float-oracle']
+        with self.assertRaisesRegex(ValueError, 'executable set'):
+            c.runtime_profile(c.WINDOWS, rows)

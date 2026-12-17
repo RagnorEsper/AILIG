@@ -23,6 +23,19 @@ def decode(raw):
     return json.loads(raw, object_pairs_hook=bundle._unique_members)
 
 
+def runtime_profile(target, imports):
+    """Compare each executable against the checked-in M9 distribution snapshot."""
+    require(target in (LINUX, WINDOWS), 'unknown runtime target')
+    baseline = decode((ROOT / 'docs/m9' / (target + '.json')).read_bytes())
+    expected = baseline['direct_imports']
+    require(set(imports) == set(expected) == {*bundle.BINARIES, 'native-float-oracle'},
+            'runtime executable set changed')
+    for name, row in imports.items():
+        require(row == expected[name], f'runtime imports or symbol version changed: {name}')
+    return dict(baseline_revision=baseline['audit']['independence']['source_revision'],
+                direct_imports=imports)
+
+
 def notices(inventory, target, members):
     require(inventory['target'] == target and inventory['schema'] == 'ailig.cargo-third-party/0.1',
             'wrong dependency inventory')
@@ -121,6 +134,7 @@ def collect(root, revision, run_id, expected):
         installed(read('ailig-installed-' + target, 'installed.json'), target, revision, digest,
                   read('ailig-native-float-' + target, 'native-float-report.json'), members)
         packages[target] = dict(sha256=digest, dependencies=dependencies,
+                                runtime=runtime_profile(target, distribution['direct_imports']),
                                 manifest_sha256=bundle._sha(bundle._json(manifest)))
         if target == LINUX:
             offline = read('ailig-linux-runtime', 'offline.json')
