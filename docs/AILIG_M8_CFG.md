@@ -161,3 +161,22 @@ O recibo registra os hashes das duas ligações e os recibos individuais.
 `verify_linked_exports` recebe também o relatório como primeiro argumento.
 Os comandos homônimos em Rust usam os campos por nome e `report` para
 verificação. A garantia cobre o grafo fornecido pelo chamador.
+
+## Avaliação reproduzível de seleção
+
+Na raiz do repositório ou do pacote Linux x86-64 instalado, execute
+`python -m ailig.cfg_benchmark_0_5 --check --measure`. A opção `--check`
+recalcula e compara a [evidência](../ailig/evidence/cfg_benchmark_0_5.json).
+A opção `--measure` mede o tempo da avaliação com instrumentação e o pico
+de alocações rastreadas pelo tracemalloc. Essas medidas locais ficam fora
+do hash reproduzível. Sem opções, o comando imprime a evidência completa.
+
+Cinco tarefas sintéticas usam candidatos fixos para escolher o segundo de
+três argumentos. Cada tarefa separa o exemplo de seleção de três casos de
+controle. Uma regressão ocorre quando um caso antes correto passa a falhar.
+Em sete tentativas, duas tarefas passaram nos controles, duas resultaram em
+abstenção e uma falhou nos controles. Nesta última, o exemplo não distingue
+o segundo do terceiro argumento e o primeiro candidato aceito causa uma
+regressão. O teste adicional confirma que um exemplo discriminante muda a
+seleção em Python e Rust. Os dados medem o seletor neste conjunto pequeno.
+A avaliação com modelos, tokenizadores e contagens de tokens segue pendente.

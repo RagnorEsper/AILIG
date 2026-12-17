@@ -94,3 +94,5 @@ M8 — Implementados move_private e verify_move em Rust com testes diferenciais 
 M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores pendente.
 
 M8 — Edição atômica e verificação de exportações em vários provedores, com religação e comparação do consumidor em Python e Rust.
+
+M8 — Avaliação de cinco tarefas com candidatos fixos, controles de regressão e evidência reproduzível. Medição com modelos e tokenizadores ainda pendente.

@@ -344,6 +344,7 @@ timeout, falhas e recuperação. Não prometer quota hard/sandbox sem mecanismo 
 evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
+A [avaliação de reparos](docs/AILIG_M8_CFG.md#avaliação-reproduzível-de-seleção) com candidatos fixos está disponível no pacote Linux x86-64.
 
 Python e Rust permitem alterar a visibilidade de funções em módulos independentes e provedores vinculados, com verificação de recibos e compatibilidade do consumidor.
 
