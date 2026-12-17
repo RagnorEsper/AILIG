@@ -36,6 +36,7 @@ The native binaries do not require Python or the development checkout.
 Verify: python bundle.py verify PACKAGE.zip --sha256 EXPECTED_SHA256
 Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+Verify the isolated native project lifecycle: python PREFIX/bundle.py independence PREFIX
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
 bin/ailig-graph accepts audit_projection, verify_projection, diagnose and verify_diagnostics on JSON stdin.
 Linux x86-64 Python projection from PREFIX: python -m ailig.audit_projection
@@ -265,7 +266,99 @@ def _repair_smoke(vectors, invoke):
     return hashes
 
 
+def independence(prefix: Path):
+    """Run a project lifecycle with only the two installed native CLIs on PATH."""
+    prefix = prefix.resolve(strict=True)
+    manifest = json.loads((prefix / 'manifest.json').read_bytes())
+    suffix = '.exe' if os.name == 'nt' else ''
+    target = manifest['target']
+    if target not in TARGETS or ('windows' in target) != (os.name == 'nt'):
+        raise ValueError('incompatible package target')
+    inventory = {row['path']: row for row in manifest['files']}
+    identities = {}
+    with tempfile.TemporaryDirectory(prefix='ailig-m9-') as temp:
+        work = Path(temp)
+        tools = work / 'native'
+        tools.mkdir()
+        for name in ('ailig', 'ailig-graph'):
+            filename = name + suffix
+            key = 'bin/' + filename
+            data = (prefix / key).read_bytes()
+            if _sha(data) != inventory[key]['sha256']:
+                raise ValueError(f'installed binary differs: {key}')
+            tool = tools / filename
+            tool.write_bytes(data)
+            tool.chmod(0o755)
+            identities[name] = _sha(data)
+        env = {'PATH': str(tools), 'HOME': str(work), 'TMPDIR': str(work),
+               'TEMP': str(work), 'TMP': str(work)}
+        if os.name == 'nt':
+            env['SystemRoot'] = os.environ['SystemRoot']
+
+        def invoke(*args, code=0, request=None):
+            binary = 'ailig-graph' if request is not None else 'ailig'
+            process = subprocess.run([tools / (binary + suffix), *args], cwd=work, env=env,
+                                     input=_json(request) if request is not None else b'',
+                                     capture_output=True, timeout=30)
+            if process.returncode != code:
+                raise RuntimeError(f'{binary} {args} exit {process.returncode}, expected {code}')
+            return json.loads(process.stdout or process.stderr)
+
+        def require(condition, step):
+            if not condition:
+                raise RuntimeError(f'independence check failed: {step}')
+
+        with tempfile.TemporaryDirectory(dir=work, prefix='project ') as directory:
+            project = Path(directory) / 'app'
+            require(invoke('structured', 'new', project)['created'] is True, 'create')
+            source = project / 'src/main.ailig'
+            initial = source.read_text(encoding='utf-8')
+            invalid = initial.replace('return answer', 'return missing')
+            diagnosis = invoke(request=dict(command='diagnose', source=invalid, source_name='main.ailig'))
+            require(diagnosis['status'] == 'rejected' and
+                    diagnosis['diagnostics'][0]['code'] == 'unknown_value', 'diagnostic')
+            source.write_bytes(initial.replace('= 42', '= 43').encode())
+            require(invoke('structured', 'check', project, code=2)['valid'] is False, 'stale seal')
+            require(invoke('structured', 'seal', project)['sealed'] is True, 'reseal')
+            failure = invoke('structured', 'test', project, code=1)
+            require(failure['passed'] is False and failure['results'][0]['observed']['value'] == 43,
+                    'detect regression')
+            fixed = initial.replace('let answer:i64 = 42',
+                                    'let half:i64 = 21\n    let answer:i64 = i64.add.checked half half')
+            require(fixed != initial, 'fixture')
+            source.write_bytes(fixed.encode())
+            invoke('structured', 'fmt', project)
+            invoke('structured', 'fmt', '--check', project)
+            invoke('structured', 'seal', project)
+            checked = invoke('structured', 'check', project)
+            tests = invoke('structured', 'test', project)
+            require(checked['valid'] is True and tests['passed'] is True and tests['results']
+                    and tests['build_sha256'] == checked['build_sha256'], 'test corrected build')
+            build = invoke('structured', 'build', project)
+            path = project / 'build/ailig-runtime.json'
+            artifact = path.read_bytes()
+            path.unlink()
+            repeat = invoke('structured', 'build', project)
+            require(artifact == path.read_bytes() and repeat == build, 'repeat build')
+            (work / 'app.json').write_bytes(artifact)
+        require(not project.exists(), 'remove source')
+        executed = invoke('exec', 'app.json', '[]')
+        require(executed['status'] == 'succeeded' and executed['value'] == 42 and
+                executed['artifact_sha256'] == build['artifact_sha256'], 'standalone execution')
+        modified = json.loads(artifact)
+        modified['artifact_sha256'] = '0' * 64
+        (work / 'modified.json').write_bytes(_json(modified))
+        require(invoke('exec', 'modified.json', '[]', code=2)['valid'] is False, 'tamper rejection')
+        record = dict(schema='ailig.independence/0.1', status='passed', target=manifest['target'],
+                      source_revision=manifest['source_revision'], binaries=identities,
+                      diagnostic=diagnosis['report_sha256'], failed_test=failure['report_sha256'],
+                      corrected_test=tests['report_sha256'], build=checked['build_sha256'],
+                      artifact=build['artifact_sha256'], result=executed['value'])
+        return dict(record, report_sha256=_sha(_json(record)))
+
+
 def smoke(prefix:Path):
+    lifecycle = independence(prefix)
     prefix=prefix.resolve();suffix='.exe' if os.name=='nt' else ''
     binary=prefix/'bin'/f'ailig{suffix}'
     isolated=dict(os.environ)
@@ -458,7 +551,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'repair_reports':repairs,'diagnostics':'passed','projection_sha256':report['projection_sha256'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','rust_dispatch':'passed','independence':lifecycle,'mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'repair_reports':repairs,'diagnostics':'passed','projection_sha256':report['projection_sha256'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):
@@ -641,6 +734,7 @@ def main():
     for command in ('verify','install'):
         child=sub.add_parser(command);child.add_argument('package',type=Path);child.add_argument('--sha256',required=True)
         if command=='install':child.add_argument('prefix',type=Path)
+    standalone=sub.add_parser('independence');standalone.add_argument('prefix',type=Path)
     check=sub.add_parser('smoke');check.add_argument('prefix',type=Path)
     native=sub.add_parser('native-smoke');native.add_argument('prefix',type=Path)
     conformance=sub.add_parser('conformance');conformance.add_argument('prefix',type=Path)
@@ -653,6 +747,7 @@ def main():
         result={'path':result['path'],'sha256':result['sha256'],'target':result['manifest']['target'],'source_revision':result['manifest']['source_revision'],'files':len(result['manifest']['files'])}
     elif args.command=='verify':result=verify(args.package,args.sha256)
     elif args.command=='install':result=install(args.package,args.prefix,args.sha256)
+    elif args.command=='independence':result=independence(args.prefix)
     elif args.command=='smoke':result=smoke(args.prefix)
     elif args.command=='native-smoke':result=native_smoke(args.prefix)
     else:

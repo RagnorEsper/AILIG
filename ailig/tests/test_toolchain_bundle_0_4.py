@@ -1,3 +1,4 @@
+import json
 import hashlib
 import os
 from pathlib import Path
@@ -110,4 +111,29 @@ class ToolchainBundleTests(unittest.TestCase):
         with self.assertRaises(ValueError):bundle.verify(self.package,hashlib.sha256(self.package.read_bytes()).hexdigest())
 
 
-if __name__=='__main__':unittest.main()
+
+
+class IndependenceTests(unittest.TestCase):
+    def test_rejects_changed_tool_before_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory)
+            (prefix / 'bin').mkdir()
+            suffix = '.exe' if os.name == 'nt' else ''
+            files = []
+            for name in ('ailig', 'ailig-graph'):
+                path = 'bin/' + name + suffix
+                (prefix / path).write_bytes(name.encode())
+                files.append(dict(path=path, sha256=hashlib.sha256(name.encode()).hexdigest()))
+            target = 'x86_64-pc-windows-msvc' if suffix else 'x86_64-unknown-linux-gnu'
+            manifest = prefix / 'manifest.json'
+            manifest.write_text(json.dumps(dict(target=target, files=files)))
+            (prefix / files[1]['path']).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'installed binary differs: bin/ailig-graph'):
+                bundle.independence(prefix)
+            manifest.write_text(json.dumps(dict(target='unsupported', files=files)))
+            with self.assertRaisesRegex(ValueError, 'incompatible package target'):
+                bundle.independence(prefix)
+
+
+if __name__ == '__main__':
+    unittest.main()

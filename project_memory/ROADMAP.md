@@ -22,3 +22,5 @@ Testes funcionais, conformidade e regressão continuam durante o desenvolvimento
 Os pilotos de avaliação permanecem como histórico. O adiamento da comparação
 não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
 trilha de autonomia definida no roadmap canônico.
+
+M9 em andamento. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.

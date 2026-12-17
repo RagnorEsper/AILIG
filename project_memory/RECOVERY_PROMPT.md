@@ -65,3 +65,5 @@ No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-struct
 Para verificar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
 
 Retomar pelo M9. Conferir o aceite experimental de M8 e priorizar instalação limpa, matriz de suporte, dependências e proveniência. Manter a avaliação comparativa após revisão M0–M9.
+
+Repetir [independence](../docs/AILIG_M9_INDEPENDENCE.md) em máquinas limpas com os ZIPs publicados pela CI, sem presumir isolamento completo pelo PATH.
