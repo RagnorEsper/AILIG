@@ -174,3 +174,131 @@ pub fn link_workspace(request: &Value) -> Result<Value> {
     }
     Ok(workspace)
 }
+
+type Site = [String; 3];
+
+fn revision(modules: &BTreeMap<String, Value>) -> Result<String> {
+    let mut hashes = json!({});
+    for (name, snap) in modules {
+        hashes[name] = snap["snapshot_sha256"].clone();
+    }
+    canonical_hash(&hashes)
+}
+
+fn site(value: &Value) -> Result<Site> {
+    serde_json::from_value(value.clone()).map_err(|_| "invalid site".into())
+}
+
+/// Stage all source changes before returning any new snapshot.
+pub fn apply_cfg(request: &Value) -> Result<Value> {
+    let snapshots = request["snapshots"].as_array().ok_or("invalid snapshots")?;
+    if !(1..=16).contains(&snapshots.len()) {
+        return Err("invalid module count".into());
+    }
+    let mut modules = BTreeMap::new();
+    let mut sites = BTreeMap::new();
+    for snap in snapshots {
+        let linked = replay_snapshot(snap)?;
+        let name = text(&linked["interface"], "module")?.to_owned();
+        if modules.insert(name.clone(), snap.clone()).is_some() {
+            return Err("duplicate module".into());
+        }
+        let mapping = crate::build_g_structured_source_map_0_3(
+            text(snap, "source")?,
+            text(snap, "source_name")?,
+        )?;
+        for row in mapping["entries"].as_array().ok_or("invalid source map")? {
+            if row["kind"] == "terminator" {
+                let key = [
+                    name.clone(),
+                    text(row, "function")?.into(),
+                    text(row, "block")?.into(),
+                ];
+                let index = row["line"]
+                    .as_u64()
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or("invalid line")?;
+                sites.insert(key, index as usize);
+            }
+        }
+    }
+    let base = revision(&modules)?;
+    let patch = &request["patch"];
+    super::exact(patch, &["base", "schema", "edits", "patch_sha256"])?;
+    if patch["base"] != base || patch["schema"] != "ailig.cfg-patch/0.5" {
+        return Err("invalid or stale patch".into());
+    }
+    let edits = patch["edits"].as_array().ok_or("invalid edits")?;
+    if !(1..=64).contains(&edits.len()) {
+        return Err("invalid edit count".into());
+    }
+    super::check_hash(patch, "patch_sha256")?;
+    let allowed = request["allowed"]
+        .as_array()
+        .ok_or("invalid scope")?
+        .iter()
+        .map(site)
+        .collect::<Result<BTreeSet<_>>>()?;
+    let mut pending: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut previous = None;
+    for edit in edits {
+        super::exact(edit, &["site", "statement"])?;
+        let key = site(&edit["site"])?;
+        if !allowed.contains(&key) || previous.as_ref().is_some_and(|prev| prev >= &key) {
+            return Err("unauthorized or unordered edit".into());
+        }
+        let index = *sites.get(&key).ok_or("unknown terminator")?;
+        let statement = text(edit, "statement")?;
+        if statement.len() > 8192
+            || forbidden(statement)
+            || statement.contains('\n')
+            || statement.trim() != statement
+            || !["return ", "jump ", "branch "]
+                .iter()
+                .any(|prefix| statement.starts_with(prefix))
+        {
+            return Err("expected one terminator".into());
+        }
+        let name = &key[0];
+        let source = text(&modules[name], "source")?;
+        let lines = pending
+            .entry(name.clone())
+            .or_insert_with(|| source.split('\n').map(str::to_owned).collect());
+        let line = lines.get_mut(index).ok_or("invalid source position")?;
+        line.truncate(line.len() - line.trim_start().len());
+        line.push_str(statement);
+        previous = Some(key);
+    }
+    for (name, lines) in &pending {
+        let old = &modules[name];
+        let (new, linked) = super::compile_snapshot(&lines.join("\n"), text(old, "source_name")?)?;
+        if old["nodes"] != new["nodes"]
+            || text(&linked["interface"], "module")? != name
+            || old["linked_sha256"] == new["linked_sha256"]
+        {
+            return Err("invalid or empty module change".into());
+        }
+        modules.insert(name.clone(), new);
+    }
+    let receipt = signed(
+        json!({"schema":"ailig.cfg-receipt/0.5","before":base,"after":revision(&modules)?,"patch_sha256":patch["patch_sha256"],"modules":pending.keys().collect::<Vec<_>>()}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"snapshots":modules.into_values().collect::<Vec<_>>(),"receipt":receipt}))
+}
+
+pub fn apply_linked(request: &Value) -> Result<Value> {
+    let expected = text(request, "expected_link")?;
+    if link_workspace(request)?["link"]["link_sha256"] != expected {
+        return Err("stale consumer or dependency".into());
+    }
+    let transaction = apply_cfg(request)?;
+    let mut next = request.clone();
+    next["snapshots"] = transaction["snapshots"].clone();
+    let workspace = link_workspace(&next)?;
+    let receipt = signed(
+        json!({"schema":"ailig.cfg-link-receipt/0.5","before":expected,"after":workspace["link"]["link_sha256"],"transaction":transaction["receipt"]["receipt_sha256"]}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"transaction":transaction,"workspace":workspace,"receipt":receipt}))
+}

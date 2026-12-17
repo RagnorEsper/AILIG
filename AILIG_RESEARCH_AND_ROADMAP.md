@@ -349,7 +349,7 @@ A renomeação simultânea de funções privadas em Python e Rust registra a cor
 
 A [revisão das edições locais](ailig/adr/0047-local-edit-structure.md) preserva
 a estrutura do módulo compilado e os destinos de chamadas em Python e Rust.
-A [transação de terminadores](docs/AILIG_M8_CFG.md) cobre múltiplos módulos independentes em memória, com seleção por exemplos, abstenção, replay e ligação de provedores diretos e transitivos em Python e Rust. Os aceites de M0 a M7 permanecem nos SHAs originais.
+A [transação de terminadores](docs/AILIG_M8_CFG.md) cobre múltiplos módulos independentes em memória, com seleção por exemplos, abstenção, replay e edição de módulos folha com ligação direta e transitiva em Python e Rust. Os aceites de M0 a M7 permanecem nos SHAs originais.
 
 - Patches de CFG, interfaces e múltiplos módulos, identidade em rename/move,
   dependências, transações e rejeição de revisões obsoletas.

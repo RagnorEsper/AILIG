@@ -12,6 +12,17 @@ from ailig.canonical import canonical_bytes
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_native(case, request, expected=None):
+    binary = ROOT / "validator-rs/target/debug" / ("ailig-graph.exe" if os.name == "nt" else "ailig-graph")
+    run = subprocess.run([binary], input=canonical_bytes(request), capture_output=True, timeout=30)
+    if expected is None:
+        case.assertEqual(run.returncode, 1, run.stderr)
+        case.assertFalse(run.stdout)
+    else:
+        case.assertEqual(run.returncode, 0, run.stderr)
+        case.assertEqual(json.loads(run.stdout), expected)
+
+
 class GraphTransactions(unittest.TestCase):
     def setUp(self):
         src = (ROOT / "examples/soft_float_structured.ailig").read_text(encoding="utf-8")
@@ -22,6 +33,29 @@ class GraphTransactions(unittest.TestCase):
                       for name in ("alpha", "beta")}
         self.scope = set(self.edits)
         self.patch = cfg.propose(self.base, self.edits)
+
+    def test_native_atomic_apply(self):
+        req = dict(command="apply_cfg", snapshots=self.base[::-1], patch=self.patch,
+                   allowed=[list(k) for k in sorted(self.scope)])
+        result = cfg.apply(self.base, self.patch, self.scope)
+        check_native(self, req, result)
+        check_native(self, dict(req, snapshots=result["snapshots"]))
+        check_native(self, dict(req, allowed=req["allowed"][:1]))
+        self.edits["beta", "choose", "entry"] = "jump missing(value)"
+        check_native(self, dict(req, patch=cfg.propose(self.base, self.edits)))
+
+    def test_native_patch_integrity(self):
+        from ailig.canonical import canonical_hash
+        patch = deepcopy(self.patch)
+        req = dict(command="apply_cfg", snapshots=self.base, patch=patch,
+                   allowed=[list(k) for k in self.scope])
+        patch["patch_sha256"] = "0" * 64
+        check_native(self, req)
+        for edits in [self.patch["edits"][::-1], self.patch["edits"][:1] * 2]:
+            patch["edits"] = edits
+            del patch["patch_sha256"]
+            patch["patch_sha256"] = canonical_hash(patch)
+            check_native(self, req)
 
     def test_commit_matches_rust_and_rejects_stale_retry(self):
         out = cfg.apply(self.base, self.patch, self.scope)
@@ -116,6 +150,11 @@ class LinkedTransactions(unittest.TestCase):
 
     def test_linked_execution(self):
         result = cfg.apply_linked(self.root, self.base, self.packages, self.digest, self.patch, {self.site})
+        req = dict(command="apply_linked", root=self.root, snapshots=self.base, packages=self.packages,
+                   expected_link=self.digest, patch=self.patch, allowed=[list(self.site)])
+        check_native(self, req, result)
+        check_native(self, dict(req, root=self.root + "\n"))
+        check_native(self, dict(req, allowed=[]))
         self.check_execution(self.before, result["workspace"])
 
     def check_execution(self, before, after):
@@ -143,7 +182,12 @@ class LinkedTransactions(unittest.TestCase):
         self.native_link(root, self.base, layers, before)
         self.native_link(root, result["transaction"]["snapshots"], layers, after)
         self.check_execution(before, after)
+        req = dict(command="apply_linked", root=root, snapshots=self.base, packages=self.packages,
+                   expected_link=digest, patch=self.patch, allowed=[list(self.site)], intermediates=layers)
+        check_native(self, req, result)
+        check_native(self, dict(req, snapshots=result["transaction"]["snapshots"]))
         layers["mid"] += "\n"
+        check_native(self, req)
         with self.assertRaisesRegex(ValueError, "stale"):
             cfg.apply_linked(root, self.base, self.packages, digest, self.patch, {self.site},
                              intermediates=layers)

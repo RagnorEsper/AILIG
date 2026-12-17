@@ -24,6 +24,8 @@ fn main() {
                 &value["receipts"],
                 &value["plan"],
             ),
+            Some("apply_linked") => graph::workspace::apply_linked(&value),
+            Some("apply_cfg") => graph::workspace::apply_cfg(&value),
             Some("link_workspace") => graph::workspace::link_workspace(&value),
             Some("rename") => graph::rename_private(
                 &value["snapshot"],

@@ -40,8 +40,11 @@ relatório inteiro. Os exemplos não demonstram correção para entradas arbitr�
 
 O comando Rust `ailig-graph` com `command="link_workspace"` recebe `root`,
 `snapshots`, `packages` e opcionalmente `intermediates`. Devolve o mesmo lock,
-módulo ligado e hashes de camadas da API Python. A aplicação da transação
-com `apply_linked` continua em Python.
+módulo ligado e hashes de camadas da API Python. O comando `apply_linked`
+recebe também `expected_link`, `patch` e `allowed` (lista de trios módulo,
+função e bloco). Ele verifica a ligação inicial, aplica o lote e refaz a
+ligação antes de emitir a transação, o workspace e o recibo. Para módulos
+independentes, `apply_cfg` recebe apenas `snapshots`, `patch` e `allowed`.
 
 Em Python, `link_workspace(root, snapshots, packages)` recebe a fonte do
 consumidor e um mapa de módulo para nome de pacote. Recompila cada provedor

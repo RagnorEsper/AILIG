@@ -80,3 +80,5 @@ M8 — Replay e reversão de históricos em Rust com testes diferenciais contra 
 M8 — Ligação transitiva em memória com intermediários fixos, revalidação após edição e teste de execução em quatro módulos.
 
 M8 — Ligação direta e transitiva em Rust validada contra Python antes e depois de edições.
+
+M8 — Comandos Rust apply_cfg e apply_linked com validação de escopo, revisão e recibos comparados com Python.
