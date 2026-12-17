@@ -124,6 +124,28 @@ class PrivateRename(unittest.TestCase):
         self.direct = build_snapshot("# double\n" + src.replace(
             "call.table double,identity index value", "call double value"))
 
+    def test_native_rename(self):
+        binary = ROOT / "validator-rs/target/debug" / ("ailig-graph.exe" if os.name == "nt" else "ailig-graph")
+        for old, names, ok in [
+            (self.direct, {"double": "identity", "identity": "double"}, True),
+            (self.table, {"double": "dup"}, True),
+            (self.table, {"double": "zzz"}, False),
+            (self.table, {"choose": "app"}, False),
+            (self.direct, {"double": "identity"}, False),
+            (self.direct, {"double": "bad name"}, False),
+        ]:
+            with self.subTest(names=names):
+                revision = old["snapshot_sha256"]
+                req = dict(command="rename", snapshot=old, expected_revision=revision,
+                           names=names, allowed=list(names))
+                run = subprocess.run([binary], input=canonical_bytes(req), capture_output=True, timeout=30)
+                if ok:
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertEqual(json.loads(run.stdout), cfg.rename_private(old, revision, names, set(names)))
+                else:
+                    self.assertEqual(run.returncode, 1)
+                    self.assertFalse(run.stdout)
+
     def test_swap_and_inverse(self):
         names = {"double": "identity", "identity": "double"}
         old = self.direct
@@ -154,3 +176,45 @@ class PrivateRename(unittest.TestCase):
             cfg.rename_private(s, s["snapshot_sha256"], {"double": "dup"}, set())
         with self.assertRaisesRegex(ValueError, "stale"):
             cfg.rename_private(s, "0"*64, {"double": "dup"}, {"double"})
+
+
+class RenameHistory(unittest.TestCase):
+    def setUp(self):
+        self.old = build_snapshot((ROOT / "examples/indirect_call.ailig").read_text(encoding="utf-8"))
+        self.head = self.old
+        self.plan, self.log = [], []
+        for a, b in [("double", "dup"), ("dup", "duplicate")]:
+            step = dict(names={a: b}, allowed={a})
+            result = cfg.rename_private(self.head, self.head["snapshot_sha256"], **step)
+            self.plan.append(step)
+            self.log.append(result["receipt"])
+            self.head = result["snapshot"]
+
+    def test_composition_and_restore(self):
+        lineage = cfg.replay_renames(self.old, self.head, self.log, self.plan)
+        self.assertEqual(lineage, {k: self.log[1]["nodes"][v] for k, v in self.log[0]["nodes"].items()})
+        self.assertEqual(set(lineage.values()), {n["node_id"] for n in self.head["nodes"]})
+        restored = cfg.rollback_renames(self.old, self.head, self.log, self.plan)
+        self.assertEqual(restored, self.old)
+        restored["nodes"].clear()
+        self.assertTrue(self.old["nodes"])
+
+    def test_reject_rehashed_forgery(self):
+        from ailig.canonical import canonical_hash
+        forged = deepcopy(self.log)
+        nodes = forged[0]["nodes"]
+        a, b = list(nodes)[:2]
+        nodes[a], nodes[b] = nodes[b], nodes[a]
+        del forged[0]["receipt_sha256"]
+        forged[0]["receipt_sha256"] = canonical_hash(forged[0])
+        with self.assertRaisesRegex(ValueError, "receipt"):
+            cfg.rollback_renames(self.old, self.head, forged, self.plan)
+
+    def test_reject_divergence(self):
+        before = deepcopy(self.head)
+        for log, plan in [(self.log[::-1], self.plan), ([], []), (self.log * 9, self.plan * 9),
+                          (self.log[:1], self.plan), (self.log[:1], self.plan[:1]),
+                          (self.log, [self.plan[0], dict(self.plan[1], allowed=set())])]:
+            with self.assertRaises(ValueError):
+                cfg.rollback_renames(self.old, self.head, log, plan)
+        self.assertEqual(self.head, before)

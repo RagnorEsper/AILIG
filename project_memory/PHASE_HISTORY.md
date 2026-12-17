@@ -70,3 +70,7 @@ M8 · Seleção comportamental de transações, abstenção e replay de relatór
 M8 · Integração com o linker 0.3 para provedores diretos e teste de execução no consumidor.
 
 M8 — Adicionados recibos de renomeação privada e testes de permutas, chamadas e rejeições.
+
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
+
+M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.

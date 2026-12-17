@@ -343,3 +343,167 @@ pub fn repair(snapshot: &Value, candidates: &Value, allowed: &Value) -> Result<V
     }
     Ok(json!({"status":"abstained","attempts":attempts}))
 }
+
+fn renamed<'a>(names: &'a Value, key: &'a str) -> &'a str {
+    names[key].as_str().unwrap_or(key)
+}
+
+fn rename_source(source: &str, names: &Value) -> Result<String> {
+    let mut layout = Vec::new();
+    let mut sections = BTreeMap::new();
+    let mut lines = source.split('\n');
+    while let Some(raw) = lines.next() {
+        let line = raw.trim_start();
+        let Some(header) = line
+            .strip_prefix("export ")
+            .unwrap_or(line)
+            .strip_prefix("fn ")
+        else {
+            layout.push(Some(raw.to_owned()));
+            continue;
+        };
+        let (old, _) = header.split_once('(').ok_or("missing parameters")?;
+        let new = renamed(names, old);
+        let offset = raw.len() - header.len();
+        let mut section = format!("{}{}{}", &raw[..offset], new, &header[old.len()..]);
+        loop {
+            let row = lines.next().ok_or("missing end")?;
+            section.push('\n');
+            if row.trim_start().starts_with("let ")
+                && let Some((_, rhs)) = row.split_once(" = ")
+                && let Some(op @ ("call" | "call.table")) = rhs.split_whitespace().next()
+                && rhs.starts_with(op)
+                && let Some(targets) = rhs[op.len()..].split_whitespace().next()
+            {
+                let start = row.len() - rhs[op.len()..].trim_start().len();
+                section.push_str(&row[..start]);
+                section.push_str(
+                    &targets
+                        .split(',')
+                        .map(|t| renamed(names, t))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                );
+                section.push_str(&row[start + targets.len()..]);
+            } else {
+                section.push_str(row);
+            }
+            if row.trim() == "end" {
+                break;
+            }
+        }
+        if sections.insert(new, section).is_some() {
+            return Err("function collision".into());
+        }
+        layout.push(None);
+    }
+    let mut ordered = sections.into_values();
+    layout
+        .into_iter()
+        .map(|row| {
+            row.or_else(|| ordered.next())
+                .ok_or_else(|| "missing section".to_owned())
+        })
+        .collect::<Result<Vec<_>>>()
+        .map(|rows| rows.join("\n"))
+}
+
+pub fn rename_private(
+    snapshot: &Value,
+    revision: &Value,
+    names: &Value,
+    allowed: &Value,
+) -> Result<Value> {
+    let before = replay_snapshot(snapshot)?;
+    if &snapshot["snapshot_sha256"] != revision {
+        return Err("stale rename".into());
+    }
+    let map = names.as_object().ok_or("invalid names")?;
+    let scope = allowed.as_array().ok_or("invalid scope")?;
+    let mut functions = before["interface"]["functions"].clone();
+    let list = functions.as_array_mut().ok_or("missing functions")?;
+    if !(1..=64).contains(&map.len()) {
+        return Err("invalid rename count".into());
+    }
+    for (old, value) in map {
+        let new = value.as_str().ok_or("invalid name")?;
+        if !scope.iter().any(|s| s == old)
+            || old == new
+            || new.len() > 96
+            || !new.starts_with(|c: char| c.is_ascii_lowercase())
+            || !new
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
+            || !list
+                .iter()
+                .any(|f| f["name"] == *old && f["export"] == false)
+        {
+            return Err("invalid private rename".into());
+        }
+    }
+    for f in list.iter_mut() {
+        f["name"] = json!(renamed(names, text(f, "name")?));
+    }
+    list.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    let source = rename_source(text(snapshot, "source")?, names)?;
+    let (updated, after) = compile_snapshot(&source, text(snapshot, "source_name")?)?;
+    if functions != after["interface"]["functions"]
+        || before["interface"]["types"] != after["interface"]["types"]
+        || before["entrypoints"] != after["entrypoints"]
+    {
+        return Err("interface drift".into());
+    }
+    let mut bodies = BTreeMap::new();
+    for body in after["bodies"].as_array().ok_or("missing bodies")? {
+        bodies.insert(text(body, "function")?, body);
+    }
+    for body in before["bodies"].as_array().ok_or("missing bodies")? {
+        let target = bodies
+            .get(renamed(names, text(body, "function")?))
+            .ok_or("missing target")?;
+        let mut blocks = body["blocks"].clone();
+        for block in blocks.as_array_mut().ok_or("missing blocks")? {
+            for op in block["operations"]
+                .as_array_mut()
+                .ok_or("missing operations")?
+            {
+                if let Some(t) = op.get_mut("callee") {
+                    *t = json!(renamed(names, t.as_str().ok_or("invalid callee")?));
+                }
+                if let Some(ts) = op.get_mut("callees") {
+                    for t in ts.as_array_mut().ok_or("invalid table")? {
+                        *t = json!(renamed(names, t.as_str().ok_or("invalid target")?));
+                    }
+                }
+            }
+        }
+        if blocks != target["blocks"] || body["entry_block"] != target["entry_block"] {
+            return Err("body drift".into());
+        }
+    }
+    let mut ids = BTreeMap::new();
+    for n in updated["nodes"].as_array().ok_or("missing nodes")? {
+        ids.insert(
+            (
+                text(n, "function")?,
+                text(n, "block")?,
+                text(n, "operation")?,
+            ),
+            text(n, "node_id")?,
+        );
+    }
+    let mut nodes = json!({});
+    for n in snapshot["nodes"].as_array().ok_or("missing nodes")? {
+        let key = (
+            renamed(names, text(n, "function")?),
+            text(n, "block")?,
+            text(n, "operation")?,
+        );
+        nodes[text(n, "node_id")?] = json!(ids.get(&key).ok_or("missing operation")?);
+    }
+    let receipt = signed(
+        json!({"schema":"ailig.rename/0.5","before":revision,"after":updated["snapshot_sha256"],"names":names,"nodes":nodes}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"snapshot":updated,"receipt":receipt}))
+}

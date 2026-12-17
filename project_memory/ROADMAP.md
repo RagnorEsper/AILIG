@@ -17,4 +17,6 @@ O [reparo de fluxo](../docs/AILIG_M8_CFG.md) cobre exemplos por módulo. Faltam 
 
 M8 · Dependências diretas cobertas em Python. Priorizar identidade em renomeações e dependências transitivas.
 
-M8 — Implementada a renomeação privada em Python. Pendente validar a paridade em Rust.
+M8 — Renomeação privada em Python e Rust com paridade testada em chamadas diretas e tabelas fechadas.
+
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.

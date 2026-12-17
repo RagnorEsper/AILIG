@@ -50,7 +50,7 @@ O consumidor fica fixo. Tabelas indiretas nos provedores, dependências
 transitivas e publicação persistente permanecem fora do escopo. A operação
 não executa automaticamente os testes comportamentais do consumidor.
 
-## Renomeação simultânea no módulo (Python)
+## Renomeação simultânea no módulo (Python e Rust)
 
 `rename_private` exige a revisão do snapshot e um conjunto de funções autorizadas.
 Aceita de 1 a 64 renomeações privadas, inclusive permutas sem colisão.
@@ -62,3 +62,17 @@ As exportações permanecem intactas.
 O campo `nodes` do recibo `ailig.rename/0.5` relaciona cada ID anterior ao ID
 resultante nessa revisão. A correspondência pressupõe posições preservadas
 e não garante identidade após mover operações.
+
+### Histórico e reversão em memória
+
+`replay_renames(original, current, receipts, plan)` recompila de 1 a 16 etapas.
+O chamador fornece um plano independente com `names` e `allowed` por etapa.
+Cada recibo deve coincidir integralmente com o resultado reconstruído.
+A função confere o snapshot final e devolve o mapa de IDs do início ao fim.
+`rollback_renames` faz as mesmas verificações e devolve uma cópia do original.
+O chamador deve guardar o original confiável e conferir a revisão antes de
+persistir qualquer mudança concorrente. Os hashes não autenticam o autor.
+
+No binário Rust `ailig-graph`, o comando JSON `rename` recebe `snapshot`,
+`expected_revision`, `names` e `allowed` (lista de nomes autorizados).
+O replay de históricos e a reversão continuam na API Python.

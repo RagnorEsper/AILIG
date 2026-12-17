@@ -302,3 +302,31 @@ def rename_private(snapshot, expected_revision, names, allowed):
                            after=updated["snapshot_sha256"], names=dict(names), nodes=lineage),
                       "receipt_sha256")
     return dict(snapshot=updated, receipt=receipt)
+
+
+def replay_renames(original, current, receipts, plan):
+    """Verify a bounded history against an independent ordered plan and live state."""
+    if (type(receipts) is not list or not 1 <= len(receipts) <= 16
+            or type(plan) is not list or len(plan) != len(receipts)):
+        raise ValueError("invalid rename history length")
+    _replay(original)
+    state = original
+    lineage = {node["node_id"]: node["node_id"] for node in original["nodes"]}
+    for step, receipt in zip(plan, receipts):
+        if type(step) is not dict or step.keys() != {"names", "allowed"}:
+            raise ValueError("invalid rename step")
+        result = rename_private(state, state["snapshot_sha256"], step["names"], step["allowed"])
+        expected = result["receipt"]
+        if not equal(expected, receipt):
+            raise ValueError("rename receipt mismatch")
+        lineage = {old: expected["nodes"][mid] for old, mid in lineage.items()}
+        state = result["snapshot"]
+    if not equal(state, current):
+        raise ValueError("rename head mismatch")
+    return lineage
+
+
+def rollback_renames(original, current, receipts, plan):
+    """Restore the exact prior source in memory only after full replay."""
+    replay_renames(original, current, receipts, plan)
+    return deepcopy(original)

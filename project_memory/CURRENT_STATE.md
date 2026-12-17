@@ -42,3 +42,7 @@ M8 · O [reparo por exemplos](../docs/AILIG_M8_CFG.md) verifica todos os módulo
 M8 · A [ligação direta](../docs/AILIG_M8_CFG.md) verifica consumidores e provedores antes e depois da edição. Continuam pendentes dependências transitivas e renomeação.
 
 M8 parcial — O editor Python aceita renomeações privadas simultâneas com rastreio de operações por revisão.
+
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
+
+M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.

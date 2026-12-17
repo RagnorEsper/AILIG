@@ -12,6 +12,12 @@ fn main() {
         }
         let value: serde_json::Value = serde_json::from_str(&input).map_err(|e| e.to_string())?;
         match value["command"].as_str() {
+            Some("rename") => graph::rename_private(
+                &value["snapshot"],
+                &value["expected_revision"],
+                &value["names"],
+                &value["allowed"],
+            ),
             Some("snapshot") => graph::build_snapshot(
                 value["source"].as_str().ok_or("missing source")?,
                 value["source_name"].as_str().ok_or("missing source name")?,
