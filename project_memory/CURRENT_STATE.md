@@ -38,3 +38,5 @@ módulos puros. A coordenação é Python. A CI compara os snapshots com Rust.
 Continuam pendentes interfaces entre módulos, renomeação e avaliação de reparos.
 
 M8 · O [reparo por exemplos](../docs/AILIG_M8_CFG.md) verifica todos os módulos em Python, registra tentativas e permite repetir a avaliação.
+
+M8 · A [ligação direta](../docs/AILIG_M8_CFG.md) verifica consumidores e provedores antes e depois da edição. Continuam pendentes dependências transitivas e renomeação.

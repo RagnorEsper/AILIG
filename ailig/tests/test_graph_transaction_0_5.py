@@ -86,3 +86,32 @@ class GraphTransactions(unittest.TestCase):
         report = cfg.repair(self.base, [self.patch], self.scope, cases)
         self.assertEqual(report["status"], "abstained")
         self.assertNotIn("result", report)
+
+
+class LinkedTransactions(unittest.TestCase):
+    def setUp(self):
+        from ailig.tests.test_g_structured_linker_0_3 import ROOT, DEPENDENCY
+        self.root = ROOT
+        self.packages = {"math.package": "demo.math"}
+        self.base = [build_snapshot(DEPENDENCY)]
+        self.site = ("math.package", "double", "entry")
+        self.patch = cfg.propose(self.base, {self.site: "return value"})
+        self.before = cfg.link_workspace(ROOT, self.base, self.packages)
+        self.digest = self.before["link"]["link_sha256"]
+
+    def test_linked_execution(self):
+        from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
+        from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
+        result = cfg.apply_linked(self.root, self.base, self.packages, self.digest, self.patch, {self.site})
+        for workspace, expected in ((self.before, 42), (result["workspace"], 21)):
+            linked = workspace["link"]["linked"]
+            ty = next(t["type_sha256"] for t in linked["interface"]["types"] if t["type"].get("name") == "u64")
+            limits = build_structured_linked_execution_limits_0_3(8, 100, 100, 64, 256)
+            out = execute_structured_linked_module_0_3(linked, "main", [dict(type_sha256=ty, value=21)], limits)
+            self.assertEqual(out["result"]["value"], expected)
+
+    def test_reject_stale_root_and_wrong_type(self):
+        with self.assertRaisesRegex(ValueError, "stale"):
+            cfg.apply_linked(self.root + "\n", self.base, self.packages, self.digest, self.patch, {self.site})
+        with self.assertRaisesRegex(ValueError, "signature"):
+            cfg.link_workspace(self.root.replace("value:u64", "value:bool", 1), self.base, self.packages)

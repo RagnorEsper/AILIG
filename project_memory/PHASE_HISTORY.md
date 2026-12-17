@@ -66,3 +66,5 @@ As edições locais agora preservam a estrutura compilada.
 M8 sobre 2ba7606 · Transações em memória com rejeição de revisão obsoleta e falha integral se um módulo não compilar.
 
 M8 · Seleção comportamental de transações, abstenção e replay de relatórios.
+
+M8 · Integração com o linker 0.3 para provedores diretos e teste de execução no consumidor.

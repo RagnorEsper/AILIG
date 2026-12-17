@@ -14,3 +14,5 @@ M8 em andamento. A edição de operação preserva a [estrutura compilada](../ai
 M8 iniciou transações de terminadores. Em seguida, validar dependências entre interfaces e preservar identidade em renomeações.
 
 O [reparo de fluxo](../docs/AILIG_M8_CFG.md) cobre exemplos por módulo. Faltam dependências entre interfaces e avaliação com modelos.
+
+M8 · Dependências diretas cobertas em Python. Priorizar identidade em renomeações e dependências transitivas.

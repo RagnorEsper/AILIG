@@ -147,3 +147,71 @@ def verify_repair(report, snapshots, candidates, allowed, cases):
     if not equal(repair(snapshots, candidates, allowed, cases), report):
         raise ValueError("repair replay mismatch")
     return report
+
+
+def link_workspace(root, snapshots, packages):
+    """Bind a fixed consumer to a direct package set rebuilt from pure sources."""
+    from hashlib import sha256
+    from ailig.g_structured_linker_0_3 import link_g_structured_packages_0_3
+    from ailig.source_alias_0_4 import valid_lines
+    from ailig.structured_package_store_0_3 import build_structured_package_lock_0_3
+    from ailig.structured_project_0_3 import build_structured_project_manifest_0_3, build_structured_project_0_3
+    from ailig.structured_runtime_artifact_0_3 import build_structured_runtime_artifact_0_3
+    from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
+
+    if type(root) is not str or len(root.encode()) > 65536 or not valid_lines(root):
+        raise ValueError("invalid consumer")
+    modules, _, revision = _index(snapshots)
+    if (type(packages) is not dict or packages.keys() != modules.keys()
+            or any(type(v) is not str for v in packages.values())
+            or len(set(packages.values())) != len(packages)):
+        raise ValueError("expected exactly one package per module")
+    limits = build_structured_linked_execution_limits_0_3(16, 1024, 2048, 65536, 262144)
+    resolved = {}
+    provider_functions = set()
+    for name, snap in sorted(modules.items()):
+        linked = _replay(snap)
+        if len(linked["entrypoints"]) != 1:
+            raise ValueError("expected one export per package")
+        for body in linked["bodies"]:
+            provider_functions.add(packages[name] + "." + body["function"])
+            if any(op["op"] == "call.table" for block in body["blocks"] for op in block["operations"]):
+                raise ValueError("indirect provider calls require qualified tables")
+        source = snap["source"]
+        manifest = build_structured_project_manifest_0_3(
+            "provider", "src/main.ailig", sha256(source.encode()).hexdigest(),
+            linked["entrypoints"][0], limits, [])
+        artifact = build_structured_runtime_artifact_0_3(build_structured_project_0_3(manifest, source))
+        if not equal(linked, artifact["linked"]):
+            raise ValueError("provider mismatch")
+        resolved[packages[name]] = artifact
+    dependencies = [dict(name=k, artifact_sha256=v["artifact_sha256"]) for k, v in sorted(resolved.items())]
+    identity = canonical_hash(dict(root=root, revision=revision, packages=packages))
+    lock = build_structured_package_lock_0_3(identity, dependencies)
+    link = link_g_structured_packages_0_3(root, lock, resolved)
+    imports = [i["symbol"] for i in link["imports"]]
+    if len(imports) != len(set(imports)) or {i["package"] for i in link["imports"]} != resolved.keys():
+        raise ValueError("duplicate or missing import")
+    for body in link["linked"]["bodies"]:
+        if body["function"] in provider_functions:
+            continue
+        for block in body["blocks"]:
+            for op in block["operations"]:
+                targets = [op["callee"]] if "callee" in op else op.get("callees", [])
+                for target in targets:
+                    if target in provider_functions and target not in imports:
+                        raise ValueError("undeclared dependency")
+    return dict(lock=lock, link=link)
+
+
+def apply_linked(root, snapshots, packages, expected_link, patch, allowed):
+    """Check the consumer and providers before and after an in-memory edit."""
+    before = link_workspace(root, snapshots, packages)
+    if before["link"]["link_sha256"] != expected_link:
+        raise ValueError("stale consumer or dependency")
+    result = apply(snapshots, patch, allowed)
+    after = link_workspace(root, result["snapshots"], packages)
+    receipt = _signed(dict(schema="ailig.cfg-link-receipt/0.5", before=expected_link,
+                           after=after["link"]["link_sha256"],
+                           transaction=result["receipt"]["receipt_sha256"]), "receipt_sha256")
+    return dict(transaction=result, workspace=after, receipt=receipt)
