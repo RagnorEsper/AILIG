@@ -19,4 +19,4 @@ M8 · Dependências diretas cobertas em Python. Priorizar identidade em renomea�
 
 M8 — Renomeação privada em Python e Rust com paridade testada em chamadas diretas e tabelas fechadas.
 
-M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python e Rust.

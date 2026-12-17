@@ -507,3 +507,55 @@ pub fn rename_private(
     )?;
     Ok(json!({"snapshot":updated,"receipt":receipt}))
 }
+
+/// Rebuild every receipt from an independently authorized plan.
+pub fn replay_renames(
+    original: &Value,
+    current: &Value,
+    receipts: &Value,
+    plan: &Value,
+) -> Result<Value> {
+    let log = receipts.as_array().ok_or("expected receipt array")?;
+    let steps = plan.as_array().ok_or("expected plan array")?;
+    if !(1..=16).contains(&steps.len()) || steps.len() != log.len() {
+        return Err("invalid rename history length".into());
+    }
+    validate_snapshot(original)?;
+    let mut lineage = BTreeMap::new();
+    for node in original["nodes"].as_array().ok_or("missing nodes")? {
+        let id = text(node, "node_id")?;
+        lineage.insert(id, id.to_owned());
+    }
+    let mut state = original.clone();
+    for (step, receipt) in steps.iter().zip(log) {
+        exact(step, &["names", "allowed"])?;
+        let mut result = rename_private(
+            &state,
+            &state["snapshot_sha256"],
+            &step["names"],
+            &step["allowed"],
+        )?;
+        let expected = &result["receipt"];
+        if expected != receipt {
+            return Err("rename receipt mismatch".into());
+        }
+        for id in lineage.values_mut() {
+            *id = text(&expected["nodes"], id)?.to_owned();
+        }
+        state = result["snapshot"].take();
+    }
+    if &state != current {
+        return Err("rename head mismatch".into());
+    }
+    Ok(json!(lineage))
+}
+
+pub fn rollback_renames(
+    original: &Value,
+    current: &Value,
+    receipts: &Value,
+    plan: &Value,
+) -> Result<Value> {
+    replay_renames(original, current, receipts, plan)?;
+    Ok(original.clone())
+}

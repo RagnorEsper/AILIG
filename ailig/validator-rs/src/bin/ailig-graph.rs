@@ -12,6 +12,18 @@ fn main() {
         }
         let value: serde_json::Value = serde_json::from_str(&input).map_err(|e| e.to_string())?;
         match value["command"].as_str() {
+            Some("replay_renames") => graph::replay_renames(
+                &value["original"],
+                &value["current"],
+                &value["receipts"],
+                &value["plan"],
+            ),
+            Some("rollback_renames") => graph::rollback_renames(
+                &value["original"],
+                &value["current"],
+                &value["receipts"],
+                &value["plan"],
+            ),
             Some("rename") => graph::rename_private(
                 &value["snapshot"],
                 &value["expected_revision"],

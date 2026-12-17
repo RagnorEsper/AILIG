@@ -75,4 +75,7 @@ persistir qualquer mudança concorrente. Os hashes não autenticam o autor.
 
 No binário Rust `ailig-graph`, o comando JSON `rename` recebe `snapshot`,
 `expected_revision`, `names` e `allowed` (lista de nomes autorizados).
-O replay de históricos e a reversão continuam na API Python.
+Os comandos Rust `replay_renames` e `rollback_renames` recebem `original`,
+`current`, `receipts` e `plan`. Cada etapa usa uma lista JSON em `allowed`.
+O primeiro devolve o mapa de IDs e o segundo devolve o snapshot original.
+Ambos rejeitam divergências sem emitir resultado parcial.

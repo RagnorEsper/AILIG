@@ -46,3 +46,5 @@ M8 parcial — O editor Python aceita renomeações privadas simultâneas com ra
 M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
 
 M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.
+
+M8 — Replay e reversão de históricos em Rust com testes diferenciais contra Python.

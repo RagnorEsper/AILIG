@@ -218,3 +218,32 @@ class RenameHistory(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cfg.rollback_renames(self.old, self.head, log, plan)
         self.assertEqual(self.head, before)
+
+    def native(self, command, **changes):
+        binary = ROOT / "validator-rs/target/debug" / ("ailig-graph.exe" if os.name == "nt" else "ailig-graph")
+        req = dict(command=command, original=self.old, current=self.head, receipts=self.log,
+                   plan=[dict(step, allowed=sorted(step["allowed"])) for step in self.plan])
+        req.update(changes)
+        return subprocess.run([binary], input=canonical_bytes(req), capture_output=True, timeout=30)
+
+    def test_native_history(self):
+        for command in ("replay_renames", "rollback_renames"):
+            run = self.native(command)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            expected = getattr(cfg, command)(self.old, self.head, self.log, self.plan)
+            self.assertEqual(json.loads(run.stdout), expected)
+
+    def test_native_history_rejections(self):
+        from ailig.canonical import canonical_hash
+        forged = deepcopy(self.log)
+        forged[1]["nodes"].clear()
+        del forged[1]["receipt_sha256"]
+        forged[1]["receipt_sha256"] = canonical_hash(forged[1])
+        denied = [dict(step, allowed=[]) for step in self.plan]
+        for changes in [dict(current=self.old), dict(receipts=forged), dict(receipts=self.log[::-1]),
+                        dict(plan=denied), dict(receipts=[], plan=[]),
+                        dict(receipts=self.log * 9, plan=denied * 9)]:
+            for command in ("replay_renames", "rollback_renames"):
+                run = self.native(command, **changes)
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertFalse(run.stdout)
