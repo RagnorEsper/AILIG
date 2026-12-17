@@ -100,3 +100,5 @@ M9 — A revisão 225c6ed passou em 31 verificações de efeitos nos dois alvos.
 M9 — O emissor ELF Linux admite projeções de registros planos para registros e opções. Os três exemplos passaram em 12 chamadas no pacote local.
 
 M9 — Registros aninhados, projeção direta e opção de registro validados no ELF Linux. Os sete exemplos instalados cobrem 28 chamadas.
+
+M9 — Emissão x86-64 de chamadas diretas locais em cadeia entre funções de registro. A revisão anterior 59e2f9e passou nas dez verificações remotas.

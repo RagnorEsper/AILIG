@@ -193,14 +193,14 @@ após erro, extensão incorreta e aceitação de preenchimento inválido.
 
 ## Emissão nativa de registros no Linux x86-64
 
-O emissor aceita uma função freestanding sem efeitos, com um bloco, um
+O emissor aceita funções freestanding sem efeitos, cada uma com um bloco, um
 parâmetro de registro e retorno por endereço oculto. Cada registro contém
 de 1 a 32 campos de tipos u8, u16, u32, u64 ou outros registros. Entrada e
 saída admitem até 4096 bytes cada, respeitados os limites do sistema de tipos.
 A função pode encadear record.get e record.make, devolver um subregistro
 ou construir uma opção de inteiro ou registro com option.some ou option.none. O layout
 vem de physical_layout_0_4. Use --source e --terminal-traps com a ABI M3.
-Não há suporte nesta extensão para funções auxiliares, chamadas entre módulos,
+Não há suporte nesta extensão para chamadas entre módulos,
 opções dentro de registros, cálculos intermediários ou despacho indireto.
 
 O chamador fornece buffers distintos, acessíveis e com vida útil válida.
@@ -219,6 +219,21 @@ abi.compiled_records, separada da rotina de referência do M3.
 Os quatro casos adicionais exercitam [reconstrução](../ailig/examples/m9_record_nested.ailig),
 [projeção direta](../ailig/examples/m9_record_project.ailig),
 [opção com registro](../ailig/examples/m9_record_wrapped.ailig) e
-[opção vazia](../ailig/examples/m9_record_empty.ailig). Os sete exemplos
-totalizam 28 chamadas no pacote. A suíte do emissor também compara 128
-entradas reproduzíveis com o interpretador e verifica rejeições por UD2.
+[opção vazia](../ailig/examples/m9_record_empty.ailig).
+
+## Chamadas diretas com registros
+
+Uma função pode também encadear exclusivamente chamadas puras locais. A
+primeira recebe o registro de entrada, cada chamada seguinte recebe o
+resultado anterior e a última entrega o retorno da função. Cada etapa recebe
+um registro. A opção só pode ser o resultado final. O compilador emite
+chamadas diretas, conserva o endereço de retorno oculto e alterna duas áreas
+alinhadas na pilha. O limite de 4096 invocações por entrada inclui chamadas
+repetidas ao mesmo auxiliar. O limite de profundidade do módulo continua
+valendo. Combinar projeções e chamadas no mesmo bloco ainda não é suportado.
+
+Os exemplos de [sequência](../ailig/examples/m9_record_calls.ailig) e
+[chamada aninhada](../ailig/examples/m9_record_chain.ailig) completam nove
+programas e 36 chamadas de entrada no pacote. A suíte compara 192 execuções
+com o interpretador, confere as instruções de chamada na desmontagem e
+verifica rejeições por UD2.

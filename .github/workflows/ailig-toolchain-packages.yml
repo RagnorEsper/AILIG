@@ -133,7 +133,7 @@ jobs:
                       aggregate["fixture_sha256"] != hashlib.sha256(fixture.read_bytes()).hexdigest()):
                   raise SystemExit("aggregate ABI evidence differs")
               records = native["abi"]["compiled_records"]
-              if set(records) != {"copy", "option", "none", "nested", "wrapped", "empty", "project"}:
+              if set(records) != {"copy", "option", "none", "nested", "wrapped", "empty", "project", "calls", "chain"}:
                   raise SystemExit("missing record emission evidence")
               for mode, row in records.items():
                   example = root / f"ailig/examples/m9_record_{mode}.ailig"

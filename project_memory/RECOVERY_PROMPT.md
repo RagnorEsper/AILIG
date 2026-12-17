@@ -89,3 +89,5 @@ Verificar abi.aggregate_fixture no artefato ailig-installed do Linux. A prova em
 Conferir abi.compiled_records no relatório instalado Linux do PR #9. Distinguir as 12 chamadas geradas das 33 chamadas de referência.
 
 No PR #9, confirmar os sete itens de abi.compiled_records em Linux e verificar a CI de conformidade geral.
+
+Conferir calls e chain entre os nove itens de abi.compiled_records no Linux e verificar a CI do PR #9.

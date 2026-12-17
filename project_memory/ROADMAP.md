@@ -46,3 +46,5 @@ M9 — A referência de agregados é independente da geração escalar. Manter e
 M9 — Geração inicial de registros implementada. Permanecem agregados aninhados e chamadas entre funções fora do recorte. Revisar proveniência da distribuição.
 
 M9 — Registros aninhados implementados para uma função sem efeitos. Permanecem chamadas entre funções e proveniência de distribuição.
+
+M9 — Chamadas locais lineares implementadas. Permanecem fora do recorte chamadas entre módulos com agregados. Revisar proveniência da distribuição.

@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 35,
+    "ailig_examples": 37,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -32,6 +32,8 @@
       "examples/m5_shared_nested.ailig",
       "examples/m5_shared_paired.ailig",
       "examples/m5_structured_cas_u64.ailig",
+      "examples/m9_record_calls.ailig",
+      "examples/m9_record_chain.ailig",
       "examples/m9_record_copy.ailig",
       "examples/m9_record_empty.ailig",
       "examples/m9_record_nested.ailig",
@@ -276,7 +278,7 @@
     ],
     "specification_documents": 192
   },
-  "matrix_sha256": "79ff37b25925a24946d552996216ad5e8ed76724d07395afc2aa0376b6a0bb06",
+  "matrix_sha256": "d4b5e50d42eaf1ad3f3138116ea2d3ba5ca35163158c7e52bbacf4ece1c2c24a",
   "operation_registry": {
     "classes": {
       "effect": 5,
