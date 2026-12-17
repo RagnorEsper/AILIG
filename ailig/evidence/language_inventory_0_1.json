@@ -24,7 +24,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/AILIG_M8_CFG.md",
-            "sha256": "62743c9441a91855fac0c8bdb286d19ab8a3f41d01bf51e5b08f3bd0934e6d7a"
+            "sha256": "a3a5ba058d826a8c9f33d14776c011de1ac4364cb369b4d385d8c14b3f4578e4"
           }
         ],
         "python": [
@@ -72,7 +72,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/tests/test_graph_transaction_0_5.py",
-            "sha256": "30d06b6790920dd8dadfdfcd41459e0c19b9ff377547a7379a8d94496225d428"
+            "sha256": "7256cff1713b2b7f7bba4b02a603d7a26a458f4543e75d009ca27cdebe986e69"
           }
         ]
       },
@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "4c22f3b8a6673fc676154e5926332dda4b24be0d913eb5904cb5354a1609a416",
+  "inventory_sha256": "50fbc23eae1ee82a51118f7a36d98b876d13ffc8e3e2258ef65bc3a4dd5412af",
   "normative_matrix_sha256": "5a245dbc37d0e1162704ed1a0baeb1751d3cd640adb660b976ba843c27cbfb67",
   "operations": [
     {
@@ -17495,7 +17495,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/tests/test_graph_transaction_0_5.py",
-      "sha256": "30d06b6790920dd8dadfdfcd41459e0c19b9ff377547a7379a8d94496225d428"
+      "sha256": "7256cff1713b2b7f7bba4b02a603d7a26a458f4543e75d009ca27cdebe986e69"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18295,7 +18295,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/ai_typed_patch_0_4/workspace.rs",
-      "sha256": "d54e2a5b28a6ad89d4a2e602aa87ecaf707b4b02cfe1a092e513334e81931aa7"
+      "sha256": "2a27063fc7c2d6d6bcdd6821d19a193bdadeda9482052234a72c392fa1d1a954"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18335,7 +18335,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/bin/ailig-graph.rs",
-      "sha256": "c3b3b666b583d7a840f04e972da32dfd90988d371fe2412c72e7cffb01ec4e03"
+      "sha256": "36da10817c0a7200799d31c1eb5eefe9c9a6be51e803b99f52bdc6a2f292dc33"
     },
     {
       "hash_mode": "utf8-lf",

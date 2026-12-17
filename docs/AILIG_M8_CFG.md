@@ -35,6 +35,10 @@ Se nenhuma passar, abstained omite o resultado. O relatório registra os hashes
 do escopo, dos exemplos, das propostas tentadas e das execuções. A função
 `verify_repair(report, snapshots, candidates, allowed, cases)` recalcula o
 relatório inteiro. Os exemplos não demonstram correção para entradas arbitrárias.
+No binário Rust `ailig-graph`, `repair_cfg` recebe `snapshots`, `candidates`,
+`allowed` (lista de trios) e `cases`. O comando `verify_cfg_repair` recebe
+também `report` e repete a seleção a partir dos dados originais.
+
 
 ## Consumidor e dependências diretas e transitivas
 

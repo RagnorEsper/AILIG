@@ -125,10 +125,7 @@ pub fn link_workspace(request: &Value) -> Result<Value> {
     {
         return Err("invalid inventory".into());
     }
-    let limits = signed(
-        json!({"schema":"ailig.structured-linked-execution-limits/0.3","max_call_depth":16,"max_operations":1024,"max_trace_entries":2048,"max_argument_bytes":65536,"max_live_value_bytes":262144,"read_only":true}),
-        "limits_sha256",
-    )?;
+    let limits = execution_limits()?;
     let mut graph = Graph {
         sources,
         resolved: BTreeMap::new(),
@@ -189,8 +186,21 @@ fn site(value: &Value) -> Result<Site> {
     serde_json::from_value(value.clone()).map_err(|_| "invalid site".into())
 }
 
-/// Stage all source changes before returning any new snapshot.
-pub fn apply_cfg(request: &Value) -> Result<Value> {
+fn execution_limits() -> Result<Value> {
+    signed(
+        json!({"schema":"ailig.structured-linked-execution-limits/0.3","max_call_depth":16,"max_operations":1024,"max_trace_entries":2048,"max_argument_bytes":65536,"max_live_value_bytes":262144,"read_only":true}),
+        "limits_sha256",
+    )
+}
+
+struct Index {
+    modules: BTreeMap<String, Value>,
+    sites: BTreeMap<Site, usize>,
+    base: String,
+    allowed: BTreeSet<Site>,
+}
+
+fn index(request: &Value) -> Result<Index> {
     let snapshots = request["snapshots"].as_array().ok_or("invalid snapshots")?;
     if !(1..=16).contains(&snapshots.len()) {
         return Err("invalid module count".into());
@@ -223,7 +233,33 @@ pub fn apply_cfg(request: &Value) -> Result<Value> {
         }
     }
     let base = revision(&modules)?;
-    let patch = &request["patch"];
+    let allowed = request["allowed"]
+        .as_array()
+        .ok_or("invalid scope")?
+        .iter()
+        .map(site)
+        .collect::<Result<BTreeSet<_>>>()?;
+
+    Ok(Index {
+        modules,
+        sites,
+        base,
+        allowed,
+    })
+}
+
+pub fn apply_cfg(request: &Value) -> Result<Value> {
+    stage(&index(request)?, &request["patch"])
+}
+
+fn stage(index: &Index, patch: &Value) -> Result<Value> {
+    let Index {
+        modules,
+        sites,
+        base,
+        allowed,
+    } = index;
+    let base = base.as_str();
     super::exact(patch, &["base", "schema", "edits", "patch_sha256"])?;
     if patch["base"] != base || patch["schema"] != "ailig.cfg-patch/0.5" {
         return Err("invalid or stale patch".into());
@@ -233,12 +269,6 @@ pub fn apply_cfg(request: &Value) -> Result<Value> {
         return Err("invalid edit count".into());
     }
     super::check_hash(patch, "patch_sha256")?;
-    let allowed = request["allowed"]
-        .as_array()
-        .ok_or("invalid scope")?
-        .iter()
-        .map(site)
-        .collect::<Result<BTreeSet<_>>>()?;
     let mut pending: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut previous = None;
     for edit in edits {
@@ -269,6 +299,7 @@ pub fn apply_cfg(request: &Value) -> Result<Value> {
         line.push_str(statement);
         previous = Some(key);
     }
+    let mut modules = modules.clone();
     for (name, lines) in &pending {
         let old = &modules[name];
         let (new, linked) = super::compile_snapshot(&lines.join("\n"), text(old, "source_name")?)?;
@@ -301,4 +332,97 @@ pub fn apply_linked(request: &Value) -> Result<Value> {
         "receipt_sha256",
     )?;
     Ok(json!({"transaction":transaction,"workspace":workspace,"receipt":receipt}))
+}
+
+/// Evaluate candidates in caller order. Failed candidates never update the base.
+pub fn repair_cfg(request: &Value) -> Result<Value> {
+    let index = index(request)?;
+    if !index
+        .allowed
+        .iter()
+        .all(|key| index.sites.contains_key(key))
+    {
+        return Err("invalid scope".into());
+    }
+    let candidates = request["candidates"]
+        .as_array()
+        .ok_or("invalid candidates")?;
+    if candidates.len() > 8 {
+        return Err("candidate limit".into());
+    }
+    let cases = request["cases"].as_array().ok_or("invalid cases")?;
+    if !(1..=32).contains(&cases.len())
+        || serde_json::to_vec(cases).map_err(|e| e.to_string())?.len() > 65536
+    {
+        return Err("invalid example budget".into());
+    }
+    let mut covered = BTreeSet::new();
+    for case in cases {
+        super::exact(case, &["module", "entrypoint", "arguments", "expected"])?;
+        super::exact(&case["expected"], &["type_sha256", "value"])?;
+        covered.insert(text(case, "module")?);
+        text(case, "entrypoint")?;
+        case["arguments"].as_array().ok_or("invalid arguments")?;
+    }
+    if !covered
+        .into_iter()
+        .eq(index.modules.keys().map(String::as_str))
+    {
+        return Err("examples must cover every module".into());
+    }
+    let limits = execution_limits()?;
+    let mut report = json!({"schema":"ailig.cfg-repair/0.5","base":index.base,
+        "cases_sha256":canonical_hash(&request["cases"])?,
+        "scope_sha256":canonical_hash(&json!(index.allowed))?,
+        "limits":limits,"status":"abstained"});
+    let mut attempts = Vec::new();
+    for candidate in candidates {
+        let mut row = json!({"candidate_sha256":canonical_hash(candidate)?,"status":"rejected","outcomes":[]});
+        let Ok(result) = stage(&index, candidate) else {
+            attempts.push(row);
+            continue;
+        };
+        let mut compiled = BTreeMap::new();
+        for snap in result["snapshots"].as_array().ok_or("missing snapshots")? {
+            let linked = replay_snapshot(snap)?;
+            compiled.insert(text(&linked["interface"], "module")?.to_owned(), linked);
+        }
+        let mut outcomes = Vec::new();
+        let mut passed = true;
+        for case in cases {
+            let module = compiled
+                .get(text(case, "module")?)
+                .ok_or("unknown module")?;
+            let outcome = crate::execute_structured_linked_module_outcome_0_3(
+                module,
+                &case["entrypoint"],
+                &case["arguments"],
+                &limits,
+            )?;
+            outcomes.push(outcome["outcome_sha256"].clone());
+            if outcome["status"] != "succeeded" || outcome["receipt"]["result"] != case["expected"]
+            {
+                passed = false;
+                break;
+            }
+        }
+        row["outcomes"] = Value::Array(outcomes);
+        row["status"] = json!(if passed { "accepted" } else { "example-failed" });
+        attempts.push(row);
+        if passed {
+            report["status"] = json!("examples-passed");
+            report["result"] = result;
+            break;
+        }
+    }
+    report["attempts"] = Value::Array(attempts);
+    signed(report, "report_sha256")
+}
+
+pub fn verify_cfg_repair(request: &Value) -> Result<Value> {
+    let report = repair_cfg(request)?;
+    if report != request["report"] {
+        return Err("repair replay mismatch".into());
+    }
+    Ok(report)
 }

@@ -97,6 +97,37 @@ class GraphTransactions(unittest.TestCase):
                      arguments=[dict(type_sha256=types["bool"], value=True), one], expected=one)
                 for name in ("alpha", "beta")]
 
+    def native_request(self, candidates):
+        return dict(command="repair_cfg", snapshots=self.base[::-1], candidates=candidates,
+                    allowed=[list(k) for k in sorted(self.scope, reverse=True)], cases=self.examples())
+
+    def test_native_selection_and_replay(self):
+        partial = cfg.propose(self.base, {k: v for k, v in self.edits.items() if k[0] == "alpha"})
+        candidates = [{}, partial, self.patch, partial]
+        req = self.native_request(candidates)
+        report = cfg.repair(self.base, candidates, self.scope, req["cases"])
+        check_native(self, req, report)
+        req.update(command="verify_cfg_repair", report=report)
+        check_native(self, req, report)
+        report["attempts"][1]["outcomes"].clear()
+        del report["report_sha256"]
+        report["report_sha256"] = cfg.canonical_hash(report)
+        check_native(self, req)
+
+    def test_native_abstention(self):
+        for candidates in ([], [{}], [self.patch]):
+            req = self.native_request(candidates)
+            req["cases"][1]["expected"] = dict(req["cases"][1]["expected"], value={"bits": "40000000"})
+            report = cfg.repair(self.base, candidates, self.scope, req["cases"])
+            self.assertEqual(report["status"], "abstained")
+            check_native(self, req, report)
+
+    def test_native_repair_limits(self):
+        req = self.native_request([self.patch])
+        for change in (dict(candidates=[self.patch] * 9), dict(cases=req["cases"][:1]),
+                       dict(cases=req["cases"] * 17), dict(allowed=[["missing", "choose", "entry"]])):
+            check_native(self, dict(req, **change))
+
     def test_behavioral_selection_and_replay(self):
         partial = cfg.propose(self.base, {k: v for k, v in self.edits.items() if k[0] == "alpha"})
         args = (self.base, [{}, partial, self.patch], self.scope, self.examples())
