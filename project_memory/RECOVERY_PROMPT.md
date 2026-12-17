@@ -69,3 +69,5 @@ Retomar pelo M9. Conferir o aceite experimental de M8 e priorizar instalação l
 Repetir [independence](../docs/AILIG_M9_INDEPENDENCE.md) em máquinas limpas com os ZIPs publicados pela CI, sem presumir isolamento completo pelo PATH.
 
 No PR #9, verificar os jobs audit e a revisão em audit.json de cada plataforma antes de registrar o resultado.
+
+Verificar os novos jobs inspect do PR #9. Os arquivos docs/m9 registram a revisão 54b924ad e devem permanecer vinculados aos ZIPs daquela execução.

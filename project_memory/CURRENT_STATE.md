@@ -80,3 +80,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 M9 parcial. O [ciclo instalado](../docs/AILIG_M9_INDEPENDENCE.md) passou em Linux x86_64 GNU com binários de depuração.
 
 M9 — Auditoria de ZIP com duas execuções reproduzida localmente em Linux sem ferramentas no PATH. Acompanhar o job audit por alvo.
+
+M9 — Ciclo sem checkout aprovado duas vezes em cada alvo na revisão 54b924ad. ZIPs e relatórios conferidos em docs/m9. Windows GNU sem validação.

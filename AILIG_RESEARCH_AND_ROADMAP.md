@@ -374,7 +374,7 @@ A promoção de `ai-graph-patch` continua sujeita aos critérios próprios.
 
 ### M9 — Independência operacional, conformidade e distribuição — parcial
 
-O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Falta validar a distribuição em ambientes limpos por alvo.
+O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Linux GNU e Windows MSVC passaram sem checkout na revisão 54b924ad. Faltam ambientes sem Rust instalado, proveniência assinada e medições de recursos.
 
 Demonstrar em instalação limpa que o pacote permite criar, compilar,
 executar, testar e diagnosticar programas sem checkout do projeto no alvo

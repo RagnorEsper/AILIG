@@ -43,7 +43,7 @@ jobs:
           RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo build --release --locked --bins --target ${{ matrix.target }} --manifest-path ailig/validator-rs/Cargo.toml
       - name: Verify bundle safety tests
-        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 -v
+        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 ailig.packaging.test_distribution -v
       - name: Compare rational floats with independent native arithmetic
         shell: python
         env:
@@ -167,4 +167,38 @@ jobs:
         with:
           name: ailig-audit-${{ matrix.target }}
           path: audit.json
+          if-no-files-found: error
+
+  inspect:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-${{ matrix.target }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-audit-${{ matrix.target }}
+          path: input
+      - name: Match installed binaries and inspect ELF or PE imports
+        env:
+          TARGET: ${{ matrix.target }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 -m ailig.packaging.audit_distribution \
+            "input/ailig-0.1.0-local-$TARGET.zip" input/audit.json \
+            --target "$TARGET" --revision "$REVISION" > distribution.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-distribution-${{ matrix.target }}
+          path: distribution.json
           if-no-files-found: error

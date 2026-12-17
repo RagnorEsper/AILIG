@@ -22,10 +22,24 @@ O processo Python coordena a prova. Os subprocessos recebem somente os dois
 binários no PATH e um diretório temporário. Isso não impede acesso por caminho
 absoluto ou à rede. O JSON exige o runtime AILIG. O teste de ELF é separado.
 
-Linux x86_64 GNU passou localmente com binários de depuração. Windows x86_64
-GNU e MSVC requerem confirmação por alvo. Para fechar M9, registrar testes
-em ambientes limpos sem checkout ou Rust, bibliotecas e versões mínimas
-por alvo e proveniência dos pacotes de distribuição.
+## Matriz observada
+
+Na [execução 50101793756](https://github.com/RagnorEsper/AILIG/actions/runs/50101793756)
+da revisão 54b924ad, ambos os alvos passaram duas vezes sem checkout.
+A inspeção local dos ZIPs conferiu os hashes dos relatórios, pacotes e
+executáveis usados no ciclo. Os relatórios incluem importações diretas dos
+quatro binários e do oráculo numérico.
+
+| Alvo | Ambiente testado | Dependências observadas |
+| --- | --- | --- |
+| [Linux GNU](m9/x86_64-unknown-linux-gnu.json) | Ubuntu 24.04 x86_64 | glibc 2.39 em ailig e ailig-validator, libgcc_s.so.1, libm e carregador ELF |
+| [Windows MSVC](m9/x86_64-pc-windows-msvc.json) | Windows Server 2022 x64 | kernel32, ntdll, ws2_32 e api-ms-win-core-synch-l1-2-0 |
+| Windows GNU | sem validação | não declarado |
+
+O maior símbolo GLIBC importado delimita a compatibilidade desses binários.
+A inspeção não estabelece a versão mínima do sistema operacional nem detecta
+todas as dependências transitivas. A etapa inspect usa GNU objdump no Linux.
+O [guia instalado](../ailig/spec/M9_INSTALLED_GUIDE.md) cobre uso e migração.
 
 ## Auditoria do ZIP
 

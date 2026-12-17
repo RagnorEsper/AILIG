@@ -112,3 +112,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Adicionado independence ao smoke do pacote e verificada a repetibilidade do relatório no Linux.
 
 - 17/12/2026 — M9. Verificação do ZIP baixado por revisão, alvo e digest em job separado, com relatório por plataforma.
+
+- 17/12/2026 — M9. Conferidos os dois pacotes da execução 50101793756. Adicionados guia instalado e inspeção ELF/PE.
