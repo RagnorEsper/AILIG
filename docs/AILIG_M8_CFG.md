@@ -38,6 +38,11 @@ relatório inteiro. Os exemplos não demonstram correção para entradas arbitr�
 
 ## Consumidor e dependências diretas e transitivas
 
+O comando Rust `ailig-graph` com `command="link_workspace"` recebe `root`,
+`snapshots`, `packages` e opcionalmente `intermediates`. Devolve o mesmo lock,
+módulo ligado e hashes de camadas da API Python. A aplicação da transação
+com `apply_linked` continua em Python.
+
 Em Python, `link_workspace(root, snapshots, packages)` recebe a fonte do
 consumidor e um mapa de módulo para nome de pacote. Recompila cada provedor
 com uma exportação e verifica os imports tipados pelo linker 0.3. O lock

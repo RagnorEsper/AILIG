@@ -559,3 +559,5 @@ pub fn rollback_renames(
     replay_renames(original, current, receipts, plan)?;
     Ok(original.clone())
 }
+
+pub mod workspace;

@@ -78,3 +78,5 @@ M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com
 M8 — Replay e reversão de históricos em Rust com testes diferenciais contra Python.
 
 M8 — Ligação transitiva em memória com intermediários fixos, revalidação após edição e teste de execução em quatro módulos.
+
+M8 — Ligação direta e transitiva em Rust validada contra Python antes e depois de edições.

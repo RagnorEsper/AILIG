@@ -99,6 +99,21 @@ class LinkedTransactions(unittest.TestCase):
         self.before = cfg.link_workspace(ROOT, self.base, self.packages)
         self.digest = self.before["link"]["link_sha256"]
 
+    def native_link(self, root, snapshots, layers, expected=None):
+        binary = ROOT / "validator-rs/target/debug" / ("ailig-graph.exe" if os.name == "nt" else "ailig-graph")
+        req = dict(command="link_workspace", root=root, snapshots=snapshots,
+                   packages=self.packages, intermediates=layers)
+        run = subprocess.run([binary], input=canonical_bytes(req), capture_output=True, timeout=30)
+        if expected is None:
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertFalse(run.stdout)
+        else:
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(run.stdout), expected)
+
+    def test_native_direct(self):
+        self.native_link(self.root, self.base, {}, self.before)
+
     def test_linked_execution(self):
         result = cfg.apply_linked(self.root, self.base, self.packages, self.digest, self.patch, {self.site})
         self.check_execution(self.before, result["workspace"])
@@ -125,6 +140,8 @@ class LinkedTransactions(unittest.TestCase):
         self.assertEqual(set(after["layers"]), set(layers))
         for key in layers:
             self.assertNotEqual(before["layers"][key], after["layers"][key])
+        self.native_link(root, self.base, layers, before)
+        self.native_link(root, result["transaction"]["snapshots"], layers, after)
         self.check_execution(before, after)
         layers["mid"] += "\n"
         with self.assertRaisesRegex(ValueError, "stale"):
@@ -140,6 +157,7 @@ class LinkedTransactions(unittest.TestCase):
             ({"demo.math": self.root}, "inventory"),
             ({"mid": self.root.replace("value:u64", "value:bool", 1)}, "signature"),
         ]:
+            self.native_link(root, self.base, layers)
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 cfg.link_workspace(root, self.base, self.packages, intermediates=layers)
         with self.assertRaisesRegex(ValueError, "undeclared"):
