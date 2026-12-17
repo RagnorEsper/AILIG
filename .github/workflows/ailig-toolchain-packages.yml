@@ -307,7 +307,7 @@ jobs:
           WINDOWS: ${{ needs.package.outputs.windows }}
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 -m unittest ailig.packaging.test_candidate -v
+          python3 -m unittest ailig.packaging.test_candidate ailig.packaging.test_signature -v
           python3 -m ailig.packaging.candidate evidence --revision "$REVISION" \
             --run-id "$GITHUB_RUN_ID" --linux "$LINUX" --windows "$WINDOWS" > candidate.json
       - uses: actions/upload-artifact@v4

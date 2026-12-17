@@ -93,3 +93,5 @@ No PR #9, confirmar os sete itens de abi.compiled_records em Linux e verificar a
 Conferir calls e chain entre os nove itens de abi.compiled_records no Linux e verificar a CI do PR #9.
 
 Conferir o job candidate e o artefato ailig-package-candidate no PR #9. verified-unsigned mantém a promoção bloqueada.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.

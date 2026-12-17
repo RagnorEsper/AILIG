@@ -50,3 +50,5 @@ M9 — Registros aninhados implementados para uma função sem efeitos. Permanec
 M9 — Chamadas locais lineares implementadas. Permanecem fora do recorte chamadas entre módulos com agregados. Revisar proveniência da distribuição.
 
 M9 — Conferência conjunta implementada. Revisar componentes do runtime, identidade do publicador e assinatura antes de promover uma distribuição.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.

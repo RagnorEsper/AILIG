@@ -263,3 +263,20 @@ verified-unsigned mantém release_ready falso. O identificador da execução e
 a revisão são entradas fornecidas pelo chamador. O relatório não autentica
 o publicador. Faltam assinatura de distribuição e revisão das dependências
 de execução, incluindo os componentes do toolchain Rust.
+
+### Verificação offline de assinatura destacada
+
+No checkout com OpenSSL 3, forneça a chave pública Ed25519 bruta em 64
+dígitos hexadecimais minúsculos e o commit completo por canal confiável
+independente do pacote. A assinatura binária de 64 bytes cobre os bytes
+exatos do JSON, incluindo a quebra de linha final. O ZIP é conferido pelo
+SHA-256 registrado para o alvo no relatório assinado.
+
+```sh
+python3 -m ailig.packaging.signature candidate.json candidate.sig pacote.zip --target x86_64-unknown-linux-gnu --revision "$COMMIT" --public-key "$PUBLIC_KEY"
+```
+
+Para Windows, use o alvo x86_64-pc-windows-msvc. A verificação autentica
+o relatório em relação à chave fornecida. Ela não repete a auditoria das
+evidências. A CI usa chaves descartáveis nos testes. O relatório original
+permanece verified-unsigned e a saída mantém release_ready falso.

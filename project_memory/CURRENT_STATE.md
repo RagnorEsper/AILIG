@@ -104,3 +104,5 @@ M9 — Registros aninhados, projeção direta e opção de registro validados no
 M9 — Emissão x86-64 de chamadas diretas locais em cadeia entre funções de registro. A revisão anterior 59e2f9e passou nas dez verificações remotas.
 
 M9 — Conferência conjunta dos 11 artefatos de a7c0a00 concluída localmente. Primeiro relatório em docs/m9/candidate-a7c0a00.json. Distribuição sem assinatura.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
