@@ -345,6 +345,8 @@ evidência. Promover `hosted-capability-abi` pelos próprios gates.
 
 ### M8 — Desenvolvimento e auditoria nativos para IA — parcial
 
+Python e Rust permitem alterar a visibilidade de funções em módulos independentes e verificar o recibo da edição.
+
 A renomeação simultânea de funções privadas em Python e Rust registra a correspondência entre operações antes e depois da edição.
 Python e Rust também transferem grupos fechados de funções privadas entre módulos e verificam a correspondência das operações.
 

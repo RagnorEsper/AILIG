@@ -529,3 +529,52 @@ end
             cfg.move_private(base, rev, "dispatch", "right", {"double"}, allowed)
         check_native(self, dict(self.request(), snapshots=base, expected_revision=rev, source="dispatch",
                                 names=["double"], allowed=[["dispatch", "right", "double"]]))
+
+
+class ExportChanges(unittest.TestCase):
+    def setUp(self):
+        src = (ROOT / "examples/indirect_call.ailig").read_text(encoding="utf-8")
+        self.old = build_snapshot("# export fn double\n" + src)
+        self.rev = self.old["snapshot_sha256"]
+
+    def test_atomic_switch_and_inverse(self):
+        changes = {"choose": False, "identity": True, "double": True}
+        args = dict(snapshot=self.old, expected_revision=self.rev, changes=changes, allowed=changes.copy())
+        result = cfg.edit_exports(**args)
+        self.assertEqual(result["receipt"]["current"], ["double", "identity"])
+        self.assertEqual(result["snapshot"]["nodes"], self.old["nodes"])
+        check_native(self, dict(command="edit_exports", **args), result)
+        check_native(self, dict(command="verify_exports", report=result, **args), result)
+        inverse = {k: not v for k, v in changes.items()}
+        new = result["snapshot"]
+        restored = cfg.edit_exports(new, new["snapshot_sha256"], inverse, inverse.copy())
+        self.assertEqual(restored["snapshot"], self.old)
+
+    def test_reject_forged_receipt(self):
+        args = dict(snapshot=self.old, expected_revision=self.rev,
+                    changes={"double": True}, allowed={"double": True})
+        report = cfg.edit_exports(**args)
+        receipt = report["receipt"]
+        receipt["previous"] = []
+        del receipt["receipt_sha256"]
+        receipt["receipt_sha256"] = cfg.canonical_hash(receipt)
+        with self.assertRaisesRegex(ValueError, "replay"):
+            cfg.verify_exports(report, **args)
+        check_native(self, dict(command="verify_exports", report=report, **args))
+
+    def test_export_failures(self):
+        original = deepcopy(self.old)
+        for changes, allowed, revision in [
+            ({"double": True}, {"double": False}, self.rev),
+            ({"double": True}, {"double": True}, "0" * 64),
+            ({"choose": False}, {"choose": False}, self.rev),
+            ({"double": 1}, {"double": True}, self.rev),
+            ({"missing": True}, {"missing": True}, self.rev),
+            ({"choose": True}, {"choose": True}, self.rev),
+            ({"double": True, "identity": True}, {"double": True}, self.rev),
+        ]:
+            args = dict(snapshot=self.old, expected_revision=revision, changes=changes, allowed=allowed)
+            with self.assertRaises(ValueError):
+                cfg.edit_exports(**args)
+            check_native(self, dict(command="edit_exports", **args))
+        self.assertEqual(self.old, original)

@@ -130,3 +130,18 @@ O binário Rust ailig-graph oferece os comandos `move_private` e `verify_move`.
 Ambos recebem `snapshots`, `expected_revision`, `source`, `destination`, uma lista
 `names` sem duplicatas e `allowed` como lista de trios. A verificação também
 recebe `report` e recalcula o resultado completo em memória.
+
+## Visibilidade da interface em Python e Rust
+
+`edit_exports(snapshot, expected_revision, changes, allowed)` altera de 1 a 64
+declarações em um módulo puro independente. Os mapas associam nomes a booleanos.
+O chamador fornece separadamente a autorização para exportar (true) ou tornar
+privada (false) cada função. A revisão precisa coincidir e pelo menos uma
+exportação deve permanecer. Uma mudança recusada invalida o lote inteiro.
+
+O resultado contém o snapshot e um recibo com as revisões e listas de
+exportações anterior e atual. `verify_exports` recebe também o relatório
+como primeiro argumento e refaz a edição. Os comandos homônimos de ailig-graph
+usam os mesmos campos JSON e `report` para a verificação. A validação preserva
+assinaturas, corpos e operações. Remover exportações pode quebrar consumidores
+externos, que precisam ser religados antes de qualquer publicação.

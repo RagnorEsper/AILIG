@@ -4,7 +4,7 @@ use crate::Result;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn ranges(lines: &[&str]) -> Result<BTreeMap<String, (usize, usize)>> {
+pub(super) fn ranges(lines: &[&str]) -> Result<BTreeMap<String, (usize, usize)>> {
     let mut found = BTreeMap::new();
     let mut active = None;
     for (i, line) in lines.iter().enumerate() {
@@ -60,7 +60,7 @@ fn transfer(source: &str, destination: &str, names: &BTreeSet<String>) -> Result
     Ok((left.join("\n"), right.join("\n")))
 }
 
-fn functions(linked: &Value) -> Result<BTreeMap<String, Value>> {
+pub(super) fn functions(linked: &Value) -> Result<BTreeMap<String, Value>> {
     let mut result = BTreeMap::new();
     let declarations = linked["interface"]["functions"]
         .as_array()

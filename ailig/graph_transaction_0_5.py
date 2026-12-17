@@ -525,3 +525,52 @@ def verify_move(report, *args, **kwargs):
     if not equal(expected, report):
         raise ValueError("move replay mismatch")
     return expected
+
+
+def edit_exports(snapshot, expected_revision, changes, allowed):
+    """Change visibility only, with independent direction-specific authorization."""
+    before = _replay(snapshot)
+    if snapshot["snapshot_sha256"] != expected_revision:
+        raise ValueError("stale interface")
+    if (type(changes) is not dict or not 1 <= len(changes) <= 64 or type(allowed) is not dict
+            or any(type(k) is not str or type(v) is not bool for k, v in allowed.items())):
+        raise ValueError("invalid export plan")
+    declarations = deepcopy(before["interface"]["functions"])
+    functions = {f["name"]: f for f in declarations}
+    lines, positions = _function_ranges(snapshot["source"])
+    for name, export in changes.items():
+        if type(name) is not str or type(export) is not bool or allowed.get(name) is not export:
+            raise ValueError("outside export scope")
+        if name not in functions or functions[name]["export"] == export:
+            raise ValueError("unknown or unchanged function")
+        functions[name]["export"] = export
+        index = positions[name][0]
+        raw = lines[index]
+        header = raw.lstrip()
+        lines[index] = raw[:len(raw) - len(header)] + ("export " + header if export else header[7:])
+    entries = sorted(name for name, f in functions.items() if f["export"])
+    if not entries:
+        raise ValueError("last export")
+    updated, after = _compile_snapshot("\n".join(lines), snapshot["source_name"])
+
+    def bodies(module):
+        return {b["function"]: [b["entry_block"], b["blocks"]] for b in module["bodies"]}
+
+    if (not equal(declarations, after["interface"]["functions"])
+            or not equal(snapshot["nodes"], updated["nodes"])
+            or not equal(bodies(before), bodies(after))
+            or not equal(entries, after["entrypoints"])
+            or before["interface"]["module"] != after["interface"]["module"]
+            or not equal(before["interface"]["types"], after["interface"]["types"])):
+        raise ValueError("interface drift")
+    receipt = _signed(dict(schema="ailig.exports/0.5", before=expected_revision,
+                           after=updated["snapshot_sha256"], changes=dict(changes),
+                           previous=before["entrypoints"], current=entries), "receipt_sha256")
+    return dict(snapshot=updated, receipt=receipt)
+
+
+def verify_exports(report, snapshot, expected_revision, changes, allowed):
+    expected = edit_exports(snapshot, expected_revision, changes, allowed)
+    if not equal(expected, report):
+        raise ValueError("export replay mismatch")
+    return expected
