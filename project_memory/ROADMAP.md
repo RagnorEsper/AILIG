@@ -30,3 +30,5 @@ M8 — Transferência de grupos privados entre módulos e verificação de recib
 M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores diretos e transitivos implementada.
 
 M8 — Avaliação de cinco tarefas com candidatos fixos, controles de regressão e evidência reproduzível. Medição com modelos e tokenizadores ainda pendente.
+
+M8 — Classificador local com BPE avaliado em 18 instruções. Verificação reproduzida no pacote Linux x86-64. Avaliação com LLM pendente.

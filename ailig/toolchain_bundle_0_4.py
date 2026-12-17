@@ -39,6 +39,7 @@ Install into a new private directory:
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
 Run independent numeric conformance: python PREFIX/bundle.py conformance PREFIX
 Linux x86-64 fixed repair benchmark from PREFIX: python -m ailig.cfg_benchmark_0_5 --check --measure
+Linux x86-64 local model evaluation from PREFIX: python -m ailig.cfg_model_eval_0_5 --check --measure
 Linux x86-64 native compiler smoke (GNU binutils and cc required):
   python PREFIX/bundle.py native-smoke PREFIX
 From PREFIX, run python -m ailig.backends.x86_64_scalar_0_1 --help.
@@ -132,7 +133,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     if target == 'x86_64-unknown-linux-gnu':
         for path in sorted((repository / 'ailig').glob('*.py')):
             inputs[f'ailig/{path.name}'] = path
-        for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json', 'evidence/cfg_benchmark_0_5.json'):
+        for name in ('backends/x86_64_scalar_0_1.py', 'spec/OPERATION_REGISTRY_0_1.json', 'evidence/cfg_benchmark_0_5.json', 'evidence/cfg_model_eval_0_5.json'):
             inputs[f'ailig/{name}'] = repository / 'ailig' / name
         inputs['metadata/ailig_m3_target_abi_0_1.json'] = (
             repository / 'docs/fixtures/ailig_m3_target_abi_0_1.json'

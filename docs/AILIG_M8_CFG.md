@@ -179,4 +179,31 @@ abstenção e uma falhou nos controles. Nesta última, o exemplo não distingue
 o segundo do terceiro argumento e o primeiro candidato aceito causa uma
 regressão. O teste adicional confirma que um exemplo discriminante muda a
 seleção em Python e Rust. Os dados medem o seletor neste conjunto pequeno.
-A avaliação com modelos, tokenizadores e contagens de tokens segue pendente.
+A avaliação com um classificador local está descrita abaixo.
+
+## Avaliação com modelo local
+
+Execute `python -m ailig.cfg_model_eval_0_5 --check --measure` no repositório
+ou na raiz do pacote Linux x86-64. O [programa](../ailig/cfg_model_eval_0_5.py)
+treina um classificador Naive Bayes multinomial e um tokenizador BPE de bytes
+UTF-8 com 64 fusões sobre 18 instruções em português. A [evidência](../ailig/evidence/cfg_model_eval_0_5.json)
+fixa os hashes do modelo, tokenizador, conjuntos, snapshot e resultados.
+
+O classificador recebe apenas o texto. Para a mesma função pick, escolhe
+retornar y, retornar z ou manter x. A avaliação usa outras 18 frases manuais
+com seis casos por classe. O validador recebe um exemplo que distingue x das
+demais alternativas. Três controles separados distinguem as três respostas.
+
+- Modelo com 13 acertos em 18 (72,2%). Houve quatro abstenções indevidas e
+  uma edição indevida, bloqueada pelo validador.
+- Resultado final correto em 14 de 18 (77,8%). Das 12 mudanças necessárias,
+  oito foram realizadas. As seis tarefas de preservação mantiveram o original.
+- Nove tentativas, oito aceitas e nenhuma regressão observada nos controles.
+- 172 tokens de entrada das instruções e 63 tokens das linhas propostas,
+  retokenizadas com o mesmo BPE. Uma abstenção não emite linha.
+- Em uma execução instalada, 2,031 s e 158868 bytes de pico rastreado pelo
+  tracemalloc na avaliação, excluindo treino e leitura da evidência. O tempo
+  inclui a instrumentação. O pico não representa a memória total do processo.
+
+O corpus é pequeno e sintético, com uma única função e três ações fechadas.
+Os números não estimam desempenho de LLM, custo de API ou economia de tokens.
