@@ -8,6 +8,7 @@ from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
 from ailig.g_structured_source_map_0_3 import build_g_structured_source_map_0_3
 from ailig.validator import canonical_hash
+from ailig.memory_json_0_4 import equal
 
 MAX_SOURCE_BYTES = 65536
 MAX_NODES = 2048
@@ -30,7 +31,11 @@ def _signed(value: dict, key: str) -> dict:
 
 
 def build_snapshot(source: str, source_name: str = 'module.ailig') -> dict:
-    if not isinstance(source, str) or len(source.encode('utf-8')) > MAX_SOURCE_BYTES or any(c in source for c in '\r\v\f\x85\u2028\u2029'):
+    return _compile_snapshot(source, source_name)[0]
+
+
+def _compile_snapshot(source: str, source_name: str) -> tuple[dict, dict]:
+    if not isinstance(source, str) or len(source.encode('utf-8')) > MAX_SOURCE_BYTES or any(c in source for c in '\r\v\f\x1c\x1d\x1e\x85\u2028\u2029'):
         raise ValueError('source exceeds bounded LF contract')
     try:
         interface, bodies, linked = compile_g_structured_0_3(source)
@@ -50,14 +55,20 @@ def build_snapshot(source: str, source_name: str = 'module.ailig') -> dict:
     if len(nodes) > MAX_NODES:
         raise ValueError('node limit exceeded')
     unsigned = {'schema': 'ailig.ai-snapshot/0.4', 'source_name': source_name, 'source': source, 'linked_sha256': linked['linked_sha256'], 'nodes': sorted(nodes, key=lambda n: n['node_id']), 'read_only': True}
-    return _signed(unsigned, 'snapshot_sha256')
+    return _signed(unsigned, 'snapshot_sha256'), linked
+
+
+def _replay(value: Any) -> dict:
+    _exact(value, {'schema', 'source_name', 'source', 'linked_sha256', 'nodes', 'read_only', 'snapshot_sha256'})
+    _hash(value, 'snapshot_sha256')
+    expected, linked = _compile_snapshot(value['source'], value['source_name'])
+    if not equal(expected, value):
+        raise ValueError('snapshot replay mismatch')
+    return linked
 
 
 def validate_snapshot(value: Any) -> dict:
-    _exact(value, {'schema', 'source_name', 'source', 'linked_sha256', 'nodes', 'read_only', 'snapshot_sha256'})
-    _hash(value, 'snapshot_sha256')
-    if value != build_snapshot(value['source'], value['source_name']):
-        raise ValueError('snapshot replay mismatch')
+    _replay(value)
     return value
 
 
@@ -107,7 +118,7 @@ def validate_patch(value: Any) -> dict:
         if not isinstance(revision, str) or len(revision) != 64 or any(c not in '0123456789abcdef' for c in revision):
             raise ValueError('invalid node revision hash')
         text = edit['statement']
-        if not isinstance(text, str) or not text or text != text.strip() or len(text.encode('utf-8')) > 8192 or any(c in text for c in '\n\r\v\f\x85\u2028\u2029'):
+        if not isinstance(text, str) or not text or text != text.strip() or len(text.encode('utf-8')) > 8192 or any(c in text for c in '\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029'):
             raise ValueError('statement must be one bounded trimmed line')
     ids = [e['node_id'] for e in value['edits']]
     _scope(ids)
@@ -116,8 +127,26 @@ def validate_patch(value: Any) -> dict:
     return value
 
 
+def _graph_structure(linked: dict) -> dict:
+    """Keep every compiled field except derived hashes and local expression data."""
+    structure = deepcopy(linked)
+    del structure["linked_sha256"]
+    for body in structure["bodies"]:
+        del body["body_sha256"]
+        for block in body["blocks"]:
+            for op in block["operations"]:
+                # Preserve call targets, table order, selector, effects and output types.
+                if op["op"] == "call.table":
+                    op["inputs"] = [port for port in op["inputs"] if port["name"] == "selector"]
+                else:
+                    del op["inputs"]
+                    if op["op"] != "call.pure":
+                        del op["op"]
+    return structure
+
+
 def apply(snapshot: dict, patch: dict, allowed_node_ids: list[str]) -> dict:
-    snapshot = validate_snapshot(snapshot)
+    before = _replay(snapshot)
     patch = validate_patch(patch)
     scope = _scope(allowed_node_ids)
     old = {n['node_id']: n for n in snapshot['nodes']}
@@ -136,7 +165,9 @@ def apply(snapshot: dict, patch: dict, allowed_node_ids: list[str]) -> dict:
         indent = raw[:len(raw) - len(raw.lstrip())]
         lines[node['line'] - 1] = indent + edit['statement'] + ('\n' if raw.endswith('\n') else '')
         changed.append(identity)
-    updated = build_snapshot(''.join(lines), snapshot['source_name'])
+    updated, after = _compile_snapshot(''.join(lines), snapshot['source_name'])
+    if not equal(_graph_structure(before), _graph_structure(after)):
+        raise ValueError('operation patch changed program structure')
     new = {n['node_id']: n for n in updated['nodes']}
     if old.keys() != new.keys():
         raise ValueError('patch changed stable node identities')

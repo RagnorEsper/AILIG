@@ -3,11 +3,11 @@
 Criada por **Renato de Paula Moreira**, autor original da linguagem e do
 projeto AILIG. Consulte [Autoria](AUTHORS.md) e [Copyright](NOTICE).
 
-> **Estado em 2026-12-15.** O repositório ativo é `RagnorEsper/AILIG`.
+> **Estado em 2026-12-16.** O repositório ativo é `RagnorEsper/AILIG`.
 > O [M4 foi aceito](../docs/AILIG_M4_ACCEPTANCE.json) para Linux x86-64
 > e integrado à `main`. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
 > integrou a primeira etapa do M5 com o [subconjunto atômico u64](spec/AILIG_M5_ATOMIC_U64_0_1.md).
-> A [matriz normativa](evidence/normative_matrix_0_1.json) mantém três gaps
+> A [matriz normativa](evidence/normative_matrix_0_1.json) mantém dois gaps
 > e `promotion_state=blocked`. O [handoff](../project_memory/ACTIVE_HANDOFF_2026_12_01.md)
 > registra o ponto de retomada.
 

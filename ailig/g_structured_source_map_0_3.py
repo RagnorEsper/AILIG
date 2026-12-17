@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 from ailig.g_structured_parser_0_3 import BLOCK, FUNCTION, LET, compile_g_structured_0_3
+from ailig.memory_json_0_4 import equal
 from ailig.validator import canonical_hash
 
 def build_g_structured_source_map_0_3(source:str,source_name:str)->dict[str,Any]:
@@ -28,5 +29,5 @@ def build_g_structured_source_map_0_3(source:str,source_name:str)->dict[str,Any]
     return {**unsigned,"source_map_sha256":canonical_hash(unsigned)}
 
 def validate_g_structured_source_map_0_3(value:Any,source:str)->dict[str,Any]:
-    if not isinstance(value,dict) or value!=build_g_structured_source_map_0_3(source,value.get("source_name","")): raise ValueError("structured source map mismatch")
+    if not isinstance(value,dict) or not equal(build_g_structured_source_map_0_3(source,value.get("source_name","")), value): raise ValueError("structured source map mismatch")
     return value

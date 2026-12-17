@@ -7,7 +7,7 @@ Status: experimental candidate. This is a bounded executable slice of
 
 A snapshot is constructed only from a successfully compiled structured pure
 AILIG-G module. Source is UTF-8, LF, at most 65536 bytes and has at most 2048
-operation nodes. CR, VT, FF, NEL and Unicode line/paragraph separators are
+operation nodes. CR, VT, FF, U+001C through U+001E, NEL and Unicode line/paragraph separators are
 rejected to keep line addressing identical in Python and Rust.
 
 Each existing CIR operation has an opaque `node_id`: the canonical SHA-256 of
@@ -41,6 +41,14 @@ interfaces, blocks, terminators and source outside the selected operation lines
 cannot be changed. The whole resulting module is compiled and type/link/control
 flow validated before returning a new snapshot. No files, processes or network
 are touched; applying an artifact in memory is not authorization to deploy it.
+
+The validator compares both compiled modules after removing the derived
+linked and body hashes and the editable expression fields. A local edit
+must preserve interface types, function and block order, entry points,
+block parameters, terminators, operation order, effects, outputs, direct
+callees, closed call tables and their selector inputs. Full unselected
+operations must also match. Changing a call target requires a graph edit
+outside this protocol. A structural rejection produces no edit receipt.
 
 The returned receipt binds the old/new snapshot hashes, patch and changed node
 IDs. Stale patches fail; two callers using the same old snapshot cannot silently

@@ -42,3 +42,23 @@ M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_AC
 Em 16/12/2026, o M6 passou a gerar e inspecionar ELF64 estático e observar o resultado 84 em um carregador de laboratório.
 
 O PR #6 registrou o aceite experimental do M6 na implementação `1664b87`. A validação cobre a imagem no carregador Linux x86-64.
+
+Em 16/12/2026, o M7 incorporou chamadas, desvios, repetição, replay e diário de quota para efeitos hosted.
+
+Em 16/12/2026, o PR #7 incorporou Flow 0.5 com coleções, memória local, serialização e importações hosted.
+
+Em 16/12/2026, o M7 ganhou provedores de uso único com cancelamento, timeout, revogação e replay.
+
+Em 16/12/2026, o PR #7 incorporou compilação e replay Rust de Flow 0.5 e verificação antes e depois do despacho.
+
+Em 16/12/2026, o M7 incorporou despacho nativo dos cinco efeitos, cancelamento cooperativo, reserva persistente e recuperação offline.
+
+Em 16/12/2026, o M7 incorporou admissão assinada, conclusão assíncrona, auditoria e teste de recuperação após interrupção do processo.
+
+No teste de interrupção do PR #7 o socket aceito passa explicitamente ao modo bloqueante com timeout, inclusive no Windows (WSAEWOULDBLOCK em ced3a6a).
+
+M7 aceito no [escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) com conferência da CI do PR #7. O próximo marco é o M8.
+
+Revisão após `12037e7` no PR #7. Preservadas as evidências históricas.
+Adicionados testes de regressão aos fluxos de conformidade e às fixtures de M3 e M4.
+As edições locais agora preservam a estrutura compilada.

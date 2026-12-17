@@ -13,14 +13,20 @@ O inventário Cargo por alvo e a proveniência dos runtimes dos ZIPs precisam de
 validação antes da distribuição pública de binários. A raiz inclui Apache-2.0
 e o aviso de copyright de Renato de Paula Moreira.
 
-## Estado atual em 2026-12-07
+## Retomada em 16/12/2026
 
-O M4 está integrado à `main` em `930bc47`. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
-cobre o backend ELF64 e o pacote Linux x86-64. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
-desenvolve o M5. O subconjunto atômico tipado executa em RAM coerente,
-com validação de ordenação e um smoke instalado. O roadmap ativo lista
-a composição com o CIR geral e as frentes de dispositivo e privilégio.
-Os registros abaixo documentam a evolução das fases.
+Consulte o [estado atual](CURRENT_STATE.md) e o [roteiro de retomada](RECOVERY_PROMPT.md).
+A `main` recebeu o M4 e a primeira etapa do M5 pelos PRs #2, #4 e #3.
+A sequência de trabalho é [#5](https://github.com/RagnorEsper/AILIG/pull/5),
+[#6](https://github.com/RagnorEsper/AILIG/pull/6) e
+[#7](https://github.com/RagnorEsper/AILIG/pull/7). Confira as bases antes de integrar.
+Os aceites de [M5](../docs/AILIG_M5_ACCEPTANCE.json),
+[M6](../docs/AILIG_M6_ACCEPTANCE.json) e [M7](../docs/AILIG_M7_ACCEPTANCE.json)
+permanecem vinculados às revisões e ambientes indicados em cada registro.
+
+A revisão anterior ao M8 protege as entradas do emissor, valida a assinatura
+de inicialização e confere a estrutura de edições locais nos dois runtimes.
+O M8 continua parcial. As seções seguintes preservam o histórico do M4.
 
 ## Continuação do M4 no repositório independente
 

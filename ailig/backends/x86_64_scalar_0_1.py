@@ -729,10 +729,15 @@ def _atomic_function(entry_symbol, instructions, checked_cells):
 
 
 def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
-              provider_raw, export_provider):
+              provider_raw, export_provider, laboratory_startup=False):
     cir = json.loads(raw.decode("utf-8"))
     if canonical_bytes(cir) != raw:
         raise ValueError("expected canonical linked CIR JSON")
+    if laboratory_startup and (
+        split_function is not None or export_provider or not isinstance(cir, dict)
+        or cir.get("schema") not in ("ailig.structured-linked-module/0.3", "ailig.structured-memory-module/0.4")
+    ):
+        raise ValueError("laboratory startup requires a complete (u64, u64) -> u64 entry")
     if isinstance(cir, dict) and cir.get("schema") == "ailig.shared-dynamic-native/0.1":
         if split_function is not None or export_provider:
             raise ValueError("dynamic task does not support split emission")
@@ -762,6 +767,8 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
         if signature["result"] != u64:
             raise ValueError("expected scalar u64 function result")
         if function["name"] == entrypoint:
+            if laboratory_startup and parameters != [u64, u64]:
+                raise ValueError("laboratory startup requires (u64, u64) -> u64")
             if parameters not in ([u64, u64], [u32, u64]):
                 raise ValueError("expected entry signature (u64, u64) or (u32, u64) -> u64")
         elif any(parameter != u64 for parameter in parameters):
@@ -981,8 +988,13 @@ def _edge(target, arguments, source_slots, target_slots, label):
 def emit(
     cir_path, target_path, assembler, assembler_sha256, output, *,
     terminal_traps=False, entry_symbol=DEFAULT_ENTRY_SYMBOL, split_function=None, partition=None,
-    source=False, provider_cir=None, export_provider=False,
+    source=False, provider_cir=None, export_provider=False, laboratory_startup=False,
 ):
+    inputs = (cir_path, target_path, assembler, provider_cir)
+    if any(output.resolve() == p.resolve() for p in inputs if p is not None):
+        raise ValueError("distinct output required")
+    if type(terminal_traps) is not bool:
+        raise ValueError("terminal trap configuration must be boolean")
     if not isinstance(entry_symbol, str) or not re.fullmatch(r"ailig_[A-Za-z0-9_]{1,58}", entry_symbol):
         raise ValueError("expected an ELF entry symbol with the ailig_ prefix and 1–58 ASCII letters, digits or underscores")
     if (split_function is None) != (partition is None) or partition not in (None, "caller", "callee"):
@@ -1021,6 +1033,7 @@ def emit(
         raw, terminal_traps=terminal_traps, entry_symbol=entry_symbol,
         split_function=split_function, partition=partition,
         provider_raw=provider_raw, export_provider=export_provider,
+        laboratory_startup=laboratory_startup,
     )
     target = _sha(target_path.read_bytes())
     if target != TARGET_ABI_SHA256:

@@ -1,0 +1,13 @@
+ailig flow 0.5
+profile hosted
+import job process
+import channel network
+fn main
+  effect job
+  if_eq 0
+    effect channel
+    add 1
+  else
+    const 0
+  end
+end

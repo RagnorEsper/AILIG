@@ -35,3 +35,19 @@ A [ADR 0038](../ailig/adr/0038-mmu-simulation.md) define a máquina virtual priv
 O [ADR 0039](../ailig/adr/0039-platform.md) separa o catálogo de intrínsecos, as concessões externas e a simulação de contextos.
 
 O [ADR 0040](../ailig/adr/0040-freestanding-image.md) separa a entrada freestanding do carregador de teste.
+
+O [ADR 0041](../ailig/adr/0041-hosted-flow.md) separa a reserva por importação da autorização de cada provedor.
+
+O [ADR 0042](../ailig/adr/0042-flow-source.md) preserva o formato 0.4 e introduz a biblioteca por perfil no formato 0.5.
+
+O [ADR 0043](../ailig/adr/0043-hosted-resources.md) mantém os comandos e destinos TCP sob autoridade do host.
+
+O [ADR 0044](../ailig/adr/0044-independent-flow.md) exige concordância entre compiladores no adaptador verificado e mantém um único despacho.
+
+O [ADR 0045](../ailig/adr/0045-native-flow-host.md) separa concessões do host, despacho e recuperação nativa.
+
+O [ADR 0046](../ailig/adr/0046-signed-flow.md) separa chaves de operador e runtime no host protegido.
+
+A [ABI hosted](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md) congela a fronteira lógica do Flow 0.5. Os provedores permanecem experimentais e o núcleo compartilhado mantém 141 operações.
+
+O [ADR 0047](../ailig/adr/0047-local-edit-structure.md) separa alterações locais de expressão e futuras transações de grafo.

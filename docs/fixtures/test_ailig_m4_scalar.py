@@ -1109,6 +1109,47 @@ class FreestandingTests(unittest.TestCase):
         self.pins = [sha256(Path("/usr/bin",name).read_bytes()).hexdigest()
                      for name in ("as","ld")]
 
+    def test_output_cannot_replace_an_input(self):
+        from ailig.backends.x86_64_scalar_0_1 import emit
+        with TemporaryDirectory() as tmp:
+            src = Path(tmp) / "input.ailig"
+            src.write_bytes(self.source.read_bytes())
+            abi = Path(tmp) / "abi.json"
+            abi.write_bytes(TARGET.read_bytes())
+            for protected in (src, abi):
+                prior = protected.read_bytes()
+                with self.subTest(path=protected), self.assertRaisesRegex(ValueError, "distinct output"):
+                    emit(src, abi, Path("/usr/bin/as"), self.pins[0], protected, source=True)
+                self.assertEqual(protected.read_bytes(), prior)
+
+    def test_atomic_objects_require_boolean_trap_mode(self):
+        from ailig.backends.x86_64_scalar_0_1 import emit
+        src = self.source.with_name("m5_atomic_u64.ailig")
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "atomic.o"
+            args = (src, TARGET, Path("/usr/bin/as"), self.pins[0], out)
+            emit(*args, source=True)
+            original = out.read_bytes()
+            self.assertEqual(original[:4], b"\x7fELF")
+            for bad in ("false", 1):
+                with self.subTest(value=bad), self.assertRaisesRegex(ValueError, "boolean"):
+                    emit(*args, source=True, terminal_traps=bad)
+                self.assertEqual(out.read_bytes(), original)
+
+    def test_startup_excludes_cell_and_table_signatures(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "lab.elf"
+            self.backend.build(self.source, TARGET, out, *self.pins)
+            before = out.read_bytes()
+            table = Path(tmp) / "table.ailig"
+            text = self.source.with_name("indirect_call.ailig").read_text(encoding="utf-8")
+            table.write_text(text.replace("ailig 0.3", "ailig 0.4").replace(
+                "profile pure", "profile freestanding"), encoding="utf-8")
+            for bad in (self.source.with_name("m5_atomic_u64.ailig"), table):
+                with self.subTest(path=bad), self.assertRaisesRegex(ValueError, "laboratory startup"):
+                    self.backend.build(bad, TARGET, out, *self.pins)
+                self.assertEqual(out.read_bytes(), before)
+
     def test_boot_from_poisoned_ram(self):
         result = self.backend.smoke(self.source,TARGET)
         self.assertEqual((result["mailbox"],result["trap"]),(84,3))

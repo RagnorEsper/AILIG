@@ -9,6 +9,9 @@ fn split(source: &str) -> Result<(String, String)> {
     if source.len() > 1048576 {
         return Err("profile source exceeds policy".into());
     }
+    if !crate::source_alias_0_4::valid_lines(source) {
+        return Err("expected LF or CRLF statement boundaries".into());
+    }
     let mut lines = source
         .split_inclusive('\n')
         .map(str::to_owned)

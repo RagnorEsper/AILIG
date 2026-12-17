@@ -6,6 +6,7 @@ operation-specific contracts, while functions/blocks/control flow are statements
 import json
 import re
 from ailig import memory_cir_0_4 as cir, memory_operations_0_4 as operations
+from ailig.source_alias_0_4 import valid_lines
 from ailig.memory_json_0_4 import bounded, equal
 from ailig.type_system_0_3 import build_language_type_descriptor_0_3 as descriptor
 from ailig.typed_module_0_3 import build_typed_module_interface_0_3 as interface
@@ -17,6 +18,8 @@ def fail(line,message):raise ValidationError(f'$.source.line[{line}]',message)
 
 def _compile(source):
     if not isinstance(source,str) or len(source.encode('utf-8'))>1048576:fail(0,'memory source exceeds 1 MiB')
+    if not valid_lines(source):
+        fail(0, "expected LF or CRLF statement boundaries")
     lines=[(n,line.strip()) for n,line in enumerate(source.splitlines(),1) if line.strip() and not line.strip().startswith('#')]
     if len(lines)<4 or lines[0][1]!='ailig memory 0.4' or not lines[1][1].startswith('module ') or not lines[2][1].startswith('profile '):fail(0,'expected memory version, module and profile')
     module=lines[1][1][7:];profile=lines[2][1][8:]

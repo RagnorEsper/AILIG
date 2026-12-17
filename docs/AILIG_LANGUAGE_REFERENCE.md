@@ -16,9 +16,9 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `127b9148e5255f430b92ed9fb53dc93df14875e8f93d8f966c3a764883e9cc88`. Matriz: `547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5`.
+Inventário: `b9650454a10536bc710ffb7a9d427ebccca3cdd2d6194a2c5e8699826ea4e209`. Matriz: `b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22`.
 
-Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
+Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 
 ## Índice por recurso
 
@@ -29,7 +29,10 @@ Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 | [bounded-loops](#bounded-loops) | M1 | executable-subset | experimental | ausente/não aplicável | hosted, systems, freestanding, pure |
 | [conformance](#conformance) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
 | [distribution](#distribution) | M9 | partial | tooling | ausente/não aplicável | pure, hosted, systems, freestanding |
+| [flow-process](#flow-process) | M7 | partial | experimental | hosted | hosted |
+| [flow-source](#flow-source) | M7 | partial | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [freestanding](#freestanding) | M6 | partial | experimental | freestanding | freestanding |
+| [hosted-abi](#hosted-abi) | M7 | executable-subset | normative-extension | hosted | hosted |
 | [hosted-clock](#hosted-clock) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-create](#hosted-create) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
 | [hosted-files](#hosted-files) | M7 | executable-subset | experimental | ausente/não aplicável | hosted |
@@ -41,7 +44,7 @@ Cobertura: 34 grupos, 729 operações e 30 tipos/construtores declarados.
 | [memory-structured](#memory-structured) | M2 | partial | experimental | ausente/não aplicável | hosted, systems, freestanding |
 | [named-types-dispatch](#named-types-dispatch) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [native-codegen](#native-codegen) | M4 | partial | experimental | freestanding | systems, freestanding |
-| [network-abi](#network-abi) | M7 | missing | not-implemented | ausente/não aplicável | hosted |
+| [network-abi](#network-abi) | M7 | partial | experimental | hosted | hosted |
 | [process-bootstrap](#process-bootstrap) | M7 | partial | experimental | ausente/não aplicável | hosted |
 | [profile-value-source](#profile-value-source) | M1 | executable-subset | experimental | pure, hosted, systems, freestanding | pure, hosted, systems, freestanding |
 | [project-toolchain](#project-toolchain) | M1 | executable-subset | tooling | pure | pure |
@@ -73,8 +76,8 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py)
 - python: [ailig/ai_typed_patch_0_4.py](../ailig/ai_typed_patch_0_4.py), [ailig/ai_patch_benchmark_0_4.py](../ailig/ai_patch_benchmark_0_4.py)
 - rust: [ailig/validator-rs/src/ai_typed_patch_0_4.rs](../ailig/validator-rs/src/ai_typed_patch_0_4.rs)
-- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py)
-- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md)
+- tests: [ailig/tests/test_ai_typed_patch_0_4.py](../ailig/tests/test_ai_typed_patch_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
+- contracts: [ailig/spec/AI_TYPED_PATCH_0_4.md](../ailig/spec/AI_TYPED_PATCH_0_4.md), [ailig/adr/0047-local-edit-structure.md](../ailig/adr/0047-local-edit-structure.md)
 
 ## approved-create-provider
 
@@ -144,6 +147,40 @@ Backend nativo AILIG: `not-applicable`.
 - tests: [ailig/tests/test_toolchain_bundle_0_4.py](../ailig/tests/test_toolchain_bundle_0_4.py)
 - contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [.github/workflows/ailig-toolchain-packages.yml](../.github/workflows/ailig-toolchain-packages.yml)
 
+## flow-process
+
+Hosted single-use child process
+
+Limite: Python and Rust dispatch and replay. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.
+
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
+
+## flow-source
+
+Flow source and bounded base library
+
+Limite: Flow source in Python and Rust. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.
+
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_base.flow](../ailig/examples/m7_base.flow), [ailig/examples/m7_hosted.flow](../ailig/examples/m7_hosted.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_base_0_5.py](../ailig/flow_base_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_g_flow_0_5.py](../ailig/tests/test_g_flow_0_5.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
+
 ## freestanding
 
 OS-independent build, link and startup
@@ -161,56 +198,73 @@ Backend nativo AILIG: `experimental`.
 - tests: [docs/fixtures/test_ailig_m4_scalar.py](../docs/fixtures/test_ailig_m4_scalar.py)
 - contracts: [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md), [ailig/spec/AILIG_M6_IMAGE_0_1.md](../ailig/spec/AILIG_M6_IMAGE_0_1.md)
 
+## hosted-abi
+
+Flow 0.5 hosted capability contract
+
+Limite: Flow interpreter only. Signed admission and audit require an embedded Rust host, private storage and trusted loopback.
+
+Próximo: Preserve the canonical vectors across compatible runtime changes.
+
+Backend nativo AILIG: `absent`.
+
+- source: [ailig/examples/m7_hosted.flow](../ailig/examples/m7_hosted.flow), [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
+- contracts: [ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md](../ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
+
 ## hosted-clock
 
 Capability-bound clock capture and replay
 
-Limite: Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API.
+Limite: Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Promote scoped slice with exact-head evidence and integrate general typed effect sequencing and errors without ambient authority.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py)
-- python: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py)
-- rust: [ailig/validator-rs/src/hosted_clock_0_4.rs](../ailig/validator-rs/src/hosted_clock_0_4.rs)
-- tests: [ailig/tests/test_hosted_clock_0_4.py](../ailig/tests/test_hosted_clock_0_4.py)
-- contracts: [ailig/spec/HOSTED_CLOCK_ABI_0_4.md](../ailig/spec/HOSTED_CLOCK_ABI_0_4.md)
+- python: [ailig/hosted_clock_0_4.py](../ailig/hosted_clock_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/hosted_clock_0_4.rs](../ailig/validator-rs/src/hosted_clock_0_4.rs), [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_clock_0_4.py](../ailig/tests/test_hosted_clock_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/HOSTED_CLOCK_ABI_0_4.md](../ailig/spec/HOSTED_CLOCK_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
 
 ## hosted-create
 
 Operator-approved create-new publication
 
-Limite: Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees.
+Limite: Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Complete cross-session quota/recovery/trust contracts and promote typed effect integration without enabling guest approval issuance.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py)
-- python: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py)
-- rust: [ailig/validator-rs/src/hosted_create_0_4.rs](../ailig/validator-rs/src/hosted_create_0_4.rs), [ailig/validator-rs/src/hosted_create_store_0_4.rs](../ailig/validator-rs/src/hosted_create_store_0_4.rs)
-- tests: [ailig/tests/test_hosted_create_0_4.py](../ailig/tests/test_hosted_create_0_4.py)
-- contracts: [ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md](../ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md)
+- python: [ailig/hosted_create_0_4.py](../ailig/hosted_create_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/hosted_create_0_4.rs](../ailig/validator-rs/src/hosted_create_0_4.rs), [ailig/validator-rs/src/hosted_create_store_0_4.rs](../ailig/validator-rs/src/hosted_create_store_0_4.rs), [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_create_0_4.py](../ailig/tests/test_hosted_create_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md](../ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
 
 ## hosted-files
 
 Handle-anchored bounded file reads
 
-Limite: Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API.
+Limite: Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.
 
-Próximo: Complete typed interleaved effects, guest errors, provider lifetime and platform/recovery evidence; retain handle-based path confinement.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
 - source: ausente/não aplicável (ver limite)
 - cir: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py)
-- python: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py)
-- rust: [ailig/validator-rs/src/hosted_file_0_4.rs](../ailig/validator-rs/src/hosted_file_0_4.rs)
-- tests: [ailig/tests/test_hosted_file_0_4.py](../ailig/tests/test_hosted_file_0_4.py)
-- contracts: [ailig/spec/HOSTED_FILE_READ_ABI_0_4.md](../ailig/spec/HOSTED_FILE_READ_ABI_0_4.md)
+- python: [ailig/hosted_file_0_4.py](../ailig/hosted_file_0_4.py), [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/hosted_file_0_4.rs](../ailig/validator-rs/src/hosted_file_0_4.rs), [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_file_0_4.py](../ailig/tests/test_hosted_file_0_4.py), [ailig/tests/test_hosted_flow_0_4.py](../ailig/tests/test_hosted_flow_0_4.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/HOSTED_FILE_READ_ABI_0_4.md](../ailig/spec/HOSTED_FILE_READ_ABI_0_4.md), [ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
 
 ## indirect-call-tables
 
@@ -311,7 +365,7 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/structured_memory_ssa_0_4.py](../ailig/structured_memory_ssa_0_4.py), [ailig/structured_memory_join_0_4.py](../ailig/structured_memory_join_0_4.py), [ailig/structured_memory_unified_0_4.py](../ailig/structured_memory_unified_0_4.py)
 - python: [ailig/structured_memory_ssa_0_4.py](../ailig/structured_memory_ssa_0_4.py), [ailig/structured_memory_join_0_4.py](../ailig/structured_memory_join_0_4.py), [ailig/structured_memory_unified_0_4.py](../ailig/structured_memory_unified_0_4.py), [ailig/structured_memory_loop_invariant_0_4.py](../ailig/structured_memory_loop_invariant_0_4.py)
 - rust: [ailig/validator-rs/src/structured_memory_ssa_0_4.rs](../ailig/validator-rs/src/structured_memory_ssa_0_4.rs), [ailig/validator-rs/src/structured_memory_join_0_4.rs](../ailig/validator-rs/src/structured_memory_join_0_4.rs), [ailig/validator-rs/src/structured_memory_unified_0_4.rs](../ailig/validator-rs/src/structured_memory_unified_0_4.rs), [ailig/validator-rs/src/structured_memory_loop_invariant_0_4.rs](../ailig/validator-rs/src/structured_memory_loop_invariant_0_4.rs)
-- tests: [ailig/tests/test_structured_memory_ssa_0_4.py](../ailig/tests/test_structured_memory_ssa_0_4.py), [ailig/tests/test_structured_memory_join_0_4.py](../ailig/tests/test_structured_memory_join_0_4.py), [ailig/tests/test_structured_memory_unified_0_4.py](../ailig/tests/test_structured_memory_unified_0_4.py), [ailig/tests/test_structured_memory_loop_invariant_0_4.py](../ailig/tests/test_structured_memory_loop_invariant_0_4.py)
+- tests: [ailig/tests/test_structured_memory_ssa_0_4.py](../ailig/tests/test_structured_memory_ssa_0_4.py), [ailig/tests/test_structured_memory_join_0_4.py](../ailig/tests/test_structured_memory_join_0_4.py), [ailig/tests/test_structured_memory_unified_0_4.py](../ailig/tests/test_structured_memory_unified_0_4.py), [ailig/tests/test_structured_memory_loop_invariant_0_4.py](../ailig/tests/test_structured_memory_loop_invariant_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md](../ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md), [ailig/spec/STRUCTURED_MEMORY_JOIN_0_4.md](../ailig/spec/STRUCTURED_MEMORY_JOIN_0_4.md), [ailig/spec/STRUCTURED_MEMORY_UNIFIED_0_4.md](../ailig/spec/STRUCTURED_MEMORY_UNIFIED_0_4.md)
 
 ## named-types-dispatch
@@ -352,18 +406,18 @@ Backend nativo AILIG: `experimental`.
 
 Typed capability-scoped network ABI
 
-Limite: No complete typed AILIG networking executor/provider located; web tools elsewhere in CDBOS and registry effect declarations do not supply this ABI.
+Limite: Python and Rust dispatch and replay. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.
 
-Próximo: Define endpoint authority, bounded I/O, cancellation, errors and record/replay trust limits, then implement with positive and adversarial tests.
+Próximo: Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.
 
 Backend nativo AILIG: `absent`.
 
-- source: ausente/não aplicável (ver limite)
-- cir: ausente/não aplicável (ver limite)
-- python: ausente/não aplicável (ver limite)
-- rust: ausente/não aplicável (ver limite)
-- tests: ausente/não aplicável (ver limite)
-- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md)
+- source: [ailig/examples/m7_resources.flow](../ailig/examples/m7_resources.flow)
+- cir: [ailig/hosted_flow_0_4.py](../ailig/hosted_flow_0_4.py)
+- python: [ailig/hosted_resources_0_5.py](../ailig/hosted_resources_0_5.py), [ailig/g_flow_0_5.py](../ailig/g_flow_0_5.py), [ailig/flow_verified_0_5.py](../ailig/flow_verified_0_5.py)
+- rust: [ailig/validator-rs/src/flow_0_5.rs](../ailig/validator-rs/src/flow_0_5.rs), [ailig/validator-rs/src/flow_host_0_5.rs](../ailig/validator-rs/src/flow_host_0_5.rs), [ailig/validator-rs/src/flow_host_0_5/trust.rs](../ailig/validator-rs/src/flow_host_0_5/trust.rs)
+- tests: [ailig/tests/test_hosted_resources_0_5.py](../ailig/tests/test_hosted_resources_0_5.py), [ailig/tests/test_flow_rust_0_5.py](../ailig/tests/test_flow_rust_0_5.py), [ailig/validator-rs/tests/flow_host_0_5.rs](../ailig/validator-rs/tests/flow_host_0_5.rs)
+- contracts: [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md](../ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md), [ailig/spec/AILIG_M7_RESOURCES_0_5.md](../ailig/spec/AILIG_M7_RESOURCES_0_5.md), [ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md), [ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md), [ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md)
 
 ## process-bootstrap
 
@@ -396,7 +450,7 @@ Backend nativo AILIG: `absent`.
 - cir: [ailig/typed_module_0_3.py](../ailig/typed_module_0_3.py), [ailig/structured_linked_module_0_3.py](../ailig/structured_linked_module_0_3.py)
 - python: [ailig/g_profile_0_4.py](../ailig/g_profile_0_4.py)
 - rust: [ailig/validator-rs/src/g_profile_0_4.rs](../ailig/validator-rs/src/g_profile_0_4.rs)
-- tests: [ailig/tests/test_g_profile_0_4.py](../ailig/tests/test_g_profile_0_4.py), [ailig/tests/test_profile_control_0_4.py](../ailig/tests/test_profile_control_0_4.py), [ailig/tests/test_source_projection_budget_0_4.py](../ailig/tests/test_source_projection_budget_0_4.py)
+- tests: [ailig/tests/test_g_profile_0_4.py](../ailig/tests/test_g_profile_0_4.py), [ailig/tests/test_profile_control_0_4.py](../ailig/tests/test_profile_control_0_4.py), [ailig/tests/test_source_projection_budget_0_4.py](../ailig/tests/test_source_projection_budget_0_4.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/G_PROFILE_0_4.md](../ailig/spec/G_PROFILE_0_4.md), [ailig/adr/0015-explicit-profile-value-source.md](../ailig/adr/0015-explicit-profile-value-source.md), [ailig/adr/0017-four-profile-value-control.md](../ailig/adr/0017-four-profile-value-control.md)
 
 ## project-toolchain
@@ -447,7 +501,7 @@ Backend nativo AILIG: `not-applicable`.
 - cir: ausente/não aplicável (ver limite)
 - python: [ailig/normative_matrix_0_1.py](../ailig/normative_matrix_0_1.py), [ailig/profile_compatibility_matrix_0_3.py](../ailig/profile_compatibility_matrix_0_3.py), [ailig/language_inventory_0_1.py](../ailig/language_inventory_0_1.py)
 - rust: ausente/não aplicável (ver limite)
-- tests: [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_profile_compatibility_matrix_0_3.py](../ailig/tests/test_profile_compatibility_matrix_0_3.py), [ailig/tests/test_language_inventory_0_1.py](../ailig/tests/test_language_inventory_0_1.py)
+- tests: [ailig/tests/test_normative_matrix_0_1.py](../ailig/tests/test_normative_matrix_0_1.py), [ailig/tests/test_profile_compatibility_matrix_0_3.py](../ailig/tests/test_profile_compatibility_matrix_0_3.py), [ailig/tests/test_language_inventory_0_1.py](../ailig/tests/test_language_inventory_0_1.py), [ailig/tests/test_review_contracts_0_4.py](../ailig/tests/test_review_contracts_0_4.py)
 - contracts: [ailig/spec/CHARTER.md](../ailig/spec/CHARTER.md), [ailig/spec/NORMATIVE_MATRIX_0_1.md](../ailig/spec/NORMATIVE_MATRIX_0_1.md), [ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md), [AILIG_RESEARCH_AND_ROADMAP.md](../AILIG_RESEARCH_AND_ROADMAP.md)
 
 ## reference-pointer-slice

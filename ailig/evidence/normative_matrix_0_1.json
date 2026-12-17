@@ -43,7 +43,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 192,
+    "python_test_modules": 197,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -82,9 +82,11 @@
       "tests/test_float_native_differential_0_4.py",
       "tests/test_float_profile_conformance_0_4.py",
       "tests/test_float_structured_0_4.py",
+      "tests/test_flow_rust_0_5.py",
       "tests/test_g_bounded_parser_0_3.py",
       "tests/test_g_bounded_transaction_0_3.py",
       "tests/test_g_epoch_0_4.py",
+      "tests/test_g_flow_0_5.py",
       "tests/test_g_function_parser_0_2.py",
       "tests/test_g_lowering_0_2.py",
       "tests/test_g_parser.py",
@@ -95,6 +97,8 @@
       "tests/test_hosted_create_0_4.py",
       "tests/test_hosted_create_provider_0_4.py",
       "tests/test_hosted_file_0_4.py",
+      "tests/test_hosted_flow_0_4.py",
+      "tests/test_hosted_resources_0_5.py",
       "tests/test_idempotency.py",
       "tests/test_idempotency_journal.py",
       "tests/test_indirect_call_0_4.py",
@@ -174,6 +178,7 @@
       "tests/test_result_cir_0_3.py",
       "tests/test_result_value_0_3.py",
       "tests/test_retry_plan.py",
+      "tests/test_review_contracts_0_4.py",
       "tests/test_rust_g_structured_transaction_batch_cli_0_3.py",
       "tests/test_schema_conformance.py",
       "tests/test_semantic_functions_0_2.py",
@@ -239,13 +244,14 @@
       "tests/test_windows_process_adapter.py"
     ],
     "registry_documents": 6,
-    "rust_integration_test_files": 15,
+    "rust_integration_test_files": 16,
     "rust_tests": [
       "validator-rs/tests/ai_typed_patch_0_4.rs",
       "validator-rs/tests/api_contract_0_1.rs",
       "validator-rs/tests/char_semantics_0_3.rs",
       "validator-rs/tests/fixed_width_integer_value_0_3.rs",
       "validator-rs/tests/float_conversions_0_4.rs",
+      "validator-rs/tests/flow_host_0_5.rs",
       "validator-rs/tests/language_registry_0_2.rs",
       "validator-rs/tests/language_type_registry_0_3.rs",
       "validator-rs/tests/library_api.rs",
@@ -257,9 +263,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 184
+    "specification_documents": 191
   },
-  "matrix_sha256": "547aad3b75964e4b888a6c2b2736c34f9441b62385dfd89a3f61f919031429a5",
+  "matrix_sha256": "b15a4f0c3d9468111c6b7ad705034741b9a8f9d40dda4b9a0f38277fa6007f22",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -2939,22 +2945,6 @@
     {
       "area": "effects",
       "blocks": [
-        "developer-preview.p0-usable-language"
-      ],
-      "evidence": [
-        "spec/OPERATION_REGISTRY_0_3.json",
-        "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "spec/HOSTED_CLOCK_ABI_0_4.md",
-        "spec/HOSTED_FILE_READ_ABI_0_4.md",
-        "spec/HOSTED_FILE_CREATE_ABI_0_4.md"
-      ],
-      "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; complete protected application wiring and recovery/quota contracts, general effect sequencing, scoped process/network interfaces and platform evidence.",
-      "state": "partial",
-      "subject": "hosted-capability-abi"
-    },
-    {
-      "area": "effects",
-      "blocks": [
         "developer-preview.p1-systems",
         "freestanding-backend"
       ],
@@ -2998,7 +2988,7 @@
       "path": "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
       "rationale": "explicit R1 authority",
       "replacement": null,
-      "sha256": "d9b97ee78179ea1d6772c3fc576c5950161206f06e11497e0c1433ccec71ad23",
+      "sha256": "b5633b5e6ea55a08be62b2c88c2bd14879aa10d2d5a4aa6a4bee507f6ee949e5",
       "status": "active release checklist. No public stability claim is allowed until all P0 gates pass.",
       "title": "AILIG Developer Preview Gates",
       "version": null
@@ -3078,10 +3068,70 @@
       "path": "spec/AILIG_M6_IMAGE_0_1.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "3b6581bed74f10c0a014a8dbeb1ca78679b9ffaca7d373fa43d268ad404629cc",
+      "sha256": "7b4a7a32b48465b4440021d96219314a25886fd5d185d8e450be3f894d02b455",
       "status": "",
       "title": "M6 · Imagem de laboratório x86-64 0.1",
       "version": "0.1"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_FLOW_SOURCE_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "504c0606ba221fd6fb5905954b6900134e0c2f417f3caee14627423f296774e2",
+      "status": "",
+      "title": "AILIG Flow 0.5 · biblioteca experimental do M7",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "5567176f1e7e141501375b98a475622bf995a72b1a85d82c6c8394ee5f0e8d33",
+      "status": "",
+      "title": "Fluxos hosted 0.4",
+      "version": "0.4"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_NATIVE_HOST_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "bb9fff98e1f9db40c549a63bbff5a6f2abda81ed1d5316c6f6f0e387e544ecf1",
+      "status": "",
+      "title": "M7 · Despacho nativo de Flow 0.5",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_PROTECTED_HOST_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "db66fcd3bef8c8cdff24bf0c2f9ad2dca85df6dda5d6bf93b0413bd843343ec6",
+      "status": "",
+      "title": "Flow 0.5 · aprovação, conclusão e auditoria do host protegido",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_RESOURCES_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "c55753fd84ddc0622978dc202cf35b48d8836f6c2541fcdfd7b0f936a8e193db",
+      "status": "",
+      "title": "Flow 0.5 · processos e rede",
+      "version": "0.5"
+    },
+    {
+      "classification": "experimental",
+      "path": "spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "2c22518690f88b4463dadce432942ee860170f02e697034afc257c0b2f2c3c49",
+      "status": "",
+      "title": "Flow 0.5 · verificação independente",
+      "version": "0.5"
     },
     {
       "classification": "normative",
@@ -3108,7 +3158,7 @@
       "path": "spec/AI_TYPED_PATCH_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "357c3bbc6a39d8ba226a0deacac63059b89b6b67a9648ade2130d60827d33581",
+      "sha256": "c6c18e8b3f73e576752723d8a00a813bdf93448ed62a87473af507f4c372bf8d",
       "status": "experimental candidate. This is a bounded executable slice of `ai-graph-patch`, not promotion of that gap or a general refactoring engine.",
       "title": "Experimental typed local AI patches 0.4",
       "version": "0.4"
@@ -3508,7 +3558,7 @@
       "path": "spec/G_MEMORY_0_4.md",
       "rationale": "explicit R1 authority",
       "replacement": null,
-      "sha256": "a5bdab31cef9500e51f29fa85a0281e9d049d33bbede9032035f9ceb7a30dfa8",
+      "sha256": "4aa88bb367c582b8c72ab675f061b5bd7d929bf66f2237d38d515c473e173888",
       "status": "",
       "title": "AILIG-G explicit memory source 0.4",
       "version": "0.4"
@@ -3518,10 +3568,20 @@
       "path": "spec/G_PROFILE_0_4.md",
       "rationale": "fail-closed default until explicit promotion",
       "replacement": null,
-      "sha256": "b2433932a4208c3969bd0fa70be7f79f8125a2b3386b4f9406d7a8a597b38609",
+      "sha256": "e59615ae8f0afb7d353982fda8c426b2b50eaa16bc456b6fde40ca483bfc1ae3",
       "status": "experimental frontend; no promotion of profile effects or native backend.",
       "title": "Four-profile value source projection 0.4",
       "version": "0.4"
+    },
+    {
+      "classification": "normative",
+      "path": "spec/HOSTED_CAPABILITY_ABI_0_5.md",
+      "rationale": "explicit R1 authority",
+      "replacement": null,
+      "sha256": "1c3ff53c1579422c6ba9f2c85807777ce56d009e814b82ab5180a95df50ea7a1",
+      "status": "",
+      "title": "ABI de capacidades hosted · Flow 0.5",
+      "version": "0.5"
     },
     {
       "classification": "experimental",
@@ -4038,7 +4098,7 @@
       "path": "spec/NORMATIVE_MATRIX_0_1.md",
       "rationale": "explicit informational/governance document",
       "replacement": null,
-      "sha256": "a292b99a757f8e10ebde6152fa5a8c55a064dd50dc09fe35cfd646fe91994ae7",
+      "sha256": "dc4605ea424c912453c30f2e4c2f2bfa5efef5bd7f550657b51486f1015c2609",
       "status": "Informative companion to the machine-generated R1 inventory. It defines the classification procedure and consolidation order, but it does not create language semantics by itself.",
       "title": "AILIG R1 Normative Matrix 0.1",
       "version": "0.1"
@@ -4826,13 +4886,13 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 134,
+      "experimental": 140,
       "informative": 9,
-      "normative": 45,
+      "normative": 46,
       "superseded": 2
     },
-    "classified_artifacts": 190,
-    "open_semantic_gaps": 3,
+    "classified_artifacts": 197,
+    "open_semantic_gaps": 2,
     "promotion_state": "blocked"
   },
   "type_registry": {
@@ -4894,8 +4954,14 @@
     {
       "registries": 0,
       "schemas": 50,
-      "specifications": 32,
+      "specifications": 33,
       "version": "0.4"
+    },
+    {
+      "registries": 0,
+      "schemas": 0,
+      "specifications": 6,
+      "version": "0.5"
     }
   ]
 }

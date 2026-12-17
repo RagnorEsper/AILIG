@@ -43,4 +43,21 @@ Valide o [modelo de MMU](../ailig/adr/0038-mmu-simulation.md) com `python -m uni
 
 Confira a base do PR #5 e valide o M6 com `python -m unittest docs.fixtures.test_ailig_m4_scalar.FreestandingTests` e `native-smoke` no pacote Linux instalado.
 
-Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes de avançar ao M7.
+Confira o [aceite M6](../docs/AILIG_M6_ACCEPTANCE.json) e a ordem de integração dos PRs #5 e #6 antes da integração do PR #7.
+
+No M7 execute `python -m unittest ailig.tests.test_hosted_flow_0_4` após compilar os binários Rust e confira a ordem de integração dos PRs dependentes.
+
+Valide também `python -m unittest ailig.tests.test_g_flow_0_5` e os exemplos .flow no pacote Linux.
+
+Execute `python -m unittest ailig.tests.test_hosted_resources_0_5` e confira a evidência dos provedores no pacote Linux.
+
+Compile Rust e execute `python -m unittest ailig.tests.test_flow_rust_0_5` e os testes dos provedores. Consulte o [contrato verificado](../ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md).
+
+Para o host nativo rode `cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --test flow_host_0_5` e confira o teste do pacote instalado.
+
+Ao modificar o host, revalidar aprovação, auditoria e recuperação em Linux e Windows.
+Retomar pelo M8 após conferir o [aceite M7](../docs/AILIG_M7_ACCEPTANCE.json). Não confundir replay simples com conclusão assinada.
+
+Após compilar os binários Rust, rode `python -m unittest ailig.tests.test_review_contracts_0_4`.
+Em Linux x86-64, execute também `python -m unittest discover -s docs/fixtures -p 'test_ailig*.py'`.
+No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-structure.md) ao criar operações de grafo.

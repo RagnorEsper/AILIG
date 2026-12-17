@@ -61,9 +61,14 @@ run requires --approve-create CAP ROOT PRIVATE_STATE SESSION_HEX32 NONCE_HEX32.
 Examples: examples/hosted_create_*_0_4.json. Existing targets are never replaced.
 This is not automatic guest consent. A persistent serve-approved provider can
 execute one already approved intent; its guest wire cannot issue approval or
-change paths/arguments. See spec/HOSTED_FILE_CREATE_ABI_0_4.md. Cross-session
-disk quotas, trusted recovery, process/network and
-general effect sequencing remain pending. Low-level float/graph tools and contracts are included.
+change paths/arguments. See spec/HOSTED_FILE_CREATE_ABI_0_4.md. Flow 0.5 sequences
+clock, read, approved creation, direct child processes and connected TCP.
+Bindings must exactly match the declared imports. The Flow CLI grants only
+clock and read. Signed approval, completion audit and recovery require the
+embedded Rust host with private state. Its TCP policy permits loopback only.
+Persistent charges count imports. Physical disk quotas remain outside scope.
+See spec/HOSTED_CAPABILITY_ABI_0_5.md and spec/AILIG_M7_PROTECTED_HOST_0_5.md.
+Low-level float/graph tools and contracts are included.
 
 This installer does not edit PATH, registry, services or system settings. Its
 destination must be a new directory in a parent controlled by the caller.
@@ -107,7 +112,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
     for name in ('soft_float_candidate_0_4.json','native_float_oracle_0_4.rs','run_installed_0_4.py'):
         inputs[f'conformance/{name}']=repository/'ailig/conformance'/name
     if oracle_binary is not None:inputs[f'conformance/native-float-oracle{suffix}']=oracle_binary
-    for folder,pattern in [('schemas','*.json'),('examples','*.ailig'),('spec','*.md')]:
+    for folder,pattern in [('schemas','*.json'),('examples','*.ailig'),('examples','*.flow'),('spec','*.md')]:
         for path in sorted((repository/'ailig'/folder).glob(pattern)):
             inputs[f'{folder}/{path.name}']=path
     for name in ('artifact','arguments','replay'):
@@ -262,6 +267,33 @@ def smoke(prefix:Path):
         structured_results['exec']=run([binary,'exec',artifact,'[]'],cwd)
         if structured_results['exec'].get('value')!=42:
             raise RuntimeError('isolated structured artifact did not return 42')
+        flow_source = prefix / 'examples/m7_base.flow'
+        flow_result = run([binary,'flow-0.5','run',flow_source],cwd)
+        flow_bindings, flow_receipt = cwd/'flow-imports.json', cwd/'flow-receipt.json'
+        flow_bindings.write_bytes(b'{}')
+        flow_receipt.write_bytes(_json(flow_result))
+        if (flow_result.get('value') != 42 or flow_result.get('status') != 'succeeded'
+                or run([binary,'flow-0.5','replay',flow_source,flow_bindings,flow_receipt],cwd) != flow_result):
+            raise RuntimeError('installed Rust Flow receipt differs')
+        live_src = prefix/'examples/m7_hosted.flow'
+        live_imports = cwd/'live-imports.json'
+        def hosted_item(kind, stem):
+            def part(key):
+                return json.loads((prefix/f'examples/hosted_{stem}_{key}_0_4.json').read_bytes())
+            return dict(kind=kind,artifact=part('artifact'),arguments=part('arguments'))
+        live_imports.write_bytes(_json(dict(timer=hosted_item('clock','clock'),
+                                            input=hosted_item('read','file'))))
+        journal = cwd/'native-journal'
+        run([binary,'flow-0.5','init-journal',journal,'4'],cwd)
+        checked_flow = run([binary,'flow-0.5','check',live_src,live_imports],cwd)
+        fixture = [live_src,live_imports,journal,'a'*32]
+        live_result = run([binary,'flow-0.5','dispatch',*fixture,
+                           '--approved-sha256',_sha(_json(checked_flow)),
+                           '--allow-read','input','workspace',prefix/'examples/hosted_file_root','b'*32,
+                           '--allow-clock','timer','timer','clock.monotonic-ns','c'*32],cwd)
+        if (live_result.get('value') != 10 or len(live_result['events']) != 4
+                or run([binary,'flow-0.5','recover',*fixture],cwd) != live_result):
+            raise RuntimeError('native hosted dispatch differs')
         clock_artifact=prefix/'examples/hosted_clock_artifact_0_4.json'
         clock_arguments=prefix/'examples/hosted_clock_arguments_0_4.json'
         clock_replay=prefix/'examples/hosted_clock_replay_0_4.json'
@@ -359,7 +391,7 @@ def smoke(prefix:Path):
             raise RuntimeError('installed memory execution differs')
         check=cwd/'memory-check.json';check.write_bytes(_json({'program':memory_program,'receipt':memory_receipt}))
         run([binary,'check-structured-memory-execution-receipt-0.4',check],cwd)
-        return {'status':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
+        return {'status':'passed','rust_dispatch':'passed','mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
 def native_smoke(prefix: Path):
@@ -454,7 +486,15 @@ def native_smoke(prefix: Path):
         if (boot['mailbox'] != 84 or boot['trap'] != 3
                 or inspected['sha256'] != built['sha256'] or boot['sha256'] != built['sha256']):
             raise RuntimeError('installed freestanding image differs')
-    return {**stack, 'freestanding': boot, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
+    flow_check = json.loads(subprocess.check_output([sys.executable, "-E", "-S", "-m",
+        "ailig.hosted_flow_0_4"], cwd=prefix, timeout=45))
+    if flow_check != {"status":"passed","charges":4}:
+        raise RuntimeError("installed hosted flow differs")
+    resources = json.loads(subprocess.check_output([sys.executable, "-E", "-S", "-m",
+        "ailig.hosted_resources_0_5"], cwd=prefix, timeout=45))
+    if resources != {"status":"passed","value":42}:
+        raise RuntimeError("installed resource effects differ")
+    return {**stack, 'resources': resources, 'hosted_flow': flow_check, 'freestanding': boot, 'selected_borrow': selected, 'borrowed_return': returned, 'paired_branch': paired_result, 'nested_branch': nested_result, 'shared_dynamic': dynamic['receipt_sha256'], 'shared_branch': branch['receipt_sha256'], 'shared_cir': shared['receipt_sha256'], 'atomic': atomic, 'structured_compare_exchange': cas, 'atomic_flow': flow}
 
 
 def _shared_branch_fixture(prefix, name, expected_left):

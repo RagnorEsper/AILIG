@@ -18,3 +18,15 @@ O simulador DMA já entrega interrupções com latência e máscara. Até oito f
 A [MMU simulada](../ailig/adr/0038-mmu-simulation.md) cobre um espaço de endereçamento e transições entre usuário e supervisor. A [extensão de plataforma](../ailig/adr/0039-platform.md) acrescenta dois contextos isolados e emissão ELF64. O [aceite do M5](../docs/AILIG_M5_ACCEPTANCE.json) está vinculado à implementação do PR #5 em `77e3030`. A execução privilegiada em hardware físico permanece sem validação.
 
 [M6 concluído](../docs/AILIG_M6_ACCEPTANCE.json) no ambiente de laboratório na branch `m6-freestanding` baseada em `5119b44`. O [contrato da imagem](../ailig/spec/AILIG_M6_IMAGE_0_1.md) define o carregador Linux externo, a caixa simulada e INT3.
+
+[M7 aceito no escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) no PR #7 sobre o PR #6. O [fluxo hosted](../ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md) compõe kernels e registra reservas persistentes. A ABI hosted mantém os critérios próprios.
+
+Flow 0.5 oferece fonte textual e biblioteca limitada nos quatro perfis. Consulte o [contrato](../ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md). Há interpretadores Python e Rust.
+
+O PR #7 inclui [processos e TCP](../ailig/spec/AILIG_M7_RESOURCES_0_5.md) no Flow 0.5 experimental. O [host Rust](../ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md) despacha os cinco efeitos e verifica os recibos offline. A CLI nativa autoriza relógio e leitura.
+
+O [host protegido](../ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md) verifica assinaturas independentes e admite tarefas assíncronas. Linux e Windows validados para esse escopo. M8 é o próximo marco.
+
+A revisão de M0–M7 no PR #7 inclui regressões para os contratos de JSON, fonte,
+emissão, imagem e vínculos hosted. O [ADR 0047](../ailig/adr/0047-local-edit-structure.md)
+define o limite das edições de operação na preparação do M8.

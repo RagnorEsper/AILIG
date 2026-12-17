@@ -767,10 +767,12 @@
         "ailig/validator-rs/src/ai_typed_patch_0_4.rs"
       ],
       "tests": [
-        "ailig/tests/test_ai_typed_patch_0_4.py"
+        "ailig/tests/test_ai_typed_patch_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
-        "ailig/spec/AI_TYPED_PATCH_0_4.md"
+        "ailig/spec/AI_TYPED_PATCH_0_4.md",
+        "ailig/adr/0047-local-edit-structure.md"
       ],
       "limits": "Snapshot/project/select and 1..64 scoped operation replacements execute independently; repair tries <=8 supplied candidates. Does not edit CFG/signatures, rename/move nodes or provide durable multiwriter CAS. Benchmark bytes are not model tokens/quality.",
       "next_action": "Extend typed graph edits with explicit identity policy, behavioral checks, transactional multi-module changes and reproducible model/tokenizer evaluation.",
@@ -791,19 +793,31 @@
         "ailig/hosted_clock_0_4.py"
       ],
       "python": [
-        "ailig/hosted_clock_0_4.py"
+        "ailig/hosted_clock_0_4.py",
+        "ailig/hosted_flow_0_4.py",
+        "ailig/flow_verified_0_5.py"
       ],
       "rust": [
-        "ailig/validator-rs/src/hosted_clock_0_4.rs"
+        "ailig/validator-rs/src/hosted_clock_0_4.rs",
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_clock_0_4.py"
+        "ailig/tests/test_hosted_clock_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_CLOCK_ABI_0_4.md"
+        "ailig/spec/HOSTED_CLOCK_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
-      "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API.",
-      "next_action": "Promote scoped slice with exact-head evidence and integrate general typed effect sequencing and errors without ambient authority.",
+      "limits": "Typed entry capture under host authority, lease and budgets. Replay is consistency evidence, not clock attestation. No general interleaved clock effect or complete source API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
       "native_backend": "absent"
     },
     {
@@ -821,19 +835,31 @@
         "ailig/hosted_file_0_4.py"
       ],
       "python": [
-        "ailig/hosted_file_0_4.py"
+        "ailig/hosted_file_0_4.py",
+        "ailig/hosted_flow_0_4.py",
+        "ailig/flow_verified_0_5.py"
       ],
       "rust": [
-        "ailig/validator-rs/src/hosted_file_0_4.rs"
+        "ailig/validator-rs/src/hosted_file_0_4.rs",
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_file_0_4.py"
+        "ailig/tests/test_hosted_file_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md"
+        "ailig/spec/HOSTED_FILE_READ_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
-      "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API.",
-      "next_action": "Complete typed interleaved effects, guest errors, provider lifetime and platform/recovery evidence; retain handle-based path confinement.",
+      "limits": "Rust provider owns capability directory handles and captures bounded regular files at entry. No atomic multi-file snapshot, general source syntax, arbitrary in-branch reads or complete filesystem API. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
       "native_backend": "absent"
     },
     {
@@ -851,20 +877,32 @@
         "ailig/hosted_create_0_4.py"
       ],
       "python": [
-        "ailig/hosted_create_0_4.py"
+        "ailig/hosted_create_0_4.py",
+        "ailig/hosted_flow_0_4.py",
+        "ailig/flow_verified_0_5.py"
       ],
       "rust": [
         "ailig/validator-rs/src/hosted_create_0_4.rs",
-        "ailig/validator-rs/src/hosted_create_store_0_4.rs"
+        "ailig/validator-rs/src/hosted_create_store_0_4.rs",
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
       ],
       "tests": [
-        "ailig/tests/test_hosted_create_0_4.py"
+        "ailig/tests/test_hosted_create_0_4.py",
+        "ailig/tests/test_hosted_flow_0_4.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
       ],
       "contracts": [
-        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md"
+        "ailig/spec/HOSTED_FILE_CREATE_ABI_0_4.md",
+        "ailig/spec/AILIG_M7_HOSTED_FLOW_0_4.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
-      "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees.",
-      "next_action": "Complete cross-session quota/recovery/trust contracts and promote typed effect integration without enabling guest approval issuance.",
+      "limits": "Exact-intent explicit operator approval, create-new only, durable consumption and conservative uncertainty. No overwrite/delete API, consent inference or universal power-loss guarantees. Python and Rust compose bounded calls, loops and branches between kernels with persistent per-import accounting.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
       "native_backend": "absent"
     },
     {
@@ -940,23 +978,45 @@
       "id": "network-abi",
       "title": "Typed capability-scoped network ABI",
       "milestone": "M7",
-      "status": "missing",
-      "promotion": "not-implemented",
-      "source_profiles": [],
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "hosted"
+      ],
       "semantic_profiles": [
         "hosted"
       ],
-      "source": [],
-      "cir": [],
-      "python": [],
-      "rust": [],
-      "tests": [],
+      "source": [
+        "ailig/examples/m7_resources.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_resources_0_5.py",
+        "ailig/g_flow_0_5.py",
+        "ailig/flow_verified_0_5.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_resources_0_5.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
+      ],
       "contracts": [
         "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md"
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_M7_RESOURCES_0_5.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
       ],
-      "limits": "No complete typed AILIG networking executor/provider located; web tools elsewhere in CDBOS and registry effect declarations do not supply this ABI.",
-      "next_action": "Define endpoint authority, bounded I/O, cancellation, errors and record/replay trust limits, then implement with positive and adversarial tests.",
+      "limits": "Python and Rust dispatch and replay. Host-owned connected TCP socket, one u64 exchange, no guest endpoint selection.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
       "native_backend": "absent"
     },
     {
@@ -1103,7 +1163,8 @@
         "ailig/tests/test_structured_memory_ssa_0_4.py",
         "ailig/tests/test_structured_memory_join_0_4.py",
         "ailig/tests/test_structured_memory_unified_0_4.py",
-        "ailig/tests/test_structured_memory_loop_invariant_0_4.py"
+        "ailig/tests/test_structured_memory_loop_invariant_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/STRUCTURED_MEMORY_SSA_0_4.md",
@@ -1309,7 +1370,8 @@
       "tests": [
         "ailig/tests/test_normative_matrix_0_1.py",
         "ailig/tests/test_profile_compatibility_matrix_0_3.py",
-        "ailig/tests/test_language_inventory_0_1.py"
+        "ailig/tests/test_language_inventory_0_1.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/CHARTER.md",
@@ -1451,7 +1513,8 @@
       "tests": [
         "ailig/tests/test_g_profile_0_4.py",
         "ailig/tests/test_profile_control_0_4.py",
-        "ailig/tests/test_source_projection_budget_0_4.py"
+        "ailig/tests/test_source_projection_budget_0_4.py",
+        "ailig/tests/test_review_contracts_0_4.py"
       ],
       "contracts": [
         "ailig/spec/G_PROFILE_0_4.md",
@@ -1508,6 +1571,152 @@
       ],
       "limits": "Finite name+shape+capacity bindings, graph/ref values and six immutable operations execute in linked four-profile value runtimes. Capacity<=64, node view<=1024 semantic bytes; scoped symbols and relative indices permit sharing/cycles without host recursion. Not raw pointers/provenance, native ABI or generative nominal types; bounded/standalone/temporal-memory paths explicitly reject graphs.",
       "next_action": "Require exact-head M1 acceptance; native/M2 memory lowering remains separate and explicitly unsupported.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "flow-source",
+      "title": "Flow source and bounded base library",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "semantic_profiles": [
+        "pure",
+        "hosted",
+        "systems",
+        "freestanding"
+      ],
+      "source": [
+        "ailig/examples/m7_base.flow",
+        "ailig/examples/m7_hosted.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/g_flow_0_5.py",
+        "ailig/flow_base_0_5.py",
+        "ailig/flow_verified_0_5.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_g_flow_0_5.py",
+        "ailig/tests/test_hosted_flow_0_4.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_M7_FLOW_SOURCE_0_5.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
+      ],
+      "limits": "Flow source in Python and Rust. Bounded u64 collection, one private byte arena outside pure, externally bound hosted imports only.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "flow-process",
+      "title": "Hosted single-use child process",
+      "milestone": "M7",
+      "status": "partial",
+      "promotion": "experimental",
+      "source_profiles": [
+        "hosted"
+      ],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [
+        "ailig/examples/m7_resources.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_resources_0_5.py",
+        "ailig/g_flow_0_5.py",
+        "ailig/flow_verified_0_5.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_resources_0_5.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs"
+      ],
+      "contracts": [
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_M7_RESOURCES_0_5.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
+      ],
+      "limits": "Python and Rust dispatch and replay. Fixed trusted host command, direct child ownership, exit code only. No descendant containment.",
+      "next_action": "Retain cross-platform recovery tests and evaluate deployment-specific guarantees separately.",
+      "native_backend": "absent"
+    },
+    {
+      "id": "hosted-abi",
+      "title": "Flow 0.5 hosted capability contract",
+      "milestone": "M7",
+      "status": "executable-subset",
+      "promotion": "normative-extension",
+      "source_profiles": [
+        "hosted"
+      ],
+      "semantic_profiles": [
+        "hosted"
+      ],
+      "source": [
+        "ailig/examples/m7_hosted.flow",
+        "ailig/examples/m7_resources.flow"
+      ],
+      "cir": [
+        "ailig/hosted_flow_0_4.py"
+      ],
+      "python": [
+        "ailig/hosted_resources_0_5.py",
+        "ailig/g_flow_0_5.py",
+        "ailig/flow_verified_0_5.py"
+      ],
+      "rust": [
+        "ailig/validator-rs/src/flow_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5.rs",
+        "ailig/validator-rs/src/flow_host_0_5/trust.rs"
+      ],
+      "tests": [
+        "ailig/tests/test_hosted_resources_0_5.py",
+        "ailig/tests/test_flow_rust_0_5.py",
+        "ailig/validator-rs/tests/flow_host_0_5.rs",
+        "ailig/tests/test_hosted_flow_0_4.py",
+        "ailig/tests/test_normative_matrix_0_1.py",
+        "ailig/tests/test_review_contracts_0_4.py"
+      ],
+      "contracts": [
+        "ailig/spec/HOSTED_CAPABILITY_ABI_0_5.md",
+        "ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
+        "ailig/spec/AILIG_PROFILE_ARCHITECTURE_0_2.md",
+        "ailig/spec/AILIG_M7_RESOURCES_0_5.md",
+        "ailig/spec/AILIG_M7_VERIFIED_FLOW_0_5.md",
+        "ailig/spec/AILIG_M7_NATIVE_HOST_0_5.md",
+        "ailig/spec/AILIG_M7_PROTECTED_HOST_0_5.md"
+      ],
+      "limits": "Flow interpreter only. Signed admission and audit require an embedded Rust host, private storage and trusted loopback.",
+      "next_action": "Preserve the canonical vectors across compatible runtime changes.",
       "native_backend": "absent"
     }
   ]
