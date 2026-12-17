@@ -77,3 +77,35 @@ class RuntimeTests(unittest.TestCase):
         del rows['native-float-oracle']
         with self.assertRaisesRegex(ValueError, 'executable set'):
             c.runtime_profile(c.WINDOWS, rows)
+
+
+class ClosureTests(unittest.TestCase):
+    def setUp(self):
+        self.report = dict(schema='ailig.runtime-closure/0.1', target=c.LINUX, host='Linux-test',
+                           source_revision='rev', package_sha256='zip', roots={'tool': ['a']},
+                           nodes={n: dict(file=n, sha256='a' * 64, imports=[m])
+                                  for n, m in [('a', 'b'), ('b', 'a')]})
+
+    def validate(self):
+        return c.transitive.validate(self.report, c.LINUX, 'rev', 'zip', {'tool': {'libraries': ['a']}})
+
+    def test_cycle(self):
+        self.assertEqual(self.validate()['libraries'], 2)
+
+    def test_unresolved(self):
+        del self.report['nodes']['b']
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_orphan(self):
+        self.report['nodes']['a']['imports'] = []
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_substitution(self):
+        for field in ('target', 'source_revision', 'package_sha256', 'roots'):
+            previous = self.report[field]
+            self.report[field] = 'other'
+            with self.assertRaises(ValueError):
+                self.validate()
+            self.report[field] = previous

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import zipfile
 
+from ailig.packaging import transitive
 from ailig import toolchain_bundle_0_4 as bundle
 from ailig.packaging.audit_distribution import check_report, inspect
 
@@ -134,6 +135,9 @@ def collect(root, revision, run_id, expected):
         installed(read('ailig-installed-' + target, 'installed.json'), target, revision, digest,
                   read('ailig-native-float-' + target, 'native-float-report.json'), members)
         packages[target] = dict(sha256=digest, dependencies=dependencies,
+                                closure=transitive.validate(
+                                    read('ailig-installed-' + target, 'closure.json'),
+                                    target, revision, digest, distribution['direct_imports']),
                                 runtime=runtime_profile(target, distribution['direct_imports']),
                                 manifest_sha256=bundle._sha(bundle._json(manifest)))
         if target == LINUX:

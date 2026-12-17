@@ -108,6 +108,9 @@ jobs:
               print(key + "=" + package["sha256"], file=outputs)
           prefix = temp / "ailig-installed"
           install(output, prefix, package["sha256"])
+          from ailig.packaging.transitive import trace
+          closure = trace(prefix, target, head, package["sha256"])
+          (temp / "closure.json").write_text(json.dumps(closure, sort_keys=True, indent=2), encoding="utf-8")
           subprocess.run([sys.executable, str(prefix / "bundle.py"), "smoke", str(prefix)], cwd=temp, check=True)
           report = json.loads(subprocess.check_output(
               [sys.executable, "-I", str(prefix / "bundle.py"), "conformance", str(prefix)], cwd=temp))
@@ -144,7 +147,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ailig-installed-${{ matrix.target }}
-          path: ${{ runner.temp }}/installed.json
+          path: |
+            ${{ runner.temp }}/installed.json
+            ${{ runner.temp }}/closure.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

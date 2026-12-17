@@ -292,3 +292,14 @@ Os cinco executáveis de cada alvo coincidiram. No Linux, a maior versão
 observada foi GLIBC_2.39. A inspeção não cobre bibliotecas carregadas
 dinamicamente em execução, dependências transitivas ou componentes
 estáticos do Rust. A revisão de distribuição continua aberta.
+
+### Dependências indiretas de carregamento
+
+Cada job nativo produz `closure.json` no artefato `ailig-installed-<alvo>`.
+A coleta percorre as importações das bibliotecas do sistema até esgotar
+o grafo. No Ubuntu usa objdump e o diretório multiarch x86-64. No Windows
+usa llvm-readobj, System32 e a resolução nativa dos contratos de API.
+O candidato confere as raízes com a inspeção independente dos ZIPs,
+exige todos os nós alcançáveis e registra o hash dos relatórios.
+A evidência vale para o host identificado. Importações adiadas, plugins,
+cargas dinâmicas opcionais e componentes estáticos ficam fora deste teste.
