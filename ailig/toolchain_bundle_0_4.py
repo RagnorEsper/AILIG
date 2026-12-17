@@ -658,15 +658,17 @@ def aggregate_probe(fixture):
 def compiled_records(prefix):
     """Call real AILIG objects with read-only input and guarded result slots."""
     reports = {}
-    for mode in ('copy', 'option', 'none'):
-        lines = ['subq $32, %rsp']
+    for mode in ('copy', 'option', 'none', 'nested', 'wrapped', 'empty', 'project'):
+        lines = ['subq $48, %rsp']
         records = ['.section .rodata', '.balign 8']
         for i, value in enumerate((0, 42, 1 << 63, (1 << 64) - 1)):
             a, c = 255 - i, 65535 - i
             records.extend([f'.Lrecord{i}:', f'.quad {a}, {value}, {c}'])
-            lines.extend([f'movq $-1, {offset}(%rsp)' for offset in (0, 8, 16, 24)])
+            lines.extend([f'movq $-1, {offset}(%rsp)' for offset in (0, 8, 16, 24, 32)])
             lines.extend(['leaq 8(%rsp), %rdi', f'leaq .Lrecord{i}(%rip), %rsi', 'call ailig_entry'])
-            expected = {'copy': (c | (a << 16), value), 'option': (1, value), 'none': (0, 0)}[mode]
+            expected = {'copy': (c | (a << 16), value), 'option': (1, value), 'none': (0, 0),
+                        'nested': (c, a, value), 'wrapped': (1, a, value),
+                        'empty': (0, 0, 0), 'project': (a, value)}[mode]
             for j, word in enumerate((-1, *expected, -1)):
                 lines.extend([f'movabsq ${word}, %r10', f'cmpq %r10, {j * 8}(%rsp)', 'jne .Lbad'])
         lines.extend(['movl $42, %edi', 'jmp .Ldone', '.Lbad:', 'movl $1, %edi', '.Ldone:'])

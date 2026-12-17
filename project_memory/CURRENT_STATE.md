@@ -98,3 +98,5 @@ M9 — Conferidos os relatórios de memória de f52bdcdc em Linux e Windows. Imp
 M9 — A revisão 225c6ed passou em 31 verificações de efeitos nos dois alvos. Linux inclui prova de agregados com a rotina de referência M3.
 
 M9 — O emissor ELF Linux admite projeções de registros planos para registros e opções. Os três exemplos passaram em 12 chamadas no pacote local.
+
+M9 — Registros aninhados, projeção direta e opção de registro validados no ELF Linux. Os sete exemplos instalados cobrem 28 chamadas.

@@ -134,8 +134,55 @@ class ScalarEmissionTests(unittest.TestCase):
             capture_output=True, timeout=45,
         )
 
+    def test_nested_record_native_matches_interpreter(self):
+        import random
+
+        for mode in ('nested', 'wrapped', 'empty', 'project'):
+            source = Path(f'ailig/examples/m9_record_{mode}.ailig').read_text(encoding='utf-8')
+            _, bodies, linked = compile_g_profile(source)
+            arg_type = bodies['main']['blocks'][0]['parameters'][0]['type_sha256']
+            self.cir.write_bytes(canonical_bytes(linked))
+            obj = self.root / 'nested.o'
+            emitted = self.run_emitter(obj, terminal_traps=True)
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            rng = random.Random(904)
+            code = ['.text', '.globl _start', '_start:', 'subq $48, %rsp']
+            data = ['.section .rodata', '.balign 8']
+            for index in range(32):
+                a, b, c = (rng.getrandbits(bits) for bits in (8, 64, 16))
+                arg = dict(type_sha256=arg_type, value=dict(body=dict(a=a, b=b), c=c))
+                value = execute_structured_linked_module_0_3(linked, 'main', [arg])['result']['value']
+                if mode == 'nested':
+                    words = [value['head'], value['pair']['code'], value['pair']['data']]
+                elif mode == 'project':
+                    words = [value['a'], value['b']]
+                elif value['case'] == 'some':
+                    words = [1, value['value']['a'], value['value']['b']]
+                else:
+                    self.assertEqual(value, {'case': 'none'})
+                    words = [0, 0, 0]
+                data.extend([f'input{index}:', f'.quad {a}, {b}, {c}'])
+                code.extend(f'movq $-1, {n * 8}(%rsp)' for n in range(5))
+                code.extend(['lea 8(%rsp), %rdi', f'lea input{index}(%rip), %rsi', 'call ailig_entry'])
+                for n, word in enumerate([-1, *words, -1]):
+                    code.extend([f'movabsq ${word}, %r10', f'cmpq %r10, {8*n}(%rsp)', 'jne fail'])
+            code.extend(['xor %edi, %edi', 'jmp exit', 'fail:', 'mov $1, %edi', 'exit:',
+                         'mov $60, %eax', 'syscall'])
+            data.append('.section .note.GNU-stack,"",@progbits')
+            asm, wrapper, exe = (self.root / name for name in ('case.s', 'case.o', 'case'))
+            asm.write_text('\n'.join(code + data) + '\n', encoding='ascii')
+            subprocess.run([self.assembler, '-o', wrapper, asm], check=True)
+            subprocess.run(['ld', '-o', exe, wrapper, obj], check=True)
+            self.assertEqual(subprocess.run([exe], cwd=self.root, timeout=5).returncode, 0, mode)
+
     def test_record_argument_boundaries(self):
-        source = Path('ailig/examples/m9_record_option.ailig').read_text(encoding='utf-8')
+        self.check_record_boundaries('option')
+
+    def test_nested_record_argument_boundaries(self):
+        self.check_record_boundaries('nested')
+
+    def check_record_boundaries(self, mode):
+        source = Path(f'ailig/examples/m9_record_{mode}.ailig').read_text(encoding='utf-8')
         self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
         obj = self.root / 'record.o'
         self.assertNotEqual(self.run_emitter(obj).returncode, 0)
@@ -156,13 +203,13 @@ class ScalarEmissionTests(unittest.TestCase):
 _start:
     subq $64, %rsp
     mov %rsp, %rdi
-    lea 16(%rsp), %rsi
+    lea 32(%rsp), %rsi
     movq $0, (%rsi)
     movq $42, 8(%rsi)
     movq $0, 16(%rsi)
     {change}
     call ailig_entry
-    mov 8(%rsp), %rdi
+    mov {16 if mode == "nested" else 8}(%rsp), %rdi
     mov $60, %eax
     syscall
 .section .note.GNU-stack,"",@progbits

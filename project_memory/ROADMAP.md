@@ -44,3 +44,5 @@ M9 — Revisar a cobertura de ABI de agregados e a proveniência de distribuiç�
 M9 — A referência de agregados é independente da geração escalar. Manter essa distinção na matriz de suporte e revisar a proveniência dos pacotes.
 
 M9 — Geração inicial de registros implementada. Permanecem agregados aninhados e chamadas entre funções fora do recorte. Revisar proveniência da distribuição.
+
+M9 — Registros aninhados implementados para uma função sem efeitos. Permanecem chamadas entre funções e proveniência de distribuição.

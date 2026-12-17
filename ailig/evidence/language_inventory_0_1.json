@@ -343,14 +343,14 @@
           {
             "hash_mode": "utf8-lf",
             "path": ".github/workflows/ailig-toolchain-packages.yml",
-            "sha256": "f55f1fc0c0a3f8348a104930adc483da03ab5341b3aef21b6d0a6c733a8df82d"
+            "sha256": "f679347f92c075ccb1d52dd49f2605d9bed32322a99166acc227d2ddec298033"
           }
         ],
         "python": [
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "dc78e53c99c346fd89bbdb91776a71a4a5868f252512338817415eb7441f8f3e"
+            "sha256": "be5bfe1242420d7c81b81c3e4f2e9ab39e2f9cdbb7842ebb16260ad091772d35"
           }
         ],
         "rust": [],
@@ -660,7 +660,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "dc78e53c99c346fd89bbdb91776a71a4a5868f252512338817415eb7441f8f3e"
+            "sha256": "be5bfe1242420d7c81b81c3e4f2e9ab39e2f9cdbb7842ebb16260ad091772d35"
           }
         ],
         "rust": [],
@@ -675,7 +675,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "9f75367bd33788f06f76350b7130788ba9aef6f4525c63e1c07010f5344ff0a5"
+            "sha256": "3c953d4dec6da6608d770eaa149dabfae0cbdb41c0965a87435dc9a27bb7a14f"
           }
         ]
       },
@@ -1994,12 +1994,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "8f49dca9806e94c344858c890d8572190133aaedef459e29e03dadc011f4f845"
+            "sha256": "e49b50c2bd05196c220adc3e77edba5de301dbcccc251ad11432fd8d8842a438"
           },
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/toolchain_bundle_0_4.py",
-            "sha256": "dc78e53c99c346fd89bbdb91776a71a4a5868f252512338817415eb7441f8f3e"
+            "sha256": "be5bfe1242420d7c81b81c3e4f2e9ab39e2f9cdbb7842ebb16260ad091772d35"
           }
         ],
         "rust": [],
@@ -2014,12 +2014,12 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "9f75367bd33788f06f76350b7130788ba9aef6f4525c63e1c07010f5344ff0a5"
+            "sha256": "3c953d4dec6da6608d770eaa149dabfae0cbdb41c0965a87435dc9a27bb7a14f"
           },
           {
             "hash_mode": "utf8-lf",
             "path": ".github/workflows/ailig-toolchain-packages.yml",
-            "sha256": "f55f1fc0c0a3f8348a104930adc483da03ab5341b3aef21b6d0a6c733a8df82d"
+            "sha256": "f679347f92c075ccb1d52dd49f2605d9bed32322a99166acc227d2ddec298033"
           },
           {
             "hash_mode": "utf8-lf",
@@ -2610,7 +2610,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "3b8165527e7a9cdbfcbae170ef6fe28223ef0e14f707ad8589355ba5ffa60935"
+            "sha256": "bbf65488a611e557bc75efa36123d196a9d017309e9079e782b3fb20dc7976e8"
           }
         ],
         "python": [
@@ -3222,7 +3222,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "8f49dca9806e94c344858c890d8572190133aaedef459e29e03dadc011f4f845"
+            "sha256": "e49b50c2bd05196c220adc3e77edba5de301dbcccc251ad11432fd8d8842a438"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3326,7 +3326,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "ailig/backends/x86_64_scalar_0_1.py",
-            "sha256": "8f49dca9806e94c344858c890d8572190133aaedef459e29e03dadc011f4f845"
+            "sha256": "e49b50c2bd05196c220adc3e77edba5de301dbcccc251ad11432fd8d8842a438"
           },
           {
             "hash_mode": "utf8-lf",
@@ -3542,7 +3542,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "docs/fixtures/test_ailig_m4_scalar.py",
-            "sha256": "9f75367bd33788f06f76350b7130788ba9aef6f4525c63e1c07010f5344ff0a5"
+            "sha256": "3c953d4dec6da6608d770eaa149dabfae0cbdb41c0965a87435dc9a27bb7a14f"
           },
           {
             "hash_mode": "utf8-lf",
@@ -4441,8 +4441,8 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "831421051402d2344b70829701ba779d8f846093d1e3768a53e2fddc0464c48b",
-  "normative_matrix_sha256": "a2f1cf8e83e2fa2f4afb8e54571be694658625eda5d57758bd31579358f9e9bf",
+  "inventory_sha256": "31560f74fe9fc179479ed4ad1d86a11ff881933cbf1504d82f1d6449f759f22f",
+  "normative_matrix_sha256": "79ff37b25925a24946d552996216ad5e8ed76724d07395afc2aa0376b6a0bb06",
   "operations": [
     {
       "admissions": [
@@ -18285,7 +18285,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/toolchain_bundle_0_4.py",
-      "sha256": "dc78e53c99c346fd89bbdb91776a71a4a5868f252512338817415eb7441f8f3e"
+      "sha256": "be5bfe1242420d7c81b81c3e4f2e9ab39e2f9cdbb7842ebb16260ad091772d35"
     },
     {
       "hash_mode": "utf8-lf",

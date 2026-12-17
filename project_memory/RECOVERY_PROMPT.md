@@ -87,3 +87,5 @@ No PR #9, conferir report.effects nos dois alvos e abi.calls no artefato ailig-i
 Verificar abi.aggregate_fixture no artefato ailig-installed do Linux. A prova em assembly não habilita geração geral de agregados no backend.
 
 Conferir abi.compiled_records no relatório instalado Linux do PR #9. Distinguir as 12 chamadas geradas das 33 chamadas de referência.
+
+No PR #9, confirmar os sete itens de abi.compiled_records em Linux e verificar a CI de conformidade geral.

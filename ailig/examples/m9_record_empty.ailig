@@ -1,0 +1,8 @@
+ailig 0.4
+module native.empty
+profile freestanding
+export fn main(arg:record<body:record<a:u8,b:u64>,c:u16>) -> option<record<a:u8,b:u64>>
+  block entry(arg:record<body:record<a:u8,b:u64>,c:u16>)
+    let out:option<record<a:u8,b:u64>> = option.none
+    return out
+end

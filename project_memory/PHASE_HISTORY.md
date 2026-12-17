@@ -130,3 +130,5 @@ M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30
 - 17/12/2026 — M9. Exercitadas 33 chamadas de agregados e oito mutações negativas da rotina de referência Linux x86-64.
 
 - 17/12/2026 — M9. Implementada emissão de registros e opções com validação de alinhamento, sobreposição e preenchimento. Cobertura de rejeição com UD2.
+
+- 17/12/2026 — M9. Comparadas 128 execuções nativas com o interpretador em quatro programas de registros aninhados.

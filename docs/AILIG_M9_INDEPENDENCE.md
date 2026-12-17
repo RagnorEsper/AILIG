@@ -194,12 +194,14 @@ após erro, extensão incorreta e aceitação de preenchimento inválido.
 ## Emissão nativa de registros no Linux x86-64
 
 O emissor aceita uma função freestanding sem efeitos, com um bloco, um
-parâmetro de registro plano e retorno por endereço oculto. O registro contém
-de 1 a 32 campos u8, u16, u32 ou u64. A função pode extrair campos por
-record.get e concluir com record.make, option.some ou option.none. O layout
+parâmetro de registro e retorno por endereço oculto. Cada registro contém
+de 1 a 32 campos de tipos u8, u16, u32, u64 ou outros registros. Entrada e
+saída admitem até 4096 bytes cada, respeitados os limites do sistema de tipos.
+A função pode encadear record.get e record.make, devolver um subregistro
+ou construir uma opção de inteiro ou registro com option.some ou option.none. O layout
 vem de physical_layout_0_4. Use --source e --terminal-traps com a ABI M3.
 Não há suporte nesta extensão para funções auxiliares, chamadas entre módulos,
-agregados aninhados, cálculos intermediários ou despacho indireto.
+opções dentro de registros, cálculos intermediários ou despacho indireto.
 
 O chamador fornece buffers distintos, acessíveis e com vida útil válida.
 O código verifica endereços nulos, alinhamento, sobreposição e preenchimento
@@ -209,7 +211,14 @@ está mapeado ou que o buffer tem o tamanho declarado.
 
 O teste instalado compila duas vezes cada exemplo, compara os objetos e
 executa quatro chamadas por programa, com entrada somente para leitura
-e guardas no retorno. Os casos são [reordenação](../ailig/examples/m9_record_copy.ailig),
+e guardas no retorno. Os casos planos são [reordenação](../ailig/examples/m9_record_copy.ailig),
 [presença](../ailig/examples/m9_record_option.ailig) e
 [ausência](../ailig/examples/m9_record_none.ailig). A evidência aparece em
 abi.compiled_records, separada da rotina de referência do M3.
+
+Os quatro casos adicionais exercitam [reconstrução](../ailig/examples/m9_record_nested.ailig),
+[projeção direta](../ailig/examples/m9_record_project.ailig),
+[opção com registro](../ailig/examples/m9_record_wrapped.ailig) e
+[opção vazia](../ailig/examples/m9_record_empty.ailig). Os sete exemplos
+totalizam 28 chamadas no pacote. A suíte do emissor também compara 128
+entradas reproduzíveis com o interpretador e verifica rejeições por UD2.

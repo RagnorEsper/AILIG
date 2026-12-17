@@ -729,74 +729,95 @@ def _atomic_function(entry_symbol, instructions, checked_cells):
 
 
 def _record_assembly(body, signature, symbol):
-    """Lower a flat unsigned record projection to an M3 hidden return slot."""
+    """Lower a nested unsigned record projection to an M3 hidden return slot."""
     from ailig.physical_layout_0_4 import build
 
     def layout(node):
         return build(dict(profile='freestanding', type=node, representation='native',
                           target=dict(pointer_bits=64, endianness='little', maximum_alignment=16)))['layout']
 
-    def fields(node):
+    def fields(node, desc, base=0):
+        if node['kind'] == 'primitive' and node['name'] in ('u8', 'u16', 'u32', 'u64'):
+            return base, desc['size_bytes']
         if node['kind'] != 'record' or not 1 <= len(node['fields']) <= 32:
-            raise ValueError('expected a flat record with 1..32 fields')
-        for field in node['fields']:
-            if field['type'].get('name') not in ('u8', 'u16', 'u32', 'u64'):
-                raise ValueError('expected unsigned scalar fields')
-        return {f['name']: (f['offset_bytes'], f['layout']['size_bytes'])
-                for f in layout(node)['fields']}
+            raise ValueError('expected unsigned scalars or records with 1..32 fields')
+        return {field['name']: fields(field['type'], item['layout'], base + item['offset_bytes'])
+                for field, item in zip(node['fields'], desc['fields'], strict=True)}
+
+    def leaves(tree):
+        if isinstance(tree, tuple):
+            yield tree
+        else:
+            for child in tree.values():
+                yield from leaves(child)
+
+    def copies(value, destination):
+        if isinstance(destination, tuple):
+            if not isinstance(value, tuple) or value[1] != destination[1]:
+                raise ValueError('aggregate copy width mismatch')
+            yield value[0], destination[0], value[1]
+        else:
+            if not isinstance(value, dict) or value.keys() != destination.keys():
+                raise ValueError('aggregate field mismatch')
+            for name, child in destination.items():
+                yield from copies(value[name], child)
 
     if signature['effects'] or signature['abi'] != 'ailig' or len(body['blocks']) != 1:
         raise ValueError('record emission requires one pure entry block')
     source, = signature['parameters']
-    inputs = fields(source)
+    if source['kind'] != 'record':
+        raise ValueError('expected one record parameter')
     result = signature['result']
+    input_layout, shape = layout(source), layout(result)
+    if max(input_layout['size_bytes'], shape['size_bytes']) > 4096:
+        raise ValueError('aggregate entry exceeds 4096-byte lowering limit')
+    inputs = fields(source, input_layout)
     block = body['blocks'][0]
     param, = block['parameters']
-    ops = block['operations']
-    if not ops or block['terminator'].get('kind') != 'return' or (
-            block['terminator']['value'].get('source') != ops[-1]['id'] + ':value'):
+    term = block['terminator']
+    if term['kind'] != 'return':
         raise ValueError('expected direct aggregate return')
-    offsets = {}
-    for op in ops[:-1]:
-        if op['op'] != 'record.get' or op['inputs'][0].get('source') != 'param:' + param['name']:
-            raise ValueError('expected projections of the input record')
-        offsets[op['id'] + ':value'] = inputs[op['selector']]
-    last = ops[-1]
-    shape = layout(result)
+    values = {'param:' + param['name']: inputs}
     tag = None
-    if result['kind'] == 'record' and last['op'] == 'record.make':
-        destinations = fields(result)
-    elif result['kind'] == 'option' and last['op'] in ('option.none', 'option.some'):
-        if result['value'].get('name') not in ('u8', 'u16', 'u32', 'u64'):
-            raise ValueError('expected unsigned option payload')
-        tag = int(last['op'] == 'option.some')
-        destinations = {'payload': (shape['payload_offset_bytes'], layout(result['value'])['size_bytes'])} if tag else {}
+    for op in block['operations']:
+        ref = op['id'] + ':value'
+        ports = {p['name']: values[p['source']] for p in op['inputs'] if 'source' in p}
+        if len(ports) != len(op['inputs']):
+            raise ValueError('expected record projections or constructors')
+        if op['op'] == 'record.get':
+            values[ref] = ports['value'][op['selector']]
+        elif op['op'] == 'record.make':
+            values[ref] = ports
+        elif op['op'] in ('option.some', 'option.none') and term['value']['source'] == ref:
+            tag = int(op['op'] == 'option.some')
+            values[ref] = ports.get('payload')
+        else:
+            raise ValueError('unsupported operation in record projection')
+    returned = values[term['value']['source']]
+    if result['kind'] == 'record':
+        destination = fields(result, shape)
+    elif result['kind'] == 'option' and tag is not None:
+        destination = fields(result['value'], layout(result['value']), shape['payload_offset_bytes'])
     else:
-        raise ValueError('unsupported aggregate constructor')
+        raise ValueError('unsupported aggregate return')
     lines = ['.text', f'.globl {symbol}', f'.hidden {symbol}', f'.type {symbol},@function', symbol + ':']
-    for register, desc in (('%rsi', layout(source)), ('%rdi', shape)):
+    for register, desc in (('%rsi', input_layout), ('%rdi', shape)):
         lines.extend([f'testq {register}, {register}', 'jz .Linvalid'])
         if desc['alignment'] > 1:
             lines.extend([f"testq ${desc['alignment'] - 1}, {register}", 'jnz .Linvalid'])
     lines.extend(['movq %rdi, %rax', 'subq %rsi, %rax',
-                  f"cmpq ${layout(source)['size_bytes']}, %rax", 'jb .Linvalid',
+                  f"cmpq ${input_layout['size_bytes']}, %rax", 'jb .Linvalid',
                   'movq %rsi, %rax', 'subq %rdi, %rax',
                   f"cmpq ${shape['size_bytes']}, %rax", 'jb .Linvalid'])
-    occupied = {i for start, width in inputs.values() for i in range(start, start + width)}
-    for i in range(layout(source)['size_bytes']):
+    occupied = {i for start, width in leaves(inputs) for i in range(start, start + width)}
+    for i in range(input_layout['size_bytes']):
         if i not in occupied:
             lines.extend([f'cmpb $0, {i}(%rsi)', 'jne .Linvalid'])
     # Slots are distinct by ABI contract. Initialize all padding and inactive bytes.
     lines.extend([f"movb $0, {i}(%rdi)" for i in range(shape['size_bytes'])])
     if tag is not None:
         lines.append(f'movl ${tag}, (%rdi)')
-    for port in last['inputs']:
-        if port.get('source') not in offsets:
-            raise ValueError('aggregate fields must come from record.get')
-        src, width = offsets[port['source']]
-        dst, size = destinations[port['name']]
-        if width != size:
-            raise ValueError('aggregate copy width mismatch')
+    for src, dst, width in (() if tag == 0 else copies(returned, destination)):
         reg = {1: '%al', 2: '%ax', 4: '%eax', 8: '%rax'}[width]
         lines.extend([f'mov {src}(%rsi), {reg}', f'mov {reg}, {dst}(%rdi)'])
     lines.extend(['ret', '.Linvalid:', 'ud2', f'.size {symbol},.-{symbol}',

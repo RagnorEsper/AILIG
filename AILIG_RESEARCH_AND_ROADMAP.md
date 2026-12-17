@@ -374,7 +374,7 @@ A promoção de `ai-graph-patch` continua sujeita aos critérios próprios.
 
 ### M9 — Independência operacional, conformidade e distribuição — parcial
 
-O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Linux GNU e Windows MSVC passaram sem checkout na revisão 54b924ad. Execução offline Linux aprovada em eaddd086. Medições comparativas cobrem até 194 blocos. Conformidade instalada com 251 transações de inteiros e tipos, 45 casos de memória, 31 verificações de efeitos e, no Linux, 16 casos de concorrência simulada e quatro chamadas ABI escalares. O emissor Linux x86-64 gera funções de registro plano com retorno de registro ou opção. O pacote executa 12 chamadas geradas e 33 chamadas de referência. Faltam outros perfis e proveniência assinada.
+O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Linux GNU e Windows MSVC passaram sem checkout na revisão 54b924ad. Execução offline Linux aprovada em eaddd086. Medições comparativas cobrem até 194 blocos. Conformidade instalada com 251 transações de inteiros e tipos, 45 casos de memória, 31 verificações de efeitos e, no Linux, 16 casos de concorrência simulada e quatro chamadas ABI escalares. O emissor Linux x86-64 gera funções de registros planos e aninhados com retorno de registro ou opção. O pacote executa 28 chamadas geradas e 33 chamadas de referência. Faltam outros perfis e proveniência assinada.
 
 Demonstrar em instalação limpa que o pacote permite criar, compilar,
 executar, testar e diagnosticar programas sem checkout do projeto no alvo
