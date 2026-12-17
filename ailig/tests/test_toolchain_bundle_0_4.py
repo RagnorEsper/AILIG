@@ -3,6 +3,9 @@ import hashlib
 import os
 from pathlib import Path
 import stat
+import sys
+import platform
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -142,6 +145,36 @@ class IndependenceTests(unittest.TestCase):
             manifest.write_text(json.dumps(dict(target='unsupported', files=files)))
             with self.assertRaisesRegex(ValueError, 'incompatible package target'):
                 bundle.independence(prefix)
+
+
+class InstalledEffectsTests(unittest.TestCase):
+    def test_rehashed_mutations_leave_original_unchanged(self):
+        from ailig.conformance.run_installed_0_4 import altered_receipts, canonical
+        for stem in ('clock', 'file', 'create'):
+            path = Path(bundle.__file__).parent / f'examples/hosted_{stem}_replay_0_4.json'
+            original = json.loads(path.read_bytes())
+            mutations = dict(altered_receipts(original))
+            self.assertEqual(set(mutations), {'hash', 'result', 'read-only', 'extra', 'artifact'})
+            self.assertEqual(original, json.loads(path.read_bytes()))
+            for name, changed in mutations.items():
+                self.assertNotEqual(original, changed)
+                digest = changed.pop('receipt_sha256')
+                self.assertEqual(name != 'hash', digest == hashlib.sha256(canonical(changed)).hexdigest())
+
+    @unittest.skipUnless(sys.platform == 'linux' and platform.machine() == 'x86_64', 'Linux x86-64')
+    def test_stack_probe_detects_corruption(self):
+        entry, data = bundle.stack_probe()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, obj, exe = (root / name for name in ('test.s', 'test.o', 'test'))
+            for mutation in ['', 'movl %esi, %eax', 'std', *[f'xorq %{reg}, %{reg}' for reg in bundle.PRESERVED]]:
+                with self.subTest(mutation=mutation):
+                    source.write_text('.text\n.globl _start\n_start:\n' + entry +
+                                      'movq $60, %rax\nsyscall\nailig_entry:\nmovq %rsi, %rax\n' +
+                                      mutation + '\nret\n' + data, encoding='ascii')
+                    subprocess.run(['as', '--64', '-o', obj, source], check=True, timeout=10)
+                    subprocess.run(['ld', '-o', exe, obj], check=True, timeout=10)
+                    self.assertEqual(subprocess.run([exe], timeout=10).returncode, 1 if mutation else 42)
 
 
 class InstalledMemoryTests(unittest.TestCase):

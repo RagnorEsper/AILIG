@@ -101,6 +101,100 @@ def memory_campaign(prefix):
     return dict(cases=45, rejected=rejected, status='passed')
 
 
+def canonical(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'),
+                      allow_nan=False).encode()
+
+
+def altered_receipts(original):
+    yield 'hash', dict(original, receipt_sha256='0' * 64)
+    for label in ('artifact', 'result', 'read-only', 'extra'):
+        changed = json.loads(canonical(original))
+        del changed['receipt_sha256']
+        if label == 'artifact':
+            changed['artifact_sha256'] = '0' * 64
+        elif label == 'result':
+            changed['kernel_outcome']['receipt']['result']['value'] = 0
+        elif label == 'read-only':
+            changed['read_only'] = True
+        else:
+            changed['extra'] = True
+        changed['receipt_sha256'] = hashlib.sha256(canonical(changed)).hexdigest()
+        yield label, changed
+
+
+def effect_campaign(prefix):
+    binary = prefix / 'bin' / ('ailig.exe' if os.name == 'nt' else 'ailig')
+    passed = []
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory).resolve()
+        root, state = work / 'root', work / 'state'
+        root.mkdir()
+        state.mkdir()
+        source = root / 'input.txt'
+        source.write_bytes(b'hello')
+        target = root / 'result.txt'
+        record = work / 'receipt.json'
+
+        def invoke(family, label, *args, reject=False):
+            process = subprocess.run([binary, 'hosted-' + family, *args], cwd=work,
+                                     capture_output=True, timeout=30)
+            result = json.loads(process.stdout or process.stderr)
+            if process.returncode != (2 if reject else 0) or (
+                    reject and (result.get('valid') is not False or not result.get('error'))):
+                raise ValueError(f'unexpected effect response: {family}/{label}')
+            passed.append(family + '/' + label)
+            return result
+
+        for stem, family, grants in (
+            ('clock', 'clock', ['--allow-clock', 'timer', 'a' * 32]),
+            ('file', 'files', ['--allow-read', 'workspace', root, 'b' * 32]),
+            ('create', 'create', ['--approve-create', 'workspace', root, state, 'c' * 32, 'd' * 32]),
+        ):
+            artifact, arguments, replay = [
+                prefix / f'examples/hosted_{stem}_{part}_0_4.json'
+                for part in ('artifact', 'arguments', 'replay')]
+            original = json.loads(replay.read_bytes())
+            if canonical(invoke(family, 'fixed', 'replay', artifact, replay)) != canonical(original):
+                raise ValueError('fixed replay differs')
+            for label, changed in altered_receipts(original):
+                record.write_bytes(canonical(changed))
+                invoke(family, label, 'replay', artifact, record, reject=True)
+            invoke(family, 'missing', 'run', artifact, arguments, reject=True)
+            denied = invoke(family, 'wrong', 'run', artifact, arguments, grants[0], 'other',
+                            *grants[2:], reject=stem == 'create')
+            if stem != 'create' and (denied['status'] != 'failed' or denied['observations'] != []
+                    or denied['terminal_failure']['code'] != 'authority_denied'
+                    or denied['kernel_outcome'] is not None):
+                raise ValueError('denied operation produced an observation or kernel outcome')
+            if target.exists() or any(state.iterdir()) or source.read_bytes() != b'hello':
+                raise ValueError('unexpected filesystem change before approval')
+            live = invoke(family, 'approved', 'run', artifact, arguments, *grants)
+            if live['status'] != original['status']:
+                raise ValueError('approved operation failed')
+            if stem == 'file':
+                if live['kernel_outcome']['receipt']['result']['value'] != 5:
+                    raise ValueError('wrong file length')
+                source.unlink()
+            if stem == 'create':
+                if target.read_bytes() != b'hello!':
+                    raise ValueError('unexpected created content')
+                target.write_bytes(b'preserve')
+                conflict = invoke(family, 'conflict', 'run', artifact, arguments,
+                                  *grants[:-2], 'e' * 32, 'f' * 32)
+                if conflict['status'] != 'conflict' or target.read_bytes() != b'preserve':
+                    raise ValueError('create overwrote an existing file')
+                target.unlink()
+            record.write_bytes(canonical(live))
+            if canonical(invoke(family, 'captured', 'replay', artifact, record)) != canonical(live):
+                raise ValueError('captured replay differs')
+            if target.exists() or (stem == 'file' and source.exists()):
+                raise ValueError('replay changed filesystem')
+            if stem == 'file':
+                source.write_bytes(b'hello')
+    return dict(status='passed', cases=len(passed), checks=passed)
+
+
 def main():
     prefix = Path(sys.argv[1]).resolve(strict=True)
     if (prefix / 'manifest.json').stat().st_size > 512 * 1024:
@@ -134,6 +228,7 @@ def main():
     result['integers'] = integer_campaign(prefix)
     result['types'] = typed_campaign(prefix)
     result['memory'] = memory_campaign(prefix)
+    result['effects'] = effect_campaign(prefix)
     if manifest['target'] == 'x86_64-unknown-linux-gnu':
         result['shared'] = json.loads(subprocess.check_output(
             [sys.executable, '-E', '-S', '-m', 'ailig.installed_shared_0_4'], cwd=prefix, timeout=30))

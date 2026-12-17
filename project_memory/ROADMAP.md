@@ -38,3 +38,5 @@ M9 — Estender verificação instalada aos demais perfis após conferir os inte
 M9 — Conferir os relatórios ailig-installed de 251 transações. Ampliar cobertura de memória, concorrência e efeitos.
 
 M9 — Após a validação remota da suíte de memória, ampliar conformidade de efeitos e ABI e revisar proveniência.
+
+M9 — Revisar a cobertura de ABI de agregados e a proveniência de distribuição após validar os relatórios de efeitos.

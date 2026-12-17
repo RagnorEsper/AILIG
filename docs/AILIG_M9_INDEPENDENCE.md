@@ -153,3 +153,22 @@ São 16 casos com duas tarefas, quatro pares de valores e execução com e
 sem barreira nos modelos SC e x86-TSO. São conferidos os resultados finais
 e as contagens por resultado em 704 escalonamentos simulados. Não há medição
 do escalonador do sistema operacional ou de hardware concorrente nesta prova.
+
+## Efeitos e chamadas nativas
+
+A revisão f52bdcdc passou nos 45 casos de memória nos dois alvos e nos
+704 escalonamentos simulados no Linux. A suíte instalada acrescenta 31
+verificações de relógio, leitura e criação de arquivos em diretório temporário.
+Ela cobre permissões ausentes e incorretas, aprovação explícita, conflito
+sem sobrescrita e reprodução de recibos fixos e capturados. Verifica também
+a rejeição de alterações no resultado, identidade do artefato e campos do
+recibo mesmo após recalcular o hash externo. O teste de leitura remove o
+arquivo antes da reprodução. O de criação confirma que reproduzir o recibo
+não recria o arquivo.
+
+No Linux x86-64, native-smoke chama quatro vezes o objeto ELF do exemplo
+m4_stack_u64 com valores de 64 bits, incluindo zero, o bit mais significativo
+e o máximo sem sinal. O chamador verifica o retorno completo em RAX, o
+alinhamento inicial, a preservação de RBX, RBP, R12–R15 e RSP e a flag de
+direção limpa. A prova cobre essa assinatura escalar. Argumentos agregados
+e outras convenções de chamada exigem testes específicos.

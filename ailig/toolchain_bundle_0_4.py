@@ -588,14 +588,32 @@ def smoke(prefix:Path):
         return {'status':'passed','rust_dispatch':'passed','independence':lifecycle,'mmu_receipt_sha256':mmu['receipt_sha256'],'queues_receipt_sha256':queues['receipt_sha256'],'irq_receipt_sha256':irq['receipt_sha256'],'dma_receipt_sha256':dma['receipt_sha256'],'device_receipt_sha256':device['receipt_sha256'],'checked_examples':checked,'project_commands':list(results),'structured_commands':list(structured_results),'hosted_clock':{'live':'passed','replay':'passed'},'hosted_files':{'live':'passed','replay':'passed'},'hosted_create':{'live':'passed','conflict':'passed','replay':'passed'},'approved_create_provider':{'live':'passed','repeat':'passed','denied':'passed'},'systems_integer_result':56,'memory_result':7,'float_result':numerical['result'],'repair_reports':repairs,'diagnostics':'passed','projection_sha256':report['projection_sha256'],'graph_nodes':len(snapshot['nodes']),'target':json.loads((prefix/'manifest.json').read_text())['target']}
 
 
+PRESERVED = ('rbx', 'rbp', 'r12', 'r13', 'r14', 'r15')
+STACK_VALUES = (42, 0, 1 << 63, (1 << 64) - 1)
+
+
+def stack_probe():
+    """Check full u64 returns, preserved state and DF on repeated ABI calls."""
+    lines = ['cld', 'testq $15, %rsp', 'jnz .Lbad', 'movq %rsp, .Lsaved(%rip)']
+    markers = {reg: 0x1234567800000001 + i for i, reg in enumerate(PRESERVED)}
+    for reg, value in markers.items():
+        lines.append(f'movabsq ${value}, %{reg}')
+    for value in STACK_VALUES:
+        lines.extend(['movq $1, %rdi', f'movabsq ${value}, %rsi', 'call ailig_entry',
+                      'cmpq .Lsaved(%rip), %rsp', 'jne .Lbad',
+                      f'movabsq ${value}, %r10', 'cmpq %r10, %rax', 'jne .Lbad',
+                      'pushfq', 'popq %r10', 'testq $1024, %r10', 'jnz .Lbad'])
+        for reg, marker in markers.items():
+            lines.extend([f'movabsq ${marker}, %r10', f'cmpq %r10, %{reg}', 'jne .Lbad'])
+    lines.extend(['movl $42, %edi', 'jmp .Ldone', '.Lbad:', 'movl $1, %edi', '.Ldone:'])
+    return '\n'.join(lines) + '\n', '.data\n.balign 8\n.Lsaved: .quad 0\n'
+
+
 def native_smoke(prefix: Path):
     prefix = prefix.resolve(strict=True)
     if json.loads((prefix / 'manifest.json').read_bytes())['target'] != 'x86_64-unknown-linux-gnu':
         raise ValueError('native compiler smoke requires the Linux x86-64 bundle')
-    stack_entry = (
-        '    movq $1, %rdi\n    movq $42, %rsi\n    call ailig_entry\n'
-        '    movq %rax, %rdi\n'
-    )
+    stack_entry, stack_data = stack_probe()
     atomic_entry = (
         '    leaq .Lpayload(%rip), %rdi\n    leaq .Lsignal(%rip), %rsi\n'
         '    movq $21, %rdx\n    call ailig_entry\n    xorl %edi, %edi\n'
@@ -605,7 +623,8 @@ def native_smoke(prefix: Path):
         '    movl $42, %edi\n.Lexit:\n'
     )
     cells = '.data\n.balign 8\n.Lpayload: .quad 0\n.Lsignal: .quad 0\n'
-    stack = _native_fixture(prefix, 'm4_stack_u64.ailig', stack_entry, (b'(%rsp)',))
+    stack = _native_fixture(prefix, 'm4_stack_u64.ailig', stack_entry, (b'(%rsp)',), data=stack_data)
+    stack['abi'] = dict(calls=len(STACK_VALUES), preserved=[*PRESERVED, 'rsp'], direction_flag='clear')
     atomic = _native_fixture(
         prefix, 'm5_atomic_u64.ailig', atomic_entry, (b'lock xadd', b'mfence', b'ud2'),
         data=cells, terminal_traps=True,

@@ -92,3 +92,5 @@ M9 — Pacote Linux recompilado passou em 181 transações inteiras, conformidad
 M9 — Os pacotes de 4dba848 passaram nos jobs de construção Linux GNU e Windows MSVC. A suíte instalada passa a incluir 70 transações adicionais.
 
 M9 — Conferidos os relatórios de 110ac66 nos dois alvos. Suíte de memória e modelos SC e x86-TSO integrados à conformidade instalada.
+
+M9 — Conferidos os relatórios de memória de f52bdcdc em Linux e Windows. Implementados efeitos e prova de ABI escalar Linux.
