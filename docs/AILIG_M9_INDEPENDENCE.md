@@ -303,3 +303,22 @@ O candidato confere as raízes com a inspeção independente dos ZIPs,
 exige todos os nós alcançáveis e registra o hash dos relatórios.
 A evidência vale para o host identificado. Importações adiadas, plugins,
 cargas dinâmicas opcionais e componentes estáticos ficam fora deste teste.
+
+#### Revisão concluída em 82a57f9
+
+A [execução 50185312407](https://github.com/RagnorEsper/AILIG/actions/runs/50185312407)
+passou nos oito jobs. O [candidato](m9/82a57f9/candidate.json) foi reproduzido
+byte a byte com os artefatos baixados. Os hashes em evidence_sha256
+identificam os dois relatórios de dependências.
+
+- [Linux](m9/82a57f9/ailig-installed-x86_64-unknown-linux-gnu/closure.json)
+  com glibc 2.39. As quatro bibliotecas já eram diretas. Nenhuma adicional.
+- [Windows Server 2022](m9/82a57f9/ailig-installed-x86_64-pc-windows-msvc/closure.json).
+  Os 111 nomes de importação correspondem a cinco DLLs. O contrato
+  api-ms-win-core-synch-l1-2-0.dll aponta para kernelbase.dll. Apenas
+  ailig e ailig-validator acrescentam uma DLL exclusivamente indireta,
+  rpcrt4.dll via ws2_32.dll.
+
+Nenhuma referência ordinária ficou sem resolução nos dez executáveis.
+O campo runtime_review do inventário Cargo permanece pendente para
+a revisão mais ampla dos componentes estáticos e do ambiente de execução.
