@@ -94,3 +94,5 @@ M9 — Os pacotes de 4dba848 passaram nos jobs de construção Linux GNU e Windo
 M9 — Conferidos os relatórios de 110ac66 nos dois alvos. Suíte de memória e modelos SC e x86-TSO integrados à conformidade instalada.
 
 M9 — Conferidos os relatórios de memória de f52bdcdc em Linux e Windows. Implementados efeitos e prova de ABI escalar Linux.
+
+M9 — A revisão 225c6ed passou em 31 verificações de efeitos nos dois alvos. Linux inclui prova de agregados com a rotina de referência M3.

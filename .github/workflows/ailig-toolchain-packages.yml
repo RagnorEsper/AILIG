@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "ailig/**"
+      - "docs/fixtures/ailig_m3_aggregate_call.s"
+      - "docs/fixtures/ailig_m3_target_abi_0_1.json"
       - ".github/workflows/ailig-toolchain-packages.yml"
 
 permissions:
@@ -125,6 +127,11 @@ jobs:
                   [sys.executable, str(prefix / "bundle.py"), "native-smoke", str(prefix)], cwd=temp))
               if native["abi"]["calls"] != 4 or native["status"] != "passed":
                   raise SystemExit("incomplete native ABI checks")
+              aggregate = native["abi"]["aggregate_fixture"]
+              fixture = root / "docs/fixtures/ailig_m3_aggregate_call.s"
+              if (aggregate["calls"] != 33 or aggregate["rejected"] != 6 or
+                      aggregate["fixture_sha256"] != hashlib.sha256(fixture.read_bytes()).hexdigest()):
+                  raise SystemExit("aggregate ABI evidence differs")
               evidence["abi"] = native["abi"]
           (temp / "installed.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
       - uses: actions/upload-artifact@v4

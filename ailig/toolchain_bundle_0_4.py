@@ -136,6 +136,7 @@ def create_bundle(repository:Path,binary_dir:Path,output:Path,*,target:str,revis
         path=repository/'ailig/examples'/f'hosted_create_provider_{name}_0_4.json'
         inputs[f'examples/{path.name}']=path
     if target == 'x86_64-unknown-linux-gnu':
+        inputs['metadata/ailig_m3_aggregate_call.s'] = repository / 'docs/fixtures/ailig_m3_aggregate_call.s'
         inputs['ailig/audit_projection.py'] = repository / 'tools/m8/projection.py'
         for path in sorted((repository / 'ailig').glob('*.py')):
             inputs[f'ailig/{path.name}'] = path
@@ -609,6 +610,51 @@ def stack_probe():
     return '\n'.join(lines) + '\n', '.data\n.balign 8\n.Lsaved: .quad 0\n'
 
 
+def aggregate_cases():
+    """Input record bytes, dispatch index, fixture status, expected option payload."""
+    for a in (0, 1, 255):
+        for b in (0, 256, 65535):
+            for c in (0, 2, 255):
+                yield bytes((a, 0, b & 255, b >> 8, c, 0)), 0, 0, a + b + c
+    for offset in (1, 5):
+        for value in (1, 255):
+            data = bytearray(6)
+            data[offset] = value
+            yield bytes(data), 0, 2, None
+    for index in (1, 0xffffffff):
+        yield bytes(6), index, 1, None
+
+
+def aggregate_probe(fixture):
+    """Exercise the M3 assembly dispatcher with a second, independent caller."""
+    cases = list(aggregate_cases())
+    lines = ['.text', '.globl probe', 'probe:', 'cld', 'subq $32, %rsp']
+    records = ['.section .rodata', '.balign 2']
+    for i, (record, index, status, payload) in enumerate(cases):
+        records.append(f'input_{i}: .byte ' + ','.join(map(str, record)))
+        # Fill the output and both guard words before *each* call.
+        lines.extend(['movq $-1, (%rsp)', 'movq $-1, 8(%rsp)', 'movq $-1, 16(%rsp)',
+                      'movq $-1, 24(%rsp)', 'leaq 8(%rsp), %rdi',
+                      f'leaq input_{i}(%rip), %rsi', f'movl ${index}, %edx', 'call dispatch',
+                      f'cmpl ${status}, %eax', 'jne .Lprobe_fail'])
+        expected = (-1, -1) if payload is None else (1, payload)
+        for offset, value in enumerate((-1, *expected, -1)):
+            lines.extend([f'cmpq ${value}, {8 * offset}(%rsp)', 'jne .Lprobe_fail'])
+    lines.extend(['xorl %edi, %edi', 'jmp .Lprobe_exit', '.Lprobe_fail:', 'movl $1, %edi',
+                  '.Lprobe_exit:', 'movl $60, %eax', 'syscall'])
+    source = fixture.read_bytes()
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        asm, obj, exe = [work / name for name in ('probe.s', 'probe.o', 'probe')]
+        asm.write_bytes(source + b'\n' + ('\n'.join(lines + records) + '\n').encode('ascii'))
+        subprocess.run(['/usr/bin/as', '--64', '-o', obj, asm], check=True, timeout=10)
+        subprocess.run(['/usr/bin/ld', '-e', 'probe', '-o', exe, obj], check=True, timeout=10)
+        if subprocess.run([exe], timeout=10).returncode:
+            raise RuntimeError('aggregate ABI fixture failed')
+        return dict(calls=len(cases), rejected=sum(case[2] != 0 for case in cases),
+                    fixture_sha256=_sha(source), executable_sha256=_sha(exe.read_bytes()))
+
+
 def native_smoke(prefix: Path):
     prefix = prefix.resolve(strict=True)
     if json.loads((prefix / 'manifest.json').read_bytes())['target'] != 'x86_64-unknown-linux-gnu':
@@ -625,6 +671,7 @@ def native_smoke(prefix: Path):
     cells = '.data\n.balign 8\n.Lpayload: .quad 0\n.Lsignal: .quad 0\n'
     stack = _native_fixture(prefix, 'm4_stack_u64.ailig', stack_entry, (b'(%rsp)',), data=stack_data)
     stack['abi'] = dict(calls=len(STACK_VALUES), preserved=[*PRESERVED, 'rsp'], direction_flag='clear')
+    stack['abi']['aggregate_fixture'] = aggregate_probe(prefix / 'metadata/ailig_m3_aggregate_call.s')
     atomic = _native_fixture(
         prefix, 'm5_atomic_u64.ailig', atomic_entry, (b'lock xadd', b'mfence', b'ud2'),
         data=cells, terminal_traps=True,

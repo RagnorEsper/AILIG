@@ -172,3 +172,21 @@ e o máximo sem sinal. O chamador verifica o retorno completo em RAX, o
 alinhamento inicial, a preservação de RBX, RBP, R12–R15 e RSP e a flag de
 direção limpa. A prova cobre essa assinatura escalar. Argumentos agregados
 e outras convenções de chamada exigem testes específicos.
+
+## Agregados na ABI de referência
+
+No Linux x86-64, o teste native-smoke também monta a rotina de referência
+[do M3](fixtures/ailig_m3_aggregate_call.s) com um segundo chamador. A prova
+exercita a convenção proposta em assembly. O backend escalar continua sem
+geração geral de chamadas com agregados.
+
+São 27 combinações válidas de campos u8, u16 e u8 em uma cópia alinhada
+somente para leitura. Cada chamada verifica os 16 bytes do retorno option
+no endereço passado em RDI, incluindo o preenchimento. Quatro registros
+com preenchimento inválido e dois índices de dispatch fora da tabela devem
+ser rejeitados sem escrever no destino. Duas palavras de guarda delimitam
+o retorno. O relatório inclui os hashes da rotina de referência e do ELF.
+
+A suíte de regressão injeta oito alterações na rotina de teste para verificar
+se o chamador detecta escritas parciais, alterações das guardas, escrita
+após erro, extensão incorreta e aceitação de preenchimento inválido.

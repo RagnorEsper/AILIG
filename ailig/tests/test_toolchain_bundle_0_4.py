@@ -147,6 +147,43 @@ class IndependenceTests(unittest.TestCase):
                 bundle.independence(prefix)
 
 
+@unittest.skipUnless(sys.platform == 'linux' and platform.machine() == 'x86_64', 'Linux x86-64')
+class AggregateProbeTests(unittest.TestCase):
+    fixture = Path(__file__).resolve().parents[2] / 'docs/fixtures/ailig_m3_aggregate_call.s'
+
+    def test_full_aggregate_matrix(self):
+        report = bundle.aggregate_probe(self.fixture)
+        self.assertEqual((report['calls'], report['rejected']), (33, 6))
+        self.assertEqual(report['fixture_sha256'], hashlib.sha256(self.fixture.read_bytes()).hexdigest())
+
+    def test_rejects_partial_return_and_out_of_bounds_writes(self):
+        self.check_mutations([
+            ('movq $1, (%rdi)', 'movl $1, (%rdi)'),
+            ('movq %rax, 8(%rdi)', 'movl %eax, 8(%rdi)'),
+            ('movq $1, (%rdi)', 'movq $0, -8(%rdi)\n    movq $1, (%rdi)'),
+            ('movq $1, (%rdi)', 'movq $0, 16(%rdi)\n    movq $1, (%rdi)'),
+        ])
+
+    def test_rejects_writes_on_failure_and_wrong_extension(self):
+        self.check_mutations([
+            ('bad_padding:', 'bad_padding:\n    movq $0, (%rdi)'),
+            ('bad_index:', 'bad_index:\n    movq $0, 8(%rdi)'),
+            ('movzwl 2(%rsi)', 'movswl 2(%rsi)'),
+            ('cmpb $0, 5(%rsi)', 'cmpb $0, 1(%rsi)'),
+        ])
+
+    def check_mutations(self, pairs):
+        original = self.fixture.read_text(encoding='utf-8')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'changed.s'
+            for before, after in pairs:
+                with self.subTest(change=after):
+                    self.assertEqual(original.count(before), 1)
+                    path.write_text(original.replace(before, after), encoding='utf-8')
+                    with self.assertRaisesRegex(RuntimeError, 'aggregate ABI'):
+                        bundle.aggregate_probe(path)
+
+
 class InstalledEffectsTests(unittest.TestCase):
     def test_rehashed_mutations_leave_original_unchanged(self):
         from ailig.conformance.run_installed_0_4 import altered_receipts, canonical

@@ -40,3 +40,5 @@ M9 — Conferir os relatórios ailig-installed de 251 transações. Ampliar cobe
 M9 — Após a validação remota da suíte de memória, ampliar conformidade de efeitos e ABI e revisar proveniência.
 
 M9 — Revisar a cobertura de ABI de agregados e a proveniência de distribuição após validar os relatórios de efeitos.
+
+M9 — A referência de agregados é independente da geração escalar. Manter essa distinção na matriz de suporte e revisar a proveniência dos pacotes.

@@ -83,3 +83,5 @@ Verificar os artefatos ailig-installed por alvo do PR #9 e distinguir os totais 
 Conferir os relatórios ailig-installed do PR #9. Esperados 45 casos de memória em ambos os alvos e 16 casos adicionais de modelo concorrente no Linux.
 
 No PR #9, conferir report.effects nos dois alvos e abi.calls no artefato ailig-installed do Linux.
+
+Verificar abi.aggregate_fixture no artefato ailig-installed do Linux. A prova em assembly não habilita geração geral de agregados no backend.
