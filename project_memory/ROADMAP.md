@@ -15,7 +15,7 @@ M8 iniciou transações de terminadores. Em seguida, validar dependências entre
 
 O [reparo de fluxo](../docs/AILIG_M8_CFG.md) cobre exemplos por módulo. Faltam dependências entre interfaces e avaliação com modelos.
 
-M8 · Dependências diretas cobertas em Python. Priorizar identidade em renomeações e dependências transitivas.
+M8 · Dependências diretas e transitivas cobertas em Python. Pendente paridade da ligação em Rust.
 
 M8 — Renomeação privada em Python e Rust com paridade testada em chamadas diretas e tabelas fechadas.
 

@@ -76,3 +76,5 @@ M8 parcial — Replay e reversão em memória de até 16 renomeações em lote d
 M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.
 
 M8 — Replay e reversão de históricos em Rust com testes diferenciais contra Python.
+
+M8 — Ligação transitiva em memória com intermediários fixos, revalidação após edição e teste de execução em quatro módulos.

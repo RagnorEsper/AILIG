@@ -149,12 +149,10 @@ def verify_repair(report, snapshots, candidates, allowed, cases):
     return report
 
 
-def link_workspace(root, snapshots, packages):
-    """Bind a fixed consumer to a direct package set rebuilt from pure sources."""
+def link_workspace(root, snapshots, packages, *, intermediates=None):
+    """Bind a fixed consumer to a bounded package graph rebuilt from pure sources."""
     from hashlib import sha256
-    from ailig.g_structured_linker_0_3 import link_g_structured_packages_0_3
     from ailig.source_alias_0_4 import valid_lines
-    from ailig.structured_package_store_0_3 import build_structured_package_lock_0_3
     from ailig.structured_project_0_3 import build_structured_project_manifest_0_3, build_structured_project_0_3
     from ailig.structured_runtime_artifact_0_3 import build_structured_runtime_artifact_0_3
     from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
@@ -168,13 +166,13 @@ def link_workspace(root, snapshots, packages):
         raise ValueError("expected exactly one package per module")
     limits = build_structured_linked_execution_limits_0_3(16, 1024, 2048, 65536, 262144)
     resolved = {}
-    provider_functions = set()
+
     for name, snap in sorted(modules.items()):
         linked = _replay(snap)
         if len(linked["entrypoints"]) != 1:
             raise ValueError("expected one export per package")
         for body in linked["bodies"]:
-            provider_functions.add(packages[name] + "." + body["function"])
+
             if any(op["op"] == "call.table" for block in body["blocks"] for op in block["operations"]):
                 raise ValueError("indirect provider calls require qualified tables")
         source = snap["source"]
@@ -185,8 +183,64 @@ def link_workspace(root, snapshots, packages):
         if not equal(linked, artifact["linked"]):
             raise ValueError("provider mismatch")
         resolved[packages[name]] = artifact
-    dependencies = [dict(name=k, artifact_sha256=v["artifact_sha256"]) for k, v in sorted(resolved.items())]
     identity = canonical_hash(dict(root=root, revision=revision, packages=packages))
+    if intermediates is None:
+        intermediates = {}
+    if (type(intermediates) is not dict or len(intermediates) + len(resolved) > 16
+            or resolved.keys() & intermediates.keys()):
+        raise ValueError("invalid intermediate inventory")
+    for name, source in intermediates.items():
+        if (type(name) is not str or type(source) is not str
+                or len(source.encode()) > 65536 or not valid_lines(source)):
+            raise ValueError("invalid intermediate source")
+    if not intermediates:
+        return _link_layer(root, identity, resolved)
+
+    from ailig.g_structured_linker_0_3 import IMPORT
+
+    visited, active, layers = set(), set(), {}
+
+    def visit(source, key):
+        imports = {m[1] for line in source.splitlines() if (m := IMPORT.fullmatch(line.strip()))}
+        direct = {}
+        for name in sorted(imports):
+            if name in active:
+                raise ValueError("dependency cycle")
+            if name not in resolved:
+                if name not in intermediates:
+                    raise ValueError("unknown dependency")
+                active.add(name)
+                child = intermediates[name]
+                layer = visit(child, canonical_hash(dict(package=name, source=child)))
+                active.remove(name)
+                linked = layer["link"]["linked"]
+                if len(linked["entrypoints"]) != 1 or any(
+                    op["op"] == "call.table" for body in linked["bodies"]
+                    for block in body["blocks"] for op in block["operations"]
+                ):
+                    raise ValueError("unsupported intermediate interface or table")
+                digest = layer["link"]["link_sha256"]
+                layers[name] = digest
+                resolved[name] = dict(linked=linked, artifact_sha256=digest)
+            visited.add(name)
+            direct[name] = resolved[name]
+        if sum(len(v["linked"]["bodies"]) for v in direct.values()) > 64:
+            raise ValueError("dependency expansion limit")
+        return _link_layer(source, key, direct)
+
+    workspace = visit(root, identity)
+    if visited != set(packages.values()) | set(intermediates):
+        raise ValueError("unreachable dependency")
+    return dict(workspace, layers=layers)
+
+
+def _link_layer(root, identity, resolved):
+    from ailig.g_structured_linker_0_3 import link_g_structured_packages_0_3
+    from ailig.structured_package_store_0_3 import build_structured_package_lock_0_3
+
+    provider_functions = {name + "." + body["function"] for name, artifact in resolved.items()
+                          for body in artifact["linked"]["bodies"]}
+    dependencies = [dict(name=k, artifact_sha256=v["artifact_sha256"]) for k, v in sorted(resolved.items())]
     lock = build_structured_package_lock_0_3(identity, dependencies)
     link = link_g_structured_packages_0_3(root, lock, resolved)
     imports = [i["symbol"] for i in link["imports"]]
@@ -204,13 +258,13 @@ def link_workspace(root, snapshots, packages):
     return dict(lock=lock, link=link)
 
 
-def apply_linked(root, snapshots, packages, expected_link, patch, allowed):
+def apply_linked(root, snapshots, packages, expected_link, patch, allowed, *, intermediates=None):
     """Check the consumer and providers before and after an in-memory edit."""
-    before = link_workspace(root, snapshots, packages)
+    before = link_workspace(root, snapshots, packages, intermediates=intermediates)
     if before["link"]["link_sha256"] != expected_link:
         raise ValueError("stale consumer or dependency")
     result = apply(snapshots, patch, allowed)
-    after = link_workspace(root, result["snapshots"], packages)
+    after = link_workspace(root, result["snapshots"], packages, intermediates=intermediates)
     receipt = _signed(dict(schema="ailig.cfg-link-receipt/0.5", before=expected_link,
                            after=after["link"]["link_sha256"],
                            transaction=result["receipt"]["receipt_sha256"]), "receipt_sha256")

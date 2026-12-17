@@ -36,7 +36,7 @@ do escopo, dos exemplos, das propostas tentadas e das execuções. A função
 `verify_repair(report, snapshots, candidates, allowed, cases)` recalcula o
 relatório inteiro. Os exemplos não demonstram correção para entradas arbitrárias.
 
-## Consumidor e dependências diretas
+## Consumidor e dependências diretas e transitivas
 
 Em Python, `link_workspace(root, snapshots, packages)` recebe a fonte do
 consumidor e um mapa de módulo para nome de pacote. Recompila cada provedor
@@ -46,9 +46,15 @@ em memória vincula a fonte, o mapa e a revisão dos provedores.
 `apply_linked(root, snapshots, packages, expected_link, patch, allowed)`
 exige o link_sha256 anterior, aplica a transação e refaz a ligação antes
 de devolver o novo conjunto. O recibo liga ambos os hashes à transação.
-O consumidor fica fixo. Tabelas indiretas nos provedores, dependências
-transitivas e publicação persistente permanecem fora do escopo. A operação
+O consumidor e os intermediários ficam fixos. Tabelas indiretas nos provedores
+e publicação persistente permanecem fora do escopo. A operação
 não executa automaticamente os testes comportamentais do consumidor.
+Ambas as funções aceitam `intermediates`, um mapa opcional de pacote para fonte.
+A ligação percorre os imports com até 16 pacotes e 64 corpos importados por camada.
+Cada intermediário tem uma exportação e seu hash de ligação identifica a dependência
+no lock em memória do consumidor imediato. O campo `layers` registra esses hashes.
+Ciclos, pacotes inalcançáveis e acessos a símbolos internos são rejeitados.
+
 
 ## Renomeação simultânea no módulo (Python e Rust)
 

@@ -100,15 +100,51 @@ class LinkedTransactions(unittest.TestCase):
         self.digest = self.before["link"]["link_sha256"]
 
     def test_linked_execution(self):
+        result = cfg.apply_linked(self.root, self.base, self.packages, self.digest, self.patch, {self.site})
+        self.check_execution(self.before, result["workspace"])
+
+    def check_execution(self, before, after):
         from ailig.structured_linked_executor_0_3 import execute_structured_linked_module_0_3
         from ailig.structured_linked_execution_limits_0_3 import build_structured_linked_execution_limits_0_3
-        result = cfg.apply_linked(self.root, self.base, self.packages, self.digest, self.patch, {self.site})
-        for workspace, expected in ((self.before, 42), (result["workspace"], 21)):
+        for workspace, expected in ((before, 42), (after, 21)):
             linked = workspace["link"]["linked"]
             ty = next(t["type_sha256"] for t in linked["interface"]["types"] if t["type"].get("name") == "u64")
             limits = build_structured_linked_execution_limits_0_3(8, 100, 100, 64, 256)
             out = execute_structured_linked_module_0_3(linked, "main", [dict(type_sha256=ty, value=21)], limits)
             self.assertEqual(out["result"]["value"], expected)
+
+    def test_transitive_execution(self):
+        layers = {"mid": self.root.replace("app.root", "middle"),
+                  "outer": self.root.replace("app.root", "outer").replace("demo.math.double", "mid.main")}
+        root = self.root.replace("demo.math.double", "outer.main")
+        before = cfg.link_workspace(root, self.base, self.packages, intermediates=layers)
+        digest = before["link"]["link_sha256"]
+        result = cfg.apply_linked(root, self.base, self.packages, digest, self.patch, {self.site},
+                                  intermediates=dict(reversed(list(layers.items()))))
+        after = result["workspace"]
+        self.assertEqual(set(after["layers"]), set(layers))
+        for key in layers:
+            self.assertNotEqual(before["layers"][key], after["layers"][key])
+        self.check_execution(before, after)
+        layers["mid"] += "\n"
+        with self.assertRaisesRegex(ValueError, "stale"):
+            cfg.apply_linked(root, self.base, self.packages, digest, self.patch, {self.site},
+                             intermediates=layers)
+
+    def test_transitive_rejections(self):
+        root = self.root.replace("demo.math.double", "mid.main")
+        for layers, reason in [
+            ({"mid": root}, "cycle"),
+            ({"mid": self.root, "extra": self.root}, "unreachable"),
+            ({"mid": self.root.replace("demo.math", "missing")}, "unknown"),
+            ({"demo.math": self.root}, "inventory"),
+            ({"mid": self.root.replace("value:u64", "value:bool", 1)}, "signature"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                cfg.link_workspace(root, self.base, self.packages, intermediates=layers)
+        with self.assertRaisesRegex(ValueError, "undeclared"):
+            cfg.link_workspace(root.replace("call mid.main", "call mid.demo.math.double"),
+                               self.base, self.packages, intermediates={"mid": self.root})
 
     def test_reject_stale_root_and_wrong_type(self):
         with self.assertRaisesRegex(ValueError, "stale"):
