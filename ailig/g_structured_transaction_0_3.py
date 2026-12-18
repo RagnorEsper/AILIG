@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from ailig.g_structured_source_map_0_3 import build_g_structured_source_map_0_3
@@ -21,5 +22,5 @@ def run_g_structured_transaction_0_3(source:str,source_name:str,entrypoint:Any,a
 def validate_g_structured_transaction_0_3(value:Any,source:str)->dict[str,Any]:
     if not isinstance(value,dict):raise ValueError("transaction must be object")
     expected=run_g_structured_transaction_0_3(source,value.get("source_name"),value.get("entrypoint"),value.get("arguments"),value.get("limits"))
-    if value!=expected:raise ValueError("structured source transaction mismatch")
+    if not equal(expected, value):raise ValueError("structured source transaction mismatch")
     return value

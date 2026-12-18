@@ -6,6 +6,12 @@ on:
       - main
     paths:
       - "ailig/**"
+      - "tools/review.py"
+      - "tools/test_review.py"
+      - "tools/m9/**"
+      - "docs/AILIG_M[0-9]_ACCEPTANCE.json"
+      - "docs/m9/a50f52f/**"
+      - "docs/fixtures/**"
       - ".github/workflows/ailig-conformance.yml"
       - ".github/workflows/ailig-toolchain-packages.yml"
       - ".gitattributes"
@@ -15,6 +21,12 @@ on:
   pull_request:
     paths:
       - "ailig/**"
+      - "tools/review.py"
+      - "tools/test_review.py"
+      - "tools/m9/**"
+      - "docs/AILIG_M[0-9]_ACCEPTANCE.json"
+      - "docs/m9/a50f52f/**"
+      - "docs/fixtures/**"
       - ".github/workflows/ailig-conformance.yml"
       - ".github/workflows/ailig-toolchain-packages.yml"
       - ".gitattributes"
@@ -48,6 +60,11 @@ jobs:
           python -m ailig.operation_registry_0_3
           python -m ailig.normative_matrix_0_1 --check
           python -m ailig.language_inventory_0_1 --check
+      - name: Cross-check archived milestone evidence
+        run: |
+          python -m tools.review
+          python -m unittest tools.test_review tools.m9.test_migration
+          python -m unittest discover -s ailig/packaging -p 'test_*.py'
 
   python-rust-binaries:
     name: Python Rust binaries (${{ matrix.os }})
@@ -70,7 +87,7 @@ jobs:
       - name: Install Python conformance dependencies
         run: python -m pip install -r ailig/requirements-dev.txt
       - name: Build Rust conformance binaries once
-        run: cargo build --manifest-path ailig/validator-rs/Cargo.toml --bins
+        run: cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bins
       - name: Freeze Python conformance inventory
         run: >-
           python -m ailig.conformance_shard inventory
@@ -215,11 +232,11 @@ jobs:
       - name: Check Rust formatting
         run: cargo fmt --manifest-path ailig/validator-rs/Cargo.toml --all -- --check
       - name: Lint Rust
-        run: cargo clippy --manifest-path ailig/validator-rs/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --locked --manifest-path ailig/validator-rs/Cargo.toml --all-targets -- -D warnings
       - name: Run Rust conformance suite
-        run: cargo test --manifest-path ailig/validator-rs/Cargo.toml
+        run: cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml
       - name: Compile fuzz harness
-        run: cargo check --manifest-path ailig/validator-rs/fuzz/Cargo.toml
+        run: cargo check --locked --manifest-path ailig/validator-rs/fuzz/Cargo.toml
 
   python-conformance-gate:
     name: python conformance gate (${{ matrix.platform }})

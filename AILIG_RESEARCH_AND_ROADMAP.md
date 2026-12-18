@@ -1,7 +1,9 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional em 2026-12-16 no repositório `RagnorEsper/AILIG`.
+Atualização operacional em 2026-12-18 no repositório `RagnorEsper/AILIG`.
+A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) prepara a referência para
+os benchmarks. O aceite técnico do M9 continua restrito aos pacotes de `a50f52f`.
 O M4 foi aceito e integrado à `main`. A primeira etapa do M5 foi integrada pelo
 [PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
 As medições e os workflows da revisão original são registros históricos.
@@ -124,8 +126,8 @@ O estado de aceite atual consta na seção seguinte.
 entrega integrada demonstrada. **M0–M3 foram aceitos** nas revisões registradas
 em [M0](docs/AILIG_M0_ACCEPTANCE.json), [M1](docs/AILIG_M1_ACCEPTANCE.json),
 [M2](docs/AILIG_M2_ACCEPTANCE.json) e [M3](docs/AILIG_M3_ACCEPTANCE.json).
-A evidência desses aceites pertence às revisões testadas na origem. O CI
-completo do novo repositório ainda precisa produzir evidência própria.
+A evidência desses aceites pertence às revisões testadas na origem.
+Cada revisão no repositório atual precisa de resultados próprios de CI.
 
 ### M0 — Referência consolidada e inventário executável — aceito na revisão M0
 
@@ -138,15 +140,14 @@ semântica nem confunde arquivos de teste com resultados de execução.
 
 [ADR 0008](ailig/adr/0008-initial-systems-target-and-backend-order.md) aceita o alvo
 inicial de trabalho `x86_64-unknown-none`, ELF64, e a sequência de backend voltada
-a systems/freestanding. ABI exata continua pendente em M3; Wasm/Linux são opcionais.
+a systems/freestanding. O [M3](docs/AILIG_M3_ACCEPTANCE.json) consolidou o contrato de ABI 0.1.
 Notas históricas conflitantes foram qualificadas e a tabela de gaps consolidada.
-Implementação entregue para avaliação; **M0 só fecha com gates aplicáveis
-aprovados no SHA exato**. O [registro de aceitação](docs/AILIG_M0_ACCEPTANCE.json)
+O [registro de aceitação](docs/AILIG_M0_ACCEPTANCE.json)
 identifica a revisão avaliada, resultados e estado de fechamento. Ele é um registro
 externo dos checks, não uma autoridade semântica nem entrada de seu próprio hash.
 Uma atualização posterior restrita ao registro/handoff não muda a revisão da
 implementação testada; qualquer mudança inventariada exige nova avaliação.
-Nenhuma fase posterior foi promovida.
+Os demais marcos têm registros de aceite independentes.
 
 - Mapear recurso → fonte → CIR → executor → backend → perfil → teste → promoção,
   incluindo ausências e documentos históricos. Não contar schemas como execução.
@@ -398,8 +399,9 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
 
 ### Depois do M9 — preparação da versão 1.0
 
-1. **Revisão geral.** Auditar os aceites M0–M9, reconciliar contratos e
-   implementações, corrigir regressões e congelar uma revisão de referência.
+1. **[Revisão geral M0–M9](docs/AILIG_M0_M9_REVIEW.md).** Aceites conferidos
+   e regressões corrigidas. Fixar o SHA da revisão após aprovação da CI em
+   Linux e Windows. Preservar os vínculos históricos dos pacotes do M9.
 2. **AILIG Benchmark Suite.** Comparar programas equivalentes em AILIG,
    Python, Rust e C nos recursos comuns. Incluir interpretador, compressor,
    banco em memória e máquina virtual. Registrar limitações por perfil.
@@ -472,7 +474,7 @@ O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|
 | `reference-pointer-slice` (subconjunto já promovido; não é gap ativo) | M2–M4 | Pilha escalar nativa validada no M4. Lowering geral e proveniência física pendentes |
-| `systems-effects` | M3/M5 | Backend, ligação/startup e conformance física |
+| `systems-effects` | M3/M5 | Generalização do subconjunto M5, validação física e inicialização além do laboratório M6 |
 | `hosted-capability-abi` (promovido apenas em Flow 0.5) | M7 | Distribuição/confiabilidade; integração de aplicação separada |
 | `ai-graph-patch` | M8 | Ferramentas auditáveis no M8. Comparação com modelos após revisão geral |
 

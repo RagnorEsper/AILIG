@@ -52,7 +52,7 @@
       "examples/systems_integer.ailig"
     ],
     "json_schemas": 232,
-    "python_test_modules": 201,
+    "python_test_modules": 202,
     "python_tests": [
       "tests/test_ai_typed_patch_0_4.py",
       "tests/test_algebraic_cir_0_3.py",
@@ -129,6 +129,7 @@
       "tests/test_memory_program_0_3.py",
       "tests/test_memory_stateful_program_0_4.py",
       "tests/test_memory_value_program_0_3.py",
+      "tests/test_milestone_review.py",
       "tests/test_mutation_commit.py",
       "tests/test_mutation_commit_journal.py",
       "tests/test_mutation_pending_policy.py",
@@ -278,7 +279,7 @@
     ],
     "specification_documents": 192
   },
-  "matrix_sha256": "d4b5e50d42eaf1ad3f3138116ea2d3ba5ca35163158c7e52bbacf4ece1c2c24a",
+  "matrix_sha256": "06b554270edb5657a736df83fb11901171d5d8a17b7a906550dc1c8319cfcb20",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -836,7 +837,7 @@
       "semantic_ids": [
         "ailig.g-structured-source-map/0.3"
       ],
-      "sha256": "c7f0eba3c4f5eef35691b5b277cb5b099c8d4a8a80e1661655428f96cf1a619d",
+      "sha256": "92d5a1b865de72d271cef85f1268d89210c8a10e2540186f507d9d974278aa56",
       "versions": [
         "0.3"
       ]
@@ -2964,9 +2965,11 @@
       "evidence": [
         "spec/OPERATION_REGISTRY_0_3.json",
         "spec/MEMORY_MODEL_0_3.md",
-        "spec/AILIG_M5_ATOMIC_U64_0_1.md"
+        "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+        "spec/AILIG_M5_PLATFORM_0_1.md",
+        "spec/AILIG_M6_IMAGE_0_1.md"
       ],
-      "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
+      "required_action": "Generalize the M5 shared-memory and ABI subset. Validate physical device effects beyond simulation and verify startup beyond the M6 laboratory image.",
       "state": "partial",
       "subject": "systems-effects"
     },
@@ -2980,7 +2983,7 @@
         "spec/AI_TYPED_PATCH_0_4.md",
         "spec/AILIG_DEVELOPER_PREVIEW_GATES.md"
       ],
-      "required_action": "Promote the bounded typed operation-patch slice after broader graph/refactoring conformance, behavioral repair evidence and exact-head CI.",
+      "required_action": "Extend M8 pure graph and repair coverage to the intended promotion scope. Verify lossless projections and behavioral parity across runtimes on the candidate revision.",
       "state": "partial",
       "subject": "ai-graph-patch"
     }
@@ -4121,7 +4124,7 @@
       "path": "spec/NORMATIVE_MATRIX_0_1.md",
       "rationale": "explicit informational/governance document",
       "replacement": null,
-      "sha256": "dc4605ea424c912453c30f2e4c2f2bfa5efef5bd7f550657b51486f1015c2609",
+      "sha256": "862bc0c5822737d5654a950f3aac610c46201b512e930e182517b8983b7bc244",
       "status": "Informative companion to the machine-generated R1 inventory. It defines the classification procedure and consolidation order, but it does not create language semantics by itself.",
       "title": "AILIG R1 Normative Matrix 0.1",
       "version": "0.1"

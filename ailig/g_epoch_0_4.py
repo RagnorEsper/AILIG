@@ -1,6 +1,7 @@
 """Source projection of pure resumable loops; existing bounded bodies are unchanged."""
 import hashlib
 import re
+from ailig.memory_json_0_4 import equal
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3, format_g_structured_0_3
 from ailig.g_structured_source_map_0_3 import build_g_structured_source_map_0_3
 from ailig.structured_conditional_loop_0_4 import build_structured_conditional_loop_plan_0_4
@@ -87,6 +88,6 @@ def validate_source_map(value, source):
         expected = source_map(source, value["body_map"]["source_name"])
     except (KeyError, TypeError) as error:
         raise ValidationError("$.source_map", "epoch source map members differ") from error
-    if value != expected:
+    if not equal(expected, value):
         raise ValidationError("$.source_map", "epoch source map mismatch")
     return value

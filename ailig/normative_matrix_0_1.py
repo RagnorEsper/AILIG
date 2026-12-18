@@ -268,8 +268,10 @@ def _semantic_gaps() -> list[dict[str, Any]]:
                 "spec/OPERATION_REGISTRY_0_3.json",
                 "spec/MEMORY_MODEL_0_3.md",
                 "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+                "spec/AILIG_M5_PLATFORM_0_1.md",
+                "spec/AILIG_M6_IMAGE_0_1.md",
             ],
-            "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
+            "required_action": "Generalize the M5 shared-memory and ABI subset. Validate physical device effects beyond simulation and verify startup beyond the M6 laboratory image.",
             "blocks": ["developer-preview.p1-systems", "freestanding-backend"],
         },
         {
@@ -277,7 +279,7 @@ def _semantic_gaps() -> list[dict[str, Any]]:
             "subject": "ai-graph-patch",
             "state": "partial",
             "evidence": ["spec/AI_TYPED_PATCH_0_4.md", "spec/AILIG_DEVELOPER_PREVIEW_GATES.md"],
-            "required_action": "Promote the bounded typed operation-patch slice after broader graph/refactoring conformance, behavioral repair evidence and exact-head CI.",
+            "required_action": "Extend M8 pure graph and repair coverage to the intended promotion scope. Verify lossless projections and behavioral parity across runtimes on the candidate revision.",
             "blocks": ["developer-preview.p0-semantics", "developer-preview.p1-ai-first"],
         },
     ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.project_build_0_2 import execute_project_build_values_0_2, validate_project_build_0_2
 from ailig.project_test_0_1 import validate_project_test_case_0_1
 from ailig.validator import ValidationError, canonical_hash
@@ -74,7 +75,7 @@ def _run_project_tests(build: dict[str, Any], tests: list[dict[str, Any]], execu
         if test["entrypoint"] != entrypoint:
             raise ValueError("test entrypoint differs from project entrypoint")
         outcome = execute(build, test["arguments"])
-        ok = outcome["status"] == "succeeded" and outcome["receipt"]["result"]["value"] == test["expected"]["value"]
+        ok = outcome["status"] == "succeeded" and equal(test["expected"]["value"], outcome["receipt"]["result"]["value"])
         passed += ok
         results.append({"name": test["name"], "test_sha256": test["test_sha256"], "status": "passed" if ok else "failed", "outcome_sha256": outcome["outcome_sha256"]})
     report = {"schema": "ailig.test-report/0.2", "project_sha256": build["project"]["project_sha256"], "build_sha256": build["build_sha256"], "status": "passed" if passed == len(results) else "failed", "total": len(results), "passed": passed, "failed": len(results) - passed, "cases": results, "read_only": True}
