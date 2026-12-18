@@ -5,6 +5,7 @@ on:
     branches: [m9-operational-independence]
     paths:
       - 'tools/m9/**'
+      - 'docs/m9/a50f52f/**'
       - '.github/workflows/ailig-migration.yml'
 
 permissions:
@@ -12,6 +13,19 @@ permissions:
   actions: read
 
 jobs:
+  archived:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m tools.m9.evidence
+      - run: python -m unittest tools.m9.test_migration
+
   migration:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -118,7 +132,10 @@ jobs:
           pattern: replay-*
           path: reports
           merge-multiple: false
-      - run: python -m tools.m9.portable --compare reports > comparison.json
+      - run: |
+          python -m tools.m9.portable --compare reports > comparison.json
+          python -m tools.m9.evidence > archived.json
+          cmp archived.json comparison.json
       - uses: actions/upload-artifact@v4
         with:
           name: portable-comparison

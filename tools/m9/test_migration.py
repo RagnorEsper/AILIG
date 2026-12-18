@@ -79,11 +79,9 @@ class EvidenceTests(unittest.TestCase):
                 inventory(root, cases)
 
     def test_compare_reports(self):
-        from copy import deepcopy
-        from tools.m9.portable import compare_reports, WINDOWS, LINUX
+        from tools.m9.portable import compare_reports
         linux = self.read('replay-linux.json')
-        win = dict(deepcopy(linux), target=WINDOWS, source=LINUX,
-                   package_sha256=self.read('migration-windows-c1a7f35.json')['packages'][1]['package_sha256'])
+        win = self.read('replay-windows.json')
         self.assertEqual(compare_reports([linux, win])['executions'], 64)
         with self.assertRaisesRegex(ValueError, 'distinct targets'):
             compare_reports([linux, linux])
@@ -97,3 +95,23 @@ class EvidenceTests(unittest.TestCase):
         del win['results']['0-edited.json']
         with self.assertRaisesRegex(ValueError, 'missing or extra'):
             compare_reports([linux, win])
+
+    def test_archived_evidence(self):
+        from tools.m9.evidence import archived, check
+        summary = archived()
+        reports = [self.read(f'replay-{host}.json') for host in ('linux', 'windows')]
+        with self.assertRaisesRegex(ValueError, 'summary differs'):
+            check(reports, dict(summary, executions=63))
+        for report in reports:
+            report['results']['8-edited.json']['success']['outcome_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'recorded run'):
+            check(reports, summary)
+
+    def test_duplicate_report_fields(self):
+        import tempfile
+        from tools.m9.evidence import read
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'report.json'
+            path.write_bytes(b'{"status":"failed","status":"passed"}')
+            with self.assertRaises(ValueError):
+                read(path)

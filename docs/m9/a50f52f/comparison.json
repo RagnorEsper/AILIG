@@ -1,0 +1,7 @@
+{
+  "artifacts": 16,
+  "executions": 64,
+  "results_sha256": "f57618243db425e2128d63e6d741ccdfd49440154ade33c3e794a5aa23037c70",
+  "schema": "ailig.portable-comparison/0.1",
+  "status": "passed"
+}

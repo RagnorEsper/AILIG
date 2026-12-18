@@ -468,3 +468,22 @@ de entradas, as identidades dos pacotes e a igualdade dos resultados
 JSON completos, inclusive diagnósticos e hashes. Para repetir, baixe os
 dois artefatos replay-* em subdiretórios de reports com os mesmos nomes
 e execute `python -m tools.m9.portable --compare reports`.
+
+### Conferência offline dos resultados de portabilidade
+
+A [execução 50198741765](https://github.com/RagnorEsper/AILIG/actions/runs/50198741765)
+produziu os relatórios de [Linux](m9/a50f52f/replay-linux.json) e
+[Windows](m9/a50f52f/replay-windows.json) e o
+[resumo comparativo](m9/a50f52f/comparison.json). As quebras de linha do
+relatório Windows foram normalizadas para LF.
+
+Na raiz do repositório, com Python 3.12, execute
+`python -m tools.m9.evidence`. O comando confere os 16 artefatos e as
+64 respostas registradas, incluindo a identidade dos pacotes, as falhas
+esperadas e o hash canônico do conjunto de resultados. A verificação
+rejeita divergências mesmo quando os dois relatórios sofrem a mesma
+alteração. O hash de referência faz parte do código versionado.
+
+O job archived funciona sem baixar os ZIPs. Ele verifica a consistência
+dos registros. Uma nova execução dos programas exige os pacotes originais.
+O job compare exige que a nova comparação reproduza o resumo arquivado.
