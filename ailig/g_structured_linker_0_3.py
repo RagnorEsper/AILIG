@@ -72,8 +72,17 @@ def link_g_structured_packages_0_3(source:str,lock:Any,resolved:dict[str,dict[st
    for block in value["blocks"]:
     for operation in block["operations"]:
      if operation["op"]=="call.pure":operation["callee"]=f'{package}.{operation["callee"]}'
+     elif operation["op"]=="call.table":
+      operation["callees"]=[f"{package}.{callee}" for callee in operation["callees"]]
   unsigned={key:member for key,member in value.items() if key!="body_sha256"};value["body_sha256"]=canonical_hash(unsigned);return validate_structured_function_body_0_3(value)
  root_names={name for name,_ in root_sections}
+ for name in sorted(root_names):
+  for block in bodies[name]["blocks"]:
+   for operation in block["operations"]:
+    calls=[operation["callee"]] if operation["op"]=="call.pure" else operation.get("callees",[])
+    for callee in calls:
+     if callee not in root_names and callee not in imported_symbols:
+      raise ValueError(f"undeclared package call: {callee}")
  final_bodies={name:rebind(body,name,None) for name,body in bodies.items() if name in root_names}
  for (package,function),body in dependency_functions.items():final_bodies[f"{package}.{function}"]=rebind(body,f"{package}.{function}",package)
  root_exports=[item["name"] for item in expanded["functions"] if item["export"] and item["name"] in root_names];linked=build_structured_linked_module_0_3(expanded,final_bodies,root_exports)

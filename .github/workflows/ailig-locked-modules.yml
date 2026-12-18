@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tools/modules/**'
+      - 'ailig/g_structured_link*.py'
+      - 'ailig/validator-rs/src/g_structured_link*.rs'
       - 'docs/modules/**'
       - '.github/workflows/ailig-locked-modules.yml'
 permissions:
@@ -28,7 +30,9 @@ jobs:
           git archive 315ee5f8419def6955243b60da9113c21cc3437d ailig | tar -x -C "$work"
           cd "$work"
           cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
-          python -m tools.modules.replay
-          git apply tools/modules/imports.patch
+          python -m tools.modules.replay --baseline
+      - name: Verify integrated linkers, import diagnostics and Unicode scale
+        run: |
           cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
-          python -m tools.modules.replay --candidate
+          python -m tools.modules.replay
+          python -m tools.modules.scale

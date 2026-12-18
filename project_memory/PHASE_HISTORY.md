@@ -202,3 +202,7 @@ O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumula
 ## 18/12/2026 · Projeto com dependências
 
 A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 11 módulos, migração de interface e reversão. O vinculador aceitou três chamadas sem importação válida. Priorizar a integração da correção de Python e Rust com regressões e preservar a referência dos ensaios. Depois ampliar a escala e as dependências transitivas.
+
+## 18/12/2026 · Vinculadores e escala Unicode
+
+A correção de importações está integrada aos vinculadores Python e Rust nesta revisão. O [classificador Unicode](../docs/modules/README.md) atingiu 9.554 linhas em 13 módulos com 26 casos pareados. A próxima escala é de aproximadamente 50 mil linhas, com atenção às dependências transitivas e aos limites de recursos.
