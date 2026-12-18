@@ -21,7 +21,8 @@ e avisos de redistribuição por alvo.
 
 - [Guia da linguagem e da toolchain](ailig/README.md)
 - [Charter](ailig/spec/CHARTER.md)
-- [Roadmap da linguagem](AILIG_RESEARCH_AND_ROADMAP.md)
+- [Roadmap de desenvolvimento pós-M9](project_memory/ROADMAP.md)
+- [Marcos e critérios da linguagem](AILIG_RESEARCH_AND_ROADMAP.md)
 - [Estado atual](project_memory/CURRENT_STATE.md) e [retomada](project_memory/RECOVERY_PROMPT.md)
 - [Licença](LICENSE), [autoria](AUTHORS.md), [atribuição de copyright](NOTICE) e
   [avisos de terceiros](ailig/THIRD_PARTY_NOTICES.md)

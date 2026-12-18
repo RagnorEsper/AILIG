@@ -1,27 +1,91 @@
-# Planejamento
+# AILIG · Roadmap de desenvolvimento pós-M9
 
-O [roadmap canônico](../AILIG_RESEARCH_AND_ROADMAP.md) define M0–M11 e os
-critérios de saída. Consulte o [estado atual](CURRENT_STATE.md) e os
-[critérios do Developer Preview](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md)
-antes de propor uma promoção.
+**18/12/2026 · Próxima entrega proposta — diagnóstico de execução e corpus de manutenção em escala.**
 
-Após a distribuição estável do M9, o M10 exige recompilação reproduzível do compilador em AILIG. O M11 exige ferramentas próprias e compilação cruzada.
+Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
 
-M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.json). M6 concluído no ambiente de laboratório x86-64. [M7 aceito no Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json).
+## O que muda com os resultados
 
-## Sequência de entrega
+| Plano anterior ou sugestão | Evidência | Decisão |
+|---|---|---|
+| Revisar M0–M9 e congelar uma referência | [Revisão aprovada](../docs/AILIG_M0_M9_REVIEW.md) em `315ee5f`. O [M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre os pacotes `a50f52f` | Usar a primeira revisão para comparar desempenho. Preservar a segunda para rastrear distribuição |
+| Terminar toda a comparação antes de otimizar | O [piloto Linux](../docs/benchmarks/README.md) confirmou 288 resultados. No banco com 128 palavras, a mediana da AILIG foi 251,563 ms e o pico de RSS chegou a 69.904 KiB | Iniciar o diagnóstico agora. A medição inclui inicialização, validação e recibos. Ainda não identifica a causa |
+| Criar uma representação compacta para IA | Nos [12 reparos pareados](../docs/novel/tokens.json), a fonte somou 2.268 tokens locais, a projeção 8.032 e o CIR ligado 15.293 | Usar a fonte como controle. Experimentar compactação quando o contexto crescer. Manter o CIR como referência de validação |
+| Executar 100 mudanças e avaliar modelos | Os 100 controles restauraram mutações independentes com inverso conhecido. O [ensaio](../docs/novel/README.md) teve 28 acertos iniciais em 30, incluindo três abstenções. Quatro dos seis programas compilaram e passaram de primeira | Separar controles automáticos, geração por modelos e manutenção acumulada. Avaliar os custos de correção |
+| Avançar para 1.0 e autonomia | O aceite técnico do M9 é experimental. A publicação e duas lacunas semânticas continuam abertas | Tratar distribuição, estabilidade e autocompilação como decisões distintas |
 
-1. [M8 aceito no escopo experimental](../docs/AILIG_M8_ACCEPTANCE.json) para grafos puros em Linux x86-64.
-2. [M9 aceito no escopo técnico experimental](../docs/AILIG_M9_ACCEPTANCE.json) em a50f52f. Assinatura e revisão de redistribuição pendentes para publicação.
-3. [Revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) aprovada pela CI em `315ee5f`.
-4. [Piloto comparativo](../docs/benchmarks/README.md) executado em Linux x86-64. [Ensaio inicial em uma sessão](../docs/novel/README.md) executado. Ampliar as cargas, separar os custos por etapa e avaliar o conjunto de 300 solicitações em sessões independentes com telemetria de uso.
-5. Otimizar com base nos dados e repetir os testes comparativos.
-6. Validar segurança e compatibilidade antes de liberar a versão 1.0.
+## 1. Medir onde estão os custos
 
-Testes funcionais, conformidade e regressão continuam durante o desenvolvimento.
-Os pilotos de avaliação permanecem como histórico. O adiamento da comparação
-não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
-trilha de autonomia definida no roadmap canônico.
+As duas frentes abaixo podem começar juntas. A primeira prioridade de implementação é o perfil de execução do banco em memória.
+
+### 1A · Execução e memória
+
+- Preservar o [piloto original](../tools/bench/pilot.py) e criar um modo de comparação entre revisões em cópias isoladas. Registrar SHA, árvore, binário, opções, sistema e hardware de cada execução.
+- Medir inicialização, leitura e decodificação, validação, execução, construção de rastros e recibos, serialização e saída. Medir o processo completo também sem instrumentação para estimar a interferência do medidor.
+- Começar pelo banco e repetir no interpretador, compressor e máquina virtual. Manter os tamanhos de 1, 16 e 128 palavras. Separar processo novo, execuções repetidas no mesmo processo e código nativo quando suportado.
+- Registrar tempo de parede, CPU, pico de memória, tamanho dos artefatos e falhas. Comparar referência e candidato na mesma máquina, alternando a ordem. Publicar amostras, mediana e dispersão. Reservar percentis de cauda para séries maiores.
+
+**Saída.** Reproduzir os 288 resultados, explicar as etapas dominantes e medir a variação entre rodadas. Se o efeito observado ficar dentro dessa variação, repetir antes de escolher uma otimização.
+
+### 1B · Projetos reais e manutenção
+
+- Preservar as 100 mutações independentes como regressão. Acrescentar uma sequência de 100 mudanças sobre a versão anterior aprovada, com histórico, reversão e testes ocultos por mudança.
+- Criar três escalas propostas de aproximadamente 1 mil, 10 mil e 50 mil linhas, em módulos com dependências reais. Registrar também operações, nós e módulos afetados. Evitar preenchimento por repetição artificial. Quando o perfil impedir uma escala, publicar o limite encontrado.
+- Evoluir as quatro famílias para um interpretador com variáveis e erros, compressão e descompressão de fluxos, banco com índices e transações e máquina virtual com saltos e pilha. Definir entradas, saídas, erros e oráculos comuns a AILIG, Python, Rust e C.
+- Cobrir mudanças locais, alterações de interface entre módulos, refatorações e diagnóstico de falhas. Incluir casos em que o modelo precisa descobrir o local da alteração e casos sem informação suficiente.
+
+**Saída.** Reproduzir a sequência a partir de uma cópia limpa. Publicar o conjunto de desenvolvimento e manter um conjunto de avaliação separado, com hashes fixados antes das respostas. Registrar funcionalidades ausentes sem substituir silenciosamente a implementação em AILIG por código auxiliar.
+
+## 2. Reduzir custos sem perder correção
+
+### 2A · Executor e backend, após 1A
+
+| Se a medição apontar para… | Primeiro experimento | Controle obrigatório |
+|---|---|---|
+| Carga e validação | Reutilizar o artefato validado em memória, vinculado a conteúdo, versão, perfil e limites | Rejeitar alterações, revisão obsoleta e mudança de permissões |
+| Cópias, rastros e recibos | Reduzir alocações e serializações repetidas | Confirmar identidades, diagnósticos e reprodução dos recibos |
+| Interpretação | Comparar execução especializada e emissão nativa no subconjunto suportado | Conferir semântica de overflow, erros, orçamento e paridade entre executores |
+| Inicialização | Comparar processo novo com sessão persistente isolada | Testar vazamento de estado, revogação de capacidades e recuperação |
+
+Trabalhar em uma hipótese por vez. Aprovar uma mudança quando o ganho se repetir acima do ruído medido, com custos de memória e latência documentados e sem regressões funcionais. Se a melhoria depender de desativar verificações obrigatórias, descartá-la.
+
+### 2B · Contexto para IA, após a primeira escala de 1B
+
+1. Comparar a mesma tarefa com fonte completa, recorte de fonte com dependências, CIR ligado e projeção seletiva. Testar seleção automática antes de introduzir uma nova sintaxe.
+2. Se persistir redundância, prototipar uma representação compacta com referências locais e envio incremental. Medir o custo de dicionários, sincronização, contexto adicional e recuperação de versões obsoletas.
+3. Reconstruir no ambiente local as identidades completas, conferir origem, tipos, efeitos e escopo, validar o patch e reexecutar testes. Uma referência curta nunca concede autorização.
+4. Converter o erro observado em G1 e G6 em teste de usabilidade. Comparar o diagnóstico atual com uma mensagem que explique a exigência de destinos distintos. Medir reincidência, tentativas e tokens até a correção.
+
+**Saída.** Adotar o formato compacto apenas nas classes de tarefa em que reduzir o consumo total por solução correta frente ao melhor controle de fonte, sem piorar correção ou segurança. Se o recorte de fonte vencer, adotá-lo como padrão para essa classe.
+
+## 3. Validar com modelos independentes
+
+O [avaliador existente](../tools/bench/trials.py) cobre 300 solicitações públicas, uma tentativa por caso e três representações. Usá-lo para calibrar a coleta. Para demonstrar generalização, ampliar o avaliador para os novos formatos e o conjunto reservado de 1B.
+
+- Fixar versões de modelos e tokenizadores, ferramentas, limites e política de tentativas. Usar sessões isoladas, variar a ordem e repetir as comparações com pelo menos dois modelos, conforme disponibilidade e orçamento autorizado.
+- Comparar representações na mesma linguagem e linguagens na mesma tarefa em experimentos separados. Incluir localização, leitura, edição, validação, falhas, pedidos de contexto e novas tentativas.
+- Publicar acerto inicial e final, rejeições, abstenções justificadas, regressões, tempo, chamadas e tokens. Separar entrada, saída, cache e raciocínio conforme a definição do provedor. Não somar duas vezes o raciocínio incluído na saída.
+- Calcular tokens por solução correta dividindo o consumo de todas as tentativas, inclusive as malsucedidas, pelo número de soluções aprovadas. Informar abstenções à parte. Com telemetria incompleta ou nenhuma solução aprovada, marcar o indicador indisponível.
+- Comparar resultados pareados por tamanho e tipo de tarefa, com intervalos de incerteza. Divulgar resultados desfavoráveis e inconclusivos. Manter contagens locais em coluna separada.
+
+**Saída.** Identificar onde a AILIG oferece vantagem, onde custa mais e quais limites persistem. O progresso do executor pode continuar se a telemetria externa estiver indisponível. Uma alegação de economia real depende dessa telemetria.
+
+## 4. Estabilidade e distribuição em paralelo
+
+- **Semântica de sistemas.** Ampliar ABI e memória compartilhada, validar efeitos físicos além da simulação e inicialização além do laboratório M6. Identificar separadamente evidência simulada, emulada e física.
+- **Edição por IA.** Demonstrar projeção sem perda no escopo promovido, preservação de origem e de efeitos e paridade comportamental dos reparos. Submeter `systems-effects` e `ai-graph-patch` aos critérios normativos próprios.
+- **Distribuição.** Resolver a revisão de redistribuição e a assinatura oficial. Repetir instalação limpa, migração, conformidade externa, integridade e reversão no candidato exato para cada alvo anunciado.
+- **Versão 1.0.** Cumprir os critérios aplicáveis de estabilidade, segurança, compatibilidade, documentação e suporte. Manter conformidade, testes negativos, fuzzing e regressão em todas as fases. Uma vantagem em tokens não é requisito de estabilidade.
+
+**Saída.** Publicar a matriz de suporte e os resultados vinculados ao candidato. Enquanto faltarem evidências, manter o escopo experimental e documentar o que impede a promoção.
+
+## 5. Autonomia M10 e M11
+
+**M10.** Após a distribuição validada para Linux x86-64, portar o compilador para AILIG por componentes. Começar pelo parser e diagnósticos, avançar para tipos, CIR e geração de código. Exigir igualdade byte a byte dos estágios 2 e 3 em duas construções limpas e execução sem Python ou Rust instalados.
+
+**M11.** Após M10, implementar montador ou emissão direta, ligação, pacotes offline, depuração e compilação cruzada em pelo menos duas arquiteturas. Reproduzir a cadeia em instalação limpa e listar dependências externas remanescentes.
+
+Os critérios completos de [M10 e M11](../AILIG_RESEARCH_AND_ROADMAP.md) permanecem válidos. A comparação com modelos pode orientar ergonomia e prioridades sem substituir as provas de autonomia.
 
 ## Histórico de trabalho do M9
 

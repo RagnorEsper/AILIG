@@ -172,3 +172,5 @@ M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte dis
 18/12/2026 · As nove verificações do PR #11 passaram em `315ee5f`. O primeiro piloto em Linux x86-64 validou 72 casos em quatro linguagens e registrou 336 amostras de processo. Os 100 controles de manutenção geraram 300 solicitações para avaliação futura. Nenhuma inferência externa foi medida.
 
 18/12/2026 · A sessão Codex registrou 30 respostas antes da execução. Houve duas rejeições por destinos idênticos de branch e três abstenções corretas. Após as correções os dois executores concordaram em 2.392 verificações cada. Enunciados e respostas têm contagem local reproduzível.
+
+18/12/2026 · Planejamento pós-M9 revisado à luz dos PRs #11–#13. O diagnóstico de execução e a ampliação do corpus podem avançar juntos. Compactação e otimização passam por comparação com controles.
