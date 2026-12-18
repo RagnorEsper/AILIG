@@ -206,3 +206,7 @@ A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 1
 ## 18/12/2026 · Vinculadores e escala Unicode
 
 A correção de importações está integrada aos vinculadores Python e Rust nesta revisão. O [classificador Unicode](../docs/modules/README.md) atingiu 9.554 linhas em 13 módulos com 26 casos pareados. A próxima escala é de aproximadamente 50 mil linhas, com atenção às dependências transitivas e aos limites de recursos.
+
+## 18/12/2026 · Escala de 50 mil linhas
+
+O [projeto Unicode de 50.875 linhas](../docs/modules/README.md) cobre 22 módulos, 17 dependências transitivas e oito cenários de resolução. As três escalas de desenvolvimento foram atingidas. A etapa 1B ainda precisa de manutenção entre módulos com tarefas reservadas e evolução funcional das quatro famílias.

@@ -12,7 +12,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,3 +36,5 @@ jobs:
           cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
           python -m tools.modules.replay
           python -m tools.modules.scale
+      - name: Verify 50k Unicode project and transitive resolution
+        run: python -m tools.modules.unicode50

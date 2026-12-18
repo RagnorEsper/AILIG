@@ -39,3 +39,20 @@ python -m tools.modules.scale
 ```
 
 A opção `--baseline` do primeiro comando Python é exclusiva da reprodução com o vinculador antigo. Para os ensaios históricos que exigem a árvore congelada, use uma cópia separada com `git worktree add --detach ../ailig-historical 730f06a391d56306527dee8b46aecf0f7c77060a`. Isso preserva os controles de identidade dos pilotos anteriores.
+
+## Escala de 50 mil linhas e dependências transitivas
+
+O [gerador](../../tools/modules/unicode50.py) produz uma consulta de propriedades Unicode 15.0. A entrada recebe o campo, o tamanho e os bytes UTF-8 de um caractere em ordem little-endian. Os campos 0 e 1 devolvem índices nas listas de categorias gerais e classes bidirecionais do [relatório](unicode50.json). O campo 2 retorna a classe de combinação e o campo 3 informa se o caractere é numérico. Uma entrada inválida devolve o maior inteiro u64.
+
+São 50.875 linhas de fonte, 22 módulos, 23 funções, 14.487 blocos e 21.768 operações. As comparações nas árvores correspondem a mudanças reais de propriedades. A raiz pede quatro pacotes de índice. Seus metadados de versão exigem 16 tabelas e um decodificador compartilhado. O resolvedor 0.4 fixa uma versão de cada pacote e o vinculador 0.3 recebe a lista completa. A raiz declara explicitamente as funções utilizadas, inclusive as chamadas indiretas às tabelas. A transitividade medida é a da resolução de versões e artefatos.
+
+O [controle de resolução](../../tools/modules/resolution.py) compara os dois resolvedores em oito situações. Cobre o registro inicial, a ordem invertida, uma versão principal incompatível, a volta à versão anterior após conflito, restrições inconciliáveis, ausência de uma tabela, ciclo e duplicação de versão.
+
+A execução compara os projetos vinculados e os 26 resultados entre Python e Rust. A [auditoria dos intervalos](../../tools/modules/intervals.py) percorre as árvores do código intermediário e confere as quatro propriedades dos 1.114.112 pontos de código, inclusive substitutos que o decodificador UTF-8 rejeita. São 4.456.448 verificações estruturais. A geração e a auditoria usam a mesma base Unicode. O ensaio avalia escala, resolução e consistência, sem medir economia de tokens ou manutenção por modelos.
+
+Com o binário de produção compilado como na seção anterior e Python 3.12, o primeiro comando reproduz o ensaio. O segundo exporta as fontes para um diretório novo.
+
+```sh
+python -m tools.modules.unicode50
+python -m tools.modules.unicode50 --sources /tmp/ailig-unicode50
+```
