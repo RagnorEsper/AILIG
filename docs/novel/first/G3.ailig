@@ -1,0 +1,36 @@
+ailig 0.3
+module novel.deposit
+profile pure
+export fn main(base:u64,offset:u64,value:u64,width:u64) -> u64
+  block entry(base:u64,offset:u64,value:u64,width:u64)
+    let size:u64 = 64
+    let inside:bool = u64.lt offset size
+    branch inside then replace(base,offset,value,width) else done(base)
+  block replace(base:u64,offset:u64,value:u64,width:u64)
+    let shift:u32 = u64.to-u32.checked offset
+    let low:u64 = call mask width
+    let field:u64 = u64.shl low shift
+    let keep:u64 = u64.not field
+    let preserved:u64 = u64.and base keep
+    let clipped:u64 = u64.and value low
+    let moved:u64 = u64.shl clipped shift
+    let answer:u64 = u64.or preserved moved
+    jump done(answer)
+  block done(res:u64)
+    return res
+end
+fn mask(width:u64) -> u64
+  block entry(width:u64)
+    let size:u64 = 64
+    let small:bool = u64.lt width size
+    branch small then partial(width) else full()
+  block partial(width:u64)
+    let shift:u32 = u64.to-u32.checked width
+    let one:u64 = 1
+    let power:u64 = u64.shl one shift
+    let bits:u64 = u64.sub.checked power one
+    return bits
+  block full()
+    let ones:u64 = 18446744073709551615
+    return ones
+end

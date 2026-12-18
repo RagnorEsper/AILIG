@@ -1,0 +1,25 @@
+ailig 0.3
+module novel.median
+profile pure
+fn larger(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let less:bool = u64.lt a b
+    branch less then done(b) else done(a)
+  block done(value:u64)
+    return value
+end
+export fn main(a:u64,b:u64,c:u64) -> u64
+  block entry(a:u64,b:u64,c:u64)
+    let lo:u64 = call smaller a b
+    let hi:u64 = call larger a b
+    let clamped:u64 = call larger lo c
+    let answer:u64 = call smaller clamped hi
+    return answer
+end
+fn smaller(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let less:bool = u64.lt a b
+    branch less then done(a) else done(b)
+  block done(value:u64)
+    return value
+end
