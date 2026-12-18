@@ -1,6 +1,8 @@
 # Estado em 18/12/2026
 
-O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite. A próxima entrega deve cobrir dependências entre módulos e alterações de interface em escala maior.
+O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite.
+
+A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 11 módulos, migração de interface e reversão. O vinculador aceitou três chamadas sem importação válida. Priorizar a integração da correção de Python e Rust com regressões e preservar a referência dos ensaios. Depois ampliar a escala e as dependências transitivas.
 
 A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 48 chamadas inválidas e 128 entradas adicionais de conversão. O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada durante a etapa 1B.
 

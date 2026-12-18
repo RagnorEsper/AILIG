@@ -1,0 +1,95 @@
+ailig 0.3
+module machine.pipeline
+profile pure
+import bench.expr.main(a:u64,b:u64) -> u64
+import bench.rle.main(a:u64,b:u64) -> u64
+import bench.store.main(a:u64,b:u64) -> u64
+import bench.vm.main(a:u64,b:u64) -> u64
+import machine.stack.main(a:u64,b:u64,c:u64) -> u64
+import maintenance.alu.main(a:u64,b:u64,c:u64) -> u64
+import novel.deposit.main(a:u64,b:u64,c:u64,d:u64) -> u64
+import novel.even.main(a:u64,b:u64) -> u64
+import novel.median.main(a:u64,b:u64,c:u64) -> u64
+import novel.scalar.main(a:u64,b:u64) -> u64
+export fn main(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,first:u64,second:u64,state:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,first:u64,second:u64,state:u64)
+    let intermediate:u64 = call step a b c first state
+    let answer:u64 = call step d e f second intermediate
+    return answer
+end
+fn step(a:u64,b:u64,c:u64,op:u64,state:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 0
+    let match:bool = u64.eq op code
+    branch match then run0(a,b,c,state) else test1(a,b,c,op,state)
+  block run0(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call bench.expr.main a state
+    return result
+  block test1(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 1
+    let match:bool = u64.eq op code
+    branch match then run1(a,b,c,state) else test2(a,b,c,op,state)
+  block run1(a:u64,b:u64,c:u64,state:u64)
+    let zero:u64 = 0
+    let result:u64 = call bench.rle.main a zero
+    return result
+  block test2(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq op code
+    branch match then run2(a,b,c,state) else test3(a,b,c,op,state)
+  block run2(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call bench.store.main a state
+    return result
+  block test3(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq op code
+    branch match then run3(a,b,c,state) else test4(a,b,c,op,state)
+  block run3(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call bench.vm.main a state
+    return result
+  block test4(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 4
+    let match:bool = u64.eq op code
+    branch match then run4(a,b,c,state) else test5(a,b,c,op,state)
+  block run4(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call maintenance.alu.main a state b
+    return result
+  block test5(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 5
+    let match:bool = u64.eq op code
+    branch match then run5(a,b,c,state) else test6(a,b,c,op,state)
+  block run5(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call novel.median.main state a b
+    return result
+  block test6(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 6
+    let match:bool = u64.eq op code
+    branch match then run6(a,b,c,state) else test7(a,b,c,op,state)
+  block run6(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call novel.even.main state a
+    return result
+  block test7(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 7
+    let match:bool = u64.eq op code
+    branch match then run7(a,b,c,state) else test8(a,b,c,op,state)
+  block run7(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call novel.deposit.main state a b c
+    return result
+  block test8(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 8
+    let match:bool = u64.eq op code
+    branch match then run8(a,b,c,state) else test9(a,b,c,op,state)
+  block run8(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call novel.scalar.main a state
+    return result
+  block test9(a:u64,b:u64,c:u64,op:u64,state:u64)
+    let code:u64 = 9
+    let match:bool = u64.eq op code
+    branch match then run9(a,b,c,state) else invalid(state)
+  block run9(a:u64,b:u64,c:u64,state:u64)
+    let result:u64 = call machine.stack.main a state b
+    return result
+  block invalid(state:u64)
+    let error:u64 = 18446744073709551615
+    return error
+end

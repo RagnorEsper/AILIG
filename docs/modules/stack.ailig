@@ -1,0 +1,144 @@
+ailig 0.3
+module machine.stack
+profile pure
+export fn main(action:u64,state:u64,value:u64) -> u64
+  block entry(action:u64,state:u64,value:u64)
+    let capacity:u64 = 7
+    let zero:u64 = 0
+    let empty:bool = u64.eq state zero
+    branch empty then invalid(state) else floor0(action,capacity,state,value)
+  block floor0(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 1
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling0(action,capacity,state,value)
+  block ceiling0(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 2
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor1(action,capacity,state,value)
+  block floor1(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 256
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling1(action,capacity,state,value)
+  block ceiling1(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 512
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor2(action,capacity,state,value)
+  block floor2(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 65536
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling2(action,capacity,state,value)
+  block ceiling2(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 131072
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor3(action,capacity,state,value)
+  block floor3(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 16777216
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling3(action,capacity,state,value)
+  block ceiling3(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 33554432
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor4(action,capacity,state,value)
+  block floor4(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 4294967296
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling4(action,capacity,state,value)
+  block ceiling4(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 8589934592
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor5(action,capacity,state,value)
+  block floor5(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 1099511627776
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling5(action,capacity,state,value)
+  block ceiling5(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 2199023255552
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor6(action,capacity,state,value)
+  block floor6(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 281474976710656
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling6(action,capacity,state,value)
+  block ceiling6(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 562949953421312
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else floor7(action,capacity,state,value)
+  block floor7(action:u64,capacity:u64,state:u64,value:u64)
+    let marker:u64 = 72057594037927936
+    let gap:bool = u64.lt state marker
+    branch gap then invalid(state) else ceiling7(action,capacity,state,value)
+  block ceiling7(action:u64,capacity:u64,state:u64,value:u64)
+    let bound:u64 = 144115188075855872
+    let valid:bool = u64.lt state bound
+    branch valid then choose(action,capacity,state,value) else invalid(state)
+  block choose(action:u64,capacity:u64,state:u64,value:u64)
+    let zero:u64 = 0
+    let push:bool = u64.eq action zero
+    branch push then append(capacity,state,value) else nonempty(action,capacity,state)
+  block nonempty(action:u64,capacity:u64,state:u64)
+    let one:u64 = 1
+    let empty:bool = u64.eq state one
+    branch empty then invalid(state) else select(action,capacity,state)
+  block select(action:u64,capacity:u64,state:u64)
+    let one:u64 = 1
+    let pop:bool = u64.eq action one
+    branch pop then remove(state) else testdup(action,capacity,state)
+  block remove(state:u64)
+    let shift:u32 = 8
+    let rest:u64 = u64.shr state shift
+    return rest
+  block testdup(action:u64,capacity:u64,state:u64)
+    let two:u64 = 2
+    let dup:bool = u64.eq action two
+    branch dup then append(capacity,state,state) else testswap(action,state)
+  block testswap(action:u64,state:u64)
+    let three:u64 = 3
+    let swap:bool = u64.eq action three
+    branch swap then pair(state) else testpeek(action,state)
+  block pair(state:u64)
+    let limit:u64 = 65536
+    let short:bool = u64.lt state limit
+    branch short then invalid(state) else exchange(state)
+  block exchange(state:u64)
+    let shift:u32 = 8
+    let mask:u64 = 255
+    let keep:u64 = 18446744073709486080
+    let head:u64 = u64.and state keep
+    let low:u64 = u64.and state mask
+    let up:u64 = u64.shl low shift
+    let down:u64 = u64.shr state shift
+    let next:u64 = u64.and down mask
+    let pair:u64 = u64.or up next
+    let result:u64 = u64.or head pair
+    return result
+  block testpeek(action:u64,state:u64)
+    let four:u64 = 4
+    let peek:bool = u64.eq action four
+    branch peek then read(state) else invalid(state)
+  block read(state:u64)
+    let mask:u64 = 255
+    let top:u64 = u64.and state mask
+    return top
+  block append(capacity:u64,state:u64,value:u64)
+    let max:u64 = 7
+    let bad:bool = u64.lt max capacity
+    branch bad then invalid(state) else bound(capacity,state,value)
+  block bound(capacity:u64,state:u64,value:u64)
+    let eight:u64 = 8
+    let bits:u64 = u64.mul.checked capacity eight
+    let width:u32 = u64.to-u32.checked bits
+    let one:u64 = 1
+    let limit:u64 = u64.shl one width
+    let room:bool = u64.lt state limit
+    branch room then write(state,value) else invalid(state)
+  block write(state:u64,value:u64)
+    let shift:u32 = 8
+    let mask:u64 = 255
+    let low:u64 = u64.and value mask
+    let head:u64 = u64.shl state shift
+    let result:u64 = u64.or head low
+    return result
+  block invalid(state:u64)
+    let error:u64 = 0
+    return error
+end
