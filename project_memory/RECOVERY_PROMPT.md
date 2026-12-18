@@ -127,3 +127,5 @@ M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Confer�
 M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.
 
 Para conferir o [ensaio de desafios inéditos](../docs/novel/README.md), preserve o histórico e as primeiras respostas. Reproduza os módulos tools.novel.tokens, tools.novel.evaluate e tools.novel.stress com --check. O conjunto está público e deve ser separado de futuros testes cegos.
+
+Retomar pelas entregas 1A e 1B do [plano pós-M9](ROADMAP.md). Primeiro separar os custos do banco em memória. Preservar o piloto congelado e registrar medições de candidatos separadamente.
