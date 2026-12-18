@@ -85,7 +85,64 @@ def observe(argv, data):
                 raise
         if not paths:
             raise ValueError('empty loader trace')
-        return {path.name.lower(): bundle._sha(path.read_bytes()) for path in paths}
+        root = Path(os.environ['SystemRoot'] if windows else '/usr/lib').resolve()
+        origins = {}
+        for path in paths:
+            # Windows reports extended-length paths. Compare normalized host paths.
+            resolved = Path(str(path).removeprefix(chr(92) * 2 + '?' + chr(92))).resolve(strict=True)
+            relative = resolved.relative_to(root)
+            key = path.name.lower()
+            if key in origins:
+                raise ValueError('ambiguous loader basename')
+            origins[key] = dict(path=relative.as_posix(), sha256=bundle._sha(resolved.read_bytes()))
+        return origins
+
+
+def provenance(prefix, target, rows):
+    """Resolve the archive identifiers from both linkers against the build inputs."""
+    rust = Path(subprocess.check_output(
+        ['rustc', '--print', 'target-libdir', '--target', target], text=True).strip())
+    deps = Path('ailig/validator-rs/target') / target / 'release/deps'
+    cargo = json.loads((prefix / 'metadata/third-party-cargo.json').read_bytes())
+    packages = {item['name'].replace('-', '_'): item for item in cargo['packages']}
+    result = {}
+    for name in sorted({item for row in rows.values() for item in row['components']}):
+        if name.endswith('.o'):
+            path = Path(subprocess.check_output(['cc', '-print-file-name=' + name], text=True).strip()).resolve()
+            package = ('libgcc-' + subprocess.check_output(['cc', '-dumpversion'], text=True).strip()
+                       + '-dev') if name.startswith(('crtbegin', 'crtend')) else 'libc6-dev'
+            query = subprocess.run(['dpkg-query', '-W', '-f=${Version}', package],
+                                   capture_output=True, text=True)
+            if query.returncode:
+                # Stripped development images may omit the dpkg database.
+                command = ['getconf', 'GNU_LIBC_VERSION'] if package == 'libc6-dev' else ['cc', '-dumpfullversion']
+                version = 'host toolchain: ' + subprocess.check_output(command, text=True).strip()
+            else:
+                version = query.stdout
+            notice = Path('/usr/share/doc') / package / 'copyright'
+            record = dict(source=package, version=version, notice_sha256=bundle._sha(notice.read_bytes()))
+        elif name.lower() in ('libcmt', 'libucrt', 'libvcruntime'):
+            paths = [Path(folder) / (name + '.lib') for folder in os.environ['LIB'].split(';') if folder]
+            path = next(p for p in paths if p.is_file())
+            version = next(part for part in path.parts if re.fullmatch(r'\d+(?:\.\d+){2,}', part))
+            record = dict(source='Windows SDK' if name.lower() == 'libucrt' else 'MSVC',
+                          version=version, notice='Microsoft build tools terms; distribution review pending')
+        else:
+            archive = name.removesuffix('.rlib') + '.rlib'
+            path = rust / archive
+            if path.is_file():
+                record = dict(source='rust-std', version='1.99.0', notice='metadata/rust/COPYRIGHT-library.html')
+            else:
+                path = deps / archive
+                crate = archive.removeprefix('lib').rsplit('-', 1)[0]
+                if crate == 'ailig_validator':
+                    record = dict(source='AILIG', version='0.1.0', notice='LICENSE')
+                else:
+                    item = packages[crate]
+                    record = dict(source=item['source'], package=item['name'], version=item['version'],
+                                  license=item['license_expression'], notice=item['texts'][0]['path'])
+        result[name] = dict(record, sha256=bundle._sha(path.read_bytes()))
+    return result
 
 
 def review(prefix, directory, closure):
@@ -110,6 +167,7 @@ def review(prefix, directory, closure):
                           loaded=observe(args, inputs.get(name, b'')))
     return dict(schema='ailig.runtime-review/0.1', target=target,
                 package_sha256=closure['package_sha256'], source_revision=closure['source_revision'],
+                components=provenance(prefix, target, rows),
                 rustc=subprocess.check_output(['rustc', '-Vv'], text=True).strip(), tools=rows)
 
 
@@ -119,6 +177,13 @@ def validate(report, closure, members):
             or any(report[key] != closure[key] for key in ('target', 'source_revision', 'package_sha256'))):
         raise ValueError('invalid runtime review identity')
     suffix = '.exe' if 'windows' in closure['target'] else ''
+    expected = {item for row in report['tools'].values() for item in row['components']}
+    if set(report['components']) != expected:
+        raise ValueError('incomplete linker input inventory')
+    for record in report['components'].values():
+        if (not record['source'] or not record['version'] or not re.fullmatch('[0-9a-f]{64}', record['sha256'])
+                or not (record.get('notice') or record.get('notice_sha256'))):
+            raise ValueError('missing component provenance')
     extra = {}
     for name, row in report['tools'].items():
         folder = 'conformance' if name == 'native-float-oracle' else 'bin'
@@ -136,8 +201,12 @@ def validate(report, closure, members):
             pending.update(set(node['imports']) - seen)
         if not set(known).intersection(row['loaded']):
             raise ValueError('no expected system libraries observed')
-        for lib, digest in row['loaded'].items():
+        for lib, origin in row['loaded'].items():
+            digest = origin['sha256']
+            location = Path(origin['path'])
+            if location.is_absolute() or '..' in location.parts or location.name.lower() != lib:
+                raise ValueError('invalid load location')
             if not re.fullmatch('[0-9a-f]{64}', digest) or known.get(lib, digest) != digest:
                 raise ValueError('runtime library hash mismatch')
         extra[name] = sorted(set(row['loaded']) - known.keys())
-    return dict(compiler=report['rustc'].splitlines()[0], additional_loads=extra)
+    return dict(static_inputs=len(expected), compiler=report['rustc'].splitlines()[0], additional_loads=extra)

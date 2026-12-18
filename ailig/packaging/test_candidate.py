@@ -124,3 +124,25 @@ class RuntimeReviewTests(unittest.TestCase):
     def test_reject_missing_tools(self):
         with self.assertRaises(ValueError):
             c.runtime_review.validate(dict(schema='ailig.runtime-review/0.1', tools={}), {}, {})
+
+    def test_real_closure_with_synthetic_loads(self):
+        path = c.ROOT / 'docs/m9/82a57f9' / ('ailig-installed-' + c.LINUX) / 'closure.json'
+        closure = c.decode(path.read_bytes())
+        members, tools = {}, {}
+        for name in c.runtime_review.TOOLS:
+            folder = 'conformance' if name == 'native-float-oracle' else 'bin'
+            members[folder + '/' + name] = 'a' * 64
+            tools[name] = dict(binary_sha256='a' * 64, map_sha256='b' * 64, components=['fixture'],
+                               loaded={'libc.so.6': dict(path='libc.so.6',
+                                                         sha256=closure['nodes']['libc.so.6']['sha256'])})
+        report = dict(closure, schema='ailig.runtime-review/0.1', rustc='rustc 1.99.0 (fixture)',
+                      tools=tools, components=dict(fixture=dict(source='test', version='1',
+                                                               sha256='c' * 64, notice='LICENSE')))
+        validate = c.runtime_review.validate
+        self.assertEqual(validate(report, closure, members)['static_inputs'], 1)
+        tools['ailig']['loaded']['libc.so.6']['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'hash mismatch'):
+            validate(report, closure, members)
+        report['components'].clear()
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            validate(report, closure, members)

@@ -40,6 +40,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
           components: rustfmt
+      - name: Select MSVC and SDK library search path for native inventory
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          if not defined LIB exit /b 1
+          echo LIB=%LIB%>>"%GITHUB_ENV%"
       - name: Build pinned native executables
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
