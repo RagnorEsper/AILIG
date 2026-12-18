@@ -101,3 +101,26 @@ jobs:
           name: replay-${{ matrix.target }}
           path: replay.json
           if-no-files-found: error
+
+  compare:
+    needs: transfer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: replay-*
+          path: reports
+          merge-multiple: false
+      - run: python -m tools.m9.portable --compare reports > comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-comparison
+          path: comparison.json
+          if-no-files-found: error

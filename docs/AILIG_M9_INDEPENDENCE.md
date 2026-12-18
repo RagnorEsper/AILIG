@@ -453,3 +453,18 @@ a referência versionada e confere as identidades dos pacotes de origem e
 destino antes de executar cada programa sem fontes. O teste cobre o formato
 estruturado 0.3 das revisões fixadas. Nenhum ELF ou PE é transferido como
 programa de teste.
+
+### Comparação de resultados entre plataformas
+
+O relatório portable-replay 0.2 registra duas respostas por arquivo.
+A primeira usa a lista de argumentos vazia e verifica o valor esperado.
+A segunda passa um argumento indevido e exige invalid_arguments na fase
+arguments. Ambas devem identificar o artefato e o módulo vinculado
+corretos. O [relatório local Linux](m9/a50f52f/replay-linux.json) usa
+os arquivos produzidos no Windows pela execução 50198245790.
+
+O job compare lê os relatórios dos dois destinos e verifica o conjunto
+de entradas, as identidades dos pacotes e a igualdade dos resultados
+JSON completos, inclusive diagnósticos e hashes. Para repetir, baixe os
+dois artefatos replay-* em subdiretórios de reports com os mesmos nomes
+e execute `python -m tools.m9.portable --compare reports`.

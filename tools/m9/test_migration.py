@@ -77,3 +77,23 @@ class EvidenceTests(unittest.TestCase):
             (root / '0-edited.json').write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'differs'):
                 inventory(root, cases)
+
+    def test_compare_reports(self):
+        from copy import deepcopy
+        from tools.m9.portable import compare_reports, WINDOWS, LINUX
+        linux = self.read('replay-linux.json')
+        win = dict(deepcopy(linux), target=WINDOWS, source=LINUX,
+                   package_sha256=self.read('migration-windows-c1a7f35.json')['packages'][1]['package_sha256'])
+        self.assertEqual(compare_reports([linux, win])['executions'], 64)
+        with self.assertRaisesRegex(ValueError, 'distinct targets'):
+            compare_reports([linux, linux])
+        row = win['results']['0-edited.json']
+        row['failure']['failure']['detail'] = 'different detail'
+        with self.assertRaisesRegex(ValueError, 'platform outcomes differ'):
+            compare_reports([linux, win])
+        row['failure']['artifact_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'different execution identities'):
+            compare_reports([linux, win])
+        del win['results']['0-edited.json']
+        with self.assertRaisesRegex(ValueError, 'missing or extra'):
+            compare_reports([linux, win])
