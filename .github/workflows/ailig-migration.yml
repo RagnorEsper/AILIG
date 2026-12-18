@@ -50,7 +50,7 @@ jobs:
       - shell: bash
         run: |
           python -m tools.m9.migration previous/*.zip current/*.zip \
-            --baseline-sha256 ${{ matrix.old }} --candidate-sha256 ${{ matrix.new }} > migration.json
+            --baseline-sha256 ${{ matrix.old }} --candidate-sha256 ${{ matrix.new }} --export artifacts > migration.json
       - name: Compare native results with the recorded migration
         env:
           AILIG_MIGRATION_REPORT: migration.json
@@ -58,5 +58,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: migration-${{ matrix.target }}
-          path: migration.json
+          path: |
+            migration.json
+            artifacts/*.json
+          if-no-files-found: error
+
+  transfer:
+    needs: migration
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            source: x86_64-pc-windows-msvc
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            source: x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: migration-${{ matrix.source }}
+          path: incoming
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50195304738
+          name: ailig-toolchain-${{ matrix.target }}
+          path: current
+      - shell: bash
+        run: python -m tools.m9.portable incoming current/*.zip > replay.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-${{ matrix.target }}
+          path: replay.json
           if-no-files-found: error

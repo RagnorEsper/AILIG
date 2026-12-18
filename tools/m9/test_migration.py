@@ -60,3 +60,20 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(case['edited_executions'], 2)
             self.assertEqual(case['rejected'], 6)
             self.assertNotIn(case['edited_sha256'], case['artifact_sha256'])
+
+    def test_transfer_inventory(self):
+        import tempfile
+        from tools.m9.portable import inventory, bundle
+        digest = bundle._sha(b'fixture')
+        cases = {'0': dict(artifact_sha256=[digest] * 3, expected=42,
+                           edited_sha256=digest, edited_value=73)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaisesRegex(ValueError, 'incomplete'):
+                inventory(root, cases)
+            for name in ('baseline', 'upgrade', 'rollback', 'edited'):
+                (root / f'0-{name}.json').write_bytes(b'fixture')
+            self.assertEqual(inventory(root, cases)['0-edited.json'], (digest, 73))
+            (root / '0-edited.json').write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                inventory(root, cases)

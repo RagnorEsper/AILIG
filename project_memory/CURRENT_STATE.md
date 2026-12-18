@@ -124,3 +124,5 @@ M9 — verify-installed compara a instalação com o ZIP fixado antes e depois d
 M9 — Atualização e reversão Linux até a50f52f verificadas com duas origens e quatro projetos. Evidências e controle de recursos em docs/m9/a50f52f. CI 50197249171 aprovada em Linux e Windows, com 24 execuções por alvo entre CLIs distintas.
 
 M9 — Migração 0.2 cobre reabertura após edição e renovação do selo, detecção de regressões e rejeição de artefatos e argumentos inválidos.
+
+M9 — CI de transferência de artefatos estruturados entre Linux e Windows, com 16 execuções por sentido e validação prévia dos hashes.

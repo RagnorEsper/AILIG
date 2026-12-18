@@ -66,7 +66,7 @@ def rejection_checks(work, tools, artifact):
     return 3 * len(tools)
 
 
-def exercise(work, tools, count):
+def exercise(work, tools, count, export=None):
     original = work / 'original'
     old, new = tools
     require(run(old, work, 'structured', 'new', original)['created'], 'creation failed')
@@ -110,13 +110,16 @@ def exercise(work, tools, count):
         outcome = run(binary, work, 'exec', edited, '[]')
         require(outcome['status'] == 'succeeded' and outcome['value'] == changed,
                 'edited artifact returned stale output')
+    if export is not None:
+        for path in [*artifacts, edited]:
+            shutil.copyfile(path, export / f'{count}-{path.name}')
     return dict(edited_value=changed, edited_sha256=bundle._sha(edited.read_bytes()),
                 edited_executions=len(tools), rejected=rejection_checks(work, tools, edited),
                 expected=expected, source_sha256=bundle._sha(snapshot[0]), artifact_sha256=hashes,
                 byte_identical=len(set(hashes)) == 1, executions=len(tools) * len(artifacts))
 
 
-def rehearse(packages):
+def rehearse(packages, export=None):
     require(len(packages) == 2 and packages[0][1] != packages[1][1], 'two distinct packages required')
     windows = platform.system() == 'Windows'
     target = 'x86_64-pc-windows-msvc' if windows else 'x86_64-unknown-linux-gnu'
@@ -134,11 +137,13 @@ def rehearse(packages):
             tools.append(prefix / 'bin' / ('ailig.exe' if windows else 'ailig'))
             identity["cli_sha256"] = bundle._sha(tools[-1].read_bytes())
         require(identities[0]['source_revision'] != identities[1]['source_revision'], 'same revision')
+        if export is not None:
+            export.mkdir()
         cases = {}
         for count in (0, 8, 32, 64):
             directory = root / f'case {count}'
             directory.mkdir()
-            cases[str(count)] = exercise(directory, tools, count)
+            cases[str(count)] = exercise(directory, tools, count, export)
         for index, (package, digest) in enumerate(packages):
             require(dict(bundle.verify_installed(package, root / str(index), digest),
                          cli_sha256=bundle._sha(tools[index].read_bytes())) == identities[index],
@@ -152,6 +157,7 @@ if __name__ == '__main__':
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--baseline-sha256', required=True)
     parser.add_argument('--candidate-sha256', required=True)
+    parser.add_argument('--export', type=Path)
     args = parser.parse_args()
     print(json.dumps(rehearse([(args.baseline, args.baseline_sha256),
-                               (args.candidate, args.candidate_sha256)]), indent=2, sort_keys=True))
+                               (args.candidate, args.candidate_sha256)], args.export), indent=2, sort_keys=True))

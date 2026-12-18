@@ -443,3 +443,13 @@ Cada CLI deve rejeitar o hash adulterado e o esquema desconhecido com
 código de saída 2. Argumentos incompatíveis devem produzir uma falha
 estruturada invalid_arguments. A CI compara a parte comum de cada
 relatório com a referência 0.1 da plataforma.
+
+### Transferência de artefatos estruturados
+
+A CI de migração exporta quatro artefatos por projeto com `--export artifacts`.
+Cada host recebe o relatório e os 16 JSONs gerados pelo outro. A ferramenta
+`python -m tools.m9.portable incoming PACKAGE.zip` compara os hashes com
+a referência versionada e confere as identidades dos pacotes de origem e
+destino antes de executar cada programa sem fontes. O teste cobre o formato
+estruturado 0.3 das revisões fixadas. Nenhum ELF ou PE é transferido como
+programa de teste.
