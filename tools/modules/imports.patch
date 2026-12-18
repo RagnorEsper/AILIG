@@ -1,0 +1,45 @@
+--- a/ailig/g_structured_linker_0_3.py
++++ b/ailig/g_structured_linker_0_3.py
+@@ -74,6 +74,13 @@
+      if operation["op"]=="call.pure":operation["callee"]=f'{package}.{operation["callee"]}'
+   unsigned={key:member for key,member in value.items() if key!="body_sha256"};value["body_sha256"]=canonical_hash(unsigned);return validate_structured_function_body_0_3(value)
+  root_names={name for name,_ in root_sections}
++ for name in sorted(root_names):
++  for block in bodies[name]["blocks"]:
++   for operation in block["operations"]:
++    calls=[operation["callee"]] if operation["op"]=="call.pure" else operation.get("callees",[])
++    for callee in calls:
++     if callee not in root_names and callee not in imported_symbols:
++      raise ValueError(f"undeclared package call: {callee}")
+  final_bodies={name:rebind(body,name,None) for name,body in bodies.items() if name in root_names}
+  for (package,function),body in dependency_functions.items():final_bodies[f"{package}.{function}"]=rebind(body,f"{package}.{function}",package)
+  root_exports=[item["name"] for item in expanded["functions"] if item["export"] and item["name"] in root_names];linked=build_structured_linked_module_0_3(expanded,final_bodies,root_exports)
+--- a/ailig/validator-rs/src/g_structured_linker_0_3.rs
++++ b/ailig/validator-rs/src/g_structured_linker_0_3.rs
+@@ -288,6 +288,26 @@
+         .iter()
+         .map(|v| v.0.clone())
+         .collect::<BTreeSet<_>>();
++    let declared = imports
++        .iter()
++        .map(|item| format!("{}.{}", item.package, item.function))
++        .collect::<BTreeSet<_>>();
++    for name in &root_names {
++        for block in bodies[name]["blocks"].as_array().unwrap() {
++            for operation in block["operations"].as_array().unwrap() {
++                let calls = match operation["op"].as_str() {
++                    Some("call.pure") => vec![operation["callee"].as_str().unwrap()],
++                    Some("call.table") => crate::indirect_call_0_4::targets(operation)?,
++                    _ => continue,
++                };
++                for callee in calls {
++                    if !root_names.contains(callee) && !declared.contains(callee) {
++                        return Err(format!("undeclared package call: {callee}"));
++                    }
++                }
++            }
++        }
++    }
+     let mut final_bodies = BTreeMap::new();
+     for (name, body) in &bodies {
+         if root_names.contains(name) {

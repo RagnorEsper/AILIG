@@ -136,4 +136,6 @@ A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos nov
 
 ## 18/12/2026 · Manutenção acumulada
 
-O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite. A próxima entrega deve cobrir dependências entre módulos e alterações de interface em escala maior.
+O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite.
+
+A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 11 módulos, migração de interface e reversão. O vinculador aceitou três chamadas sem importação válida. Priorizar a integração da correção de Python e Rust com regressões e preservar a referência dos ensaios. Depois ampliar a escala e as dependências transitivas.
