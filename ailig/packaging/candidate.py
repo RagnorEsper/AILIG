@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from ailig.packaging import transitive
+from ailig.packaging import transitive, runtime_review
 from ailig import toolchain_bundle_0_4 as bundle
 from ailig.packaging.audit_distribution import check_report, inspect
 
@@ -134,10 +134,16 @@ def collect(root, revision, run_id, expected):
             dependencies = notices(inventory, target, members)
         installed(read('ailig-installed-' + target, 'installed.json'), target, revision, digest,
                   read('ailig-native-float-' + target, 'native-float-report.json'), members)
+        closure = read('ailig-installed-' + target, 'closure.json')
+        require(all('metadata/rust/' + path in members for path in
+                    ('COPYRIGHT-library.html', 'licenses/MIT.txt', 'licenses/Apache-2.0.txt')),
+                'missing Rust notices')
         packages[target] = dict(sha256=digest, dependencies=dependencies,
                                 closure=transitive.validate(
-                                    read('ailig-installed-' + target, 'closure.json'),
+                                    closure,
                                     target, revision, digest, distribution['direct_imports']),
+                                review=runtime_review.validate(
+                                    read('ailig-installed-' + target, 'runtime.json'), closure, members),
                                 runtime=runtime_profile(target, distribution['direct_imports']),
                                 manifest_sha256=bundle._sha(bundle._json(manifest)))
         if target == LINUX:

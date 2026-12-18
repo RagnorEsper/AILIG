@@ -109,3 +109,18 @@ class ClosureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.validate()
             self.report[field] = previous
+
+
+class RuntimeReviewTests(unittest.TestCase):
+    def test_map_formats(self):
+        parse = c.runtime_review.components
+        self.assertEqual(parse('/lib/libstd-abc.rlib(foo.o)', False), ['libstd-abc.rlib'])
+        self.assertEqual(parse(' std-abc:std.x.rcgu.o\r\n libcmt:crt.obj\r\n', True),
+                         ['libcmt', 'std-abc'])
+        for windows in (True, False):
+            with self.assertRaises(ValueError):
+                parse('', windows)
+
+    def test_reject_missing_tools(self):
+        with self.assertRaises(ValueError):
+            c.runtime_review.validate(dict(schema='ailig.runtime-review/0.1', tools={}), {}, {})

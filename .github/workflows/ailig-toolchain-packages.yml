@@ -43,7 +43,17 @@ jobs:
       - name: Build pinned native executables
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
-        run: cargo build --release --locked --bins --target ${{ matrix.target }} --manifest-path ailig/validator-rs/Cargo.toml
+          AILIG_PACKAGE_TARGET: ${{ matrix.target }}
+        shell: python
+        run: |
+          import os, subprocess, sys
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          from ailig.packaging.runtime_review import link_flag, bundle
+          for name in bundle.BINARIES:
+              subprocess.run(["cargo", "rustc", "--release", "--locked", "--bin", name,
+                              "--target", os.environ["AILIG_PACKAGE_TARGET"],
+                              "--manifest-path", "ailig/validator-rs/Cargo.toml", "--",
+                              "-C", link_flag(os.environ["RUNNER_TEMP"], name)], check=True)
       - name: Verify bundle safety tests
         run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 ailig.packaging.test_distribution ailig.packaging.test_resources -v
       - name: Compare rational floats with independent native arithmetic
@@ -65,6 +75,8 @@ jobs:
           args = ["rustc", "-O", "--edition", "2024", "--target", target, str(source), "-o", str(oracle)]
           if "windows-msvc" in target:
               args += ["-C", "target-feature=+crt-static"]
+          from ailig.packaging.runtime_review import link_flag
+          args += ["-C", link_flag(temp, "native-float-oracle")]
           subprocess.run(args, check=True)
           rational = root / "ailig/validator-rs/target" / target / "release" / ("ailig-float" + suffix)
           head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -110,6 +122,9 @@ jobs:
           install(output, prefix, package["sha256"])
           from ailig.packaging.transitive import trace
           closure = trace(prefix, target, head, package["sha256"])
+          from ailig.packaging.runtime_review import review
+          runtime = review(prefix, temp, closure)
+          (temp / "runtime.json").write_text(json.dumps(runtime, sort_keys=True, indent=2), encoding="utf-8")
           (temp / "closure.json").write_text(json.dumps(closure, sort_keys=True, indent=2), encoding="utf-8")
           subprocess.run([sys.executable, str(prefix / "bundle.py"), "smoke", str(prefix)], cwd=temp, check=True)
           report = json.loads(subprocess.check_output(
@@ -150,6 +165,7 @@ jobs:
           path: |
             ${{ runner.temp }}/installed.json
             ${{ runner.temp }}/closure.json
+            ${{ runner.temp }}/runtime.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

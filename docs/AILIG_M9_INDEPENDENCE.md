@@ -322,3 +322,18 @@ identificam os dois relatórios de dependências.
 Nenhuma referência ordinária ficou sem resolução nos dez executáveis.
 O campo runtime_review do inventário Cargo permanece pendente para
 a revisão mais ampla dos componentes estáticos e do ambiente de execução.
+
+### Componentes estáticos e cargas opcionais
+
+Cada build nativo grava um mapa por executável e resume as contribuições
+de arquivos e objetos identificadas pelo vinculador em `runtime.json`.
+O relatório inclui versão do compilador e hashes dos mapas e executáveis.
+Os pacotes incluem os avisos da biblioteca padrão do Rust em
+`metadata/rust` e o inventário Cargo com versões, fontes e licenças.
+O mapa não atribui individualmente código incorporado por otimizações.
+
+A CI observa a inicialização de bibliotecas com LD_DEBUG no Linux e eventos
+de carga de DLL do próprio processo de teste no Windows. Exercita check,
+diagnóstico de grafo, soma de ponto flutuante e o oráculo nativo. O candidato
+compara os hashes com o grafo transitivo de cada ferramenta e lista cargas
+adicionais em additional_loads. O resultado se limita às rotas exercitadas.
