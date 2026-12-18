@@ -430,3 +430,16 @@ repetiu a comparação c1a7f35 → a50f52f em Ubuntu 24.04 e Windows Server
 as quebras de linha normalizadas. Em ambos os sistemas as CLIs tinham
 hashes distintos e os quatro projetos reproduziram os artefatos. O fluxo
 depende da retenção dos ZIPs nas duas execuções de origem.
+
+### Reversão depois de editar o projeto
+
+O [relatório Linux 0.2](m9/a50f52f/edited-linux.json) amplia o ensaio entre
+c1a7f35 e a50f52f. Em cada cópia de atualização, a CLI nova altera o
+resultado e renova o selo. As duas CLIs devem validar o projeto, detectar
+que o teste original falha e executar o novo artefato sem fontes.
+Os quatro resultados distintos permitem detectar uso de uma saída antiga.
+
+Cada CLI deve rejeitar o hash adulterado e o esquema desconhecido com
+código de saída 2. Argumentos incompatíveis devem produzir uma falha
+estruturada invalid_arguments. A CI compara a parte comum de cada
+relatório com a referência 0.1 da plataforma.

@@ -42,3 +42,21 @@ class EvidenceTests(unittest.TestCase):
         for identity, profile in zip(control['packages'], data['profiles'], strict=True):
             for field in ('source_revision', 'package_sha256'):
                 self.assertEqual(identity[field], profile[field])
+
+    def test_edited_projects(self):
+        import os
+        path = os.environ.get('AILIG_MIGRATION_REPORT')
+        report = json.loads(Path(path).read_bytes()) if path else self.read('edited-linux.json')
+        self.assertEqual(report['schema'], 'ailig.migration/0.2')
+        self.assertEqual(report['status'], 'passed')
+        windows = 'windows' in report['packages'][0]['target']
+        reference = self.read('migration-' + ('windows-' if windows else '') + 'c1a7f35.json')
+        self.assertEqual(report['packages'], reference['packages'])
+        self.assertEqual(report['cases'].keys(), reference['cases'].keys())
+        for count, case in report['cases'].items():
+            for key, value in reference['cases'][count].items():
+                self.assertEqual(case[key], value)
+            self.assertEqual(case['edited_value'], 73 + int(count))
+            self.assertEqual(case['edited_executions'], 2)
+            self.assertEqual(case['rejected'], 6)
+            self.assertNotIn(case['edited_sha256'], case['artifact_sha256'])

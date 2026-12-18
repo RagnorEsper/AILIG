@@ -51,6 +51,10 @@ jobs:
         run: |
           python -m tools.m9.migration previous/*.zip current/*.zip \
             --baseline-sha256 ${{ matrix.old }} --candidate-sha256 ${{ matrix.new }} > migration.json
+      - name: Compare native results with the recorded migration
+        env:
+          AILIG_MIGRATION_REPORT: migration.json
+        run: python -m unittest tools.m9.test_migration
       - uses: actions/upload-artifact@v4
         with:
           name: migration-${{ matrix.target }}

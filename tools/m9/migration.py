@@ -24,6 +24,48 @@ def run(binary, work, *args, code=0):
     return json.loads(result.stdout or result.stderr)
 
 
+def edited_project(work, project, tools, count, source):
+    """Edit with the candidate and reopen the resealed project with the older CLI."""
+    old, new = tools
+    changed = 73 + count
+    token = b'let answer:i64 = 42'
+    balance = 0
+    if count:
+        _, balance = ledger(count)
+        token = f'let adjustment:i64 = {42 - balance}'.encode()
+    require(source.count(token) == 1, 'unexpected project template')
+    replacement = token.split(b'=')[0] + b'= ' + str(changed - balance).encode()
+    (project / 'src/main.ailig').write_bytes(source.replace(token, replacement))
+    require(run(new, work, 'structured', 'check', project, code=2)['valid'] is False,
+            'stale seal accepted')
+    run(new, work, 'structured', 'seal', project)
+    for tool in (new, old):
+        require(run(tool, work, 'structured', 'check', project)['valid'], 'new seal unreadable')
+        tests = run(tool, work, 'structured', 'test', project, code=1)
+        result = tests['results'][0]
+        require(tests['passed'] is False and result['expected']['value'] == 42
+                and result['observed']['value'] == changed, 'regression undetected')
+    run(new, work, 'structured', 'build', project)
+    artifact = work / 'edited.json'
+    (project / 'build/ailig-runtime.json').replace(artifact)
+    return artifact, changed
+
+
+def rejection_checks(work, tools, artifact):
+    original = json.loads(artifact.read_bytes())
+    damaged = work / 'invalid.json'
+    for key, value in [('artifact_sha256', '0' * 64), ('schema', 'ailig.unsupported/99')]:
+        damaged.write_bytes(bundle._json({**original, key: value}))
+        for tool in tools:
+            response = run(tool, work, 'exec', damaged, '[]', code=2)
+            require(response['valid'] is False and response.get('error'), 'invalid artifact accepted')
+    for tool in tools:
+        response = run(tool, work, 'exec', artifact, '[1]')
+        require(response['status'] == 'failed' and response['failure']['code'] == 'invalid_arguments',
+                'unexpected argument outcome')
+    return 3 * len(tools)
+
+
 def exercise(work, tools, count):
     original = work / 'original'
     old, new = tools
@@ -54,9 +96,7 @@ def exercise(work, tools, count):
         require(((project / 'src/main.ailig').read_bytes(),
                  (project / manifest.name).read_bytes()) == snapshot, 'project inputs changed')
         if stage == 'upgrade':
-            (project / 'src/main.ailig').write_bytes(snapshot[0] + b'\n')
-            require(run(binary, work, 'structured', 'check', project, code=2)['valid'] is False,
-                    'stale seal accepted')
+            edited, changed = edited_project(work, project, tools, count, snapshot[0])
         shutil.rmtree(project)
     require((source.read_bytes(), manifest.read_bytes()) == snapshot, 'original changed')
     shutil.rmtree(original)
@@ -66,7 +106,13 @@ def exercise(work, tools, count):
         for artifact in artifacts:
             outcome = run(binary, work, 'exec', artifact, '[]')
             require(outcome['status'] == 'succeeded' and outcome['value'] == expected, 'execution mismatch')
-    return dict(expected=expected, source_sha256=bundle._sha(snapshot[0]), artifact_sha256=hashes,
+    for binary in tools:
+        outcome = run(binary, work, 'exec', edited, '[]')
+        require(outcome['status'] == 'succeeded' and outcome['value'] == changed,
+                'edited artifact returned stale output')
+    return dict(edited_value=changed, edited_sha256=bundle._sha(edited.read_bytes()),
+                edited_executions=len(tools), rejected=rejection_checks(work, tools, edited),
+                expected=expected, source_sha256=bundle._sha(snapshot[0]), artifact_sha256=hashes,
                 byte_identical=len(set(hashes)) == 1, executions=len(tools) * len(artifacts))
 
 
@@ -97,7 +143,7 @@ def rehearse(packages):
             require(dict(bundle.verify_installed(package, root / str(index), digest),
                          cli_sha256=bundle._sha(tools[index].read_bytes())) == identities[index],
                     'installation changed')
-        return dict(schema='ailig.migration/0.1', packages=identities, cases=cases, status='passed')
+        return dict(schema='ailig.migration/0.2', packages=identities, cases=cases, status='passed')
 
 
 if __name__ == '__main__':
