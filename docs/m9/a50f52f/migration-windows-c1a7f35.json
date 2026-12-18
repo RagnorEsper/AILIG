@@ -1,0 +1,68 @@
+{
+  "cases": {
+    "0": {
+      "artifact_sha256": [
+        "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd",
+        "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd",
+        "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd"
+      ],
+      "byte_identical": true,
+      "executions": 6,
+      "expected": 42,
+      "source_sha256": "a2e3d2e0c7f473af7057fe2cc8b4ab7a5fd324a861d79f811618ecaf8289aff2"
+    },
+    "32": {
+      "artifact_sha256": [
+        "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd",
+        "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd",
+        "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd"
+      ],
+      "byte_identical": true,
+      "executions": 6,
+      "expected": 42,
+      "source_sha256": "21f0efec57cc7536568b2c446fd5acff7e8802e92a3adcddd275949fc9fa83e1"
+    },
+    "64": {
+      "artifact_sha256": [
+        "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf",
+        "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf",
+        "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf"
+      ],
+      "byte_identical": true,
+      "executions": 6,
+      "expected": 42,
+      "source_sha256": "155d018a19cd61b895198d213bfbf9a7f610078a8dae6b4c26aea7e4932bc385"
+    },
+    "8": {
+      "artifact_sha256": [
+        "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc",
+        "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc",
+        "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc"
+      ],
+      "byte_identical": true,
+      "executions": 6,
+      "expected": 42,
+      "source_sha256": "3a0c83d456fca2a087a8a176968d0763e98306cbd8eb824ea5a7607f375f420a"
+    }
+  },
+  "packages": [
+    {
+      "cli_sha256": "5cba8a867a7444da983919fbdaf9d5833ff38742fb872fff5e91a455c9a76a46",
+      "files": 629,
+      "package_sha256": "9754e2810885065b5f4906b012fd725c789526c88212b5c72905c7b34232e5e8",
+      "source_revision": "c1a7f35ffa77c2e833503b67b232983ca183c30c",
+      "status": "passed",
+      "target": "x86_64-pc-windows-msvc"
+    },
+    {
+      "cli_sha256": "221c35457d2c263a452dad3fdc318d5f2057eb5df38c649b2ca7b6bf577fa2ca",
+      "files": 654,
+      "package_sha256": "c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "status": "passed",
+      "target": "x86_64-pc-windows-msvc"
+    }
+  ],
+  "schema": "ailig.migration/0.1",
+  "status": "passed"
+}

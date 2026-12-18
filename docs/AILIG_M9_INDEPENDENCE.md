@@ -422,3 +422,11 @@ Os quatro casos reproduziram os mesmos bytes nas três etapas. Os
 variação entre execuções do mesmo binário no mesmo host. As diferenças
 de tempo não demonstram ganho ou regressão de desempenho. O ensaio não
 estabelece compatibilidade geral entre versões ou em outros sistemas.
+
+A [CI de migração 50197249171](https://github.com/RagnorEsper/AILIG/actions/runs/50197249171)
+repetiu a comparação c1a7f35 → a50f52f em Ubuntu 24.04 e Windows Server
+2022. O relatório Linux coincidiu byte a byte com o local. O
+[relatório Windows](m9/a50f52f/migration-windows-c1a7f35.json) teve apenas
+as quebras de linha normalizadas. Em ambos os sistemas as CLIs tinham
+hashes distintos e os quatro projetos reproduziram os artefatos. O fluxo
+depende da retenção dos ZIPs nas duas execuções de origem.
