@@ -182,3 +182,7 @@ A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos nov
 ## 18/12/2026 · Reutilização do processo
 
 O [ensaio com 96 pares](../docs/benchmarks/PHASES.md) comparou uma e seis chamadas no mesmo binário isolado. A referência continua congelada.
+
+## 18/12/2026 · Execução nativa
+
+O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. Antes de integrá-la, ampliar os testes da conversão e validar o contrato de traps. A passagem nativa de lotes por array continua em aberto.

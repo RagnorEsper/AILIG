@@ -51,3 +51,20 @@ Para repetir, execute `python -m tools.profile1a.reuse --output /tmp/reuse.json`
 | Máquina virtual | 27,0% | 7,7% | 13,1% | 6,3% a 37,3% | 11,5% | 50.364 / 50.552 |
 
 As 12 medianas foram positivas. A dispersão e a repetição de entradas idênticas limitam a generalização. O ensaio inclui efeitos do alocador e de caches do sistema. O banco teve pico de memória ligeiramente maior com seis chamadas. Não se deve somar esses ganhos aos do experimento anterior.
+
+## Backend nativo Linux x86-64
+
+O [ensaio nativo](native-linux.json) reproduziu os 72 valores esperados do piloto. O emissor exige fonte 0.4 e perfil freestanding. O teste altera apenas esses dois cabeçalhos dos núcleos escalares. O programa C que inicia o processo reaproveita o laço do piloto para passar as palavras e calcular o checksum dos lotes. AILIG executa cada operação sobre uma palavra. A passagem de arrays pela ABI nativa permanece fora deste teste.
+
+Expressões, compressor e máquina virtual compilaram com o emissor de referência. Para o banco, o teste confirma primeiro a rejeição de `u64.to-u32.checked`. Em seguida aplica uma [alteração experimental](../../tools/profile1a/narrow.patch) em cópia temporária. O código compara o valor original com a extensão por zeros dos 32 bits inferiores. Zero e 2³² − 1 passaram. Os valores 2³² e 2⁶⁴ − 1 dispararam a interrupção esperada (SIGILL em Linux).
+
+| Mediana por processo em ms | 1 palavra | 16 palavras | 128 palavras |
+|---|---:|---:|---:|
+| Expressões | 0,715 | 0,592 | 0,703 |
+| Compressor | 0,624 | 0,690 | 0,733 |
+| Máquina virtual | 0,622 | 0,664 | 0,658 |
+| Banco experimental | 0,664 | 0,612 | 0,710 |
+
+Após aquecimento foram feitas nove medições por combinação. Os tempos incluem inicialização, leitura de argumentos e saída. A compilação ocorre antes da medição. A saída contém apenas o valor final. A ausência de validação do artefato por chamada, rastros e recibos impede atribuir a diferença de tempo frente ao executor estruturado apenas à geração de código. O teste não demonstra equivalência de diagnósticos nem economia de tokens.
+
+Para reproduzir com GNU as e cc, execute `python -m tools.profile1a.native --output /tmp/native.json`. A CI repete as verificações funcionais sem impor limites de tempo de desempenho.
