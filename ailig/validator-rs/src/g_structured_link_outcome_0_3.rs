@@ -7,7 +7,13 @@ fn failure(phase: &str, code: &str, detail: &str) -> Value {
     json!({"phase":phase,"code":code,"detail":detail})
 }
 fn classify(message: &str) -> Value {
-    if message.contains("inventory") {
+    if message.starts_with("undeclared package call:") {
+        failure(
+            "import",
+            "undeclared_call",
+            "package call requires an explicit import",
+        )
+    } else if message.contains("inventory") {
         failure(
             "resolution",
             "invalid_inventory",

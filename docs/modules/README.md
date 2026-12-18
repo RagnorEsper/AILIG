@@ -20,6 +20,22 @@ Os dois compiladores geram os pacotes. O teste compara as compilações vinculad
 
 Os vinculadores da referência aceitam três projetos incorretos. O primeiro chama diretamente uma função privada. O segundo omite a declaração de importação de uma função pública chamada pelo módulo principal. O terceiro inclui uma função privada na tabela de chamada indireta. A reprodução verifica a aceitação na compilação, sem executar esses projetos.
 
-A [correção experimental](../../tools/modules/imports.patch) verifica se cada destino das chamadas diretas e indiretas da raiz pertence ao próprio módulo ou às importações validadas. O teste exige a rejeição dos três projetos com o diagnóstico correspondente e preserva as identidades dos projetos válidos. A correção ainda não está incorporada à distribuição.
+A correção incorporada aos vinculadores [Python](../../ailig/g_structured_linker_0_3.py) e [Rust](../../ailig/validator-rs/src/g_structured_linker_0_3.rs) verifica se cada destino das chamadas diretas e indiretas da raiz pertence ao próprio módulo ou às importações validadas. O teste exige a rejeição dos três projetos com o diagnóstico correspondente e preserva as identidades dos projetos válidos. O diagnóstico estruturado é `undeclared_call`. A validação cobre inclusive destinos não selecionados de tabelas mistas. Destinos privados dentro do pacote recebem o nome qualificado ao vincular. A distribuição publicada permanece inalterada.
 
 A [CI](../../.github/workflows/ailig-locked-modules.yml) contém os comandos de reprodução em cópia descartável da referência. Execute a partir de um clone completo. A escala atual cobre dependências diretas. Permanecem em aberto a composição transitiva, projetos maiores e a avaliação independente com modelos.
+
+## Escala próxima de 10 mil linhas
+
+O [gerador](../../tools/modules/scale.py) usa a base Unicode 15.0 do CPython 3.12 para localizar as 1.334 transições de aceitação de um único caractere por `str.isidentifier()`. A raiz decodifica entre um e quatro bytes UTF-8 com o módulo AILIG já validado e encaminha o valor para uma de 11 árvores de decisão. Cada comparação divide o conjunto restante de intervalos. O resultado é 1 para um caractere que pode formar sozinho um identificador Python e 0 nos demais casos, inclusive UTF-8 inválido.
+
+O [relatório](scale.json) registra 9.554 linhas geradas e reutilizadas, 13 módulos, 14 funções e 4.079 operações. Os 26 casos verificam os dois lados de cada divisão entre pacotes, o sublinhado, os extremos e três entradas UTF-8 inválidas. O oráculo usa a mesma base de caracteres que orienta a geração. O ensaio mede compilação, vinculação e execução de código gerado. Não mede manutenção manual, cobertura exaustiva de Unicode nem desempenho de inferência.
+
+Execute da raiz com as dependências de desenvolvimento instaladas.
+
+```sh
+cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
+python -m tools.modules.replay
+python -m tools.modules.scale
+```
+
+A opção `--baseline` do primeiro comando Python é exclusiva da reprodução com o vinculador antigo. Para os ensaios históricos que exigem a árvore congelada, use uma cópia separada com `git worktree add --detach ../ailig-historical 730f06a391d56306527dee8b46aecf0f7c77060a`. Isso preserva os controles de identidade dos pilotos anteriores.

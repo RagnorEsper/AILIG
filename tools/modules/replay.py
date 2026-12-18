@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from ailig.canonical import canonical_bytes
+from ailig.g_structured_link_outcome_0_3 import link_g_structured_packages_outcome_0_3
 from ailig.memory_json_0_4 import equal
 from ailig.structured_multi_project_0_3 import (
     build_locked_structured_project_0_3 as link,
@@ -71,6 +72,10 @@ def config(root, deps, updated):
 
 def check(tmp, root, deps, updated, reject=None, probe=False):
     manifest, lock = config(root,deps,updated)
+    return compare(tmp, root, deps, manifest, lock, reject, probe)
+
+
+def compare(tmp, root, deps, manifest, lock, reject=None, probe=False):
     args = []
     for name, data in [("manifest.json",canonical_bytes(manifest)),("pipeline.ailig",root.encode()),
                        ("lock.json",canonical_bytes(lock))]:
@@ -82,6 +87,11 @@ def check(tmp, root, deps, updated, reject=None, probe=False):
     except ValueError as exc:
         require(reject and reject in str(exc) and rust.returncode == 2
                 and reject.encode() in rust.stderr, (str(exc),rust.stderr[:240]))
+        if reject == "undeclared package call":
+            outcome = link_g_structured_packages_outcome_0_3(root, lock, deps)
+            cli = native("link-structured-packages-outcome-0.3", args[1], args[2], tmp/"store")
+            require(outcome["failure"]["code"] == "undeclared_call" and cli.returncode == 0
+                    and equal(outcome, json.loads(cli.stdout)), "different import diagnostics")
         return
     require(not reject and rust.returncode == 0 and equal(build,json.loads(rust.stdout)),rust.stderr[:240])
     if probe:
@@ -116,6 +126,19 @@ def replay(tmp, candidate):
     for bad in (private, missing, indirect):
         require(bad != root, "missing probe")
         check(tmp,bad,deps,False,diagnostic,probe=True)
+    if candidate:
+        # Private table targets remain valid inside their owning package.
+        vm = (pilot.HERE/"vm.ailig").read_text().replace(
+            "let state1:u64 = call step op0 state",
+            "let index:u32 = 0\n    let state1:u64 = call.table step index op0 state")
+        variant = compile_both(tmp, vm)
+        store.publish(variant)
+        table_root = root.replace("let result:u64 = call bench.vm.main a state",
+                                  "let index:u32 = 0\n    let result:u64 = call.table bench.vm.main index a state")
+        require(table_root != root and variant != deps["bench.vm"], "missing table controls")
+        check(tmp, table_root, {**deps, "bench.vm": variant}, False)
+        mixed = table_root.replace("call.table bench.vm.main index", "call.table bench.vm.main,bench.vm.step index")
+        check(tmp, mixed, deps, False, diagnostic, probe=True)
     stack, consumer = migrate((DATA/"stack.ailig").read_text(),root)
     changed = {**deps, STACK:compile_both(tmp,stack)}
     store.publish(changed[STACK])
@@ -131,11 +154,11 @@ def replay(tmp, candidate):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--candidate", action="store_true")
+    parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        result = replay(Path(directory), args.candidate)
+        result = replay(Path(directory), not args.baseline)
     if args.output:
         args.output.write_bytes(canonical_bytes(result) + b"\n")
     else:
