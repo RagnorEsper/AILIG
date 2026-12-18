@@ -1,0 +1,20 @@
+ailig 0.3
+module bank.index
+profile pure
+export fn main(key:u64,state:u64) -> u64
+  block entry(key:u64,state:u64)
+    let count:u64 = 8
+    let valid:bool = u64.lt key count
+    branch valid then read(key,state) else missing()
+  block read(key:u64,state:u64)
+    let width:u64 = 8
+    let bits:u64 = u64.mul.checked key width
+    let offset:u32 = u64.to-u32.checked bits
+    let shifted:u64 = u64.shr state offset
+    let mask:u64 = 255
+    let byte:u64 = u64.and shifted mask
+    return byte
+  block missing()
+    let invalid:u64 = 256
+    return invalid
+end

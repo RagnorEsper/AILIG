@@ -210,3 +210,7 @@ A correção de importações está integrada aos vinculadores Python e Rust nes
 ## 18/12/2026 · Escala de 50 mil linhas
 
 O [projeto Unicode de 50.875 linhas](../docs/modules/README.md) cobre 22 módulos, 17 dependências transitivas e oito cenários de resolução. As três escalas de desenvolvimento foram atingidas. A etapa 1B ainda precisa de manutenção entre módulos com tarefas reservadas e evolução funcional das quatro famílias.
+
+## 18/12/2026 · Manutenção do banco em memória
+
+O [banco em memória](../docs/bank/README.md) passou por cinco versões com consulta por chave, atualização condicional, quota e cancelamento. Foram 265 casos, quatro controles negativos de vinculação e quatro restaurações. A próxima entrega é a descompressão de fluxos com testes de ida e volta. Ainda faltam o interpretador com variáveis e erros, saltos na máquina virtual e tarefas reservadas independentes.

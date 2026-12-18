@@ -1,0 +1,29 @@
+ailig 0.3
+module bank.quota
+profile pure
+export fn main(candidate:u64,quota:u64,state:u64) -> u64
+  block entry(candidate:u64,quota:u64,state:u64)
+    let byte:u32 = 8
+    let pair:u32 = 16
+    let half:u32 = 32
+    let lanes:u64 = 71777214294589695
+    let words:u64 = 281470681808895
+    let lower:u64 = 4294967295
+    let even:u64 = u64.and candidate lanes
+    let shifted:u64 = u64.shr candidate byte
+    let odd:u64 = u64.and shifted lanes
+    let pairs:u64 = u64.add.checked even odd
+    let base:u64 = u64.and pairs words
+    let moved:u64 = u64.shr pairs pair
+    let high:u64 = u64.and moved words
+    let groups:u64 = u64.add.checked base high
+    let left:u64 = u64.and groups lower
+    let right:u64 = u64.shr groups half
+    let sum:u64 = u64.add.checked left right
+    let excess:bool = u64.lt quota sum
+    branch excess then rollback(state) else commit(candidate)
+  block rollback(state:u64)
+    return state
+  block commit(candidate:u64)
+    return candidate
+end
