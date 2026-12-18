@@ -193,4 +193,8 @@ O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 3
 
 ## 18/12/2026 · Comparação de lotes e revisão de ABI
 
-O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada e avançar para 1B, com manutenção acumulada.
+O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada durante a etapa 1B.
+
+## 18/12/2026 · Manutenção acumulada
+
+O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite. A próxima entrega deve cobrir dependências entre módulos e alterações de interface em escala maior.

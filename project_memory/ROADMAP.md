@@ -1,6 +1,6 @@
 # AILIG · Roadmap de desenvolvimento pós-M9
 
-**18/12/2026 · Diagnóstico 1A concluído no piloto Linux. Próxima etapa 1B.**
+**18/12/2026 · Diagnóstico 1A concluído no piloto Linux. Etapa 1B em andamento.**
 
 Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
 
@@ -20,7 +20,7 @@ As duas frentes abaixo podem começar juntas. A primeira prioridade de implement
 
 ### 1A · Execução e memória
 
-A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 48 chamadas inválidas e 128 entradas adicionais de conversão. O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada e avançar para 1B, com manutenção acumulada.
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 48 chamadas inválidas e 128 entradas adicionais de conversão. O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada durante a etapa 1B.
 
 - Preservar o [piloto original](../tools/bench/pilot.py) e criar um modo de comparação entre revisões em cópias isoladas. Registrar SHA, árvore, binário, opções, sistema e hardware de cada execução.
 - Medir inicialização, leitura e decodificação, validação, execução, construção de rastros e recibos, serialização e saída. Medir o processo completo também sem instrumentação para estimar a interferência do medidor.
@@ -30,6 +30,8 @@ A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos nov
 **Saída.** Reproduzir os 288 resultados, explicar as etapas dominantes e medir a variação entre rodadas. Se o efeito observado ficar dentro dessa variação, repetir antes de escolher uma otimização.
 
 ### 1B · Projetos reais e manutenção
+
+O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite. A próxima entrega deve cobrir dependências entre módulos e alterações de interface em escala maior.
 
 - Preservar as 100 mutações independentes como regressão. Acrescentar uma sequência de 100 mudanças sobre a versão anterior aprovada, com histórico, reversão e testes ocultos por mudança.
 - Criar três escalas propostas de aproximadamente 1 mil, 10 mil e 50 mil linhas, em módulos com dependências reais. Registrar também operações, nós e módulos afetados. Evitar preenchimento por repetição artificial. Quando o perfil impedir uma escala, publicar o limite encontrado.
