@@ -1,0 +1,263 @@
+ailig 0.3
+module maintenance.alu
+profile pure
+export fn main(code:u64,x:u64,y:u64) -> u64
+  block entry(code:u64,x:u64,y:u64)
+    let limit:u64 = 100
+    let valid:bool = u64.lt code limit
+    branch valid then width0(code,x,y) else reject(code)
+  block reject(code:u64)
+    let invalid:u64 = 18446744073709551615
+    return invalid
+  block width0(code:u64,x:u64,y:u64)
+    let bound:u64 = 25
+    let fits:bool = u64.lt code bound
+    branch fits then run0(code,x,y) else width1(code,x,y)
+  block run0(code:u64,x:u64,y:u64)
+    let base:u64 = 0
+    let op:u64 = u64.sub.wrapping code base
+    let mask:u64 = 255
+    let result:u64 = call run mask op x y
+    return result
+  block width1(code:u64,x:u64,y:u64)
+    let bound:u64 = 50
+    let fits:bool = u64.lt code bound
+    branch fits then run1(code,x,y) else width2(code,x,y)
+  block run1(code:u64,x:u64,y:u64)
+    let base:u64 = 25
+    let op:u64 = u64.sub.wrapping code base
+    let mask:u64 = 65535
+    let result:u64 = call run mask op x y
+    return result
+  block width2(code:u64,x:u64,y:u64)
+    let bound:u64 = 75
+    let fits:bool = u64.lt code bound
+    branch fits then run2(code,x,y) else width3(code,x,y)
+  block run2(code:u64,x:u64,y:u64)
+    let base:u64 = 50
+    let op:u64 = u64.sub.wrapping code base
+    let mask:u64 = 4294967295
+    let result:u64 = call run mask op x y
+    return result
+  block width3(code:u64,x:u64,y:u64)
+    let base:u64 = 75
+    let op:u64 = u64.sub.wrapping code base
+    let mask:u64 = 18446744073709551615
+    let result:u64 = call run mask op x y
+    return result
+end
+fn run(mask:u64,op:u64,x:u64,y:u64) -> u64
+  block entry(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 0
+    let hit:bool = u64.eq op tag
+    branch hit then apply0(mask,x,y) else test1(mask,op,x,y)
+  block apply0(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.add.wrapping x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test1(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 1
+    let hit:bool = u64.eq op tag
+    branch hit then apply1(mask,x,y) else test2(mask,op,x,y)
+  block apply1(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.sub.wrapping x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test2(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 2
+    let hit:bool = u64.eq op tag
+    branch hit then apply2(mask,x,y) else test3(mask,op,x,y)
+  block apply2(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.mul.wrapping x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test3(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 3
+    let hit:bool = u64.eq op tag
+    branch hit then apply3(mask,x,y) else test4(mask,op,x,y)
+  block apply3(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.and x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test4(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 4
+    let hit:bool = u64.eq op tag
+    branch hit then apply4(mask,x,y) else test5(mask,op,x,y)
+  block apply4(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.or x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test5(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 5
+    let hit:bool = u64.eq op tag
+    branch hit then apply5(mask,x,y) else test6(mask,op,x,y)
+  block apply5(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.xor x y
+    let result:u64 = u64.and raw mask
+    return result
+  block test6(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 6
+    let hit:bool = u64.eq op tag
+    branch hit then apply6(mask,x,y) else test7(mask,op,x,y)
+  block apply6(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.not x
+    let result:u64 = u64.and raw mask
+    return result
+  block test7(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 7
+    let hit:bool = u64.eq op tag
+    branch hit then apply7(mask,x,y) else test8(mask,op,x,y)
+  block apply7(mask:u64,x:u64,y:u64)
+    let zero:u64 = 0
+    let raw:u64 = u64.sub.wrapping zero x
+    let result:u64 = u64.and raw mask
+    return result
+  block test8(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 8
+    let hit:bool = u64.eq op tag
+    branch hit then apply8(mask,x,y) else test9(mask,op,x,y)
+  block apply8(mask:u64,x:u64,y:u64)
+    let tmp:u64 = u64.and x y
+    let raw:u64 = u64.not tmp
+    let result:u64 = u64.and raw mask
+    return result
+  block test9(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 9
+    let hit:bool = u64.eq op tag
+    branch hit then apply9(mask,x,y) else test10(mask,op,x,y)
+  block apply9(mask:u64,x:u64,y:u64)
+    let tmp:u64 = u64.or x y
+    let raw:u64 = u64.not tmp
+    let result:u64 = u64.and raw mask
+    return result
+  block test10(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 10
+    let hit:bool = u64.eq op tag
+    branch hit then apply10(mask,x,y) else test11(mask,op,x,y)
+  block apply10(mask:u64,x:u64,y:u64)
+    let tmp:u64 = u64.xor x y
+    let raw:u64 = u64.not tmp
+    let result:u64 = u64.and raw mask
+    return result
+  block test11(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 11
+    let hit:bool = u64.eq op tag
+    branch hit then apply11(mask,x,y) else test12(mask,op,x,y)
+  block apply11(mask:u64,x:u64,y:u64)
+    let one:u64 = 1
+    let raw:u64 = u64.add.wrapping x one
+    let result:u64 = u64.and raw mask
+    return result
+  block test12(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 12
+    let hit:bool = u64.eq op tag
+    branch hit then apply12(mask,x,y) else test13(mask,op,x,y)
+  block apply12(mask:u64,x:u64,y:u64)
+    let one:u64 = 1
+    let raw:u64 = u64.sub.wrapping x one
+    let result:u64 = u64.and raw mask
+    return result
+  block test13(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 13
+    let hit:bool = u64.eq op tag
+    branch hit then apply13(mask,x,y) else test14(mask,op,x,y)
+  block apply13(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.add.wrapping x x
+    let result:u64 = u64.and raw mask
+    return result
+  block test14(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 14
+    let hit:bool = u64.eq op tag
+    branch hit then apply14(mask,x,y) else test15(mask,op,x,y)
+  block apply14(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.mul.wrapping x x
+    let result:u64 = u64.and raw mask
+    return result
+  block test15(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 15
+    let hit:bool = u64.eq op tag
+    branch hit then apply15(mask,x,y) else test16(mask,op,x,y)
+  block apply15(mask:u64,x:u64,y:u64)
+    let tmp:u64 = u64.not y
+    let raw:u64 = u64.and x tmp
+    let result:u64 = u64.and raw mask
+    return result
+  block test16(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 16
+    let hit:bool = u64.eq op tag
+    branch hit then apply16(mask,x,y) else test17(mask,op,x,y)
+  block apply16(mask:u64,x:u64,y:u64)
+    let tmp:u64 = u64.not y
+    let raw:u64 = u64.or x tmp
+    let result:u64 = u64.and raw mask
+    return result
+  block test17(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 17
+    let hit:bool = u64.eq op tag
+    branch hit then apply17(mask,x,y) else test18(mask,op,x,y)
+  block apply17(mask:u64,x:u64,y:u64)
+    let one:u64 = 1
+    let raw:u64 = u64.xor x one
+    let result:u64 = u64.and raw mask
+    return result
+  block test18(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 18
+    let hit:bool = u64.eq op tag
+    branch hit then apply18(mask,x,y) else test19(mask,op,x,y)
+  block apply18(mask:u64,x:u64,y:u64)
+    let one:u64 = 1
+    let raw:u64 = u64.and x one
+    let result:u64 = u64.and raw mask
+    return result
+  block test19(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 19
+    let hit:bool = u64.eq op tag
+    branch hit then apply19(mask,x,y) else test20(mask,op,x,y)
+  block apply19(mask:u64,x:u64,y:u64)
+    let one:u64 = 1
+    let tmp:u64 = u64.and x one
+    let raw:u64 = u64.xor tmp one
+    let result:u64 = u64.and raw mask
+    return result
+  block test20(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 20
+    let hit:bool = u64.eq op tag
+    branch hit then apply20(mask,x,y) else test21(mask,op,x,y)
+  block apply20(mask:u64,x:u64,y:u64)
+    let zero:u64 = 0
+    let raw:u64 = u64.or x zero
+    let result:u64 = u64.and raw mask
+    return result
+  block test21(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 21
+    let hit:bool = u64.eq op tag
+    branch hit then apply21(mask,x,y) else test22(mask,op,x,y)
+  block apply21(mask:u64,x:u64,y:u64)
+    let zero:u64 = 0
+    let raw:u64 = u64.or y zero
+    let result:u64 = u64.and raw mask
+    return result
+  block test22(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 22
+    let hit:bool = u64.eq op tag
+    branch hit then apply22(mask,x,y) else test23(mask,op,x,y)
+  block apply22(mask:u64,x:u64,y:u64)
+    let raw:u64 = u64.xor x x
+    let result:u64 = u64.and raw mask
+    return result
+  block test23(mask:u64,op:u64,x:u64,y:u64)
+    let tag:u64 = 23
+    let hit:bool = u64.eq op tag
+    branch hit then apply23(mask,x,y) else test24(mask,op,x,y)
+  block apply23(mask:u64,x:u64,y:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let raw:u64 = u64.or one zero
+    let result:u64 = u64.and raw mask
+    return result
+  block test24(mask:u64,op:u64,x:u64,y:u64)
+    let zero:u64 = 0
+    let raw:u64 = u64.or mask zero
+    let result:u64 = u64.and raw mask
+    return result
+end
