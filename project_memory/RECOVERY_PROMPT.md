@@ -64,7 +64,7 @@ No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-struct
 
 Para verificar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
 
-Confira a [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) e a CI do SHA candidato. Execute `python -m tools.review` e `python -m unittest tools.test_review tools.m9.test_migration ailig.tests.test_milestone_review`. Use uma revisão aprovada para iniciar a suíte comparativa. Preserve o vínculo do aceite técnico com a50f52f. Não promover os ZIPs sem assinatura oficial e revisão de redistribuição.
+Confira a [referência 315ee5f](../docs/benchmarks/reference.json). Execute `python -m tools.review` e `python -m tools.bench.verify docs/benchmarks/pilot-linux.json tools/bench/changes.json`. Siga o [protocolo comparativo](../docs/benchmarks/README.md) para reproduzir o piloto. Preserve os dados da referência ao medir novas versões e separe uso de modelos dos controles sintéticos. Preserve o vínculo do aceite técnico com a50f52f. Não promover os ZIPs sem assinatura oficial e revisão de redistribuição.
 
 ## Roteiro histórico da validação M9
 

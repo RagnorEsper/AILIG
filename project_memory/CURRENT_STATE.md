@@ -1,6 +1,6 @@
 # Estado em 18/12/2026
 
-A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) parte do PR #10. A árvore candidata de `ailig/` é `893ea5d61197f60bed4bf769e621c3db22f37df7`. Confirmar a CI do commit antes de fixá-lo nos benchmarks.
+A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) passou nas nove verificações do PR #11. Referência congelada em `315ee5f8419def6955243b60da9113c21cc3437d`. O [piloto Linux](../docs/benchmarks/README.md) validou 288 resultados e 100 alterações reversíveis. O banco em memória foi o caso de maior custo observado na AILIG. Próximas etapas incluem o diagnóstico por etapa e as sessões independentes com modelos e telemetria real.
 
 O [aceite técnico do M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre os pacotes a50f52f nos dois alvos x86-64. Publicação bloqueada por assinatura e revisão de redistribuição.
 

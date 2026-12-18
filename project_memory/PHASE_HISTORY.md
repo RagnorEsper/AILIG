@@ -168,3 +168,5 @@ M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte dis
 17/12/2026 · M9 aceito tecnicamente para os pacotes a50f52f do PR #9 com validação externa no PR #10. A execução 50200525715 repetiu a suíte distribuída em Linux GNU e Windows MSVC sem checkout e confirmou a comparação das 64 respostas. Publicação continua separada.
 
 18/12/2026 · Revisão M0–M9. Conferidos os registros de aceite e corrigidas a comparação de valores JSON, a validação dos mapas de origem, a cópia da matriz de perfis e a resolução de dependências do fuzzing. Adicionados controles de regressão e verificação offline na CI.
+
+18/12/2026 · As nove verificações do PR #11 passaram em `315ee5f`. O primeiro piloto em Linux x86-64 validou 72 casos em quatro linguagens e registrou 336 amostras de processo. Os 100 controles de manutenção geraram 300 solicitações para avaliação futura. Nenhuma inferência externa foi medida.

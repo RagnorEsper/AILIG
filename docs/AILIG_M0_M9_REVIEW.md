@@ -40,4 +40,6 @@ Em Linux x86-64, rode também os testes de `docs/fixtures` e as verificações d
 
 ## Referência para a comparação
 
-A árvore Git candidata de `ailig/` é `893ea5d61197f60bed4bf769e621c3db22f37df7`. Verifique-a com `git rev-parse HEAD:ailig`. Registre o SHA completo do commit avaliado e os resultados da CI no protocolo de benchmark antes da primeira medição. Se o código mudar, revalide a nova revisão. A assinatura oficial e a revisão de redistribuição continuam pendentes.
+O [PR #11](https://github.com/RagnorEsper/AILIG/pull/11) passou nas [nove verificações aplicáveis](benchmarks/reference.json) em `315ee5f8419def6955243b60da9113c21cc3437d`. A árvore Git de `ailig/` é `893ea5d61197f60bed4bf769e621c3db22f37df7`. Verifique-a com `git rev-parse HEAD:ailig`.
+
+O [piloto comparativo](benchmarks/README.md) usa essa revisão. Se o código mudar, revalide a nova revisão. A assinatura oficial e a revisão de redistribuição continuam pendentes.

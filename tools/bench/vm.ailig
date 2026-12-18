@@ -1,0 +1,62 @@
+ailig 0.3
+module bench.vm
+profile pure
+export fn main(input:u64,state:u64) -> u64
+  block entry(input:u64,state:u64)
+    let mask:u64 = 255
+    let shift:u32 = 8
+    let op0:u64 = u64.and input mask
+    let state1:u64 = call step op0 state
+    let input1:u64 = u64.shr input shift
+    let op1:u64 = u64.and input1 mask
+    let state2:u64 = call step op1 state1
+    let input2:u64 = u64.shr input1 shift
+    let op2:u64 = u64.and input2 mask
+    let state3:u64 = call step op2 state2
+    let input3:u64 = u64.shr input2 shift
+    let op3:u64 = u64.and input3 mask
+    let state4:u64 = call step op3 state3
+    let input4:u64 = u64.shr input3 shift
+    let op4:u64 = u64.and input4 mask
+    let state5:u64 = call step op4 state4
+    let input5:u64 = u64.shr input4 shift
+    let op5:u64 = u64.and input5 mask
+    let state6:u64 = call step op5 state5
+    let input6:u64 = u64.shr input5 shift
+    let op6:u64 = u64.and input6 mask
+    let state7:u64 = call step op6 state6
+    let input7:u64 = u64.shr input6 shift
+    let op7:u64 = u64.and input7 mask
+    let state8:u64 = call step op7 state7
+    return state8
+end
+fn step(byte:u64,reg:u64) -> u64
+  block entry(byte:u64,reg:u64)
+    let mask:u64 = 3
+    let code:u64 = u64.and byte mask
+    let shift:u32 = 2
+    let operand:u64 = u64.shr byte shift
+    let zero:u64 = 0
+    let plus:bool = u64.eq code zero
+    branch plus then add(reg,operand) else next(code,reg,operand)
+  block next(action:u64,left:u64,right:u64)
+    let one:u64 = 1
+    let x:bool = u64.eq action one
+    branch x then xor(left,right) else arithmetic(action,left,right)
+  block arithmetic(action:u64,left:u64,right:u64)
+    let two:u64 = 2
+    let m:bool = u64.eq action two
+    branch m then mul(left,right) else sub(left,right)
+  block add(a:u64,b:u64)
+    let sum:u64 = u64.add.wrapping a b
+    return sum
+  block xor(a:u64,b:u64)
+    let bits:u64 = u64.xor a b
+    return bits
+  block mul(a:u64,b:u64)
+    let product:u64 = u64.mul.wrapping a b
+    return product
+  block sub(a:u64,b:u64)
+    let difference:u64 = u64.sub.wrapping a b
+    return difference
+end
