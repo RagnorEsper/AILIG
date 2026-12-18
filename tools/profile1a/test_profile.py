@@ -37,3 +37,25 @@ class PhaseTests(unittest.TestCase):
             (path / "lib.rs").write_text("mod changed;")
             with self.assertRaises(ValueError):
                 instrument(path)
+
+    def test_reuse_controls(self):
+        from tools.profile1a.reuse import audit
+        for field in ("samples", "outcomes_sha256", "clock"):
+            report = read(DATA / "reuse-linux.json")
+            row = report["results"]["expr"]["1"]
+            if field == "samples":
+                row["samples"].pop()
+            elif field == "clock":
+                row["samples"][0]["6"]["wall_ns"] = True
+            else:
+                row[field] = "0" * 64
+            with self.assertRaises(ValueError):
+                audit(report)
+
+    def test_repeated_output_must_match_every_call(self):
+        from unittest.mock import patch
+        from tools.profile1a.reuse import measure
+        with patch("tools.profile1a.reuse.subprocess.run") as run:
+            run.return_value.stdout = b"ok\n" * 5 + b"changed\n"
+            with self.assertRaises(ValueError):
+                measure("helper", ["bin"], 6, b"ok\n")

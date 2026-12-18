@@ -178,3 +178,7 @@ M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte dis
 ## 18/12/2026 · Perfil de execução
 
 A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável.
+
+## 18/12/2026 · Reutilização do processo
+
+O [ensaio com 96 pares](../docs/benchmarks/PHASES.md) comparou uma e seis chamadas no mesmo binário isolado. A referência continua congelada.
