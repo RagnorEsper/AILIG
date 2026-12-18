@@ -1,0 +1,16 @@
+ailig 0.3
+module novel.even
+profile pure
+export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let shared:u64 = u64.and a b
+    let delta:u64 = u64.xor a b
+    let shift:u32 = 1
+    let half:u64 = u64.shr delta shift
+    let floor:u64 = u64.add.checked shared half
+    let tieodd:u64 = u64.and delta floor
+    let one:u64 = 1
+    let increment:u64 = u64.and tieodd one
+    let answer:u64 = u64.add.checked floor increment
+    return answer
+end

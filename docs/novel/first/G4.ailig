@@ -1,0 +1,29 @@
+ailig 0.3
+module novel.lanes
+profile pure
+fn lane(a:u64,b:u64,offset:u32) -> u64
+  block entry(a:u64,b:u64,offset:u32)
+    let x:u64 = u64.shr a offset
+    let y:u64 = u64.shr b offset
+    let left:u8 = u64.to-u8.wrapping x
+    let right:u8 = u64.to-u8.wrapping y
+    let sum:u8 = u8.add.saturating left right
+    let wide:u64 = u8.to-u64.checked sum
+    let result:u64 = u64.shl wide offset
+    return result
+end
+export fn main(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let zero:u32 = 0
+    let eight:u32 = 8
+    let sixteen:u32 = 16
+    let last:u32 = 24
+    let x:u64 = call lane a b zero
+    let y:u64 = call lane a b eight
+    let z:u64 = call lane a b sixteen
+    let w:u64 = call lane a b last
+    let low:u64 = u64.or x y
+    let high:u64 = u64.or z w
+    let answer:u64 = u64.or low high
+    return answer
+end

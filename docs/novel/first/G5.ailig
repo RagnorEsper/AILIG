@@ -1,0 +1,105 @@
+ailig 0.3
+module novel.scalar
+profile pure
+export fn main(length:u64,word:u64) -> u64
+  block entry(length:u64,word:u64)
+    let one:u64 = 1
+    let single:bool = u64.eq length one
+    branch single then ascii(word) else longer(length,word)
+  block ascii(word:u64)
+    let endascii:u64 = 128
+    let ok:bool = u64.lt word endascii
+    branch ok then accepted(word) else invalid()
+  block longer(length:u64,word:u64)
+    let two:u64 = 2
+    let pair:bool = u64.eq length two
+    branch pair then checktwo(word) else other(length,word)
+  block other(length:u64,word:u64)
+    let three:u64 = 3
+    let triple:bool = u64.eq length three
+    branch triple then checkthree(word) else last(length,word)
+  block last(length:u64,word:u64)
+    let four:u64 = 4
+    let quad:bool = u64.eq length four
+    branch quad then checkfour(word) else invalid()
+  block checktwo(word:u64)
+    let payload:u64 = 16159
+    let mask:u64 = u64.not payload
+    let bits:u64 = u64.and word mask
+    let tag:u64 = 32960
+    let valid:bool = u64.eq bits tag
+    branch valid then pair(word) else invalid()
+  block pair(word:u64)
+    let lead:u64 = 31
+    let prefix:u64 = u64.and word lead
+    let eight:u32 = 8
+    let tail:u64 = u64.shr word eight
+    let code:u64 = call next prefix tail
+    let min:u64 = 128
+    let overlong:bool = u64.lt code min
+    branch overlong then invalid() else accepted(code)
+  block checkthree(word:u64)
+    let payload:u64 = 4144911
+    let mask:u64 = u64.not payload
+    let bits:u64 = u64.and word mask
+    let tag:u64 = 8421600
+    let valid:bool = u64.eq bits tag
+    branch valid then triple(word) else invalid()
+  block triple(word:u64)
+    let lead:u64 = 15
+    let prefix:u64 = u64.and word lead
+    let eight:u32 = 8
+    let second:u64 = u64.shr word eight
+    let third:u64 = u64.shr second eight
+    let part:u64 = call next prefix second
+    let code:u64 = call next part third
+    let min:u64 = 2048
+    let overlong:bool = u64.lt code min
+    branch overlong then invalid() else surrogate(code)
+  block surrogate(code:u64)
+    let start:u64 = 55296
+    let low:bool = u64.lt code start
+    branch low then accepted(code) else high(code)
+  block high(code:u64)
+    let finish:u64 = 57344
+    let bad:bool = u64.lt code finish
+    branch bad then invalid() else accepted(code)
+  block checkfour(word:u64)
+    let payload:u64 = 1061109511
+    let mask:u64 = u64.not payload
+    let bits:u64 = u64.and word mask
+    let tag:u64 = 2155905264
+    let valid:bool = u64.eq bits tag
+    branch valid then quad(word) else invalid()
+  block quad(word:u64)
+    let lead:u64 = 7
+    let prefix:u64 = u64.and word lead
+    let eight:u32 = 8
+    let second:u64 = u64.shr word eight
+    let third:u64 = u64.shr second eight
+    let fourth:u64 = u64.shr third eight
+    let part:u64 = call next prefix second
+    let upto:u64 = call next part third
+    let code:u64 = call next upto fourth
+    let min:u64 = 65536
+    let overlong:bool = u64.lt code min
+    branch overlong then invalid() else range(code)
+  block range(code:u64)
+    let endrange:u64 = 1114112
+    let valid:bool = u64.lt code endrange
+    branch valid then accepted(code) else invalid()
+  block accepted(code:u64)
+    return code
+  block invalid()
+    let sentinel:u64 = 1114112
+    return sentinel
+end
+fn next(acc:u64,tail:u64) -> u64
+  block entry(acc:u64,tail:u64)
+    let six:u32 = 6
+    let head:u64 = u64.shl acc six
+    let mask:u64 = 63
+    let low:u64 = u64.and tail mask
+    let joined:u64 = u64.or head low
+    return joined
+end

@@ -1,0 +1,50 @@
+{
+  "participant": "automated",
+  "results": [
+    {
+      "artifact_bytes": 70878,
+      "exact_budget": "84aaa82f9041cf0072b5a7d2dcc22a16a1dbe810acc8749f31c09950cf87dba2",
+      "expected": 13642652976288673576,
+      "input": 18446744073709551592,
+      "operations": 130,
+      "rounds": 64,
+      "short_budget": "e4bb6e740979cc9071e037b513d4fbb9b812f3ba6e2d59acd9b2c31e58fd0c7f",
+      "short_budget_failure": "operation_budget_exceeded",
+      "source_bytes": 5874
+    },
+    {
+      "artifact_bytes": 539304,
+      "exact_budget": "4c1e6ec75ec4b24e8b62c23ca4c3571a5b00221ccb453cf52f8d0c9fe62bf552",
+      "expected": 1962192910499346920,
+      "input": 18446744073709551592,
+      "operations": 1026,
+      "rounds": 512,
+      "short_budget": "c6620c00fa5a67f9bfea949dfc90a3f916ef3d3d032ea8b401eb129bae02b550",
+      "short_budget_failure": "operation_budget_exceeded",
+      "source_bytes": 47842
+    },
+    {
+      "artifact_bytes": 2155320,
+      "exact_budget": "f87332f40e4d55c372027c8045eb692a6224b140f482b87f7d33a6e616575983",
+      "expected": 11629777281513809896,
+      "input": 18446744073709551592,
+      "operations": 4098,
+      "rounds": 2048,
+      "short_budget": "d10b28f5037615ba6ba01a6012eb4d8d1c5034f01393553718b26942176b13f8",
+      "short_budget_failure": "operation_budget_exceeded",
+      "source_bytes": 196418
+    },
+    {
+      "artifact_bytes": 4313912,
+      "exact_budget": "f205f244d739679bdcc5d8fd4551c89617d7e08cae61d17177b0fb2d428a7bdd",
+      "expected": 17626628993045483496,
+      "input": 18446744073709551592,
+      "operations": 8194,
+      "rounds": 4096,
+      "short_budget": "357a44454d0ecba6593ef52a95d082e288e4960ba4fab82d8727247a4aae29ed",
+      "short_budget_failure": "operation_budget_exceeded",
+      "source_bytes": 397122
+    }
+  ],
+  "schema": "ailig.generated-stress/0.1"
+}

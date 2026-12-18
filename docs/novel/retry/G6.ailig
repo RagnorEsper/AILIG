@@ -1,0 +1,48 @@
+ailig 0.3
+module novel.grid
+profile pure
+export fn main(grid:array<u64,16>) -> u64
+  block entry(grid:array<u64,16>)
+    let d0:u64 = array.get 0 grid
+    let w1:u64 = array.get 1 grid
+    let d1:u64 = u64.add.saturating d0 w1
+    let w2:u64 = array.get 2 grid
+    let d2:u64 = u64.add.saturating d1 w2
+    let w3:u64 = array.get 3 grid
+    let d3:u64 = u64.add.saturating d2 w3
+    let w4:u64 = array.get 4 grid
+    let d4:u64 = u64.add.saturating d0 w4
+    let w5:u64 = array.get 5 grid
+    let d5:u64 = call path d4 d1 w5
+    let w6:u64 = array.get 6 grid
+    let d6:u64 = call path d5 d2 w6
+    let w7:u64 = array.get 7 grid
+    let d7:u64 = call path d6 d3 w7
+    let w8:u64 = array.get 8 grid
+    let d8:u64 = u64.add.saturating d4 w8
+    let w9:u64 = array.get 9 grid
+    let d9:u64 = call path d8 d5 w9
+    let w10:u64 = array.get 10 grid
+    let d10:u64 = call path d9 d6 w10
+    let w11:u64 = array.get 11 grid
+    let d11:u64 = call path d10 d7 w11
+    let w12:u64 = array.get 12 grid
+    let d12:u64 = u64.add.saturating d8 w12
+    let w13:u64 = array.get 13 grid
+    let d13:u64 = call path d12 d9 w13
+    let w14:u64 = array.get 14 grid
+    let d14:u64 = call path d13 d10 w14
+    let w15:u64 = array.get 15 grid
+    let d15:u64 = call path d14 d11 w15
+    return d15
+end
+fn path(left:u64,up:u64,weight:u64) -> u64
+  block entry(left:u64,up:u64,weight:u64)
+    let cheaper:bool = u64.lt left up
+    branch cheaper then cost(left,weight) else above(up,weight)
+  block above(base:u64,weight:u64)
+    jump cost(base,weight)
+  block cost(base:u64,weight:u64)
+    let total:u64 = u64.add.saturating base weight
+    return total
+end
