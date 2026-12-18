@@ -68,3 +68,15 @@ Expressões, compressor e máquina virtual compilaram com o emissor de referênc
 Após aquecimento foram feitas nove medições por combinação. Os tempos incluem inicialização, leitura de argumentos e saída. A compilação ocorre antes da medição. A saída contém apenas o valor final. A ausência de validação do artefato por chamada, rastros e recibos impede atribuir a diferença de tempo frente ao executor estruturado apenas à geração de código. O teste não demonstra equivalência de diagnósticos nem economia de tokens.
 
 Para reproduzir com GNU as e cc, execute `python -m tools.profile1a.native --output /tmp/native.json`. A CI repete as verificações funcionais sem impor limites de tempo de desempenho.
+
+## Lotes nativos em AILIG
+
+O [ensaio de arrays](../../tools/profile1a/arrays.py) aplica a conversão verificada e o [suporte experimental a arrays](../../tools/profile1a/arrays.patch) em uma cópia temporária da referência. AILIG lê os elementos, encadeia o estado e calcula o checksum. O chamador C prepara a memória e imprime a resposta. Execute `python -m tools.profile1a.arrays` em Linux x86-64.
+
+A convenção experimental recebe em RDI um ponteiro de leitura para palavras u64 contíguas, em RSI o estado inicial e em RDX a quantidade de palavras. O resultado volta em RAX. A função exige ponteiro não nulo e o comprimento exato declarado, entre 1 e 128. Cabe ao chamador garantir memória legível e válida durante a chamada. A verificação do comprimento não prova que o buffer tem capacidade suficiente. O acesso usa índices constantes validados. A emissão exige traps terminais e um módulo independente.
+
+- Quatro tarefas × três comprimentos × 16 rotações do corpus produziram 192 respostas iguais às do oráculo Python. O estado inicial foi zero em todos os lotes.
+- As 36 chamadas com ponteiro nulo ou comprimento divergente terminaram com SIGILL. O emissor rejeitou comprimento 129 e as quatro entradas de array sem traps.
+- A conversão passou por 128 entradas pseudoaleatórias com semente fixa, além dos quatro limites do ensaio escalar. A emissão sem traps foi rejeitada.
+
+Estes testes verificam comportamento. As medições da seção anterior continuam específicas ao laço em C. A ABI experimental ainda precisa de revisão e de medição pareada antes de ser incorporada ao backend de referência.

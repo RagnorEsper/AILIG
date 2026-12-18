@@ -1,0 +1,69 @@
+--- a/ailig/backends/x86_64_scalar_0_1.py
++++ b/ailig/backends/x86_64_scalar_0_1.py
+@@ -904,6 +904,7 @@
+         return b"".join(_record_assembly(body, signatures[body["function"]],
+                                          symbols[body["function"]], symbols, signatures)
+                          for body in linked["bodies"]), None
++    array_length = None
+     for function in interface["functions"]:
+         signature = types[function["type_sha256"]]
+         if signature["abi"] != "ailig" or signature["effects"]:
+@@ -914,7 +915,13 @@
+         if function["name"] == entrypoint:
+             if laboratory_startup and parameters != [u64, u64]:
+                 raise ValueError("laboratory startup requires (u64, u64) -> u64")
+-            if parameters not in ([u64, u64], [u32, u64]):
++            if len(parameters) == 2 and parameters[0]["kind"] == "array":
++                array_length = parameters[0]["length"]
++                if (parameters[0]["element"] != u64 or parameters[1] != u64
++                        or not 1 <= array_length <= 128 or not terminal_traps
++                        or split_function or export_provider):
++                    raise ValueError("expected standalone array<u64,1..128> and terminal traps")
++            elif parameters not in ([u64, u64], [u32, u64]):
+                 raise ValueError("expected entry signature (u64, u64) or (u32, u64) -> u64")
+         elif any(parameter != u64 for parameter in parameters):
+             raise ValueError("expected scalar u64 function parameters")
+@@ -981,16 +988,17 @@
+         lines.extend(_function_lines(
+             body, symbols, imports, export_symbol=exports.get(body["function"]),
+             terminal_traps=terminal_traps,
++            array_length=array_length if body["function"] == entrypoint else None,
+         ))
+     lines.append('.section .note.GNU-stack,"",@progbits')
+     return ("\n".join(lines) + "\n").encode("ascii"), binding
+
+
+-def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
++def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps, array_length=None):
+     symbol = symbols[body["function"]]
+     blocks = {block["name"]: block for block in body["blocks"]}
+     opcodes = {op["op"] for block in blocks.values() for op in block["operations"]}
+-    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS)
++    needs_integer_trap = array_length is not None or bool(opcodes & TRAPPING_INTEGER_OPS)
+     uses_table = "call.table" in opcodes
+     if needs_integer_trap and not terminal_traps:
+         if "u64.add.checked" in opcodes:
+@@ -1004,6 +1012,9 @@
+     entry = body["entry_block"]
+     lines = [f".type {export_symbol},@function", f"{export_symbol}:"] if export_symbol else []
+     lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
++    if array_length is not None:
++        lines.extend(("    testq %rdi, %rdi", f"    je {symbol}_overflow",
++                      f"    cmpq ${array_length}, %rdx", f"    jne {symbol}_overflow"))
+     for index, param in enumerate(blocks[entry]["parameters"]):
+         destination = slots[entry]["param:" + param["name"]]
+         if index < len(ARGUMENT_REGISTERS):
+@@ -1040,6 +1051,13 @@
+                 lines.extend(_call_table(
+                     callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
+                 ))
++            elif opcode == "array.get":
++                index_value = operation["selector"]
++                if (array_length is None or type(index_value) is not int
++                        or not 0 <= index_value < array_length or set(ports) != {"value"}):
++                    raise ValueError("invalid fixed array access")
++                lines.extend((f'    movq {ports["value"]}, %rax',
++                              f"    movq {8 * index_value}(%rax), %rax"))
+             elif opcode == "u64.to-u32.checked" and set(ports) == {"value"}:
+                 lines.extend((f'    movq {ports["value"]}, %rax', "    movl %eax, %ecx",
+                               "    cmpq %rcx, %rax", f"    jne {symbol}_overflow"))

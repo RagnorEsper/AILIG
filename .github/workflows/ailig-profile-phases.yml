@@ -30,6 +30,7 @@ jobs:
           python -m tools.profile1a.verify
           python -m tools.profile1a.reuse
           python -m tools.profile1a.native
+          python -m tools.profile1a.arrays
       - name: Verify candidate in a separate tree
         run: |
           python - <<'PY'
