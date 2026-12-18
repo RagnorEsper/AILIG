@@ -125,3 +125,5 @@ M9 — O fluxo de portabilidade compara respostas completas nos dois sentidos, i
 M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Conferência offline com python -m tools.m9.evidence e comparação da CI com a referência de 64 respostas.
 
 M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.
+
+Para conferir o [ensaio de desafios inéditos](../docs/novel/README.md), preserve o histórico e as primeiras respostas. Reproduza os módulos tools.novel.tokens, tools.novel.evaluate e tools.novel.stress com --check. O conjunto está público e deve ser separado de futuros testes cegos.

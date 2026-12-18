@@ -57,3 +57,5 @@ O escopo de edição de terminadores é externo à proposta e separado do escopo
 Decisão — Separar a conformidade contínua da comparação de desempenho. A versão 1.0 depende da revisão geral, avaliação, otimização e revalidação. Preservar M10 e M11 como trilha de autonomia.
 
 A referência de comparação usa a árvore Git de `ailig/` e o commit que passou na CI. Os programas e o medidor do piloto ficam fora dessa árvore. Toda medição inclui a validação funcional. As respostas de modelos e a telemetria informada são avaliadas separadamente dos controles determinísticos.
+
+O ensaio exploratório preserva em commits distintos o compromisso dos enunciados e as primeiras respostas. Correções posteriores têm contagem própria. Manter separadas a contagem local sobre texto canônico e a telemetria de uso informada pelo provedor.
