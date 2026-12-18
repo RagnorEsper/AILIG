@@ -29,13 +29,13 @@ end
 """
 
 
-def compile_kernel(tmp, name, text, reject=None, *, traps=True):
+def compile_kernel(tmp, name, text, reject=None, *, traps=True, symbol="ailig_entry", object_only=False):
     src = tmp / (name + ".ailig")
     src.write_text(text)
     obj = tmp / (name + ".o")
     cmd = [sys.executable, "-B", "-E", "-S", "-m", "ailig.backends.x86_64_scalar_0_1",
            "--source", src, "--target-abi", ABI, "--assembler", AS,
-           "--assembler-sha256", pilot.digest(AS), "--output", obj]
+           "--assembler-sha256", pilot.digest(AS), "--output", obj, "--entry-symbol", symbol]
     if traps:
         cmd.append("--terminal-traps")
     if reject:
@@ -44,6 +44,8 @@ def compile_kernel(tmp, name, text, reject=None, *, traps=True):
             raise ValueError("expected native diagnostic missing")
         return
     subprocess.run(cmd, cwd=tmp, stdout=subprocess.PIPE, check=True, timeout=60)
+    if object_only:
+        return obj
     exe = tmp / name
     subprocess.run(["cc", "-O2", tmp / "driver.c", obj, "-o", exe], check=True)
     return exe

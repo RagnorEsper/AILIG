@@ -190,3 +190,7 @@ O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com nú
 ## 18/12/2026 · Arrays nativos experimentais
 
 O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 36 chamadas inválidas e 128 entradas adicionais de conversão. Próximo passo técnico — medir os dois modos de lote em pares e revisar a ABI antes de integrar.
+
+## 18/12/2026 · Comparação de lotes e revisão de ABI
+
+O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada e avançar para 1B, com manutenção acumulada.

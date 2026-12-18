@@ -8,7 +8,7 @@
      for function in interface["functions"]:
          signature = types[function["type_sha256"]]
          if signature["abi"] != "ailig" or signature["effects"]:
-@@ -914,7 +915,13 @@
+@@ -914,7 +915,17 @@
          if function["name"] == entrypoint:
              if laboratory_startup and parameters != [u64, u64]:
                  raise ValueError("laboratory startup requires (u64, u64) -> u64")
@@ -19,11 +19,15 @@
 +                        or not 1 <= array_length <= 128 or not terminal_traps
 +                        or split_function or export_provider):
 +                    raise ValueError("expected standalone array<u64,1..128> and terminal traps")
++                if entry_symbol != f"ailig_array_v1_{array_length}":
++                    raise ValueError("array entry symbol must encode its length")
++            elif entry_symbol.startswith("ailig_array_v1_"):
++                raise ValueError("reserved array entry symbol")
 +            elif parameters not in ([u64, u64], [u32, u64]):
                  raise ValueError("expected entry signature (u64, u64) or (u32, u64) -> u64")
          elif any(parameter != u64 for parameter in parameters):
              raise ValueError("expected scalar u64 function parameters")
-@@ -981,16 +988,17 @@
+@@ -981,16 +992,17 @@
          lines.extend(_function_lines(
              body, symbols, imports, export_symbol=exports.get(body["function"]),
              terminal_traps=terminal_traps,
@@ -43,17 +47,18 @@
      uses_table = "call.table" in opcodes
      if needs_integer_trap and not terminal_traps:
          if "u64.add.checked" in opcodes:
-@@ -1004,6 +1012,9 @@
+@@ -1004,6 +1016,10 @@
      entry = body["entry_block"]
      lines = [f".type {export_symbol},@function", f"{export_symbol}:"] if export_symbol else []
      lines.extend((f"{symbol}:", f"    subq ${frame_bytes}, %rsp"))
 +    if array_length is not None:
 +        lines.extend(("    testq %rdi, %rdi", f"    je {symbol}_overflow",
++                      "    testq $7, %rdi", f"    jne {symbol}_overflow",
 +                      f"    cmpq ${array_length}, %rdx", f"    jne {symbol}_overflow"))
      for index, param in enumerate(blocks[entry]["parameters"]):
          destination = slots[entry]["param:" + param["name"]]
          if index < len(ARGUMENT_REGISTERS):
-@@ -1040,6 +1051,13 @@
+@@ -1040,6 +1056,13 @@
                  lines.extend(_call_table(
                      callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
                  ))
