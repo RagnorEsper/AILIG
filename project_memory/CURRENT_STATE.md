@@ -1,5 +1,7 @@
 # Estado em 18/12/2026
 
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável.
+
 A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) passou nas nove verificações do PR #11. Referência congelada em `315ee5f8419def6955243b60da9113c21cc3437d`. O [piloto Linux](../docs/benchmarks/README.md) validou 288 resultados e 100 alterações reversíveis. O banco em memória foi o caso de maior custo observado na AILIG. O [plano pós-M9](ROADMAP.md) prioriza o diagnóstico do banco por etapa e a preparação de projetos maiores com manutenção acumulada.
 
 O [ensaio com 30 desafios inéditos](../docs/novel/README.md) registrou 28 acertos iniciais, incluindo três abstenções corretas. Os dois programas corrigidos passaram nos dois executores. Os controles gerados chegaram a 8.194 operações. As contagens locais de tokens são separadas da telemetria do provedor, que permanece indisponível neste ensaio.
