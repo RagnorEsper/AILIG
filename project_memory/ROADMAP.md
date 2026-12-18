@@ -1,6 +1,6 @@
 # AILIG · Roadmap de desenvolvimento pós-M9
 
-**18/12/2026 · Etapa 1A em andamento.**
+**18/12/2026 · Diagnóstico 1A concluído no piloto Linux. Próxima etapa 1B.**
 
 Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
 
@@ -20,7 +20,7 @@ As duas frentes abaixo podem começar juntas. A primeira prioridade de implement
 
 ### 1A · Execução e memória
 
-A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 36 chamadas inválidas e 128 entradas adicionais de conversão. Próximo passo técnico — medir os dois modos de lote em pares e revisar a ABI antes de integrar.
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 48 chamadas inválidas e 128 entradas adicionais de conversão. O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada e avançar para 1B, com manutenção acumulada.
 
 - Preservar o [piloto original](../tools/bench/pilot.py) e criar um modo de comparação entre revisões em cópias isoladas. Registrar SHA, árvore, binário, opções, sistema e hardware de cada execução.
 - Medir inicialização, leitura e decodificação, validação, execução, construção de rastros e recibos, serialização e saída. Medir o processo completo também sem instrumentação para estimar a interferência do medidor.

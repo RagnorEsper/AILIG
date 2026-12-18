@@ -7,6 +7,7 @@ on:
       - 'docs/benchmarks/clone-*.json'
       - 'docs/benchmarks/reuse-linux.json'
       - 'docs/benchmarks/native-linux.json'
+      - 'docs/benchmarks/pairs-*.json'
       - '.github/workflows/ailig-profile-phases.yml'
 permissions:
   contents: read
@@ -31,6 +32,7 @@ jobs:
           python -m tools.profile1a.reuse
           python -m tools.profile1a.native
           python -m tools.profile1a.arrays
+          python -m tools.profile1a.pairs
       - name: Verify candidate in a separate tree
         run: |
           python - <<'PY'

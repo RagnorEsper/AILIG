@@ -15,7 +15,7 @@ DRIVER = r"""
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-extern uint64_t ailig_entry(const uint64_t *, uint64_t, uint64_t);
+extern uint64_t ailig_entry(const void *, uint64_t, uint64_t);
 int main(int argc, char **argv) {
     uint64_t words[128] = {0};
     if (argc < 4 || argc > 131) return 2;
@@ -23,7 +23,8 @@ int main(int argc, char **argv) {
     uint64_t n = argc - 3;
     if (!strcmp(argv[1], "short")) --n;
     if (!strcmp(argv[1], "long")) ++n;
-    printf("%" PRIu64 "\n", ailig_entry(!strcmp(argv[1], "null") ? NULL : words,
+    printf("%" PRIu64 "\n", ailig_entry(!strcmp(argv[1], "null") ? NULL :
+           !strcmp(argv[1], "unaligned") ? (const void *)((char *)words + 1) : words,
            strtoull(argv[2], NULL, 10), n));
     return 0;
 }
@@ -37,7 +38,7 @@ def check(tmp, exe, args, expected):
         raise ValueError((exe.name, result.returncode, result.stdout, expected))
 
 
-def run(tmp):
+def prepare(tmp):
     archive = tmp / "source.tar"
     if pilot.output("git", "rev-parse", pilot.REFERENCE + ":ailig") != pilot.TREE:
         raise ValueError("reference drift")
@@ -46,6 +47,10 @@ def run(tmp):
     shutil.unpack_archive(archive, tmp, filter="data")
     for name in ("narrow.patch", "arrays.patch"):
         subprocess.run(["git", "apply", HERE / name], cwd=tmp, check=True)
+
+
+def run(tmp):
+    prepare(tmp)
     (tmp / "driver.c").write_text(r"""
 #include <inttypes.h>
 #include <stdio.h>
@@ -64,7 +69,6 @@ int main(int argc, char **argv) {
         for _ in range(64):
             value = rng.getrandbits(bits)
             check(tmp, cast, ["cast", "42", str(value)], 42 if value < 2**32 else None)
-    (tmp / "driver.c").write_text(DRIVER)
     for task, cases in vectors().items():
         src = (pilot.HERE / (task + ".ailig")).read_text()
         src = src.replace("ailig 0.3", "ailig 0.4", 1).replace("profile pure", "profile freestanding", 1)
@@ -75,8 +79,12 @@ int main(int argc, char **argv) {
             text = pilot.batch_source(task, src, n)
             if n == 1:
                 compile_kernel(tmp, "unsafe_array", text, b"terminal traps", traps=False)
-            exe = compile_kernel(tmp, task + str(n), text)
-            for mode in ("null", "short", "long"):
+                compile_kernel(tmp, "wrong", text, b"must encode", symbol="ailig_array_v1_2")
+                compile_kernel(tmp, "reserved", src, b"reserved array", symbol="ailig_array_v1_1")
+            symbol = f"ailig_array_v1_{n}"
+            (tmp / "driver.c").write_text(DRIVER.replace("ailig_entry", symbol))
+            exe = compile_kernel(tmp, task + str(n), text, symbol=symbol)
+            for mode in ("null", "short", "long", "unaligned"):
                 check(tmp, exe, [mode, "0", *(["0"] * n)], None)
             for start in range(len(cases)):
                 case = batch_case(task, cases[start:] + cases[:start], n)

@@ -80,3 +80,24 @@ A convenção experimental recebe em RDI um ponteiro de leitura para palavras u6
 - A conversão passou por 128 entradas pseudoaleatórias com semente fixa, além dos quatro limites do ensaio escalar. A emissão sem traps foi rejeitada.
 
 Estes testes verificam comportamento. As medições da seção anterior continuam específicas ao laço em C. A ABI experimental ainda precisa de revisão e de medição pareada antes de ser incorporada ao backend de referência.
+
+## Comparação pareada e revisão da ABI
+
+**Decisão da etapa 1A.** Manter os arrays em avaliação. Nenhuma combinação apresentou redução mediana do tempo nas duas rodadas. Em 128 palavras, os objetos dos lotes ocuparam de 13.176 a 13.888 bytes, contra 1.552 a 1.888 bytes dos núcleos escalares. A expansão do código merece investigação antes de integrar esta implementação.
+
+O [comparador](../../tools/profile1a/pairs.c) liga os dois objetos no mesmo executável. Compara o laço C que chama o núcleo escalar com o lote completo em AILIG. Cada amostra processa 32.768 palavras, repetindo uma entrada fixa. Cada par alterna a ordem em relação ao anterior. O tempo inclui a conferência de cada resposta com o oráculo Python. Ficam fora a compilação, o início do processo e a preparação dos dados. O estado inicial é 2⁶⁴ − 18, exceto no compressor, que exige zero.
+
+Cada célula mostra as medianas de 12 pares na [rodada 1](pairs-1.json) e 12 na [rodada 2](pairs-2.json), em porcentagem. O cálculo por par é 100 × (1 − tempo do lote AILIG / tempo do laço C). Valores negativos indicam aumento de tempo.
+
+| Tarefa | 1 palavra | 16 palavras | 128 palavras |
+|---|---:|---:|---:|
+| Expressões | −7,7 / −11,7 | −10,1 / −3,7 | −4,3 / −12,6 |
+| Compressor | −11,5 / −10,2 | −4,6 / −4,2 | −6,5 / −12,3 |
+| Banco | −4,6 / −1,5 | +6,0 / −2,8 | −1,9 / +0,2 |
+| Máquina virtual | −5,0 / −0,3 | −0,3 / −1,7 | −4,0 / −5,6 |
+
+A revisão separou o símbolo escalar do símbolo experimental `ailig_array_v1_N`, onde N é o comprimento. O emissor escalar rejeita o prefixo reservado e a entrada de array exige o comprimento correspondente. A entrada rejeita também endereços desalinhados a oito bytes. Os controles passaram de 36 para 48 chamadas inválidas. Antes de medir, o comparador posiciona os dados em cada extremidade de uma página somente leitura entre páginas inacessíveis, para detectar acessos indevidos nesses casos.
+
+A [ABI M3](../fixtures/ailig_m3_target_abi_0_1.json) prevê uma cópia alinhada e somente leitura para agregados. A convenção experimental recebe um ponteiro e um comprimento extra. O chamador continua responsável pela cópia e validade do buffer. Um símbolo distinto evita confusão com a entrada escalar padrão, mas ainda falta formalizar essa extensão no contrato e no recibo de emissão. A referência permanece congelada.
+
+Execute `python -m tools.profile1a.pairs --output /tmp/pairs.json`. A CI repete os cálculos e audita as séries arquivadas sem impor metas de velocidade.
