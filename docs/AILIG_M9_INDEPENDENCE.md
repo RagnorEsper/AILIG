@@ -487,3 +487,22 @@ alteração. O hash de referência faz parte do código versionado.
 O job archived funciona sem baixar os ZIPs. Ele verifica a consistência
 dos registros. Uma nova execução dos programas exige os pacotes originais.
 O job compare exige que a nova comparação reproduza o resumo arquivado.
+
+### Avaliação externa da suíte distribuída
+
+Baixe o [avaliador independente](../tools/m9/installed.py) e o ZIP da
+arquitetura local. Use uma fonte confiável para o avaliador e para o
+hash e a revisão esperados. Em uma pasta vazia, com Python 3.12, execute
+
+```sh
+python -I installed.py PACKAGE.zip --sha256 EXPECTED_SHA256 --revision COMMIT
+```
+
+O avaliador usa apenas a biblioteca padrão do Python. No Linux GNU x86-64,
+o teste de ELF exige também cc e GNU binutils. O Windows MSVC x86-64
+executa o conjunto portátil. A suíte usa uma instalação descartável,
+confere a identidade do ZIP antes de carregar o instalador e executa
+smoke, conformance e, no Linux, native-smoke. Verifica a árvore instalada
+antes e depois, removendo apenas caches de bytecode de módulos instalados
+na cópia temporária. O JSON de saída inclui cobertura e relatórios.
+O teste não substitui a suíte de desenvolvimento do repositório.

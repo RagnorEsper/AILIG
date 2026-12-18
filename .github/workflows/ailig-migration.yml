@@ -26,6 +26,49 @@ jobs:
       - run: python -m tools.m9.evidence
       - run: python -m unittest tools.m9.test_migration
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-runner
+          path: tools/m9/installed.py
+          if-no-files-found: error
+
+  external:
+    needs: archived
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            digest: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            digest: c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: external-runner
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50195304738
+          name: ailig-toolchain-${{ matrix.target }}
+          path: current
+      - shell: bash
+        run: |
+          test ! -e .git
+          python -I installed.py current/*.zip --sha256 ${{ matrix.digest }} --revision a50f52f63a8a6570ceee6501fa8da46f82cfba58 > external.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-${{ matrix.target }}
+          path: external.json
+          if-no-files-found: error
+
   migration:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
