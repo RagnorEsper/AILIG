@@ -45,6 +45,39 @@ class ToolchainBundleTests(unittest.TestCase):
     def build(self,output=None):
         return bundle.create_bundle(self.repo,self.bin,output or self.package,target='x86_64-pc-windows-gnu',revision='a'*40)
 
+    def test_installed_integrity(self):
+        digest = self.build()['sha256']
+        prefix = self.root / 'new installation'
+        bundle.install(self.package, prefix, digest)
+        def check():
+            return bundle.verify_installed(self.package, prefix, digest)
+        self.assertEqual(check()['status'], 'passed')
+        manifest = prefix / 'manifest.json'
+        raw = manifest.read_bytes()
+        manifest.write_bytes(b' ' * len(raw))
+        with self.assertRaisesRegex(ValueError, 'changed installation file'):
+            check()
+        manifest.write_bytes(raw)
+        extra = prefix / 'bin' / 'other'
+        extra.write_bytes(b'extra')
+        with self.assertRaisesRegex(ValueError, 'unexpected'):
+            check()
+        extra.unlink()
+        tool = prefix / 'bundle.py'
+        if os.name == 'posix':
+            mode = tool.stat().st_mode
+            tool.chmod(0o600)
+            with self.assertRaisesRegex(ValueError, 'permissions'):
+                check()
+            tool.chmod(mode)
+            extra.symlink_to(tool)
+            with self.assertRaisesRegex(ValueError, 'linked'):
+                check()
+            extra.unlink()
+        tool.unlink()
+        with self.assertRaisesRegex(ValueError, 'missing'):
+            check()
+
     def test_audit_rejects_unexpected_build_before_execution(self):
         digest = self.build()['sha256']
         for target, revision in [('x86_64-pc-windows-msvc', 'a' * 40),

@@ -37,6 +37,14 @@ The native binaries do not require Python or the development checkout.
 Verify: python bundle.py verify PACKAGE.zip --sha256 EXPECTED_SHA256
 Install into a new private directory:
   python bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+Check a clean installation using a trusted external copy of bundle.py:
+  python -I bundle.py verify-installed PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+This reads the installed files without executing them. Stop writers first.
+Extra files (including Python caches), missing files, changed contents, links
+and changed POSIX payload permissions fail the check. Keep projects outside
+PREFIX. For upgrades, install into a separate directory, verify, run the
+lifecycle test and rebuild your projects from source. Keep the old directory
+for rollback. Do not overlay packages or assume cross-version artifact support.
 Verify the isolated native project lifecycle: python PREFIX/bundle.py independence PREFIX
 Test installed binaries: python PREFIX/bundle.py smoke PREFIX
 bin/ailig-graph accepts audit_projection, verify_projection, diagnose and verify_diagnostics on JSON stdin.
@@ -233,6 +241,41 @@ def install(package:Path,prefix:Path,expected_sha256:str):
     return {'installed':str(prefix),'target':manifest['target'],'source_revision':manifest['source_revision']}
 
 
+def verify_installed(package: Path, prefix: Path, digest: str):
+    """Compare a quiescent installation with an externally pinned ZIP, without running it."""
+    manifest = verify(package, digest)
+    expected = {item['path']: item for item in manifest['files']}
+    raw = _json(manifest)
+    expected['manifest.json'] = dict(bytes=len(raw), sha256=_sha(raw))
+    directories = {parent.as_posix() for name in expected for parent in PurePosixPath(name).parents}
+    pending = [prefix]
+    seen = set()
+    while pending:
+        path = pending.pop()
+        name = path.relative_to(prefix).as_posix()
+        metadata = path.lstat()
+        if stat.S_ISLNK(metadata.st_mode) or getattr(metadata, 'st_file_attributes', 0) & 0x400:
+            raise ValueError(f'linked installation path: {name}')
+        if name in directories:
+            if not stat.S_ISDIR(metadata.st_mode):
+                raise ValueError(f'expected directory: {name}')
+            pending.extend(path.iterdir())
+            continue
+        item = expected.get(name)
+        if not item or not stat.S_ISREG(metadata.st_mode):
+            raise ValueError(f'unexpected installation entry: {name}')
+        if metadata.st_size != item['bytes'] or _sha(path.read_bytes()) != item['sha256']:
+            raise ValueError(f'changed installation file: {name}')
+        if os.name == 'posix' and 'mode' in item and stat.S_IMODE(metadata.st_mode) != item['mode']:
+            raise ValueError(f'changed installation permissions: {name}')
+        seen.add(name)
+    missing = expected.keys() - seen
+    if missing:
+        raise ValueError(f'missing installation file: {min(missing)}')
+    return dict(status='passed', files=len(seen), package_sha256=digest,
+                source_revision=manifest['source_revision'], target=manifest['target'])
+
+
 def _repair_smoke(vectors, invoke):
     expected = {
         'first': 'examples-passed', 'retry': 'examples-passed',
@@ -370,6 +413,7 @@ def audit_package(package: Path, digest: str, target: str, revision: str):
     with tempfile.TemporaryDirectory(prefix='ailig-audit-') as temp:
         prefix = Path(temp) / 'installed tools'
         install(package, prefix, digest)
+        verify_installed(package, prefix, digest)
 
         def run():
             raw = subprocess.check_output(
@@ -386,6 +430,7 @@ def audit_package(package: Path, digest: str, target: str, revision: str):
         evidence = run()
         if run() != evidence:
             raise ValueError('non-repeatable independence evidence')
+        verify_installed(package, prefix, digest)
     report = dict(schema='ailig.package-audit/0.1', package_sha256=digest,
                   host=platform.system(), release=platform.release(), machine=platform.machine(),
                   python=platform.python_version(), runs=2, independence=evidence)
@@ -556,7 +601,7 @@ def smoke(prefix:Path):
                 or not any(node['targets'] == ['double'] for node in report['nodes'])):
             raise RuntimeError('installed graph audit differs')
         if json.loads((prefix/'manifest.json').read_text())['target'] == 'x86_64-unknown-linux-gnu':
-            audit = [sys.executable, '-E', '-S', '-m', 'ailig.audit_projection']
+            audit = [sys.executable, '-B', '-E', '-S', '-m', 'ailig.audit_projection']
             if run(audit, prefix, replay) != rejected or run(audit, prefix, diagnostic_req) != accepted:
                 raise RuntimeError('installed Python diagnostics differ from Rust')
             if run(audit, prefix, dict(selection, command='verify', report=report)) != report:
@@ -738,20 +783,20 @@ def native_smoke(prefix: Path):
     selected = _native_fixture(prefix, 'm5_select_borrow.ailig', selected_entry,
                                (b'lock xadd', b'call', b'lea'))
     shared = json.loads(subprocess.check_output([
-        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        sys.executable, '-B', '-E', '-S', '-m', 'ailig.shared_cir_0_4',
         'examples/m5_shared_cir.ailig', 'examples/m5_shared_bindings.json',
     ], cwd=prefix, timeout=30))
     report = shared['execution']['exploration']
     if report['schedules'] != 80 or [o['count'] for o in report['outcomes']] != [18, 22, 22, 18]:
         raise RuntimeError('installed shared CIR differs')
     branch = json.loads(subprocess.check_output([
-        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        sys.executable, '-B', '-E', '-S', '-m', 'ailig.shared_cir_0_4',
         'examples/m5_shared_branch.ailig', 'examples/m5_shared_bindings.json',
     ], cwd=prefix, timeout=30))
     if branch['execution'] != shared['execution'] or branch['memory_module_sha256'] == shared['memory_module_sha256']:
         raise RuntimeError('installed shared branch specialization differs')
     dynamic = json.loads(subprocess.check_output([
-        sys.executable, '-E', '-S', '-m', 'ailig.shared_cir_0_4',
+        sys.executable, '-B', '-E', '-S', '-m', 'ailig.shared_cir_0_4',
         'examples/m5_shared_dynamic.ailig', 'examples/m5_shared_dynamic.json',
     ], cwd=prefix, timeout=30))
     if [pair['schedules'] for pair in dynamic['execution']['pairs']] != [0, 4, 4, 12]:
@@ -760,7 +805,7 @@ def native_smoke(prefix: Path):
     paired_result = _shared_branch_fixture(prefix, 'm5_shared_paired.ailig', 1)
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp) / 'fixture.elf'
-        command = [sys.executable, '-E', '-S', '-m', 'ailig.freestanding_0_1']
+        command = [sys.executable, '-B', '-E', '-S', '-m', 'ailig.freestanding_0_1']
         inputs = ['examples/m5_atomic_flow.ailig', '--abi', 'metadata/ailig_m3_target_abi_0_1.json']
         def invoke(args):
             return json.loads(subprocess.check_output(command + args, cwd=prefix, timeout=60))
@@ -772,11 +817,11 @@ def native_smoke(prefix: Path):
         if (boot['mailbox'] != 84 or boot['trap'] != 3
                 or inspected['sha256'] != built['sha256'] or boot['sha256'] != built['sha256']):
             raise RuntimeError('installed freestanding image differs')
-    flow_check = json.loads(subprocess.check_output([sys.executable, "-E", "-S", "-m",
+    flow_check = json.loads(subprocess.check_output([sys.executable, "-B", "-E", "-S", "-m",
         "ailig.hosted_flow_0_4"], cwd=prefix, timeout=45))
     if flow_check != {"status":"passed","charges":4}:
         raise RuntimeError("installed hosted flow differs")
-    resources = json.loads(subprocess.check_output([sys.executable, "-E", "-S", "-m",
+    resources = json.loads(subprocess.check_output([sys.executable, "-B", "-E", "-S", "-m",
         "ailig.hosted_resources_0_5"], cwd=prefix, timeout=45))
     if resources != {"status":"passed","value":42}:
         raise RuntimeError("installed resource effects differ")
@@ -813,7 +858,7 @@ def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_trap
             source = work / "task.json"
             source.write_bytes(_json(envelope))
         command = [
-            sys.executable, '-E', '-S', '-m', 'ailig.backends.x86_64_scalar_0_1',
+            sys.executable, '-B', '-E', '-S', '-m', 'ailig.backends.x86_64_scalar_0_1',
             *(['--source'] if envelope is None else []), str(source), '--target-abi', str(prefix / 'metadata/ailig_m3_target_abi_0_1.json'),
             '--assembler', str(assembler), '--assembler-sha256', _sha(assembler.read_bytes()),
         ]
@@ -859,9 +904,9 @@ def _native_fixture(prefix, name, entry, instructions, *, data='', terminal_trap
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     build=sub.add_parser('build');build.add_argument('repository',type=Path);build.add_argument('binary_dir',type=Path);build.add_argument('output',type=Path);build.add_argument('--target',required=True);build.add_argument('--revision',required=True);build.add_argument('--oracle-binary',type=Path)
-    for command in ('verify','install'):
+    for command in ('verify','install','verify-installed'):
         child=sub.add_parser(command);child.add_argument('package',type=Path);child.add_argument('--sha256',required=True)
-        if command=='install':child.add_argument('prefix',type=Path)
+        if command!='verify':child.add_argument('prefix',type=Path)
     audit = sub.add_parser('audit')
     audit.add_argument('package', type=Path)
     audit.add_argument('--sha256', required=True)
@@ -881,6 +926,7 @@ def main():
     elif args.command == 'audit':
         result = audit_package(args.package, args.sha256, args.target, args.revision)
     elif args.command=='verify':result=verify(args.package,args.sha256)
+    elif args.command=='verify-installed':result=verify_installed(args.package,args.prefix,args.sha256)
     elif args.command=='install':result=install(args.package,args.prefix,args.sha256)
     elif args.command=='independence':result=independence(args.prefix)
     elif args.command=='smoke':result=smoke(args.prefix)
@@ -888,7 +934,7 @@ def main():
     else:
         prefix=args.prefix.resolve(strict=True)
         env=dict(os.environ);env.pop('PYTHONPATH',None)
-        process=subprocess.run([sys.executable,str(prefix/'conformance/run_installed_0_4.py'),str(prefix)],env=env,cwd=prefix,capture_output=True,check=True,timeout=120)
+        process=subprocess.run([sys.executable,'-B',str(prefix/'conformance/run_installed_0_4.py'),str(prefix)],env=env,cwd=prefix,capture_output=True,check=True,timeout=120)
         result=json.loads(process.stdout)
     print(json.dumps(result,ensure_ascii=False,indent=2))
 

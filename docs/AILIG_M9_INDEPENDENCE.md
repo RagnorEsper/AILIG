@@ -359,3 +359,37 @@ passaram. A coleta local com os ZIPs e relatórios baixados reproduziu o
 A revisão técnica dessas rotas foi concluída. Redistribuição pública,
 incluindo os termos dos componentes nativos e assinatura oficial, segue
 separada. Mudanças de host ou de funcionalidade exigem repetir as sondas.
+
+### Instalar, conferir e migrar
+
+Use Python 3.10 ou posterior e uma cópia confiável do instalador fora
+da instalação. Obtenha o SHA-256 esperado por um canal confiável.
+Mantenha projetos, saídas e caches fora da pasta instalada.
+
+```sh
+python -I bundle.py install PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+python -I bundle.py verify-installed PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+python -I bundle.py independence PREFIX
+python -I bundle.py verify-installed PACKAGE.zip PREFIX --sha256 EXPECTED_SHA256
+```
+
+O comando verify-installed compara o manifesto e os arquivos com o ZIP
+verificado sem executar os binários instalados. Exige uma árvore em repouso,
+sem arquivos extras, inclusive caches. Rejeita links simbólicos e pontos de
+reanálise. No POSIX também confere os modos dos arquivos do pacote.
+Em caso de divergência, preserve a instalação para diagnóstico e instale
+novamente em outro diretório.
+
+| Recurso | Linux GNU x86-64 | Windows MSVC x86-64 |
+|---|---|---|
+| CLI, projeto estruturado, diagnóstico e execução | CI Ubuntu 24.04 | CI Windows Server 2022 |
+| Instalação e verificação offline | Python | Python |
+| Emissão e teste de ELF nativo | GNU binutils e cc | Fora deste perfil |
+
+Para atualizar, mantenha a versão anterior, instale em outro prefixo e
+confira a revisão e o alvo retornados. Em uma cópia do projeto, rode
+`ailig structured check DIR`, `ailig structured test DIR` e
+`ailig structured build DIR` com a nova CLI. Compare os resultados com a
+versão anterior antes de alterar o PATH. Para reverter, restaure o PATH e
+use o projeto original. Os artefatos experimentais não têm garantia de
+compatibilidade entre revisões.
