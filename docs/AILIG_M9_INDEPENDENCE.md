@@ -393,3 +393,32 @@ confira a revisão e o alvo retornados. Em uma cópia do projeto, rode
 versão anterior antes de alterar o PATH. Para reverter, restaure o PATH e
 use o projeto original. Os artefatos experimentais não têm garantia de
 compatibilidade entre revisões.
+
+### Ensaio de atualização e reversão no Linux x86-64
+
+Na raiz de uma cópia confiável do projeto, use dois ZIPs do mesmo alvo
+e os hashes esperados obtidos de uma fonte confiável. O ensaio executa
+ambas as versões em diretórios temporários e não altera o PATH da sessão.
+
+```sh
+python -m tools.m9.migration anterior.zip atual.zip --baseline-sha256 "$ANTERIOR" --candidate-sha256 "$ATUAL"
+python -m unittest tools.m9.test_migration
+```
+
+O ensaio cria um projeto com a versão anterior, testa e recompila cópias
+nas etapas original, atualização e reversão. A versão nova também deve
+rejeitar uma edição sem renovação do selo. Depois de remover as fontes,
+cada CLI executa os três artefatos. Os casos incluem o projeto inicial e
+três variações de saldo com 8, 32 e 64 operações de atualização. Uma soma
+final preserva a expectativa de 42 do projeto original.
+
+| Origem | Destino | Resultado |
+|---|---|---|
+| [c1a7f35](https://github.com/RagnorEsper/AILIG/actions/runs/50106408786) | [a50f52f](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738) | [24 execuções com CLIs distintas](m9/a50f52f/migration-c1a7f35.json) |
+| [5ed4010](https://github.com/RagnorEsper/AILIG/actions/runs/50192327415) | a50f52f | [24 execuções com a mesma CLI](m9/a50f52f/migration-5ed4010.json) |
+
+Os quatro casos reproduziram os mesmos bytes nas três etapas. Os
+[perfis de recursos](m9/a50f52f/resources.json) do segundo par medem a
+variação entre execuções do mesmo binário no mesmo host. As diferenças
+de tempo não demonstram ganho ou regressão de desempenho. O ensaio não
+estabelece compatibilidade geral entre versões ou em outros sistemas.

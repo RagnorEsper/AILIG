@@ -1,0 +1,44 @@
+import json
+from pathlib import Path
+import unittest
+
+from ailig.packaging.resources import compare
+from tools.m9.migration import rehearse
+
+
+class EvidenceTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[2] / 'docs/m9/a50f52f'
+
+    def read(self, name):
+        return json.loads((self.root / name).read_bytes())
+
+    def test_distinct_packages_required(self):
+        with self.assertRaisesRegex(ValueError, 'distinct'):
+            rehearse([(Path('unopened'), '0' * 64)] * 2)
+
+    def test_migrations(self):
+        candidate = None
+        for revision in ('c1a7f35', '5ed4010'):
+            report = self.read(f'migration-{revision}.json')
+            old, new = report['packages']
+            self.assertTrue(old['source_revision'].startswith(revision))
+            self.assertTrue(new['source_revision'].startswith('a50f52f'))
+            self.assertEqual(old['cli_sha256'] == new['cli_sha256'], revision == '5ed4010')
+            if candidate:
+                self.assertEqual(candidate, new)
+            candidate = new
+            self.assertEqual(set(report['cases']), {'0', '8', '32', '64'})
+            self.assertEqual(len({c['source_sha256'] for c in report['cases'].values()}), 4)
+            for case in report['cases'].values():
+                self.assertEqual(case['executions'], 6)
+                self.assertEqual(case['expected'], 42)
+                self.assertEqual(len(case['artifact_sha256']), 3)
+                self.assertEqual(len(set(case['artifact_sha256'])), 1)
+
+    def test_resource_control(self):
+        control = self.read('migration-5ed4010.json')
+        data = self.read('resources.json')
+        self.assertEqual(compare(*data['profiles']), data['comparison'])
+        for identity, profile in zip(control['packages'], data['profiles'], strict=True):
+            for field in ('source_revision', 'package_sha256'):
+                self.assertEqual(identity[field], profile[field])

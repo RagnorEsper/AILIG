@@ -1,0 +1,58 @@
+name: AILIG package migration
+
+on:
+  pull_request:
+    branches: [m9-operational-independence]
+    paths:
+      - 'tools/m9/**'
+      - '.github/workflows/ailig-migration.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  migration:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            old: f22a16af6345425e93595020cd53c78d94c0cfd74c50b50cb11d9df62976ebed
+            new: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            old: 9754e2810885065b5f4906b012fd725c789526c88212b5c72905c7b34232e5e8
+            new: c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50106408786
+          name: ailig-toolchain-${{ matrix.target }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50195304738
+          name: ailig-toolchain-${{ matrix.target }}
+          path: current
+      - run: python -m unittest tools.m9.test_migration
+      - shell: bash
+        run: |
+          python -m tools.m9.migration previous/*.zip current/*.zip \
+            --baseline-sha256 ${{ matrix.old }} --candidate-sha256 ${{ matrix.new }} > migration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migration-${{ matrix.target }}
+          path: migration.json
+          if-no-files-found: error
