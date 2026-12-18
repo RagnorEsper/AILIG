@@ -1,0 +1,60 @@
+ailig 0.3
+module bench.store
+profile pure
+export fn main(input:u64,state:u64) -> u64
+  block entry(input:u64,state:u64)
+    let mask:u64 = 255
+    let shift:u32 = 8
+    let op0:u64 = u64.and input mask
+    let state1:u64 = call step op0 state
+    let input1:u64 = u64.shr input shift
+    let op1:u64 = u64.and input1 mask
+    let state2:u64 = call step op1 state1
+    let input2:u64 = u64.shr input1 shift
+    let op2:u64 = u64.and input2 mask
+    let state3:u64 = call step op2 state2
+    let input3:u64 = u64.shr input2 shift
+    let op3:u64 = u64.and input3 mask
+    let state4:u64 = call step op3 state3
+    let input4:u64 = u64.shr input3 shift
+    let op4:u64 = u64.and input4 mask
+    let state5:u64 = call step op4 state4
+    let input5:u64 = u64.shr input4 shift
+    let op5:u64 = u64.and input5 mask
+    let state6:u64 = call step op5 state5
+    let input6:u64 = u64.shr input5 shift
+    let op6:u64 = u64.and input6 mask
+    let state7:u64 = call step op6 state6
+    let input7:u64 = u64.shr input6 shift
+    let op7:u64 = u64.and input7 mask
+    let state8:u64 = call step op7 state7
+    return state8
+end
+fn step(command:u64,db:u64) -> u64
+  block entry(command:u64,db:u64)
+    let mask:u64 = 7
+    let key:u64 = u64.and command mask
+    let eight:u64 = 8
+    let bits:u64 = u64.mul.checked key eight
+    let offset:u32 = u64.to-u32.checked bits
+    let size:u32 = 3
+    let payload:u64 = u64.shr command size
+    let tag:u64 = 31
+    let update:bool = u64.eq payload tag
+    branch update then increment(db,offset) else write(db,offset,payload)
+  block increment(db:u64,offset:u32)
+    let value:u64 = u64.shr db offset
+    let one:u64 = 1
+    let sum:u64 = u64.add.wrapping value one
+    let mask:u64 = 255
+    let byte:u64 = u64.and sum mask
+    jump write(db,offset,byte)
+  block write(db:u64,offset:u32,payload:u64)
+    let mask:u64 = 255
+    let lane:u64 = u64.shl mask offset
+    let keep:u64 = u64.not lane
+    let rest:u64 = u64.and db keep
+    let new:u64 = u64.shl payload offset
+    let result:u64 = u64.or rest new
+    return result
+end

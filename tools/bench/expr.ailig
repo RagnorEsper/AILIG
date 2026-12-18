@@ -1,0 +1,58 @@
+ailig 0.3
+module bench.expr
+profile pure
+export fn main(input:u64,state:u64) -> u64
+  block entry(input:u64,state:u64)
+    let a:u64 = call number input
+    let base:u64 = u64.add.wrapping state a
+    let mask:u64 = 255
+    let op1pos:u32 = 16
+    let tail1:u64 = u64.shr input op1pos
+    let op1:u64 = u64.and tail1 mask
+    let bpos:u32 = 24
+    let term2:u64 = u64.shr input bpos
+    let b:u64 = call number term2
+    let first:u64 = call operate base op1 b
+    let op2pos:u32 = 40
+    let tail2:u64 = u64.shr input op2pos
+    let op2:u64 = u64.and tail2 mask
+    let cpos:u32 = 48
+    let term3:u64 = u64.shr input cpos
+    let c:u64 = call number term3
+    let answer:u64 = call operate first op2 c
+    return answer
+end
+fn number(text:u64) -> u64
+  block entry(text:u64)
+    let zero:u64 = 48
+    let mask:u64 = 255
+    let ten:u64 = 10
+    let digit1:u64 = u64.and text mask
+    let tens:u64 = u64.sub.checked digit1 zero
+    let part:u64 = u64.mul.checked tens ten
+    let shift:u32 = 8
+    let tail:u64 = u64.shr text shift
+    let digit2:u64 = u64.and tail mask
+    let units:u64 = u64.sub.checked digit2 zero
+    let value:u64 = u64.add.checked part units
+    return value
+end
+fn operate(left:u64,op:u64,right:u64) -> u64
+  block entry(left:u64,op:u64,right:u64)
+    let plus:u64 = 43
+    let add:bool = u64.eq op plus
+    branch add then sum(left,right) else next(left,op,right)
+  block next(left:u64,op:u64,right:u64)
+    let minus:u64 = 45
+    let sub:bool = u64.eq op minus
+    branch sub then diff(left,right) else product(left,right)
+  block sum(a:u64,b:u64)
+    let total:u64 = u64.add.wrapping a b
+    return total
+  block diff(a:u64,b:u64)
+    let difference:u64 = u64.sub.wrapping a b
+    return difference
+  block product(a:u64,b:u64)
+    let value:u64 = u64.mul.wrapping a b
+    return value
+end
