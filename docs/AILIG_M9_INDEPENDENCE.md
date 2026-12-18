@@ -337,3 +337,25 @@ de carga de DLL do próprio processo de teste no Windows. Exercita check,
 diagnóstico de grafo, soma de ponto flutuante e o oráculo nativo. O candidato
 compara os hashes com o grafo transitivo de cada ferramenta e lista cargas
 adicionais em additional_loads. O resultado se limita às rotas exercitadas.
+
+#### Revisão de 5ed4010
+
+Os oito jobs da [execução 50192327415](https://github.com/RagnorEsper/AILIG/actions/runs/50192327415)
+passaram. A coleta local com os ZIPs e relatórios baixados reproduziu o
+[candidato](m9/5ed4010/candidate.json) byte a byte.
+
+- [Linux](m9/5ed4010/ailig-installed-x86_64-unknown-linux-gnu/runtime.json)
+  registrou 37 entradas estáticas distintas, incluindo os objetos de
+  inicialização de libc6-dev e libgcc-13-dev. Nenhuma biblioteca adicional
+  apareceu nas cinco sondas.
+- [Windows](m9/5ed4010/ailig-installed-x86_64-pc-windows-msvc/runtime.json)
+  registrou 25 entradas estáticas distintas, incluindo libcmt e libvcruntime
+  do MSVC 14.44.35207 e libucrt do SDK 10.0.26100.0. Os cinco processos
+  carregaram apphelp.dll. O grafo, a ferramenta de ponto flutuante e o
+  oráculo também carregaram kernel.appcore.dll e msvcrt.dll. As três DLLs
+  vieram de System32. A observação não identifica quem iniciou cada carga
+  nem implica que a DLL deva ser incluída no ZIP.
+
+A revisão técnica dessas rotas foi concluída. Redistribuição pública,
+incluindo os termos dos componentes nativos e assinatura oficial, segue
+separada. Mudanças de host ou de funcionalidade exigem repetir as sondas.
