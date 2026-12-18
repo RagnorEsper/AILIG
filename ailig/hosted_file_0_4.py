@@ -15,6 +15,7 @@ import tempfile
 import threading
 import uuid
 
+from ailig.memory_json_0_4 import equal
 from ailig.canonical import canonical_bytes, canonical_hash
 from ailig.hosted_clock_0_4 import _exact, _hex, _uint, _parameters, NAME
 from ailig.result_value_0_3 import validate_typed_runtime_value_0_3
@@ -130,7 +131,8 @@ def replay(artifact, arguments, observations, terminal_failure=None):
 
 def validate_receipt(artifact, receipt):
     _exact(receipt, {'schema', 'artifact_sha256', 'arguments', 'observations', 'terminal_failure', 'kernel_outcome', 'status', 'read_only', 'receipt_sha256'})
-    if receipt != replay(artifact, receipt['arguments'], receipt['observations'], receipt['terminal_failure']):
+    expected = replay(artifact, receipt['arguments'], receipt['observations'], receipt['terminal_failure'])
+    if not equal(expected, receipt):
         raise ValueError('file receipt mismatch')
     return receipt
 

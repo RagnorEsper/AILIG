@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.g_bounded_parser_0_3 import FUNCTION, LET, compile_g_bounded_0_3
 from ailig.validator import canonical_hash
 from ailig.source_alias_0_4 import expand
@@ -54,6 +55,7 @@ def build_g_bounded_source_map_0_3(
 
 
 def validate_g_bounded_source_map_0_3(value: Any, source: str) -> dict[str, Any]:
-    if not isinstance(value, dict) or value != build_g_bounded_source_map_0_3(source, value.get("source_name", "")):
+    if not isinstance(value, dict) or not equal(
+            build_g_bounded_source_map_0_3(source, value.get("source_name", "")), value):
         raise ValueError("bounded source map mismatch")
     return value

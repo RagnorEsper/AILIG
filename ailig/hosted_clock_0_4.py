@@ -11,6 +11,7 @@ import threading
 import time
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.canonical import canonical_hash
 from ailig.result_value_0_3 import validate_typed_runtime_value_0_3
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
@@ -220,6 +221,6 @@ def validate_receipt(artifact, receipt):
     _exact(receipt, {'schema', 'artifact_sha256', 'arguments', 'observations', 'terminal_failure',
                      'kernel_outcome', 'status', 'read_only', 'receipt_sha256'})
     expected = replay(artifact, receipt['arguments'], receipt['observations'], receipt['terminal_failure'])
-    if receipt != expected:
+    if not equal(expected, receipt):
         raise ValueError('hosted clock receipt mismatch')
     return receipt

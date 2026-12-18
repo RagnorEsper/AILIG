@@ -1,6 +1,8 @@
-# Estado em 17/12/2026
+# Estado em 18/12/2026
 
-O [aceite técnico do M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre a50f52f nos dois alvos x86-64 testados. O PR #10 complementa o #9. A próxima etapa é revisar M0–M9 e congelar uma referência antes dos benchmarks. Publicação bloqueada por assinatura e revisão de redistribuição.
+A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) parte do PR #10. A árvore candidata de `ailig/` é `893ea5d61197f60bed4bf769e621c3db22f37df7`. Confirmar a CI do commit antes de fixá-lo nos benchmarks.
+
+O [aceite técnico do M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre os pacotes a50f52f nos dois alvos x86-64. Publicação bloqueada por assinatura e revisão de redistribuição.
 
 ## Histórico até o aceite técnico
 

@@ -13,7 +13,7 @@ M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.jso
 
 1. [M8 aceito no escopo experimental](../docs/AILIG_M8_ACCEPTANCE.json) para grafos puros em Linux x86-64.
 2. [M9 aceito no escopo técnico experimental](../docs/AILIG_M9_ACCEPTANCE.json) em a50f52f. Assinatura e revisão de redistribuição pendentes para publicação.
-3. Revisar M0–M9, corrigir divergências e congelar a referência.
+3. [Revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) implementada. Fixar a referência dos benchmarks após conferir a CI do SHA avaliado.
 4. Executar a AILIG Benchmark Suite comparativa com programas complexos e telemetria real.
 5. Otimizar com base nos dados e repetir os testes comparativos.
 6. Validar segurança e compatibilidade antes de liberar a versão 1.0.

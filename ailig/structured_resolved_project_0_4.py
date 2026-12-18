@@ -1,6 +1,7 @@
 """One-shot resolve, build and test workflow for structured AILIG packages 0.4."""
 from __future__ import annotations
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.structured_dependency_solver_0_4 import flatten_structured_package_lock_0_4,solve_structured_package_lock_0_4
 from ailig.structured_multi_project_0_3 import build_locked_structured_project_0_3,run_locked_structured_project_tests_0_3
 from ailig.structured_package_store_0_3 import StructuredPackageStore03,resolve_structured_package_lock_0_3
@@ -13,7 +14,7 @@ def build_resolved_structured_project_0_4(manifest:Any,source:str,requirements:l
  unsigned={"schema":"ailig.resolved-structured-project-build/0.4","manifest_sha256":manifest["manifest_sha256"],"lock":lock,"build":build,"read_only":True};return {**unsigned,"resolved_build_sha256":canonical_hash(unsigned)}
 
 def validate_resolved_structured_project_build_0_4(value:Any,manifest:Any,source:str,requirements:Any,releases:Any,store:StructuredPackageStore03)->dict[str,Any]:
- if value!=build_resolved_structured_project_0_4(manifest,source,requirements,releases,store):raise ValueError("resolved structured project build mismatch")
+ if not equal(build_resolved_structured_project_0_4(manifest,source,requirements,releases,store), value):raise ValueError("resolved structured project build mismatch")
  return value
 
 def run_resolved_structured_project_tests_0_4(value:Any,manifest:Any)->dict[str,Any]:

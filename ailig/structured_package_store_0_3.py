@@ -3,6 +3,7 @@ from __future__ import annotations
 import json,os,tempfile
 from pathlib import Path
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.structured_runtime_artifact_0_3 import validate_structured_runtime_artifact_0_3
 from ailig.validator import canonical_bytes,canonical_hash
 
@@ -50,7 +51,7 @@ def build_structured_package_lock_0_3(root_manifest_sha256:str,dependencies:list
 def validate_structured_package_lock_0_3(value:Any)->dict[str,Any]:
  if not isinstance(value,dict):raise ValueError("lock must be object")
  expected=build_structured_package_lock_0_3(value.get("root_manifest_sha256"),value.get("dependencies"))
- if value!=expected:raise ValueError("structured package lock mismatch")
+ if not equal(expected, value):raise ValueError("structured package lock mismatch")
  return value
 def resolve_structured_package_lock_0_3(lock:Any,store:StructuredPackageStore03)->dict[str,dict[str,Any]]:
  lock=validate_structured_package_lock_0_3(lock);resolved={}

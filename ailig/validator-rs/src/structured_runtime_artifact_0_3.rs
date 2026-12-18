@@ -75,6 +75,13 @@ pub fn validate_structured_runtime_artifact_0_3(value: &Value) -> Result<()> {
     {
         return Err("invalid structured source map".into());
     }
+    if map["read_only"] != true
+        || !map["source_name"]
+            .as_str()
+            .is_some_and(|name| !name.is_empty() && name.len() <= 4096 && !name.contains('\\'))
+    {
+        return Err("invalid source map metadata".into());
+    }
     let mut map_unsigned = map.as_object().unwrap().clone();
     let map_identity = map_unsigned
         .remove("source_map_sha256")
@@ -117,9 +124,30 @@ pub fn validate_structured_runtime_artifact_0_3(value: &Value) -> Result<()> {
     let entries = map["entries"]
         .as_array()
         .ok_or("invalid source map entries")?;
+    if entries.len() != expected.len() {
+        return Err("source map coverage mismatch".into());
+    }
     let observed = entries
         .iter()
         .map(|v| {
+            if !exact(
+                v,
+                &[
+                    "function",
+                    "block",
+                    "kind",
+                    "identity",
+                    "line",
+                    "column",
+                    "end_column",
+                ],
+            ) || ["line", "column", "end_column"]
+                .iter()
+                .any(|k| v[*k].as_u64().unwrap_or(0) == 0)
+                || v["end_column"].as_u64() <= v["column"].as_u64()
+            {
+                return Err("invalid source map entry".into());
+            }
             Ok((
                 v["function"].as_str().ok_or("invalid function")?.to_owned(),
                 v["block"].as_str().ok_or("invalid block")?.to_owned(),

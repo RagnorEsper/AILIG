@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.bounded_executor_0_3 import execute_typed_function_body_0_3
 from ailig.typed_function_body_0_3 import validate_typed_function_body_0_3
 from ailig.validator import canonical_hash
@@ -83,6 +84,6 @@ def validate_bounded_execution_outcome_0_3(
         outcome.get("arguments"),
         max_live_capacity_bytes=outcome.get("max_live_capacity_bytes"),
     )
-    if outcome != expected:
+    if not equal(expected, outcome):
         raise ValueError("bounded execution outcome mismatch")
     return outcome

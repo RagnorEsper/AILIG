@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from ailig.g_structured_source_map_0_3 import build_g_structured_source_map_0_3
 from ailig.structured_linked_outcome_0_3 import execute_structured_linked_module_outcome_0_3
@@ -21,7 +22,7 @@ def build_structured_project_manifest_0_3(name:str,source_path:str,source_sha256
 def validate_structured_project_manifest_0_3(value:Any)->dict[str,Any]:
     if not isinstance(value,dict):raise ValueError("manifest must be object")
     expected=build_structured_project_manifest_0_3(value.get("name"),value.get("source_path"),value.get("source_sha256"),value.get("entrypoint"),value.get("limits"),value.get("tests"))
-    if value!=expected:raise ValueError("structured project manifest mismatch")
+    if not equal(expected, value):raise ValueError("structured project manifest mismatch")
     return value
 
 def build_structured_project_0_3(manifest:Any,source:str)->dict[str,Any]:
@@ -32,7 +33,7 @@ def build_structured_project_0_3(manifest:Any,source:str)->dict[str,Any]:
     unsigned={"schema":"ailig.structured-project-build/0.3","manifest_sha256":manifest["manifest_sha256"],"source_sha256":actual,"interface":interface,"bodies":bodies,"linked":linked,"source_map":source_map,"entrypoint":manifest["entrypoint"],"limits":manifest["limits"],"read_only":True};return {**unsigned,"build_sha256":canonical_hash(unsigned)}
 
 def validate_structured_project_build_0_3(value:Any,manifest:Any,source:str)->dict[str,Any]:
-    if value!=build_structured_project_0_3(manifest,source):raise ValueError("structured project build mismatch")
+    if not equal(build_structured_project_0_3(manifest,source), value):raise ValueError("structured project build mismatch")
     return value
 
 def run_structured_project_tests_0_3(build:Any,manifest:Any)->dict[str,Any]:
@@ -50,5 +51,5 @@ def run_structured_project_tests_0_3(build:Any,manifest:Any)->dict[str,Any]:
         observed={"status":outcome["status"]}
         if outcome["status"]=="succeeded":observed["value"]=outcome["receipt"]["result"]["value"]
         else:observed["failure_code"]=outcome["failure"]["code"]
-        results.append({"name":test["name"],"passed":observed==expected,"expected":expected,"observed":observed,"outcome_sha256":outcome["outcome_sha256"]})
+        results.append({"name":test["name"],"passed":equal(expected, observed),"expected":expected,"observed":observed,"outcome_sha256":outcome["outcome_sha256"]})
     unsigned={"schema":"ailig.structured-project-test-report/0.3","build_sha256":build["build_sha256"],"passed":all(item["passed"] for item in results),"results":results,"read_only":True};return {**unsigned,"report_sha256":canonical_hash(unsigned)}

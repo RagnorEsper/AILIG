@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.validator import canonical_hash
 IDENTIFIER=re.compile(r"^[a-z][a-z0-9._-]{0,95}$");VERSION=re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$");HASH=re.compile(r"^[0-9a-f]{64}$")
 def _version(text:str)->tuple[int,int,int]:
@@ -31,7 +32,7 @@ def build_structured_package_release_0_4(name:str,version:str,artifact_sha256:st
 def validate_structured_package_release_0_4(value:Any)->dict[str,Any]:
  if not isinstance(value,dict):raise ValueError("release must be object")
  expected=build_structured_package_release_0_4(value.get("name"),value.get("version"),value.get("artifact_sha256"),value.get("dependencies"))
- if value!=expected:raise ValueError("structured package release mismatch")
+ if not equal(expected, value):raise ValueError("structured package release mismatch")
  return value
 def solve_structured_package_lock_0_4(root_manifest_sha256:str,requirements:list[dict[str,str]],releases:list[dict[str,Any]])->dict[str,Any]:
  if not isinstance(root_manifest_sha256,str) or HASH.fullmatch(root_manifest_sha256) is None:raise ValueError("invalid root manifest identity")
@@ -70,7 +71,7 @@ def solve_structured_package_lock_0_4(root_manifest_sha256:str,requirements:list
 def validate_structured_package_lock_0_4(value:Any,releases:list[dict[str,Any]])->dict[str,Any]:
  if not isinstance(value,dict):raise ValueError("lock must be object")
  expected=solve_structured_package_lock_0_4(value.get("root_manifest_sha256"),value.get("requirements"),releases)
- if value!=expected:raise ValueError("transitive package lock mismatch")
+ if not equal(expected, value):raise ValueError("transitive package lock mismatch")
  return value
 def flatten_structured_package_lock_0_4(value:Any,releases:list[dict[str,Any]])->dict[str,Any]:
  value=validate_structured_package_lock_0_4(value,releases);unsigned={"schema":"ailig.structured-package-lock/0.3","root_manifest_sha256":value["root_manifest_sha256"],"dependencies":[{"name":item["name"],"artifact_sha256":item["artifact_sha256"]} for item in value["packages"]],"offline":True,"read_only":True};return {**unsigned,"lock_sha256":canonical_hash(unsigned)}

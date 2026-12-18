@@ -6,6 +6,7 @@ from ailig import systems_integer_0_4 as int_ext
 import base64
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.char_semantics_0_3 import char_to_u32_0_3, compare_char_0_3
 from ailig.typed_function_body_0_3 import (
     INTEGER_ARITHMETIC_OPCODES,
@@ -184,6 +185,6 @@ def validate_bounded_execution_receipt_0_3(
         [item["value"] for item in receipt["arguments"]],
         receipt["limits"]["max_live_capacity_bytes"],
     )
-    if receipt != expected:
+    if not equal(expected, receipt):
         raise ValidationError("$", "bounded execution receipt mismatch")
     return receipt
