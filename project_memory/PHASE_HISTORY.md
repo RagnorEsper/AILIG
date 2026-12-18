@@ -214,3 +214,7 @@ O [projeto Unicode de 50.875 linhas](../docs/modules/README.md) cobre 22 módulo
 ## 18/12/2026 · Manutenção do banco em memória
 
 O [banco em memória](../docs/bank/README.md) passou por cinco versões com consulta por chave, atualização condicional, quota e cancelamento. Foram 265 casos, quatro controles negativos de vinculação e quatro restaurações. A próxima entrega é a descompressão de fluxos com testes de ida e volta. Ainda faltam o interpretador com variáveis e erros, saltos na máquina virtual e tarefas reservadas independentes.
+
+## 18/12/2026 · Fluxos RLE
+
+A [compressão incremental](../docs/stream/README.md) cobre codificação e decodificação de símbolos de quatro bits, 66 testes de ida e volta e 22 fluxos inválidos. O adaptador Python mantém o estado entre chamadas. A próxima entrega é o interpretador com variáveis e erros. Restam saltos na máquina virtual e tarefas reservadas independentes.
