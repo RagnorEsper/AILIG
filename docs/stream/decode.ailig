@@ -1,0 +1,72 @@
+ailig 0.3
+module stream.decode
+profile pure
+export fn main(previous:u64,remaining:u64,token:u64) -> u64
+  block entry(previous:u64,remaining:u64,token:u64)
+    let max:u64 = 255
+    let large:bool = u64.lt max previous
+    branch large then invalid() else validate(previous,remaining,token)
+  block validate(previous:u64,remaining:u64,token:u64)
+    let zero:u64 = 0
+    let fresh:bool = u64.eq previous zero
+    branch fresh then dispatch(previous,remaining,token) else history(previous,remaining,token)
+  block history(previous:u64,remaining:u64,token:u64)
+    let unit:u64 = 16
+    let short:bool = u64.lt previous unit
+    branch short then invalid() else dispatch(previous,remaining,token)
+  block dispatch(previous:u64,remaining:u64,token:u64)
+    let endmark:u64 = 256
+    let done:bool = u64.eq token endmark
+    branch done then finish(remaining) else check(previous,remaining,token)
+  block finish(remaining:u64)
+    let zero:u64 = 0
+    let exact:bool = u64.eq remaining zero
+    branch exact then success() else invalid()
+  block success()
+    let ok:u64 = 0
+    return ok
+  block check(previous:u64,remaining:u64,token:u64)
+    let limit:u64 = 256
+    let byte:bool = u64.lt token limit
+    branch byte then length(previous,remaining,token) else invalid()
+  block length(previous:u64,remaining:u64,token:u64)
+    let shift:u32 = 4
+    let count:u64 = u64.shr token shift
+    let zero:u64 = 0
+    let empty:bool = u64.eq count zero
+    branch empty then invalid() else budget(count,previous,remaining,token)
+  block budget(count:u64,previous:u64,remaining:u64,token:u64)
+    let excess:bool = u64.lt remaining count
+    branch excess then invalid() else canonical(count,previous,token)
+  block canonical(count:u64,previous:u64,token:u64)
+    let mask:u64 = 15
+    let symbol:u64 = u64.and token mask
+    let last:u64 = u64.and previous mask
+    let same:bool = u64.eq symbol last
+    branch same then adjacent(count,previous,symbol) else expand(count,symbol)
+  block adjacent(count:u64,previous:u64,symbol:u64)
+    let zero:u64 = 0
+    let first:bool = u64.eq previous zero
+    branch first then expand(count,symbol) else split(count,previous,symbol)
+  block split(count:u64,previous:u64,symbol:u64)
+    let full:u64 = 240
+    let partial:bool = u64.lt previous full
+    branch partial then invalid() else expand(count,symbol)
+  block expand(count:u64,symbol:u64)
+    let ones:u64 = 76861433640456465
+    let repeated:u64 = u64.mul.checked ones symbol
+    let four:u64 = 4
+    let bits:u64 = u64.mul.checked count four
+    let width:u32 = u64.to-u32.checked bits
+    let one:u64 = 1
+    let top:u64 = u64.shl one width
+    let mask:u64 = u64.sub.checked top one
+    let payload:u64 = u64.and repeated mask
+    let shift:u32 = 60
+    let header:u64 = u64.shl count shift
+    let result:u64 = u64.or header payload
+    return result
+  block invalid()
+    let error:u64 = 1
+    return error
+end

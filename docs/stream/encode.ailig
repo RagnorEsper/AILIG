@@ -1,0 +1,52 @@
+ailig 0.3
+module stream.encode
+profile pure
+export fn main(pending:u64,symbol:u64) -> u64
+  block entry(pending:u64,symbol:u64)
+    let max:u64 = 255
+    let large:bool = u64.lt max pending
+    branch large then invalid() else validate(pending,symbol)
+  block validate(pending:u64,symbol:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq pending zero
+    branch empty then dispatch(pending,symbol) else count(pending,symbol)
+  block count(pending:u64,symbol:u64)
+    let min:u64 = 16
+    let short:bool = u64.lt pending min
+    branch short then invalid() else dispatch(pending,symbol)
+  block dispatch(pending:u64,symbol:u64)
+    let endmark:u64 = 16
+    let finish:bool = u64.eq symbol endmark
+    branch finish then flush(pending) else check(pending,symbol)
+  block flush(pending:u64)
+    let shift:u32 = 8
+    let result:u64 = u64.shl pending shift
+    return result
+  block check(pending:u64,symbol:u64)
+    let limit:u64 = 16
+    let ok:bool = u64.lt symbol limit
+    branch ok then compare(pending,symbol) else invalid()
+  block compare(pending:u64,symbol:u64)
+    let mask:u64 = 15
+    let last:u64 = u64.and pending mask
+    let same:bool = u64.eq last symbol
+    branch same then capacity(pending,symbol) else emit(pending,symbol)
+  block capacity(pending:u64,symbol:u64)
+    let full:u64 = 240
+    let room:bool = u64.lt pending full
+    branch room then extend(pending) else emit(pending,symbol)
+  block extend(pending:u64)
+    let unit:u64 = 16
+    let result:u64 = u64.add.checked pending unit
+    return result
+  block emit(pending:u64,symbol:u64)
+    let shift:u32 = 8
+    let unit:u64 = 16
+    let next:u64 = u64.or unit symbol
+    let output:u64 = u64.shl pending shift
+    let result:u64 = u64.or output next
+    return result
+  block invalid()
+    let error:u64 = 65536
+    return error
+end
