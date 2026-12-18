@@ -78,7 +78,7 @@ def instrument(src):
     path.write_text(code)
 
 
-def build(directory, candidate=False):
+def build(directory, candidate=False, repeat=False):
     if output("git", "rev-parse", REFERENCE + ":ailig") != TREE:
         raise ValueError("reference tree mismatch")
     archive = directory / "source.tar"
@@ -88,8 +88,32 @@ def build(directory, candidate=False):
     crate = directory / "ailig/validator-rs"
     if candidate:
         subprocess.run(["git", "apply", Path(__file__).with_name("no-clone.patch")], cwd=directory, check=True)
-    else:
+    elif not repeat:
         instrument(crate / "src")
+    if repeat:
+        repeat_exec(crate / "src/cli.rs")
     subprocess.run(["cargo", "build", "--release", "--locked", "--bin", "ailig", "--target-dir", crate / "target"], cwd=crate,
                    check=True, timeout=900)
     return crate / "target/release/ailig"
+
+
+def repeat_exec(path):
+    signature = "fn execute_ailig_build(path: &str, values: &str, full: bool) -> Result<i32> {"
+    code = path.read_text()
+    if code.count(signature) != 1:
+        raise ValueError("unexpected CLI entry point")
+    wrapper = """
+    let count = match std::env::var("AILIG_BENCH_COUNT").as_deref() {
+        Ok("6") => 6,
+        _ => 1,
+    };
+    for _ in 0..count {
+        let status = bench_once(path, values, full)?;
+        if status != 0 { return Ok(status); }
+    }
+    Ok(0)
+}
+
+"""
+    path.write_text(code.replace(signature, signature + wrapper +
+                                 signature.replace("execute_ailig_build", "bench_once")))

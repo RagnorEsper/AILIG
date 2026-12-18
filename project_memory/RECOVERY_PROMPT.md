@@ -132,4 +132,4 @@ Retomar pelas entregas 1A e 1B do [plano pós-M9](ROADMAP.md). Primeiro separar 
 
 ## Retomada da etapa 1A
 
-A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável. Repita em outra máquina antes de integrar a variante. Preserve a árvore congelada.
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. O ensaio com seis chamadas por processo preservou as 72 saídas e reduziu o tempo mediano por chamada nas 12 combinações. Falta avaliar o backend nativo quando aplicável. Repita em outra máquina antes de integrar a variante. Preserve a árvore congelada.

@@ -5,6 +5,7 @@ on:
       - 'tools/profile1a/**'
       - 'docs/benchmarks/phases-linux.json'
       - 'docs/benchmarks/clone-*.json'
+      - 'docs/benchmarks/reuse-linux.json'
       - '.github/workflows/ailig-profile-phases.yml'
 permissions:
   contents: read
@@ -26,6 +27,7 @@ jobs:
         run: |
           python -m unittest tools.profile1a.test_profile
           python -m tools.profile1a.verify
+          python -m tools.profile1a.reuse
       - name: Verify candidate in a separate tree
         run: |
           python - <<'PY'

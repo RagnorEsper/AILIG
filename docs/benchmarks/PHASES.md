@@ -34,3 +34,20 @@ python -m tools.profile1a.run --candidate --repeats 8 /tmp/round2.json
 ```
 
 A [CI](../../.github/workflows/ailig-profile-phases.yml) confere os registros e recompila a variante para repetir os desafios e controles de estresse. Os tempos dependem da máquina.
+
+## Reutilização do processo
+
+O [segundo ensaio](reuse-linux.json) compara o mesmo binário experimental com uma ou seis chamadas completas por processo. Cada chamada relê o artefato, valida as entradas, executa e emite o resultado. A variante mantém a cópia original do resultado. O comando continua recebendo a mesma entrada em todas as repetições. Não há cache explícito nem simulação de requisições concorrentes.
+
+O teste compara toda a saída com a concatenação das respostas da referência nos 72 casos, inclusive durante o aquecimento. A medição usa oito pares em ordem alternada por tarefa e tamanho. A redução por chamada é 100 × (1 − tempo de seis chamadas / (6 × tempo de uma chamada)). Valores negativos indicam aumento. O pico de memória corresponde ao processo inteiro.
+
+Para repetir, execute `python -m tools.profile1a.reuse --output /tmp/reuse.json`. Sem argumentos, o comando verifica os dados arquivados e mostra mínimo, mediana e máximo de cada série.
+
+| Tarefa | Mediana 1 palavra | 16 palavras | 128 palavras | Intervalo em 128 | Redução mediana de CPU em 128 | Maior RSS em 128, uma / seis chamadas (KiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Banco | 24,6% | 14,3% | 13,9% | 0,4% a 36,5% | 13,9% | 69.708 / 70.072 |
+| Expressões | 17,7% | 12,9% | 8,5% | −9,2% a 17,3% | 8,2% | 32.028 / 31.916 |
+| Compressor | 23,2% | 16,1% | 35,8% | 4,2% a 70,6% | 34,4% | 41.016 / 41.052 |
+| Máquina virtual | 27,0% | 7,7% | 13,1% | 6,3% a 37,3% | 11,5% | 50.364 / 50.552 |
+
+As 12 medianas foram positivas. A dispersão e a repetição de entradas idênticas limitam a generalização. O ensaio inclui efeitos do alocador e de caches do sistema. O banco teve pico de memória ligeiramente maior com seis chamadas. Não se deve somar esses ganhos aos do experimento anterior.
