@@ -1,0 +1,16 @@
+--- a/ailig/validator-rs/src/structured_linked_outcome_0_3.rs
++++ b/ailig/validator-rs/src/structured_linked_outcome_0_3.rs
+@@ -124,9 +124,10 @@
+     );
+     base.insert("receipt".into(), receipt);
+     base.insert("failure".into(), failed.unwrap_or(Value::Null));
+-    let identity = canonical_hash(&Value::Object(base.clone()))?;
+-    base.insert("outcome_sha256".into(), json!(identity));
+-    Ok(Value::Object(base))
++    let mut outcome = Value::Object(base);
++    let identity = canonical_hash(&outcome)?;
++    outcome["outcome_sha256"] = json!(identity);
++    Ok(outcome)
+ }
+ pub fn validate_structured_linked_execution_outcome_0_3(
+     value: &Value,

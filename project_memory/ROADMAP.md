@@ -1,6 +1,6 @@
 # AILIG · Roadmap de desenvolvimento pós-M9
 
-**18/12/2026 · Próxima entrega proposta — diagnóstico de execução e corpus de manutenção em escala.**
+**18/12/2026 · Etapa 1A em andamento.**
 
 Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
 
@@ -19,6 +19,8 @@ Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROAD
 As duas frentes abaixo podem começar juntas. A primeira prioridade de implementação é o perfil de execução do banco em memória.
 
 ### 1A · Execução e memória
+
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável.
 
 - Preservar o [piloto original](../tools/bench/pilot.py) e criar um modo de comparação entre revisões em cópias isoladas. Registrar SHA, árvore, binário, opções, sistema e hardware de cada execução.
 - Medir inicialização, leitura e decodificação, validação, execução, construção de rastros e recibos, serialização e saída. Medir o processo completo também sem instrumentação para estimar a interferência do medidor.

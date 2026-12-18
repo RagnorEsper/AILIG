@@ -1,0 +1,36 @@
+# Etapa 1A · Custo do executor estruturado em Linux
+
+No banco com 128 palavras, o recibo e a finalização do resultado ocuparam juntos 52,3% do tempo do processo instrumentado (mediana das frações por execução). O [experimento](../../tools/profile1a/no-clone.patch) elimina uma cópia profunda ao calcular o hash do resultado. A referência `315ee5f` permanece intacta.
+
+## Resultados com 128 palavras
+
+| Tarefa | Recibo e finalização | Redução de tempo na rodada 1 | Rodada 2 |
+|---|---:|---:|---:|
+| Banco | 52,3% | 9,9% | 6,9% |
+| Interpretador de expressões | 40,5% | −0,2% | 8,0% |
+| Compressor | 45,2% | 7,0% | 1,8% |
+| Máquina virtual | 47,5% | 5,7% | 7,9% |
+
+No banco, as medianas foram 47,34 ms para executar as instruções sem a construção dos rastros, 23,46 ms para os rastros, 57,10 ms para o recibo e 66,61 ms para finalizar o resultado. As três validações levaram 11,85, 6,22 e 6,06 ms. A finalização inclui hash e descarte de estruturas intermediárias. A cópia representa apenas parte desse custo.
+
+O tempo total mediano foi 262,72 ms na referência e 243,94 ms com instrumentação. Essa diferença mostra a incerteza da comparação. As medianas individuais não são aditivas. O tempo fora das fases inclui inicialização, verificações de arquivos e encerramento.
+
+## Método e limites
+
+O [perfil](phases-linux.json) contém sete pares por combinação de tarefa e tamanho (1, 16 e 128 palavras). As [primeira](clone-1.json) e [segunda](clone-2.json) rodadas comparam binários sem instrumentação em oito pares por combinação. Após aquecimento, cada chamada inicia um processo novo e a ordem alterna entre pares. O piloto verifica os 288 resultados. A comparação exige saída idêntica byte a byte nos 72 casos da AILIG.
+
+Cada redução é a mediana de 100 × (1 − candidato / referência) por par. No banco maior, o candidato venceu em sete dos oito pares de cada rodada. A redução variou de −0,6% a 26,7% e de −21,4% a 31,5%. A redução mediana do pico de RSS foi 0,9% e 1,0%. A dispersão recomenda repetir em outro ambiente antes de incorporar a alteração. Faltam medições no mesmo processo e em modo nativo onde houver suporte. Estes dados não medem tokens.
+
+## Reprodução
+
+Use o ambiente Linux do [piloto](README.md) com histórico Git completo. Execute da raiz e preserve os arquivos de cada rodada.
+
+```sh
+python -m unittest tools.profile1a.test_profile
+python -m tools.profile1a.verify
+python -m tools.profile1a.run /tmp/profile.json
+python -m tools.profile1a.run --candidate --repeats 8 /tmp/round1.json
+python -m tools.profile1a.run --candidate --repeats 8 /tmp/round2.json
+```
+
+A [CI](../../.github/workflows/ailig-profile-phases.yml) confere os registros e recompila a variante para repetir os desafios e controles de estresse. Os tempos dependem da máquina.

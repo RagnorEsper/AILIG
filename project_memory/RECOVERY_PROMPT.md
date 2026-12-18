@@ -129,3 +129,7 @@ M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte dis
 Para conferir o [ensaio de desafios inéditos](../docs/novel/README.md), preserve o histórico e as primeiras respostas. Reproduza os módulos tools.novel.tokens, tools.novel.evaluate e tools.novel.stress com --check. O conjunto está público e deve ser separado de futuros testes cegos.
 
 Retomar pelas entregas 1A e 1B do [plano pós-M9](ROADMAP.md). Primeiro separar os custos do banco em memória. Preservar o piloto congelado e registrar medições de candidatos separadamente.
+
+## Retomada da etapa 1A
+
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável. Repita em outra máquina antes de integrar a variante. Preserve a árvore congelada.

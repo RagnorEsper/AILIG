@@ -174,3 +174,7 @@ M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte dis
 18/12/2026 · A sessão Codex registrou 30 respostas antes da execução. Houve duas rejeições por destinos idênticos de branch e três abstenções corretas. Após as correções os dois executores concordaram em 2.392 verificações cada. Enunciados e respostas têm contagem local reproduzível.
 
 18/12/2026 · Planejamento pós-M9 revisado à luz dos PRs #11–#13. O diagnóstico de execução e a ampliação do corpus podem avançar juntos. Compactação e otimização passam por comparação com controles.
+
+## 18/12/2026 · Perfil de execução
+
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável.

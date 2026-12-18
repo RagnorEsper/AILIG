@@ -1,0 +1,38 @@
+name: AILIG execution phases
+on:
+  pull_request:
+    paths:
+      - 'tools/profile1a/**'
+      - 'docs/benchmarks/phases-linux.json'
+      - 'docs/benchmarks/clone-*.json'
+      - '.github/workflows/ailig-profile-phases.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Verify measurements and negative controls
+        run: |
+          python -m unittest tools.profile1a.test_profile
+          python -m tools.profile1a.verify
+      - name: Verify candidate in a separate tree
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from tools.profile1a.probe import build
+          from tools.profile1a.replay import replay
+          with TemporaryDirectory() as tmp:
+              replay(build(Path(tmp), candidate=True))
+          PY
