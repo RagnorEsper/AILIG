@@ -186,3 +186,7 @@ O [ensaio com 96 pares](../docs/benchmarks/PHASES.md) comparou uma e seis chamad
 ## 18/12/2026 · Execução nativa
 
 O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. Antes de integrá-la, ampliar os testes da conversão e validar o contrato de traps. A passagem nativa de lotes por array continua em aberto.
+
+## 18/12/2026 · Arrays nativos experimentais
+
+O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 36 chamadas inválidas e 128 entradas adicionais de conversão. Próximo passo técnico — medir os dois modos de lote em pares e revisar a ABI antes de integrar.

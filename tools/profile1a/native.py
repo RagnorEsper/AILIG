@@ -29,13 +29,15 @@ end
 """
 
 
-def compile_kernel(tmp, name, text, reject=None):
+def compile_kernel(tmp, name, text, reject=None, *, traps=True):
     src = tmp / (name + ".ailig")
     src.write_text(text)
     obj = tmp / (name + ".o")
     cmd = [sys.executable, "-B", "-E", "-S", "-m", "ailig.backends.x86_64_scalar_0_1",
            "--source", src, "--target-abi", ABI, "--assembler", AS,
-           "--assembler-sha256", pilot.digest(AS), "--output", obj, "--terminal-traps"]
+           "--assembler-sha256", pilot.digest(AS), "--output", obj]
+    if traps:
+        cmd.append("--terminal-traps")
     if reject:
         res = subprocess.run(cmd, cwd=tmp, capture_output=True, timeout=60)
         if not res.returncode or reject not in res.stderr or obj.exists():
