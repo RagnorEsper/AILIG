@@ -21,9 +21,18 @@ copiadas da origem, inclusive alternativas e exceções.
 
 O inventário Cargo identifica candidatos a aviso. A revisão da
 distribuição exige inspeção dos binários e dos arquivos efetivamente
-enviados. O relatório deixa explícito que o runtime está pendente.
+enviados. O relatório Cargo cobre somente o grafo de pacotes.
 Python, jsonschema, GNU assembler e GNU linker são dependências de
 ambiente ou desenvolvimento fora dos ZIPs atuais.
 
 Gere os inventários com `python -m ailig.packaging.third_party TARGET OUT`
 a partir da raiz do checkout, com a toolchain Cargo do projeto.
+
+## Evidências nativas do M9
+
+Os ZIPs de Linux GNU e Windows MSVC incluem o arquivo de atribuições
+da biblioteca padrão e os textos da toolchain em `metadata/rust/`.
+O relatório de CI `runtime.json` identifica arquivos estáticos por hash,
+origem e versão e registra as bibliotecas observadas durante as sondas.
+A revisão de redistribuição pública permanece separada da identificação
+técnica, inclusive para o CRT estático do MSVC.

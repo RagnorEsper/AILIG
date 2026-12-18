@@ -1,0 +1,155 @@
+{
+  "evidence_sha256": {
+    "ailig-audit-x86_64-pc-windows-msvc/audit.json": "474271d80344356b3cec26a5b0cbbc8ab16a633ad98f90a7b7b7bc536bb90342",
+    "ailig-audit-x86_64-unknown-linux-gnu/audit.json": "9fd6aec1c6023b9ad5ba7c7708f69e4bfd4515f2712c5dfb8688fe679cb9b195",
+    "ailig-distribution-x86_64-pc-windows-msvc/distribution.json": "83c1b8d558dcb9b9bd126d36f972181b2df33b8f5d1cb63ae248fe34c412c97a",
+    "ailig-distribution-x86_64-unknown-linux-gnu/distribution.json": "ee6e251e918dceeae412349441ca39ef021652ecbf186e27910ed423f64948cc",
+    "ailig-installed-x86_64-pc-windows-msvc/closure.json": "42143543b61c8a8238bf114c2c5677ecdf7d2d3a88f60c9943055b56291e2d5c",
+    "ailig-installed-x86_64-pc-windows-msvc/installed.json": "340b651278632c1b022712bf829decfeb4b3be3691330ba5851ff0f7d5ef9f9d",
+    "ailig-installed-x86_64-unknown-linux-gnu/closure.json": "1e1e8616928ad769c065a75252a8796327b9b6dfe6cf8d3da2d28f8c64cc367d",
+    "ailig-installed-x86_64-unknown-linux-gnu/installed.json": "afeaa25da26791173052ef4d8630eaed1ca20047e26a5775163d1755b6165ee9",
+    "ailig-linux-runtime/image.txt": "d2bd9ca4c9805c06a8043472e641675334ccbf81f680ae56391c633966beeb9e",
+    "ailig-linux-runtime/offline.json": "9fd6aec1c6023b9ad5ba7c7708f69e4bfd4515f2712c5dfb8688fe679cb9b195",
+    "ailig-linux-runtime/resources.json": "1b20b6c03b8b10b7c9613e71e723464763aea0252b8cb172ccbfdd6510401f5f",
+    "ailig-native-float-x86_64-pc-windows-msvc/native-float-report.json": "7f33a341b82e36a2b6f0f8ef2996b633532c8d9920e06cac201975bd1df27c1d",
+    "ailig-native-float-x86_64-unknown-linux-gnu/native-float-report.json": "688e1228cbd4141d3e485f0917bb18d6a97db832cddf9e85b3264b41dc995a6e",
+    "ailig-toolchain-x86_64-pc-windows-msvc/ailig-0.1.0-local-x86_64-pc-windows-msvc.zip.sha256": "4e8e7e2a2b4ee807a0126fcef35da9a4ccab9b6bad2d7bc2c4fe5cba9cb38cdb",
+    "ailig-toolchain-x86_64-unknown-linux-gnu/ailig-0.1.0-local-x86_64-unknown-linux-gnu.zip.sha256": "74163091361dcac5fb6da3c3bfde199a1cb681c2b1b2f686eb342ed1794669cb"
+  },
+  "packages": {
+    "x86_64-pc-windows-msvc": {
+      "closure": {
+        "host": "Windows-2022Server-10.0.20348-SP0",
+        "imports": 111,
+        "libraries": 5
+      },
+      "dependencies": {
+        "packages": 56,
+        "runtime_review": "pending: inspect linked binaries, Rust sysroot and applicable native runtime",
+        "texts": 125
+      },
+      "manifest_sha256": "6ca32308680d12bc20047102a4dee9c3648d7cb6db7702c726935ba5adf7f529",
+      "runtime": {
+        "baseline_revision": "54b924ad39ca5fd85289a7a85043e62638692ebb",
+        "direct_imports": {
+          "ailig": {
+            "format": "pei-x86-64",
+            "libraries": [
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "kernel32.dll",
+              "ntdll.dll",
+              "ws2_32.dll"
+            ]
+          },
+          "ailig-float": {
+            "format": "pei-x86-64",
+            "libraries": [
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "kernel32.dll",
+              "ntdll.dll"
+            ]
+          },
+          "ailig-graph": {
+            "format": "pei-x86-64",
+            "libraries": [
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "kernel32.dll",
+              "ntdll.dll"
+            ]
+          },
+          "ailig-validator": {
+            "format": "pei-x86-64",
+            "libraries": [
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "kernel32.dll",
+              "ntdll.dll",
+              "ws2_32.dll"
+            ]
+          },
+          "native-float-oracle": {
+            "format": "pei-x86-64",
+            "libraries": [
+              "KERNEL32.dll",
+              "api-ms-win-core-synch-l1-2-0.dll",
+              "ntdll.dll"
+            ]
+          }
+        }
+      },
+      "sha256": "e1368e861aaeb75b99f7efd8c0f3dae982c9f533131d4b928696efb49e9e248f"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "closure": {
+        "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+        "imports": 4,
+        "libraries": 4
+      },
+      "dependencies": {
+        "packages": 55,
+        "runtime_review": "pending: inspect linked binaries, Rust sysroot and applicable native runtime",
+        "texts": 130
+      },
+      "manifest_sha256": "605936534eb1dde8a18353621f495b09a6dcd1f260aa71cebb5b1c540062bc95",
+      "runtime": {
+        "baseline_revision": "54b924ad39ca5fd85289a7a85043e62638692ebb",
+        "direct_imports": {
+          "ailig": {
+            "format": "elf64-x86-64",
+            "highest_glibc_symbol": "2.39",
+            "libraries": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          },
+          "ailig-float": {
+            "format": "elf64-x86-64",
+            "highest_glibc_symbol": "2.34",
+            "libraries": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libgcc_s.so.1"
+            ]
+          },
+          "ailig-graph": {
+            "format": "elf64-x86-64",
+            "highest_glibc_symbol": "2.34",
+            "libraries": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          },
+          "ailig-validator": {
+            "format": "elf64-x86-64",
+            "highest_glibc_symbol": "2.39",
+            "libraries": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libgcc_s.so.1",
+              "libm.so.6"
+            ]
+          },
+          "native-float-oracle": {
+            "format": "elf64-x86-64",
+            "highest_glibc_symbol": "2.34",
+            "libraries": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "libgcc_s.so.1"
+            ]
+          }
+        }
+      },
+      "sha256": "54091a9442443abdad1a64b0eb0315e14ed45bd385b024b00747a23c56a25aa6"
+    }
+  },
+  "release_ready": false,
+  "report_sha256": "8dedba8d0c5d56444608d1cc01146b5a0e67903fb6523d409e99e34bfcb21a4f",
+  "run_id": 50185312407,
+  "schema": "ailig.package-candidate/0.1",
+  "source_revision": "82a57f9b5dcabf763820c1c5a1b8af97536cf02d",
+  "status": "verified-unsigned"
+}

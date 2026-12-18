@@ -1,4 +1,4 @@
-# Estado em 16/12/2026
+# Estado em 17/12/2026
 
 O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
 A correção integrada pelo [PR #4](https://github.com/RagnorEsper/AILIG/pull/4) em `0dbd54f` preserva a distinção de operandos, valida arrays,
@@ -76,3 +76,47 @@ M8 — Diagnósticos estruturados e verificação por recompilação em Python e
 M8 — Sete verificações de reparos no pacote, quatro edições aceitas e três abstenções. Instalação Linux x86-64 validada.
 
 M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.
+
+M9 parcial. O [ciclo instalado](../docs/AILIG_M9_INDEPENDENCE.md) passou em Linux x86_64 GNU com binários de depuração.
+
+M9 — Auditoria de ZIP com duas execuções reproduzida localmente em Linux sem ferramentas no PATH. Acompanhar o job audit por alvo.
+
+M9 — Ciclo sem checkout aprovado duas vezes em cada alvo na revisão 54b924ad. ZIPs e relatórios conferidos em docs/m9. Windows GNU sem validação.
+
+M9 — Inspeção de pacotes aprovada em b0f07edd. Medições Linux locais em docs/m9/linux-resources.json. Confirmar linux-runtime na CI.
+
+M9 — Linux offline e conformidade numérica aprovados em eaddd086. Perfil 0.2 mede programas de até 194 blocos. Evidências em docs/m9.
+
+M9 — Pacote Linux recompilado passou em 181 transações inteiras, conformidade numérica e smoke. Diagnósticos de i128 e u128 corrigidos.
+
+M9 — Os pacotes de 4dba848 passaram nos jobs de construção Linux GNU e Windows MSVC. A suíte instalada passa a incluir 70 transações adicionais.
+
+M9 — Conferidos os relatórios de 110ac66 nos dois alvos. Suíte de memória e modelos SC e x86-TSO integrados à conformidade instalada.
+
+M9 — Conferidos os relatórios de memória de f52bdcdc em Linux e Windows. Implementados efeitos e prova de ABI escalar Linux.
+
+M9 — A revisão 225c6ed passou em 31 verificações de efeitos nos dois alvos. Linux inclui prova de agregados com a rotina de referência M3.
+
+M9 — O emissor ELF Linux admite projeções de registros planos para registros e opções. Os três exemplos passaram em 12 chamadas no pacote local.
+
+M9 — Registros aninhados, projeção direta e opção de registro validados no ELF Linux. Os sete exemplos instalados cobrem 28 chamadas.
+
+M9 — Emissão x86-64 de chamadas diretas locais em cadeia entre funções de registro. A revisão anterior 59e2f9e passou nas dez verificações remotas.
+
+M9 — Conferência conjunta dos 11 artefatos de a7c0a00 concluída localmente. Primeiro relatório em docs/m9/candidate-a7c0a00.json. Distribuição sem assinatura.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.
+
+M9 — Coleta de closure.json nos dois hosts de CI. O candidato exige o grafo transitivo das importações ordinárias de cada pacote. Componentes estáticos e cargas opcionais têm escopo separado.
+
+M9 — Revisão transitiva de carregamento concluída nos dez executáveis da revisão 82a57f9. Evidências em docs/m9/82a57f9. A CI dos pacotes passou e o candidato foi reproduzido. Restam componentes estáticos, cargas opcionais e assinatura oficial.
+
+M9 — Mapas de vinculação, avisos do Rust e rastreamento de cargas por executável em runtime.json. A assinatura oficial segue reservada para distribuição.
+
+M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e registra caminhos relativos das bibliotecas carregadas nos testes.
+
+M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
+
+M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.

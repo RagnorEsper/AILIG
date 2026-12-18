@@ -11,7 +11,7 @@
     "rules_version": "0.1"
   },
   "coverage": {
-    "ailig_examples": 28,
+    "ailig_examples": 37,
     "examples": [
       "examples/bounded_calculator_0_3.ailig",
       "examples/calculator_add.ailig",
@@ -32,6 +32,15 @@
       "examples/m5_shared_nested.ailig",
       "examples/m5_shared_paired.ailig",
       "examples/m5_structured_cas_u64.ailig",
+      "examples/m9_record_calls.ailig",
+      "examples/m9_record_chain.ailig",
+      "examples/m9_record_copy.ailig",
+      "examples/m9_record_empty.ailig",
+      "examples/m9_record_nested.ailig",
+      "examples/m9_record_none.ailig",
+      "examples/m9_record_option.ailig",
+      "examples/m9_record_project.ailig",
+      "examples/m9_record_wrapped.ailig",
       "examples/memory_owned_stack.ailig",
       "examples/nested_loop_machine.ailig",
       "examples/profile_systems_integer.ailig",
@@ -267,9 +276,9 @@
       "validator-rs/tests/soft_float_0_4.rs",
       "validator-rs/tests/structured_transaction_batch_0_3.rs"
     ],
-    "specification_documents": 191
+    "specification_documents": 192
   },
-  "matrix_sha256": "9cc5e8c8332f23127962afda3a5fb85cbe0c566a5bd1c5a2f5ee7ed67637e513",
+  "matrix_sha256": "d4b5e50d42eaf1ad3f3138116ea2d3ba5ca35163158c7e52bbacf4ece1c2c24a",
   "operation_registry": {
     "classes": {
       "effect": 5,
@@ -3668,6 +3677,16 @@
       "version": "0.2"
     },
     {
+      "classification": "experimental",
+      "path": "spec/M9_INSTALLED_GUIDE.md",
+      "rationale": "fail-closed default until explicit promotion",
+      "replacement": null,
+      "sha256": "f893a8a7a8e4a05dc0a3259e6339640232aaaa3b12e2c10fce448f07fc4b8c24",
+      "status": "",
+      "title": "AILIG 0.1.0-local — guia do pacote experimental",
+      "version": null
+    },
+    {
       "classification": "normative",
       "path": "spec/MEMORY_EXECUTION_0_4.md",
       "rationale": "explicit R1 authority",
@@ -4890,12 +4909,12 @@
   ],
   "summary": {
     "classification_counts": {
-      "experimental": 140,
+      "experimental": 141,
       "informative": 9,
       "normative": 46,
       "superseded": 2
     },
-    "classified_artifacts": 197,
+    "classified_artifacts": 198,
     "open_semantic_gaps": 2,
     "promotion_state": "blocked"
   },

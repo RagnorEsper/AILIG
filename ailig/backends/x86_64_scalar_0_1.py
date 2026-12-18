@@ -728,6 +728,133 @@ def _atomic_function(entry_symbol, instructions, checked_cells):
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
+def _record_assembly(body, signature, symbol, symbols, signatures):
+    """Lower a nested unsigned record projection to an M3 hidden return slot."""
+    from ailig.physical_layout_0_4 import build
+
+    def layout(node):
+        return build(dict(profile='freestanding', type=node, representation='native',
+                          target=dict(pointer_bits=64, endianness='little', maximum_alignment=16)))['layout']
+
+    def fields(node, desc, base=0):
+        if node['kind'] == 'primitive' and node['name'] in ('u8', 'u16', 'u32', 'u64'):
+            return base, desc['size_bytes']
+        if node['kind'] != 'record' or not 1 <= len(node['fields']) <= 32:
+            raise ValueError('expected unsigned scalars or records with 1..32 fields')
+        return {field['name']: fields(field['type'], item['layout'], base + item['offset_bytes'])
+                for field, item in zip(node['fields'], desc['fields'], strict=True)}
+
+    def leaves(tree):
+        if isinstance(tree, tuple):
+            yield tree
+        else:
+            for child in tree.values():
+                yield from leaves(child)
+
+    def copies(value, destination):
+        if isinstance(destination, tuple):
+            if not isinstance(value, tuple) or value[1] != destination[1]:
+                raise ValueError('aggregate copy width mismatch')
+            yield value[0], destination[0], value[1]
+        else:
+            if not isinstance(value, dict) or value.keys() != destination.keys():
+                raise ValueError('aggregate field mismatch')
+            for name, child in destination.items():
+                yield from copies(value[name], child)
+
+    if signature['effects'] or signature['abi'] != 'ailig' or len(body['blocks']) != 1:
+        raise ValueError('record emission requires one pure entry block')
+    source, = signature['parameters']
+    if source['kind'] != 'record':
+        raise ValueError('expected one record parameter')
+    result = signature['result']
+    input_layout, shape = layout(source), layout(result)
+    if max(input_layout['size_bytes'], shape['size_bytes']) > 4096:
+        raise ValueError('aggregate entry exceeds 4096-byte lowering limit')
+    inputs = fields(source, input_layout)
+    block = body['blocks'][0]
+    param, = block['parameters']
+    term = block['terminator']
+    if term['kind'] != 'return':
+        raise ValueError('expected direct aggregate return')
+    lines = ['.text']
+    if not symbol.startswith('.L'):
+        lines.extend([f'.globl {symbol}', f'.hidden {symbol}'])
+    lines.extend([f'.type {symbol},@function', symbol + ':'])
+    for register, desc in (('%rsi', input_layout), ('%rdi', shape)):
+        lines.extend([f'testq {register}, {register}', 'jz 9f'])
+        if desc['alignment'] > 1:
+            lines.extend([f"testq ${desc['alignment'] - 1}, {register}", 'jnz 9f'])
+    lines.extend(['movq %rdi, %rax', 'subq %rsi, %rax',
+                  f"cmpq ${input_layout['size_bytes']}, %rax", 'jb 9f',
+                  'movq %rsi, %rax', 'subq %rdi, %rax',
+                  f"cmpq ${shape['size_bytes']}, %rax", 'jb 9f'])
+    occupied = {i for start, width in leaves(inputs) for i in range(start, start + width)}
+    for i in range(input_layout['size_bytes']):
+        if i not in occupied:
+            lines.extend([f'cmpb $0, {i}(%rsi)', 'jne 9f'])
+    ops = block['operations']
+    if ops and ops[0]['op'] == 'call.pure':
+        previous = 'param:' + param['name']
+        capacity = input_layout['size_bytes']
+        for op in ops:
+            if (op['op'] != 'call.pure' or len(op['inputs']) != 1
+                    or op['inputs'][0].get('source') != previous):
+                raise ValueError('expected a linear sequence of record calls')
+            previous = op['id'] + ':value'
+            target = signatures[op['callee']]
+            capacity = max(capacity, layout(target['result'])['size_bytes'])
+        if capacity > 4096 or term['value'].get('source') != previous:
+            raise ValueError('expected bounded record calls returning the last result')
+        # The saved destination aligns RSP. Alternate disjoint argument/result
+        # slots, moving ownership of each intermediate to the next call.
+        stride = (capacity + 15) & ~15
+        lines.extend(['pushq %rdi', f'subq ${2 * stride}, %rsp', 'movq %rsp, %rdi',
+                      f"movl ${input_layout['size_bytes']}, %ecx", 'cld', 'rep movsb'])
+        src, dst = 0, stride
+        for op in ops:
+            lines.extend([f'leaq {src}(%rsp), %rsi', f'leaq {dst}(%rsp), %rdi',
+                          'call ' + symbols[op['callee']]])
+            src, dst = dst, src
+        lines.extend([f'leaq {src}(%rsp), %rsi', f'movq {2 * stride}(%rsp), %rdi',
+                      f"movl ${shape['size_bytes']}, %ecx", 'rep movsb',
+                      f'addq ${2 * stride + 8}, %rsp'])
+    else:
+        values = {'param:' + param['name']: inputs}
+        tag = None
+        for op in block['operations']:
+            ref = op['id'] + ':value'
+            ports = {p['name']: values[p['source']] for p in op['inputs'] if 'source' in p}
+            if len(ports) != len(op['inputs']):
+                raise ValueError('expected record projections or constructors')
+            if op['op'] == 'record.get':
+                values[ref] = ports['value'][op['selector']]
+            elif op['op'] == 'record.make':
+                values[ref] = ports
+            elif op['op'] in ('option.some', 'option.none') and term['value']['source'] == ref:
+                tag = int(op['op'] == 'option.some')
+                values[ref] = ports.get('payload')
+            else:
+                raise ValueError('unsupported operation in record projection')
+        returned = values[term['value']['source']]
+        if result['kind'] == 'record':
+            destination = fields(result, shape)
+        elif result['kind'] == 'option' and tag is not None:
+            destination = fields(result['value'], layout(result['value']), shape['payload_offset_bytes'])
+        else:
+            raise ValueError('unsupported aggregate return')
+        # Slots are distinct by ABI contract. Initialize all padding and inactive bytes.
+        lines.extend([f"movb $0, {i}(%rdi)" for i in range(shape['size_bytes'])])
+        if tag is not None:
+            lines.append(f'movl ${tag}, (%rdi)')
+        for src, dst, width in (() if tag == 0 else copies(returned, destination)):
+            reg = {1: '%al', 2: '%ax', 4: '%eax', 8: '%rax'}[width]
+            lines.extend([f'mov {src}(%rsi), {reg}', f'mov {reg}, {dst}(%rdi)'])
+    lines.extend(['ret', '9:', 'ud2', f'.size {symbol},.-{symbol}',
+                  '.section .note.GNU-stack,"",@progbits'])
+    return ('\n'.join(lines) + '\n').encode('ascii')
+
+
 def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
               provider_raw, export_provider, laboratory_startup=False):
     cir = json.loads(raw.decode("utf-8"))
@@ -759,6 +886,24 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     types = {item["type_sha256"]: item["type"] for item in interface["types"]}
     u64 = {"kind": "primitive", "name": "u64"}
     u32 = {"kind": "primitive", "name": "u32"}
+    signatures = {f["name"]: types[f["type_sha256"]] for f in interface["functions"]}
+    if signatures[entrypoint]["result"]["kind"] in ("record", "option"):
+        if not terminal_traps or split_function or export_provider or laboratory_startup:
+            raise ValueError("aggregate entry requires standalone emission and terminal traps")
+        # Repeated calls to the same helper count separately even in a DAG.
+        edges = {body["function"]: [op["callee"] for block in body["blocks"]
+                                    for op in block["operations"] if op["op"] == "call.pure"]
+                 for body in linked["bodies"]}
+        costs = {}
+        for name in order(edges):
+            costs[name] = 1 + sum(costs[callee] for callee in edges[name])
+            if costs[name] > 4096:
+                raise ValueError("record call expansion exceeds 4096 invocations")
+        symbols = {name: f".Lrecord{i}" for i, name in enumerate(sorted(signatures))}
+        symbols[entrypoint] = entry_symbol
+        return b"".join(_record_assembly(body, signatures[body["function"]],
+                                         symbols[body["function"]], symbols, signatures)
+                         for body in linked["bodies"]), None
     for function in interface["functions"]:
         signature = types[function["type_sha256"]]
         if signature["abi"] != "ailig" or signature["effects"]:

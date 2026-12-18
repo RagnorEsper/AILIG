@@ -65,3 +65,47 @@ No M8, preserve o [escopo da edição local](../ailig/adr/0047-local-edit-struct
 Para verificar o M8, leia o [contrato](../docs/AILIG_M8_CFG.md) e execute `python -m unittest ailig.tests.test_graph_transaction_0_5` após compilar os binários Rust.
 
 Retomar pelo M9. Conferir o aceite experimental de M8 e priorizar instalação limpa, matriz de suporte, dependências e proveniência. Manter a avaliação comparativa após revisão M0–M9.
+
+Repetir [independence](../docs/AILIG_M9_INDEPENDENCE.md) em máquinas limpas com os ZIPs publicados pela CI, sem presumir isolamento completo pelo PATH.
+
+No PR #9, verificar os jobs audit e a revisão em audit.json de cada plataforma antes de registrar o resultado.
+
+Verificar os novos jobs inspect do PR #9. Os arquivos docs/m9 registram a revisão 54b924ad e devem permanecer vinculados aos ZIPs daquela execução.
+
+Conferir ailig-linux-runtime, imagem, relatório offline e amostras. RSS nulo significa dado indisponível.
+
+Para M9, consultar docs/m9/linux-offline.json e ledger-current.json. Conferir linux-runtime com a imagem fixada e o perfil 0.2.
+
+Revalidar o inventário depois de editar o roadmap ou os workflows. Conferir registry check e pacotes do PR #9.
+
+Verificar os artefatos ailig-installed por alvo do PR #9 e distinguir os totais de inteiros, tipos estruturados e ponto flutuante.
+
+Conferir os relatórios ailig-installed do PR #9. Esperados 45 casos de memória em ambos os alvos e 16 casos adicionais de modelo concorrente no Linux.
+
+No PR #9, conferir report.effects nos dois alvos e abi.calls no artefato ailig-installed do Linux.
+
+Verificar abi.aggregate_fixture no artefato ailig-installed do Linux. A prova em assembly não habilita geração geral de agregados no backend.
+
+Conferir abi.compiled_records no relatório instalado Linux do PR #9. Distinguir as 12 chamadas geradas das 33 chamadas de referência.
+
+No PR #9, confirmar os sete itens de abi.compiled_records em Linux e verificar a CI de conformidade geral.
+
+Conferir calls e chain entre os nove itens de abi.compiled_records no Linux e verificar a CI do PR #9.
+
+Conferir o job candidate e o artefato ailig-package-candidate no PR #9. verified-unsigned mantém a promoção bloqueada.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.
+
+M9 — Coleta de closure.json nos dois hosts de CI. O candidato exige o grafo transitivo das importações ordinárias de cada pacote. Componentes estáticos e cargas opcionais têm escopo separado.
+
+M9 — Revisão transitiva de carregamento concluída nos dez executáveis da revisão 82a57f9. Evidências em docs/m9/82a57f9. A CI dos pacotes passou e o candidato foi reproduzido. Restam componentes estáticos, cargas opcionais e assinatura oficial.
+
+M9 — Mapas de vinculação, avisos do Rust e rastreamento de cargas por executável em runtime.json. A assinatura oficial segue reservada para distribuição.
+
+M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e registra caminhos relativos das bibliotecas carregadas nos testes.
+
+M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
+
+M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.

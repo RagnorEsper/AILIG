@@ -1,0 +1,67 @@
+{
+  "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "nodes": {
+    "ld-linux-x86-64.so.2": {
+      "file": "ld-linux-x86-64.so.2",
+      "imports": [],
+      "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+    },
+    "libc.so.6": {
+      "file": "libc.so.6",
+      "imports": [
+        "ld-linux-x86-64.so.2"
+      ],
+      "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+    },
+    "libgcc_s.so.1": {
+      "file": "libgcc_s.so.1",
+      "imports": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+    },
+    "libm.so.6": {
+      "file": "libm.so.6",
+      "imports": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sha256": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"
+    }
+  },
+  "package_sha256": "bb3cd4e07867db3e758db06ad7e43bffa950e7fc44831098b5ac9f915406ddb6",
+  "roots": {
+    "ailig": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1",
+      "libm.so.6"
+    ],
+    "ailig-float": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1"
+    ],
+    "ailig-graph": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1",
+      "libm.so.6"
+    ],
+    "ailig-validator": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1",
+      "libm.so.6"
+    ],
+    "native-float-oracle": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1"
+    ]
+  },
+  "schema": "ailig.runtime-closure/0.1",
+  "source_revision": "5ed4010b1709b4110e2d55000c2e45352360e89b",
+  "target": "x86_64-unknown-linux-gnu"
+}

@@ -108,3 +108,47 @@ M8 — Diagnósticos estruturados e verificação por recompilação em Python e
 M8 — Sete verificações de reparos no pacote, quatro edições aceitas e três abstenções. Instalação Linux x86-64 validada.
 
 M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.
+
+- 17/12/2026 — M9. Adicionado independence ao smoke do pacote e verificada a repetibilidade do relatório no Linux.
+
+- 17/12/2026 — M9. Verificação do ZIP baixado por revisão, alvo e digest em job separado, com relatório por plataforma.
+
+- 17/12/2026 — M9. Conferidos os dois pacotes da execução 50101793756. Adicionados guia instalado e inspeção ELF/PE.
+
+- 17/12/2026 — M9. Medidos check, build, exec e ELF. Adicionado ensaio Linux em contêiner sem rede.
+
+- 17/12/2026 — M9. Conferido o artefato 17141636181. Comparados os pacotes Linux 54b924ad e eaddd086 em três cargas com desvios.
+
+- 17/12/2026 — M9. Adicionada referência instalada de inteiros e corrigidos dois erros de diagnóstico de intervalo no Rust.
+
+- 17/12/2026 — M9. Adicionados casos estruturados e Unicode e relatório instalado por plataforma.
+
+- 17/12/2026 — M9. Acrescentados 45 casos de memória e 704 escalonamentos simulados em 16 cenários Linux.
+
+- 17/12/2026 — M9. Adicionados 31 testes de efeitos e quatro chamadas ELF com verificação de registradores, retorno e flag de direção.
+
+- 17/12/2026 — M9. Exercitadas 33 chamadas de agregados e oito mutações negativas da rotina de referência Linux x86-64.
+
+- 17/12/2026 — M9. Implementada emissão de registros e opções com validação de alinhamento, sobreposição e preenchimento. Cobertura de rejeição com UD2.
+
+- 17/12/2026 — M9. Comparadas 128 execuções nativas com o interpretador em quatro programas de registros aninhados.
+
+- 17/12/2026 — M9. Adicionadas chamadas de registros com áreas de pilha separadas, limite de expansão e comparação nativa com o interpretador.
+
+- 17/12/2026 — M9. Integrada a verificação conjunta de pacotes, inventários, licenças e evidências Linux e Windows.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.
+
+M9 — Coleta de closure.json nos dois hosts de CI. O candidato exige o grafo transitivo das importações ordinárias de cada pacote. Componentes estáticos e cargas opcionais têm escopo separado.
+
+M9 — Revisão transitiva de carregamento concluída nos dez executáveis da revisão 82a57f9. Evidências em docs/m9/82a57f9. A CI dos pacotes passou e o candidato foi reproduzido. Restam componentes estáticos, cargas opcionais e assinatura oficial.
+
+M9 — Mapas de vinculação, avisos do Rust e rastreamento de cargas por executável em runtime.json. A assinatura oficial segue reservada para distribuição.
+
+M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e registra caminhos relativos das bibliotecas carregadas nos testes.
+
+M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
+
+M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.

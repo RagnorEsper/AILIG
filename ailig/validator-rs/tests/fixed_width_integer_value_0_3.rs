@@ -48,3 +48,21 @@ fn shared_fixed_width_boundaries_are_exact() {
         );
     }
 }
+
+#[test]
+fn oversized_decimal_literals_report_the_declared_type() {
+    for (kind, literal) in [
+        ("i128", "-170141183460469231731687303715884105729"),
+        ("u128", "340282366920938463463374607431768211456"),
+    ] {
+        let source = format!(
+            "ailig 0.3\nmodule test.range\nprofile pure\nexport fn main() -> {kind}\n  block entry()\n    let value:{kind} = {literal}\n    return value\nend\n"
+        );
+        let error = ailig_validator::compile_g_structured_0_3(&source).unwrap_err();
+        assert_eq!(error.code, "invalid_semantics");
+        assert_eq!(
+            error.message,
+            format!("$.blocks[0].operations[0]: integer outside {kind}")
+        );
+    }
+}

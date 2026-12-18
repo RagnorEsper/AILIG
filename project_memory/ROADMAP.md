@@ -22,3 +22,47 @@ Testes funcionais, conformidade e regressão continuam durante o desenvolvimento
 Os pilotos de avaliação permanecem como histórico. O adiamento da comparação
 não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
 trilha de autonomia definida no roadmap canônico.
+
+M9 em andamento. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
+
+M9 — Conferir os artefatos ailig-audit de Linux GNU e Windows MSVC antes do aceite. Windows GNU segue sem validação.
+
+M9 — Relatórios de 54b924ad conferidos. Restam instalação sem Rust no disco, recursos, conformidade e proveniência de release.
+
+M9 — Expandir as medições com cargas complexas e comparar revisões em ambiente controlado.
+
+M9 — Execução offline Linux validada. Priorizar conformidade distribuída, proveniência e avaliação de variação entre repetições.
+
+M9 — Estender verificação instalada aos demais perfis após conferir os inteiros no Windows MSVC.
+
+M9 — Conferir os relatórios ailig-installed de 251 transações. Ampliar cobertura de memória, concorrência e efeitos.
+
+M9 — Após a validação remota da suíte de memória, ampliar conformidade de efeitos e ABI e revisar proveniência.
+
+M9 — Revisar a cobertura de ABI de agregados e a proveniência de distribuição após validar os relatórios de efeitos.
+
+M9 — A referência de agregados é independente da geração escalar. Manter essa distinção na matriz de suporte e revisar a proveniência dos pacotes.
+
+M9 — Geração inicial de registros implementada. Permanecem agregados aninhados e chamadas entre funções fora do recorte. Revisar proveniência da distribuição.
+
+M9 — Registros aninhados implementados para uma função sem efeitos. Permanecem chamadas entre funções e proveniência de distribuição.
+
+M9 — Chamadas locais lineares implementadas. Permanecem fora do recorte chamadas entre módulos com agregados. Revisar proveniência da distribuição.
+
+M9 — Conferência conjunta implementada. Revisar componentes do runtime, identidade do publicador e assinatura antes de promover uma distribuição.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.
+
+M9 — Coleta de closure.json nos dois hosts de CI. O candidato exige o grafo transitivo das importações ordinárias de cada pacote. Componentes estáticos e cargas opcionais têm escopo separado.
+
+M9 — Revisão transitiva de carregamento concluída nos dez executáveis da revisão 82a57f9. Evidências em docs/m9/82a57f9. A CI dos pacotes passou e o candidato foi reproduzido. Restam componentes estáticos, cargas opcionais e assinatura oficial.
+
+M9 — Mapas de vinculação, avisos do Rust e rastreamento de cargas por executável em runtime.json. A assinatura oficial segue reservada para distribuição.
+
+M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e registra caminhos relativos das bibliotecas carregadas nos testes.
+
+M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
+
+M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.

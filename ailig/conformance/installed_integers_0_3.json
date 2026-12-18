@@ -1,0 +1,352 @@
+{
+  "schema": "ailig.installed-integers/0.3",
+  "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3",
+  "limits": {
+    "schema": "ailig.structured-linked-execution-limits/0.3",
+    "max_call_depth": 8,
+    "max_operations": 400,
+    "max_trace_entries": 400,
+    "max_argument_bytes": 2048,
+    "max_live_value_bytes": 2048,
+    "read_only": true,
+    "limits_sha256": "813928788b2e3c1b71e7421c518b1104946388d51124cbcace5d07cc1c6eb0d5"
+  },
+  "batches": [
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-u8-add-overflow() -> u8\n  block entry()\n    let left:u8 = 255\n    let right:u8 = 1\n    let value:u8 = u8.add.checked left right\n    return value\nend\nexport fn edge-u8-div-zero() -> u8\n  block entry()\n    let left:u8 = 1\n    let right:u8 = 0\n    let value:u8 = u8.div.checked left right\n    return value\nend\nexport fn edge-u8-mul-overflow() -> u8\n  block entry()\n    let left:u8 = 255\n    let right:u8 = 2\n    let value:u8 = u8.mul.checked left right\n    return value\nend\nexport fn edge-u8-sub-underflow() -> u8\n  block entry()\n    let left:u8 = 0\n    let right:u8 = 1\n    let value:u8 = u8.sub.checked left right\n    return value\nend\nexport fn matrix-u8-add() -> u8\n  block entry()\n    let left:u8 = 1\n    let right:u8 = 2\n    let value:u8 = u8.add.checked left right\n    return value\nend\nexport fn matrix-u8-div() -> u8\n  block entry()\n    let left:u8 = 7\n    let right:u8 = 2\n    let value:u8 = u8.div.checked left right\n    return value\nend\nexport fn matrix-u8-eq() -> bool\n  block entry()\n    let left:u8 = 1\n    let right:u8 = 1\n    let value:bool = u8.eq left right\n    return value\nend\nexport fn matrix-u8-ge() -> bool\n  block entry()\n    let left:u8 = 2\n    let right:u8 = 2\n    let value:bool = u8.ge left right\n    return value\nend\nexport fn matrix-u8-gt() -> bool\n  block entry()\n    let left:u8 = 2\n    let right:u8 = 1\n    let value:bool = u8.gt left right\n    return value\nend\nexport fn matrix-u8-le() -> bool\n  block entry()\n    let left:u8 = 2\n    let right:u8 = 2\n    let value:bool = u8.le left right\n    return value\nend\nexport fn matrix-u8-lt() -> bool\n  block entry()\n    let left:u8 = 1\n    let right:u8 = 2\n    let value:bool = u8.lt left right\n    return value\nend\nexport fn matrix-u8-mul() -> u8\n  block entry()\n    let left:u8 = 3\n    let right:u8 = 2\n    let value:u8 = u8.mul.checked left right\n    return value\nend\nexport fn matrix-u8-sub() -> u8\n  block entry()\n    let left:u8 = 3\n    let right:u8 = 2\n    let value:u8 = u8.sub.checked left right\n    return value\nend\nexport fn u8-max() -> u8\n  block entry()\n    let value:u8 = 255\n    return value\nend\nexport fn u8-min() -> u8\n  block entry()\n    let value:u8 = 0\n    return value\nend\n",
+      "expected": {
+        "u8-max": "cdd407548a14d4f0e1a520fed795c66f85a87c954eb6b790ab7d57c7de4db9e1",
+        "u8-min": "f9dc0a8cb6889c73e7f5bc3ecb1abc489d03d345be5da7dc36e0ee6f7083643b",
+        "edge-u8-add-overflow": "47593c2d4f2c0a5494b17a2792e3561e120f5ba753377728723ab33e93728f29",
+        "edge-u8-div-zero": "02fbc1cd2c1d112254c2f0ebffd7f1b2c0c4e9c3c43e6b3052754f06eea3ef4c",
+        "edge-u8-mul-overflow": "61dec65737ef087c532c1f09f9fa22701b1662c28c49707711f73b7f92a1e6f3",
+        "edge-u8-sub-underflow": "f2157a04d303a7b079e1784e3ca5343f2307bdcd8f6eb95d822842c82036baf9",
+        "matrix-u8-add": "e34ab7b4cf78aabed1021d33bf2fe5d8fcc6f9001c9b8a5c7a4a464e894ffa6b",
+        "matrix-u8-div": "a2b118a05ffc3ee17712963fbcd5f17eef8df641143a81b1302c8c0f8f4452dd",
+        "matrix-u8-eq": "16143c2b83ea0048562d5d744bd5af9cad8bf5ed0881325490089dce8faa1bfb",
+        "matrix-u8-ge": "e562fc57eac53201f13073fadcf40ad66dd52d48f030cdc4341c0a191e9d0fb0",
+        "matrix-u8-gt": "b8f62bba48fda9f21b40f8d8f18588892d8ebb8f8f462aabb702111b1827d3f2",
+        "matrix-u8-le": "c3b1240942761586ebf7ad724e2806377cf44c9cb8cdc2000fb4629953f3803f",
+        "matrix-u8-lt": "a4eaf412f1171367819353fe9ba7eb9c78f2e662112a01f17e1886d65be76608",
+        "matrix-u8-mul": "a54cec0fe2328cab1eee320936b98b89d7b05df4bad5da9ad09802a34851416a",
+        "matrix-u8-sub": "bda2e2961fbb4e73ba3ff4904e1b45985b89c0699ac92371e8e282235a207a9c"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-u16-add-overflow() -> u16\n  block entry()\n    let left:u16 = 65535\n    let right:u16 = 1\n    let value:u16 = u16.add.checked left right\n    return value\nend\nexport fn edge-u16-div-zero() -> u16\n  block entry()\n    let left:u16 = 1\n    let right:u16 = 0\n    let value:u16 = u16.div.checked left right\n    return value\nend\nexport fn edge-u16-mul-overflow() -> u16\n  block entry()\n    let left:u16 = 65535\n    let right:u16 = 2\n    let value:u16 = u16.mul.checked left right\n    return value\nend\nexport fn edge-u16-sub-underflow() -> u16\n  block entry()\n    let left:u16 = 0\n    let right:u16 = 1\n    let value:u16 = u16.sub.checked left right\n    return value\nend\nexport fn matrix-u16-add() -> u16\n  block entry()\n    let left:u16 = 1\n    let right:u16 = 2\n    let value:u16 = u16.add.checked left right\n    return value\nend\nexport fn matrix-u16-div() -> u16\n  block entry()\n    let left:u16 = 7\n    let right:u16 = 2\n    let value:u16 = u16.div.checked left right\n    return value\nend\nexport fn matrix-u16-eq() -> bool\n  block entry()\n    let left:u16 = 1\n    let right:u16 = 1\n    let value:bool = u16.eq left right\n    return value\nend\nexport fn matrix-u16-ge() -> bool\n  block entry()\n    let left:u16 = 2\n    let right:u16 = 2\n    let value:bool = u16.ge left right\n    return value\nend\nexport fn matrix-u16-gt() -> bool\n  block entry()\n    let left:u16 = 2\n    let right:u16 = 1\n    let value:bool = u16.gt left right\n    return value\nend\nexport fn matrix-u16-le() -> bool\n  block entry()\n    let left:u16 = 2\n    let right:u16 = 2\n    let value:bool = u16.le left right\n    return value\nend\nexport fn matrix-u16-lt() -> bool\n  block entry()\n    let left:u16 = 1\n    let right:u16 = 2\n    let value:bool = u16.lt left right\n    return value\nend\nexport fn matrix-u16-mul() -> u16\n  block entry()\n    let left:u16 = 3\n    let right:u16 = 2\n    let value:u16 = u16.mul.checked left right\n    return value\nend\nexport fn matrix-u16-sub() -> u16\n  block entry()\n    let left:u16 = 3\n    let right:u16 = 2\n    let value:u16 = u16.sub.checked left right\n    return value\nend\nexport fn u16-max() -> u16\n  block entry()\n    let value:u16 = 65535\n    return value\nend\nexport fn u16-min() -> u16\n  block entry()\n    let value:u16 = 0\n    return value\nend\n",
+      "expected": {
+        "u16-max": "1f8cb2425d65f6c3e5ba052a7080190bb64e370f2e8572a740acf564f9bf54ec",
+        "u16-min": "14e78b73982dd4927fcc452d49c849fa9227f6912cf76a5d4aae645aea6d4f46",
+        "edge-u16-add-overflow": "4497aa8ad5549c29976c8e1a2c3289a6dce557b9c08afb770adab75469671b76",
+        "edge-u16-div-zero": "d4f96de62db9583ab453ac6dc2201911283e228e7c1930f76b58f3adbbd90457",
+        "edge-u16-mul-overflow": "c63de4844592fde09febb76081ea50fe8d27ec2e2b28c266eb205f1e009f74c2",
+        "edge-u16-sub-underflow": "ebcf7b25d4024bfd315b7142a3d4d187983aba64b32afa79dc772bb42980548d",
+        "matrix-u16-add": "374ec3e858752fa120b06a28a13237c1ab1b6eead7a6219e013c82403d98cb0c",
+        "matrix-u16-div": "57e47b9e9bacb8fbded5ac211891ea9912737993afa0cab68ee0e0f8a38b24db",
+        "matrix-u16-eq": "e75f8a8f10587bbcbfff074d83bc8f4ca49114a22b6443fd7753e6c4b8d0b79a",
+        "matrix-u16-ge": "6f11dca1477e38e3384d26eb00f5f06056c9242d3f331ee0c8f74abff9b60092",
+        "matrix-u16-gt": "fbd1b26c8d3550b922d7156cb26cdc92b04abbf32c2fa70d0ad40a7feb616c0f",
+        "matrix-u16-le": "2d5c4cb9e7b1d14f297d93de5c88f2e47c4ff4a813ba82571e132a6078b2cda0",
+        "matrix-u16-lt": "979a7cad9a260636ef112ddd5f3f3dd46a4f59118e58aae22e21731277755567",
+        "matrix-u16-mul": "c669fa53745430b393371c108bc624d2a6723b1f442a5dd65bbf8f03867d48de",
+        "matrix-u16-sub": "c02c3b5180528d474c3c1d5d34508be5915571cb27001c507d503b88b6cc1490"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-u32-add-overflow() -> u32\n  block entry()\n    let left:u32 = 4294967295\n    let right:u32 = 1\n    let value:u32 = u32.add.checked left right\n    return value\nend\nexport fn edge-u32-div-zero() -> u32\n  block entry()\n    let left:u32 = 1\n    let right:u32 = 0\n    let value:u32 = u32.div.checked left right\n    return value\nend\nexport fn edge-u32-mul-overflow() -> u32\n  block entry()\n    let left:u32 = 4294967295\n    let right:u32 = 2\n    let value:u32 = u32.mul.checked left right\n    return value\nend\nexport fn edge-u32-sub-underflow() -> u32\n  block entry()\n    let left:u32 = 0\n    let right:u32 = 1\n    let value:u32 = u32.sub.checked left right\n    return value\nend\nexport fn matrix-u32-add() -> u32\n  block entry()\n    let left:u32 = 1\n    let right:u32 = 2\n    let value:u32 = u32.add.checked left right\n    return value\nend\nexport fn matrix-u32-div() -> u32\n  block entry()\n    let left:u32 = 7\n    let right:u32 = 2\n    let value:u32 = u32.div.checked left right\n    return value\nend\nexport fn matrix-u32-eq() -> bool\n  block entry()\n    let left:u32 = 1\n    let right:u32 = 1\n    let value:bool = u32.eq left right\n    return value\nend\nexport fn matrix-u32-ge() -> bool\n  block entry()\n    let left:u32 = 2\n    let right:u32 = 2\n    let value:bool = u32.ge left right\n    return value\nend\nexport fn matrix-u32-gt() -> bool\n  block entry()\n    let left:u32 = 2\n    let right:u32 = 1\n    let value:bool = u32.gt left right\n    return value\nend\nexport fn matrix-u32-le() -> bool\n  block entry()\n    let left:u32 = 2\n    let right:u32 = 2\n    let value:bool = u32.le left right\n    return value\nend\nexport fn matrix-u32-lt() -> bool\n  block entry()\n    let left:u32 = 1\n    let right:u32 = 2\n    let value:bool = u32.lt left right\n    return value\nend\nexport fn matrix-u32-mul() -> u32\n  block entry()\n    let left:u32 = 3\n    let right:u32 = 2\n    let value:u32 = u32.mul.checked left right\n    return value\nend\nexport fn matrix-u32-sub() -> u32\n  block entry()\n    let left:u32 = 3\n    let right:u32 = 2\n    let value:u32 = u32.sub.checked left right\n    return value\nend\nexport fn u32-max() -> u32\n  block entry()\n    let value:u32 = 4294967295\n    return value\nend\nexport fn u32-min() -> u32\n  block entry()\n    let value:u32 = 0\n    return value\nend\n",
+      "expected": {
+        "u32-max": "86ef5025612512229513c5d2a5c4569e5e9d8b48e433a064529b182f721c626b",
+        "u32-min": "fd92f240e8898fea34d3455b27c605ec3abf2691ef32752a979bf20d537bb35b",
+        "edge-u32-add-overflow": "5515d794d462fc414490b572356c0e0e3e95469f90a169e545e16323332222fc",
+        "edge-u32-div-zero": "446713f1329385a43c11aee1b8671b5e1a5107bc669ed0924ea2ca2aa2bdf04f",
+        "edge-u32-mul-overflow": "fd316ee0262d9ef15767a49ee6ca9da432aa3dad934f448e7e0db376a79a5669",
+        "edge-u32-sub-underflow": "eb3c20787f692417be04f8fcd05b62a116d89c1474c347fc0af5fce772dc3173",
+        "matrix-u32-add": "aaeddf688869af59b5e3a1eb8a8c1c193755f63eaf5e05b22888fbcde989f03e",
+        "matrix-u32-div": "b1293471a13383e3d08622feefd5ab6f5ec01b74c6d0232ebe395571fd23e855",
+        "matrix-u32-eq": "b23a890fa459b6acc67f9200eb9fce8dd8b94cd576a03a0f9721d13cb0686034",
+        "matrix-u32-ge": "523c75a02d1931a9ed0cb35a2901723cc17e5ecf7942957edb51188c40f9c72e",
+        "matrix-u32-gt": "7e3ddd3fa771256099130d1c2f135daece8fc6d3f49271c02d8dbc7aa8e098c1",
+        "matrix-u32-le": "31751a51b8b6d1e09067499d63d18f9116db0f48d0323f9e0070518e2cb0106d",
+        "matrix-u32-lt": "80f94fcb49201bc895fb37e871fc673a30cbe6bd849074f5d9d34a8d4b7d2e5d",
+        "matrix-u32-mul": "408d4394b517227bbba2af0923ea82211e7fac303646924205d87adf7a847c0c",
+        "matrix-u32-sub": "d0bdad6b42ac1d3f26528f1ecc44e43a933d1798ca1df99fbbc1fb1a930c0627"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-u64-add-overflow() -> u64\n  block entry()\n    let left:u64 = 18446744073709551615\n    let right:u64 = 1\n    let value:u64 = u64.add.checked left right\n    return value\nend\nexport fn edge-u64-div-zero() -> u64\n  block entry()\n    let left:u64 = 1\n    let right:u64 = 0\n    let value:u64 = u64.div.checked left right\n    return value\nend\nexport fn edge-u64-mul-overflow() -> u64\n  block entry()\n    let left:u64 = 18446744073709551615\n    let right:u64 = 2\n    let value:u64 = u64.mul.checked left right\n    return value\nend\nexport fn edge-u64-sub-underflow() -> u64\n  block entry()\n    let left:u64 = 0\n    let right:u64 = 1\n    let value:u64 = u64.sub.checked left right\n    return value\nend\nexport fn matrix-u64-add() -> u64\n  block entry()\n    let left:u64 = 1\n    let right:u64 = 2\n    let value:u64 = u64.add.checked left right\n    return value\nend\nexport fn matrix-u64-div() -> u64\n  block entry()\n    let left:u64 = 7\n    let right:u64 = 2\n    let value:u64 = u64.div.checked left right\n    return value\nend\nexport fn matrix-u64-eq() -> bool\n  block entry()\n    let left:u64 = 1\n    let right:u64 = 1\n    let value:bool = u64.eq left right\n    return value\nend\nexport fn matrix-u64-ge() -> bool\n  block entry()\n    let left:u64 = 2\n    let right:u64 = 2\n    let value:bool = u64.ge left right\n    return value\nend\nexport fn matrix-u64-gt() -> bool\n  block entry()\n    let left:u64 = 2\n    let right:u64 = 1\n    let value:bool = u64.gt left right\n    return value\nend\nexport fn matrix-u64-le() -> bool\n  block entry()\n    let left:u64 = 2\n    let right:u64 = 2\n    let value:bool = u64.le left right\n    return value\nend\nexport fn matrix-u64-lt() -> bool\n  block entry()\n    let left:u64 = 1\n    let right:u64 = 2\n    let value:bool = u64.lt left right\n    return value\nend\nexport fn matrix-u64-mul() -> u64\n  block entry()\n    let left:u64 = 3\n    let right:u64 = 2\n    let value:u64 = u64.mul.checked left right\n    return value\nend\nexport fn matrix-u64-sub() -> u64\n  block entry()\n    let left:u64 = 3\n    let right:u64 = 2\n    let value:u64 = u64.sub.checked left right\n    return value\nend\nexport fn u64-max() -> u64\n  block entry()\n    let value:u64 = 18446744073709551615\n    return value\nend\nexport fn u64-min() -> u64\n  block entry()\n    let value:u64 = 0\n    return value\nend\n",
+      "expected": {
+        "u64-max": "5eaca13eb0347c878f2a409877a6adeffb34080a3fcf1031dbab16bd5f82f5d0",
+        "u64-min": "ca63e374a2e6dd2a3f39632c57b4efce012e76e9dd888e5b6a5f89023ab70508",
+        "edge-u64-add-overflow": "dd8b1e7eb60ca28e6903b4f0399ad9d533f50bf51f6e249ca099254dcae465da",
+        "edge-u64-div-zero": "a367eced197513be54791b50f93c58bcfbc91dc3d7af288975aba86950be368b",
+        "edge-u64-mul-overflow": "77525f18a627f1d6cc85bb13e98ecd66a78ae43969431177a1d025db7c6f4c38",
+        "edge-u64-sub-underflow": "9fdc9d4aa95fc620b4ae6e2750dbac1c76373c743d46647fdb96649b9cbef004",
+        "matrix-u64-add": "39d99f0d1cef26944ea0178a7f172f76d2bf1cbef8f1e419dc3f0d636f62c3db",
+        "matrix-u64-div": "eb7601a6943bc54c242d2314eb664fb3d161bbf44886ca3a42a001a64ead7efc",
+        "matrix-u64-eq": "29c13a2dbe86e7fe413bd2743db46ae6e625c8d12b82ce20e0d4b9941891a999",
+        "matrix-u64-ge": "ff91bfc74fdb4746fd04e36deab1dc836c3fb40110016cc02154ce98d325c42a",
+        "matrix-u64-gt": "fe15c2c8ed082c035cfd283f19adf68b197b2de96b517ef3242b3bc788cf2468",
+        "matrix-u64-le": "e73eaddb39bc36d1187ff71859b3f3b51f7a6f04f699c3ca63616c7540b89a6d",
+        "matrix-u64-lt": "9fbede43f3886333e371e79caf20713b8279518a9b494de01318dcff52c16a6f",
+        "matrix-u64-mul": "1af86dc3bbd361ba436b101887c590d0a913e8a0bf9f8f40d3499e2815495268",
+        "matrix-u64-sub": "3be770939cdfaa51ec24f1d76523baf21df2cd7ea996014adc85ad4282a95e06"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-u128-add-overflow() -> u128\n  block entry()\n    let left:u128 = 340282366920938463463374607431768211455\n    let right:u128 = 1\n    let value:u128 = u128.add.checked left right\n    return value\nend\nexport fn edge-u128-div-zero() -> u128\n  block entry()\n    let left:u128 = 1\n    let right:u128 = 0\n    let value:u128 = u128.div.checked left right\n    return value\nend\nexport fn edge-u128-mul-overflow() -> u128\n  block entry()\n    let left:u128 = 340282366920938463463374607431768211455\n    let right:u128 = 2\n    let value:u128 = u128.mul.checked left right\n    return value\nend\nexport fn edge-u128-sub-underflow() -> u128\n  block entry()\n    let left:u128 = 0\n    let right:u128 = 1\n    let value:u128 = u128.sub.checked left right\n    return value\nend\nexport fn matrix-u128-add() -> u128\n  block entry()\n    let left:u128 = 1\n    let right:u128 = 2\n    let value:u128 = u128.add.checked left right\n    return value\nend\nexport fn matrix-u128-div() -> u128\n  block entry()\n    let left:u128 = 7\n    let right:u128 = 2\n    let value:u128 = u128.div.checked left right\n    return value\nend\nexport fn matrix-u128-eq() -> bool\n  block entry()\n    let left:u128 = 1\n    let right:u128 = 1\n    let value:bool = u128.eq left right\n    return value\nend\nexport fn matrix-u128-ge() -> bool\n  block entry()\n    let left:u128 = 2\n    let right:u128 = 2\n    let value:bool = u128.ge left right\n    return value\nend\nexport fn matrix-u128-gt() -> bool\n  block entry()\n    let left:u128 = 2\n    let right:u128 = 1\n    let value:bool = u128.gt left right\n    return value\nend\nexport fn matrix-u128-le() -> bool\n  block entry()\n    let left:u128 = 2\n    let right:u128 = 2\n    let value:bool = u128.le left right\n    return value\nend\nexport fn matrix-u128-lt() -> bool\n  block entry()\n    let left:u128 = 1\n    let right:u128 = 2\n    let value:bool = u128.lt left right\n    return value\nend\nexport fn matrix-u128-mul() -> u128\n  block entry()\n    let left:u128 = 3\n    let right:u128 = 2\n    let value:u128 = u128.mul.checked left right\n    return value\nend\nexport fn matrix-u128-sub() -> u128\n  block entry()\n    let left:u128 = 3\n    let right:u128 = 2\n    let value:u128 = u128.sub.checked left right\n    return value\nend\nexport fn u128-max() -> u128\n  block entry()\n    let value:u128 = 340282366920938463463374607431768211455\n    return value\nend\nexport fn u128-min() -> u128\n  block entry()\n    let value:u128 = 0\n    return value\nend\n",
+      "expected": {
+        "u128-max": "01ac07648ee0b2aaf4beaa04ac8ba4cd076a0eee294e7e891d6123148df6a854",
+        "u128-min": "158a5320a404cce1b06d17a44543be069ec8a4f8d1c3720aa22b86d972404aaa",
+        "edge-u128-add-overflow": "41de60791c21ccbc06df602eacfdb629c3b07ff2f59f2e6a11207e7100ff55fa",
+        "edge-u128-div-zero": "654cda46561038dd08bd50646e928516603317b437d677c4ea2aaa06440a5bdb",
+        "edge-u128-mul-overflow": "d58aaf1a177e2f121e1ba4631e7e14e6998b454c5961c8bb24171cc9ff831bfd",
+        "edge-u128-sub-underflow": "6d89caa6ee90f6964f76b5cc7b12b49d5de63269efdb56420d52a10166ce7a76",
+        "matrix-u128-add": "ee65ef84242c76b3c5b00ea0150ddfdeea5a9393e8c35bebffa10547fd29a790",
+        "matrix-u128-div": "9b3767365108fa38ccb1e5e827a0b1e0c9c3f5bf4350a9f990e92d584499db2e",
+        "matrix-u128-eq": "e956e9b75d0a3306fb370f6b1cac5d3ef86a8252c1c94a266c069cb360f3219b",
+        "matrix-u128-ge": "ac246a3528ebf2d8823cadf2eef3647c6625c31a49f8976d279d0d5f69dddd57",
+        "matrix-u128-gt": "92933ada81d13643bf4c4601a786c5b3edf8139c9a3c10e01f3e5f5425045fce",
+        "matrix-u128-le": "b15d85ac8eb26de0fd8ffafacc50c89d8bd44ed6c76cbc233f5c361c43736506",
+        "matrix-u128-lt": "9e27ead59ffd6443760d808f46971d61c57faca7edf18b3c082383e87eac9d31",
+        "matrix-u128-mul": "21721cbec5abd99a802d991886b143470eb4546c0a376c71a6bd91fd7323ea00",
+        "matrix-u128-sub": "1ab154b359fc0f7da0ee5c633f1e7941654fde56509f1df179fd52fcabe2db5a"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-i8-add-overflow() -> i8\n  block entry()\n    let left:i8 = 127\n    let right:i8 = 1\n    let value:i8 = i8.add.checked left right\n    return value\nend\nexport fn edge-i8-div-overflow() -> i8\n  block entry()\n    let left:i8 = -128\n    let right:i8 = -1\n    let value:i8 = i8.div.checked left right\n    return value\nend\nexport fn edge-i8-div-toward-zero() -> i8\n  block entry()\n    let left:i8 = -7\n    let right:i8 = 2\n    let value:i8 = i8.div.checked left right\n    return value\nend\nexport fn edge-i8-div-zero() -> i8\n  block entry()\n    let left:i8 = 1\n    let right:i8 = 0\n    let value:i8 = i8.div.checked left right\n    return value\nend\nexport fn edge-i8-mul-overflow() -> i8\n  block entry()\n    let left:i8 = 127\n    let right:i8 = 2\n    let value:i8 = i8.mul.checked left right\n    return value\nend\nexport fn edge-i8-sub-underflow() -> i8\n  block entry()\n    let left:i8 = -128\n    let right:i8 = 1\n    let value:i8 = i8.sub.checked left right\n    return value\nend\nexport fn i8-max() -> i8\n  block entry()\n    let value:i8 = 127\n    return value\nend\nexport fn i8-min() -> i8\n  block entry()\n    let value:i8 = -128\n    return value\nend\nexport fn matrix-i8-add() -> i8\n  block entry()\n    let left:i8 = 1\n    let right:i8 = 2\n    let value:i8 = i8.add.checked left right\n    return value\nend\nexport fn matrix-i8-div() -> i8\n  block entry()\n    let left:i8 = 7\n    let right:i8 = 2\n    let value:i8 = i8.div.checked left right\n    return value\nend\nexport fn matrix-i8-eq() -> bool\n  block entry()\n    let left:i8 = 1\n    let right:i8 = 1\n    let value:bool = i8.eq left right\n    return value\nend\nexport fn matrix-i8-ge() -> bool\n  block entry()\n    let left:i8 = 2\n    let right:i8 = 2\n    let value:bool = i8.ge left right\n    return value\nend\nexport fn matrix-i8-gt() -> bool\n  block entry()\n    let left:i8 = 2\n    let right:i8 = 1\n    let value:bool = i8.gt left right\n    return value\nend\nexport fn matrix-i8-le() -> bool\n  block entry()\n    let left:i8 = 2\n    let right:i8 = 2\n    let value:bool = i8.le left right\n    return value\nend\nexport fn matrix-i8-lt() -> bool\n  block entry()\n    let left:i8 = 1\n    let right:i8 = 2\n    let value:bool = i8.lt left right\n    return value\nend\nexport fn matrix-i8-mul() -> i8\n  block entry()\n    let left:i8 = 3\n    let right:i8 = 2\n    let value:i8 = i8.mul.checked left right\n    return value\nend\nexport fn matrix-i8-sub() -> i8\n  block entry()\n    let left:i8 = 3\n    let right:i8 = 2\n    let value:i8 = i8.sub.checked left right\n    return value\nend\n",
+      "expected": {
+        "i8-max": "e0079c6f4279233d7bf2f8681e29e626ed210906f49728ec970431462760f4bd",
+        "i8-min": "244aa31843d1f64aa8961bd7c25e2e2ff2f47ce327dd3f1856f9b17251658fd3",
+        "edge-i8-add-overflow": "bb8448a924578faa33dacb141e5b7fe4705460ed3954cd3adb8514b83119b1bb",
+        "edge-i8-div-overflow": "969e71f7405b66c28f214e717c97e31176706e9180924ed8dcc3c7446bbf3a40",
+        "edge-i8-div-toward-zero": "6348e04e0eb33331bc85e8f8822e18575fdab420653cfe2a3f7b575f95e3c300",
+        "edge-i8-div-zero": "e63e4002657bfd68be273b8eb0bf73d7ed2cff527be848e5f41647cbbb7491a4",
+        "edge-i8-mul-overflow": "c07c862de18f75eb11578dc691bd6e97a2800c7084e35190a1773fbe926e1df6",
+        "edge-i8-sub-underflow": "5ce0fafc2202cebde57e877af55a5dfb2b947b310e8c3db3bcbef0cee6b92aed",
+        "matrix-i8-add": "b314941c0e619b924cefe9c2dfc2953bc2ed1cd402ebead28380fc24ad17f8cb",
+        "matrix-i8-div": "0fc0a8e730decdc9b476dd5124b562e3c120eb94f2d7a14ff305bcbf6e198171",
+        "matrix-i8-eq": "a7a7cb0c44d2c3f78453f985ef9dcf804917b1ad5ef4373bcb3b4dd67df784d6",
+        "matrix-i8-ge": "7b491d7e038545f96f5a9a96f870f3b326c4801464a48bdc6eb8d2118a357be1",
+        "matrix-i8-gt": "d62014d048cfe7d275f3f0c7edce05fe9e7497eda30648b788517b4c50d9f452",
+        "matrix-i8-le": "fb6b25e280cf006786d165880b5a8d8dfa1698afbfec0ec4c3b5e5d3f564bceb",
+        "matrix-i8-lt": "6f3941f76b28c6c3ad6f1e705cca9aa217983a5e413212349806ca2ea15f8f50",
+        "matrix-i8-mul": "bd913087bfe3c41fe4945a4d1f9eac338eb870ceda9f2cf5292d6908848603fd",
+        "matrix-i8-sub": "6db2c5c88f1eeaaf96244cdc2e957aa9c1816454cdd1cc718407669098c4ab1e"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-i16-add-overflow() -> i16\n  block entry()\n    let left:i16 = 32767\n    let right:i16 = 1\n    let value:i16 = i16.add.checked left right\n    return value\nend\nexport fn edge-i16-div-overflow() -> i16\n  block entry()\n    let left:i16 = -32768\n    let right:i16 = -1\n    let value:i16 = i16.div.checked left right\n    return value\nend\nexport fn edge-i16-div-toward-zero() -> i16\n  block entry()\n    let left:i16 = -7\n    let right:i16 = 2\n    let value:i16 = i16.div.checked left right\n    return value\nend\nexport fn edge-i16-div-zero() -> i16\n  block entry()\n    let left:i16 = 1\n    let right:i16 = 0\n    let value:i16 = i16.div.checked left right\n    return value\nend\nexport fn edge-i16-mul-overflow() -> i16\n  block entry()\n    let left:i16 = 32767\n    let right:i16 = 2\n    let value:i16 = i16.mul.checked left right\n    return value\nend\nexport fn edge-i16-sub-underflow() -> i16\n  block entry()\n    let left:i16 = -32768\n    let right:i16 = 1\n    let value:i16 = i16.sub.checked left right\n    return value\nend\nexport fn i16-max() -> i16\n  block entry()\n    let value:i16 = 32767\n    return value\nend\nexport fn i16-min() -> i16\n  block entry()\n    let value:i16 = -32768\n    return value\nend\nexport fn matrix-i16-add() -> i16\n  block entry()\n    let left:i16 = 1\n    let right:i16 = 2\n    let value:i16 = i16.add.checked left right\n    return value\nend\nexport fn matrix-i16-div() -> i16\n  block entry()\n    let left:i16 = 7\n    let right:i16 = 2\n    let value:i16 = i16.div.checked left right\n    return value\nend\nexport fn matrix-i16-eq() -> bool\n  block entry()\n    let left:i16 = 1\n    let right:i16 = 1\n    let value:bool = i16.eq left right\n    return value\nend\nexport fn matrix-i16-ge() -> bool\n  block entry()\n    let left:i16 = 2\n    let right:i16 = 2\n    let value:bool = i16.ge left right\n    return value\nend\nexport fn matrix-i16-gt() -> bool\n  block entry()\n    let left:i16 = 2\n    let right:i16 = 1\n    let value:bool = i16.gt left right\n    return value\nend\nexport fn matrix-i16-le() -> bool\n  block entry()\n    let left:i16 = 2\n    let right:i16 = 2\n    let value:bool = i16.le left right\n    return value\nend\nexport fn matrix-i16-lt() -> bool\n  block entry()\n    let left:i16 = 1\n    let right:i16 = 2\n    let value:bool = i16.lt left right\n    return value\nend\nexport fn matrix-i16-mul() -> i16\n  block entry()\n    let left:i16 = 3\n    let right:i16 = 2\n    let value:i16 = i16.mul.checked left right\n    return value\nend\nexport fn matrix-i16-sub() -> i16\n  block entry()\n    let left:i16 = 3\n    let right:i16 = 2\n    let value:i16 = i16.sub.checked left right\n    return value\nend\n",
+      "expected": {
+        "i16-max": "7bc2109df3cfb44fee381d928b1c9e59b7f6bd0a15bf95511a34dd0889a3f916",
+        "i16-min": "bcada7cee5351d81068bdda5ca1f01931dab15255d7e3d4114992c2f9bec7040",
+        "edge-i16-add-overflow": "f029ea7e522ae09eb98d39cc2e9b193fdc756d6cc9033f1382fa713e38fdbe9c",
+        "edge-i16-div-overflow": "daf5e423635a9727186bd0f6e27830a473c98ce18a380582c7e1e2b22c68c1d2",
+        "edge-i16-div-toward-zero": "d0ad802e63663e9ca70f6272cfae73e9fbc44959dcb10ed9cb7888c680006d2c",
+        "edge-i16-div-zero": "e39dd9521b18663001b059bab3fe05e8365776ae5bc307c1a4347e1e2dde583c",
+        "edge-i16-mul-overflow": "9b428c8db661d301370fe9d6ca0473769e039e49fafb7d54512d74dd93edfffa",
+        "edge-i16-sub-underflow": "7c59d4009f89230b431d30024741c0ada489d2b25e90e852228372554785e81c",
+        "matrix-i16-add": "171bf190dd689b395f90fba057357fdfbcc7abd40f97e7df3308c1f2116004bd",
+        "matrix-i16-div": "a7370e8aa63166f87d3d3bc23110ac665cf457ac01d42ae3ce7e2ea7530560bf",
+        "matrix-i16-eq": "a165e307e718dc7fef60f91b3c1475d32855b1252e4c9382d6d7e76060cc884f",
+        "matrix-i16-ge": "d780fe4a28a8644c489b70c03ff1499643a5ee07a887cc91a4e098ce16e3ee05",
+        "matrix-i16-gt": "73fcf26b59ba29471eb9e51be02cdc1330edb0cef497e1890b7b990698ebf83e",
+        "matrix-i16-le": "d4d2223bbcc133f128ed5fb692a24dd299ca4e4fa78648a2c240ce7e914c6cce",
+        "matrix-i16-lt": "11969974d3c565108a38a8b20e193459a27d4a6e606389489e557069487968a1",
+        "matrix-i16-mul": "5db826e5dff12b6b31b5261b77cf284dd83cf071f0b60800dca79db5ac57aa9d",
+        "matrix-i16-sub": "d035906333ecf6b6533308730ba87e9c1284453687f9fb52a32bb4c012c9a69a"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-i32-add-overflow() -> i32\n  block entry()\n    let left:i32 = 2147483647\n    let right:i32 = 1\n    let value:i32 = i32.add.checked left right\n    return value\nend\nexport fn edge-i32-div-overflow() -> i32\n  block entry()\n    let left:i32 = -2147483648\n    let right:i32 = -1\n    let value:i32 = i32.div.checked left right\n    return value\nend\nexport fn edge-i32-div-toward-zero() -> i32\n  block entry()\n    let left:i32 = -7\n    let right:i32 = 2\n    let value:i32 = i32.div.checked left right\n    return value\nend\nexport fn edge-i32-div-zero() -> i32\n  block entry()\n    let left:i32 = 1\n    let right:i32 = 0\n    let value:i32 = i32.div.checked left right\n    return value\nend\nexport fn edge-i32-mul-overflow() -> i32\n  block entry()\n    let left:i32 = 2147483647\n    let right:i32 = 2\n    let value:i32 = i32.mul.checked left right\n    return value\nend\nexport fn edge-i32-sub-underflow() -> i32\n  block entry()\n    let left:i32 = -2147483648\n    let right:i32 = 1\n    let value:i32 = i32.sub.checked left right\n    return value\nend\nexport fn i32-max() -> i32\n  block entry()\n    let value:i32 = 2147483647\n    return value\nend\nexport fn i32-min() -> i32\n  block entry()\n    let value:i32 = -2147483648\n    return value\nend\nexport fn matrix-i32-add() -> i32\n  block entry()\n    let left:i32 = 1\n    let right:i32 = 2\n    let value:i32 = i32.add.checked left right\n    return value\nend\nexport fn matrix-i32-div() -> i32\n  block entry()\n    let left:i32 = 7\n    let right:i32 = 2\n    let value:i32 = i32.div.checked left right\n    return value\nend\nexport fn matrix-i32-eq() -> bool\n  block entry()\n    let left:i32 = 1\n    let right:i32 = 1\n    let value:bool = i32.eq left right\n    return value\nend\nexport fn matrix-i32-ge() -> bool\n  block entry()\n    let left:i32 = 2\n    let right:i32 = 2\n    let value:bool = i32.ge left right\n    return value\nend\nexport fn matrix-i32-gt() -> bool\n  block entry()\n    let left:i32 = 2\n    let right:i32 = 1\n    let value:bool = i32.gt left right\n    return value\nend\nexport fn matrix-i32-le() -> bool\n  block entry()\n    let left:i32 = 2\n    let right:i32 = 2\n    let value:bool = i32.le left right\n    return value\nend\nexport fn matrix-i32-lt() -> bool\n  block entry()\n    let left:i32 = 1\n    let right:i32 = 2\n    let value:bool = i32.lt left right\n    return value\nend\nexport fn matrix-i32-mul() -> i32\n  block entry()\n    let left:i32 = 3\n    let right:i32 = 2\n    let value:i32 = i32.mul.checked left right\n    return value\nend\nexport fn matrix-i32-sub() -> i32\n  block entry()\n    let left:i32 = 3\n    let right:i32 = 2\n    let value:i32 = i32.sub.checked left right\n    return value\nend\n",
+      "expected": {
+        "i32-max": "4e50f23aa044e9309fb5cd26b1ca4ff3495c3f330fca31c9ce9d0fb7d5e7ec78",
+        "i32-min": "ce311b569cf38c23739361fafa56dc195b8143df8462eb712ad4ffface6701e1",
+        "edge-i32-add-overflow": "845032ff996129d6e106f67b6a986e3601a89e244bafe7f75bf76b67ff9cc968",
+        "edge-i32-div-overflow": "257d1772c91ec86b5eb223c50bd9b25702b0c9c7f1bbac5b30b8827d73f4d3d9",
+        "edge-i32-div-toward-zero": "2f0f863f20d018452bd694b272dc3eea88fcb7eb12fff717efb06e09d38abb53",
+        "edge-i32-div-zero": "7cab6e8495973c4fafdbe029d332e10929e6c61aa1bc43f5958b10af584eae8a",
+        "edge-i32-mul-overflow": "7fcdca9b91e5f3777e97714ea230d2a2c25b503734738fcf3a8b21babbe529aa",
+        "edge-i32-sub-underflow": "8d20f849fa185c5abba722a493b0e279c02efa758cf54e0e2100302fdc11c761",
+        "matrix-i32-add": "557b2c860991354ed690817518effafa36436cc757010ee770b6acf9ec35f877",
+        "matrix-i32-div": "ca884a75a8ab9907f08c126f2fdc9c0e0f4f5630aad3d04067ba587ab11b7926",
+        "matrix-i32-eq": "54d5984456bac7792203615b3d908707717e38e28ec1790b4b50b5ae4931dfe2",
+        "matrix-i32-ge": "253751ce7b5c025cdf49f031d4e7845753b7598f4b8b43d82edcfaf9a5b9d4f1",
+        "matrix-i32-gt": "e5a9a666c1ee7b6dd64514a87cea181d5d042900f9e55e61cec29c84b3168fe3",
+        "matrix-i32-le": "0e8c4b183f3cec89652dbd5057deab17d5fa813e867c8d67dcd89d90000353c5",
+        "matrix-i32-lt": "6d463d4baded470315ddcd3eaa37ef2ef83d1d700aabc5cf664633896dfaf291",
+        "matrix-i32-mul": "f2ddc00e30e34e7df2e9d4fe68c31a3975fe77523228965621dba8df6b15e13b",
+        "matrix-i32-sub": "64ecbb2506c55f8ad9f997c1d49720dff48c86b9bd9c8883d906b75d9cedbeb2"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-i64-add-overflow() -> i64\n  block entry()\n    let left:i64 = 9223372036854775807\n    let right:i64 = 1\n    let value:i64 = i64.add.checked left right\n    return value\nend\nexport fn edge-i64-div-overflow() -> i64\n  block entry()\n    let left:i64 = -9223372036854775808\n    let right:i64 = -1\n    let value:i64 = i64.div.checked left right\n    return value\nend\nexport fn edge-i64-div-toward-zero() -> i64\n  block entry()\n    let left:i64 = -7\n    let right:i64 = 2\n    let value:i64 = i64.div.checked left right\n    return value\nend\nexport fn edge-i64-div-zero() -> i64\n  block entry()\n    let left:i64 = 1\n    let right:i64 = 0\n    let value:i64 = i64.div.checked left right\n    return value\nend\nexport fn edge-i64-mul-overflow() -> i64\n  block entry()\n    let left:i64 = 9223372036854775807\n    let right:i64 = 2\n    let value:i64 = i64.mul.checked left right\n    return value\nend\nexport fn edge-i64-sub-underflow() -> i64\n  block entry()\n    let left:i64 = -9223372036854775808\n    let right:i64 = 1\n    let value:i64 = i64.sub.checked left right\n    return value\nend\nexport fn i64-max() -> i64\n  block entry()\n    let value:i64 = 9223372036854775807\n    return value\nend\nexport fn i64-min() -> i64\n  block entry()\n    let value:i64 = -9223372036854775808\n    return value\nend\nexport fn matrix-i64-add() -> i64\n  block entry()\n    let left:i64 = 1\n    let right:i64 = 2\n    let value:i64 = i64.add.checked left right\n    return value\nend\nexport fn matrix-i64-div() -> i64\n  block entry()\n    let left:i64 = 7\n    let right:i64 = 2\n    let value:i64 = i64.div.checked left right\n    return value\nend\nexport fn matrix-i64-eq() -> bool\n  block entry()\n    let left:i64 = 1\n    let right:i64 = 1\n    let value:bool = i64.eq left right\n    return value\nend\nexport fn matrix-i64-ge() -> bool\n  block entry()\n    let left:i64 = 2\n    let right:i64 = 2\n    let value:bool = i64.ge left right\n    return value\nend\nexport fn matrix-i64-gt() -> bool\n  block entry()\n    let left:i64 = 2\n    let right:i64 = 1\n    let value:bool = i64.gt left right\n    return value\nend\nexport fn matrix-i64-le() -> bool\n  block entry()\n    let left:i64 = 2\n    let right:i64 = 2\n    let value:bool = i64.le left right\n    return value\nend\nexport fn matrix-i64-lt() -> bool\n  block entry()\n    let left:i64 = 1\n    let right:i64 = 2\n    let value:bool = i64.lt left right\n    return value\nend\nexport fn matrix-i64-mul() -> i64\n  block entry()\n    let left:i64 = 3\n    let right:i64 = 2\n    let value:i64 = i64.mul.checked left right\n    return value\nend\nexport fn matrix-i64-sub() -> i64\n  block entry()\n    let left:i64 = 3\n    let right:i64 = 2\n    let value:i64 = i64.sub.checked left right\n    return value\nend\n",
+      "expected": {
+        "i64-max": "624232e81384c4a2c248294f6a31942078d1350404f4821f20d66400ec495f8d",
+        "i64-min": "e961f86de08d8364896c6a50589db9f319c59718fe8cbda1aed497b705639388",
+        "edge-i64-add-overflow": "1551a1e0b988e847661ef05a9b010fa24e660f0d6d71e1fd7f8826e16aef11a3",
+        "edge-i64-div-overflow": "83d88bf0b23b18ace9c3c0ec640ca72b3156e7e1a7dca28aab91d6e0a63388e7",
+        "edge-i64-div-toward-zero": "27bd0e6090550fd46b44b80d308f778b354aa7e96f5c4873ae7f3fd9a7671012",
+        "edge-i64-div-zero": "3ae36fb33498ee22a41c970593e6729a2b6200fae4d25a102c485c53a708e2e0",
+        "edge-i64-mul-overflow": "7af7b835c88dee576970e81443356dd15ea52fdc192b2091feb69274ab7b5647",
+        "edge-i64-sub-underflow": "e6996fa0d229905259c94dcacadc6e8e5723bc7c16fdedd3a3ebc9e6edb3f9d8",
+        "matrix-i64-add": "f12b5c4276a3ca6064112ee99d406600781601a1c96762d14f7e1c0cd65c0322",
+        "matrix-i64-div": "d9abb85f6c4e5d13b1b4444bdc85f657c27b54fe2b0c285569faa1e4abae9e00",
+        "matrix-i64-eq": "668f9e342ba79f4a044321eed972458d992b6aefa0debe5cb0b61c255c3ad4b6",
+        "matrix-i64-ge": "4ce2d219143ff73e81e352634bad145ba15c3d1d7de213e19a945f5b6f588c7f",
+        "matrix-i64-gt": "e5a9863834ade465391b1eb3c5e4b1f118f3711909dad03958a6b51827ee2df6",
+        "matrix-i64-le": "d9f5378f1cf370aecae80defc6305375d12940b26a7b7d046513fedadf981e0f",
+        "matrix-i64-lt": "d7300b4abc7293cbc8c3feb91f8388ef74eb8ab8ddb0c0ff4b7a0ac8ad93173a",
+        "matrix-i64-mul": "afa314882e3ea19a925ea1f26abdec0c6521befb6eec35875da2ed3fc44962bd",
+        "matrix-i64-sub": "6e9012ab4444d7e6a7d03766ce08f8ca49c6d2b0e415582600ede39b98a5994f"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-integers\nprofile pure\nexport fn edge-i128-add-overflow() -> i128\n  block entry()\n    let left:i128 = 170141183460469231731687303715884105727\n    let right:i128 = 1\n    let value:i128 = i128.add.checked left right\n    return value\nend\nexport fn edge-i128-div-overflow() -> i128\n  block entry()\n    let left:i128 = -170141183460469231731687303715884105728\n    let right:i128 = -1\n    let value:i128 = i128.div.checked left right\n    return value\nend\nexport fn edge-i128-div-toward-zero() -> i128\n  block entry()\n    let left:i128 = -7\n    let right:i128 = 2\n    let value:i128 = i128.div.checked left right\n    return value\nend\nexport fn edge-i128-div-zero() -> i128\n  block entry()\n    let left:i128 = 1\n    let right:i128 = 0\n    let value:i128 = i128.div.checked left right\n    return value\nend\nexport fn edge-i128-mul-overflow() -> i128\n  block entry()\n    let left:i128 = 170141183460469231731687303715884105727\n    let right:i128 = 2\n    let value:i128 = i128.mul.checked left right\n    return value\nend\nexport fn edge-i128-sub-underflow() -> i128\n  block entry()\n    let left:i128 = -170141183460469231731687303715884105728\n    let right:i128 = 1\n    let value:i128 = i128.sub.checked left right\n    return value\nend\nexport fn i128-max() -> i128\n  block entry()\n    let value:i128 = 170141183460469231731687303715884105727\n    return value\nend\nexport fn i128-min() -> i128\n  block entry()\n    let value:i128 = -170141183460469231731687303715884105728\n    return value\nend\nexport fn matrix-i128-add() -> i128\n  block entry()\n    let left:i128 = 1\n    let right:i128 = 2\n    let value:i128 = i128.add.checked left right\n    return value\nend\nexport fn matrix-i128-div() -> i128\n  block entry()\n    let left:i128 = 7\n    let right:i128 = 2\n    let value:i128 = i128.div.checked left right\n    return value\nend\nexport fn matrix-i128-eq() -> bool\n  block entry()\n    let left:i128 = 1\n    let right:i128 = 1\n    let value:bool = i128.eq left right\n    return value\nend\nexport fn matrix-i128-ge() -> bool\n  block entry()\n    let left:i128 = 2\n    let right:i128 = 2\n    let value:bool = i128.ge left right\n    return value\nend\nexport fn matrix-i128-gt() -> bool\n  block entry()\n    let left:i128 = 2\n    let right:i128 = 1\n    let value:bool = i128.gt left right\n    return value\nend\nexport fn matrix-i128-le() -> bool\n  block entry()\n    let left:i128 = 2\n    let right:i128 = 2\n    let value:bool = i128.le left right\n    return value\nend\nexport fn matrix-i128-lt() -> bool\n  block entry()\n    let left:i128 = 1\n    let right:i128 = 2\n    let value:bool = i128.lt left right\n    return value\nend\nexport fn matrix-i128-mul() -> i128\n  block entry()\n    let left:i128 = 3\n    let right:i128 = 2\n    let value:i128 = i128.mul.checked left right\n    return value\nend\nexport fn matrix-i128-sub() -> i128\n  block entry()\n    let left:i128 = 3\n    let right:i128 = 2\n    let value:i128 = i128.sub.checked left right\n    return value\nend\n",
+      "expected": {
+        "i128-max": "40d07d7f15da549d81bb74bcf6f830c0135d2986b2f530a035375e97db8d676a",
+        "i128-min": "6c8f7522a680730c7896187f694b0ce46f8143a717d0693d776f4870cd5e7ca9",
+        "edge-i128-add-overflow": "d6f65206cc2335c34fe9ba9ca71b7b0ae5ce64690f2f0091fe3b0687e92098c1",
+        "edge-i128-div-overflow": "50f06518ca8c9f65b9d86ef573cca7c161d195e43952a330237e28517ca8cf90",
+        "edge-i128-div-toward-zero": "4232302329d76ffe8d5bb3711fd463847acb3242bfd4511d12ea653c9cfbf45c",
+        "edge-i128-div-zero": "a86725eb38ed047c84395b1222974421bcd8cd70fa7a6a351e005145be1f70f5",
+        "edge-i128-mul-overflow": "6f5cb4ad8c432705dd469f436c7dd88544841ffcd6f0cb7b4484be87e92ba8a5",
+        "edge-i128-sub-underflow": "d14e06fcde6bed9140e8f757d0a06eac928b60c76dc4ffa332b8f992cce55a57",
+        "matrix-i128-add": "5dc9d9ceac500682231b9168ab65a1ca4acf5c35d861142316153d54f74aa28d",
+        "matrix-i128-div": "c56874cdb0502643aa22dcc47b002a1a40551d562c4a0ae0abd6a931327216e4",
+        "matrix-i128-eq": "558bd51ee5859169d8a4ae7b9d7f9fd897ea5d3a629905bea65fc5d55e2db54a",
+        "matrix-i128-ge": "18447382663b31fa93d1bb1460692b646fd1d9de0c5db8ee9bb384e0fa0b2661",
+        "matrix-i128-gt": "7d56e165aa7acaddb17dd6d1e68b8884b843ae26fde1d673f1b7430cb7e1f5d2",
+        "matrix-i128-le": "3b31944607f91107ecb0b033f693e8af6e24f5096f4cac19dde230c776350300",
+        "matrix-i128-lt": "9b9cc6962239c0764b298e4f7ccb82b9ac79bc4c71e6dd1d69e753caa309f9a6",
+        "matrix-i128-mul": "e7f7b1b3be97432920f0b490c264a539400e463b8571817c62f0464da9aa5f42",
+        "matrix-i128-sub": "db6499924560770dc2d1af0238bfc3dd0acc1602bb9aa1ec47870336a879c969"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn bool-not-u8() -> u8\n  block entry()\n    let value:u8 = true\n    return value\nend\n",
+      "expected": {
+        "bool-not-u8": "f5309e9002b32a1dc946df198fa9a7fc60633a083d67881efac7bdc8f24bb682"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i128-overflow() -> i128\n  block entry()\n    let value:i128 = 170141183460469231731687303715884105728\n    return value\nend\n",
+      "expected": {
+        "i128-overflow": "a43218eade1e53c919299f2ca3249eadecec03f8d83cc903c18eff229623c6b2"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i128-underflow() -> i128\n  block entry()\n    let value:i128 = -170141183460469231731687303715884105729\n    return value\nend\n",
+      "expected": {
+        "i128-underflow": "5a8d58275118a1cc12277e87b46c5cd61ee3aa7968304a4423fa47c57677bf1d"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i16-overflow() -> i16\n  block entry()\n    let value:i16 = 32768\n    return value\nend\n",
+      "expected": {
+        "i16-overflow": "dd4fa00ffdd2cf4ef37a0c586c00dfa94babc6f9cffa498cbb285d03042548c3"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i16-underflow() -> i16\n  block entry()\n    let value:i16 = -32769\n    return value\nend\n",
+      "expected": {
+        "i16-underflow": "5e5b0a401e15a19e1b54f8e8f6fa8afaf31938a3c7cfa4743bfc28298e6cec32"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i32-overflow() -> i32\n  block entry()\n    let value:i32 = 2147483648\n    return value\nend\n",
+      "expected": {
+        "i32-overflow": "1b394088914844a27f2f2ecfe65722134fc3ab57b073f9fc85719194b068b602"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i32-underflow() -> i32\n  block entry()\n    let value:i32 = -2147483649\n    return value\nend\n",
+      "expected": {
+        "i32-underflow": "7825e6aeec0c0d079ca3dcc6e53087864151289158d3fd5834f538215889e14f"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i64-overflow() -> i64\n  block entry()\n    let value:i64 = 9223372036854775808\n    return value\nend\n",
+      "expected": {
+        "i64-overflow": "1b9b5edbcd73951b55c1e52af386331e79b7d3f87ce8c93c00b3ab532a6f0776"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i64-underflow() -> i64\n  block entry()\n    let value:i64 = -9223372036854775809\n    return value\nend\n",
+      "expected": {
+        "i64-underflow": "44deef4acd0c775898887838a1c2071ce86bc8242047f7c07147ab8fa8f0fdd0"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i8-overflow() -> i8\n  block entry()\n    let value:i8 = 128\n    return value\nend\n",
+      "expected": {
+        "i8-overflow": "a73974644b67f7d45905c4774cc270b5a194a1c22b1332b9260bd31a1868cd17"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn i8-underflow() -> i8\n  block entry()\n    let value:i8 = -129\n    return value\nend\n",
+      "expected": {
+        "i8-underflow": "428a25fe6ad4c6cba93946799353bce56446abc91d6ebc8d030820e7b78cc18b"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u128-overflow() -> u128\n  block entry()\n    let value:u128 = 340282366920938463463374607431768211456\n    return value\nend\n",
+      "expected": {
+        "u128-overflow": "38797e2913f490e314f4da9c9c9225bfd1f2b39be9b5e9608fbe84b887c012b8"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u128-underflow() -> u128\n  block entry()\n    let value:u128 = -1\n    return value\nend\n",
+      "expected": {
+        "u128-underflow": "12f60f2d5f4c4e67ebff5212da1a20d889725e6ea8d8e58b6c48a940cb9f65be"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u16-overflow() -> u16\n  block entry()\n    let value:u16 = 65536\n    return value\nend\n",
+      "expected": {
+        "u16-overflow": "942adc63e241ae487647e60e302a0c4b351005c36b94884e4dd63407911bb6a1"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u16-underflow() -> u16\n  block entry()\n    let value:u16 = -1\n    return value\nend\n",
+      "expected": {
+        "u16-underflow": "7e8766a89f13fb8c8f63976b71a85ffa8a1fdb7052841032225d2abf1e074e6d"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u32-overflow() -> u32\n  block entry()\n    let value:u32 = 4294967296\n    return value\nend\n",
+      "expected": {
+        "u32-overflow": "602af06a865a6828308c5abe97f221588016bf242ffa174cfd67fc9e5fe390c8"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u32-underflow() -> u32\n  block entry()\n    let value:u32 = -1\n    return value\nend\n",
+      "expected": {
+        "u32-underflow": "3e1669ba0930317c963a494f9b5674e513c08b38e442192f934969a969259e8b"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u64-overflow() -> u64\n  block entry()\n    let value:u64 = 18446744073709551616\n    return value\nend\n",
+      "expected": {
+        "u64-overflow": "56e99c1bc83bf785a33c3c107383bee46d73b1242dce3fe3381379f253eb29bb"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u64-underflow() -> u64\n  block entry()\n    let value:u64 = -1\n    return value\nend\n",
+      "expected": {
+        "u64-underflow": "904808ef550e4630e94a451566baa957b3b60c54b17d3936fbb5e6479c3c49b1"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u8-overflow() -> u8\n  block entry()\n    let value:u8 = 256\n    return value\nend\n",
+      "expected": {
+        "u8-overflow": "6b810035321a65dcaabf5c8461690ece7b9134034351214588bca8ab9560f432"
+      }
+    },
+    {
+      "source": "ailig 0.3\nmodule conformance.fixed-width-invalid\nprofile pure\nexport fn u8-underflow() -> u8\n  block entry()\n    let value:u8 = -1\n    return value\nend\n",
+      "expected": {
+        "u8-underflow": "93a626f065b07d911a8388b2e4205edce097cd9a6d1cefa4be33ea73c28c66d8"
+      }
+    }
+  ]
+}
