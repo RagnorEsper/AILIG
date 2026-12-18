@@ -1,0 +1,21 @@
+--- a/ailig/backends/x86_64_scalar_0_1.py
++++ b/ailig/backends/x86_64_scalar_0_1.py
+@@ -23,7 +23,7 @@
+ SCALAR_LITERALS = frozenset({"const.u64", "const.u32", "const.bool"})
+ TRAPPING_INTEGER_OPS = frozenset({
+     "u64.add.checked", "u64.sub.checked", "u64.mul.checked", "u64.div.checked",
+-    "u64.rem", "u64.shl", "u64.shr",
++    "u64.rem", "u64.shl", "u64.shr", "u64.to-u32.checked",
+ })
+ DIVISION = ("    cmpq $0, {right}", "    je {overflow}", "    xorq %rdx, %rdx", "    divq {right}")
+ SCALAR_RULES = {
+@@ -1040,6 +1040,9 @@
+                 lines.extend(_call_table(
+                     callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
+                 ))
++            elif opcode == "u64.to-u32.checked" and set(ports) == {"value"}:
++                lines.extend((f'    movq {ports["value"]}, %rax', "    movl %eax, %ecx",
++                              "    cmpq %rcx, %rax", f"    jne {symbol}_overflow"))
+             elif opcode == "u64.not":
+                 lines.extend((f'    movq {ports["value"]}, %rax', "    notq %rax"))
+             else:
