@@ -1,0 +1,16 @@
+{
+  "schema": "ailig.native-float-campaign/0.4",
+  "seed": 20261028,
+  "cases": 11352,
+  "rational_batches": 356,
+  "platform": "Linux",
+  "machine": "x86_64",
+  "oracle": "native f32/f64 with canonical NaN in the default process rounding environment",
+  "input_sha256": "13d002a0c425c1c9ee40854b85782792da01a5e3649c1e60e97188e9a3f21707",
+  "oracle_output_sha256": "6d58a7f66f65c92f6b39705a40085a2c6eb558b52ec9ee5dae8b588a76b19648",
+  "python_rational": "passed",
+  "rust_rational": "passed",
+  "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+  "read_only": true,
+  "report_sha256": "18a3fa5e5405cb1213c599816ab62ac91ae704db98253ab44c56e801eca4e1e4"
+}

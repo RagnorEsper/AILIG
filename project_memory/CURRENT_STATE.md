@@ -1,5 +1,9 @@
 # Estado em 17/12/2026
 
+O [aceite técnico do M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre a50f52f nos dois alvos x86-64 testados. O PR #10 complementa o #9. A próxima etapa é revisar M0–M9 e congelar uma referência antes dos benchmarks. Publicação bloqueada por assinatura e revisão de redistribuição.
+
+## Histórico até o aceite técnico
+
 O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
 A correção integrada pelo [PR #4](https://github.com/RagnorEsper/AILIG/pull/4) em `0dbd54f` preserva a distinção de operandos, valida arrays,
 classifica orçamentos e restringe a emissão escalar à ABI e aos efeitos suportados.
@@ -120,3 +124,15 @@ M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e r
 M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
 
 M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.
+
+M9 — Atualização e reversão Linux até a50f52f verificadas com duas origens e quatro projetos. Evidências e controle de recursos em docs/m9/a50f52f. CI 50197249171 aprovada em Linux e Windows, com 24 execuções por alvo entre CLIs distintas.
+
+M9 — Migração 0.2 cobre reabertura após edição e renovação do selo, detecção de regressões e rejeição de artefatos e argumentos inválidos.
+
+M9 — CI de transferência de artefatos estruturados entre Linux e Windows, com 16 execuções por sentido e validação prévia dos hashes.
+
+M9 — O fluxo de portabilidade compara respostas completas nos dois sentidos, incluindo falhas de argumentos e hashes de execução. A comparação exige dois destinos distintos e 16 artefatos por destino.
+
+M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Conferência offline com python -m tools.m9.evidence e comparação da CI com a referência de 64 respostas.
+
+M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.

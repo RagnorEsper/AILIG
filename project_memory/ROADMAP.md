@@ -12,7 +12,7 @@ M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.jso
 ## Sequência de entrega
 
 1. [M8 aceito no escopo experimental](../docs/AILIG_M8_ACCEPTANCE.json) para grafos puros em Linux x86-64.
-2. M9 em andamento. Demonstrar independência operacional e distribuição verificável em instalação limpa.
+2. [M9 aceito no escopo técnico experimental](../docs/AILIG_M9_ACCEPTANCE.json) em a50f52f. Assinatura e revisão de redistribuição pendentes para publicação.
 3. Revisar M0–M9, corrigir divergências e congelar a referência.
 4. Executar a AILIG Benchmark Suite comparativa com programas complexos e telemetria real.
 5. Otimizar com base nos dados e repetir os testes comparativos.
@@ -23,7 +23,9 @@ Os pilotos de avaliação permanecem como histórico. O adiamento da comparaçã
 não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
 trilha de autonomia definida no roadmap canônico.
 
-M9 em andamento. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
+## Histórico de trabalho do M9
+
+Registro das etapas anteriores ao aceite. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
 
 M9 — Conferir os artefatos ailig-audit de Linux GNU e Windows MSVC antes do aceite. Windows GNU segue sem validação.
 
@@ -66,3 +68,15 @@ M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e r
 M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
 
 M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.
+
+M9 — Atualização e reversão Linux até a50f52f verificadas com duas origens e quatro projetos. Evidências e controle de recursos em docs/m9/a50f52f. CI 50197249171 aprovada em Linux e Windows, com 24 execuções por alvo entre CLIs distintas.
+
+M9 — Migração 0.2 cobre reabertura após edição e renovação do selo, detecção de regressões e rejeição de artefatos e argumentos inválidos.
+
+M9 — CI de transferência de artefatos estruturados entre Linux e Windows, com 16 execuções por sentido e validação prévia dos hashes.
+
+M9 — O fluxo de portabilidade compara respostas completas nos dois sentidos, incluindo falhas de argumentos e hashes de execução. A comparação exige dois destinos distintos e 16 artefatos por destino.
+
+M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Conferência offline com python -m tools.m9.evidence e comparação da CI com a referência de 64 respostas.
+
+M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.

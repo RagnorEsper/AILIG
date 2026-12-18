@@ -1,0 +1,81 @@
+{
+  "target": "x86_64-pc-windows-msvc",
+  "package_sha256": "c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84",
+  "report": {
+    "schema": "ailig.installed-numeric-conformance/0.4",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "expected_vectors": {
+      "status": "passed",
+      "cases": 28,
+      "corpus_sha256": "b08e726b5152504abd2ad03a91cfe5382f74626ca67d4c0a796f77bd8e98d363"
+    },
+    "native_campaign": {
+      "schema": "ailig.native-float-campaign/0.4",
+      "seed": 20261028,
+      "cases": 11352,
+      "rational_batches": 356,
+      "platform": "Windows",
+      "machine": "AMD64",
+      "oracle": "native f32/f64 with canonical NaN in the default process rounding environment",
+      "input_sha256": "13d002a0c425c1c9ee40854b85782792da01a5e3649c1e60e97188e9a3f21707",
+      "oracle_output_sha256": "6d58a7f66f65c92f6b39705a40085a2c6eb558b52ec9ee5dae8b588a76b19648",
+      "python_rational": "passed",
+      "rust_rational": "passed",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "read_only": true,
+      "report_sha256": "318b9514c8ee3e32be856f5c27e9424f548a085bd245319212311f5858b2b38b"
+    },
+    "integers": {
+      "cases": 181,
+      "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3",
+      "status": "passed"
+    },
+    "types": {
+      "cases": 70,
+      "status": "passed"
+    },
+    "memory": {
+      "cases": 45,
+      "rejected": 20,
+      "status": "passed"
+    },
+    "effects": {
+      "status": "passed",
+      "cases": 31,
+      "checks": [
+        "clock/fixed",
+        "clock/hash",
+        "clock/artifact",
+        "clock/result",
+        "clock/read-only",
+        "clock/extra",
+        "clock/missing",
+        "clock/wrong",
+        "clock/approved",
+        "clock/captured",
+        "files/fixed",
+        "files/hash",
+        "files/artifact",
+        "files/result",
+        "files/read-only",
+        "files/extra",
+        "files/missing",
+        "files/wrong",
+        "files/approved",
+        "files/captured",
+        "create/fixed",
+        "create/hash",
+        "create/artifact",
+        "create/result",
+        "create/read-only",
+        "create/extra",
+        "create/missing",
+        "create/wrong",
+        "create/approved",
+        "create/conflict",
+        "create/captured"
+      ]
+    },
+    "status": "passed"
+  }
+}

@@ -1,0 +1,977 @@
+{
+  "conformance": {
+    "effects": {
+      "cases": 31,
+      "checks": [
+        "clock/fixed",
+        "clock/hash",
+        "clock/artifact",
+        "clock/result",
+        "clock/read-only",
+        "clock/extra",
+        "clock/missing",
+        "clock/wrong",
+        "clock/approved",
+        "clock/captured",
+        "files/fixed",
+        "files/hash",
+        "files/artifact",
+        "files/result",
+        "files/read-only",
+        "files/extra",
+        "files/missing",
+        "files/wrong",
+        "files/approved",
+        "files/captured",
+        "create/fixed",
+        "create/hash",
+        "create/artifact",
+        "create/result",
+        "create/read-only",
+        "create/extra",
+        "create/missing",
+        "create/wrong",
+        "create/approved",
+        "create/conflict",
+        "create/captured"
+      ],
+      "status": "passed"
+    },
+    "expected_vectors": {
+      "cases": 28,
+      "corpus_sha256": "b08e726b5152504abd2ad03a91cfe5382f74626ca67d4c0a796f77bd8e98d363",
+      "status": "passed"
+    },
+    "integers": {
+      "cases": 181,
+      "status": "passed",
+      "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3"
+    },
+    "memory": {
+      "cases": 45,
+      "rejected": 20,
+      "status": "passed"
+    },
+    "native_campaign": {
+      "cases": 11352,
+      "input_sha256": "13d002a0c425c1c9ee40854b85782792da01a5e3649c1e60e97188e9a3f21707",
+      "machine": "x86_64",
+      "oracle": "native f32/f64 with canonical NaN in the default process rounding environment",
+      "oracle_output_sha256": "6d58a7f66f65c92f6b39705a40085a2c6eb558b52ec9ee5dae8b588a76b19648",
+      "platform": "Linux",
+      "python_rational": "passed",
+      "rational_batches": 356,
+      "read_only": true,
+      "report_sha256": "18a3fa5e5405cb1213c599816ab62ac91ae704db98253ab44c56e801eca4e1e4",
+      "rust_rational": "passed",
+      "schema": "ailig.native-float-campaign/0.4",
+      "seed": 20261028,
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58"
+    },
+    "schema": "ailig.installed-numeric-conformance/0.4",
+    "shared": {
+      "cases": 16,
+      "schedules": 704,
+      "status": "passed"
+    },
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "status": "passed",
+    "types": {
+      "cases": 70,
+      "status": "passed"
+    }
+  },
+  "coverage": {
+    "aggregate_calls": 33,
+    "effects": 31,
+    "emitted_calls": 36,
+    "expected_vectors": 28,
+    "integers": 181,
+    "memory": 45,
+    "native_float": 11352,
+    "scalar_calls": 4,
+    "schedules": 704,
+    "shared": 16,
+    "types": 70
+  },
+  "installation": {
+    "files": 911,
+    "package_sha256": "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "status": "passed",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "native": {
+    "abi": {
+      "aggregate_fixture": {
+        "calls": 33,
+        "executable_sha256": "9a15ec29a82ef4567ba68b645e3666d60ce9369b0f288fbee408a4e4d81a0c32",
+        "fixture_sha256": "a7edbe78774ea216df4e276a5966cdf3f5d47466e3b1fb1d4ad30fd7b48a4667",
+        "rejected": 6
+      },
+      "calls": 4,
+      "compiled_records": {
+        "calls": {
+          "calls": 4,
+          "object_sha256": "a2e608d83a1b1fac109c175b8add9ba442319cb0d38862492fb3b47331c7bff5",
+          "source_sha256": "56e575b6efa9284ff668f3c50ce3000053e5e36954812aeb545954aa2ba1c874"
+        },
+        "chain": {
+          "calls": 4,
+          "object_sha256": "40332bd5fabebde0bfc365146d52673afb6e99cc4a726dbe900d871c385e1827",
+          "source_sha256": "d60e554729a80f70a55e94471b00ba9fa74363e281807205e399b6fb1b1206b1"
+        },
+        "copy": {
+          "calls": 4,
+          "object_sha256": "ad8f714a5bdde174580fba61aced2a74938136cd020f7534b01aa4a04fcec13b",
+          "source_sha256": "5378a05f0eec9e13c90d655a359fae87e3f05ac29f4c31153b1e34b1c8d2d07c"
+        },
+        "empty": {
+          "calls": 4,
+          "object_sha256": "7501296a536f82dc585ee414747d7fa3ec11a2b2bc425e767051d479de7753c2",
+          "source_sha256": "c7d670ee43ef668f6daefd2b3089c5dcdbcc3e7efed690e4b318dbf23d8e9f4e"
+        },
+        "nested": {
+          "calls": 4,
+          "object_sha256": "b0c69d5f8f90b6f0f54d0bda698cd0c04d0e1b93fa7b26400fb44b150d35ad4b",
+          "source_sha256": "c509575974cd6ffdb2bbc5fbf0e09eadd6c043b35d13f3e784dac05b268819b6"
+        },
+        "none": {
+          "calls": 4,
+          "object_sha256": "2b1bcf0391f5685ea067c067811c096eed9dc0d4ee067f877cf77659cf6bc5b5",
+          "source_sha256": "cee5d139386fe3990db43f9add00b72e2479f353336c1df7eeaabd8d0b2fd077"
+        },
+        "option": {
+          "calls": 4,
+          "object_sha256": "e29e48a746387c7bacb7de15b9033a760c64145dc43d2dd837aafb936a3e4f64",
+          "source_sha256": "3edb056ab711b0d5eeaa03193dc6de9a883c320a62b65c34c72711fa0cfabef4"
+        },
+        "project": {
+          "calls": 4,
+          "object_sha256": "f5be5bd3b465bd9fdf08b58e18a6f6cef2a936605812243768d1cca218320399",
+          "source_sha256": "ed317e0378117cbb46374067ff792f5bdc38f3e65d3f7e99d897c4106727808e"
+        },
+        "wrapped": {
+          "calls": 4,
+          "object_sha256": "53ccdb51fafb675b69fa093d75deb8b0158e29e72761f32071f76c4162c569e8",
+          "source_sha256": "c965125d8d1036fcd41da1ff0a118f2360c48c75737f5cbd9aab3d5252be7c62"
+        }
+      },
+      "direction_flag": "clear",
+      "preserved": [
+        "rbx",
+        "rbp",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "rsp"
+      ]
+    },
+    "atomic": {
+      "disassembly_sha256": "4d9590ea2180ae5ad1a02ec9eafdc6add35ae50a3e98b89b3cd285048b716e50",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "cde6727aea5b0fbb63776fca9aec9bbc17780cdaf007cf5c28ca8de64b94d877",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "49d792905c4f7c2f83c12ff5f3bfec9164bef3559803e64d31d281a6d6df2923",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "cfcc39e82f7a7a830e2ecf105ced7a2275e294ab1ba8e7f6174ce7f161778d17",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "source_map": {
+          "cir_sha256": "49d792905c4f7c2f83c12ff5f3bfec9164bef3559803e64d31d281a6d6df2923",
+          "schema": "ailig.g-atomic-source-map/0.1",
+          "source_map_sha256": "263abf28e7907e0b6ceca4eb7ea1c49ac049cc73c45964b369a7e8a843ddde2a",
+          "source_name": "m5_atomic_u64.ailig",
+          "source_sha256": "11e3705b7a22ffb16957cb4cd34fc5c7da986a3d5fec78ed32b489fcc9d55f59",
+          "spans": [
+            {
+              "kind": "header",
+              "line": 1
+            },
+            {
+              "kind": "profile",
+              "line": 2
+            },
+            {
+              "kind": "signature",
+              "line": 3
+            },
+            {
+              "kind": "effect",
+              "line": 4
+            },
+            {
+              "kind": "operation",
+              "line": 5
+            },
+            {
+              "kind": "operation",
+              "line": 6
+            },
+            {
+              "kind": "operation",
+              "line": 7
+            },
+            {
+              "kind": "operation",
+              "line": 8
+            },
+            {
+              "kind": "operation",
+              "line": 9
+            },
+            {
+              "kind": "operation",
+              "line": 10
+            }
+          ]
+        },
+        "source_sha256": "11e3705b7a22ffb16957cb4cd34fc5c7da986a3d5fec78ed32b489fcc9d55f59",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": true
+      },
+      "executable_sha256": "5fd22bec3100b11a09b3a8f3760d343eeff2954786d7932118e94f594d77165e",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 42,
+      "status": "passed"
+    },
+    "atomic_flow": {
+      "disassembly_sha256": "007f35a06e6befda79e9034ea1e884c2c9368c67eecad26d87cf89588d2bc2b4",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "8509f950d7c00cd41d340e8245479763684bc0014a4212d0a5208b093964175d",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "d77e9bc0ba904fe1e4ef9e100008b744290d9fbd06eb9f4e96faf8540f797d04",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "e771de9aea6adf555644d6cb5a89f95c57d838976132a1070aa686e390599e67",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "source_map": {
+          "memory_module_sha256": "3a72b7272aa72495fc3b6522a29edef9dfd9445b704689a682924726f4104e80",
+          "read_only": true,
+          "schema": "ailig.g-memory-source-map/0.4",
+          "source_map_sha256": "b8c0dae13d3463babff91c45eb1e81f3e205baf0fd2fcfb217f9c7c33638b798",
+          "source_name": "m5_atomic_flow.ailig",
+          "source_sha256": "20413b007d00de42af9acc6e2d9e5f67db40d8fe387a425833223910d7509b39",
+          "spans": [
+            {
+              "function": "main",
+              "kind": "function",
+              "line": 8
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "block",
+              "line": 9
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 10,
+              "operation": "cell"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 11,
+              "operation": "observed"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 12,
+              "operation": "matched"
+            },
+            {
+              "block": "hit",
+              "function": "main",
+              "kind": "block",
+              "line": 15
+            },
+            {
+              "block": "hit",
+              "function": "main",
+              "kind": "operation",
+              "line": 16,
+              "operation": "answer"
+            },
+            {
+              "block": "hit",
+              "function": "main",
+              "kind": "operation",
+              "line": 17,
+              "operation": "total"
+            },
+            {
+              "block": "join",
+              "function": "main",
+              "kind": "block",
+              "line": 20
+            },
+            {
+              "block": "join",
+              "function": "main",
+              "kind": "operation",
+              "line": 21,
+              "operation": "released"
+            },
+            {
+              "block": "miss",
+              "function": "main",
+              "kind": "block",
+              "line": 24
+            },
+            {
+              "block": "miss",
+              "function": "main",
+              "kind": "operation",
+              "line": 25,
+              "operation": "answer"
+            },
+            {
+              "block": "miss",
+              "function": "main",
+              "kind": "operation",
+              "line": 26,
+              "operation": "total"
+            }
+          ]
+        },
+        "source_sha256": "20413b007d00de42af9acc6e2d9e5f67db40d8fe387a425833223910d7509b39",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": false
+      },
+      "executable_sha256": "3d0c55ca366b3e4f542ee9f387c20eb4402c598ac9e250d788b4043debf71d54",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 84,
+      "status": "passed"
+    },
+    "borrowed_return": {
+      "disassembly_sha256": "8763e0d09a1f7c3e3c6132c5055d8c63eeb09febc9e8c4d928538389214699df",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "0daf82faee33dd660b2cf8b658825b93b8e8b5a83a8dd0b70f3a04f1eec17fa0",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "2d8d0b8b0fd103bb55193cf0ada03bb613f0203731c29f31ce7be0366728b190",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "9a52f94152fc21bf339df5b897602ec7b023e6bc0f8a27ba9097bea735b7b03c",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "source_map": {
+          "memory_module_sha256": "cf9f243fc46ad3f17eae8b8b6577dc3161bb9e2cb459d8cff2f1caeb0a66a160",
+          "read_only": true,
+          "schema": "ailig.g-memory-source-map/0.4",
+          "source_map_sha256": "6bb0fe8d568c47f6bd897dac6c66cb596a90445191410e88a49897782058beff",
+          "source_name": "m5_return_borrow.ailig",
+          "source_sha256": "b4ec7ff96142f8d501492673ea5f72155249c9fada9e6c681ccf08fb499d13e7",
+          "spans": [
+            {
+              "function": "main",
+              "kind": "function",
+              "line": 8
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "block",
+              "line": 9
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 10,
+              "operation": "one"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 11,
+              "operation": "two"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 12,
+              "operation": "view"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 13,
+              "operation": "old"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 14,
+              "operation": "answer"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 15,
+              "operation": "freeone"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 16,
+              "operation": "freetwo"
+            },
+            {
+              "function": "relay",
+              "kind": "function",
+              "line": 20
+            },
+            {
+              "block": "entry",
+              "function": "relay",
+              "kind": "block",
+              "line": 21
+            },
+            {
+              "block": "entry",
+              "function": "relay",
+              "kind": "operation",
+              "line": 22,
+              "operation": "view"
+            },
+            {
+              "function": "select",
+              "kind": "function",
+              "line": 26
+            },
+            {
+              "block": "entry",
+              "function": "select",
+              "kind": "block",
+              "line": 27
+            },
+            {
+              "block": "entry",
+              "function": "select",
+              "kind": "operation",
+              "line": 28,
+              "operation": "zero"
+            },
+            {
+              "block": "first",
+              "function": "select",
+              "kind": "block",
+              "line": 31
+            },
+            {
+              "block": "second",
+              "function": "select",
+              "kind": "block",
+              "line": 34
+            }
+          ]
+        },
+        "source_sha256": "b4ec7ff96142f8d501492673ea5f72155249c9fada9e6c681ccf08fb499d13e7",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": false
+      },
+      "executable_sha256": "7aa7801322e5904085ef85e47d990bad506b962ec60a9e26121042c23f63272d",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 42,
+      "status": "passed"
+    },
+    "disassembly_sha256": "d96d353641b1f348053c0374a4ada55583801c77f6ad49d11df53e5798d5e899",
+    "emission": {
+      "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+      "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+      "assembly_sha256": "d22b13a503c868b40ea9988a48a286d336e3bc72059c16a0f619e2bc0db789a5",
+      "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+      "cir_sha256": "47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03",
+      "entry_symbol": "ailig_entry",
+      "object_sha256": "7f3a00e9b2d32ef3cc7043cc95b5113790d047bd4400ce496a123713c6e56ee9",
+      "schema": "ailig.m4-scalar-emission/0.1",
+      "source_map": {
+        "memory_module_sha256": "7db12b256636db5a7a535335736e8e502e7d775b6edc3f1bf2b0cfc956aaf25a",
+        "read_only": true,
+        "schema": "ailig.g-memory-source-map/0.4",
+        "source_map_sha256": "a03886f8d53d539a0d49ae93d0cf1465bc776a8ee12f646be5f7dff3a2ead3be",
+        "source_name": "m4_stack_u64.ailig",
+        "source_sha256": "1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab",
+        "spans": [
+          {
+            "function": "main",
+            "kind": "function",
+            "line": 7
+          },
+          {
+            "block": "entry",
+            "function": "main",
+            "kind": "block",
+            "line": 8
+          },
+          {
+            "block": "entry",
+            "function": "main",
+            "kind": "operation",
+            "line": 9,
+            "operation": "cell"
+          },
+          {
+            "block": "entry",
+            "function": "main",
+            "kind": "operation",
+            "line": 10,
+            "operation": "written"
+          },
+          {
+            "block": "entry",
+            "function": "main",
+            "kind": "operation",
+            "line": 11,
+            "operation": "answer"
+          },
+          {
+            "block": "entry",
+            "function": "main",
+            "kind": "operation",
+            "line": 12,
+            "operation": "released"
+          }
+        ]
+      },
+      "source_sha256": "1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab",
+      "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+      "terminal_traps": false
+    },
+    "executable_sha256": "6854bbec7bc11d6fa838e46c3d62cd0ee9b2e6375324c6c95038982dfc371e17",
+    "freestanding": {
+      "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+      "entry": 536870912,
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "mailbox": 84,
+      "object_sha256": "e771de9aea6adf555644d6cb5a89f95c57d838976132a1070aa686e390599e67",
+      "platform_sha256": "a28ac8cc55dc7e8a6dfa2514bc5a15519ff339dd6a2a98a61c9ed0ffc81546d8",
+      "schema": "ailig.image/0.1",
+      "script_sha256": "1f509bdc7740f6e7f380edd31f4399acd16bb476936405b6e8337d1dffa2656f",
+      "segments": [
+        {
+          "address": 536870912,
+          "flags": 5,
+          "memory": 306,
+          "offset": 4096,
+          "size": 306
+        },
+        {
+          "address": 536936448,
+          "flags": 6,
+          "memory": 65568,
+          "offset": 8192,
+          "size": 16
+        }
+      ],
+      "sha256": "925a16b2587680f63520c26843b6c7a345bdcd323c2a676489019ae1f061b0eb",
+      "source_sha256": "20413b007d00de42af9acc6e2d9e5f67db40d8fe387a425833223910d7509b39",
+      "startup_sha256": "b618a05c22215e08d5bd1769d69cc0535360e0f4a0516c340b0cf4cb03121696",
+      "status": "passed",
+      "trap": 3
+    },
+    "hosted_flow": {
+      "charges": 4,
+      "status": "passed"
+    },
+    "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+    "nested_branch": {
+      "disassembly_sha256": "47067a5fa12d7811381fd504633c07ff07d5ee41603f0beae0020d7063d2f1dc",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "eda3512187163b79fac11631ea683e259574fc4525683cd868fea422c2aa2ac6",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "7462e946269dd9767d9f1a6da0bcb489f840367d69b808a28e79c93f7f2866f4",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "9ed9eba34afeb59e33dc83118c3a82d509cf1ad395714878b92a0dbaf58848a6",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": true
+      },
+      "executable_sha256": "fa72dff7969e07af4fe492cf0790b8a21cda786db1f333ae3855b1658bfda0c2",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 1,
+      "status": "passed"
+    },
+    "paired_branch": {
+      "disassembly_sha256": "001b4695256dd19385431c22a5a5bf716bb57ebd51b9dcee3377356a3d4a19c6",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "f9732a79ed63f3bb988cb9e4bceef4dd4da514455849ac212173556c5974fe49",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "c5cd7d5b6aa7ab6a50707b74f96d40a03a71a019de8242c37e8e5d9a91b86fca",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "aef9d90e4f63d88009529b74793602fa707a665a467d349962c3919b073294da",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": true
+      },
+      "executable_sha256": "b6784b5c8f965911a78ceaeb53f8b0946f7d62218680cc335d9d6db304bb73fa",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 1,
+      "status": "passed"
+    },
+    "resources": {
+      "status": "passed",
+      "value": 42
+    },
+    "result": 42,
+    "selected_borrow": {
+      "disassembly_sha256": "0058fefabea38fbd6f81d287a21d8560951e5d9b052777954b1b164c0435c689",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "4644fb7d9bde80b23630b472ef4108beaf313c43b65891da4bd8de9b240a4927",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "7b1308c9236a30d2cf1d1ea97cdeec0ca188d2f6028a3e0293c13fb3a30da75d",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "1d40a0b65f4f8c5099a433631fa4d58b63b1ea781caaf5142e977ca20a75f070",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "source_map": {
+          "memory_module_sha256": "eba33e3022581313418f0105ff8eee2c70e7e90529af428c115f61124de79daa",
+          "read_only": true,
+          "schema": "ailig.g-memory-source-map/0.4",
+          "source_map_sha256": "12e4eb0d232d8af44c9791e7bd96ced2bd26e799533ecf8212b90cbd935fa28f",
+          "source_name": "m5_select_borrow.ailig",
+          "source_sha256": "4e034f330f26f265a9d5efb549e51e7c282565d622497b69a61e03b9030f5461",
+          "spans": [
+            {
+              "function": "main",
+              "kind": "function",
+              "line": 8
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "block",
+              "line": 9
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 10,
+              "operation": "one"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 11,
+              "operation": "two"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 12,
+              "operation": "view"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 13,
+              "operation": "old"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 14,
+              "operation": "answer"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 15,
+              "operation": "freeone"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 16,
+              "operation": "freetwo"
+            },
+            {
+              "function": "relay",
+              "kind": "function",
+              "line": 20
+            },
+            {
+              "block": "entry",
+              "function": "relay",
+              "kind": "block",
+              "line": 21
+            },
+            {
+              "block": "entry",
+              "function": "relay",
+              "kind": "operation",
+              "line": 22,
+              "operation": "view"
+            },
+            {
+              "function": "select",
+              "kind": "function",
+              "line": 26
+            },
+            {
+              "block": "entry",
+              "function": "select",
+              "kind": "block",
+              "line": 27
+            },
+            {
+              "block": "entry",
+              "function": "select",
+              "kind": "operation",
+              "line": 28,
+              "operation": "match"
+            },
+            {
+              "block": "first",
+              "function": "select",
+              "kind": "block",
+              "line": 31
+            },
+            {
+              "block": "join",
+              "function": "select",
+              "kind": "block",
+              "line": 34
+            },
+            {
+              "block": "second",
+              "function": "select",
+              "kind": "block",
+              "line": 37
+            }
+          ]
+        },
+        "source_sha256": "4e034f330f26f265a9d5efb549e51e7c282565d622497b69a61e03b9030f5461",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": false
+      },
+      "executable_sha256": "5bc50a2c73890c45e253c795b24920bfc1991db75a0615325fd43345b98f5f9f",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 42,
+      "status": "passed"
+    },
+    "shared_branch": "7ff873cd9e550a23b08692e78162176da62549d0bb503879f44198597ea5a29c",
+    "shared_cir": "35caad9233772212ab735526eddd5e4e85c63b7dac749090d81702303547f25e",
+    "shared_dynamic": "64439915bd301c52a62697d4c97158cf40b019f1bd0f72ceac668626dd0b885a",
+    "status": "passed",
+    "structured_compare_exchange": {
+      "disassembly_sha256": "f383238e3b0d2d440714d5f97636c6e405d00b697c1dc1de5d487dd191053f21",
+      "emission": {
+        "assembler_sha256": "bdf8b7e09a08c8923151a2faacb93c489f712bad4d523978b357342f2bfb193c",
+        "assembler_version": "GNU assembler (GNU Binutils for Ubuntu) 2.42",
+        "assembly_sha256": "c2f755f75898c9f940cd001014c6a9b5a24f0f862a84db1ed76022a634b77da4",
+        "backend_sha256": "69b416ed0eeb877abd091c778f7fef7e0b18f771567e8c9381c29ca0685f3fe9",
+        "cir_sha256": "d8d73727a31f7fc51a3268114d81cb9c8c1f1137b9ad3da6088b024b94e980da",
+        "entry_symbol": "ailig_entry",
+        "object_sha256": "bf3876c74fc5ddc29a077aa2daa586f7e9d1cd4742739cb5bb5d2005b45aeaac",
+        "schema": "ailig.m4-scalar-emission/0.1",
+        "source_map": {
+          "memory_module_sha256": "d165f1f3a952e52d644ef91e3bc47ee22f65b9efcb24c3ed59dea20be3b0c628",
+          "read_only": true,
+          "schema": "ailig.g-memory-source-map/0.4",
+          "source_map_sha256": "77536d92569f221618c772e447be4ca79921be9961bddf37a4d305db6c79bec3",
+          "source_name": "m5_structured_cas_u64.ailig",
+          "source_sha256": "ac9d2ef3786a1403f0c9899c9359c9c0987a19d0bb858f5cef3de9e312bfdff0",
+          "spans": [
+            {
+              "function": "main",
+              "kind": "function",
+              "line": 7
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "block",
+              "line": 8
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 9,
+              "operation": "cell"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 10,
+              "operation": "observed"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 11,
+              "operation": "answer"
+            },
+            {
+              "block": "entry",
+              "function": "main",
+              "kind": "operation",
+              "line": 12,
+              "operation": "released"
+            }
+          ]
+        },
+        "source_sha256": "ac9d2ef3786a1403f0c9899c9359c9c0987a19d0bb858f5cef3de9e312bfdff0",
+        "target_abi_sha256": "817305f18e28c514b3096d084d0f88d854ee25f73d6b5cd7c141c9ece380e7a3",
+        "terminal_traps": false
+      },
+      "executable_sha256": "37badb0d82d5cc6aac348273fb2155fa406ed1202c233ffd1a7b8101d857950e",
+      "linker_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "result": 42,
+      "status": "passed"
+    }
+  },
+  "python": "3.12.16",
+  "schema": "ailig.external-conformance/0.1",
+  "smoke": {
+    "approved_create_provider": {
+      "denied": "passed",
+      "live": "passed",
+      "repeat": "passed"
+    },
+    "checked_examples": {
+      "bounded_calculator_0_3.ailig": "bounded-0.3",
+      "calculator_add.ailig": "function-0.2",
+      "calculator_module.ailig": "function-0.2",
+      "epoch_counter.ailig": "epoch",
+      "explicit_stack_factorial.ailig": "epoch",
+      "indirect_call.ailig": "structured-0.3",
+      "m4_stack_u64.ailig": "memory-0.4",
+      "m5_atomic_flow.ailig": "memory-0.4",
+      "m5_atomic_u64.ailig": "atomic-0.1",
+      "m5_return_borrow.ailig": "memory-0.4",
+      "m5_select_borrow.ailig": "memory-0.4",
+      "m5_shared_0.ailig": "atomic-0.1",
+      "m5_shared_1.ailig": "atomic-0.1",
+      "m5_shared_branch.ailig": "memory-0.4",
+      "m5_shared_cir.ailig": "memory-0.4",
+      "m5_shared_dynamic.ailig": "memory-0.4",
+      "m5_shared_nested.ailig": "memory-0.4",
+      "m5_shared_paired.ailig": "memory-0.4",
+      "m5_structured_cas_u64.ailig": "memory-0.4",
+      "m9_record_calls.ailig": "profile-0.4",
+      "m9_record_chain.ailig": "profile-0.4",
+      "m9_record_copy.ailig": "profile-0.4",
+      "m9_record_empty.ailig": "profile-0.4",
+      "m9_record_nested.ailig": "profile-0.4",
+      "m9_record_none.ailig": "profile-0.4",
+      "m9_record_option.ailig": "profile-0.4",
+      "m9_record_project.ailig": "profile-0.4",
+      "m9_record_wrapped.ailig": "profile-0.4",
+      "memory_owned_stack.ailig": "memory-0.4",
+      "nested_loop_machine.ailig": "epoch",
+      "profile_systems_integer.ailig": "profile-0.4",
+      "pure_choice.ailig": "module-0.1",
+      "recursive_graph_cycle.ailig": "structured-0.3",
+      "recursive_graph_walk.ailig": "epoch",
+      "soft_float_bounded.ailig": "bounded-0.3",
+      "soft_float_structured.ailig": "structured-0.3",
+      "systems_integer.ailig": "structured-0.3"
+    },
+    "device_receipt_sha256": "4537ffcb81306f382331fb900991b861a5b07c32c84ca8083f0abc3a74b1549b",
+    "diagnostics": "passed",
+    "dma_receipt_sha256": "6e11dbe0a93646ec61a62be0134b8f4203d705870c549bc28050d9bc718c2ff4",
+    "float_result": {
+      "bits": "40e00000"
+    },
+    "graph_nodes": 2,
+    "hosted_clock": {
+      "live": "passed",
+      "replay": "passed"
+    },
+    "hosted_create": {
+      "conflict": "passed",
+      "live": "passed",
+      "replay": "passed"
+    },
+    "hosted_files": {
+      "live": "passed",
+      "replay": "passed"
+    },
+    "independence": {
+      "artifact": "c76a9b18743a522500295665b2884b77a675697663fde0b093aeef9637ab879f",
+      "binaries": {
+        "ailig": "1acef7e21d4f6b53dfe2630590895d5146f6d995e7ea7198ce36222acc2a52f6",
+        "ailig-graph": "7814bc140a11c5c76611ea2e157bf6b7233bba5c5a6b2182daafdf05620ebafc"
+      },
+      "build": "2b92553f6592f2baaf6cde0279ef89b64297f57291805d30491e0f9afcc01d04",
+      "corrected_test": "0080f6ed26cc6a2e1a5ebc24ed0562f69b0a9509b6010b02617f720eab94d252",
+      "diagnostic": "8852b1d267180268ea8724a1fc440ef6f8d17c118a46820ce66e28508c6964b2",
+      "failed_test": "1f4b753496ac4bd2a6936d4520f6e3bb032f05d5216786cc28a5a1d2b7608ded",
+      "report_sha256": "c96b7876a3e3325175c0bc870a96c14005e71b158482ceaa705e4e71bf2cd2fa",
+      "result": 42,
+      "schema": "ailig.independence/0.1",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "status": "passed",
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "irq_receipt_sha256": "86a7931e0c699067475f685a6c328f8862880f37fee9e736a52000705da949af",
+    "memory_result": 7,
+    "mmu_receipt_sha256": "f6509615d96e814f13801a5156b104ad70b736b84454e79bd5792aa774567884",
+    "project_commands": [
+      "new",
+      "check",
+      "test",
+      "fmt",
+      "build",
+      "run",
+      "exec"
+    ],
+    "projection_sha256": "d27c6038fe03117018cdd7932096c02527b57d81f5141918fb654d8df17ee3a2",
+    "queues_receipt_sha256": "0fe5237d25a742d1618282b491741f10fbb017b33baea9b9790ea55cdd28f415",
+    "repair_reports": {
+      "ambiguous": "ce7a09136def6c6915a0421bf5ff1158f54cc63e0051316aac7e357c26230ab8",
+      "consumer-veto": "7355a41793d92449b76b4c029b083a2d1705b63d3769a7587eac20881e632bb7",
+      "denied": "b5e4370fbafecac422fed6c831071ade1ca405907ded20d82e4f27cc6cf5858e",
+      "first": "0769c0461d7a58666512ec372ea50b43979932a9a3b1f1da7ee35d0aa409385e",
+      "linked": "cc96772c5d3f75bcab71c6a69273f225e620d2791f6206e328be237926e6a255",
+      "no-match": "3ff61ce1717763517959f7880bd7efde3132a2ccf496c9565b1bee5397fe21e0",
+      "retry": "30f0875f8b493e349341af1e397b91905d4a22e000429a4cab9f7accdf9b1236"
+    },
+    "rust_dispatch": "passed",
+    "status": "passed",
+    "structured_commands": [
+      "new",
+      "check",
+      "test",
+      "fmt",
+      "seal",
+      "build",
+      "run",
+      "exec"
+    ],
+    "systems_integer_result": 56,
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "status": "passed"
+}

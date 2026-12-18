@@ -1,0 +1,27 @@
+{
+  "schema": "ailig.package-audit/0.1",
+  "package_sha256": "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439",
+  "host": "Linux",
+  "release": "7.0.0-1020-azure",
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "runs": 2,
+  "independence": {
+    "schema": "ailig.independence/0.1",
+    "status": "passed",
+    "target": "x86_64-unknown-linux-gnu",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "binaries": {
+      "ailig": "1acef7e21d4f6b53dfe2630590895d5146f6d995e7ea7198ce36222acc2a52f6",
+      "ailig-graph": "7814bc140a11c5c76611ea2e157bf6b7233bba5c5a6b2182daafdf05620ebafc"
+    },
+    "diagnostic": "8852b1d267180268ea8724a1fc440ef6f8d17c118a46820ce66e28508c6964b2",
+    "failed_test": "1f4b753496ac4bd2a6936d4520f6e3bb032f05d5216786cc28a5a1d2b7608ded",
+    "corrected_test": "0080f6ed26cc6a2e1a5ebc24ed0562f69b0a9509b6010b02617f720eab94d252",
+    "build": "2b92553f6592f2baaf6cde0279ef89b64297f57291805d30491e0f9afcc01d04",
+    "artifact": "c76a9b18743a522500295665b2884b77a675697663fde0b093aeef9637ab879f",
+    "result": 42,
+    "report_sha256": "c96b7876a3e3325175c0bc870a96c14005e71b158482ceaa705e4e71bf2cd2fa"
+  },
+  "report_sha256": "9a4aeb3bf592291ee51abf9860a2601a105a6889a6a570a21c7e1c7ea5158338"
+}

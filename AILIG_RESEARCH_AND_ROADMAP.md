@@ -372,9 +372,11 @@ A comparação entre linguagens e modelos passa para depois do M9 e da revisão
 geral. Os pilotos existentes permanecem como registros experimentais.
 A promoção de `ai-graph-patch` continua sujeita aos critérios próprios.
 
-### M9 — Independência operacional, conformidade e distribuição — parcial
+### M9 — Independência operacional, conformidade e distribuição — aceite técnico experimental
 
-O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Linux GNU e Windows MSVC passaram sem checkout na revisão 54b924ad. Execução offline Linux aprovada em eaddd086. Medições comparativas cobrem até 194 blocos. Conformidade instalada com 251 transações de inteiros e tipos, 45 casos de memória, 31 verificações de efeitos e, no Linux, 16 casos de concorrência simulada e quatro chamadas ABI escalares. O emissor Linux x86-64 gera funções de registros planos e aninhados com retorno de registro ou opção. Chamadas diretas locais aceitam cadeias lineares de registros. O pacote executa 36 chamadas geradas e 33 chamadas de referência. A CI cruza os dois pacotes e os relatórios de distribuição e detecta mudanças nas importações diretas por executável. O verificador offline confere assinatura Ed25519 destacada e o hash do ZIP por alvo. A CI rastreia importações transitivas nos hosts nativos. A auditoria confere a árvore instalada antes e depois da execução isolada. A revisão inclui mapas de vinculação e sondas de carga de bibliotecas. Faltam outros perfis e proveniência assinada.
+O [aceite técnico](docs/AILIG_M9_ACCEPTANCE.json) cobre os ZIPs de Linux GNU e Windows MSVC x86-64 da revisão `a50f52f`. A [avaliação externa](docs/AILIG_M9_INDEPENDENCE.md) executou a suíte distribuída sem checkout nos dois sistemas. A comparação cruzada verificou 16 artefatos e 64 respostas. A revisão geral de M0–M9 é a próxima etapa. A publicação permanece bloqueada até a assinatura oficial e a revisão de redistribuição.
+
+O [teste do pacote instalado](docs/AILIG_M9_INDEPENDENCE.md) cobre o ciclo de edição, diagnóstico, build e execução sem fontes. Linux GNU e Windows MSVC passaram sem checkout na revisão 54b924ad. Execução offline Linux aprovada em eaddd086. Medições comparativas cobrem até 194 blocos. Conformidade instalada com 251 transações de inteiros e tipos, 45 casos de memória, 31 verificações de efeitos e, no Linux, 16 casos de concorrência simulada e quatro chamadas ABI escalares. O emissor Linux x86-64 gera funções de registros planos e aninhados com retorno de registro ou opção. Chamadas diretas locais aceitam cadeias lineares de registros. O pacote executa 36 chamadas geradas e 33 chamadas de referência. A CI cruza os dois pacotes e os relatórios de distribuição e detecta mudanças nas importações diretas por executável. O verificador offline confere assinatura Ed25519 destacada e o hash do ZIP por alvo. A CI rastreia importações transitivas nos hosts nativos. A auditoria confere a árvore instalada antes e depois da execução isolada. A revisão inclui mapas de vinculação e sondas de carga de bibliotecas. Outros perfis e alvos exigem evidência própria.
 
 Demonstrar em instalação limpa que o pacote permite criar, compilar,
 executar, testar e diagnosticar programas sem checkout do projeto no alvo
@@ -465,7 +467,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
 
-O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O [aceite experimental do M8](docs/AILIG_M8_ACCEPTANCE.json) cobre grafos puros no Linux x86-64. O próximo marco é o M9. A distribuição pública mantém seus próprios critérios.
+O [aceite do M5](docs/AILIG_M5_ACCEPTANCE.json) registra o commit testado no PR #5. O [aceite do M6](docs/AILIG_M6_ACCEPTANCE.json) cobre startup, ligação e imagem freestanding no ambiente de laboratório. O M7 tem aceite limitado ao Flow 0.5. O [aceite experimental do M8](docs/AILIG_M8_ACCEPTANCE.json) cobre grafos puros no Linux x86-64. O M9 tem aceite técnico experimental para os dois pacotes registrados. A distribuição pública mantém seus próprios critérios.
 
 | Gap canônico | Marcos relacionados | Obrigações além do gap |
 |---|---|---|

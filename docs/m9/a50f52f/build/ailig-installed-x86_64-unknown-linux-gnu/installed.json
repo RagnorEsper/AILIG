@@ -1,0 +1,152 @@
+{
+  "target": "x86_64-unknown-linux-gnu",
+  "package_sha256": "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439",
+  "report": {
+    "schema": "ailig.installed-numeric-conformance/0.4",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "expected_vectors": {
+      "status": "passed",
+      "cases": 28,
+      "corpus_sha256": "b08e726b5152504abd2ad03a91cfe5382f74626ca67d4c0a796f77bd8e98d363"
+    },
+    "native_campaign": {
+      "schema": "ailig.native-float-campaign/0.4",
+      "seed": 20261028,
+      "cases": 11352,
+      "rational_batches": 356,
+      "platform": "Linux",
+      "machine": "x86_64",
+      "oracle": "native f32/f64 with canonical NaN in the default process rounding environment",
+      "input_sha256": "13d002a0c425c1c9ee40854b85782792da01a5e3649c1e60e97188e9a3f21707",
+      "oracle_output_sha256": "6d58a7f66f65c92f6b39705a40085a2c6eb558b52ec9ee5dae8b588a76b19648",
+      "python_rational": "passed",
+      "rust_rational": "passed",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "read_only": true,
+      "report_sha256": "18a3fa5e5405cb1213c599816ab62ac91ae704db98253ab44c56e801eca4e1e4"
+    },
+    "integers": {
+      "cases": 181,
+      "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3",
+      "status": "passed"
+    },
+    "types": {
+      "cases": 70,
+      "status": "passed"
+    },
+    "memory": {
+      "cases": 45,
+      "rejected": 20,
+      "status": "passed"
+    },
+    "effects": {
+      "status": "passed",
+      "cases": 31,
+      "checks": [
+        "clock/fixed",
+        "clock/hash",
+        "clock/artifact",
+        "clock/result",
+        "clock/read-only",
+        "clock/extra",
+        "clock/missing",
+        "clock/wrong",
+        "clock/approved",
+        "clock/captured",
+        "files/fixed",
+        "files/hash",
+        "files/artifact",
+        "files/result",
+        "files/read-only",
+        "files/extra",
+        "files/missing",
+        "files/wrong",
+        "files/approved",
+        "files/captured",
+        "create/fixed",
+        "create/hash",
+        "create/artifact",
+        "create/result",
+        "create/read-only",
+        "create/extra",
+        "create/missing",
+        "create/wrong",
+        "create/approved",
+        "create/conflict",
+        "create/captured"
+      ]
+    },
+    "shared": {
+      "cases": 16,
+      "schedules": 704,
+      "status": "passed"
+    },
+    "status": "passed"
+  },
+  "abi": {
+    "calls": 4,
+    "preserved": [
+      "rbx",
+      "rbp",
+      "r12",
+      "r13",
+      "r14",
+      "r15",
+      "rsp"
+    ],
+    "direction_flag": "clear",
+    "compiled_records": {
+      "copy": {
+        "calls": 4,
+        "object_sha256": "ad8f714a5bdde174580fba61aced2a74938136cd020f7534b01aa4a04fcec13b",
+        "source_sha256": "5378a05f0eec9e13c90d655a359fae87e3f05ac29f4c31153b1e34b1c8d2d07c"
+      },
+      "option": {
+        "calls": 4,
+        "object_sha256": "e29e48a746387c7bacb7de15b9033a760c64145dc43d2dd837aafb936a3e4f64",
+        "source_sha256": "3edb056ab711b0d5eeaa03193dc6de9a883c320a62b65c34c72711fa0cfabef4"
+      },
+      "none": {
+        "calls": 4,
+        "object_sha256": "2b1bcf0391f5685ea067c067811c096eed9dc0d4ee067f877cf77659cf6bc5b5",
+        "source_sha256": "cee5d139386fe3990db43f9add00b72e2479f353336c1df7eeaabd8d0b2fd077"
+      },
+      "nested": {
+        "calls": 4,
+        "object_sha256": "b0c69d5f8f90b6f0f54d0bda698cd0c04d0e1b93fa7b26400fb44b150d35ad4b",
+        "source_sha256": "c509575974cd6ffdb2bbc5fbf0e09eadd6c043b35d13f3e784dac05b268819b6"
+      },
+      "wrapped": {
+        "calls": 4,
+        "object_sha256": "53ccdb51fafb675b69fa093d75deb8b0158e29e72761f32071f76c4162c569e8",
+        "source_sha256": "c965125d8d1036fcd41da1ff0a118f2360c48c75737f5cbd9aab3d5252be7c62"
+      },
+      "empty": {
+        "calls": 4,
+        "object_sha256": "7501296a536f82dc585ee414747d7fa3ec11a2b2bc425e767051d479de7753c2",
+        "source_sha256": "c7d670ee43ef668f6daefd2b3089c5dcdbcc3e7efed690e4b318dbf23d8e9f4e"
+      },
+      "project": {
+        "calls": 4,
+        "object_sha256": "f5be5bd3b465bd9fdf08b58e18a6f6cef2a936605812243768d1cca218320399",
+        "source_sha256": "ed317e0378117cbb46374067ff792f5bdc38f3e65d3f7e99d897c4106727808e"
+      },
+      "calls": {
+        "calls": 4,
+        "object_sha256": "a2e608d83a1b1fac109c175b8add9ba442319cb0d38862492fb3b47331c7bff5",
+        "source_sha256": "56e575b6efa9284ff668f3c50ce3000053e5e36954812aeb545954aa2ba1c874"
+      },
+      "chain": {
+        "calls": 4,
+        "object_sha256": "40332bd5fabebde0bfc365146d52673afb6e99cc4a726dbe900d871c385e1827",
+        "source_sha256": "d60e554729a80f70a55e94471b00ba9fa74363e281807205e399b6fb1b1206b1"
+      }
+    },
+    "aggregate_fixture": {
+      "calls": 33,
+      "rejected": 6,
+      "fixture_sha256": "a7edbe78774ea216df4e276a5966cdf3f5d47466e3b1fb1d4ad30fd7b48a4667",
+      "executable_sha256": "9a15ec29a82ef4567ba68b645e3666d60ce9369b0f288fbee408a4e4d81a0c32"
+    }
+  }
+}

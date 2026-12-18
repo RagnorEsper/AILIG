@@ -393,3 +393,135 @@ confira a revisão e o alvo retornados. Em uma cópia do projeto, rode
 versão anterior antes de alterar o PATH. Para reverter, restaure o PATH e
 use o projeto original. Os artefatos experimentais não têm garantia de
 compatibilidade entre revisões.
+
+### Ensaio de atualização e reversão no Linux x86-64
+
+Na raiz de uma cópia confiável do projeto, use dois ZIPs do mesmo alvo
+e os hashes esperados obtidos de uma fonte confiável. O ensaio executa
+ambas as versões em diretórios temporários e não altera o PATH da sessão.
+
+```sh
+python -m tools.m9.migration anterior.zip atual.zip --baseline-sha256 "$ANTERIOR" --candidate-sha256 "$ATUAL"
+python -m unittest tools.m9.test_migration
+```
+
+O ensaio cria um projeto com a versão anterior, testa e recompila cópias
+nas etapas original, atualização e reversão. A versão nova também deve
+rejeitar uma edição sem renovação do selo. Depois de remover as fontes,
+cada CLI executa os três artefatos. Os casos incluem o projeto inicial e
+três variações de saldo com 8, 32 e 64 operações de atualização. Uma soma
+final preserva a expectativa de 42 do projeto original.
+
+| Origem | Destino | Resultado |
+|---|---|---|
+| [c1a7f35](https://github.com/RagnorEsper/AILIG/actions/runs/50106408786) | [a50f52f](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738) | [24 execuções com CLIs distintas](m9/a50f52f/migration-c1a7f35.json) |
+| [5ed4010](https://github.com/RagnorEsper/AILIG/actions/runs/50192327415) | a50f52f | [24 execuções com a mesma CLI](m9/a50f52f/migration-5ed4010.json) |
+
+Os quatro casos reproduziram os mesmos bytes nas três etapas. Os
+[perfis de recursos](m9/a50f52f/resources.json) do segundo par medem a
+variação entre execuções do mesmo binário no mesmo host. As diferenças
+de tempo não demonstram ganho ou regressão de desempenho. O ensaio não
+estabelece compatibilidade geral entre versões ou em outros sistemas.
+
+A [CI de migração 50197249171](https://github.com/RagnorEsper/AILIG/actions/runs/50197249171)
+repetiu a comparação c1a7f35 → a50f52f em Ubuntu 24.04 e Windows Server
+2022. O relatório Linux coincidiu byte a byte com o local. O
+[relatório Windows](m9/a50f52f/migration-windows-c1a7f35.json) teve apenas
+as quebras de linha normalizadas. Em ambos os sistemas as CLIs tinham
+hashes distintos e os quatro projetos reproduziram os artefatos. O fluxo
+depende da retenção dos ZIPs nas duas execuções de origem.
+
+### Reversão depois de editar o projeto
+
+O [relatório Linux 0.2](m9/a50f52f/edited-linux.json) amplia o ensaio entre
+c1a7f35 e a50f52f. Em cada cópia de atualização, a CLI nova altera o
+resultado e renova o selo. As duas CLIs devem validar o projeto, detectar
+que o teste original falha e executar o novo artefato sem fontes.
+Os quatro resultados distintos permitem detectar uso de uma saída antiga.
+
+Cada CLI deve rejeitar o hash adulterado e o esquema desconhecido com
+código de saída 2. Argumentos incompatíveis devem produzir uma falha
+estruturada invalid_arguments. A CI compara a parte comum de cada
+relatório com a referência 0.1 da plataforma.
+
+### Transferência de artefatos estruturados
+
+A CI de migração exporta quatro artefatos por projeto com `--export artifacts`.
+Cada host recebe o relatório e os 16 JSONs gerados pelo outro. A ferramenta
+`python -m tools.m9.portable incoming PACKAGE.zip` compara os hashes com
+a referência versionada e confere as identidades dos pacotes de origem e
+destino antes de executar cada programa sem fontes. O teste cobre o formato
+estruturado 0.3 das revisões fixadas. Nenhum ELF ou PE é transferido como
+programa de teste.
+
+### Comparação de resultados entre plataformas
+
+O relatório portable-replay 0.2 registra duas respostas por arquivo.
+A primeira usa a lista de argumentos vazia e verifica o valor esperado.
+A segunda passa um argumento indevido e exige invalid_arguments na fase
+arguments. Ambas devem identificar o artefato e o módulo vinculado
+corretos. O [relatório local Linux](m9/a50f52f/replay-linux.json) usa
+os arquivos produzidos no Windows pela execução 50198245790.
+
+O job compare lê os relatórios dos dois destinos e verifica o conjunto
+de entradas, as identidades dos pacotes e a igualdade dos resultados
+JSON completos, inclusive diagnósticos e hashes. Para repetir, baixe os
+dois artefatos replay-* em subdiretórios de reports com os mesmos nomes
+e execute `python -m tools.m9.portable --compare reports`.
+
+### Conferência offline dos resultados de portabilidade
+
+A [execução 50198741765](https://github.com/RagnorEsper/AILIG/actions/runs/50198741765)
+produziu os relatórios de [Linux](m9/a50f52f/replay-linux.json) e
+[Windows](m9/a50f52f/replay-windows.json) e o
+[resumo comparativo](m9/a50f52f/comparison.json). As quebras de linha do
+relatório Windows foram normalizadas para LF.
+
+Na raiz do repositório, com Python 3.12, execute
+`python -m tools.m9.evidence`. O comando confere os 16 artefatos e as
+64 respostas registradas, incluindo a identidade dos pacotes, as falhas
+esperadas e o hash canônico do conjunto de resultados. A verificação
+rejeita divergências mesmo quando os dois relatórios sofrem a mesma
+alteração. O hash de referência faz parte do código versionado.
+
+O job archived funciona sem baixar os ZIPs. Ele verifica a consistência
+dos registros. Uma nova execução dos programas exige os pacotes originais.
+O job compare exige que a nova comparação reproduza o resumo arquivado.
+
+### Avaliação externa da suíte distribuída
+
+Baixe o [avaliador independente](../tools/m9/installed.py) e o ZIP da
+arquitetura local. Use uma fonte confiável para o avaliador e para o
+hash e a revisão esperados. Em uma pasta vazia, com Python 3.12, execute
+
+```sh
+python -I installed.py PACKAGE.zip --sha256 EXPECTED_SHA256 --revision COMMIT
+```
+
+O avaliador usa apenas a biblioteca padrão do Python. No Linux GNU x86-64,
+o teste de ELF exige também cc e GNU binutils. O Windows MSVC x86-64
+executa o conjunto portátil. A suíte usa uma instalação descartável,
+confere a identidade do ZIP antes de carregar o instalador e executa
+smoke, conformance e, no Linux, native-smoke. Verifica a árvore instalada
+antes e depois, removendo apenas caches de bytecode de módulos instalados
+na cópia temporária. O JSON de saída inclui cobertura e relatórios.
+O teste não substitui a suíte de desenvolvimento do repositório.
+
+### Aceite técnico experimental
+
+O [registro de aceite](AILIG_M9_ACCEPTANCE.json) identifica os ZIPs
+de a50f52f. Os [testes gerais](https://github.com/RagnorEsper/AILIG/actions/runs/50195305008)
+e a [construção](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738)
+passaram nessa revisão. A [avaliação externa](https://github.com/RagnorEsper/AILIG/actions/runs/50200525715)
+usou o avaliador de ebad940 em dois jobs sem checkout. Consulte os
+relatórios de [Linux](m9/a50f52f/external-x86_64-unknown-linux-gnu.json)
+e [Windows](m9/a50f52f/external-x86_64-pc-windows-msvc.json).
+
+Execute `python -m tools.m9.acceptance` na raiz para conferir o candidato,
+os 17 arquivos de evidência da construção, as duas suítes externas,
+os perfis de recursos e a comparação de portabilidade. O comando usa os
+registros versionados. Para repetir as execuções são necessários os ZIPs.
+
+O aceite se limita à suíte e aos alvos acima. A concorrência simulada e
+a ABI ELF foram exercitadas no Linux. Windows GNU, estabilidade pública,
+assinatura oficial e aprovação de redistribuição não fazem parte do aceite.
