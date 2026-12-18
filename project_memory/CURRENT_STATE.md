@@ -1,5 +1,9 @@
 # Estado em 17/12/2026
 
+O [aceite técnico do M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre a50f52f nos dois alvos x86-64 testados. O PR #10 complementa o #9. A próxima etapa é revisar M0–M9 e congelar uma referência antes dos benchmarks. Publicação bloqueada por assinatura e revisão de redistribuição.
+
+## Histórico até o aceite técnico
+
 O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
 A correção integrada pelo [PR #4](https://github.com/RagnorEsper/AILIG/pull/4) em `0dbd54f` preserva a distinção de operandos, valida arrays,
 classifica orçamentos e restringe a emissão escalar à ABI e aos efeitos suportados.

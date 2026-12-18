@@ -164,3 +164,5 @@ M9 — O fluxo de portabilidade compara respostas completas nos dois sentidos, i
 M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Conferência offline com python -m tools.m9.evidence e comparação da CI com a referência de 64 respostas.
 
 M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.
+
+17/12/2026 · M9 aceito tecnicamente para os pacotes a50f52f do PR #9 com validação externa no PR #10. A execução 50200525715 repetiu a suíte distribuída em Linux GNU e Windows MSVC sem checkout e confirmou a comparação das 64 respostas. Publicação continua separada.

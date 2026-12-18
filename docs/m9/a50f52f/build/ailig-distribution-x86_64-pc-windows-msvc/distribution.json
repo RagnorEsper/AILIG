@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "host": "Windows",
+    "independence": {
+      "artifact": "c76a9b18743a522500295665b2884b77a675697663fde0b093aeef9637ab879f",
+      "binaries": {
+        "ailig": "221c35457d2c263a452dad3fdc318d5f2057eb5df38c649b2ca7b6bf577fa2ca",
+        "ailig-graph": "413f251c13e3970e50d9618ab592658a2d37f9701cb6ead92287f76dff9b7ef1"
+      },
+      "build": "2b92553f6592f2baaf6cde0279ef89b64297f57291805d30491e0f9afcc01d04",
+      "corrected_test": "0080f6ed26cc6a2e1a5ebc24ed0562f69b0a9509b6010b02617f720eab94d252",
+      "diagnostic": "8852b1d267180268ea8724a1fc440ef6f8d17c118a46820ce66e28508c6964b2",
+      "failed_test": "1f4b753496ac4bd2a6936d4520f6e3bb032f05d5216786cc28a5a1d2b7608ded",
+      "report_sha256": "eb4c932a70fe702e3c4ce03e3386f0a2ec4467e364b57c8abf70a2ea851eeada",
+      "result": 42,
+      "schema": "ailig.independence/0.1",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "status": "passed",
+      "target": "x86_64-pc-windows-msvc"
+    },
+    "machine": "AMD64",
+    "package_sha256": "c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84",
+    "python": "3.12.10",
+    "release": "2022Server",
+    "report_sha256": "86cf98873dda3b987fc2175fd3cd2b004592b8cee5039a68d9ecf78139cca2d4",
+    "runs": 2,
+    "schema": "ailig.package-audit/0.1"
+  },
+  "direct_imports": {
+    "ailig": {
+      "format": "pei-x86-64",
+      "libraries": [
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "ws2_32.dll"
+      ]
+    },
+    "ailig-float": {
+      "format": "pei-x86-64",
+      "libraries": [
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "kernel32.dll",
+        "ntdll.dll"
+      ]
+    },
+    "ailig-graph": {
+      "format": "pei-x86-64",
+      "libraries": [
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "kernel32.dll",
+        "ntdll.dll"
+      ]
+    },
+    "ailig-validator": {
+      "format": "pei-x86-64",
+      "libraries": [
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "ws2_32.dll"
+      ]
+    },
+    "native-float-oracle": {
+      "format": "pei-x86-64",
+      "libraries": [
+        "KERNEL32.dll",
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "ntdll.dll"
+      ]
+    }
+  }
+}

@@ -115,3 +115,16 @@ class EvidenceTests(unittest.TestCase):
             path.write_bytes(b'{"status":"failed","status":"passed"}')
             with self.assertRaises(ValueError):
                 read(path)
+
+    def test_acceptance(self):
+        from tools.m9.acceptance import evaluate, verify_host, LINUX
+        result = evaluate()
+        self.assertFalse(result['release_ready'])
+        self.assertEqual(result['technical_status'], 'passed')
+        report = self.read('external-' + LINUX + '.json')
+        digest = result['hosts'][LINUX]['package_sha256']
+        with self.assertRaisesRegex(ValueError, 'package mismatch'):
+            verify_host(LINUX, report, '0' * 64)
+        report['conformance']['memory']['cases'] -= 1
+        with self.assertRaisesRegex(ValueError, 'external results differ'):
+            verify_host(LINUX, report, digest)

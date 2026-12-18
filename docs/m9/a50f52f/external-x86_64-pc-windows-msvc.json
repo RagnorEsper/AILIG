@@ -1,0 +1,218 @@
+{
+  "conformance": {
+    "effects": {
+      "cases": 31,
+      "checks": [
+        "clock/fixed",
+        "clock/hash",
+        "clock/artifact",
+        "clock/result",
+        "clock/read-only",
+        "clock/extra",
+        "clock/missing",
+        "clock/wrong",
+        "clock/approved",
+        "clock/captured",
+        "files/fixed",
+        "files/hash",
+        "files/artifact",
+        "files/result",
+        "files/read-only",
+        "files/extra",
+        "files/missing",
+        "files/wrong",
+        "files/approved",
+        "files/captured",
+        "create/fixed",
+        "create/hash",
+        "create/artifact",
+        "create/result",
+        "create/read-only",
+        "create/extra",
+        "create/missing",
+        "create/wrong",
+        "create/approved",
+        "create/conflict",
+        "create/captured"
+      ],
+      "status": "passed"
+    },
+    "expected_vectors": {
+      "cases": 28,
+      "corpus_sha256": "b08e726b5152504abd2ad03a91cfe5382f74626ca67d4c0a796f77bd8e98d363",
+      "status": "passed"
+    },
+    "integers": {
+      "cases": 181,
+      "status": "passed",
+      "vectors_sha256": "61eee68ef9594e7957bf7b486673dc3db37bc24632a257b879b7a0b19a7b9ee3"
+    },
+    "memory": {
+      "cases": 45,
+      "rejected": 20,
+      "status": "passed"
+    },
+    "native_campaign": {
+      "cases": 11352,
+      "input_sha256": "13d002a0c425c1c9ee40854b85782792da01a5e3649c1e60e97188e9a3f21707",
+      "machine": "AMD64",
+      "oracle": "native f32/f64 with canonical NaN in the default process rounding environment",
+      "oracle_output_sha256": "6d58a7f66f65c92f6b39705a40085a2c6eb558b52ec9ee5dae8b588a76b19648",
+      "platform": "Windows",
+      "python_rational": "passed",
+      "rational_batches": 356,
+      "read_only": true,
+      "report_sha256": "318b9514c8ee3e32be856f5c27e9424f548a085bd245319212311f5858b2b38b",
+      "rust_rational": "passed",
+      "schema": "ailig.native-float-campaign/0.4",
+      "seed": 20261028,
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58"
+    },
+    "schema": "ailig.installed-numeric-conformance/0.4",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "status": "passed",
+    "types": {
+      "cases": 70,
+      "status": "passed"
+    }
+  },
+  "coverage": {
+    "effects": 31,
+    "expected_vectors": 28,
+    "integers": 181,
+    "memory": 45,
+    "native_float": 11352,
+    "types": 70
+  },
+  "installation": {
+    "files": 654,
+    "package_sha256": "c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84",
+    "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+    "status": "passed",
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "native": null,
+  "python": "3.12.10",
+  "schema": "ailig.external-conformance/0.1",
+  "smoke": {
+    "approved_create_provider": {
+      "denied": "passed",
+      "live": "passed",
+      "repeat": "passed"
+    },
+    "checked_examples": {
+      "bounded_calculator_0_3.ailig": "bounded-0.3",
+      "calculator_add.ailig": "function-0.2",
+      "calculator_module.ailig": "function-0.2",
+      "epoch_counter.ailig": "epoch",
+      "explicit_stack_factorial.ailig": "epoch",
+      "indirect_call.ailig": "structured-0.3",
+      "m4_stack_u64.ailig": "memory-0.4",
+      "m5_atomic_flow.ailig": "memory-0.4",
+      "m5_atomic_u64.ailig": "atomic-0.1",
+      "m5_return_borrow.ailig": "memory-0.4",
+      "m5_select_borrow.ailig": "memory-0.4",
+      "m5_shared_0.ailig": "atomic-0.1",
+      "m5_shared_1.ailig": "atomic-0.1",
+      "m5_shared_branch.ailig": "memory-0.4",
+      "m5_shared_cir.ailig": "memory-0.4",
+      "m5_shared_dynamic.ailig": "memory-0.4",
+      "m5_shared_nested.ailig": "memory-0.4",
+      "m5_shared_paired.ailig": "memory-0.4",
+      "m5_structured_cas_u64.ailig": "memory-0.4",
+      "m9_record_calls.ailig": "profile-0.4",
+      "m9_record_chain.ailig": "profile-0.4",
+      "m9_record_copy.ailig": "profile-0.4",
+      "m9_record_empty.ailig": "profile-0.4",
+      "m9_record_nested.ailig": "profile-0.4",
+      "m9_record_none.ailig": "profile-0.4",
+      "m9_record_option.ailig": "profile-0.4",
+      "m9_record_project.ailig": "profile-0.4",
+      "m9_record_wrapped.ailig": "profile-0.4",
+      "memory_owned_stack.ailig": "memory-0.4",
+      "nested_loop_machine.ailig": "epoch",
+      "profile_systems_integer.ailig": "profile-0.4",
+      "pure_choice.ailig": "module-0.1",
+      "recursive_graph_cycle.ailig": "structured-0.3",
+      "recursive_graph_walk.ailig": "epoch",
+      "soft_float_bounded.ailig": "bounded-0.3",
+      "soft_float_structured.ailig": "structured-0.3",
+      "systems_integer.ailig": "structured-0.3"
+    },
+    "device_receipt_sha256": "4537ffcb81306f382331fb900991b861a5b07c32c84ca8083f0abc3a74b1549b",
+    "diagnostics": "passed",
+    "dma_receipt_sha256": "6e11dbe0a93646ec61a62be0134b8f4203d705870c549bc28050d9bc718c2ff4",
+    "float_result": {
+      "bits": "40e00000"
+    },
+    "graph_nodes": 2,
+    "hosted_clock": {
+      "live": "passed",
+      "replay": "passed"
+    },
+    "hosted_create": {
+      "conflict": "passed",
+      "live": "passed",
+      "replay": "passed"
+    },
+    "hosted_files": {
+      "live": "passed",
+      "replay": "passed"
+    },
+    "independence": {
+      "artifact": "c76a9b18743a522500295665b2884b77a675697663fde0b093aeef9637ab879f",
+      "binaries": {
+        "ailig": "221c35457d2c263a452dad3fdc318d5f2057eb5df38c649b2ca7b6bf577fa2ca",
+        "ailig-graph": "413f251c13e3970e50d9618ab592658a2d37f9701cb6ead92287f76dff9b7ef1"
+      },
+      "build": "2b92553f6592f2baaf6cde0279ef89b64297f57291805d30491e0f9afcc01d04",
+      "corrected_test": "0080f6ed26cc6a2e1a5ebc24ed0562f69b0a9509b6010b02617f720eab94d252",
+      "diagnostic": "8852b1d267180268ea8724a1fc440ef6f8d17c118a46820ce66e28508c6964b2",
+      "failed_test": "1f4b753496ac4bd2a6936d4520f6e3bb032f05d5216786cc28a5a1d2b7608ded",
+      "report_sha256": "eb4c932a70fe702e3c4ce03e3386f0a2ec4467e364b57c8abf70a2ea851eeada",
+      "result": 42,
+      "schema": "ailig.independence/0.1",
+      "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+      "status": "passed",
+      "target": "x86_64-pc-windows-msvc"
+    },
+    "irq_receipt_sha256": "86a7931e0c699067475f685a6c328f8862880f37fee9e736a52000705da949af",
+    "memory_result": 7,
+    "mmu_receipt_sha256": "f6509615d96e814f13801a5156b104ad70b736b84454e79bd5792aa774567884",
+    "project_commands": [
+      "new",
+      "check",
+      "test",
+      "fmt",
+      "build",
+      "run",
+      "exec"
+    ],
+    "projection_sha256": "d27c6038fe03117018cdd7932096c02527b57d81f5141918fb654d8df17ee3a2",
+    "queues_receipt_sha256": "0fe5237d25a742d1618282b491741f10fbb017b33baea9b9790ea55cdd28f415",
+    "repair_reports": {
+      "ambiguous": "ce7a09136def6c6915a0421bf5ff1158f54cc63e0051316aac7e357c26230ab8",
+      "consumer-veto": "7355a41793d92449b76b4c029b083a2d1705b63d3769a7587eac20881e632bb7",
+      "denied": "b5e4370fbafecac422fed6c831071ade1ca405907ded20d82e4f27cc6cf5858e",
+      "first": "0769c0461d7a58666512ec372ea50b43979932a9a3b1f1da7ee35d0aa409385e",
+      "linked": "cc96772c5d3f75bcab71c6a69273f225e620d2791f6206e328be237926e6a255",
+      "no-match": "3ff61ce1717763517959f7880bd7efde3132a2ccf496c9565b1bee5397fe21e0",
+      "retry": "30f0875f8b493e349341af1e397b91905d4a22e000429a4cab9f7accdf9b1236"
+    },
+    "rust_dispatch": "passed",
+    "status": "passed",
+    "structured_commands": [
+      "new",
+      "check",
+      "test",
+      "fmt",
+      "seal",
+      "build",
+      "run",
+      "exec"
+    ],
+    "systems_integer_result": 56,
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "status": "passed"
+}

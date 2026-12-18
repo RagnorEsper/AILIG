@@ -16,7 +16,7 @@ atestação dos bytes físicos nem assinatura. A matriz normativa mantém sua po
 Autoridades: [Charter](../ailig/spec/CHARTER.md), [freeze](../ailig/spec/PROFILE_COMPATIBILITY_FREEZE_0_3.md),
 [roadmap](../AILIG_RESEARCH_AND_ROADMAP.md), [ADR do alvo](../ailig/adr/0008-initial-systems-target-and-backend-order.md).
 
-Inventário: `49cd93793e2fc6e123c1eef3776c420f169378848ecc478009afe0a17305d165`. Matriz: `d4b5e50d42eaf1ad3f3138116ea2d3ba5ca35163158c7e52bbacf4ece1c2c24a`.
+Inventário: `47afa9849aa17f373a9f3a21bcd301e4132b7e4e95ac94cd7fef0b0beef9366f`. Matriz: `d4b5e50d42eaf1ad3f3138116ea2d3ba5ca35163158c7e52bbacf4ece1c2c24a`.
 
 Cobertura: 37 grupos, 729 operações e 30 tipos/construtores declarados.
 

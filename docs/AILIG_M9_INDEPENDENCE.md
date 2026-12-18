@@ -506,3 +506,22 @@ smoke, conformance e, no Linux, native-smoke. Verifica a árvore instalada
 antes e depois, removendo apenas caches de bytecode de módulos instalados
 na cópia temporária. O JSON de saída inclui cobertura e relatórios.
 O teste não substitui a suíte de desenvolvimento do repositório.
+
+### Aceite técnico experimental
+
+O [registro de aceite](AILIG_M9_ACCEPTANCE.json) identifica os ZIPs
+de a50f52f. Os [testes gerais](https://github.com/RagnorEsper/AILIG/actions/runs/50195305008)
+e a [construção](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738)
+passaram nessa revisão. A [avaliação externa](https://github.com/RagnorEsper/AILIG/actions/runs/50200525715)
+usou o avaliador de ebad940 em dois jobs sem checkout. Consulte os
+relatórios de [Linux](m9/a50f52f/external-x86_64-unknown-linux-gnu.json)
+e [Windows](m9/a50f52f/external-x86_64-pc-windows-msvc.json).
+
+Execute `python -m tools.m9.acceptance` na raiz para conferir o candidato,
+os 17 arquivos de evidência da construção, as duas suítes externas,
+os perfis de recursos e a comparação de portabilidade. O comando usa os
+registros versionados. Para repetir as execuções são necessários os ZIPs.
+
+O aceite se limita à suíte e aos alvos acima. A concorrência simulada e
+a ABI ELF foram exercitadas no Linux. Windows GNU, estabilidade pública,
+assinatura oficial e aprovação de redistribuição não fazem parte do aceite.

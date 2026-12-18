@@ -12,7 +12,7 @@ M5 concluído no escopo experimental do [aceite](../docs/AILIG_M5_ACCEPTANCE.jso
 ## Sequência de entrega
 
 1. [M8 aceito no escopo experimental](../docs/AILIG_M8_ACCEPTANCE.json) para grafos puros em Linux x86-64.
-2. M9 em andamento. Demonstrar independência operacional e distribuição verificável em instalação limpa.
+2. [M9 aceito no escopo técnico experimental](../docs/AILIG_M9_ACCEPTANCE.json) em a50f52f. Assinatura e revisão de redistribuição pendentes para publicação.
 3. Revisar M0–M9, corrigir divergências e congelar a referência.
 4. Executar a AILIG Benchmark Suite comparativa com programas complexos e telemetria real.
 5. Otimizar com base nos dados e repetir os testes comparativos.
@@ -23,7 +23,9 @@ Os pilotos de avaliação permanecem como histórico. O adiamento da comparaçã
 não promove marcos nem altera a matriz normativa. M10 e M11 preservam a
 trilha de autonomia definida no roadmap canônico.
 
-M9 em andamento. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
+## Histórico de trabalho do M9
+
+Registro das etapas anteriores ao aceite. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.
 
 M9 — Conferir os artefatos ailig-audit de Linux GNU e Windows MSVC antes do aceite. Windows GNU segue sem validação.
 
