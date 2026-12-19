@@ -309,3 +309,7 @@ O [piloto Codex](../docs/clarify_live/README.md) registrou 30/30 decisões corre
 ## 2026-12-19 · Preparação do compilador
 
 O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A próxima etapa é delimitar lexemas no fonte e registrar a posição dos erros.
+
+## 2026-12-19 · Fluxo léxico estruturado
+
+A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. A próxima etapa é reconhecer o cabeçalho de versão e literais entre aspas.

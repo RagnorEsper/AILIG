@@ -31,3 +31,31 @@ Para verificar, compile o binário de referência e execute os testes na raiz.
 cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
 python -m unittest tools.bootstrap.test_lexeme
 ```
+
+## Fluxo de bytes do perfil estruturado
+
+A entrada `scan(byte,position,state)` separa lexemas de assinaturas e corpos
+de funções. Comece com estado e posição zero. Passe um byte por vez e use
+256 para fim do fluxo. A posição é um deslocamento absoluto em bytes de
+até 48 bits, fornecido pelo chamador.
+
+O resultado contém posição nos 48 bits superiores, evento nos oito seguintes
+e estado nos oito inferiores. O estado 104 guarda um zero isolado. O código
+105 rejeita continuação desse zero ou zero após sinal negativo, conforme a
+forma decimal canônica do parser estruturado. Os erros 99, 100 e 103
+apontam para o byte que revelou a falha, inclusive o fim do fluxo. Argumento
+fora do domínio retorna 101 sem posição. Pare em qualquer erro.
+
+| Evento | Ação do chamador |
+|---|---|
+| 0 | Consuma o byte. Estado zero indica espaço, tabulação, CR ou LF |
+| 1 | Emita identificador e reapresente o delimitador com estado zero |
+| 2 | Emita inteiro e reapresente o delimitador com estado zero |
+| 3 | Emita e consuma pontuação simples de `(),:<=>` |
+| 4 | Emita a seta e consuma o segundo byte |
+| 5 | Encerre o fluxo |
+
+Palavras reservadas ainda são identificadores. O cabeçalho de versão,
+literais entre aspas e a validação da gramática ficam fora deste recorte.
+O chamador de referência está em [test_scan.py](../tools/bootstrap/test_scan.py).
+Execute `python -m unittest tools.bootstrap.test_scan` após a compilação.
