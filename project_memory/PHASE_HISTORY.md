@@ -226,3 +226,7 @@ O [interpretador de atribuições](../docs/interpreter/README.md) executou 174 i
 ## 18/12/2026 · Máquina virtual com saltos e pilha
 
 A [máquina virtual](../docs/stackvm/README.md) executou 339 programas com saltos e pilha, limitada a oito bytes de código e 32 passos. As quatro famílias têm controles de desenvolvimento. Para concluir a etapa 1B, separar tarefas inéditas de manutenção entre módulos, fixar os critérios e os hashes antes das respostas e reservar os casos de avaliação.
+
+## Manutenção entre módulos · Ensaio controlado
+
+A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados. A comparação de contexto da etapa 2B já pode começar.
