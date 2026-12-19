@@ -100,3 +100,20 @@ O Codex CLI 0.172.0-alpha.2 recebeu a mesma especificação e a opção de respo
 O diagnóstico combinado economizou 50,56% frente ao diagnóstico interrompido e 3,69% frente à fonte completa. Os cenários foram construídos para testar omissões e reutilizam defeitos conhecidos. Não estimam a frequência dessas omissões em projetos reais. Os testes locais adicionais não entram na contagem de tokens.
 
 Com o binário Rust de release, execute `python -m tools.context2b.partial` para conferir os [registros](partial.json). A reprodução verifica as solicitações, as tentativas e a restauração exata dos arquivos. Python e Rust executam 77 entradas por versão, com a versão restaurada compartilhada entre os reparos idênticos.
+
+## 2C · Variação de cobertura e tempo local
+
+Avaliamos o seletor do commit 8304b4f sem ajustar os testes de diagnóstico aos seis novos pares de constantes. Em dois cenários as sondagens iniciais localizaram as duas dependências, em dois localizaram uma e nos demais nenhuma. Os casos foram definidos pela mesma equipe no banco v5. A avaliação externa independente permanece pendente.
+
+| Estratégia | Primeira tentativa | Após recuperação | Chamadas | Tokens totais |
+|---|---:|---:|---:|---:|
+| Fonte completa | 6/6 | 6/6 | 6 | 100.690 |
+| Diagnóstico combinado | 5/6 | 6/6 | 7 | 109.264 |
+
+O seletor combinado deixou de incluir o módulo de quota no último par. O Codex pediu mais contexto e recebeu a fonte completa em nova sessão. A tentativa adicional elevou o total em 8,52% frente ao controle. Os [registros](coverage.json) incluem cache e saída do Codex CLI 0.172.0-alpha.2, esforço médio, sem identificação da versão exata do modelo.
+
+A mediana de 30 [medições locais](coverage_time.json) foi de 196,66 ms de tempo decorrido e 196,59 ms de CPU do processo. A função `benchmark()` executa cinco repetições por cenário após aquecimento, excluindo geração de fontes, chamadas ao modelo e validação final. Valores específicos deste ambiente.
+
+Após a coleta adicionamos uma entrada de regressão para distinguir uma gravação indevida do retorno ao estado anterior quando a máscara ignora o bit 7. A entrada só participa da validação final. Com o binário Rust de release, execute `python -m tools.context2b.coverage_eval` para reproduzir a avaliação em Python e Rust.
+
+Quando há indicação prévia de pelo menos duas dependências afetadas, `combined(modules, min_dependencies=2)` recupera todas as fontes se localizar menos de duas. A opção passou nos testes locais dos seis pares. Seu consumo em novas sessões ainda precisa ser medido. O padrão permanece em uma dependência.

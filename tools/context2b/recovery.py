@@ -50,12 +50,13 @@ def recover(modules):
     return "full", modules
 
 
-def combined(modules):
+def combined(modules, *, min_dependencies=1):
     """Check omitted dependencies for additional faults before inference."""
+    require(type(min_dependencies) is int and min_dependencies >= 1, "invalid minimum")
     initial = select(modules)
     remaining = {k: v for k, v in modules.items() if k == ROOT or k not in initial}
     extra = select(remaining, boundaries())
-    if len(initial) == len(extra) == 1:
+    if len((initial.keys() | extra.keys()) - {ROOT}) < min_dependencies:
         return modules
     return {k: v for k, v in modules.items() if k in initial or k in extra}
 

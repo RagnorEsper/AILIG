@@ -28,5 +28,5 @@ jobs:
           node-version: '24'
       - run: python -m pip install -r ailig/requirements-dev.txt
       - run: npm ci --prefix tools/novel --ignore-scripts --no-audit --no-fund
-      - run: python -m unittest tools.context2b.test_selection tools.context2b.test_pairs tools.context2b.test_recovery tools.context2b.test_partial
+      - run: python -m unittest tools.context2b.test_selection tools.context2b.test_pairs tools.context2b.test_recovery tools.context2b.test_partial tools.context2b.test_coverage_eval
       - run: python -m tools.context2b.measure
