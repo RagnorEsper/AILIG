@@ -31,10 +31,10 @@ def combined(pair):
     return modules
 
 
-def select(modules, probes=PROBES):
-    selected = {ROOT: modules[ROOT]}
+def select(modules, probes=PROBES, *, root=ROOT):
+    selected = {root: modules[root]}
     for name, src in modules.items():
-        if name == ROOT:
+        if name == root:
             continue
         if name not in probes:
             selected[name] = src
