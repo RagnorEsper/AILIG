@@ -321,3 +321,7 @@ O analisador reconhece o cabeçalho canônico de versão e literais com escapes 
 ## 2026-12-19 · Validação de literais
 
 O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, escalares char e Base64URL canônico com limites de capacidade. A próxima etapa é reconhecer declarações e associar tipos aos literais no parser.
+
+## 2026-12-19 · Declarações de literais
+
+O [parser de declarações](../bootstrap/declaration.ailig) associa literais de let a char, bytes e string, incluindo a capacidade. A próxima etapa é ampliar o suporte a declarações com inteiros e booleanos.

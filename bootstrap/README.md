@@ -93,7 +93,28 @@ As fases 10–19 e 21–29 tratam escapes. Em Base64URL, os dois bits inferiores
 indicam a posição no grupo e o bit 2 registra resíduos até o próximo símbolo.
 Somente estados produzidos pela mesma execução são válidos.
 
-A implementação verifica o tamanho sem materializar o conteúdo. O chamador
-ainda fornece o tipo e a capacidade. O [teste de integração](../tools/bootstrap/test_value.py)
+A implementação verifica o tamanho sem materializar o conteúdo. Para declarações simples, o parser abaixo determina o tipo e a capacidade. O [teste de integração](../tools/bootstrap/test_value.py)
 encadeia os dois módulos em Python e Rust. Execute
 `python -m unittest tools.bootstrap.test_value` após a compilação release.
+
+## Declarações com literais
+
+[declaration.ailig](declaration.ailig) recebe eventos de uma única declaração
+`let nome:tipo = literal`. Aceita `char`, `bytes<N>` e `string<N>`.
+O parser exige o prefixo correspondente em literais de caractere e bytes.
+A capacidade máxima é 1.048.576 bytes. Para `char`, o limite é quatro
+bytes e o validador exige exatamente um escalar Unicode.
+
+Passe os eventos a `main(event,state,word)`, começando no estado zero.
+Para nomes e pontuação use os bytes em ordem little-endian, com zero para
+nomes maiores que oito bytes. Para um inteiro, envie o primeiro byte ASCII
+no evento 2 e cada byte restante no evento 8. Assim o parser distingue
+dígitos do mesmo número e números separados. Guarde o conteúdo do evento 6
+para a validação. Envie o evento 5 ao final. O máximo de u64 indica erro
+em qualquer passo. O resultado final é `16 * capacidade + tipo`, usando
+os códigos de [value.ailig](value.ailig).
+
+O [teste integrado](../tools/bootstrap/test_declaration.py) transporta os
+eventos entre os três módulos e confere os resultados em Python e Rust.
+O parser opera sobre tokens, sem impor espaçamento canônico ou verificar
+o escopo dos nomes. A integração ao compilador de produção continua pendente.

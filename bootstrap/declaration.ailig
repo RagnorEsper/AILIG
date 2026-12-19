@@ -1,0 +1,184 @@
+ailig 0.3
+module bootstrap.declaration
+profile pure
+export fn main(event:u64,state:u64,word:u64) -> u64
+  block entry(event:u64,state:u64,word:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and state mask
+    let zero:u64 = 0
+    let first:bool = u64.eq phase zero
+    branch first then keyword(event,word) else next(event,phase,state,word)
+  block keyword(e:u64,w:u64)
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    let keyword:u64 = 7628140
+    let matches:bool = u64.eq w keyword
+    let valid:bool = bool.and name matches
+    branch valid then done(one) else bad()
+  block next(e:u64,p:u64,s:u64,w:u64)
+    let one:u64 = 1
+    let second:bool = u64.eq p one
+    branch second then binding(e) else separator(e,p,s,w)
+  block binding(e:u64)
+    let one:u64 = 1
+    let id:bool = u64.eq e one
+    let two:u64 = 2
+    branch id then done(two) else bad()
+  block separator(e:u64,p:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let colon:bool = u64.eq p two
+    branch colon then colon(e,w) else annotation(e,p,s,w)
+  block colon(e:u64,w:u64)
+    let expected:u64 = 58
+    let valid:bool = call symbol e expected w
+    let three:u64 = 3
+    branch valid then done(three) else bad()
+  block annotation(e:u64,p:u64,s:u64,w:u64)
+    let three:u64 = 3
+    let type:bool = u64.eq p three
+    branch type then typename(e,w) else bounded(e,p,s,w)
+  block typename(e:u64,w:u64)
+    let one:u64 = 1
+    let id:bool = u64.eq e one
+    branch id then scalar(w) else bad()
+  block scalar(w:u64)
+    let char:u64 = 1918986339
+    let match:bool = u64.eq w char
+    let descriptor:u64 = 1047
+    branch match then done(descriptor) else sequence(w)
+  block sequence(w:u64)
+    let string:u64 = 113723913172083
+    let match:bool = u64.eq w string
+    let descriptor:u64 = 4
+    branch match then done(descriptor) else binary(w)
+  block binary(w:u64)
+    let bytes:u64 = 495623371106
+    let match:bool = u64.eq w bytes
+    let descriptor:u64 = 36
+    branch match then done(descriptor) else bad()
+  block bounded(e:u64,p:u64,s:u64,w:u64)
+    let four:u64 = 4
+    let open:bool = u64.eq p four
+    branch open then left(e,s,w) else extent(e,p,s,w)
+  block left(e:u64,s:u64,w:u64)
+    let expected:u64 = 60
+    let valid:bool = call symbol e expected w
+    branch valid then advance(s) else bad()
+  block extent(e:u64,p:u64,s:u64,w:u64)
+    let seven:u64 = 7
+    let size:bool = u64.lt p seven
+    branch size then capacity(e,p,s,w) else assign(e,p,s,w)
+  block capacity(e:u64,p:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let first:bool = u64.eq e two
+    let eight:u64 = 8
+    let continuation:bool = u64.eq e eight
+    let five:u64 = 5
+    let empty:bool = u64.eq p five
+    let started:bool = bool.not empty
+    let initial:bool = bool.and first empty
+    let more:bool = bool.and continuation started
+    let digit:bool = bool.or initial more
+    branch digit then decimal(s,w) else right(e,p,s,w)
+  block decimal(s:u64,w:u64)
+    let zero:u64 = 48
+    let value:u64 = u64.sub.wrapping w zero
+    let ten:u64 = 10
+    let valid:bool = u64.lt value ten
+    branch valid then accumulate(s,value) else bad()
+  block accumulate(s:u64,v:u64)
+    let shift:u32 = 8
+    let previous:u64 = u64.shr s shift
+    let ten:u64 = 10
+    let product:u64 = u64.mul.wrapping previous ten
+    let capacity:u64 = u64.add.wrapping product v
+    let max:u64 = 1048576
+    let over:bool = u64.lt max capacity
+    branch over then bad() else encode(capacity,s)
+  block encode(cap:u64,s:u64)
+    let scale:u64 = 256
+    let size:u64 = u64.mul.wrapping cap scale
+    let mask:u64 = 240
+    let kind:u64 = u64.and s mask
+    let six:u64 = 6
+    let suffix:u64 = u64.or kind six
+    let result:u64 = u64.or size suffix
+    return result
+  block right(e:u64,p:u64,s:u64,w:u64)
+    let expected:u64 = 62
+    let correct:bool = call symbol e expected w
+    let six:u64 = 6
+    let present:bool = u64.eq p six
+    let valid:bool = bool.and correct present
+    branch valid then advance(s) else bad()
+  block assign(e:u64,p:u64,s:u64,w:u64)
+    let seven:u64 = 7
+    let equals:bool = u64.eq p seven
+    branch equals then equal(e,s,w) else rhs(e,p,s,w)
+  block equal(e:u64,s:u64,w:u64)
+    let expected:u64 = 61
+    let valid:bool = call symbol e expected w
+    branch valid then mode(s) else bad()
+  block mode(s:u64)
+    let mask:u64 = 240
+    let kind:u64 = u64.and s mask
+    let zero:u64 = 0
+    let string:bool = u64.eq kind zero
+    let two:u64 = 2
+    let literal:u64 = u64.add.wrapping s two
+    branch string then done(literal) else advance(s)
+  block rhs(e:u64,p:u64,s:u64,w:u64)
+    let eight:u64 = 8
+    let prefix:bool = u64.eq p eight
+    branch prefix then prefix(e,s,w) else literal(e,p,s)
+  block prefix(e:u64,s:u64,w:u64)
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    let mask:u64 = 240
+    let kind:u64 = u64.and s mask
+    let scalar:u64 = 16
+    let single:bool = u64.eq kind scalar
+    let char:u64 = 1918986339
+    let bytes:u64 = 495623371106
+    let a:bool = u64.eq w char
+    let b:bool = u64.eq w bytes
+    let binary:bool = bool.not single
+    let x:bool = bool.and single a
+    let y:bool = bool.and binary b
+    let matches:bool = bool.or x y
+    let valid:bool = bool.and name matches
+    branch valid then advance(s) else bad()
+  block literal(e:u64,p:u64,s:u64)
+    let nine:u64 = 9
+    let pending:bool = u64.eq p nine
+    let six:u64 = 6
+    let quoted:bool = u64.eq e six
+    let valid:bool = bool.and pending quoted
+    branch valid then advance(s) else finish(e,p,s)
+  block finish(e:u64,p:u64,s:u64)
+    let ten:u64 = 10
+    let complete:bool = u64.eq p ten
+    let five:u64 = 5
+    let eof:bool = u64.eq e five
+    let valid:bool = bool.and complete eof
+    let shift:u32 = 4
+    let result:u64 = u64.shr s shift
+    branch valid then done(result) else bad()
+  block advance(s:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping s one
+    return next
+  block done(result:u64)
+    return result
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn symbol(e:u64,expected:u64,w:u64) -> bool
+  block entry(e:u64,expected:u64,w:u64)
+    let three:u64 = 3
+    let punctuation:bool = u64.eq e three
+    let match:bool = u64.eq w expected
+    let valid:bool = bool.and punctuation match
+    return valid
+end

@@ -55,3 +55,5 @@ Consulte o [componente léxico](../bootstrap/README.md) e execute `python -m uni
 Use o estado 120 de `scan` para incluir o cabeçalho canônico e zero para fragmentos. Confira o [protocolo](../bootstrap/README.md).
 
 Para a validação de conteúdo, execute `python -m unittest tools.bootstrap.test_value` com o binário release.
+
+Execute `python -m unittest tools.bootstrap.test_declaration` para conferir a associação de tipos em declarações simples.
