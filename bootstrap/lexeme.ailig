@@ -130,6 +130,31 @@ export fn main(count:u64,state:u64,word:u64) -> u64
   block done(s:u64)
     return s
 end
+export fn scan(byte:u64,position:u64,state:u64) -> u64
+  block entry(byte:u64,position:u64,state:u64)
+    let last:u64 = 281474976710655
+    let overflow:bool = u64.lt last position
+    let eof:u64 = 256
+    let invalid:bool = u64.lt eof byte
+    let max:u64 = 98
+    let high:bool = u64.lt max state
+    let leading:u64 = 104
+    let single:bool = u64.eq state leading
+    let unknown:bool = bool.not single
+    let badstate:bool = bool.and high unknown
+    let badarg:bool = bool.or invalid badstate
+    let reject:bool = bool.or overflow badarg
+    branch reject then invalid() else valid(byte,position,state)
+  block invalid()
+    let failure:u64 = 101
+    return failure
+  block valid(byte:u64,position:u64,state:u64)
+    let event:u64 = call token byte state
+    let limit:u64 = 65536
+    let base:u64 = u64.mul.wrapping position limit
+    let result:u64 = u64.or base event
+    return result
+end
 fn step(c:u64,s:u64) -> u64
   block entry(c:u64,s:u64)
     let a:u64 = 97
@@ -188,4 +213,105 @@ fn step(c:u64,s:u64) -> u64
   block long()
     let error:u64 = 100
     return error
+end
+fn token(c:u64,s:u64) -> u64
+  block entry(c:u64,s:u64)
+    let sign:u64 = 97
+    let minus:bool = u64.eq s sign
+    branch minus then arrow(c,s) else classify(c,s)
+  block arrow(c:u64,s:u64)
+    let gt:u64 = 62
+    let match:bool = u64.eq c gt
+    branch match then operator() else classify(c,s)
+  block operator()
+    let event:u64 = 1024
+    return event
+  block classify(c:u64,s:u64)
+    let space:u64 = 32
+    let blank:bool = u64.eq c space
+    let tab:u64 = 9
+    let delta:u64 = u64.sub.wrapping c tab
+    let two:u64 = 2
+    let newline:bool = u64.lt delta two
+    let cr:u64 = 13
+    let carriage:bool = u64.eq c cr
+    let line:bool = bool.or newline carriage
+    let ws:bool = bool.or blank line
+    let end:u64 = 256
+    let eof:bool = u64.eq c end
+    let pair:u64 = 40
+    let offset:u64 = u64.sub.wrapping c pair
+    let paren:bool = u64.lt offset two
+    let comma:u64 = 44
+    let separator:bool = u64.eq c comma
+    let colon:u64 = 58
+    let type:bool = u64.eq c colon
+    let lt:u64 = 60
+    let distance:u64 = u64.sub.wrapping c lt
+    let three:u64 = 3
+    let angle:bool = u64.lt distance three
+    let structural:bool = bool.or paren separator
+    let symbol:bool = bool.or type angle
+    let punct:bool = bool.or structural symbol
+    let stop:bool = bool.or ws eof
+    let boundary:bool = bool.or stop punct
+    branch boundary then finish(eof,punct,s) else consume(c,s)
+  block consume(c:u64,s:u64)
+    let leading:u64 = 104
+    let single:bool = u64.eq s leading
+    let minus:u64 = 97
+    let negative:bool = u64.eq s minus
+    let zero:u64 = 48
+    let digit:bool = u64.eq c zero
+    let negzero:bool = bool.and negative digit
+    let bad:bool = bool.or single negzero
+    branch bad then noncanonical() else first(c,digit,s)
+  block noncanonical()
+    let error:u64 = 105
+    return error
+  block first(c:u64,digit:bool,s:u64)
+    let zero:u64 = 0
+    let start:bool = u64.eq s zero
+    let initial:bool = bool.and start digit
+    branch initial then leading() else advance(c,s)
+  block leading()
+    let state:u64 = 104
+    return state
+  block advance(c:u64,s:u64)
+    let next:u64 = call step c s
+    return next
+  block finish(eof:bool,punct:bool,s:u64)
+    let zero:u64 = 0
+    let idle:bool = u64.eq s zero
+    branch idle then idle(eof,punct) else emit(s)
+  block idle(eof:bool,punct:bool)
+    branch eof then end() else separate(punct)
+  block end()
+    let event:u64 = 1280
+    return event
+  block separate(punct:bool)
+    branch punct then punctuation() else skip()
+  block punctuation()
+    let event:u64 = 768
+    return event
+  block skip()
+    let zero:u64 = 0
+    return zero
+  block emit(s:u64)
+    let sign:u64 = 97
+    let id:bool = u64.lt s sign
+    branch id then identifier() else numeric(s)
+  block identifier()
+    let event:u64 = 256
+    return event
+  block numeric(s:u64)
+    let signvalue:u64 = 97
+    let complete:bool = u64.lt signvalue s
+    branch complete then integer() else missing()
+  block integer()
+    let event:u64 = 512
+    return event
+  block missing()
+    let failure:u64 = 103
+    return failure
 end

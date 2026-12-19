@@ -7,7 +7,7 @@
 3. Preparar M10 e M11 respeitando os critérios da distribuição Linux e do bootstrap.
 4. Finalizar a distribuição multiplataforma e validar o candidato.
 
-O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A próxima etapa é delimitar lexemas no fonte e registrar a posição dos erros.
+O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. A próxima etapa é reconhecer o cabeçalho de versão e literais entre aspas.
 
 As novas comparações entre linguagens, campanhas de modelos e reprodução externa ficam para a fase final. Os protocolos abaixo permanecem como referência. Durante o desenvolvimento, manter testes funcionais, conformidade, estabilidade e regressões.
 
