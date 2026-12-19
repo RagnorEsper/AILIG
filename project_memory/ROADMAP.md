@@ -7,7 +7,7 @@
 3. Preparar M10 e M11 respeitando os critérios da distribuição Linux e do bootstrap.
 4. Finalizar a distribuição multiplataforma e validar o candidato.
 
-O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. A próxima etapa é validar os conteúdos de char e bytes e as sequências UTF-8.
+O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, escalares char e Base64URL canônico com limites de capacidade. A próxima etapa é reconhecer declarações e associar tipos aos literais no parser.
 
 As novas comparações entre linguagens, campanhas de modelos e reprodução externa ficam para a fase final. Os protocolos abaixo permanecem como referência. Durante o desenvolvimento, manter testes funcionais, conformidade, estabilidade e regressões.
 

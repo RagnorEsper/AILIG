@@ -64,11 +64,36 @@ deve normalizar espaços externos antes de iniciar se aceitar outras formas.
 Os estados 110 a 115 processam texto, escapes JSON simples e quatro dígitos
 hexadecimais após um escape Unicode. O erro 106 indica controle bruto ou
 fim prematuro. O erro 107 indica escape inválido. Os bytes são preservados.
-A validação de UTF-8, escalares Unicode, tamanho e conteúdo hexadecimal de
-`bytes` permanece a cargo das etapas seguintes.
+O módulo de valores valida o conteúdo após o evento 6.
 
 
 Palavras reservadas e os prefixos `char` e `bytes` são identificadores.
 A verificação de tipos e a gramática ficam para o parser.
 O chamador de referência está em [test_scan.py](../tools/bootstrap/test_scan.py).
 Execute `python -m unittest tools.bootstrap.test_scan` após a compilação.
+
+## Validação de conteúdo
+
+Após o evento 6, use [value.ailig](value.ailig) com os bytes entre as aspas,
+sem decodificação prévia. A função `main(byte,capacity,kind,state)` recebe
+um byte por vez, começando com estado zero. Repasse o estado devolvido e
+mantenha tipo e capacidade constantes. O valor máximo de u64 sinaliza erro.
+Pare no primeiro erro. Envie 256 ao final para obter o tamanho decodificado
+em bytes. O retorno final não é um novo estado.
+
+| kind | Conteúdo | capacity |
+|---|---|---|
+| 0 | Texto JSON, UTF-8 válido e escapes Unicode com pares substitutos completos | Limite em bytes UTF-8 após decodificação |
+| 1 | Exatamente um escalar Unicode | 4 |
+| 2 | Base64URL canônico sem preenchimento e com bits residuais nulos | Máximo de bytes binários |
+
+O estado interno guarda o comprimento nos bits superiores e a fase nos
+oito inferiores. Em texto, as fases 1–9 e 20 verificam continuações UTF-8.
+As fases 10–19 e 21–29 tratam escapes. Em Base64URL, os dois bits inferiores
+indicam a posição no grupo e o bit 2 registra resíduos até o próximo símbolo.
+Somente estados produzidos pela mesma execução são válidos.
+
+A implementação verifica o tamanho sem materializar o conteúdo. O chamador
+ainda fornece o tipo e a capacidade. O [teste de integração](../tools/bootstrap/test_value.py)
+encadeia os dois módulos em Python e Rust. Execute
+`python -m unittest tools.bootstrap.test_value` após a compilação release.

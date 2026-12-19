@@ -317,3 +317,7 @@ A função `scan` separa lexemas em assinaturas e corpos de funções e informa 
 ## 2026-12-19 · Cabeçalho e literais
 
 O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. A próxima etapa é validar os conteúdos de char e bytes e as sequências UTF-8.
+
+## 2026-12-19 · Validação de literais
+
+O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, escalares char e Base64URL canônico com limites de capacidade. A próxima etapa é reconhecer declarações e associar tipos aos literais no parser.
