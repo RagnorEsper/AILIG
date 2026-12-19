@@ -278,3 +278,7 @@ A [comparação aleatória](../docs/context2b/README.md) economizou 2,76% em tok
 ## 2026-12-19 · Reutilização em sessões reais
 
 O [ensaio real do cache](../docs/context2b/README.md) preservou 12/12 respostas corretas e reduziu a preparação em 47,57%, com tempo total praticamente igual. Manter o cache opcional. Prosseguir com a avaliação de usabilidade dos diagnósticos G1 e G6.
+
+## 2026-12-19 · Diagnósticos de desvios
+
+O [ensaio G1 e G6](../docs/diagnostics/README.md) validou as quatro correções na primeira tentativa. A orientação é opcional e preserva o compilador. Retomar a sequência de manutenção de 1B com mudanças cumulativas e reversão.
