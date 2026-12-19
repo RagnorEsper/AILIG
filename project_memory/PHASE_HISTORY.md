@@ -297,3 +297,7 @@ As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 2
 Os PRs #5 a #43 formam uma sequência até `4d53441`. O plano de outubro e
 o handoff de dezembro ficaram no histórico Git dessa revisão. O [estado](CURRENT_STATE.md)
 e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.
+
+## 2026-12-19 · Esclarecimentos
+
+O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O próximo passo é reservar tarefas distintas antes de coletar respostas de modelos.

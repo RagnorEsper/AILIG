@@ -1,0 +1,51 @@
+{
+  "decisions": {
+    "ask_output": 100,
+    "identified": 100,
+    "conflict": 100,
+    "ask_module": 8
+  },
+  "records_sha256": "c7a71c08a9be03b289a2f50895dfa77778141a9ff81825de7ac96aedd02d0695",
+  "pairs": [
+    [
+      36,
+      69
+    ],
+    [
+      37,
+      68
+    ],
+    [
+      38,
+      67
+    ],
+    [
+      39,
+      66
+    ],
+    [
+      46,
+      79
+    ],
+    [
+      47,
+      78
+    ],
+    [
+      48,
+      77
+    ],
+    [
+      49,
+      76
+    ]
+  ],
+  "runtime": {
+    "build": "1b81fcaa8349d345931dc4c951f108f62eb48f38d9d5b69e27d5b1b8d875c30a",
+    "lock": "0f67ebd885991ab1deb17cdfd871e10728f2c8e5039e05a1c1c3b3b12cd381c0",
+    "tests": 328,
+    "report": "31e0bd726ef033d4d905f515235812302f8a133a98538ff757b6bf98fd049674",
+    "functions": 11,
+    "operations": 521
+  }
+}
