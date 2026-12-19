@@ -7,7 +7,7 @@ O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Li
 A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
 de lógica e suas reversões. A migração seguinte verificou 11 mudanças de
 interface, 20 combinações incompatíveis e 11 reversões em Python e Rust.
-O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O próximo passo é reservar tarefas distintas antes de coletar respostas de modelos.
+O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O [piloto Codex](../docs/clarify_live/README.md) registrou 30/30 decisões corretas e 429.580 tokens, com 120 eventos de erro intermediários. A próxima comparação exige novos itens pareados entre linguagens e identificação do modelo.
 
 ## Limites das evidências
 

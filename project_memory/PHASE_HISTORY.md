@@ -301,3 +301,7 @@ e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.
 ## 2026-12-19 · Esclarecimentos
 
 O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O próximo passo é reservar tarefas distintas antes de coletar respostas de modelos.
+
+## 2026-12-19 · Piloto de localização
+
+O [piloto Codex](../docs/clarify_live/README.md) registrou 30/30 decisões corretas e 429.580 tokens, com 120 eventos de erro intermediários. A próxima comparação exige novos itens pareados entre linguagens e identificação do modelo.

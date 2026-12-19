@@ -47,3 +47,5 @@ linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
 [workflow do piloto](../.github/workflows/ailig-benchmark-pilot.yml).
 
 Para o [controle de esclarecimentos](../docs/clarify/README.md), execute `python -m tools.clarify.trial` após a compilação release.
+
+Confira o [piloto Codex](../docs/clarify_live/README.md) offline com `python -m tools.clarify_live.verify`.
