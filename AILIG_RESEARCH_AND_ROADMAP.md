@@ -1,11 +1,11 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização operacional em 2026-12-18 no repositório `RagnorEsper/AILIG`.
-A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) prepara a referência para
-os benchmarks. O aceite técnico do M9 continua restrito aos pacotes de `a50f52f`.
-O M4 foi aceito e integrado à `main`. A primeira etapa do M5 foi integrada pelo
-[PR #3](https://github.com/RagnorEsper/AILIG/pull/3).
+Atualização de 19/12/2026 no repositório `RagnorEsper/AILIG`.
+A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) fixou a referência dos
+benchmarks. O aceite técnico do M9 continua restrito aos pacotes de `a50f52f`.
+Consulte o [plano pós-M9](project_memory/ROADMAP.md) para a etapa 1B,
+a avaliação com modelos e o requisito final de reprodução externa.
 As medições e os workflows da revisão original são registros históricos.
 Este é o plano ativo da **linguagem**. O objetivo está no
 [Charter](ailig/spec/CHARTER.md); a promoção está sujeita à

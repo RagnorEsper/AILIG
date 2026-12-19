@@ -1,7 +1,8 @@
 # Histórico
 
-O [handoff cronológico](ACTIVE_HANDOFF_2026_12_01.md) distingue a origem dos
-marcos M0–M3 e o desenvolvimento independente. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
+A árvore inicial veio de `2b15ba06f61f91c275e9a054371f335a25d33a83`
+em RagnorEsper/CDBOS-Parallel. Os aceites M0–M3 preservam referências
+ao repositório de origem. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
 registra o candidato para Linux x86-64. A [revisão de estabilidade](../ailig/adr/0023-value-origin-and-scalar-admission.md)
 de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
 
@@ -290,3 +291,9 @@ A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 altera�
 ## 2026-12-19 · Migrações de interface
 
 As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 20 combinações incompatíveis e 11 reversões, com 926 casos por implementação. A próxima etapa é avaliar a decisão de pedir esclarecimentos diante de especificações incompletas.
+
+## 2026-12-19 · Consolidação
+
+Os PRs #5 a #43 formam uma sequência até `4d53441`. O plano de outubro e
+o handoff de dezembro ficaram no histórico Git dessa revisão. O [estado](CURRENT_STATE.md)
+e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.
