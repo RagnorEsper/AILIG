@@ -222,3 +222,7 @@ A [compressão incremental](../docs/stream/README.md) cobre codificação e deco
 ## 18/12/2026 · Interpretador de atribuições
 
 O [interpretador de atribuições](../docs/interpreter/README.md) executou 174 instruções em 13 programas. Os 49 erros preservaram as variáveis. A próxima entrega é a máquina virtual com saltos e pilha. Permanecem pendentes as tarefas reservadas independentes.
+
+## 18/12/2026 · Máquina virtual com saltos e pilha
+
+A [máquina virtual](../docs/stackvm/README.md) executou 339 programas com saltos e pilha, limitada a oito bytes de código e 32 passos. As quatro famílias têm controles de desenvolvimento. Para concluir a etapa 1B, separar tarefas inéditas de manutenção entre módulos, fixar os critérios e os hashes antes das respostas e reservar os casos de avaliação.
