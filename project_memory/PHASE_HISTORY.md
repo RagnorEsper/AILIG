@@ -258,3 +258,7 @@ O [diagnóstico combinado](../docs/context2b/README.md) evitou quatro novas tent
 ## 2026-12-19 · Cobertura e tempo local
 
 A [avaliação de cobertura](../docs/context2b/README.md) registrou 8,52% mais tokens com seleção após uma tentativa adicional. O mínimo opcional de dependências foi testado localmente. Validar a política em novas sessões com amostra externa antes de adotá-la por padrão.
+
+## 2026-12-19 · Validação prospectiva da proteção
+
+A [amostra reservada 2C](../docs/context2b/README.md) validou a proteção em 19 chamadas reais, com 6/6 acertos iniciais e 3,35% menos tokens que a fonte completa na modalidade protegida. Manter o mínimo opcional. Próximo passo: validar em outro sistema, com casos de autoria externa e quantidade de dependências desconhecida.

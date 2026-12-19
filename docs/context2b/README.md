@@ -117,3 +117,19 @@ A mediana de 30 [medições locais](coverage_time.json) foi de 196,66 ms de temp
 Após a coleta adicionamos uma entrada de regressão para distinguir uma gravação indevida do retorno ao estado anterior quando a máscara ignora o bit 7. A entrada só participa da validação final. Com o binário Rust de release, execute `python -m tools.context2b.coverage_eval` para reproduzir a avaliação em Python e Rust.
 
 Quando há indicação prévia de pelo menos duas dependências afetadas, `combined(modules, min_dependencies=2)` recupera todas as fontes se localizar menos de duas. A opção passou nos testes locais dos seis pares. Seu consumo em novas sessões ainda precisa ser medido. O padrão permanece em uma dependência.
+
+## 2C · Amostra reservada e proteção preventiva
+
+O [gerador](../../tools/context2b/holdout.py) foi registrado no commit 4ad29ab54169527b23b22ade884cae1aceb25847 antes do sorteio. A semente aleatória e as respostas estão no [registro](holdout.json). Dois blocos de três famílias produziram seis pares novos de constantes em módulos distintos do banco v5. Cada par foi apresentado às três estratégias em ordem alternada, com no máximo duas tentativas por estratégia. As sessões foram efêmeras, sem ferramentas, no Codex CLI 0.172.0-alpha.2 com esforço médio. A versão exata do modelo não foi registrada.
+
+| Estratégia | Acertos iniciais | Acertos finais | Chamadas | Tokens totais | Entrada em cache |
+|---|---:|---:|---:|---:|---:|
+| Fonte completa | 6/6 | 6/6 | 6 | 97.574 | 72.576 |
+| Diagnóstico combinado | 5/6 | 6/6 | 7 | 109.490 | 85.120 |
+| Mínimo de duas dependências | 6/6 | 6/6 | 6 | 94.309 | 72.960 |
+
+O mínimo de duas dependências reduziu o total registrado em 3,35% frente à fonte completa e 13,87% frente à seleção anterior. Os totais incluem cache e novas tentativas. Só no sexto par a proteção alterou a seleção. Quando apenas um módulo foi localizado, a proteção enviou a fonte completa antes de consultar o modelo. O seletor anterior recebeu MORE e repetiu a chamada.
+
+A amostra foi separada dos ensaios de desenvolvimento, mas usa famílias conhecidas e o mesmo sistema. O gerador e o avaliador são internos. Uma validação externa independente permanece pendente. A proteção continua opcional e pressupõe informação prévia sobre o número mínimo de dependências afetadas.
+
+Para reproduzir sem inferência, compile o binário Rust de release e execute `python -m tools.context2b.replay_holdout`. A rotina reconstrói os prompts, verifica tentativas e contagens, restaura cada resposta aceita e compara Python e Rust em 76 entradas por versão. Testa cada defeito isoladamente, cada par e a fonte restaurada comum. A reprodução não autentica a telemetria junto ao provedor.
