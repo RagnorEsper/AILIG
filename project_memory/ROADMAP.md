@@ -1,6 +1,15 @@
 # AILIG · Roadmap de desenvolvimento pós-M9
 
-**19/12/2026 · Diagnóstico 1A concluído no piloto Linux. Etapa 1B em andamento.**
+**19/12/2026 · Prioridade atual de desenvolvimento**
+
+1. Completar funcionalidades e tratar as lacunas normativas de sistemas e edição de grafos.
+2. Corrigir gargalos conhecidos do compilador, da execução e da memória.
+3. Preparar M10 e M11 respeitando os critérios da distribuição Linux e do bootstrap.
+4. Finalizar a distribuição multiplataforma e validar o candidato.
+
+O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A próxima etapa é delimitar lexemas no fonte e registrar a posição dos erros.
+
+As novas comparações entre linguagens, campanhas de modelos e reprodução externa ficam para a fase final. Os protocolos abaixo permanecem como referência. Durante o desenvolvimento, manter testes funcionais, conformidade, estabilidade e regressões.
 
 Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
 

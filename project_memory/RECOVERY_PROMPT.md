@@ -49,3 +49,5 @@ linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
 Para o [controle de esclarecimentos](../docs/clarify/README.md), execute `python -m tools.clarify.trial` após a compilação release.
 
 Confira o [piloto Codex](../docs/clarify_live/README.md) offline com `python -m tools.clarify_live.verify`.
+
+Consulte o [componente léxico](../bootstrap/README.md) e execute `python -m unittest tools.bootstrap.test_lexeme` após a compilação release. Não iniciar novos comparativos nesta fase.

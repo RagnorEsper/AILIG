@@ -1,0 +1,191 @@
+ailig 0.3
+module bootstrap.lexeme
+profile pure
+export fn main(count:u64,state:u64,word:u64) -> u64
+  block entry(count:u64,state:u64,word:u64)
+    let limit:u64 = 8
+    let over:bool = u64.lt limit count
+    branch over then invalid() else check(count,state,word)
+  block invalid()
+    let error:u64 = 101
+    return error
+  block check(n:u64,s:u64,w:u64)
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound s
+    branch failed then invalid() else start(n,s,w)
+  block start(n:u64,s:u64,w:u64)
+    let zero:u64 = 0
+    let end:bool = u64.eq n zero
+    branch end then finish(s) else scan0(n,s,w)
+  block finish(s:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq s zero
+    branch empty then missing() else sign(s)
+  block missing()
+    let error:u64 = 102
+    return error
+  block sign(s:u64)
+    let minus:u64 = 97
+    let incomplete:bool = u64.eq s minus
+    branch incomplete then dangling() else done(s)
+  block dangling()
+    let error:u64 = 103
+    return error
+  block scan0(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan1(left,next,tail)
+  block scan1(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan2(left,next,tail)
+  block scan2(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan3(left,next,tail)
+  block scan3(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan4(left,next,tail)
+  block scan4(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan5(left,next,tail)
+  block scan5(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan6(left,next,tail)
+  block scan6(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    let bound:u64 = 98
+    let failed:bool = u64.lt bound next
+    let one:u64 = 1
+    let last:bool = u64.eq n one
+    let stop:bool = bool.or failed last
+    let eight:u32 = 8
+    let tail:u64 = u64.shr w eight
+    let left:u64 = u64.sub.wrapping n one
+    branch stop then done(next) else scan7(left,next,tail)
+  block scan7(n:u64,s:u64,w:u64)
+    let mask:u64 = 255
+    let c:u64 = u64.and w mask
+    let next:u64 = call step c s
+    return next
+  block done(s:u64)
+    return s
+end
+fn step(c:u64,s:u64) -> u64
+  block entry(c:u64,s:u64)
+    let a:u64 = 97
+    let index:u64 = u64.sub.wrapping c a
+    let letters:u64 = 26
+    let lower:bool = u64.lt index letters
+    let zero:u64 = 48
+    let offset:u64 = u64.sub.wrapping c zero
+    let ten:u64 = 10
+    let digit:bool = u64.lt offset ten
+    let dash:u64 = 45
+    let minus:bool = u64.eq c dash
+    let start:u64 = 0
+    let first:bool = u64.eq s start
+    branch first then initial(digit,lower,minus) else more(c,digit,lower,minus,s)
+  block initial(digit:bool,lower:bool,minus:bool)
+    branch lower then incrementzero() else number(digit,minus)
+  block incrementzero()
+    let one:u64 = 1
+    return one
+  block number(digit:bool,minus:bool)
+    branch minus then negative() else decimal(digit)
+  block negative()
+    let sign:u64 = 97
+    return sign
+  block more(c:u64,digit:bool,lower:bool,minus:bool,s:u64)
+    let max:u64 = 96
+    let numeric:bool = u64.lt max s
+    branch numeric then decimal(digit) else name(c,digit,lower,minus,s)
+  block decimal(digit:bool)
+    branch digit then integer() else bad()
+  block integer()
+    let value:u64 = 98
+    return value
+  block name(c:u64,digit:bool,lower:bool,minus:bool,s:u64)
+    let dot:u64 = 46
+    let underscore:u64 = 95
+    let period:bool = u64.eq c dot
+    let under:bool = u64.eq c underscore
+    let pair:bool = bool.or period under
+    let punctuation:bool = bool.or pair minus
+    let alnum:bool = bool.or lower digit
+    let valid:bool = bool.or alnum punctuation
+    branch valid then size(s) else bad()
+  block size(s:u64)
+    let max:u64 = 96
+    let full:bool = u64.eq s max
+    branch full then long() else increment(s)
+  block increment(s:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping s one
+    return next
+  block bad()
+    let error:u64 = 99
+    return error
+  block long()
+    let error:u64 = 100
+    return error
+end
