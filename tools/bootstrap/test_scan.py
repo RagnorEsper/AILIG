@@ -20,8 +20,8 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
-    def scan(self, data):
-        state = pos = start = 0
+    def scan(self, data, state=0):
+        pos = start = 0
         tokens = []
         for _ in range(2*len(data)+2):
             byte = data[pos] if pos < len(data) else 256
@@ -29,12 +29,12 @@ class ScanTests(unittest.TestCase):
             self.assertEqual(result >> 16, pos)
             state = result & 255
             event = result >> 8 & 255
-            if state > 98 and state != 104:
+            if state > 98 and state != 104 and not (110 <= state <= 115 or 120 <= state <= 129):
                 return state, pos
             if event == 5:
                 return tokens
             if event:
-                end = pos + int(event in (3, 4))
+                end = pos + int(event in (3, 4, 6))
                 tokens.append((event, data[start:end]))
                 start = pos = end
             else:
@@ -63,3 +63,30 @@ class ScanTests(unittest.TestCase):
         for args in [(257,0,0), (256,0,99), (97,1<<48,1), (97,0,105)]:
             self.assertEqual(self.step(*args), 101)
         self.assertEqual(self.step(256, (1<<48)-1, 0), ((1<<48)-1)<<16 | 1280)
+
+    def test_header(self):
+        for ending in (b"", b"\r\n", b"\n"):
+            self.assertEqual(self.scan(b"ailig 0.3"+ending, 120), [(7,b"ailig 0.3")])
+        for data, pos in [(b"",0), (b"ailig 0.",8), (b"ailig 0.4",8),
+                          (b"ailig 0.30",9), (b"ailig  0.3",6)]:
+            self.assertEqual(self.scan(data, 120), (108,pos))
+
+    def test_literal(self):
+        import json
+        for value in ["", "a, (b)", 'a"b', "á", "\n\t\r\b\f", "😀", "\\"]:
+            literal = json.dumps(value).encode()
+            self.assertEqual(self.scan(literal), [(6,literal)])
+        for literal in [br'"\uAf00"', br'"\/"', '"ação"'.encode()]:
+            self.assertEqual(self.scan(literal), [(6,literal)])
+        for data, error, pos in [(b'"a',106,2), (b'"\n"',106,1),
+                                 (br'"\x"',107,2), (br'"\u01Z0"',107,5),
+                                 (br'"\u01"',107,5), (br'"\u01',106,5)]:
+            self.assertEqual(self.scan(data), (error,pos))
+
+    def test_source(self):
+        data = b'ailig 0.3\nmodule test\nprofile pure\nlet a:char = char"x"\nlet b:bytes<1> = bytes"ff"'
+        self.assertEqual(self.scan(data,120), [
+            (7,b"ailig 0.3"), (1,b"module"), (1,b"test"), (1,b"profile"), (1,b"pure"),
+            (1,b"let"), (1,b"a"), (3,b":"), (1,b"char"), (3,b"="), (1,b"char"), (6,b'"x"'),
+            (1,b"let"), (1,b"b"), (3,b":"), (1,b"bytes"), (3,b"<"), (2,b"1"),
+            (3,b">"), (3,b"="), (1,b"bytes"), (6,b'"ff"')])

@@ -51,3 +51,5 @@ Para o [controle de esclarecimentos](../docs/clarify/README.md), execute `python
 Confira o [piloto Codex](../docs/clarify_live/README.md) offline com `python -m tools.clarify_live.verify`.
 
 Consulte o [componente léxico](../bootstrap/README.md) e execute `python -m unittest tools.bootstrap.test_lexeme tools.bootstrap.test_scan` após a compilação release. Não iniciar novos comparativos nesta fase.
+
+Use o estado 120 de `scan` para incluir o cabeçalho canônico e zero para fragmentos. Confira o [protocolo](../bootstrap/README.md).
