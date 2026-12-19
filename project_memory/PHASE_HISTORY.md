@@ -234,3 +234,7 @@ A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro et
 ## 2026-12-19 · Seleção de contexto
 
 O [piloto 2B](../docs/context2b/README.md) reproduziu 100 reparos com alvo conhecido e reduziu em 26,70% os tokens locais de entrada frente à fonte completa. Prosseguir com localização automática entre módulos e medir tentativas e consumo por solução correta.
+
+## 2026-12-19 · Contexto por função e avaliação 2C
+
+A [seleção por função](../docs/context2b/README.md) economizou 19,93% na entrada local dos 100 reparos. Na etapa 2C com nomes neutros, acertou 12/12 contra 9/12 do recorte por bloco. Validar em tarefas inéditas entre módulos, com localização automática e novas tentativas.

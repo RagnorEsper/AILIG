@@ -1,4 +1,4 @@
-"""Select a target block, adjacent signatures and transitive callees."""
+"""Keep entire target functions and their transitive callees."""
 from ailig import ai_typed_patch_0_4 as patch
 from ailig.canonical import canonical_hash
 
@@ -8,14 +8,19 @@ def targets(op):
 
 
 def section(snapshot, identity):
+    return sections(snapshot, [identity])
+
+
+def sections(snapshot, identities):
+    """Merge overlapping function contexts in source order without granting edit rights."""
     linked = patch._replay(snapshot)
-    node = next((n for n in snapshot["nodes"] if n["node_id"] == identity), None)
-    if node is None:
+    ids = set(identities)
+    nodes = {n["node_id"]: n for n in snapshot["nodes"]}
+    if not ids or not ids.issubset(nodes):
         raise ValueError("unknown edit target")
-    owner, block = node["function"], node["block"]
+    owners = {nodes[key]["function"] for key in ids}
     bodies = {b["function"]: b["blocks"] for b in linked["bodies"]}
-    focus = next(b for b in bodies[owner] if b["name"] == block)
-    pending = [name for op in focus["operations"] for name in targets(op)]
+    pending = list(owners)
     included = set()
     while pending:
         name = pending.pop()
@@ -23,40 +28,24 @@ def section(snapshot, identity):
             continue
         included.add(name)
         pending.extend(t for b in bodies[name] for op in b["operations"] for t in targets(op))
-    neighbors = set()
-    for b in bodies[owner]:
-        term = b["terminator"]
-        edges = {term[k] for k in ("target","true_target","false_target") if k in term}
-        if b["name"] == block:
-            neighbors.update(edges)
-        if block in edges:
-            neighbors.add(b["name"])
 
     selected = []
-    function = current = None
+    function = None
     kept = set()
-    for number, line in enumerate(snapshot["source"].splitlines(),1):
+    for number, line in enumerate(snapshot["source"].splitlines(), 1):
         text = line.strip()
         if text.startswith(("fn ", "export fn ")):
             function = text.split("(")[0].split()[-1]
-            current = None
-        elif text.startswith("block "):
-            current = text.split("(")[0].split()[-1]
-        if (not function or function in included or
-                (function == owner and (current in (None,block) or text == "end"
-                 or (text.startswith("block ") and current in neighbors)))):
+        if function is None or function in included:
             selected.append(line)
             kept.add(number)
         if text == "end":
-            function = current = None
-    if node["line"] not in kept:
-        raise ValueError("missing target")
-    for n in snapshot["nodes"]:
-        required = n["function"] in included or (n["function"], n["block"]) == (owner,block)
-        if required != (n["line"] in kept):
+            function = None
+    for node in nodes.values():
+        if (node["function"] in included) != (node["line"] in kept):
             raise ValueError("source and CIR selection disagree")
-    source = "\n".join(selected)+"\n"
-    return dict(source=source, callees=sorted(included), lines=len(kept))
+    return dict(source="\n".join(selected)+"\n", callees=sorted(included - owners),
+                lines=len(kept))
 
 
 def ticket(snapshot, identity):
