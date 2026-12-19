@@ -37,7 +37,7 @@ A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 1
 
 O [banco em memória](../docs/bank/README.md) passou por cinco versões com consulta por chave, atualização condicional, quota e cancelamento. Foram 265 casos, quatro controles negativos de vinculação e quatro restaurações. A [compressão incremental](../docs/stream/README.md) cobre codificação e decodificação de símbolos de quatro bits, 66 testes de ida e volta e 22 fluxos inválidos. O adaptador Python mantém o estado entre chamadas. O [interpretador de atribuições](../docs/interpreter/README.md) executou 174 instruções em 13 programas. Os 49 erros preservaram as variáveis. A [máquina virtual](../docs/stackvm/README.md) executou 339 programas com saltos e pilha, limitada a oito bytes de código e 32 passos. As quatro famílias têm controles de desenvolvimento.
 
-A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados. A comparação de contexto da etapa 2B já pode começar.
+A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados.
 
 - Preservar as 100 mutações independentes como regressão. Acrescentar uma sequência de 100 mudanças sobre a versão anterior aprovada, com histórico, reversão e testes ocultos por mudança.
 - Criar três escalas propostas de aproximadamente 1 mil, 10 mil e 50 mil linhas, em módulos com dependências reais. Registrar também operações, nós e módulos afetados. Evitar preenchimento por repetição artificial. Quando o perfil impedir uma escala, publicar o limite encontrado.
@@ -60,6 +60,8 @@ A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro et
 Trabalhar em uma hipótese por vez. Aprovar uma mudança quando o ganho se repetir acima do ruído medido, com custos de memória e latência documentados e sem regressões funcionais. Se a melhoria depender de desativar verificações obrigatórias, descartá-la.
 
 ### 2B · Contexto para IA, após a primeira escala de 1B
+
+O [piloto 2B](../docs/context2b/README.md) reproduziu 100 reparos com alvo conhecido e reduziu em 26,70% os tokens locais de entrada frente à fonte completa. Prosseguir com localização automática entre módulos e medir tentativas e consumo por solução correta.
 
 1. Comparar a mesma tarefa com fonte completa, recorte de fonte com dependências, CIR ligado e projeção seletiva. Testar seleção automática antes de introduzir uma nova sintaxe.
 2. Se persistir redundância, prototipar uma representação compacta com referências locais e envio incremental. Medir o custo de dicionários, sincronização, contexto adicional e recuperação de versões obsoletas.
