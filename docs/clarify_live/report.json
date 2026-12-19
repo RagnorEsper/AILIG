@@ -1,0 +1,32 @@
+{
+  "correct": 30,
+  "by_kind": {
+    "exact": [
+      10,
+      10
+    ],
+    "module": [
+      8,
+      8
+    ],
+    "conflict": [
+      6,
+      6
+    ],
+    "output": [
+      6,
+      6
+    ]
+  },
+  "missed": [],
+  "usage": {
+    "input_tokens": 428512,
+    "cached_input_tokens": 11520,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1068,
+    "reasoning_output_tokens": 858
+  },
+  "total": 429580,
+  "cli_errors": 120,
+  "median_seconds": 5.633
+}
