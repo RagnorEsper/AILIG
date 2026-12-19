@@ -1,0 +1,40 @@
+name: AILIG locked modules
+on:
+  pull_request:
+    paths:
+      - 'tools/modules/**'
+      - 'ailig/g_structured_link*.py'
+      - 'ailig/validator-rs/src/g_structured_link*.rs'
+      - 'docs/modules/**'
+      - '.github/workflows/ailig-locked-modules.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Compare frozen and corrected linkers in a disposable tree
+        run: |
+          work=$(mktemp -d)
+          git archive HEAD tools docs | tar -x -C "$work"
+          git archive 315ee5f8419def6955243b60da9113c21cc3437d ailig | tar -x -C "$work"
+          cd "$work"
+          cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
+          python -m tools.modules.replay --baseline
+      - name: Verify integrated linkers, import diagnostics and Unicode scale
+        run: |
+          cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
+          python -m tools.modules.replay
+          python -m tools.modules.scale
+      - name: Verify 50k Unicode project and transitive resolution
+        run: python -m tools.modules.unicode50

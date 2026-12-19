@@ -1,14 +1,24 @@
-# Estado em 15/12/2026
+# Estado em 19/12/2026
 
-O [M4](../docs/AILIG_M4_ACCEPTANCE.json) chegou à `main` em `930bc47`.
-A correção em revisão preserva a distinção de operandos, valida arrays,
-classifica orçamentos e restringe a emissão escalar à ABI e aos efeitos suportados.
-O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3) desenvolve o M5.
-Consulte a [matriz normativa](../ailig/evidence/normative_matrix_0_1.json)
-e a [retomada](RECOVERY_PROMPT.md). O avanço de um subconjunto requer
-evidência própria e mantém os critérios de lançamento independentes.
+## Desenvolvimento
 
-A branch do M5 compõe CAS, aritmética, desvios e junções com referências
-únicas na pilha. Execute também `sh docs/fixtures/check_ailig_m5_atomic_u64.sh`.
-O próximo passo é formalizar o compartilhamento em memória estruturada e
-separar o contrato de dispositivos. O marco continua em andamento.
+A etapa 1B do [plano pós-M9](ROADMAP.md) está em andamento.
+O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Linux.
+A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
+de lógica e suas reversões. A migração seguinte verificou 11 mudanças de
+interface, 20 combinações incompatíveis e 11 reversões em Python e Rust.
+O próximo estudo avalia pedidos de esclarecimento com especificações incompletas.
+
+## Limites das evidências
+
+- A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md) em `315ee5f` é a referência
+  experimental. O [aceite M9](../docs/AILIG_M9_ACCEPTANCE.json) cobre apenas
+  os pacotes de `a50f52f`. A distribuição pública continua bloqueada.
+- A [matriz normativa](../ailig/evidence/normative_matrix_0_1.json) mantém
+  abertas as lacunas `systems-effects` e `ai-graph-patch`.
+- Os [experimentos de contexto](../docs/context2b/README.md) distinguem
+  contagens locais e sessões reais. Ainda falta reprodução por terceiros,
+  requisito final obrigatório. M10 e M11 continuam no plano de autonomia.
+
+Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
+[retomada](RECOVERY_PROMPT.md) para verificar uma nova revisão.

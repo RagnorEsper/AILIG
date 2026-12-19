@@ -45,17 +45,17 @@ component revisions, not a single whole-language version:
 R1 must freeze an explicit compatible subset. It must not imply that every declaration
 in every registry is already executable.
 
-## Current semantic gaps — consolidated 2026-11-01
+## Current semantic gaps — 2026-12-18
+
+The bounded reference-pointer-slice (M2) and [hosted-capability-abi](HOSTED_CAPABILITY_ABI_0_5.md) (M7) have scoped contracts. Flow 0.5 does not extend the shared 0.3 operation set or grant production readiness.
 
 | Area | Subject | State | Required consolidation |
 |---|---|---|---|
-| effects | hosted-capability-abi | partial | Consolidate clock/read/create slices, protected wiring, recovery/quotas, general sequencing and scoped process/network ABI. |
-| effects | systems-effects | partial | Close target, FFI/ABI, atomics, volatile and MMIO semantics with negative conformance. |
-| representation | ai-graph-patch | partial | Extend/promote the bounded typed operation patch with graph/refactoring and behavioral repair evidence. |
-| types | reference-pointer-slice | partial | Complete typed structured integration, unsafe escape checks and profile-specific executable semantics. |
+| effects | systems-effects | partial | Extend the M5 x86-64 subset beyond simulated devices and validate startup beyond the M6 laboratory image. |
+| representation | ai-graph-patch | partial | Extend the M8 pure graph subset and verify lossless projection and behavioral parity for the candidate scope. |
 
 The live `_semantic_gaps()` inventory is authoritative for the exact required
-actions. These four groups are not a complete backlog for a systems language:
+actions. These two groups are not a complete backlog for a systems language:
 native code generation, general control flow and freestanding remain explicit
 milestones in the active roadmap. Passing inventory does not close those milestones.
 
@@ -85,10 +85,10 @@ paragraph does not describe the full current admitted subset.
 
 ## Consolidation order
 
-The active order is M0–M9 in `../../AILIG_RESEARCH_AND_ROADMAP.md`, with the
+The active order is M0–M11 in `../../AILIG_RESEARCH_AND_ROADMAP.md`, with the
 target/backend direction recorded in ADR 0008. Result propagation and the common
-profile freeze are implemented; hosted, memory, systems and Graph/Patch gaps retain
-their independent gates. No roadmap text promotes them.
+profile freeze are implemented. The bounded M2 and Flow 0.5 contracts retain
+their own scope. Systems effects and graph patches remain partial.
 
 `python -m ailig.language_inventory_0_1 --check` additionally binds every declared
 operation/type to a reviewed capability group and its source/CIR/runtime/test

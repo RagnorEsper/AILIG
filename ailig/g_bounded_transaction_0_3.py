@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.bounded_execution_outcome_0_3 import execute_typed_function_body_outcome_0_3
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError, compile_g_bounded_0_3
 from ailig.g_bounded_source_map_0_3 import build_g_bounded_source_map_0_3
@@ -52,6 +53,6 @@ def validate_g_bounded_transaction_0_3(value: Any, source: str) -> dict[str, Any
     if not isinstance(value, dict):
         raise ValueError("transaction must be object")
     expected = run_g_bounded_transaction_0_3(source, value.get("source_name"), value.get("entrypoint"), value.get("arguments"), value.get("max_live_capacity_bytes"))
-    if value != expected:
+    if not equal(expected, value):
         raise ValueError("bounded source transaction mismatch")
     return value

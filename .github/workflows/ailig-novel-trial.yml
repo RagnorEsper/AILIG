@@ -1,0 +1,45 @@
+name: AILIG novel trial
+on:
+  pull_request:
+    paths:
+      - 'tools/novel/**'
+      - 'docs/novel/**'
+      - '.github/workflows/ailig-novel-trial.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay candidate experiments against the frozen AILIG tree
+        run: |
+          candidate=$(git rev-parse HEAD)
+          git switch --detach 730f06a391d56306527dee8b46aecf0f7c77060a
+          git restore --source="$candidate" -- tools docs
+          git diff --exit-code 315ee5f8419def6955243b60da9113c21cc3437d -- ailig
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Verify sealed prompts and local token counts
+        run: |
+          python -m pip install -r ailig/requirements-dev.txt
+          npm ci --prefix tools/novel --ignore-scripts --no-audit --no-fund
+          python -m unittest tools.novel.test_novel
+          python -m tools.novel.tokens --check
+      - name: Compile release CLI with locked dependencies
+        run: cargo build --locked --release --manifest-path ailig/validator-rs/Cargo.toml --bin ailig
+      - name: Compare the original answers and retries on both runtimes
+        run: python -m tools.novel.evaluate --check
+      - name: Verify exact and exhausted operation budgets
+        run: python -m tools.novel.stress --check

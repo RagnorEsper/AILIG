@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.validator import ValidationError
 
 ROOT = Path(__file__).resolve().parent
@@ -124,7 +125,7 @@ def build_profile_compatibility_matrix_0_3() -> dict[str, Any]:
                 },
                 "deferred_operations": deferred_operations,
                 "deferred_effects": deferred_effects,
-                "deferred_subjects": DEFERRED_SUBJECTS[identity],
+                "deferred_subjects": DEFERRED_SUBJECTS[identity].copy(),
             }
         )
 
@@ -149,9 +150,9 @@ def build_profile_compatibility_matrix_0_3() -> dict[str, Any]:
             "operation_registry": operation_registry["schema"],
         },
         "shared_core": {
-            "primitive_types": CORE_PRIMITIVES,
-            "constructors": CORE_CONSTRUCTORS,
-            "operation_admission_sets": CORE_ADMISSION_SETS,
+            "primitive_types": CORE_PRIMITIVES.copy(),
+            "constructors": CORE_CONSTRUCTORS.copy(),
+            "operation_admission_sets": CORE_ADMISSION_SETS.copy(),
             "operations": core_operations,
             "effects": [],
         },
@@ -181,7 +182,7 @@ def validate_profile_compatibility_matrix_0_3(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValidationError("$", "expected object")
     expected = build_profile_compatibility_matrix_0_3()
-    if value != expected:
+    if not equal(expected, value):
         raise ValidationError("$", "profile compatibility matrix differs from live authorities")
     return value
 

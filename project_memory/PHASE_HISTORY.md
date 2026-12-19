@@ -1,6 +1,299 @@
 # Histórico
 
-O [handoff cronológico](ACTIVE_HANDOFF_2026_12_01.md) distingue a origem dos
-marcos M0–M3 e o desenvolvimento independente. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
+A árvore inicial veio de `2b15ba06f61f91c275e9a054371f335a25d33a83`
+em RagnorEsper/CDBOS-Parallel. Os aceites M0–M3 preservam referências
+ao repositório de origem. O [aceite do M4](../docs/AILIG_M4_ACCEPTANCE.json)
 registra o candidato para Linux x86-64. A [revisão de estabilidade](../ailig/adr/0023-value-origin-and-scalar-admission.md)
 de 15/12/2026 corrige a identidade dos operandos e a admissão na toolchain.
+
+15/12/2026 · Integração de #4 e #3, nesta ordem. A partir de `dfa061b`, a [nova etapa](../ailig/adr/0025-shared-sc-oracle.md) testa compartilhamento sequencialmente consistente.
+
+15/12/2026 · Projeção estruturada de tarefas SeqCst e simulação de RAM volátil e MMIO em Python e Rust.
+
+15/12/2026 · Simulação DMA em Python e Rust, paridade de recibos e verificação no pacote instalado.
+
+O M5 inclui [interrupções DMA simuladas](../ailig/adr/0028-dma-irq.md) em Python, Rust e no pacote instalado.
+
+O plano passou a incluir M10 e M11. O M5 ganhou simulação de filas DMA concorrentes e prioridade por vetor em Python e Rust.
+
+O M5 passou a comparar as observações de duas tarefas nativas com o modelo TSO em x86-64.
+
+O M5 integrou chamadas com empréstimo e saltos incondicionais à geração de tarefas atômicas a partir do CIR de memória.
+
+O M5 passou a especializar desvios por argumento e a verificar junções no CIR compartilhado, inclusive em caminhos inativos.
+
+O M5 passou a explorar desvios por observação atômica e a comparar os resultados com uma referência C11 independente.
+
+O backend x86-64 também emite objetos com um desvio dinâmico por tarefa, validados contra o explorador TSO.
+
+O M5 passou a preservar observações anteriores em desvios aninhados e a emitir chamadas sucessivas validadas pelo modelo TSO.
+
+O M5 integrou comparações de duas origens no explorador TSO, no backend x86-64 e no teste do pacote instalado.
+
+O M5 passou a verificar a origem de referências devolvidas por funções internas no backend Linux x86-64.
+
+O M5 passou a propagar referências selecionadas em execução por chamadas aninhadas, saídas e junções no backend de pilha x86-64.
+
+Em 16/12/2026, o M5 incorporou paginação, invalidação da TLB e tratamento de falhas no simulador Python e no CLI Rust.
+
+Em 16/12/2026, o PR #5 acrescentou a extensão de plataforma, testes de frames, isolamento e inspeção de instruções privilegiadas.
+
+M5 concluído no PR #5 em 16/12/2026. O [registro de aceite](../docs/AILIG_M5_ACCEPTANCE.json) distingue testes nativos, inspeção e simulação.
+
+Em 16/12/2026, o M6 passou a gerar e inspecionar ELF64 estático e observar o resultado 84 em um carregador de laboratório.
+
+O PR #6 registrou o aceite experimental do M6 na implementação `1664b87`. A validação cobre a imagem no carregador Linux x86-64.
+
+Em 16/12/2026, o M7 incorporou chamadas, desvios, repetição, replay e diário de quota para efeitos hosted.
+
+Em 16/12/2026, o PR #7 incorporou Flow 0.5 com coleções, memória local, serialização e importações hosted.
+
+Em 16/12/2026, o M7 ganhou provedores de uso único com cancelamento, timeout, revogação e replay.
+
+Em 16/12/2026, o PR #7 incorporou compilação e replay Rust de Flow 0.5 e verificação antes e depois do despacho.
+
+Em 16/12/2026, o M7 incorporou despacho nativo dos cinco efeitos, cancelamento cooperativo, reserva persistente e recuperação offline.
+
+Em 16/12/2026, o M7 incorporou admissão assinada, conclusão assíncrona, auditoria e teste de recuperação após interrupção do processo.
+
+No teste de interrupção do PR #7 o socket aceito passa explicitamente ao modo bloqueante com timeout, inclusive no Windows (WSAEWOULDBLOCK em ced3a6a).
+
+M7 aceito no [escopo Flow 0.5](../docs/AILIG_M7_ACCEPTANCE.json) com conferência da CI do PR #7. O próximo marco é o M8.
+
+Revisão após `12037e7` no PR #7. Preservadas as evidências históricas.
+Adicionados testes de regressão aos fluxos de conformidade e às fixtures de M3 e M4.
+As edições locais agora preservam a estrutura compilada.
+
+M8 sobre 2ba7606 · Transações em memória com rejeição de revisão obsoleta e falha integral se um módulo não compilar.
+
+M8 · Seleção comportamental de transações, abstenção e replay de relatórios.
+
+M8 · Integração com o linker 0.3 para provedores diretos e teste de execução no consumidor.
+
+M8 — Adicionados recibos de renomeação privada e testes de permutas, chamadas e rejeições.
+
+M8 parcial — Replay e reversão em memória de até 16 renomeações em lote disponíveis em Python.
+
+M8 — O comando rename do ailig-graph produz snapshots e recibos comparados com Python.
+
+M8 — Replay e reversão de históricos em Rust com testes diferenciais contra Python.
+
+M8 — Ligação transitiva em memória com intermediários fixos, revalidação após edição e teste de execução em quatro módulos.
+
+M8 — Ligação direta e transitiva em Rust validada contra Python antes e depois de edições.
+
+M8 — Comandos Rust apply_cfg e apply_linked com validação de escopo, revisão e recibos comparados com Python.
+
+M8 — Seleção, abstenção e verificação de reparos por exemplos em Python e Rust para módulos independentes.
+
+M8 — Reparo vinculado em Python e Rust com exemplos obrigatórios do consumidor e das folhas e verificação do relatório.
+
+M8 — Transferência de grupos privados entre módulos em Python com verificação do recibo. Implementação nativa da transferência em Rust pendente.
+
+M8 — Implementados move_private e verify_move em Rust com testes diferenciais de ida e volta, limites de chamadas e adulteração.
+
+M8 — Edição e verificação de exportações em Python e Rust para módulos independentes. Integração com consumidores pendente.
+
+M8 — Edição atômica e verificação de exportações em vários provedores, com religação e comparação do consumidor em Python e Rust.
+
+M8 — Avaliação de cinco tarefas com candidatos fixos, controles de regressão e evidência reproduzível. Medição com modelos e tokenizadores ainda pendente.
+
+M8 — Classificador local com BPE avaliado em 18 instruções. Verificação reproduzida no pacote Linux x86-64. Avaliação com LLM pendente.
+
+M8 parcial — Projeção auditável no repositório com verificação de origem, efeitos diretos e destinos. Comparação completa adiada para depois do M9 e da revisão M0–M9.
+
+M8 — Projeção nativa, verificação de recibos e comparação com Python no pacote Linux x86-64 validadas em instalação temporária.
+
+M8 — Diagnósticos estruturados e verificação por recompilação em Python e Rust. Corrigida a classificação de variáveis desconhecidas em return no Rust.
+
+M8 — Sete verificações de reparos no pacote, quatro edições aceitas e três abstenções. Instalação Linux x86-64 validada.
+
+M8 aceito no escopo experimental de grafos puros Linux x86-64 em ab5b67cfbce9b30963f14d5f9b560dd73a8c2def. Evidências em docs/AILIG_M8_ACCEPTANCE.json. M9 em andamento. A promoção normativa e a distribuição pública continuam bloqueadas.
+
+- 17/12/2026 — M9. Adicionado independence ao smoke do pacote e verificada a repetibilidade do relatório no Linux.
+
+- 17/12/2026 — M9. Verificação do ZIP baixado por revisão, alvo e digest em job separado, com relatório por plataforma.
+
+- 17/12/2026 — M9. Conferidos os dois pacotes da execução 50101793756. Adicionados guia instalado e inspeção ELF/PE.
+
+- 17/12/2026 — M9. Medidos check, build, exec e ELF. Adicionado ensaio Linux em contêiner sem rede.
+
+- 17/12/2026 — M9. Conferido o artefato 17141636181. Comparados os pacotes Linux 54b924ad e eaddd086 em três cargas com desvios.
+
+- 17/12/2026 — M9. Adicionada referência instalada de inteiros e corrigidos dois erros de diagnóstico de intervalo no Rust.
+
+- 17/12/2026 — M9. Adicionados casos estruturados e Unicode e relatório instalado por plataforma.
+
+- 17/12/2026 — M9. Acrescentados 45 casos de memória e 704 escalonamentos simulados em 16 cenários Linux.
+
+- 17/12/2026 — M9. Adicionados 31 testes de efeitos e quatro chamadas ELF com verificação de registradores, retorno e flag de direção.
+
+- 17/12/2026 — M9. Exercitadas 33 chamadas de agregados e oito mutações negativas da rotina de referência Linux x86-64.
+
+- 17/12/2026 — M9. Implementada emissão de registros e opções com validação de alinhamento, sobreposição e preenchimento. Cobertura de rejeição com UD2.
+
+- 17/12/2026 — M9. Comparadas 128 execuções nativas com o interpretador em quatro programas de registros aninhados.
+
+- 17/12/2026 — M9. Adicionadas chamadas de registros com áreas de pilha separadas, limite de expansão e comparação nativa com o interpretador.
+
+- 17/12/2026 — M9. Integrada a verificação conjunta de pacotes, inventários, licenças e evidências Linux e Windows.
+
+M9 — Verificador offline em `ailig.packaging.signature`. Linux e Windows testados com chave Ed25519 temporária sobre o candidato a7c0a00. Pendentes a assinatura oficial e a revisão do runtime.
+
+M9 — Candidato d47975f conferido com os artefatos da execução 50179827293. A coleta agora compara as importações de dez executáveis com as referências em docs/m9. Revisão dos componentes estáticos e transitivos pendente.
+
+M9 — Coleta de closure.json nos dois hosts de CI. O candidato exige o grafo transitivo das importações ordinárias de cada pacote. Componentes estáticos e cargas opcionais têm escopo separado.
+
+M9 — Revisão transitiva de carregamento concluída nos dez executáveis da revisão 82a57f9. Evidências em docs/m9/82a57f9. A CI dos pacotes passou e o candidato foi reproduzido. Restam componentes estáticos, cargas opcionais e assinatura oficial.
+
+M9 — Mapas de vinculação, avisos do Rust e rastreamento de cargas por executável em runtime.json. A assinatura oficial segue reservada para distribuição.
+
+M9 — A coleta identifica os arquivos estáticos por origem, versão e hash e registra caminhos relativos das bibliotecas carregadas nos testes.
+
+M9 — Revisão técnica dos componentes estáticos e cargas observadas concluída para os dez executáveis de 5ed4010. Evidências em docs/m9/5ed4010. Oito jobs dos pacotes aprovados. Assinatura e revisão de redistribuição ficam para a preparação pública.
+
+M9 — verify-installed compara a instalação com o ZIP fixado antes e depois da execução isolada. Guia de migração e matriz de suporte em docs/AILIG_M9_INDEPENDENCE.md.
+
+M9 — Atualização e reversão Linux até a50f52f verificadas com duas origens e quatro projetos. Evidências e controle de recursos em docs/m9/a50f52f. CI 50197249171 aprovada em Linux e Windows, com 24 execuções por alvo entre CLIs distintas.
+
+M9 — Migração 0.2 cobre reabertura após edição e renovação do selo, detecção de regressões e rejeição de artefatos e argumentos inválidos.
+
+M9 — CI de transferência de artefatos estruturados entre Linux e Windows, com 16 execuções por sentido e validação prévia dos hashes.
+
+M9 — O fluxo de portabilidade compara respostas completas nos dois sentidos, incluindo falhas de argumentos e hashes de execução. A comparação exige dois destinos distintos e 16 artefatos por destino.
+
+M9 — Relatórios Linux e Windows da execução 50198741765 arquivados. Conferência offline com python -m tools.m9.evidence e comparação da CI com a referência de 64 respostas.
+
+M9 — Avaliador tools/m9/installed.py e jobs external para repetir a suíte distribuída sem checkout nos dois sistemas.
+
+17/12/2026 · M9 aceito tecnicamente para os pacotes a50f52f do PR #9 com validação externa no PR #10. A execução 50200525715 repetiu a suíte distribuída em Linux GNU e Windows MSVC sem checkout e confirmou a comparação das 64 respostas. Publicação continua separada.
+
+18/12/2026 · Revisão M0–M9. Conferidos os registros de aceite e corrigidas a comparação de valores JSON, a validação dos mapas de origem, a cópia da matriz de perfis e a resolução de dependências do fuzzing. Adicionados controles de regressão e verificação offline na CI.
+
+18/12/2026 · As nove verificações do PR #11 passaram em `315ee5f`. O primeiro piloto em Linux x86-64 validou 72 casos em quatro linguagens e registrou 336 amostras de processo. Os 100 controles de manutenção geraram 300 solicitações para avaliação futura. Nenhuma inferência externa foi medida.
+
+18/12/2026 · A sessão Codex registrou 30 respostas antes da execução. Houve duas rejeições por destinos idênticos de branch e três abstenções corretas. Após as correções os dois executores concordaram em 2.392 verificações cada. Enunciados e respostas têm contagem local reproduzível.
+
+18/12/2026 · Planejamento pós-M9 revisado à luz dos PRs #11–#13. O diagnóstico de execução e a ampliação do corpus podem avançar juntos. Compactação e otimização passam por comparação com controles.
+
+## 18/12/2026 · Perfil de execução
+
+A [etapa 1A](../docs/benchmarks/PHASES.md) mediu quatro tarefas em processos novos no Linux. A remoção experimental de uma cópia do resultado preservou as saídas do piloto. Faltam medições no mesmo processo e no backend nativo quando aplicável.
+
+## 18/12/2026 · Reutilização do processo
+
+O [ensaio com 96 pares](../docs/benchmarks/PHASES.md) comparou uma e seis chamadas no mesmo binário isolado. A referência continua congelada.
+
+## 18/12/2026 · Execução nativa
+
+O [ensaio nativo](../docs/benchmarks/PHASES.md) reproduziu os 72 valores com núcleos escalares e laço C. O banco exigiu uma conversão experimental. Antes de integrá-la, ampliar os testes da conversão e validar o contrato de traps. A passagem nativa de lotes por array continua em aberto.
+
+## 18/12/2026 · Arrays nativos experimentais
+
+O [ensaio com arrays](../docs/benchmarks/PHASES.md) validou 192 lotes nativos, 36 chamadas inválidas e 128 entradas adicionais de conversão. Próximo passo técnico — medir os dois modos de lote em pares e revisar a ABI antes de integrar.
+
+## 18/12/2026 · Comparação de lotes e revisão de ABI
+
+O [diagnóstico 1A](../docs/benchmarks/PHASES.md) foi concluído para o piloto Linux. Os 288 pares de tempo não mostraram vantagem repetível dos arrays. Manter a ABI experimental isolada durante a etapa 1B.
+
+## 18/12/2026 · Manutenção acumulada
+
+O [controle da etapa 1B](../docs/chain/README.md) passou em 100 versões acumuladas, 600 casos nos executores Python e Rust e 100 reversões. Das 100 edições, 72 apenas ampliam um limite. A próxima entrega deve cobrir dependências entre módulos e alterações de interface em escala maior.
+
+## 18/12/2026 · Projeto com dependências
+
+A [máquina de duas instruções](../docs/modules/README.md) cobre 918 linhas, 11 módulos, migração de interface e reversão. O vinculador aceitou três chamadas sem importação válida. Priorizar a integração da correção de Python e Rust com regressões e preservar a referência dos ensaios. Depois ampliar a escala e as dependências transitivas.
+
+## 18/12/2026 · Vinculadores e escala Unicode
+
+A correção de importações está integrada aos vinculadores Python e Rust nesta revisão. O [classificador Unicode](../docs/modules/README.md) atingiu 9.554 linhas em 13 módulos com 26 casos pareados. A próxima escala é de aproximadamente 50 mil linhas, com atenção às dependências transitivas e aos limites de recursos.
+
+## 18/12/2026 · Escala de 50 mil linhas
+
+O [projeto Unicode de 50.875 linhas](../docs/modules/README.md) cobre 22 módulos, 17 dependências transitivas e oito cenários de resolução. As três escalas de desenvolvimento foram atingidas. A etapa 1B ainda precisa de manutenção entre módulos com tarefas reservadas e evolução funcional das quatro famílias.
+
+## 18/12/2026 · Manutenção do banco em memória
+
+O [banco em memória](../docs/bank/README.md) passou por cinco versões com consulta por chave, atualização condicional, quota e cancelamento. Foram 265 casos, quatro controles negativos de vinculação e quatro restaurações. A próxima entrega é a descompressão de fluxos com testes de ida e volta. Ainda faltam o interpretador com variáveis e erros, saltos na máquina virtual e tarefas reservadas independentes.
+
+## 18/12/2026 · Fluxos RLE
+
+A [compressão incremental](../docs/stream/README.md) cobre codificação e decodificação de símbolos de quatro bits, 66 testes de ida e volta e 22 fluxos inválidos. O adaptador Python mantém o estado entre chamadas. A próxima entrega é o interpretador com variáveis e erros. Restam saltos na máquina virtual e tarefas reservadas independentes.
+
+## 18/12/2026 · Interpretador de atribuições
+
+O [interpretador de atribuições](../docs/interpreter/README.md) executou 174 instruções em 13 programas. Os 49 erros preservaram as variáveis. A próxima entrega é a máquina virtual com saltos e pilha. Permanecem pendentes as tarefas reservadas independentes.
+
+## 18/12/2026 · Máquina virtual com saltos e pilha
+
+A [máquina virtual](../docs/stackvm/README.md) executou 339 programas com saltos e pilha, limitada a oito bytes de código e 32 passos. As quatro famílias têm controles de desenvolvimento. Para concluir a etapa 1B, separar tarefas inéditas de manutenção entre módulos, fixar os critérios e os hashes antes das respostas e reservar os casos de avaliação.
+
+## Manutenção entre módulos · Ensaio controlado
+
+A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados. A comparação de contexto da etapa 2B já pode começar.
+
+## 2026-12-19 · Seleção de contexto
+
+O [piloto 2B](../docs/context2b/README.md) reproduziu 100 reparos com alvo conhecido e reduziu em 26,70% os tokens locais de entrada frente à fonte completa. Prosseguir com localização automática entre módulos e medir tentativas e consumo por solução correta.
+
+## 2026-12-19 · Contexto por função e avaliação 2C
+
+A [seleção por função](../docs/context2b/README.md) economizou 19,93% na entrada local dos 100 reparos. Na etapa 2C com nomes neutros, acertou 12/12 contra 9/12 do recorte por bloco. Validar em tarefas inéditas entre módulos, com localização automática e novas tentativas.
+
+## 2026-12-19 · Localização entre módulos
+
+A [localização entre módulos](../docs/context2b/README.md) acertou 6/6 defeitos isolados com fonte completa. Comparar a seleção automática de dependências em defeitos combinados, incluindo custo das novas tentativas.
+
+## 2026-12-19 · Falhas combinadas
+
+O [ensaio de falhas combinadas](../docs/context2b/README.md) corrigiu 6/6 pares nas duas modalidades e reduziu o total registrado em 4,87% com seleção por testes de contrato. Avaliar defeitos inéditos fora da cobertura e o custo de recuperar contexto.
+
+## 2026-12-19 · Recuperação antes da inferência
+
+A [recuperação por testes de limite](../docs/context2b/README.md) identificou seis defeitos fora da cobertura inicial com economia de 6,20% no total registrado. Avaliar falhas simultâneas com cobertura parcial e medir novas tentativas reais.
+
+## 2026-12-19 · Cobertura parcial
+
+O [diagnóstico combinado](../docs/context2b/README.md) evitou quatro novas tentativas em quatro cenários de cobertura parcial e economizou 3,69% frente à fonte completa. Avaliar a estratégia em uma amostra independente com diferentes níveis de cobertura e medir também o tempo local.
+
+## 2026-12-19 · Cobertura e tempo local
+
+A [avaliação de cobertura](../docs/context2b/README.md) registrou 8,52% mais tokens com seleção após uma tentativa adicional. O mínimo opcional de dependências foi testado localmente. Validar a política em novas sessões com amostra externa antes de adotá-la por padrão.
+
+## 2026-12-19 · Validação prospectiva da proteção
+
+A [amostra reservada 2C](../docs/context2b/README.md) validou a proteção em 19 chamadas reais, com 6/6 acertos iniciais e 3,35% menos tokens que a fonte completa na modalidade protegida. Manter o mínimo opcional. Próximo passo: validar em outro sistema, com casos de autoria externa e quantidade de dependências desconhecida.
+
+## 2026-12-19 · Vetores externos e cobertura explícita
+
+O [ensaio de símbolos da RFC 4648](../docs/context2b/README.md) comparou quatro estratégias sem informar o número de defeitos. A indicação de cobertura integral reduziu o total observado em 3,86% frente à fonte completa. Repetir com ordem aleatória e medir tempo total antes de generalizar. A reprodução por terceiros permanece pendente.
+
+## 2026-12-19 · Critério de conclusão
+
+A reprodução independente por terceiros é requisito final obrigatório e permanece pendente. O desenvolvimento pode continuar conforme a seção 6 do roadmap.
+
+## 2026-12-19 · Duração e reutilização local
+
+A [comparação aleatória](../docs/context2b/README.md) economizou 2,76% em tokens e levou 21,14 s adicionais. A reutilização opcional reduziu em 47,57% a preparação local em ensaio separado. Medir o tempo total com reutilização em sessões reais e alterações incrementais.
+
+## 2026-12-19 · Reutilização em sessões reais
+
+O [ensaio real do cache](../docs/context2b/README.md) preservou 12/12 respostas corretas e reduziu a preparação em 47,57%, com tempo total praticamente igual. Manter o cache opcional. Prosseguir com a avaliação de usabilidade dos diagnósticos G1 e G6.
+
+## 2026-12-19 · Diagnósticos de desvios
+
+O [ensaio G1 e G6](../docs/diagnostics/README.md) validou as quatro correções na primeira tentativa. A orientação é opcional e preserva o compilador. Retomar a sequência de manutenção de 1B com mudanças cumulativas e reversão.
+
+## 2026-12-19 · Manutenção de instruções compostas
+
+A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 alterações de lógica, 100 reversões recompiladas e 1.592 casos por implementação. Próxima etapa: ampliar as migrações de interface com regressões entre módulos.
+
+## 2026-12-19 · Migrações de interface
+
+As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 20 combinações incompatíveis e 11 reversões, com 926 casos por implementação. A próxima etapa é avaliar a decisão de pedir esclarecimentos diante de especificações incompletas.
+
+## 2026-12-19 · Consolidação
+
+Os PRs #5 a #43 formam uma sequência até `4d53441`. O plano de outubro e
+o handoff de dezembro ficaram no histórico Git dessa revisão. O [estado](CURRENT_STATE.md)
+e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.

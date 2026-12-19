@@ -1,0 +1,544 @@
+{
+  "components": {
+    "Scrt1.o": {
+      "notice_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265",
+      "sha256": "9438d15c4bac893a0e3aad2c2c86ccbceb59d5872bd07101949f237ee1c92a8b",
+      "source": "libc6-dev",
+      "version": "2.39-0ubuntu8.12"
+    },
+    "crtbeginS.o": {
+      "notice_sha256": "08c6f3dee4c19aa1e57eb7d4ad45829b2e99656313bd07fa0922e2553f500be5",
+      "sha256": "667ff5f1edc931d44d1f2bb44d313907aa274bcc207c0beff71a398335f0d29f",
+      "source": "libgcc-13-dev",
+      "version": "13.3.0-6ubuntu2~24.04.1"
+    },
+    "crtendS.o": {
+      "notice_sha256": "08c6f3dee4c19aa1e57eb7d4ad45829b2e99656313bd07fa0922e2553f500be5",
+      "sha256": "9c8b2caad195193301ef072895dc89bea1d23371d4c19accd821debe27773063",
+      "source": "libgcc-13-dev",
+      "version": "13.3.0-6ubuntu2~24.04.1"
+    },
+    "crti.o": {
+      "notice_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265",
+      "sha256": "077ccb6c68db1794da3ee262c4a16a3c6f8e902845dd0829110ad4b7065e5aa3",
+      "source": "libc6-dev",
+      "version": "2.39-0ubuntu8.12"
+    },
+    "crtn.o": {
+      "notice_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265",
+      "sha256": "a2266079f95b84ccc2162ebbf279bcd78858a748aa1882e0bdb912316c76a58f",
+      "source": "libc6-dev",
+      "version": "2.39-0ubuntu8.12"
+    },
+    "libaddr2line-df57c875825aae11.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "7d5faa10ada9e68002f8095e447e5e180aac98e5c462112bf30e33933a8a38a3",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libadler2-c92358cf71ab9d80.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "e6f0cbed050616bd9f99d4740996b4c618a19076d00aa6866e435a4493e890c3",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libailig_validator-62e60fbb591fef63.rlib": {
+      "notice": "LICENSE",
+      "sha256": "4ee6e8e10db3ce1cf709df524bbb66a01c52d834c29b3af1b5f301fe76fc058e",
+      "source": "AILIG",
+      "version": "0.1.0"
+    },
+    "liballoc-a8d2bee804de7f49.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "314cf1b77fb97fb37b101ddbf7bf2aa2f23dc4592526e930096dd587a57ee276",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcap_primitives-c8d32dcc2a9dc101.rlib": {
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "notice": "licenses/cap-primitives-4.0.3/COPYRIGHT",
+      "package": "cap-primitives",
+      "sha256": "d10331204e9e7e1e282a83428feba8551c17f7e59e9192a057c3a6c94a1b18de",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "4.0.3"
+    },
+    "libcompiler_builtins-2ae2df7d631cccc2.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "750af4390d1114744fa53efd851f0f682f7aacca0bcb900d12e98a56a9156132",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcore-667b96598095cbda.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "c15838ef7badc5864374c239ca1ba61f2a38e75258a75424ad302ac3f0cb5599",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcurve25519_dalek-5f308d4246969542.rlib": {
+      "license": "BSD-3-Clause",
+      "notice": "licenses/curve25519-dalek-4.1.3/LICENSE",
+      "package": "curve25519-dalek",
+      "sha256": "fbb070e01076c30eadde0ff217f73b77c9494cd8cb59a4f13d9bdc92a4368237",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "4.1.3"
+    },
+    "libed25519-25d4af45e11f4038.rlib": {
+      "license": "Apache-2.0 OR MIT",
+      "notice": "licenses/ed25519-2.2.3/LICENSE-APACHE",
+      "package": "ed25519",
+      "sha256": "6c0ec4dc4db60609be0a5678ccea3dfc8e867cb45648b0ac32f6f9931101fb5d",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.2.3"
+    },
+    "libed25519_dalek-49c96317bedaf35f.rlib": {
+      "license": "BSD-3-Clause",
+      "notice": "licenses/ed25519-dalek-2.2.0/LICENSE",
+      "package": "ed25519-dalek",
+      "sha256": "dc9765f9c4f1f13c0f031d841323e18b478cddfd5b44c9e264683dccedad8c80",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.2.0"
+    },
+    "libfs2-c8802ca001e41b7c.rlib": {
+      "license": "MIT/Apache-2.0",
+      "notice": "licenses/fs2-0.4.3/LICENSE-APACHE",
+      "package": "fs2",
+      "sha256": "42342420a79a6ebd807a7268b51bf722cc67f0e0d55a27b9abccd9437b53924f",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.4.3"
+    },
+    "libfs_set_times-540f6e98e1f1ac76.rlib": {
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "notice": "licenses/fs-set-times-0.20.3/COPYRIGHT",
+      "package": "fs-set-times",
+      "sha256": "3bbcb95c46e72f659bf08ef6ee8f60e2fdac11e6fdf8c9335c1f2874c25a68ec",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.20.3"
+    },
+    "libgeneric_array-d94c950acc74c0c7.rlib": {
+      "license": "MIT",
+      "notice": "licenses/generic-array-0.14.7/LICENSE",
+      "package": "generic-array",
+      "sha256": "549b6ccd713e12eefdc006ea1da4a2ca8e9c5fca989429a7322ec1511638e532",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.14.7"
+    },
+    "libgimli-ccadb29741f100ae.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "753b666aac5863f3aca31ee79d87a2f1de449c9a20ff9d539d4bce9f232c2a94",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libipnet-f6a200caf3506d10.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/ipnet-2.12.2/LICENSE-APACHE",
+      "package": "ipnet",
+      "sha256": "f1d92c7d9cc2d4f1297d0ba35ca01c15e4f6916b334e4e681405caaf23af4144",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.12.2"
+    },
+    "libitoa-86a5116134e2a222.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/itoa-1.0.18/LICENSE-APACHE",
+      "package": "itoa",
+      "sha256": "f17f01b68f20063932b25e8ce3f2125b6ae65b0223db3f7ac31ecfdff9114971",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.18"
+    },
+    "libmemchr-a5beb371bd1c567a.rlib": {
+      "license": "Unlicense OR MIT",
+      "notice": "licenses/memchr-2.8.3/COPYING",
+      "package": "memchr",
+      "sha256": "62814c814b39cf1a3c96d0320b405b0717ef3ebabff3c54ac505e7df90236149",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.8.3"
+    },
+    "libmemchr-a82e71cb639e1c05.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "863b3aca5a3166361cd26673f9a380ca994dfa2662d389bea946acc06b6cc789",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libminiz_oxide-a9ecb409b41a7a16.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "45876922e1d420919baa5c3e074e8d29c12cd9f2b65e0010f7fa8a535f9dfab8",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libnum_bigint-f68371cfa13bb42e.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/num-bigint-0.4.8/LICENSE-APACHE",
+      "package": "num-bigint",
+      "sha256": "e8510042d314e15050e820e3e9019a4a6332922121117964eea50a251403ee52",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.4.8"
+    },
+    "libobject-3804a19dce00e58e.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "9dfc587a64d94a3e1c617ff34e694dfe7bde88f190ab157610c3185189d1af58",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libonce_cell-81654958625767c5.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/once_cell-1.21.4/LICENSE-APACHE",
+      "package": "once_cell",
+      "sha256": "77bea8915f99d3a56d8c42719e514b6730cf3c641246ef2ea12dcbaf974150ac",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.21.4"
+    },
+    "libpanic_unwind-9c7be438a18dddd7.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "b202594269a703d92e5008109e1116c3d2b76e49e6d267f2c4c8c8cc2a1ed5eb",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "librustc_demangle-f424ec8139a3c700.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "ca5365533277923543d7c5c9e609a6204f40ab88e39fc41dec6a6c868af9c698",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "librustix-44110ebf9c0e80f4.rlib": {
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "notice": "licenses/rustix-1.1.6/COPYRIGHT",
+      "package": "rustix",
+      "sha256": "3308bc6c7f429f4ef3bd08a1d489e55bf13731d57712df3cbe07aeb71c0abae1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.1.6"
+    },
+    "librustix_linux_procfs-82d7d29f2db18fd7.rlib": {
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "notice": "licenses/rustix-linux-procfs-0.1.1/COPYRIGHT",
+      "package": "rustix-linux-procfs",
+      "sha256": "d8daf8a4849a4a07da897fe16c7a0d6aea0f9293c2c995d6b954b3c6bba06276",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.1.1"
+    },
+    "libserde_core-ca93cb6eb93e8167.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/serde_core-1.0.228/LICENSE-APACHE",
+      "package": "serde_core",
+      "sha256": "2e320e32e8233d9854c2df18056076eb32005a027c0018f54c454264de9e782e",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.228"
+    },
+    "libserde_json-6af8ac4f2e08b4ee.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/serde_json-1.0.150/LICENSE-APACHE",
+      "package": "serde_json",
+      "sha256": "ebd1c8f86b8e74c60cce57dbfef1d6a1999e060f9fa6d3f751da7bd6cf68b141",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.150"
+    },
+    "libsha2-1246b5f2a4ab7f25.rlib": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/sha2-0.10.9/LICENSE-APACHE",
+      "package": "sha2",
+      "sha256": "dd364fce541fac786dca73b6c4124db28cd3fdfd2950991cb96e419147066a4d",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.10.9"
+    },
+    "libstd-44675f186029a4cd.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "fac69b9ff15fec1098a5de2ec37129dbbb95d8234c43b28d09f619f62fa2538f",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libstd_detect-fa6b165c4e946934.rlib": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "a18acbe3b8e0ff89899bc79c7cabad152a71f3bdd864b8ffbdc7e21e399a755f",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libzmij-ecb9fb888a23f126.rlib": {
+      "license": "MIT",
+      "notice": "licenses/zmij-1.0.23/LICENSE-MIT",
+      "package": "zmij",
+      "sha256": "ec862e7ea4db24e9a6ff9cba629c7e41cb52be5b5cbb7bc074f56eddb0b07ad4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.23"
+    }
+  },
+  "package_sha256": "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.0\nLLVM version: 23.1.1",
+  "schema": "ailig.runtime-review/0.1",
+  "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+  "target": "x86_64-unknown-linux-gnu",
+  "tools": {
+    "ailig": {
+      "binary_sha256": "1acef7e21d4f6b53dfe2630590895d5146f6d995e7ea7198ce36222acc2a52f6",
+      "components": [
+        "Scrt1.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crti.o",
+        "crtn.o",
+        "libaddr2line-df57c875825aae11.rlib",
+        "libadler2-c92358cf71ab9d80.rlib",
+        "libailig_validator-62e60fbb591fef63.rlib",
+        "liballoc-a8d2bee804de7f49.rlib",
+        "libcap_primitives-c8d32dcc2a9dc101.rlib",
+        "libcompiler_builtins-2ae2df7d631cccc2.rlib",
+        "libcore-667b96598095cbda.rlib",
+        "libcurve25519_dalek-5f308d4246969542.rlib",
+        "libed25519-25d4af45e11f4038.rlib",
+        "libed25519_dalek-49c96317bedaf35f.rlib",
+        "libfs2-c8802ca001e41b7c.rlib",
+        "libfs_set_times-540f6e98e1f1ac76.rlib",
+        "libgeneric_array-d94c950acc74c0c7.rlib",
+        "libgimli-ccadb29741f100ae.rlib",
+        "libipnet-f6a200caf3506d10.rlib",
+        "libitoa-86a5116134e2a222.rlib",
+        "libmemchr-a5beb371bd1c567a.rlib",
+        "libmemchr-a82e71cb639e1c05.rlib",
+        "libminiz_oxide-a9ecb409b41a7a16.rlib",
+        "libnum_bigint-f68371cfa13bb42e.rlib",
+        "libobject-3804a19dce00e58e.rlib",
+        "libonce_cell-81654958625767c5.rlib",
+        "libpanic_unwind-9c7be438a18dddd7.rlib",
+        "librustc_demangle-f424ec8139a3c700.rlib",
+        "librustix-44110ebf9c0e80f4.rlib",
+        "librustix_linux_procfs-82d7d29f2db18fd7.rlib",
+        "libserde_core-ca93cb6eb93e8167.rlib",
+        "libserde_json-6af8ac4f2e08b4ee.rlib",
+        "libsha2-1246b5f2a4ab7f25.rlib",
+        "libstd-44675f186029a4cd.rlib",
+        "libstd_detect-fa6b165c4e946934.rlib",
+        "libzmij-ecb9fb888a23f126.rlib"
+      ],
+      "loaded": {
+        "ld-linux-x86-64.so.2": {
+          "path": "x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+        },
+        "libc.so.6": {
+          "path": "x86_64-linux-gnu/libc.so.6",
+          "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+        },
+        "libgcc_s.so.1": {
+          "path": "x86_64-linux-gnu/libgcc_s.so.1",
+          "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+        },
+        "libm.so.6": {
+          "path": "x86_64-linux-gnu/libm.so.6",
+          "sha256": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"
+        }
+      },
+      "map_sha256": "220e597460c09e5209e4b3e08724f868c9a088913fb4317986dab79f2ff5cf02"
+    },
+    "ailig-float": {
+      "binary_sha256": "55bd5fcd529a5498cfb6a1b91f8c5a84acc9a463dd57a25e9a53da88d4b4be6c",
+      "components": [
+        "Scrt1.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crti.o",
+        "crtn.o",
+        "libaddr2line-df57c875825aae11.rlib",
+        "libadler2-c92358cf71ab9d80.rlib",
+        "libailig_validator-62e60fbb591fef63.rlib",
+        "liballoc-a8d2bee804de7f49.rlib",
+        "libcap_primitives-c8d32dcc2a9dc101.rlib",
+        "libcompiler_builtins-2ae2df7d631cccc2.rlib",
+        "libcore-667b96598095cbda.rlib",
+        "libcurve25519_dalek-5f308d4246969542.rlib",
+        "libed25519_dalek-49c96317bedaf35f.rlib",
+        "libfs2-c8802ca001e41b7c.rlib",
+        "libfs_set_times-540f6e98e1f1ac76.rlib",
+        "libgeneric_array-d94c950acc74c0c7.rlib",
+        "libgimli-ccadb29741f100ae.rlib",
+        "libipnet-f6a200caf3506d10.rlib",
+        "libitoa-86a5116134e2a222.rlib",
+        "libmemchr-a5beb371bd1c567a.rlib",
+        "libmemchr-a82e71cb639e1c05.rlib",
+        "libminiz_oxide-a9ecb409b41a7a16.rlib",
+        "libnum_bigint-f68371cfa13bb42e.rlib",
+        "libobject-3804a19dce00e58e.rlib",
+        "libonce_cell-81654958625767c5.rlib",
+        "libpanic_unwind-9c7be438a18dddd7.rlib",
+        "librustc_demangle-f424ec8139a3c700.rlib",
+        "librustix-44110ebf9c0e80f4.rlib",
+        "librustix_linux_procfs-82d7d29f2db18fd7.rlib",
+        "libserde_core-ca93cb6eb93e8167.rlib",
+        "libserde_json-6af8ac4f2e08b4ee.rlib",
+        "libsha2-1246b5f2a4ab7f25.rlib",
+        "libstd-44675f186029a4cd.rlib",
+        "libstd_detect-fa6b165c4e946934.rlib",
+        "libzmij-ecb9fb888a23f126.rlib"
+      ],
+      "loaded": {
+        "ld-linux-x86-64.so.2": {
+          "path": "x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+        },
+        "libc.so.6": {
+          "path": "x86_64-linux-gnu/libc.so.6",
+          "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+        },
+        "libgcc_s.so.1": {
+          "path": "x86_64-linux-gnu/libgcc_s.so.1",
+          "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+        }
+      },
+      "map_sha256": "7895f292aebc2d791c0250b3b94b2db0d7ed800be13523df88e77a67cf5043bf"
+    },
+    "ailig-graph": {
+      "binary_sha256": "7814bc140a11c5c76611ea2e157bf6b7233bba5c5a6b2182daafdf05620ebafc",
+      "components": [
+        "Scrt1.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crti.o",
+        "crtn.o",
+        "libaddr2line-df57c875825aae11.rlib",
+        "libadler2-c92358cf71ab9d80.rlib",
+        "libailig_validator-62e60fbb591fef63.rlib",
+        "liballoc-a8d2bee804de7f49.rlib",
+        "libcap_primitives-c8d32dcc2a9dc101.rlib",
+        "libcompiler_builtins-2ae2df7d631cccc2.rlib",
+        "libcore-667b96598095cbda.rlib",
+        "libcurve25519_dalek-5f308d4246969542.rlib",
+        "libed25519_dalek-49c96317bedaf35f.rlib",
+        "libfs2-c8802ca001e41b7c.rlib",
+        "libfs_set_times-540f6e98e1f1ac76.rlib",
+        "libgeneric_array-d94c950acc74c0c7.rlib",
+        "libgimli-ccadb29741f100ae.rlib",
+        "libipnet-f6a200caf3506d10.rlib",
+        "libitoa-86a5116134e2a222.rlib",
+        "libmemchr-a5beb371bd1c567a.rlib",
+        "libmemchr-a82e71cb639e1c05.rlib",
+        "libminiz_oxide-a9ecb409b41a7a16.rlib",
+        "libnum_bigint-f68371cfa13bb42e.rlib",
+        "libobject-3804a19dce00e58e.rlib",
+        "libonce_cell-81654958625767c5.rlib",
+        "libpanic_unwind-9c7be438a18dddd7.rlib",
+        "librustc_demangle-f424ec8139a3c700.rlib",
+        "librustix-44110ebf9c0e80f4.rlib",
+        "librustix_linux_procfs-82d7d29f2db18fd7.rlib",
+        "libserde_core-ca93cb6eb93e8167.rlib",
+        "libserde_json-6af8ac4f2e08b4ee.rlib",
+        "libsha2-1246b5f2a4ab7f25.rlib",
+        "libstd-44675f186029a4cd.rlib",
+        "libstd_detect-fa6b165c4e946934.rlib",
+        "libzmij-ecb9fb888a23f126.rlib"
+      ],
+      "loaded": {
+        "ld-linux-x86-64.so.2": {
+          "path": "x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+        },
+        "libc.so.6": {
+          "path": "x86_64-linux-gnu/libc.so.6",
+          "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+        },
+        "libgcc_s.so.1": {
+          "path": "x86_64-linux-gnu/libgcc_s.so.1",
+          "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+        },
+        "libm.so.6": {
+          "path": "x86_64-linux-gnu/libm.so.6",
+          "sha256": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"
+        }
+      },
+      "map_sha256": "f58abfb11ef47692a0292cb8770dcb522989e9c5eecc7fefeed7750ffe214036"
+    },
+    "ailig-validator": {
+      "binary_sha256": "86431a7190599e42d16a492b37db2e3e309acbb9d4eb72ed201b8f481110cf61",
+      "components": [
+        "Scrt1.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crti.o",
+        "crtn.o",
+        "libaddr2line-df57c875825aae11.rlib",
+        "libadler2-c92358cf71ab9d80.rlib",
+        "libailig_validator-62e60fbb591fef63.rlib",
+        "liballoc-a8d2bee804de7f49.rlib",
+        "libcap_primitives-c8d32dcc2a9dc101.rlib",
+        "libcompiler_builtins-2ae2df7d631cccc2.rlib",
+        "libcore-667b96598095cbda.rlib",
+        "libcurve25519_dalek-5f308d4246969542.rlib",
+        "libed25519-25d4af45e11f4038.rlib",
+        "libed25519_dalek-49c96317bedaf35f.rlib",
+        "libfs2-c8802ca001e41b7c.rlib",
+        "libfs_set_times-540f6e98e1f1ac76.rlib",
+        "libgeneric_array-d94c950acc74c0c7.rlib",
+        "libgimli-ccadb29741f100ae.rlib",
+        "libipnet-f6a200caf3506d10.rlib",
+        "libitoa-86a5116134e2a222.rlib",
+        "libmemchr-a5beb371bd1c567a.rlib",
+        "libmemchr-a82e71cb639e1c05.rlib",
+        "libminiz_oxide-a9ecb409b41a7a16.rlib",
+        "libnum_bigint-f68371cfa13bb42e.rlib",
+        "libobject-3804a19dce00e58e.rlib",
+        "libonce_cell-81654958625767c5.rlib",
+        "libpanic_unwind-9c7be438a18dddd7.rlib",
+        "librustc_demangle-f424ec8139a3c700.rlib",
+        "librustix-44110ebf9c0e80f4.rlib",
+        "librustix_linux_procfs-82d7d29f2db18fd7.rlib",
+        "libserde_core-ca93cb6eb93e8167.rlib",
+        "libserde_json-6af8ac4f2e08b4ee.rlib",
+        "libsha2-1246b5f2a4ab7f25.rlib",
+        "libstd-44675f186029a4cd.rlib",
+        "libstd_detect-fa6b165c4e946934.rlib",
+        "libzmij-ecb9fb888a23f126.rlib"
+      ],
+      "loaded": {
+        "ld-linux-x86-64.so.2": {
+          "path": "x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+        },
+        "libc.so.6": {
+          "path": "x86_64-linux-gnu/libc.so.6",
+          "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+        },
+        "libgcc_s.so.1": {
+          "path": "x86_64-linux-gnu/libgcc_s.so.1",
+          "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+        },
+        "libm.so.6": {
+          "path": "x86_64-linux-gnu/libm.so.6",
+          "sha256": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"
+        }
+      },
+      "map_sha256": "d0abc0d68aaac9ae0cb4e96b04f5e00812bbaa0eddb2bcedae38ae89f4881994"
+    },
+    "native-float-oracle": {
+      "binary_sha256": "0367151150495953470ea0c30d712a8bb618b045274fe5e8d80d643cef4de2f8",
+      "components": [
+        "Scrt1.o",
+        "crtbeginS.o",
+        "crtendS.o",
+        "crti.o",
+        "crtn.o",
+        "libaddr2line-df57c875825aae11.rlib",
+        "libadler2-c92358cf71ab9d80.rlib",
+        "liballoc-a8d2bee804de7f49.rlib",
+        "libcompiler_builtins-2ae2df7d631cccc2.rlib",
+        "libcore-667b96598095cbda.rlib",
+        "libgimli-ccadb29741f100ae.rlib",
+        "libmemchr-a82e71cb639e1c05.rlib",
+        "libminiz_oxide-a9ecb409b41a7a16.rlib",
+        "libobject-3804a19dce00e58e.rlib",
+        "libpanic_unwind-9c7be438a18dddd7.rlib",
+        "librustc_demangle-f424ec8139a3c700.rlib",
+        "libstd-44675f186029a4cd.rlib"
+      ],
+      "loaded": {
+        "ld-linux-x86-64.so.2": {
+          "path": "x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+        },
+        "libc.so.6": {
+          "path": "x86_64-linux-gnu/libc.so.6",
+          "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+        },
+        "libgcc_s.so.1": {
+          "path": "x86_64-linux-gnu/libgcc_s.so.1",
+          "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+        }
+      },
+      "map_sha256": "d5191b042e3dab0e1423dfeff4da5183900b80853c4a6223363eb5c1ce4ace29"
+    }
+  }
+}

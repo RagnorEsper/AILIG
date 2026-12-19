@@ -1,0 +1,444 @@
+{
+  "components": {
+    "libailig_validator-910ba80c52120465": {
+      "notice": "LICENSE",
+      "sha256": "392adbbb6267a34767367957f73c204b268f28b49c92137ff8ba411fc0c8b252",
+      "source": "AILIG",
+      "version": "0.1.0"
+    },
+    "liballoc-a363f509dabb8931": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "f67abc76c7b8e81e64c43a049d99581e9df4130040a434db32d16d2aa41f3942",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcap_primitives-0b207ee80e75babe": {
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "notice": "licenses/cap-primitives-4.0.3/COPYRIGHT",
+      "package": "cap-primitives",
+      "sha256": "fb67de615b9d560ce69ceef2a0c4844939f869c925a54c6f6c5d0294bb6f9ac3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "4.0.3"
+    },
+    "libcmt": {
+      "notice": "Microsoft build tools terms; distribution review pending",
+      "sha256": "8fe40dd342b90b35d62b8f5d55b4e92df7785c122976618365cfe3b014cc857a",
+      "source": "MSVC",
+      "version": "14.44.35207"
+    },
+    "libcompiler_builtins-a775fe6e194ff2d3": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "b5b5aa1c4c55a144f25707b00feedf7128355938e02310456fc54c1eeabc1979",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcore-4783344a2f21d44d": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "a188bd90eaf7a38a1db1398f1276bb005cd7f96788259d695592b16dc5fcd311",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libcurve25519_dalek-12be5456d50611c8": {
+      "license": "BSD-3-Clause",
+      "notice": "licenses/curve25519-dalek-4.1.3/LICENSE",
+      "package": "curve25519-dalek",
+      "sha256": "e07cec130fa08cb1710f8ed75590455100928e981632d7e898708952d39d45a9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "4.1.3"
+    },
+    "libed25519-fc5541657ae0069b": {
+      "license": "Apache-2.0 OR MIT",
+      "notice": "licenses/ed25519-2.2.3/LICENSE-APACHE",
+      "package": "ed25519",
+      "sha256": "900c1d047b96385ff17ab78bd6a4b43bef07eb74648292b65b225a27d583bac9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.2.3"
+    },
+    "libed25519_dalek-f6dd3e8c49218588": {
+      "license": "BSD-3-Clause",
+      "notice": "licenses/ed25519-dalek-2.2.0/LICENSE",
+      "package": "ed25519-dalek",
+      "sha256": "60bc369429d4a31765a701608bf8179657003d1612a336283fd732fd49fa4925",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.2.0"
+    },
+    "libfs2-d128e09d47b5282f": {
+      "license": "MIT/Apache-2.0",
+      "notice": "licenses/fs2-0.4.3/LICENSE-APACHE",
+      "package": "fs2",
+      "sha256": "bbcfce1b3bd1b96abea422e96c5bfee1a1edf2695fe2605f3980fce92c7c6238",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.4.3"
+    },
+    "libgeneric_array-313ff5a5fc1b7c3b": {
+      "license": "MIT",
+      "notice": "licenses/generic-array-0.14.7/LICENSE",
+      "package": "generic-array",
+      "sha256": "82c14b4c72091dd3bc6a980c8a41ee23867c6aa014d20b00ef9452a539ec40fd",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.14.7"
+    },
+    "libitoa-ff1e7b27168ae6ee": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/itoa-1.0.18/LICENSE-APACHE",
+      "package": "itoa",
+      "sha256": "07b65727c96e7b4589ba0b823d842c482a765db9865cb1137fd70225c74d912d",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.18"
+    },
+    "libmemchr-021d21e952c81e2a": {
+      "license": "Unlicense OR MIT",
+      "notice": "licenses/memchr-2.8.3/COPYING",
+      "package": "memchr",
+      "sha256": "4443d2bc3b5e961b2b7d033d640f039992491933490745af781559557340d304",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "2.8.3"
+    },
+    "libnum_bigint-2d657b5c4c8a773a": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/num-bigint-0.4.8/LICENSE-APACHE",
+      "package": "num-bigint",
+      "sha256": "03247df4052d0c0a0ef5746d01827dcce719e89d775b58c530f6b6f1a814a4ac",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.4.8"
+    },
+    "libpanic_unwind-9a6982b5613ae144": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "76f373e1a4cba8b94642e927aeb1b786b90fc664263e499df302fe2e26fbb031",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "librustc_demangle-b90cf45bba421ef1": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "aee5251d3cd413811fa6f8a793781376dd5b58da28e4398163f5557ebe929108",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libserde_core-b944e22ed356f6b0": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/serde_core-1.0.228/LICENSE-APACHE",
+      "package": "serde_core",
+      "sha256": "19a43a21789ee96677901b08326951558acaa8b5fa5b730dad6e1105d10f5d98",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.228"
+    },
+    "libserde_json-bd9a3513cd2e91e9": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/serde_json-1.0.150/LICENSE-APACHE",
+      "package": "serde_json",
+      "sha256": "1f5ddc2b6908920e6734082cfadc3bbad1e7cc542a9a158a894c72545af160d9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.150"
+    },
+    "libsha2-71477ba1ce0f97c9": {
+      "license": "MIT OR Apache-2.0",
+      "notice": "licenses/sha2-0.10.9/LICENSE-APACHE",
+      "package": "sha2",
+      "sha256": "4c3a4a934fdfa4abd75bbf229b0c5f0ab332e4af410d687321564e51a74fe76c",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.10.9"
+    },
+    "libstd-512d688ad63bc3c4": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "6b1d0581a7d28133c12c58ed61388a968fbcf1c2029bc237df5074fda258b084",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libstd_detect-2e160def0ea9d132": {
+      "notice": "metadata/rust/COPYRIGHT-library.html",
+      "sha256": "fcd74c76a621127e5f2d9d34bab5130d95f198e141145943c019127c0804f470",
+      "source": "rust-std",
+      "version": "1.99.0"
+    },
+    "libucrt": {
+      "notice": "Microsoft build tools terms; distribution review pending",
+      "sha256": "c3a20426b5142bfd0848468a3b95c47440759f0391ef2764e5020672811803cb",
+      "source": "Windows SDK",
+      "version": "10.0.26100.0"
+    },
+    "libvcruntime": {
+      "notice": "Microsoft build tools terms; distribution review pending",
+      "sha256": "e4f8daf356d63592ff6d6f7ad90c8c9da4c1230273ad113a9a2b56afd6bfcb04",
+      "source": "MSVC",
+      "version": "14.44.35207"
+    },
+    "libwinx-779ca37c40e89d1f": {
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "notice": "licenses/winx-0.36.4/LICENSE",
+      "package": "winx",
+      "sha256": "5b2482288184d234cf88bd460562e1d68936a9c07a028d54770fbd6d3c0a5baa",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.36.4"
+    },
+    "libzmij-567bd2f1557f7b9e": {
+      "license": "MIT",
+      "notice": "licenses/zmij-1.0.23/LICENSE-MIT",
+      "package": "zmij",
+      "sha256": "ff2a6e0495b9a5b7c8c8298137c8f89b72716ec2c8748a733c745bd9e5018d82",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.23"
+    }
+  },
+  "package_sha256": "c0a8f8fa34ae8076020f60812d807c5b6f8b6d05d37cfe2a271d01d726a29d84",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1",
+  "schema": "ailig.runtime-review/0.1",
+  "source_revision": "a50f52f63a8a6570ceee6501fa8da46f82cfba58",
+  "target": "x86_64-pc-windows-msvc",
+  "tools": {
+    "ailig": {
+      "binary_sha256": "221c35457d2c263a452dad3fdc318d5f2057eb5df38c649b2ca7b6bf577fa2ca",
+      "components": [
+        "libailig_validator-910ba80c52120465",
+        "liballoc-a363f509dabb8931",
+        "libcap_primitives-0b207ee80e75babe",
+        "libcmt",
+        "libcompiler_builtins-a775fe6e194ff2d3",
+        "libcore-4783344a2f21d44d",
+        "libcurve25519_dalek-12be5456d50611c8",
+        "libed25519-fc5541657ae0069b",
+        "libed25519_dalek-f6dd3e8c49218588",
+        "libfs2-d128e09d47b5282f",
+        "libgeneric_array-313ff5a5fc1b7c3b",
+        "libitoa-ff1e7b27168ae6ee",
+        "libmemchr-021d21e952c81e2a",
+        "libnum_bigint-2d657b5c4c8a773a",
+        "libpanic_unwind-9a6982b5613ae144",
+        "librustc_demangle-b90cf45bba421ef1",
+        "libserde_core-b944e22ed356f6b0",
+        "libserde_json-bd9a3513cd2e91e9",
+        "libsha2-71477ba1ce0f97c9",
+        "libstd-512d688ad63bc3c4",
+        "libstd_detect-2e160def0ea9d132",
+        "libucrt",
+        "libvcruntime",
+        "libwinx-779ca37c40e89d1f",
+        "libzmij-567bd2f1557f7b9e"
+      ],
+      "loaded": {
+        "apphelp.dll": {
+          "path": "System32/apphelp.dll",
+          "sha256": "00f29f8fc733ef5c7cbbbeb8c87b1683b2495b47b70c063f764409ddee498ccc"
+        },
+        "kernel32.dll": {
+          "path": "System32/kernel32.dll",
+          "sha256": "819be4f3062c3f2c364fc846bd27fe92f8b3b5c4a75b371355a1858b908bc1d7"
+        },
+        "kernelbase.dll": {
+          "path": "System32/KernelBase.dll",
+          "sha256": "c283e28401cf4b62221edac8627c61af6d54ed45d1f45146b61cc31c293544b1"
+        },
+        "ntdll.dll": {
+          "path": "System32/ntdll.dll",
+          "sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96"
+        },
+        "rpcrt4.dll": {
+          "path": "System32/rpcrt4.dll",
+          "sha256": "99cea9c889779c1a7d53831d76c4982e1a2102215940bdf674974eda7f7fef11"
+        },
+        "ws2_32.dll": {
+          "path": "System32/ws2_32.dll",
+          "sha256": "261ea4583a8aafb892c3b6931d31190825a50231cc23bc37a8bf8124e570895b"
+        }
+      },
+      "map_sha256": "add6915204390b500fba4cb8e2f4ba21e9347c0cb40f43274af5eec45a94cb88"
+    },
+    "ailig-float": {
+      "binary_sha256": "b0a7706d8867e0e5b06cc61ee60d8c529a8b3cb92d7481357ccab52052b2855c",
+      "components": [
+        "libailig_validator-910ba80c52120465",
+        "liballoc-a363f509dabb8931",
+        "libcmt",
+        "libcore-4783344a2f21d44d",
+        "libgeneric_array-313ff5a5fc1b7c3b",
+        "libitoa-ff1e7b27168ae6ee",
+        "libmemchr-021d21e952c81e2a",
+        "libnum_bigint-2d657b5c4c8a773a",
+        "libpanic_unwind-9a6982b5613ae144",
+        "librustc_demangle-b90cf45bba421ef1",
+        "libserde_core-b944e22ed356f6b0",
+        "libserde_json-bd9a3513cd2e91e9",
+        "libsha2-71477ba1ce0f97c9",
+        "libstd-512d688ad63bc3c4",
+        "libstd_detect-2e160def0ea9d132",
+        "libucrt",
+        "libvcruntime",
+        "libzmij-567bd2f1557f7b9e"
+      ],
+      "loaded": {
+        "apphelp.dll": {
+          "path": "System32/apphelp.dll",
+          "sha256": "00f29f8fc733ef5c7cbbbeb8c87b1683b2495b47b70c063f764409ddee498ccc"
+        },
+        "kernel.appcore.dll": {
+          "path": "System32/kernel.appcore.dll",
+          "sha256": "2dc22b4427bd7d73ebbe8f065c6be888c2b4c8557bb4e28f557232058803c6bf"
+        },
+        "kernel32.dll": {
+          "path": "System32/kernel32.dll",
+          "sha256": "819be4f3062c3f2c364fc846bd27fe92f8b3b5c4a75b371355a1858b908bc1d7"
+        },
+        "kernelbase.dll": {
+          "path": "System32/KernelBase.dll",
+          "sha256": "c283e28401cf4b62221edac8627c61af6d54ed45d1f45146b61cc31c293544b1"
+        },
+        "msvcrt.dll": {
+          "path": "System32/msvcrt.dll",
+          "sha256": "da67ee9117a096bff3d87e29e8fcbf1f4bbad5ecfdec0b45a0876d2b8ed8aa46"
+        },
+        "ntdll.dll": {
+          "path": "System32/ntdll.dll",
+          "sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96"
+        }
+      },
+      "map_sha256": "385b3e8ab6f9ebc9240bc024c70bdc9556700dc06133ab2e2f79ab96ff6b8f81"
+    },
+    "ailig-graph": {
+      "binary_sha256": "413f251c13e3970e50d9618ab592658a2d37f9701cb6ead92287f76dff9b7ef1",
+      "components": [
+        "libailig_validator-910ba80c52120465",
+        "liballoc-a363f509dabb8931",
+        "libcmt",
+        "libcompiler_builtins-a775fe6e194ff2d3",
+        "libcore-4783344a2f21d44d",
+        "libgeneric_array-313ff5a5fc1b7c3b",
+        "libitoa-ff1e7b27168ae6ee",
+        "libmemchr-021d21e952c81e2a",
+        "libnum_bigint-2d657b5c4c8a773a",
+        "libpanic_unwind-9a6982b5613ae144",
+        "librustc_demangle-b90cf45bba421ef1",
+        "libserde_core-b944e22ed356f6b0",
+        "libserde_json-bd9a3513cd2e91e9",
+        "libsha2-71477ba1ce0f97c9",
+        "libstd-512d688ad63bc3c4",
+        "libstd_detect-2e160def0ea9d132",
+        "libucrt",
+        "libvcruntime",
+        "libzmij-567bd2f1557f7b9e"
+      ],
+      "loaded": {
+        "apphelp.dll": {
+          "path": "System32/apphelp.dll",
+          "sha256": "00f29f8fc733ef5c7cbbbeb8c87b1683b2495b47b70c063f764409ddee498ccc"
+        },
+        "kernel.appcore.dll": {
+          "path": "System32/kernel.appcore.dll",
+          "sha256": "2dc22b4427bd7d73ebbe8f065c6be888c2b4c8557bb4e28f557232058803c6bf"
+        },
+        "kernel32.dll": {
+          "path": "System32/kernel32.dll",
+          "sha256": "819be4f3062c3f2c364fc846bd27fe92f8b3b5c4a75b371355a1858b908bc1d7"
+        },
+        "kernelbase.dll": {
+          "path": "System32/KernelBase.dll",
+          "sha256": "c283e28401cf4b62221edac8627c61af6d54ed45d1f45146b61cc31c293544b1"
+        },
+        "msvcrt.dll": {
+          "path": "System32/msvcrt.dll",
+          "sha256": "da67ee9117a096bff3d87e29e8fcbf1f4bbad5ecfdec0b45a0876d2b8ed8aa46"
+        },
+        "ntdll.dll": {
+          "path": "System32/ntdll.dll",
+          "sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96"
+        }
+      },
+      "map_sha256": "a7722557f9943be841bf2a289151b42c749ea1df135610c5707269d1cececf86"
+    },
+    "ailig-validator": {
+      "binary_sha256": "05253a3803c4586683f2f28ff21142f2d919b52b8e1f1665e918c87c47b2132c",
+      "components": [
+        "libailig_validator-910ba80c52120465",
+        "liballoc-a363f509dabb8931",
+        "libcap_primitives-0b207ee80e75babe",
+        "libcmt",
+        "libcompiler_builtins-a775fe6e194ff2d3",
+        "libcore-4783344a2f21d44d",
+        "libcurve25519_dalek-12be5456d50611c8",
+        "libed25519-fc5541657ae0069b",
+        "libed25519_dalek-f6dd3e8c49218588",
+        "libfs2-d128e09d47b5282f",
+        "libgeneric_array-313ff5a5fc1b7c3b",
+        "libitoa-ff1e7b27168ae6ee",
+        "libmemchr-021d21e952c81e2a",
+        "libnum_bigint-2d657b5c4c8a773a",
+        "libpanic_unwind-9a6982b5613ae144",
+        "librustc_demangle-b90cf45bba421ef1",
+        "libserde_core-b944e22ed356f6b0",
+        "libserde_json-bd9a3513cd2e91e9",
+        "libsha2-71477ba1ce0f97c9",
+        "libstd-512d688ad63bc3c4",
+        "libstd_detect-2e160def0ea9d132",
+        "libucrt",
+        "libvcruntime",
+        "libwinx-779ca37c40e89d1f",
+        "libzmij-567bd2f1557f7b9e"
+      ],
+      "loaded": {
+        "apphelp.dll": {
+          "path": "System32/apphelp.dll",
+          "sha256": "00f29f8fc733ef5c7cbbbeb8c87b1683b2495b47b70c063f764409ddee498ccc"
+        },
+        "kernel32.dll": {
+          "path": "System32/kernel32.dll",
+          "sha256": "819be4f3062c3f2c364fc846bd27fe92f8b3b5c4a75b371355a1858b908bc1d7"
+        },
+        "kernelbase.dll": {
+          "path": "System32/KernelBase.dll",
+          "sha256": "c283e28401cf4b62221edac8627c61af6d54ed45d1f45146b61cc31c293544b1"
+        },
+        "ntdll.dll": {
+          "path": "System32/ntdll.dll",
+          "sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96"
+        },
+        "rpcrt4.dll": {
+          "path": "System32/rpcrt4.dll",
+          "sha256": "99cea9c889779c1a7d53831d76c4982e1a2102215940bdf674974eda7f7fef11"
+        },
+        "ws2_32.dll": {
+          "path": "System32/ws2_32.dll",
+          "sha256": "261ea4583a8aafb892c3b6931d31190825a50231cc23bc37a8bf8124e570895b"
+        }
+      },
+      "map_sha256": "a851085e5fba6691b2c9e0519953274768f5903ed11a9dd8a925e1d350637ccd"
+    },
+    "native-float-oracle": {
+      "binary_sha256": "261bb35715dadbfef54062c9a611d961976be5478ec7fe2b13aa8f9c6cfd376c",
+      "components": [
+        "liballoc-a363f509dabb8931",
+        "libcmt",
+        "libcore-4783344a2f21d44d",
+        "libpanic_unwind-9a6982b5613ae144",
+        "librustc_demangle-b90cf45bba421ef1",
+        "libstd-512d688ad63bc3c4",
+        "libucrt",
+        "libvcruntime"
+      ],
+      "loaded": {
+        "apphelp.dll": {
+          "path": "System32/apphelp.dll",
+          "sha256": "00f29f8fc733ef5c7cbbbeb8c87b1683b2495b47b70c063f764409ddee498ccc"
+        },
+        "kernel.appcore.dll": {
+          "path": "System32/kernel.appcore.dll",
+          "sha256": "2dc22b4427bd7d73ebbe8f065c6be888c2b4c8557bb4e28f557232058803c6bf"
+        },
+        "kernel32.dll": {
+          "path": "System32/kernel32.dll",
+          "sha256": "819be4f3062c3f2c364fc846bd27fe92f8b3b5c4a75b371355a1858b908bc1d7"
+        },
+        "kernelbase.dll": {
+          "path": "System32/KernelBase.dll",
+          "sha256": "c283e28401cf4b62221edac8627c61af6d54ed45d1f45146b61cc31c293544b1"
+        },
+        "msvcrt.dll": {
+          "path": "System32/msvcrt.dll",
+          "sha256": "da67ee9117a096bff3d87e29e8fcbf1f4bbad5ecfdec0b45a0876d2b8ed8aa46"
+        },
+        "ntdll.dll": {
+          "path": "System32/ntdll.dll",
+          "sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96"
+        }
+      },
+      "map_sha256": "9e9f4114718457df53182b0a264b3a366c4ab4f5d34bbd86cd5a0f414d413b7f"
+    }
+  }
+}

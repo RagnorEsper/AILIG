@@ -3,13 +3,11 @@
 Criada por **Renato de Paula Moreira**, autor original da linguagem e do
 projeto AILIG. Consulte [Autoria](AUTHORS.md) e [Copyright](NOTICE).
 
-> **Estado em 2026-12-15.** O repositório ativo é `RagnorEsper/AILIG`.
-> O [M4 foi aceito](../docs/AILIG_M4_ACCEPTANCE.json) para Linux x86-64
-> e integrado à `main`. O [PR #3](https://github.com/RagnorEsper/AILIG/pull/3)
-> desenvolve o M5, começando pelo [subconjunto atômico u64](spec/AILIG_M5_ATOMIC_U64_0_1.md).
-> A [matriz normativa](evidence/normative_matrix_0_1.json) mantém três gaps
-> e `promotion_state=blocked`. O [handoff](../project_memory/ACTIVE_HANDOFF_2026_12_01.md)
-> registra o ponto de retomada.
+> **Estado em 19/12/2026.** A [revisão M0–M9](../docs/AILIG_M0_M9_REVIEW.md)
+> delimita o escopo experimental. A [matriz normativa](evidence/normative_matrix_0_1.json)
+> mantém abertas as lacunas `systems-effects` e `ai-graph-patch`.
+> Consulte o [estado atual](../project_memory/CURRENT_STATE.md) e o
+> [roteiro de retomada](../project_memory/RECOVERY_PROMPT.md).
 
 AILIG e a plataforma linguistica nativa planejada para o CDBOS. Este diretorio
 contem o bootstrap executavel da especificacao e das ferramentas. Ele ja possui

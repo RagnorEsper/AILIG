@@ -16,6 +16,8 @@ RULES = {
 
 def check_steps(projected_cir, plan, *, terminal_traps):
     """Compare ordered CIR sites with the corresponding planned rules."""
+    if type(terminal_traps) is not bool:
+        raise ValueError("terminal trap configuration must be boolean")
     if len(projected_cir) != len(plan):
         raise ValueError("missing or extra lowering step")
     seen = set()
@@ -67,6 +69,7 @@ _CIR_OPCODES = {**_CIR_ADDITIONS, "call.pure": "call.direct", "call.table": "cal
 
 def check_linked_cir(linked, plan, *, terminal_traps, source=None, source_map=None):
     """Validate linked CIR and compare its complete fixture operation records."""
+    from ailig.memory_json_0_4 import equal
     from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 
     linked = validate_structured_linked_module_0_3(linked)
@@ -99,7 +102,7 @@ def check_linked_cir(linked, plan, *, terminal_traps, source=None, source_map=No
     for (site, _), operation, step in zip(projected, operations, plan, strict=True):
         if not isinstance(step, dict) or set(step) != {"site", "rule", "operation"}:
             raise ValueError(f"invalid plan step at {site}")
-        if step["operation"] != operation:
+        if not equal(operation, step["operation"]):
             raise ValueError(f"plan operation differs from CIR at {site}")
     check_steps(
         projected,

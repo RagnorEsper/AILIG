@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import shutil
 import stat
+import subprocess
 from tempfile import TemporaryDirectory
 import zipfile
 
@@ -49,6 +50,10 @@ def add_notices(source, output, extra):
 def build_pair(repository, binaries, first, second, *, target, revision, oracle_binary):
     report, texts = inventory(repository, target)
     extra = payload(report, texts)
+    sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
+    docs = sysroot / "share/doc/rust"
+    for path in [docs / "COPYRIGHT-library.html", *sorted((docs / "licenses").glob("*.txt"))]:
+        extra["metadata/rust/" + path.relative_to(docs).as_posix()] = path.read_bytes()
     extra["LICENSE"] = (repository / "ailig/LICENSE").read_bytes()
     extra["NOTICE"] = (repository / "ailig/NOTICE").read_bytes()
     extra["AUTHORS.md"] = (repository / "ailig/AUTHORS.md").read_bytes()

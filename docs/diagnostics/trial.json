@@ -1,0 +1,62 @@
+[
+  [
+    {
+      "task": "G1",
+      "enhanced": false,
+      "prompt_sha256": "ae11ce9dddde5052e445097219a0f1ce1a1b31e7adbc590a1e104e8d46129ddb",
+      "answer": "ailig 0.3\nmodule novel.median\nprofile pure\nfn larger(a:u64,b:u64) -> u64\n  block entry(a:u64,b:u64)\n    let less:bool = u64.lt a b\n    branch less then take_b(b) else take_a(a)\n  block take_b(right:u64)\n    return right\n  block take_a(left:u64)\n    return left\nend\nexport fn main(a:u64,b:u64,c:u64) -> u64\n  block entry(a:u64,b:u64,c:u64)\n    let lo:u64 = call smaller a b\n    let hi:u64 = call larger a b\n    let clamped:u64 = call larger lo c\n    let answer:u64 = call smaller clamped hi\n    return answer\nend\nfn smaller(a:u64,b:u64) -> u64\n  block entry(a:u64,b:u64)\n    let less:bool = u64.lt a b\n    branch less then take_a(a) else take_b(b)\n  block take_a(left:u64)\n    return left\n  block take_b(right:u64)\n    return right\nend\n",
+      "usage": {
+        "input_tokens": 15988,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 248,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "task": "G1",
+      "enhanced": true,
+      "prompt_sha256": "d6931848b3396e6224fb67514befe63bfe076a403f171971a5c7bacc49ce6c58",
+      "answer": "ailig 0.3\nmodule novel.median\nprofile pure\nfn larger(a:u64,b:u64) -> u64\n  block entry(a:u64,b:u64)\n    let less:bool = u64.lt a b\n    branch less then forward(b) else done(a)\n  block forward(selected:u64)\n    jump done(selected)\n  block done(value:u64)\n    return value\nend\nexport fn main(a:u64,b:u64,c:u64) -> u64\n  block entry(a:u64,b:u64,c:u64)\n    let lo:u64 = call smaller a b\n    let hi:u64 = call larger a b\n    let clamped:u64 = call larger lo c\n    let answer:u64 = call smaller clamped hi\n    return answer\nend\nfn smaller(a:u64,b:u64) -> u64\n  block entry(a:u64,b:u64)\n    let less:bool = u64.lt a b\n    branch less then forward(a) else done(b)\n  block forward(selected:u64)\n    jump done(selected)\n  block done(value:u64)\n    return value\nend\n",
+      "usage": {
+        "input_tokens": 14651,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 242,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "task": "G6",
+      "enhanced": true,
+      "prompt_sha256": "4231d4ea8359a93e80925bd649dfb019b3bb574bbf5abf3a0261928d6d83cbff",
+      "answer": "ailig 0.3\nmodule novel.grid\nprofile pure\nexport fn main(grid:array<u64,16>) -> u64\n  block entry(grid:array<u64,16>)\n    let d0:u64 = array.get 0 grid\n    let w1:u64 = array.get 1 grid\n    let d1:u64 = u64.add.saturating d0 w1\n    let w2:u64 = array.get 2 grid\n    let d2:u64 = u64.add.saturating d1 w2\n    let w3:u64 = array.get 3 grid\n    let d3:u64 = u64.add.saturating d2 w3\n    let w4:u64 = array.get 4 grid\n    let d4:u64 = u64.add.saturating d0 w4\n    let w5:u64 = array.get 5 grid\n    let d5:u64 = call path d4 d1 w5\n    let w6:u64 = array.get 6 grid\n    let d6:u64 = call path d5 d2 w6\n    let w7:u64 = array.get 7 grid\n    let d7:u64 = call path d6 d3 w7\n    let w8:u64 = array.get 8 grid\n    let d8:u64 = u64.add.saturating d4 w8\n    let w9:u64 = array.get 9 grid\n    let d9:u64 = call path d8 d5 w9\n    let w10:u64 = array.get 10 grid\n    let d10:u64 = call path d9 d6 w10\n    let w11:u64 = array.get 11 grid\n    let d11:u64 = call path d10 d7 w11\n    let w12:u64 = array.get 12 grid\n    let d12:u64 = u64.add.saturating d8 w12\n    let w13:u64 = array.get 13 grid\n    let d13:u64 = call path d12 d9 w13\n    let w14:u64 = array.get 14 grid\n    let d14:u64 = call path d13 d10 w14\n    let w15:u64 = array.get 15 grid\n    let d15:u64 = call path d14 d11 w15\n    return d15\nend\nfn path(left:u64,up:u64,weight:u64) -> u64\n  block entry(left:u64,up:u64,weight:u64)\n    let cheaper:bool = u64.lt left up\n    branch cheaper then cost(left,weight) else from_up(up,weight)\n  block from_up(base:u64,weight:u64)\n    jump cost(base,weight)\n  block cost(base:u64,weight:u64)\n    let total:u64 = u64.add.saturating base weight\n    return total\nend\n",
+      "usage": {
+        "input_tokens": 15018,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 622,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "task": "G6",
+      "enhanced": false,
+      "prompt_sha256": "e0053e0490350c383f9bbfb6f8f554b906b05f2072d6c66dd616fa52e1cf1a6b",
+      "answer": "ailig 0.3\nmodule novel.grid\nprofile pure\nexport fn main(grid:array<u64,16>) -> u64\n  block entry(grid:array<u64,16>)\n    let d0:u64 = array.get 0 grid\n    let w1:u64 = array.get 1 grid\n    let d1:u64 = u64.add.saturating d0 w1\n    let w2:u64 = array.get 2 grid\n    let d2:u64 = u64.add.saturating d1 w2\n    let w3:u64 = array.get 3 grid\n    let d3:u64 = u64.add.saturating d2 w3\n    let w4:u64 = array.get 4 grid\n    let d4:u64 = u64.add.saturating d0 w4\n    let w5:u64 = array.get 5 grid\n    let d5:u64 = call path d4 d1 w5\n    let w6:u64 = array.get 6 grid\n    let d6:u64 = call path d5 d2 w6\n    let w7:u64 = array.get 7 grid\n    let d7:u64 = call path d6 d3 w7\n    let w8:u64 = array.get 8 grid\n    let d8:u64 = u64.add.saturating d4 w8\n    let w9:u64 = array.get 9 grid\n    let d9:u64 = call path d8 d5 w9\n    let w10:u64 = array.get 10 grid\n    let d10:u64 = call path d9 d6 w10\n    let w11:u64 = array.get 11 grid\n    let d11:u64 = call path d10 d7 w11\n    let w12:u64 = array.get 12 grid\n    let d12:u64 = u64.add.saturating d8 w12\n    let w13:u64 = array.get 13 grid\n    let d13:u64 = call path d12 d9 w13\n    let w14:u64 = array.get 14 grid\n    let d14:u64 = call path d13 d10 w14\n    let w15:u64 = array.get 15 grid\n    let d15:u64 = call path d14 d11 w15\n    return d15\nend\nfn path(left:u64,up:u64,weight:u64) -> u64\n  block entry(left:u64,up:u64,weight:u64)\n    let cheaper:bool = u64.lt left up\n    branch cheaper then cost_left(left,weight) else cost_up(up,weight)\n  block cost_left(base_left:u64,weight_left:u64)\n    let total_left:u64 = u64.add.saturating base_left weight_left\n    return total_left\n  block cost_up(base_up:u64,weight_up:u64)\n    let total_up:u64 = u64.add.saturating base_up weight_up\n    return total_up\nend\n",
+      "usage": {
+        "input_tokens": 14973,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 648,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ]
+]

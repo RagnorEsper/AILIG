@@ -1,0 +1,13 @@
+ailig 0.4
+module native.nested
+profile freestanding
+export fn main(arg:record<body:record<a:u8,b:u64>,c:u16>) -> record<head:u16,pair:record<code:u8,data:u64>>
+  block entry(arg:record<body:record<a:u8,b:u64>,c:u16>)
+    let body:record<a:u8,b:u64> = record.get body arg
+    let a:u8 = record.get a body
+    let b:u64 = record.get b body
+    let c:u16 = record.get c arg
+    let pair:record<code:u8,data:u64> = record.make a b
+    let out:record<head:u16,pair:record<code:u8,data:u64>> = record.make c pair
+    return out
+end

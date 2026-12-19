@@ -202,6 +202,23 @@ class NormativeMatrixTests(unittest.TestCase):
         self.assertIn("variant", semantics)
         self.assertIn("option", semantics)
 
+    def test_hosted_abi_requires_scoped_contract_and_platform_evidence(self):
+        matrix = self.matrix()
+        specs = {item["path"]: item for item in matrix["specifications"]}
+        self.assertEqual("normative", specs["spec/HOSTED_CAPABILITY_ABI_0_5.md"]["classification"])
+        self.assertNotIn("hosted-capability-abi", {g["subject"] for g in matrix["semantic_gaps"]})
+        record = json.loads((ROOT.parent / "docs/AILIG_M7_ACCEPTANCE.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(record["imports"]), {"clock", "read", "create", "network", "process"})
+        self.assertRegex(record["implementation_sha"], r"^[0-9a-f]{40}$")
+        self.assertEqual(set(record["rust_jobs"]), {"ubuntu-24.04", "windows-2022"})
+        for run in record["workflows"] + list(record["rust_jobs"].values()):
+            self.assertEqual(run["conclusion"], "success")
+            self.assertIn(str(run["id"]), run["url"])
+        for file, names in record["witnesses"].items():
+            source = (ROOT.parent / file).read_text(encoding="utf-8")
+            for name in names:
+                self.assertIn(name + "(", source)
+
     def test_reproducible_float_gap_has_normative_contract_and_full_profile_corpus(self) -> None:
         matrix = self.matrix()
         self.assertNotIn("floating-point", {gap["subject"] for gap in matrix["semantic_gaps"]})

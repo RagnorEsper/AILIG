@@ -1,0 +1,19 @@
+ailig 0.4
+module native.calls
+profile freestanding
+fn extract(arg:record<body:record<a:u8,b:u64>,c:u16>) -> record<a:u8,b:u64>
+  block entry(arg:record<body:record<a:u8,b:u64>,c:u16>)
+    let body:record<a:u8,b:u64> = record.get body arg
+    return body
+end
+export fn main(arg:record<body:record<a:u8,b:u64>,c:u16>) -> option<record<a:u8,b:u64>>
+  block entry(arg:record<body:record<a:u8,b:u64>,c:u16>)
+    let body:record<a:u8,b:u64> = call extract arg
+    let result:option<record<a:u8,b:u64>> = call wrap body
+    return result
+end
+fn wrap(body:record<a:u8,b:u64>) -> option<record<a:u8,b:u64>>
+  block entry(body:record<a:u8,b:u64>)
+    let result:option<record<a:u8,b:u64>> = option.some body
+    return result
+end

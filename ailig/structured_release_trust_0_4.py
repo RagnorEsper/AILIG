@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.ed25519 import verify
 from ailig.structured_dependency_solver_0_4 import validate_structured_package_release_0_4
 from ailig.validator import canonical_bytes,canonical_hash
@@ -17,7 +18,7 @@ def build_structured_release_trust_policy_0_4(policy_id:str,trusted_public_keys:
  if not isinstance(threshold,int) or isinstance(threshold,bool) or threshold<1 or threshold>len(trusted_public_keys):raise ValueError("invalid trust threshold")
  unsigned={"schema":"ailig.structured-release-trust-policy/0.4","policy_id":policy_id,"trusted_public_keys":trusted_public_keys,"threshold":threshold,"read_only":True};return {**unsigned,"policy_sha256":canonical_hash(unsigned)}
 def validate_structured_release_trust_policy_0_4(value:Any)->dict[str,Any]:
- if not isinstance(value,dict) or value!=build_structured_release_trust_policy_0_4(value.get("policy_id"),value.get("trusted_public_keys"),value.get("threshold")):raise ValueError("structured release trust policy mismatch")
+ if not isinstance(value,dict) or not equal(build_structured_release_trust_policy_0_4(value.get("policy_id"),value.get("trusted_public_keys"),value.get("threshold")), value):raise ValueError("structured release trust policy mismatch")
  return value
 def build_structured_release_attestation_0_4(release:Any,signatures:list[dict[str,str]])->dict[str,Any]:
  release=validate_structured_package_release_0_4(release)
@@ -30,7 +31,7 @@ def evaluate_structured_release_trust_0_4(attestation:Any,policy:Any)->dict[str,
  policy=validate_structured_release_trust_policy_0_4(policy)
  if not isinstance(attestation,dict):raise ValueError("attestation must be object")
  expected=build_structured_release_attestation_0_4(attestation.get("release"),attestation.get("signatures"))
- if attestation!=expected:raise ValueError("structured release attestation mismatch")
+ if not equal(expected, attestation):raise ValueError("structured release attestation mismatch")
  attestation=expected
  message=canonical_bytes(attestation["release"]);trusted=set(policy["trusted_public_keys"]);valid=[]
  for item in attestation["signatures"]:
@@ -53,7 +54,7 @@ def build_trusted_structured_release_registry_0_4(attestations:list[dict[str,Any
 def validate_trusted_structured_release_registry_0_4(value:Any,policy:Any)->dict[str,Any]:
  if not isinstance(value,dict):raise ValueError("trusted registry must be object")
  expected=build_trusted_structured_release_registry_0_4(value.get("attestations"),policy)
- if value!=expected:raise ValueError("trusted structured release registry mismatch")
+ if not equal(expected, value):raise ValueError("trusted structured release registry mismatch")
  return value
 def structured_release_trust_transition_statement_0_4(previous_policy:Any,next_policy:Any,revoked_public_keys:list[str])->dict[str,Any]:
  previous_policy=validate_structured_release_trust_policy_0_4(previous_policy);next_policy=validate_structured_release_trust_policy_0_4(next_policy)
@@ -76,5 +77,5 @@ def build_structured_release_trust_transition_0_4(previous_policy:Any,next_polic
 def validate_structured_release_trust_transition_0_4(value:Any,previous_policy:Any)->dict[str,Any]:
  if not isinstance(value,dict):raise ValueError("trust transition must be object")
  statement=value.get("statement",{});expected=build_structured_release_trust_transition_0_4(previous_policy,statement.get("next_policy"),statement.get("revoked_public_keys"),value.get("signatures"))
- if value!=expected:raise ValueError("structured release trust transition mismatch")
+ if not equal(expected, value):raise ValueError("structured release trust transition mismatch")
  return value

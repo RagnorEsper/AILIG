@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "ailig/**"
+      - "docs/fixtures/ailig_m3_aggregate_call.s"
+      - "docs/fixtures/ailig_m3_target_abi_0_1.json"
       - ".github/workflows/ailig-toolchain-packages.yml"
 
 permissions:
@@ -12,6 +14,9 @@ permissions:
 
 jobs:
   package:
+    outputs:
+      linux: ${{ steps.pack.outputs.linux }}
+      windows: ${{ steps.pack.outputs.windows }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,12 +40,29 @@ jobs:
         with:
           targets: ${{ matrix.target }}
           components: rustfmt
+      - name: Select MSVC and SDK library search path for native inventory
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          if not defined LIB exit /b 1
+          echo LIB=%LIB%>>"%GITHUB_ENV%"
       - name: Build pinned native executables
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
-        run: cargo build --release --locked --bins --target ${{ matrix.target }} --manifest-path ailig/validator-rs/Cargo.toml
+          AILIG_PACKAGE_TARGET: ${{ matrix.target }}
+        shell: python
+        run: |
+          import os, subprocess, sys
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          from ailig.packaging.runtime_review import link_flag, bundle
+          for name in bundle.BINARIES:
+              subprocess.run(["cargo", "rustc", "--release", "--locked", "--bin", name,
+                              "--target", os.environ["AILIG_PACKAGE_TARGET"],
+                              "--manifest-path", "ailig/validator-rs/Cargo.toml", "--",
+                              "-C", link_flag(os.environ["RUNNER_TEMP"], name)], check=True)
       - name: Verify bundle safety tests
-        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 -v
+        run: python -m unittest ailig.tests.test_toolchain_bundle_0_4 ailig.packaging.test_distribution ailig.packaging.test_resources -v
       - name: Compare rational floats with independent native arithmetic
         shell: python
         env:
@@ -60,6 +82,8 @@ jobs:
           args = ["rustc", "-O", "--edition", "2024", "--target", target, str(source), "-o", str(oracle)]
           if "windows-msvc" in target:
               args += ["-C", "target-feature=+crt-static"]
+          from ailig.packaging.runtime_review import link_flag
+          args += ["-C", link_flag(temp, "native-float-oracle")]
           subprocess.run(args, check=True)
           rational = root / "ailig/validator-rs/target" / target / "release" / ("ailig-float" + suffix)
           head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -72,6 +96,7 @@ jobs:
           path: ${{ runner.temp }}/native-float-report.json
           if-no-files-found: error
       - name: Package and test from isolated installed directory
+        id: pack
         shell: python
         env:
           AILIG_PACKAGE_TARGET: ${{ matrix.target }}
@@ -97,16 +122,224 @@ jobs:
           )
           checksum = temp / (output.name + ".sha256")
           checksum.write_text(package["sha256"] + "  " + output.name + "\n", encoding="utf-8")
+          key = "windows" if "windows" in target else "linux"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+              print(key + "=" + package["sha256"], file=outputs)
           prefix = temp / "ailig-installed"
           install(output, prefix, package["sha256"])
+          from ailig.packaging.transitive import trace
+          closure = trace(prefix, target, head, package["sha256"])
+          from ailig.packaging.runtime_review import review
+          runtime = review(prefix, temp, closure)
+          (temp / "runtime.json").write_text(json.dumps(runtime, sort_keys=True, indent=2), encoding="utf-8")
+          (temp / "closure.json").write_text(json.dumps(closure, sort_keys=True, indent=2), encoding="utf-8")
           subprocess.run([sys.executable, str(prefix / "bundle.py"), "smoke", str(prefix)], cwd=temp, check=True)
-          subprocess.run([sys.executable, str(prefix / "bundle.py"), "conformance", str(prefix)], cwd=temp, check=True)
+          report = json.loads(subprocess.check_output(
+              [sys.executable, "-I", str(prefix / "bundle.py"), "conformance", str(prefix)], cwd=temp))
+          if report["source_revision"] != head or report["status"] != "passed":
+              raise SystemExit("installed conformance identity mismatch")
+          for key, count in (("integers", 181), ("types", 70), ("memory", 45), ("effects", 31)):
+              if report[key]["status"] != "passed" or report[key]["cases"] != count:
+                  raise SystemExit("incomplete installed suite: " + key)
+          if report["memory"]["rejected"] != 20:
+              raise SystemExit("incomplete memory rejection suite")
+          if target == "x86_64-unknown-linux-gnu" and report.get("shared") != dict(
+                  status="passed", cases=16, schedules=704):
+              raise SystemExit("shared memory model coverage differs")
+          evidence = dict(target=target, package_sha256=package["sha256"], report=report)
           if target == "x86_64-unknown-linux-gnu":
-              subprocess.run([sys.executable, str(prefix / "bundle.py"), "native-smoke", str(prefix)], cwd=temp, check=True)
+              native = json.loads(subprocess.check_output(
+                  [sys.executable, str(prefix / "bundle.py"), "native-smoke", str(prefix)], cwd=temp))
+              if native["abi"]["calls"] != 4 or native["status"] != "passed":
+                  raise SystemExit("incomplete native ABI checks")
+              aggregate = native["abi"]["aggregate_fixture"]
+              fixture = root / "docs/fixtures/ailig_m3_aggregate_call.s"
+              if (aggregate["calls"] != 33 or aggregate["rejected"] != 6 or
+                      aggregate["fixture_sha256"] != hashlib.sha256(fixture.read_bytes()).hexdigest()):
+                  raise SystemExit("aggregate ABI evidence differs")
+              records = native["abi"]["compiled_records"]
+              if set(records) != {"copy", "option", "none", "nested", "wrapped", "empty", "project", "calls", "chain"}:
+                  raise SystemExit("missing record emission evidence")
+              for mode, row in records.items():
+                  example = root / f"ailig/examples/m9_record_{mode}.ailig"
+                  if row["calls"] != 4 or row["source_sha256"] != hashlib.sha256(example.read_bytes()).hexdigest():
+                      raise SystemExit("record emission evidence differs")
+              evidence["abi"] = native["abi"]
+          (temp / "installed.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-installed-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/installed.json
+            ${{ runner.temp }}/closure.json
+            ${{ runner.temp }}/runtime.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: ailig-toolchain-${{ matrix.target }}
           path: |
             ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip
             ${{ runner.temp }}/ailig-0.1.0-local-${{ matrix.target }}.zip.sha256
+          if-no-files-found: error
+
+  audit:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            key: linux
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            key: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-${{ matrix.target }}
+      - name: Verify downloaded package without checkout
+        shell: python
+        env:
+          TARGET: ${{ matrix.target }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          DIGEST: ${{ needs.package.outputs[matrix.key] }}
+        run: |
+          import hashlib, os, pathlib, subprocess, sys, zipfile
+          target = os.environ["TARGET"]
+          package = pathlib.Path("ailig-0.1.0-local-" + target + ".zip").resolve()
+          digest = os.environ["DIGEST"]
+          if hashlib.sha256(package.read_bytes()).hexdigest() != digest:
+              raise SystemExit("download differs from build output")
+          if pathlib.Path(str(package) + ".sha256").read_text().strip() != digest + "  " + package.name:
+              raise SystemExit("checksum file differs from build output")
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          cli = temp / "audit.py"
+          with zipfile.ZipFile(package) as archive:
+              cli.write_bytes(archive.read("bundle.py"))
+          os.environ["PATH"] = str(temp / "empty-path")
+          report = subprocess.check_output(
+              [sys.executable, "-I", str(cli), "audit", str(package), "--sha256", digest,
+               "--target", target, "--revision", os.environ["REVISION"]], cwd=temp)
+          pathlib.Path("audit.json").write_bytes(report)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-audit-${{ matrix.target }}
+          path: audit.json
+          if-no-files-found: error
+
+  inspect:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-${{ matrix.target }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-audit-${{ matrix.target }}
+          path: input
+      - name: Match installed binaries and inspect ELF or PE imports
+        env:
+          TARGET: ${{ matrix.target }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 -m ailig.packaging.audit_distribution \
+            "input/ailig-0.1.0-local-$TARGET.zip" input/audit.json \
+            --target "$TARGET" --revision "$REVISION" > distribution.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-distribution-${{ matrix.target }}
+          path: distribution.json
+          if-no-files-found: error
+
+  linux-runtime:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DIGEST: ${{ needs.package.outputs.linux }}
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ailig-toolchain-x86_64-unknown-linux-gnu
+          path: input
+      - name: Run offline in a minimal Python image without the checkout
+        run: |
+          cp ailig/toolchain_bundle_0_4.py input/bundle.py
+          image=python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+          docker pull "$image"
+          echo "$image" > image.txt
+          docker run --rm --network none --read-only --cap-drop ALL --user 65534:65534 \
+            --tmpfs /tmp:exec,mode=1777,size=512m -v "$PWD/input:/input:ro" \
+            -e DIGEST -e REVISION "$image" sh -ec '
+              for tool in rustc cargo git cc; do
+                if command -v "$tool"; then exit 1; fi
+              done
+              cd /tmp
+              set -- /input/*.zip
+              python -I /input/bundle.py audit "$1" --sha256 "$DIGEST" \
+                --revision "$REVISION" --target x86_64-unknown-linux-gnu
+              python -I /input/bundle.py install "$1" /tmp/dist --sha256 "$DIGEST" >/dev/null
+              python -I /tmp/dist/bundle.py conformance /tmp/dist >&2
+            ' > offline.json
+      - name: Measure structured CLI and native ELF processes
+        run: |
+          python3 -m ailig.packaging.resources input/*.zip --sha256 "$DIGEST" \
+            --revision "$REVISION" > resources.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-linux-runtime
+          path: |
+            image.txt
+            offline.json
+            resources.json
+          if-no-files-found: error
+
+  candidate:
+    needs: [package, inspect, linux-runtime]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ailig-*
+          path: evidence
+          merge-multiple: false
+      - name: Cross-check both packages and their evidence
+        env:
+          LINUX: ${{ needs.package.outputs.linux }}
+          WINDOWS: ${{ needs.package.outputs.windows }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 -m unittest ailig.packaging.test_candidate ailig.packaging.test_signature -v
+          python3 -m ailig.packaging.candidate evidence --revision "$REVISION" \
+            --run-id "$GITHUB_RUN_ID" --linux "$LINUX" --windows "$WINDOWS" > candidate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ailig-package-candidate
+          path: candidate.json
           if-no-files-found: error

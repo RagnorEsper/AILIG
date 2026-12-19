@@ -1,0 +1,11 @@
+ailig 0.4
+module native.copy
+profile freestanding
+export fn main(arg:record<a:u8,b:u64,c:u16>) -> record<first:u16,last:u8,middle:u64>
+  block entry(arg:record<a:u8,b:u64,c:u16>)
+    let a:u8 = record.get a arg
+    let b:u64 = record.get b arg
+    let c:u16 = record.get c arg
+    let out:record<first:u16,last:u8,middle:u64> = record.make c a b
+    return out
+end

@@ -1,0 +1,63 @@
+{
+  "schema": "ailig.experimental-benchmark-reference/0.1",
+  "reference": "315ee5f8419def6955243b60da9113c21cc3437d",
+  "ailig_tree": "893ea5d61197f60bed4bf769e621c3db22f37df7",
+  "pull_request": 11,
+  "workflow_runs": [
+    {
+      "name": "AILIG M3 contract",
+      "id": 50285413614,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413614"
+    },
+    {
+      "name": "AILIG reproducible Rust build",
+      "id": 50285413630,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413630"
+    },
+    {
+      "name": "AILIG third-party inventory",
+      "id": 50285413641,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413641"
+    },
+    {
+      "name": "AILIG M4 scalar ELF",
+      "id": 50285413669,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413669"
+    },
+    {
+      "name": "AILIG CIR 10k differential fuzz",
+      "id": 50285413682,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413682"
+    },
+    {
+      "name": "AILIG CIR structural differential fuzz",
+      "id": 50285413686,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413686"
+    },
+    {
+      "name": "AILIG conformance",
+      "id": 50285413790,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413790"
+    },
+    {
+      "name": "AILIG CIR structural canonical round-trip",
+      "id": 50285413920,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285413920"
+    },
+    {
+      "name": "AILIG experimental toolchain packages",
+      "id": 50285414002,
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50285414002"
+    }
+  ],
+  "pilot_sha256": "731595ac204056a3441c2c688738e3fd36b70ddbb0ce4ffad7910c21b901d92f"
+}

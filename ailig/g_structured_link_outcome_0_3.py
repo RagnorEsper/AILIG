@@ -6,6 +6,7 @@ from ailig.g_structured_linker_0_3 import link_g_structured_packages_0_3
 from ailig.validator import canonical_hash
 def _failure(phase:str,code:str,detail:str)->dict[str,str]:return {"phase":phase,"code":code,"detail":detail}
 def _classify(message:str)->dict[str,str]:
+ if message.startswith("undeclared package call:"):return _failure("import","undeclared_call","package call requires an explicit import")
  if "inventory" in message:return _failure("resolution","invalid_inventory","resolved package inventory differs from lock")
  if "identity differs" in message:return _failure("resolution","identity_mismatch","resolved package identity differs from lock")
  if "not locked" in message:return _failure("import","package_not_locked","import package is absent from lock")

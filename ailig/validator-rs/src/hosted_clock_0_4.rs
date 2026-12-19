@@ -146,7 +146,7 @@ pub fn validate_artifact(artifact: &Value) -> Result<()> {
     Ok(())
 }
 
-fn preflight(artifact: &Value, arguments: &Value) -> Result<()> {
+pub(crate) fn preflight(artifact: &Value, arguments: &Value) -> Result<()> {
     validate_artifact(artifact)?;
     let args = arguments
         .as_array()
@@ -316,6 +316,16 @@ struct AuthorityState {
 #[derive(Clone)]
 pub struct ClockAuthority(Arc<Mutex<AuthorityState>>);
 impl ClockAuthority {
+    pub(crate) fn flow_scope(&self) -> Result<Value> {
+        let state = self.0.lock().map_err(|_| "clock authority poisoned")?;
+        if state.cancelled || !state.revoked.is_empty() || state.start.elapsed() >= state.ttl {
+            return Err("inactive clock grant".into());
+        }
+        Ok(
+            json!({"artifact":state.artifact,"epoch":state.epoch,"calls":state.remaining,
+                  "grants":state.grants,"ttl_ms":state.ttl.as_millis()}),
+        )
+    }
     pub fn new(
         artifact: &str,
         grants: BTreeMap<String, BTreeSet<String>>,

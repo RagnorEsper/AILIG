@@ -5,6 +5,7 @@ import hashlib
 import re
 from typing import Any
 
+from ailig.memory_json_0_4 import equal
 from ailig.bounded_execution_outcome_0_3 import execute_typed_function_body_outcome_0_3
 from ailig.g_bounded_parser_0_3 import compile_g_bounded_0_3
 from ailig.g_bounded_source_map_0_3 import build_g_bounded_source_map_0_3
@@ -94,7 +95,7 @@ def run_bounded_project_tests_0_3(build: dict[str, Any], tests: list[dict[str, A
         if test != expected_test:
             raise ValidationError("$.tests", "test case identity mismatch")
         names.append(test["name"]); outcome = execute_bounded_project_0_3(build, test["arguments"])
-        passed = outcome["status"] == "succeeded" and outcome["receipt"]["result"]["value"] == test["expected"]
+        passed = outcome["status"] == "succeeded" and equal(test["expected"], outcome["receipt"]["result"]["value"])
         results.append({"name": test["name"], "test_sha256": test["test_sha256"], "status": "passed" if passed else "failed", "outcome_sha256": outcome["outcome_sha256"]})
     if names != sorted(set(names)):
         raise ValidationError("$.tests", "test names must be unique")

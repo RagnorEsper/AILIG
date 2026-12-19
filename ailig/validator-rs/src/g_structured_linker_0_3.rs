@@ -117,6 +117,12 @@ fn rebind(body: &Value, interface: &Value, name: &str, package: Option<&str>) ->
                         "{package}.{}",
                         operation["callee"].as_str().unwrap()
                     ));
+                } else if operation["op"] == "call.table" {
+                    let names = crate::indirect_call_0_4::targets(operation)?
+                        .into_iter()
+                        .map(|callee| format!("{package}.{callee}"))
+                        .collect::<Vec<_>>();
+                    operation["callees"] = json!(names);
                 }
             }
         }
@@ -288,6 +294,26 @@ pub fn link_g_structured_packages_0_3(
         .iter()
         .map(|v| v.0.clone())
         .collect::<BTreeSet<_>>();
+    let declared = imports
+        .iter()
+        .map(|item| format!("{}.{}", item.package, item.function))
+        .collect::<BTreeSet<_>>();
+    for name in &root_names {
+        for block in bodies[name]["blocks"].as_array().unwrap() {
+            for operation in block["operations"].as_array().unwrap() {
+                let calls = match operation["op"].as_str() {
+                    Some("call.pure") => vec![operation["callee"].as_str().unwrap()],
+                    Some("call.table") => crate::indirect_call_0_4::targets(operation)?,
+                    _ => continue,
+                };
+                for callee in calls {
+                    if !root_names.contains(callee) && !declared.contains(callee) {
+                        return Err(format!("undeclared package call: {callee}"));
+                    }
+                }
+            }
+        }
+    }
     let mut final_bodies = BTreeMap::new();
     for (name, body) in &bodies {
         if root_names.contains(name) {
@@ -318,4 +344,14 @@ pub fn link_g_structured_packages_0_3(
     let mut value = json!({"schema":"ailig.structured-package-link/0.3","source_sha256":format!("{:x}",Sha256::digest(source.as_bytes())),"lock_sha256":lock["lock_sha256"],"imports":bindings,"linked":linked,"read_only":true});
     value["link_sha256"] = json!(canonical_hash(&value)?);
     Ok(value)
+}
+
+pub(crate) fn imported_packages(source: &str) -> Result<BTreeSet<String>> {
+    let mut packages = BTreeSet::new();
+    for (index, line) in source.lines().enumerate() {
+        if let Some(import) = parse_import(line.trim(), index + 1)? {
+            packages.insert(import.package);
+        }
+    }
+    Ok(packages)
 }

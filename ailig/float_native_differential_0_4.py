@@ -70,7 +70,7 @@ def campaign(oracle: Path, rational_binary: Path, *, source_revision: str, seed:
             program = {'schema': 'ailig.soft-float-program/0.4', 'mode': 'reproducible-soft', 'width': width, 'arguments': arguments, 'operations': operations, 'result': operations[-1]['id']}
             native_rational = subprocess.run([str(rational_binary.resolve())], input=canonical_bytes(program), capture_output=True, check=True, timeout=30)
             receipt = json.loads(native_rational.stdout)
-            if receipt != execute(program):
+            if canonical_bytes(receipt) != canonical_bytes(execute(program)):
                 raise ValueError(f'Python/Rust receipt mismatch at width {width}, batch {batches}')
             for item, index in zip(receipt['trace'], batch, strict=True):
                 if item['value']['bits'] != expected[index]:
@@ -91,7 +91,7 @@ def expected_vectors(path: Path, rational_binary: Path) -> dict:
         if reference['result'] != {'bits': vector['expected']}:
             raise ValueError(f'Python expected-vector mismatch {index}')
         process = subprocess.run([str(rational_binary.resolve())], input=canonical_bytes(program), capture_output=True, check=True, timeout=30)
-        if json.loads(process.stdout) != reference:
+        if canonical_bytes(json.loads(process.stdout)) != canonical_bytes(reference):
             raise ValueError(f'Rust expected-vector mismatch {index}')
     return {'status': 'passed', 'cases': len(vectors), 'corpus_sha256': hashlib.sha256(raw).hexdigest()}
 

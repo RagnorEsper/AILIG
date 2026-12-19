@@ -1,0 +1,8 @@
+ailig 0.4
+module native.project
+profile freestanding
+export fn main(arg:record<body:record<a:u8,b:u64>,c:u16>) -> record<a:u8,b:u64>
+  block entry(arg:record<body:record<a:u8,b:u64>,c:u16>)
+    let body:record<a:u8,b:u64> = record.get body arg
+    return body
+end

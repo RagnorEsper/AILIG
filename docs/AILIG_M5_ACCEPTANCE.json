@@ -1,0 +1,123 @@
+{
+  "schema": "ailig.m5-acceptance/0.1",
+  "status": "complete",
+  "milestone": "M5",
+  "repository": "RagnorEsper/AILIG",
+  "implementation_commit": "77e303055f52f86c6571e51abd2772f25b818120",
+  "pull_request": "https://github.com/RagnorEsper/AILIG/pull/5",
+  "target": "x86_64-unknown-none+nx+clflush",
+  "criteria": [
+    {
+      "id": "atomics-fences-ordering-and-races",
+      "status": "met",
+      "evidence": [
+        "ailig/spec/AILIG_M5_ATOMIC_U64_0_1.md",
+        "ailig/shared_memory_0_4.py",
+        "docs/fixtures/check_ailig_m5_atomic_u64.sh",
+        "docs/fixtures/test_ailig_m5_shared.py"
+      ]
+    },
+    {
+      "id": "volatile-mmio-ports-dma-and-irq",
+      "status": "met",
+      "evidence": [
+        "ailig/examples/m5_device_trace.json",
+        "ailig/examples/m5_dma_queues.json",
+        "ailig/tests/test_dma_memory_0_4.py",
+        "ailig/tests/test_device_memory_0_4.py",
+        "ailig/platform_memory_0_4.py"
+      ]
+    },
+    {
+      "id": "privilege-mmu-tlb-cache-and-contexts",
+      "status": "met",
+      "evidence": [
+        "ailig/examples/m5_mmu.json",
+        "ailig/mmu_memory_0_4.py",
+        "ailig/examples/m5_platform.json",
+        "docs/fixtures/test_ailig_m5_shared.py"
+      ]
+    },
+    {
+      "id": "typed-target-extension-and-negative-tests",
+      "status": "met",
+      "evidence": [
+        "ailig/spec/AILIG_M5_PLATFORM_0_1.md",
+        "ailig/platform_memory_0_4.py",
+        "docs/fixtures/test_ailig_m5_shared.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "AILIG CIR 10k differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480745"
+    },
+    {
+      "name": "AILIG M4 scalar ELF",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480459"
+    },
+    {
+      "name": "AILIG M3 contract",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480628"
+    },
+    {
+      "name": "AILIG third-party inventory",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480492"
+    },
+    {
+      "name": "AILIG M5 atomic u64",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480508"
+    },
+    {
+      "name": "AILIG CIR structural canonical round-trip",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480462"
+    },
+    {
+      "name": "AILIG experimental toolchain packages",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480477"
+    },
+    {
+      "name": "AILIG CIR structural differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480580"
+    },
+    {
+      "name": "AILIG reproducible Rust build",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480568"
+    },
+    {
+      "name": "AILIG conformance",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/49784480458"
+    }
+  ],
+  "local_tests": {
+    "python": 110,
+    "fixtures": 57,
+    "rust": 145,
+    "linux_bundle": [
+      "smoke",
+      "native-smoke",
+      "conformance"
+    ]
+  },
+  "scope": {
+    "native": "Linux x86-64 RAM fixtures, bounded SC/TSO comparison, descriptor and transfer checks.",
+    "platform": "ELF64 inspection and deterministic simulation. Two contexts, private banks, single CPU. No privileged execution.",
+    "deferred": [
+      "Freestanding startup and boot (M6)",
+      "Physical device validation",
+      "SMP and production drivers"
+    ]
+  },
+  "metadata_commit_policy": "Acceptance, handoff, roadmap and generated references refer to the implementation commit above."
+}

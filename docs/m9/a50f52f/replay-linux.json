@@ -1,0 +1,361 @@
+{
+  "package_sha256": "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439",
+  "results": {
+    "0-baseline.json": {
+      "failure": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "50bce21430c28b01e25efd3c5eee34835b27efd2ddae75d6066436d6416f1f4f",
+        "status": "failed"
+      },
+      "sha256": "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd",
+      "success": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "441bfe44283e0e35c99807b397e61ec0b92dd96a6cc3bbc1a313271ef558e435",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "0-edited.json": {
+      "failure": {
+        "artifact_sha256": "ef3ba36d316e6a0eb727e1e3a477391781460c1ccfdb6ffde44ccc1f1a477ad7",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "12d85ea709882fbe8406306aff15075b1f6abf3ca7ba0e807b390fb89a610048",
+        "outcome_sha256": "b2e7f53e4a085ea99f333ff60237dd71bfccd2abb8b7360681fed461ece8012d",
+        "status": "failed"
+      },
+      "sha256": "b275783f4d8130dc990b38008633b6351d903ad2340f119fd1b9dfdee98bfaa0",
+      "success": {
+        "artifact_sha256": "ef3ba36d316e6a0eb727e1e3a477391781460c1ccfdb6ffde44ccc1f1a477ad7",
+        "linked_sha256": "12d85ea709882fbe8406306aff15075b1f6abf3ca7ba0e807b390fb89a610048",
+        "outcome_sha256": "87e897f4e74e31edc728ac911246760a25c22fcee66e4e0814c4a9c276f28b45",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 73
+      }
+    },
+    "0-rollback.json": {
+      "failure": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "50bce21430c28b01e25efd3c5eee34835b27efd2ddae75d6066436d6416f1f4f",
+        "status": "failed"
+      },
+      "sha256": "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd",
+      "success": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "441bfe44283e0e35c99807b397e61ec0b92dd96a6cc3bbc1a313271ef558e435",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "0-upgrade.json": {
+      "failure": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "50bce21430c28b01e25efd3c5eee34835b27efd2ddae75d6066436d6416f1f4f",
+        "status": "failed"
+      },
+      "sha256": "9e4e8b8e3f431d7b0e26ba5b093eace0383eb98b4e3dfe78aba9c058b9956fcd",
+      "success": {
+        "artifact_sha256": "474427f0b348cb991c79dba69011b3a6be61cad0cc479ca66a74b81d02e47f54",
+        "linked_sha256": "54231050fdd576cef00e37cea716e6afb43ee89c280fc9901fec41474a5557f5",
+        "outcome_sha256": "441bfe44283e0e35c99807b397e61ec0b92dd96a6cc3bbc1a313271ef558e435",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "32-baseline.json": {
+      "failure": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "df49101feb6f71c74025660e033792834e13be3c71579d5ece9124e1f6d73efc",
+        "status": "failed"
+      },
+      "sha256": "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd",
+      "success": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "5141ee888fa1193a78b6443c75fc5ad57a1e0dcfbea1227f998a331a4fc334f2",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "32-edited.json": {
+      "failure": {
+        "artifact_sha256": "c0490f98b9feac20c0be11433c18807e48fb0ae8da31943b845cc0e0f8f4f35d",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "6bfa63f86a76576597645a3067b29c38721f1be66b447a4b845cd9824d879882",
+        "outcome_sha256": "1c9402bd5ac6f001b5c97a84e5aa400148ba9f2406538c8cc471c213ab9a3d97",
+        "status": "failed"
+      },
+      "sha256": "58bc9706d18510aff4fef7fbf50d364c9a6318501ac679b3d3270873ba4b00bc",
+      "success": {
+        "artifact_sha256": "c0490f98b9feac20c0be11433c18807e48fb0ae8da31943b845cc0e0f8f4f35d",
+        "linked_sha256": "6bfa63f86a76576597645a3067b29c38721f1be66b447a4b845cd9824d879882",
+        "outcome_sha256": "54d0546ec30b017c3d6b0982b9f71ab713d88a252a0ff70a730e0b03374491dc",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 105
+      }
+    },
+    "32-rollback.json": {
+      "failure": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "df49101feb6f71c74025660e033792834e13be3c71579d5ece9124e1f6d73efc",
+        "status": "failed"
+      },
+      "sha256": "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd",
+      "success": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "5141ee888fa1193a78b6443c75fc5ad57a1e0dcfbea1227f998a331a4fc334f2",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "32-upgrade.json": {
+      "failure": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "df49101feb6f71c74025660e033792834e13be3c71579d5ece9124e1f6d73efc",
+        "status": "failed"
+      },
+      "sha256": "18ec5579f5627f76f04b1a8761d379973887e77a6fdb09e3d6183725373018cd",
+      "success": {
+        "artifact_sha256": "210f52ec794c665bd7960a1cb62b3050337722f0587a4c9304239540b92b0431",
+        "linked_sha256": "63b2c274ac2a2ce14cc802762dcb7ed4293abe1192633158718a1efe2040f037",
+        "outcome_sha256": "5141ee888fa1193a78b6443c75fc5ad57a1e0dcfbea1227f998a331a4fc334f2",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "64-baseline.json": {
+      "failure": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "61313cdac9ad2e8f051c918c15bd649177ec711a64c6c05154a5e1bbb3715fc3",
+        "status": "failed"
+      },
+      "sha256": "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf",
+      "success": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "cdb05691d804918f689440c122e5d46e9cc4294282292970c8ea3185ad62c9c8",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "64-edited.json": {
+      "failure": {
+        "artifact_sha256": "4bea8c0f17114298272c6f7434bd43428f0432d8bc38b920212a10421bc6b565",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "5b9af9f0494e6c9d1fb7a0c2064b414270f5db6149377f7058ab30921bc0d6f9",
+        "outcome_sha256": "f12de8404acc69a40231f2464de92e2bd9c06afe81a16dbfb0955ffaf4e161b8",
+        "status": "failed"
+      },
+      "sha256": "e295779dd7cf8a463d70a1667979ec7faa05273428e1aaa35659e4bbab9dfdeb",
+      "success": {
+        "artifact_sha256": "4bea8c0f17114298272c6f7434bd43428f0432d8bc38b920212a10421bc6b565",
+        "linked_sha256": "5b9af9f0494e6c9d1fb7a0c2064b414270f5db6149377f7058ab30921bc0d6f9",
+        "outcome_sha256": "388c779d5372611d549631bc32b60c7a26a7216217bc6152dc4986f51f7e43af",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 137
+      }
+    },
+    "64-rollback.json": {
+      "failure": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "61313cdac9ad2e8f051c918c15bd649177ec711a64c6c05154a5e1bbb3715fc3",
+        "status": "failed"
+      },
+      "sha256": "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf",
+      "success": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "cdb05691d804918f689440c122e5d46e9cc4294282292970c8ea3185ad62c9c8",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "64-upgrade.json": {
+      "failure": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "61313cdac9ad2e8f051c918c15bd649177ec711a64c6c05154a5e1bbb3715fc3",
+        "status": "failed"
+      },
+      "sha256": "6117e08ca3be762ca44f5529b1ba2d9328442808b47d737b970309a96bfedbaf",
+      "success": {
+        "artifact_sha256": "2273cb38df650c5621938ecad8fbd7f00b1621a1650d2c8b80ee8518ab61946b",
+        "linked_sha256": "f222406d419d20c673c0e2fb78ec32cba485c554248524980b5dda0b8ca5cc6d",
+        "outcome_sha256": "cdb05691d804918f689440c122e5d46e9cc4294282292970c8ea3185ad62c9c8",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "8-baseline.json": {
+      "failure": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "ddee30a9cffb8f47f1b526199caef2072d0cbf76ab9799ec9e2a6c769af91680",
+        "status": "failed"
+      },
+      "sha256": "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc",
+      "success": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "cd1e836a73ffaa2124d82b839c91c52232e9400204019652a60ac8f6f42e144b",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "8-edited.json": {
+      "failure": {
+        "artifact_sha256": "11362922eb2f469f995266ea38c95cec84a2405458b4d9de3f709daf35f11c23",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "024c5f24cb183cdb550c1a0daf7630240c503af318aa99ce5305dde658872286",
+        "outcome_sha256": "0f5efd5f4ff0a8be5c7a867b3fc22e4adfc7693bd4bc382e60460f0345fc65b5",
+        "status": "failed"
+      },
+      "sha256": "53df5680c97d8c464de40123c8955e8238e46253fb10d47f84eb3e46bc3a5948",
+      "success": {
+        "artifact_sha256": "11362922eb2f469f995266ea38c95cec84a2405458b4d9de3f709daf35f11c23",
+        "linked_sha256": "024c5f24cb183cdb550c1a0daf7630240c503af318aa99ce5305dde658872286",
+        "outcome_sha256": "da00d09cb89e77359ec7aa9888c34f4fff2e3b51367ed9e6d2a7cb1d3d05a64f",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 81
+      }
+    },
+    "8-rollback.json": {
+      "failure": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "ddee30a9cffb8f47f1b526199caef2072d0cbf76ab9799ec9e2a6c769af91680",
+        "status": "failed"
+      },
+      "sha256": "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc",
+      "success": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "cd1e836a73ffaa2124d82b839c91c52232e9400204019652a60ac8f6f42e144b",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    },
+    "8-upgrade.json": {
+      "failure": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "failure": {
+          "code": "invalid_arguments",
+          "detail": "arguments differ from the entry signature",
+          "phase": "arguments"
+        },
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "ddee30a9cffb8f47f1b526199caef2072d0cbf76ab9799ec9e2a6c769af91680",
+        "status": "failed"
+      },
+      "sha256": "36984a3ca4bfba822585bbd39d4e206db76d893909e269bbe5032afe1945e3dc",
+      "success": {
+        "artifact_sha256": "831fc683a9d5433e5d007c118f6de05bb708c29aecedcbc39b2d8a62924fee0c",
+        "linked_sha256": "3e2a2500fa7ca2e38bc49cbaad079ed31362ce3d1366d8e2d4d33a641042a657",
+        "outcome_sha256": "cd1e836a73ffaa2124d82b839c91c52232e9400204019652a60ac8f6f42e144b",
+        "status": "succeeded",
+        "type_sha256": "be9659028b87931b9161d4f1606a02303e2f8393d9c182a2cdcf552f5b970889",
+        "value": 42
+      }
+    }
+  },
+  "schema": "ailig.portable-replay/0.2",
+  "source": "x86_64-pc-windows-msvc",
+  "status": "passed",
+  "target": "x86_64-unknown-linux-gnu"
+}

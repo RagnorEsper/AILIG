@@ -1,0 +1,245 @@
+{
+  "seed": "7f69d465da1048cd3255d7781e8cabfe",
+  "records": [
+    [
+      {
+        "hits": 0,
+        "misses": 4,
+        "index": 3,
+        "arm": "reuse",
+        "prompt_sha256": "86012b3d7be4d6421b070ed1f76afe84c671735031198ca267ae13a348ac7261",
+        "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+        "usage": {
+          "input_tokens": 15284,
+          "cached_input_tokens": 8192,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 17,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2996733703,
+        "cli_ns": 12498841447,
+        "total_ns": 15495721456
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 3,
+        "arm": "fresh",
+        "prompt_sha256": "86012b3d7be4d6421b070ed1f76afe84c671735031198ca267ae13a348ac7261",
+        "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+        "usage": {
+          "input_tokens": 15634,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 17,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2950415239,
+        "cli_ns": 6624301748,
+        "total_ns": 9574807331
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 2,
+        "arm": "fresh",
+        "prompt_sha256": "771fb4752bdd971579a27f0e18858591881bc826f9f21a564f7170a818f3d334",
+        "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+        "usage": {
+          "input_tokens": 15304,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2322185507,
+        "cli_ns": 10385406465,
+        "total_ns": 12707648105
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 4,
+        "index": 2,
+        "arm": "reuse",
+        "prompt_sha256": "771fb4752bdd971579a27f0e18858591881bc826f9f21a564f7170a818f3d334",
+        "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+        "usage": {
+          "input_tokens": 15304,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 18,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2281691481,
+        "cli_ns": 6900233117,
+        "total_ns": 9181979859
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 0,
+        "arm": "fresh",
+        "prompt_sha256": "e5b3a86dbafc5c99a5f6093538f2d6a3fb353dd9ad67c8c22a829a92ae2d85d4",
+        "answer": "codec.hex ascii0 48",
+        "usage": {
+          "input_tokens": 15052,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2428248650,
+        "cli_ns": 7404816558,
+        "total_ns": 9833140149
+      }
+    ],
+    [
+      {
+        "hits": 3,
+        "misses": 1,
+        "index": 0,
+        "arm": "reuse",
+        "prompt_sha256": "e5b3a86dbafc5c99a5f6093538f2d6a3fb353dd9ad67c8c22a829a92ae2d85d4",
+        "answer": "codec.hex ascii0 48",
+        "usage": {
+          "input_tokens": 15052,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 14107408,
+        "cli_ns": 8268657983,
+        "total_ns": 8282819261
+      }
+    ],
+    [
+      {
+        "hits": 3,
+        "misses": 1,
+        "index": 5,
+        "arm": "reuse",
+        "prompt_sha256": "96bc5654cae68ac3de91055bf70ba58268a4c1d29464ac12e98b0f52776b382f",
+        "answer": "codec.base ascii4 47",
+        "usage": {
+          "input_tokens": 15382,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 1141666687,
+        "cli_ns": 8855107142,
+        "total_ns": 9996828841
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 5,
+        "arm": "fresh",
+        "prompt_sha256": "96bc5654cae68ac3de91055bf70ba58268a4c1d29464ac12e98b0f52776b382f",
+        "answer": "codec.base ascii4 47",
+        "usage": {
+          "input_tokens": 15382,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 3093348329,
+        "cli_ns": 5795497900,
+        "total_ns": 8888899828
+      }
+    ],
+    [
+      {
+        "hits": 1,
+        "misses": 3,
+        "index": 4,
+        "arm": "reuse",
+        "prompt_sha256": "1cd22329ccba76972d9178c4a0447cf391bc3d3fd8288210be932f3ab5a9f7f7",
+        "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+        "usage": {
+          "input_tokens": 15886,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 25,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 1121769170,
+        "cli_ns": 10251206657,
+        "total_ns": 11373033672
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 4,
+        "arm": "fresh",
+        "prompt_sha256": "1cd22329ccba76972d9178c4a0447cf391bc3d3fd8288210be932f3ab5a9f7f7",
+        "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+        "usage": {
+          "input_tokens": 15886,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 25,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 1965366717,
+        "cli_ns": 7499724612,
+        "total_ns": 9465167542
+      }
+    ],
+    [
+      {
+        "hits": 0,
+        "misses": 0,
+        "index": 1,
+        "arm": "fresh",
+        "prompt_sha256": "8a0d370d84d22665c964d481d51577b4d1f1aee97161b51acb0c5e3d8a4c0604",
+        "answer": "codec.base ascii1 97",
+        "usage": {
+          "input_tokens": 15382,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 2570938145,
+        "cli_ns": 7827243517,
+        "total_ns": 10398278275
+      }
+    ],
+    [
+      {
+        "hits": 3,
+        "misses": 1,
+        "index": 1,
+        "arm": "reuse",
+        "prompt_sha256": "8a0d370d84d22665c964d481d51577b4d1f1aee97161b51acb0c5e3d8a4c0604",
+        "answer": "codec.base ascii1 97",
+        "usage": {
+          "input_tokens": 15382,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10,
+          "reasoning_output_tokens": 0
+        },
+        "prep_ns": 481896609,
+        "cli_ns": 6027043137,
+        "total_ns": 6508994738
+      }
+    ]
+  ]
+}

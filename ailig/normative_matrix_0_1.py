@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
 
+from ailig.memory_json_0_4 import equal
 from ailig.validator import ValidationError, canonical_hash
 
 
@@ -35,6 +36,7 @@ INFORMATIVE_SPECIFICATIONS = {
     "THREAT_MODEL.md",
 }
 NORMATIVE_SPECIFICATIONS = {
+    "HOSTED_CAPABILITY_ABI_0_5.md",
     "MEMORY_EXECUTION_0_4.md",
     "G_MEMORY_0_4.md",
     "PHYSICAL_LAYOUT_0_4.md",
@@ -260,28 +262,16 @@ def _semantic_gaps() -> list[dict[str, Any]]:
     gaps = [
         {
             "area": "effects",
-            "subject": "hosted-capability-abi",
-            "state": "partial",
-            "evidence": [
-                "spec/OPERATION_REGISTRY_0_3.json",
-                "spec/AILIG_DEVELOPER_PREVIEW_GATES.md",
-                "spec/HOSTED_CLOCK_ABI_0_4.md",
-                "spec/HOSTED_FILE_READ_ABI_0_4.md",
-                "spec/HOSTED_FILE_CREATE_ABI_0_4.md",
-            ],
-            "required_action": "Promote clock, read-only files, explicit host-approved create-new and bounded approved-handle provider slices; complete protected application wiring and recovery/quota contracts, general effect sequencing, scoped process/network interfaces and platform evidence.",
-            "blocks": ["developer-preview.p0-usable-language"],
-        },
-        {
-            "area": "effects",
             "subject": "systems-effects",
             "state": "partial",
             "evidence": [
                 "spec/OPERATION_REGISTRY_0_3.json",
                 "spec/MEMORY_MODEL_0_3.md",
                 "spec/AILIG_M5_ATOMIC_U64_0_1.md",
+                "spec/AILIG_M5_PLATFORM_0_1.md",
+                "spec/AILIG_M6_IMAGE_0_1.md",
             ],
-            "required_action": "Extend the x86-64 atomic subset with shared memory semantics, ABI/FFI and device contracts. Test volatile and MMIO with negative conformance.",
+            "required_action": "Generalize the M5 shared-memory and ABI subset. Validate physical device effects beyond simulation and verify startup beyond the M6 laboratory image.",
             "blocks": ["developer-preview.p1-systems", "freestanding-backend"],
         },
         {
@@ -289,7 +279,7 @@ def _semantic_gaps() -> list[dict[str, Any]]:
             "subject": "ai-graph-patch",
             "state": "partial",
             "evidence": ["spec/AI_TYPED_PATCH_0_4.md", "spec/AILIG_DEVELOPER_PREVIEW_GATES.md"],
-            "required_action": "Promote the bounded typed operation-patch slice after broader graph/refactoring conformance, behavioral repair evidence and exact-head CI.",
+            "required_action": "Extend M8 pure graph and repair coverage to the intended promotion scope. Verify lossless projections and behavioral parity across runtimes on the candidate revision.",
             "blocks": ["developer-preview.p0-semantics", "developer-preview.p1-ai-first"],
         },
     ]
@@ -378,7 +368,7 @@ def validate_normative_matrix(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValidationError("$", "normative matrix must be an object")
     rebuilt = build_normative_matrix()
-    if value != rebuilt:
+    if not equal(rebuilt, value):
         raise ValidationError("$", "normative matrix does not match the live R1 inventory")
     return value
 

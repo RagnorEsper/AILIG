@@ -42,13 +42,14 @@ class LanguageInventoryTests(unittest.TestCase):
     def test_absence_and_bootstrap_are_not_misreported_as_native_execution(self):
         live = inventory.build_language_inventory()
         features = {f["id"]: f for f in live["features"]}
-        for name in ("native-codegen", "systems-hardware"):
+        for name in ("native-codegen", "systems-hardware", "freestanding"):
             self.assertEqual("partial", features[name]["status"])
             self.assertEqual("experimental", features[name]["native_backend"])
             self.assertTrue(features[name]["evidence"]["tests"])
-        for name in ("freestanding", "network-abi"):
-            self.assertEqual("missing", features[name]["status"])
-            self.assertEqual("not-implemented", features[name]["promotion"])
+        for name in ("network-abi", "flow-process"):
+            self.assertEqual("partial", features[name]["status"])
+            self.assertEqual("absent", features[name]["native_backend"])
+            self.assertEqual("experimental", features[name]["promotion"])
         self.assertEqual("partial", features["process-bootstrap"]["status"])
         self.assertFalse(live["policy"]["registry_admission_proves_execution"])
         self.assertFalse(live["policy"]["test_files_are_run_evidence"])
@@ -100,7 +101,8 @@ class LanguageInventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "stale or tampered"):
             inventory.validate_language_inventory(live)
         catalog = self.catalog()
-        missing = next(f for f in catalog["features"] if f["status"] == "missing")
+        missing = next(f for f in catalog["features"] if f["id"] == "network-abi")
+        missing["status"] = "missing"
         missing["promotion"] = "shared-core"
         with self.assertRaises(ValidationError):
             inventory.validate_catalog(catalog)

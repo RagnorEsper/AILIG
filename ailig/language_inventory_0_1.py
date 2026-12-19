@@ -11,6 +11,7 @@ from typing import Any
 
 from ailig.normative_matrix_0_1 import build_normative_matrix
 from ailig.profile_compatibility_matrix_0_3 import load_profile_compatibility_matrix_0_3
+from ailig.memory_json_0_4 import equal
 from ailig.validator import ValidationError, canonical_hash
 
 REPO = Path(__file__).resolve().parents[1]
@@ -193,7 +194,7 @@ def build_language_inventory(catalog: dict[str, Any] | None = None) -> dict[str,
 
 
 def validate_language_inventory(value: Any) -> dict[str, Any]:
-    if value != build_language_inventory():
+    if not equal(build_language_inventory(), value):
         raise ValidationError("inventory", "stale or tampered language inventory")
     return value
 

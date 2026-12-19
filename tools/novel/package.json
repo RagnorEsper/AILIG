@@ -1,0 +1,7 @@
+{
+  "name": "ailig-local-token-count",
+  "private": true,
+  "dependencies": {
+    "tiktoken": "1.0.22"
+  }
+}

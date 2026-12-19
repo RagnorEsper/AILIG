@@ -721,6 +721,20 @@ pub fn compile_g_structured_0_3(
                                 ),
                             );
                         }
+                        // The canonical JSON layer only admits i128/u128 integers.
+                        // Preserve the typed diagnostic before hashing the body.
+                        if expression.parse::<i128>().is_err()
+                            && expression.parse::<u128>().is_err()
+                        {
+                            return Err(semantic_error(
+                                function.line,
+                                format!(
+                                    "$.blocks[{}].operations[{}]: integer outside {kind}",
+                                    blocks.len(),
+                                    operations.len()
+                                ),
+                            ));
+                        }
                         let value = serde_json::from_str::<Value>(&expression).map_err(|_| {
                             BoundedDiagnostic {
                                 line: *line,
@@ -990,6 +1004,8 @@ pub fn compile_g_structured_0_3(
                 }))
             };
             let terminator = if let Some(value) = term.strip_prefix("return ") {
+                let value = value.trim();
+                let returned = edge(value)?;
                 if available.get(value).map(|v| v.0.as_str()) != Some(function.result_text.as_str())
                 {
                     return error(
@@ -998,7 +1014,7 @@ pub fn compile_g_structured_0_3(
                         "return type differs from function",
                     );
                 }
-                json!({"kind":"return","value":edge(value)?})
+                json!({"kind":"return","value":returned})
             } else if term.starts_with("jump ") {
                 let (name, values) = target(term, "jump ", *line)?;
                 json!({

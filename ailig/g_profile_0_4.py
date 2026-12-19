@@ -6,8 +6,9 @@ from ailig.type_system_0_3 import build_language_type_descriptor_0_3
 from ailig.typed_module_0_3 import build_typed_module_interface_0_3
 from ailig.structured_control_flow_0_3 import build_structured_function_body_0_3
 from ailig.structured_linked_module_0_3 import build_structured_linked_module_0_3
+from ailig.memory_json_0_4 import equal
 from ailig.validator import ValidationError, canonical_hash
-from ailig.source_alias_0_4 import compact
+from ailig.source_alias_0_4 import compact, valid_lines
 
 PROFILES = ("pure", "hosted", "systems", "freestanding")
 
@@ -15,6 +16,8 @@ PROFILES = ("pure", "hosted", "systems", "freestanding")
 def split(source):
     if not isinstance(source,str) or len(source.encode("utf-8"))>1048576:
         raise ValidationError("$.source","profile source exceeds policy")
+    if not valid_lines(source):
+        raise ValidationError("$.source", "expected LF or CRLF statement boundaries")
     lines=source.splitlines(keepends=True)
     meaningful=[(i,line.strip()) for i,line in enumerate(lines) if line.strip() and not line.strip().startswith("#")]
     if len(meaningful)<3 or meaningful[0][1]!="ailig 0.4" or meaningful[2][1] not in {"profile "+p for p in PROFILES}:
@@ -62,6 +65,6 @@ def source_map(source,name):
 
 
 def validate_source_map(value,source):
-    if not isinstance(value,dict) or value!=source_map(source,value.get("source_name","")):
+    if not isinstance(value,dict) or not equal(source_map(source,value.get("source_name","")), value):
         raise ValidationError("$.source_map","profile source map mismatch")
     return value

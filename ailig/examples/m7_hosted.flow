@@ -1,0 +1,19 @@
+ailig flow 0.5
+profile hosted
+import input read
+import timer clock
+fn main
+  repeat 2
+    call sample
+  end
+  sum
+end
+fn sample
+  effect input
+  push
+  if_eq 5
+    effect timer
+  else
+    effect input
+  end
+end

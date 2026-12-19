@@ -1,6 +1,7 @@
 """Total hash-bound outcomes for structured linked AILIG 0.3."""
 from __future__ import annotations
 from typing import Any
+from ailig.memory_json_0_4 import equal
 from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.structured_linked_executor_0_3 import StructuredLinkedExecutionLimitError, execute_structured_linked_module_0_3
 from ailig.structured_linked_execution_limits_0_3 import validate_structured_linked_execution_limits_0_3
@@ -39,5 +40,5 @@ def validate_structured_linked_execution_outcome_0_3(value:Any,linked:Any)->dict
     fields={"schema","linked_input_sha256","linked_sha256","entrypoint","arguments","limits","status","receipt","failure","read_only","outcome_sha256"}
     if not isinstance(value,dict) or set(value)!=fields:raise ValidationError("$","invalid structured linked outcome fields")
     expected=execute_structured_linked_module_outcome_0_3(linked,value["entrypoint"],value["arguments"],value["limits"])
-    if value!=expected:raise ValidationError("$","structured linked outcome mismatch")
+    if not equal(expected, value):raise ValidationError("$","structured linked outcome mismatch")
     return value

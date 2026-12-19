@@ -134,6 +134,141 @@ class ScalarEmissionTests(unittest.TestCase):
             capture_output=True, timeout=45,
         )
 
+    def test_nested_record_native_matches_interpreter(self):
+        import random
+
+        for mode in ('nested', 'wrapped', 'empty', 'project', 'calls', 'chain'):
+            source = Path(f'ailig/examples/m9_record_{mode}.ailig').read_text(encoding='utf-8')
+            _, bodies, linked = compile_g_profile(source)
+            arg_type = bodies['main']['blocks'][0]['parameters'][0]['type_sha256']
+            self.cir.write_bytes(canonical_bytes(linked))
+            obj = self.root / 'nested.o'
+            emitted = self.run_emitter(obj, terminal_traps=True)
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            if mode in ('calls', 'chain'):
+                listing = subprocess.check_output(['objdump', '-d', obj], text=True)
+                self.assertEqual(listing.count('call '), 2 if mode == 'calls' else 3)
+            rng = random.Random(904)
+            code = ['.text', '.globl _start', '_start:', 'subq $48, %rsp']
+            data = ['.section .rodata', '.balign 8']
+            for index in range(32):
+                a, b, c = (rng.getrandbits(bits) for bits in (8, 64, 16))
+                arg = dict(type_sha256=arg_type, value=dict(body=dict(a=a, b=b), c=c))
+                value = execute_structured_linked_module_0_3(linked, 'main', [arg])['result']['value']
+                if mode == 'nested':
+                    words = [value['head'], value['pair']['code'], value['pair']['data']]
+                elif mode == 'project':
+                    words = [value['a'], value['b']]
+                elif value['case'] == 'some':
+                    words = [1, value['value']['a'], value['value']['b']]
+                else:
+                    self.assertEqual(value, {'case': 'none'})
+                    words = [0, 0, 0]
+                data.extend([f'input{index}:', f'.quad {a}, {b}, {c}'])
+                code.extend(f'movq $-1, {n * 8}(%rsp)' for n in range(5))
+                code.extend(['lea 8(%rsp), %rdi', f'lea input{index}(%rip), %rsi', 'call ailig_entry'])
+                for n, word in enumerate([-1, *words, -1]):
+                    code.extend([f'movabsq ${word}, %r10', f'cmpq %r10, {8*n}(%rsp)', 'jne fail'])
+            code.extend(['xor %edi, %edi', 'jmp exit', 'fail:', 'mov $1, %edi', 'exit:',
+                         'mov $60, %eax', 'syscall'])
+            data.append('.section .note.GNU-stack,"",@progbits')
+            asm, wrapper, exe = (self.root / name for name in ('case.s', 'case.o', 'case'))
+            asm.write_text('\n'.join(code + data) + '\n', encoding='ascii')
+            subprocess.run([self.assembler, '-o', wrapper, asm], check=True)
+            subprocess.run(['ld', '-o', exe, wrapper, obj], check=True)
+            self.assertEqual(subprocess.run([exe], cwd=self.root, timeout=5).returncode, 0, mode)
+
+    def test_record_argument_boundaries(self):
+        self.check_record_boundaries('option')
+
+    def test_nested_record_argument_boundaries(self):
+        self.check_record_boundaries('nested')
+
+    def test_record_call_chain_boundaries(self):
+        self.check_record_boundaries('chain')
+
+    def check_record_boundaries(self, mode):
+        source = Path(f'ailig/examples/m9_record_{mode}.ailig').read_text(encoding='utf-8')
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / 'record.o'
+        self.assertNotEqual(self.run_emitter(obj).returncode, 0)
+        self.assertFalse(obj.exists())
+        result = self.run_emitter(obj, terminal_traps=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for label, change in (
+            ('valid', ''), ('internal padding', 'movb $1, 1(%rsi)'),
+            ('tail padding', 'movb $1, 23(%rsi)'), ('null input', 'xor %esi, %esi'),
+            ('null output', 'xor %edi, %edi'), ('input alignment', 'inc %rsi'),
+            ('output alignment', 'inc %rdi'), ('same slot', 'mov %rsi, %rdi'),
+            ('partial overlap', 'lea 16(%rsi), %rdi'), ('reverse overlap', 'lea -8(%rsi), %rdi'),
+        ):
+            with self.subTest(label=label):
+                asm = self.root / 'wrapper.s'
+                asm.write_text(f""".text
+.globl _start
+_start:
+    subq $64, %rsp
+    mov %rsp, %rdi
+    lea 32(%rsp), %rsi
+    movq $0, (%rsi)
+    movq $42, 8(%rsi)
+    movq $0, 16(%rsi)
+    {change}
+    call ailig_entry
+    mov {8 if mode == "option" else 16}(%rsp), %rdi
+    mov $60, %eax
+    syscall
+.section .note.GNU-stack,"",@progbits
+""", encoding='ascii')
+                wrapper, exe = self.root / 'wrapper.o', self.root / 'check'
+                subprocess.run([self.assembler, '-o', wrapper, asm], check=True)
+                subprocess.run(['ld', '-o', exe, wrapper, obj], check=True)
+                status = subprocess.run([exe], cwd=self.root, timeout=5).returncode
+                self.assertEqual(status, -signal.SIGILL if change else 42)
+
+    def test_record_call_expansion_limit(self):
+        def chain(depth):
+            kind = 'record<x:u64>'
+            lines = ['ailig 0.4', 'module native.limit', 'profile freestanding']
+            for i in range(depth):
+                export = 'export ' if i == depth - 1 else ''
+                lines.extend([f'{export}fn f{i:02d}(arg:{kind}) -> {kind}',
+                              f'  block entry(arg:{kind})'])
+                if i:
+                    lines.extend([f'    let one:{kind} = call f{i-1:02d} arg',
+                                  f'    let two:{kind} = call f{i-1:02d} one'])
+                lines.extend(['    return two' if i else '    return arg', 'end'])
+            return '\n'.join(lines) + '\n'
+
+        for depth, accepted in ((12, True), (13, False)):
+            self.cir.write_bytes(canonical_bytes(compile_g_profile(chain(depth))[2]))
+            obj = self.root / f'chain{depth}.o'
+            result = self.run_emitter(obj, terminal_traps=True)
+            self.assertEqual(result.returncode == 0, accepted, result.stderr)
+            self.assertEqual(obj.exists(), accepted)
+            if not accepted:
+                self.assertIn(b'4096 invocations', result.stderr)
+
+    def test_record_call_rejects_branching_data_dependencies(self):
+        source = Path('ailig/examples/m9_record_calls.ailig').read_text(encoding='utf-8')
+        call = '    let body:record<a:u8,b:u64> = call extract arg'
+        source = source.replace(call, call.replace('let body:', 'let first:') + '\n' + call)
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / 'nonlinear.o'
+        result = self.run_emitter(obj, terminal_traps=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'linear sequence', result.stderr)
+        self.assertFalse(obj.exists())
+
+    def test_record_call_rejects_unsupported_computation(self):
+        source = Path('ailig/examples/m9_record_option.ailig').read_text(encoding='utf-8')
+        source = source.replace('    let result:', '    let x:u64 = u64.add.wrapping field field\n    let result:')
+        self.cir.write_bytes(canonical_bytes(compile_g_profile(source)[2]))
+        obj = self.root / 'record.o'
+        result = self.run_emitter(obj, terminal_traps=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(obj.exists())
+
     def test_reproducible_elf_executes_wrapping_add(self):
         obj = self.root / "first.o"
         second = self.root / "second.o"
@@ -1024,6 +1159,62 @@ end
                 self.assertIn(diagnostic, rejected.stderr)
                 self.assertEqual(obj.read_bytes(), original)
 
+    def test_structured_borrowed_return_across_native_calls(self):
+        source = (Path(__file__).resolve().parents[2] / "ailig/examples/m5_return_borrow.ailig").read_text()
+        obj = self.root / "returned.o"
+        cases = [(41, 1), (19, 0), (2**64 - 1, 2), (1, 2**64 - 1)]
+        call = next(line for line in source.splitlines() if line.startswith("let view:") and "relay" in line)
+        again = call.replace("let view:", "let chained:").replace("one:value", "view:value")
+        chained = source.replace('let old:', again + '\nlet old:').replace(
+            '"reference","source":"view:value"', '"reference","source":"chained:value"')
+        selected = (Path(__file__).resolve().parents[2] / "ailig/examples/m5_select_borrow.ailig").read_text()
+        separate = source.replace('"false_arguments":[{"source":"param:b"', '"false_arguments":[{"source":"param:a"')
+        separate = separate.replace('"literal":0', '"literal":1')
+        for text, expected in (
+            (selected, (42, 19, 2**64 - 1, 1)),
+            (selected.replace('"reference","source":"one:value"', '"reference","source":"two:value"'),
+             (1, 0, 4, 2**64 - 2)),
+            (selected.replace('"reference","source":"one:value"', '"reference","source":"view:value"'),
+             (42, 0, 4, 2**64 - 2)),
+            (separate, (42, 19, 2**64 - 1, 1)),
+            (source, (42, 19, 1, 0)),
+            (chained, (42, 19, 1, 0)),
+            (source.replace('arguments":[{"source":"param:b"', 'arguments":[{"source":"param:a"'),
+             (41, 19, 2**64 - 1, 1)),
+        ):
+            self.cir.write_text(text)
+            emitted = self.run_emitter(obj, split=("--source",))
+            self.assertEqual(emitted.returncode, 0, emitted.stderr)
+            run = self.run_linked(obj, cases)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout, struct.pack("<4Q", *expected))
+        original = obj.read_bytes()
+        lines = source.splitlines()
+        free = next(line for line in lines if line.startswith("let freeone:"))
+        aliased = call.replace("let view:", "let another:").replace("two:value", "view:value")
+        local = next(line for line in lines if line.startswith("let two:"))
+        relay = source.replace('return {"value":{"source":"view:value"', local + '\nreturn {"value":{"source":"two:value"')
+        free_two = next(line for line in lines if line.startswith("let freetwo:"))
+        expired = selected.replace(free_two + "\n", "").replace(call, call + "\n" + free_two)
+        mixed = selected.replace('let view:ref = call.memory {"callee":"select"',
+                              local + '\nlet view:ref = call.memory {"callee":"select"')
+        mixed = mixed.replace('"arg0000","source":"param:b"', '"arg0000","source":"two:value"')
+        for invalid, diagnostic in (
+            (mixed, b"frame-local or expired"),
+            (expired, b"not a live local"),
+            (selected.replace(call, call + "\n" + again), b"cannot alias unique"),
+            (source.replace(free, free.replace("one:value", "view:value")), b"cannot free a borrowed"),
+            (source.replace(free + "\n", "").replace(call, call + "\n" + free), b"not a live local"),
+            (source.replace(call, call + "\n" + aliased), b"cannot alias unique"),
+            (relay, b"frame-local or expired"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                self.cir.write_text(invalid)
+                rejected = self.run_emitter(obj, split=("--source",))
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(diagnostic, rejected.stderr)
+                self.assertEqual(obj.read_bytes(), original)
+
     def test_unsupported_opcode_preserves_existing_output(self):
         self.cir.write_bytes(canonical_bytes(
             compile_g_profile(SOURCE.replace("u64.add.wrapping", "u64.to-u64.wrapping").replace("u64.to-u64.wrapping a b", "u64.to-u64.wrapping a"))[2]
@@ -1043,6 +1234,84 @@ end
         self.assertIn(b"assembler digest mismatch", result.stderr)
         self.assertFalse(output.exists())
         self.assertFalse(result.stdout)
+
+
+class FreestandingTests(unittest.TestCase):
+    def setUp(self):
+        from ailig import freestanding_0_1
+        self.backend = freestanding_0_1
+        self.source = TARGET.parents[2]/"ailig/examples/m5_atomic_flow.ailig"
+        self.pins = [sha256(Path("/usr/bin",name).read_bytes()).hexdigest()
+                     for name in ("as","ld")]
+
+    def test_output_cannot_replace_an_input(self):
+        from ailig.backends.x86_64_scalar_0_1 import emit
+        with TemporaryDirectory() as tmp:
+            src = Path(tmp) / "input.ailig"
+            src.write_bytes(self.source.read_bytes())
+            abi = Path(tmp) / "abi.json"
+            abi.write_bytes(TARGET.read_bytes())
+            for protected in (src, abi):
+                prior = protected.read_bytes()
+                with self.subTest(path=protected), self.assertRaisesRegex(ValueError, "distinct output"):
+                    emit(src, abi, Path("/usr/bin/as"), self.pins[0], protected, source=True)
+                self.assertEqual(protected.read_bytes(), prior)
+
+    def test_atomic_objects_require_boolean_trap_mode(self):
+        from ailig.backends.x86_64_scalar_0_1 import emit
+        src = self.source.with_name("m5_atomic_u64.ailig")
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "atomic.o"
+            args = (src, TARGET, Path("/usr/bin/as"), self.pins[0], out)
+            emit(*args, source=True)
+            original = out.read_bytes()
+            self.assertEqual(original[:4], b"\x7fELF")
+            for bad in ("false", 1):
+                with self.subTest(value=bad), self.assertRaisesRegex(ValueError, "boolean"):
+                    emit(*args, source=True, terminal_traps=bad)
+                self.assertEqual(out.read_bytes(), original)
+
+    def test_startup_excludes_cell_and_table_signatures(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "lab.elf"
+            self.backend.build(self.source, TARGET, out, *self.pins)
+            before = out.read_bytes()
+            table = Path(tmp) / "table.ailig"
+            text = self.source.with_name("indirect_call.ailig").read_text(encoding="utf-8")
+            table.write_text(text.replace("ailig 0.3", "ailig 0.4").replace(
+                "profile pure", "profile freestanding"), encoding="utf-8")
+            for bad in (self.source.with_name("m5_atomic_u64.ailig"), table):
+                with self.subTest(path=bad), self.assertRaisesRegex(ValueError, "laboratory startup"):
+                    self.backend.build(bad, TARGET, out, *self.pins)
+                self.assertEqual(out.read_bytes(), before)
+
+    def test_boot_from_poisoned_ram(self):
+        result = self.backend.smoke(self.source,TARGET)
+        self.assertEqual((result["mailbox"],result["trap"]),(84,3))
+        self.assertEqual([s["flags"] for s in result["segments"]],[5,6])
+
+    def test_reject_malformed_images_and_preserve_output(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)/"image"
+            self.backend.build(self.source,TARGET,out,*self.pins)
+            data = out.read_bytes()
+            for offset in [0,16,18,24,32,40,56,64,68,72,80,96,104,112,120,124,152,160,8192]:
+                with self.subTest(offset=offset), self.assertRaises(ValueError):
+                    bad = bytearray(data)
+                    bad[offset] ^= 2
+                    self.backend.inspect_image(bytes(bad))
+            for bad in [b"", data[:-1], data+b"garbage"]:
+                with self.assertRaises(ValueError):
+                    self.backend.inspect_image(bad)
+            with self.assertRaises(ValueError):
+                self.backend.build(self.source,TARGET,out,self.pins[0],"0"*64)
+            self.assertEqual(data,out.read_bytes())
+            with self.assertRaises(ValueError):
+                self.backend.smoke(out,TARGET)
+            result = subprocess.run([sys.executable,"-m","ailig.freestanding_0_1",
+                                     "inspect",self.source],capture_output=True)
+            self.assertEqual(result.returncode,1)
+            self.assertEqual(json.loads(result.stderr)["stage"],"inspect")
 
 
 if __name__ == "__main__":

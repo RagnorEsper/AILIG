@@ -63,7 +63,7 @@ def collect(metadata, target):
         "schema": "ailig.cargo-third-party/0.1",
         "target": target,
         "scope": "Cargo normal dependency graph with default features, filtered by target",
-        "runtime_review": "pending: inspect linked binaries, Rust sysroot and applicable native runtime",
+        "runtime_review": "Cargo scope only; consult native runtime.json and Rust notices for distribution review",
         "packages": records,
     }
     return report, texts

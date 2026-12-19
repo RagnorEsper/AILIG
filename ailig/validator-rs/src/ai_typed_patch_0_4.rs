@@ -40,7 +40,7 @@ fn forbidden(source: &str) -> bool {
     source.chars().any(|c| {
         matches!(
             c,
-            '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+            '\r' | '\u{b}' | '\u{c}' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
         )
     })
 }
@@ -77,6 +77,10 @@ fn scope(value: &Value) -> Result<BTreeSet<String>> {
 }
 
 pub fn build_snapshot(source: &str, name: &str) -> Result<Value> {
+    Ok(compile_snapshot(source, name)?.0)
+}
+
+fn compile_snapshot(source: &str, name: &str) -> Result<(Value, Value)> {
     if source.len() > 65536 || forbidden(source) {
         return Err("source exceeds bounded LF contract".into());
     }
@@ -112,12 +116,16 @@ pub fn build_snapshot(source: &str, name: &str) -> Result<Value> {
         return Err("node limit exceeded".into());
     }
     nodes.sort_by(|a, b| a["node_id"].as_str().cmp(&b["node_id"].as_str()));
-    signed(
+    let snapshot = signed(
         json!({"schema":"ailig.ai-snapshot/0.4","source_name":name,"source":source,"linked_sha256":linked["linked_sha256"],"nodes":nodes,"read_only":true}),
         "snapshot_sha256",
-    )
+    )?;
+    Ok((snapshot, linked))
 }
 pub fn validate_snapshot(value: &Value) -> Result<()> {
+    replay_snapshot(value).map(|_| ())
+}
+fn replay_snapshot(value: &Value) -> Result<Value> {
     exact(
         value,
         &[
@@ -131,10 +139,11 @@ pub fn validate_snapshot(value: &Value) -> Result<()> {
         ],
     )?;
     check_hash(value, "snapshot_sha256")?;
-    if *value != build_snapshot(text(value, "source")?, text(value, "source_name")?)? {
+    let (expected, linked) = compile_snapshot(text(value, "source")?, text(value, "source_name")?)?;
+    if *value != expected {
         return Err("snapshot replay mismatch".into());
     }
-    Ok(())
+    Ok(linked)
 }
 pub fn project(value: &Value) -> Result<Value> {
     validate_snapshot(value)?;
@@ -212,8 +221,38 @@ pub fn build_patch(snapshot: &Value, replacements: &Value) -> Result<Value> {
     validate_patch(&patch)?;
     Ok(patch)
 }
+// Consume a fresh compiler result. Preserve all fields other than derived
+// hashes and editable expression data, including indirect dispatch selectors.
+fn graph_structure(mut linked: Value) -> Result<Value> {
+    linked
+        .as_object_mut()
+        .ok_or("module")?
+        .remove("linked_sha256");
+    for body in linked["bodies"].as_array_mut().ok_or("bodies")? {
+        body.as_object_mut().ok_or("body")?.remove("body_sha256");
+        for block in body["blocks"].as_array_mut().ok_or("blocks")? {
+            for op in block["operations"].as_array_mut().ok_or("operations")? {
+                if op["op"] == "call.table" {
+                    op["inputs"]
+                        .as_array_mut()
+                        .ok_or("inputs")?
+                        .retain(|p| p["name"] == "selector");
+                } else {
+                    let direct = op["op"] == "call.pure";
+                    let fields = op.as_object_mut().ok_or("operation")?;
+                    fields.remove("inputs");
+                    if !direct {
+                        fields.remove("op");
+                    }
+                }
+            }
+        }
+    }
+    Ok(linked)
+}
+
 pub fn apply(snapshot: &Value, patch: &Value, allowed: &Value) -> Result<Value> {
-    validate_snapshot(snapshot)?;
+    let before = replay_snapshot(snapshot)?;
     validate_patch(patch)?;
     let scope = scope(allowed)?;
     if patch["base_snapshot_sha256"] != snapshot["snapshot_sha256"] {
@@ -252,7 +291,10 @@ pub fn apply(snapshot: &Value, patch: &Value, allowed: &Value) -> Result<Value> 
         );
         changed.push(id.to_owned());
     }
-    let updated = build_snapshot(&lines.concat(), text(snapshot, "source_name")?)?;
+    let (updated, after) = compile_snapshot(&lines.concat(), text(snapshot, "source_name")?)?;
+    if graph_structure(before)? != graph_structure(after)? {
+        return Err("operation patch changed program structure".into());
+    }
     let new = updated["nodes"]
         .as_array()
         .unwrap()
@@ -300,4 +342,322 @@ pub fn repair(snapshot: &Value, candidates: &Value, allowed: &Value) -> Result<V
         }
     }
     Ok(json!({"status":"abstained","attempts":attempts}))
+}
+
+fn renamed<'a>(names: &'a Value, key: &'a str) -> &'a str {
+    names[key].as_str().unwrap_or(key)
+}
+
+fn rename_source(source: &str, names: &Value) -> Result<String> {
+    let mut layout = Vec::new();
+    let mut sections = BTreeMap::new();
+    let mut lines = source.split('\n');
+    while let Some(raw) = lines.next() {
+        let line = raw.trim_start();
+        let Some(header) = line
+            .strip_prefix("export ")
+            .unwrap_or(line)
+            .strip_prefix("fn ")
+        else {
+            layout.push(Some(raw.to_owned()));
+            continue;
+        };
+        let (old, _) = header.split_once('(').ok_or("missing parameters")?;
+        let new = renamed(names, old);
+        let offset = raw.len() - header.len();
+        let mut section = format!("{}{}{}", &raw[..offset], new, &header[old.len()..]);
+        loop {
+            let row = lines.next().ok_or("missing end")?;
+            section.push('\n');
+            if row.trim_start().starts_with("let ")
+                && let Some((_, rhs)) = row.split_once(" = ")
+                && let Some(op @ ("call" | "call.table")) = rhs.split_whitespace().next()
+                && rhs.starts_with(op)
+                && let Some(targets) = rhs[op.len()..].split_whitespace().next()
+            {
+                let start = row.len() - rhs[op.len()..].trim_start().len();
+                section.push_str(&row[..start]);
+                section.push_str(
+                    &targets
+                        .split(',')
+                        .map(|t| renamed(names, t))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                );
+                section.push_str(&row[start + targets.len()..]);
+            } else {
+                section.push_str(row);
+            }
+            if row.trim() == "end" {
+                break;
+            }
+        }
+        if sections.insert(new, section).is_some() {
+            return Err("function collision".into());
+        }
+        layout.push(None);
+    }
+    let mut ordered = sections.into_values();
+    layout
+        .into_iter()
+        .map(|row| {
+            row.or_else(|| ordered.next())
+                .ok_or_else(|| "missing section".to_owned())
+        })
+        .collect::<Result<Vec<_>>>()
+        .map(|rows| rows.join("\n"))
+}
+
+pub fn rename_private(
+    snapshot: &Value,
+    revision: &Value,
+    names: &Value,
+    allowed: &Value,
+) -> Result<Value> {
+    let before = replay_snapshot(snapshot)?;
+    if &snapshot["snapshot_sha256"] != revision {
+        return Err("stale rename".into());
+    }
+    let map = names.as_object().ok_or("invalid names")?;
+    let scope = allowed.as_array().ok_or("invalid scope")?;
+    let mut functions = before["interface"]["functions"].clone();
+    let list = functions.as_array_mut().ok_or("missing functions")?;
+    if !(1..=64).contains(&map.len()) {
+        return Err("invalid rename count".into());
+    }
+    for (old, value) in map {
+        let new = value.as_str().ok_or("invalid name")?;
+        if !scope.iter().any(|s| s == old)
+            || old == new
+            || new.len() > 96
+            || !new.starts_with(|c: char| c.is_ascii_lowercase())
+            || !new
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
+            || !list
+                .iter()
+                .any(|f| f["name"] == *old && f["export"] == false)
+        {
+            return Err("invalid private rename".into());
+        }
+    }
+    for f in list.iter_mut() {
+        f["name"] = json!(renamed(names, text(f, "name")?));
+    }
+    list.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    let source = rename_source(text(snapshot, "source")?, names)?;
+    let (updated, after) = compile_snapshot(&source, text(snapshot, "source_name")?)?;
+    if functions != after["interface"]["functions"]
+        || before["interface"]["types"] != after["interface"]["types"]
+        || before["entrypoints"] != after["entrypoints"]
+    {
+        return Err("interface drift".into());
+    }
+    let mut bodies = BTreeMap::new();
+    for body in after["bodies"].as_array().ok_or("missing bodies")? {
+        bodies.insert(text(body, "function")?, body);
+    }
+    for body in before["bodies"].as_array().ok_or("missing bodies")? {
+        let target = bodies
+            .get(renamed(names, text(body, "function")?))
+            .ok_or("missing target")?;
+        let mut blocks = body["blocks"].clone();
+        for block in blocks.as_array_mut().ok_or("missing blocks")? {
+            for op in block["operations"]
+                .as_array_mut()
+                .ok_or("missing operations")?
+            {
+                if let Some(t) = op.get_mut("callee") {
+                    *t = json!(renamed(names, t.as_str().ok_or("invalid callee")?));
+                }
+                if let Some(ts) = op.get_mut("callees") {
+                    for t in ts.as_array_mut().ok_or("invalid table")? {
+                        *t = json!(renamed(names, t.as_str().ok_or("invalid target")?));
+                    }
+                }
+            }
+        }
+        if blocks != target["blocks"] || body["entry_block"] != target["entry_block"] {
+            return Err("body drift".into());
+        }
+    }
+    let mut ids = BTreeMap::new();
+    for n in updated["nodes"].as_array().ok_or("missing nodes")? {
+        ids.insert(
+            (
+                text(n, "function")?,
+                text(n, "block")?,
+                text(n, "operation")?,
+            ),
+            text(n, "node_id")?,
+        );
+    }
+    let mut nodes = json!({});
+    for n in snapshot["nodes"].as_array().ok_or("missing nodes")? {
+        let key = (
+            renamed(names, text(n, "function")?),
+            text(n, "block")?,
+            text(n, "operation")?,
+        );
+        nodes[text(n, "node_id")?] = json!(ids.get(&key).ok_or("missing operation")?);
+    }
+    let receipt = signed(
+        json!({"schema":"ailig.rename/0.5","before":revision,"after":updated["snapshot_sha256"],"names":names,"nodes":nodes}),
+        "receipt_sha256",
+    )?;
+    Ok(json!({"snapshot":updated,"receipt":receipt}))
+}
+
+/// Rebuild every receipt from an independently authorized plan.
+pub fn replay_renames(
+    original: &Value,
+    current: &Value,
+    receipts: &Value,
+    plan: &Value,
+) -> Result<Value> {
+    let log = receipts.as_array().ok_or("expected receipt array")?;
+    let steps = plan.as_array().ok_or("expected plan array")?;
+    if !(1..=16).contains(&steps.len()) || steps.len() != log.len() {
+        return Err("invalid rename history length".into());
+    }
+    validate_snapshot(original)?;
+    let mut lineage = BTreeMap::new();
+    for node in original["nodes"].as_array().ok_or("missing nodes")? {
+        let id = text(node, "node_id")?;
+        lineage.insert(id, id.to_owned());
+    }
+    let mut state = original.clone();
+    for (step, receipt) in steps.iter().zip(log) {
+        exact(step, &["names", "allowed"])?;
+        let mut result = rename_private(
+            &state,
+            &state["snapshot_sha256"],
+            &step["names"],
+            &step["allowed"],
+        )?;
+        let expected = &result["receipt"];
+        if expected != receipt {
+            return Err("rename receipt mismatch".into());
+        }
+        for id in lineage.values_mut() {
+            *id = text(&expected["nodes"], id)?.to_owned();
+        }
+        state = result["snapshot"].take();
+    }
+    if &state != current {
+        return Err("rename head mismatch".into());
+    }
+    Ok(json!(lineage))
+}
+
+pub fn rollback_renames(
+    original: &Value,
+    current: &Value,
+    receipts: &Value,
+    plan: &Value,
+) -> Result<Value> {
+    replay_renames(original, current, receipts, plan)?;
+    Ok(original.clone())
+}
+
+pub mod workspace;
+
+/// Reconstruct provenance from source and the independently validated selection.
+pub fn audit_projection(snapshot: &Value, ids: &Value) -> Result<Value> {
+    let context = select(snapshot, ids)?;
+    let mapping = build_g_structured_source_map_0_3(
+        text(snapshot, "source")?,
+        text(snapshot, "source_name")?,
+    )?;
+    let mut positions = BTreeMap::new();
+    for entry in mapping["entries"].as_array().ok_or("missing source map")? {
+        if entry["kind"] == "operation" {
+            let key = (
+                text(entry, "function")?,
+                text(entry, "block")?,
+                text(entry, "identity")?,
+            );
+            if positions.insert(key, entry).is_some() {
+                return Err("duplicate operation position".into());
+            }
+        }
+    }
+    let mut rows = Vec::new();
+    for node in context["nodes"].as_array().ok_or("missing selection")? {
+        let key = (
+            text(node, "function")?,
+            text(node, "block")?,
+            text(node, "operation")?,
+        );
+        let pos = positions.get(&key).ok_or("missing operation position")?;
+        let cir = &node["cir"];
+        let targets = match cir.get("callee") {
+            Some(target) => json!([target]),
+            None => cir.get("callees").cloned().unwrap_or_else(|| json!([])),
+        };
+        rows.push(json!({
+            "node_id":node["node_id"],"revision_sha256":node["revision_sha256"],
+            "function":key.0,"block":key.1,"operation":key.2,"opcode":cir["op"],
+            "origin":{"line":pos["line"],"column":pos["column"],"end_column":pos["end_column"]},
+            "statement":node["statement"],"direct_effects":cir["effects"],
+            "targets":targets,"inputs":cir["inputs"],"outputs":cir["outputs"]
+        }));
+    }
+    signed(
+        json!({
+            "schema":"ailig.audit-projection/0.5","read_only":true,"nodes":rows,
+            "source_name":snapshot["source_name"],"source_sha256":mapping["source_sha256"],
+            "snapshot_sha256":snapshot["snapshot_sha256"],"context_sha256":context["context_sha256"],
+            "linked_sha256":mapping["linked_sha256"]
+        }),
+        "projection_sha256",
+    )
+}
+
+pub fn verify_projection(request: &Value) -> Result<Value> {
+    let expected = audit_projection(&request["snapshot"], &request["node_ids"])?;
+    if request["report"] != expected {
+        return Err("projection replay mismatch".into());
+    }
+    Ok(expected)
+}
+
+/// Keep the first frontend code and location independent of message wording.
+pub fn diagnose(request: &Value) -> Result<Value> {
+    use sha2::{Digest, Sha256};
+    let source = text(request, "source")?;
+    let name = text(request, "source_name")?;
+    let mut report = json!({"schema":"ailig.graph-diagnostics/0.5","source_name":name,
+        "source_sha256":format!("{:x}",Sha256::digest(source.as_bytes())),
+        "read_only":true,"status":"rejected","snapshot_sha256":null,"diagnostics":[]});
+    let error = if name.is_empty() || name.len() > 4096 || name.contains('\\') {
+        Some(("input", "invalid_source_name".to_owned(), 0, 0))
+    } else if source.len() > 65536 || forbidden(source) {
+        Some(("input", "invalid_source_bounds".to_owned(), 0, 0))
+    } else {
+        match compile_g_structured_0_3(source) {
+            Err(err) => Some(("frontend", err.code, err.line, err.column)),
+            Ok(_) => match build_snapshot(source, name) {
+                Err(_) => Some(("snapshot", "snapshot_rejected".to_owned(), 0, 0)),
+                Ok(snapshot) => {
+                    report["status"] = json!("accepted");
+                    report["snapshot_sha256"] = snapshot["snapshot_sha256"].clone();
+                    None
+                }
+            },
+        }
+    };
+    if let Some((phase, code, line, column)) = error {
+        report["diagnostics"] =
+            json!([{"severity":"error","phase":phase,"code":code,"line":line,"column":column}]);
+    }
+    signed(report, "report_sha256")
+}
+
+pub fn verify_diagnostics(request: &Value) -> Result<Value> {
+    let report = diagnose(request)?;
+    if report != request["report"] {
+        return Err("diagnostics replay mismatch".into());
+    }
+    Ok(report)
 }

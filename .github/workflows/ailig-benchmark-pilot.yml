@@ -1,0 +1,50 @@
+name: AILIG benchmark pilot
+
+on:
+  pull_request:
+    paths:
+      - 'tools/bench/**'
+      - 'docs/benchmarks/**'
+      - '.github/workflows/ailig-benchmark-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay candidate experiments against the frozen AILIG tree
+        run: |
+          candidate=$(git rev-parse HEAD)
+          git switch --detach 730f06a391d56306527dee8b46aecf0f7c77060a
+          git restore --source="$candidate" -- tools docs
+          git diff --exit-code 315ee5f8419def6955243b60da9113c21cc3437d -- ailig
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - name: Check corpus, trial scoring and archived measurements
+        run: |
+          python -m unittest tools.bench.test_pilot tools.bench.test_trials
+          python -m tools.bench.verify docs/benchmarks/pilot-linux.json tools/bench/changes.json
+      - name: Reproduce functional controls across four languages
+        run: |
+          python -m tools.bench.pilot --output pilot.json
+          python -m tools.bench.maintenance --output changes.json
+          python -m tools.bench.verify pilot.json changes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison-controls
+          path: |
+            pilot.json
+            changes.json
+          if-no-files-found: error
+          retention-days: 30

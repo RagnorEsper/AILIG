@@ -28,7 +28,14 @@ def csv(text, line):
     return result
 
 
+def valid_lines(source):
+    """Only LF and CRLF can separate statements, including in comments."""
+    return not re.search(r"\r(?!\n)|[\v\f\x1c-\x1e\x85\u2028\u2029]", source)
+
+
 def expand(source):
+    if not valid_lines(source):
+        raise AliasError(1, "expected LF or CRLF statement boundaries")
     raw=source.splitlines()
     if not any(line.strip().startswith('alias ') for line in raw): return source, []
     if len(source.encode('utf-8'))>1048576: raise AliasError(1,'alias source limit exceeded')

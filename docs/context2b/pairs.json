@@ -1,0 +1,218 @@
+[
+  [
+    {
+      "answer": "bank.transaction flag u64.or\nbank.index shifted u64.shr",
+      "usage": {
+        "input_tokens": 15942,
+        "cached_input_tokens": 11776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        0,
+        1
+      ],
+      "arm": "full",
+      "prompt_sha256": "fa4baff18aac76e355d8670a103126914204e166e877b3d2bdb53f5d48c1a47f"
+    }
+  ],
+  [
+    {
+      "answer": "bank.transaction flag u64.or\nbank.index shifted u64.shr",
+      "usage": {
+        "input_tokens": 15093,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 31,
+        "reasoning_output_tokens": 11
+      },
+      "pair": [
+        0,
+        1
+      ],
+      "arm": "selected",
+      "prompt_sha256": "2453e152d54b2265b50d94ad28477df8885a7a5abd9e401942e8efa8f8b3e1f5"
+    }
+  ],
+  [
+    {
+      "answer": "bench.store sum u64.add.wrapping\nbank.guard delta u64.xor",
+      "usage": {
+        "input_tokens": 15820,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        2,
+        3
+      ],
+      "arm": "selected",
+      "prompt_sha256": "c43a62cbf39b413271702bfae15823bed4b1b33aa8312ca39143f60057a45388"
+    }
+  ],
+  [
+    {
+      "answer": "bench.store sum u64.add.wrapping\nbank.guard delta u64.xor",
+      "usage": {
+        "input_tokens": 16291,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        2,
+        3
+      ],
+      "arm": "full",
+      "prompt_sha256": "33d36608b6005986acfbc782c14fa0af98effe4f519afd0be2eab87c9e9f3895"
+    }
+  ],
+  [
+    {
+      "answer": "bank.index shifted u64.shr\nbank.quota excess u64.lt",
+      "usage": {
+        "input_tokens": 16292,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        1,
+        4
+      ],
+      "arm": "full",
+      "prompt_sha256": "8d5628e0418c400cc6128fa345985a4c6e135401e1d10043d60729ee4a78a251"
+    }
+  ],
+  [
+    {
+      "answer": "bank.index shifted u64.shr\nbank.quota excess u64.lt",
+      "usage": {
+        "input_tokens": 15391,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        1,
+        4
+      ],
+      "arm": "selected",
+      "prompt_sha256": "6e61902d71c737dfd0f8991885921426e926b5348e2e926d18e94897bed131d8"
+    }
+  ],
+  [
+    {
+      "answer": "bank.transaction flag u64.or\nbank.guard changed u64.and",
+      "usage": {
+        "input_tokens": 15121,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        0,
+        5
+      ],
+      "arm": "selected",
+      "prompt_sha256": "6dde2569d209625c03afc83cb33d255465935ad8d44b7a9106610f583e52268d"
+    }
+  ],
+  [
+    {
+      "answer": "bank.transaction flag u64.or\nbank.guard changed u64.and",
+      "usage": {
+        "input_tokens": 16292,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        0,
+        5
+      ],
+      "arm": "full",
+      "prompt_sha256": "01922d0b4f23eeaafe63dfe819d77c5cd8b559cbaae792e6bae3d0e1f4fdc71a"
+    }
+  ],
+  [
+    {
+      "answer": "bench.store sum u64.add.wrapping\nbank.quota excess u64.lt",
+      "usage": {
+        "input_tokens": 16292,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        3,
+        4
+      ],
+      "arm": "full",
+      "prompt_sha256": "b87bc7b72cc4d509f1e54746494f83c004de81e5b864380a4abdb79a8bf5b747"
+    }
+  ],
+  [
+    {
+      "answer": "bench.store sum u64.add.wrapping\nbank.quota excess u64.lt",
+      "usage": {
+        "input_tokens": 15918,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        3,
+        4
+      ],
+      "arm": "selected",
+      "prompt_sha256": "9232712036c90cf21dd9d5579606cc7c455825c8073232f4b8b1aa242d05ed9d"
+    }
+  ],
+  [
+    {
+      "answer": "bank.index shifted u64.shr\nbank.guard delta u64.xor",
+      "usage": {
+        "input_tokens": 15293,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        1,
+        2
+      ],
+      "arm": "selected",
+      "prompt_sha256": "b6f1944e60ce9dd1aa7d307ea0f6eda01b984075c4f26e2d13e82e776c4a431d"
+    }
+  ],
+  [
+    {
+      "answer": "bank.index shifted u64.shr\nbank.guard delta u64.xor",
+      "usage": {
+        "input_tokens": 16291,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      },
+      "pair": [
+        1,
+        2
+      ],
+      "arm": "full",
+      "prompt_sha256": "393bf9daed20ab3f4971f1b58120583607e2c249b00fe61b8dc870a761eefe91"
+    }
+  ]
+]

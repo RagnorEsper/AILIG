@@ -1,0 +1,90 @@
+{
+  "milestone": "M8",
+  "scope": "Experimental pure AILIG-G 0.3 graph editing and audit, Linux x86-64",
+  "implementation_sha": "ab5b67cfbce9b30963f14d5f9b560dd73a8c2def",
+  "pr": 8,
+  "contract": "docs/AILIG_M8_CFG.md",
+  "promotion_state": "blocked",
+  "limits": [
+    "In-memory scoped edits. No deployment authority or durable multiwriter storage.",
+    "Observable examples do not imply general correctness. Comparative model evaluation follows M9 and review.",
+    "Local debug bundle from tracked sources. No signature or publisher attestation."
+  ],
+  "installed": {
+    "diagnostics": "passed",
+    "edit": "798d2bf03e7d5fe27c573f2188d77b10c6a46cdf940f0b6d47c47a137f87df9e",
+    "exports": "3adb31b396ffcb49c9e65605134d417665342f5c74af31d09515f7e13774cde2",
+    "move": "715f59fbee26747b2a72ddef6cbd87dd03be3084046f94350b01d30fe3f7a984",
+    "negative_checks": 5,
+    "projection": "d27c6038fe03117018cdd7932096c02527b57d81f5141918fb654d8df17ee3a2",
+    "rename": "6393f8c16f1dac2e989afe93fc6c4af4511a2bd97a1e14748def34f0e9098aed",
+    "repairs": {
+      "ambiguous": "ce7a09136def6c6915a0421bf5ff1158f54cc63e0051316aac7e357c26230ab8",
+      "consumer-veto": "7355a41793d92449b76b4c029b083a2d1705b63d3769a7587eac20881e632bb7",
+      "denied": "b5e4370fbafecac422fed6c831071ade1ca405907ded20d82e4f27cc6cf5858e",
+      "first": "0769c0461d7a58666512ec372ea50b43979932a9a3b1f1da7ee35d0aa409385e",
+      "linked": "cc96772c5d3f75bcab71c6a69273f225e620d2791f6206e328be237926e6a255",
+      "no-match": "3ff61ce1717763517959f7880bd7efde3132a2ccf496c9565b1bee5397fe21e0",
+      "retry": "30f0875f8b493e349341af1e397b91905d4a22e000429a4cab9f7accdf9b1236"
+    },
+    "revision": "ab5b67cfbce9b30963f14d5f9b560dd73a8c2def",
+    "rollback": "passed",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "workflows": [
+    {
+      "id": 50072843811,
+      "name": "AILIG M4 scalar ELF",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843811"
+    },
+    {
+      "id": 50072843634,
+      "name": "AILIG CIR structural canonical round-trip",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843634"
+    },
+    {
+      "id": 50072843679,
+      "name": "AILIG third-party inventory",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843679"
+    },
+    {
+      "id": 50072843959,
+      "name": "AILIG M3 contract",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843959"
+    },
+    {
+      "id": 50072843632,
+      "name": "AILIG experimental toolchain packages",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843632"
+    },
+    {
+      "id": 50072843805,
+      "name": "AILIG reproducible Rust build",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843805"
+    },
+    {
+      "id": 50072843995,
+      "name": "AILIG CIR structural differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843995"
+    },
+    {
+      "id": 50072843611,
+      "name": "AILIG CIR 10k differential fuzz",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843611"
+    },
+    {
+      "id": 50072843926,
+      "name": "AILIG conformance",
+      "conclusion": "success",
+      "url": "https://github.com/RagnorEsper/AILIG/actions/runs/50072843926"
+    }
+  ]
+}
