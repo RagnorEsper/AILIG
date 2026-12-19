@@ -286,3 +286,7 @@ O [ensaio G1 e G6](../docs/diagnostics/README.md) validou as quatro correções 
 ## 2026-12-19 · Manutenção de instruções compostas
 
 A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 alterações de lógica, 100 reversões recompiladas e 1.592 casos por implementação. Próxima etapa: ampliar as migrações de interface com regressões entre módulos.
+
+## 2026-12-19 · Migrações de interface
+
+As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 20 combinações incompatíveis e 11 reversões, com 926 casos por implementação. A próxima etapa é avaliar a decisão de pedir esclarecimentos diante de especificações incompletas.

@@ -11,7 +11,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +22,7 @@ jobs:
           python-version: '3.12.13'
       - uses: dtolnay/rust-toolchain@1.99.0
       - run: python -m pip install -r ailig/requirements-dev.txt
-      - run: python -m unittest tools.fused.test_fused
+      - run: python -m unittest tools.fused.test_fused tools.fused.test_migration
       - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
       - run: python -m tools.fused.replay
+      - run: python -m tools.fused.migration

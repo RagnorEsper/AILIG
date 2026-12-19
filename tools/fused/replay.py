@@ -37,18 +37,21 @@ def integrated(tmp, modules, cases):
     deps = {name: compile_both(tmp, src) for name,src in modules.items()}
     for artifact in deps.values():
         store.publish(artifact)
+    return linked_check(tmp, dispatch(), deps, cases)
+
+
+def linked_check(tmp, root, deps, cases, reject=None):
     base = deps[NAMES[0]]
     typ = next(t["type_sha256"] for t in base["linked"]["interface"]["types"]
                if t["type"].get("name") == "u64")
     tests = [dict(name=f"case{i:03}", arguments=[dict(type_sha256=typ, value=v) for v in args],
                   expected=dict(status="succeeded", value=value))
              for i, (args, value) in enumerate(cases)]
-    root = dispatch()
     manifest = build_structured_project_manifest_0_3("fused", "pipeline.ailig",
         sha256(root.encode()).hexdigest(), "main", base["limits"], tests)
     lock = build_structured_package_lock_0_3(manifest["manifest_sha256"], [
         dict(name=k, artifact_sha256=v["artifact_sha256"]) for k, v in sorted(deps.items())])
-    return compare(tmp, root, deps, manifest, lock)
+    return compare(tmp, root, deps, manifest, lock, reject)
 
 
 def replay(tmp):

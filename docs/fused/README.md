@@ -29,3 +29,24 @@ cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --t
 python -m tools.fused.replay
 python -m tools.fused.export 100 fused100
 ```
+
+## Migração de interface a partir da revisão 100
+
+O experimento acrescenta uma máscara de saída às dez unidades. Nas etapas 1 a 10,
+o despachante acompanha uma unidade por vez e fornece todos os bits ativos,
+preservando a interface pública. Para cada troca, o teste exige rejeição por
+assinatura incompatível nas duas combinações entre consumidor e unidade de
+versões diferentes. A etapa 11 expõe `main(code,mask,x,y,z)` e retorna
+`resultado & mask`. Códigos inválidos continuam retornando o máximo de u64,
+mesmo com máscara zero.
+
+Cada implementação executa 614 casos na ida e 312 na volta. As etapas 0 e 10
+cobrem as 100 operações, as intermediárias amostram uma por unidade e a final
+aplica três máscaras a cada operação. Cada etapa inclui dois códigos inválidos.
+A reversão confere os fontes, recarrega os artefatos por hash e compara o
+relatório de cada versão com o da ida.
+
+Execute `python -m tools.fused.migration` no ambiente do replay para comparar
+com o relatório versionado. Use `python -m tools.fused.migration --export 11 saida`
+para materializar uma etapa de 0 a 11 em diretório novo. O experimento mede
+a compatibilidade de mudanças programadas. Não mede consumo de modelos.
