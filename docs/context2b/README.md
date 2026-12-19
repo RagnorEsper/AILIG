@@ -152,3 +152,22 @@ Os vetores externos não exercitam os índices 62 e 63 do Base64. A verificaçã
 Os [registros](rfc.json) somam entrada e saída, incluindo cache e repetições. A última estratégia economizou 3,86% frente à fonte completa. As duas modalidades adicionais foram exploratórias, executadas depois das primeiras. A ordem, o cache e o tamanho da amostra limitam conclusões. Os vetores são externos, mas o desenho das falhas e a execução são internos. Falta uma reprodução independente.
 
 Após compilar o binário Rust de release, use `python -m unittest tools.context2b.test_rfc` e `python -m tools.context2b.replay_rfc`. A reprodução confere os prompts e respostas, exige restauração exata e compara Python e Rust em 1.024 entradas para cada uma das seis versões alteradas e a referência comum.
+
+## 2C · Ordem aleatória e duração de ponta a ponta
+
+Repetimos os seis cenários de símbolos em 12 sessões efêmeras do Codex CLI 0.172.0-alpha.2, esforço médio. Sorteamos a ordem dos cenários e qual modalidade começaria cada par, com três inícios para cada modalidade. As sessões foram sequenciais, sem ferramentas. A versão exata do modelo não foi registrada.
+
+| Modalidade | Acertos iniciais | Tokens totais | Tempo acumulado |
+|---|---:|---:|---:|
+| Fonte completa | 6/6 | 96.804 | 39,30 s |
+| Recorte com cobertura informada | 6/6 | 94.129 | 60,44 s |
+
+A economia observada foi de 2,76% em tokens, com 21,14 s adicionais. O cronômetro monotônico cobre a preparação do prompt, o processo CLI, a leitura da resposta e a comparação com o reparo esperado. Não inclui a gravação do registro nem a reprodução posterior em Python e Rust. Latência do serviço e cache variam. O ensaio reutiliza cenários conhecidos e não sustenta uma preferência universal pelo recorte.
+
+### Reutilização local opcional
+
+Depois da coleta, medimos novamente apenas a preparação dos seis prompts verificados na mesma ordem. O parâmetro `reuse=True` permite guardar até 32 resultados em memória por nome e fonte integral de módulo folha, para o contrato fixo de 256 bytes. Uma mudança na fonte exige novo teste. Módulos desconhecidos continuam visíveis.
+
+A preparação levou 14,84 s sem reutilização e 7,78 s com reutilização, começando com cache vazio. Os seis prompts preservaram exatamente os hashes da coleta. A redução local de 47,57% vem de uma passagem por modalidade, sem novas chamadas ao modelo. Falta medir seu efeito no tempo total.
+
+Os [registros de sessões](timing.json) incluem semente, ordem, respostas, uso e durações em nanossegundos. As [medições locais](reuse.json) são separadas. Execute `python -m tools.context2b.timing` para recalcular os totais e `python -m unittest tools.context2b.test_timing` para verificar a ordem, a integridade dos prompts e a invalidação.

@@ -1,5 +1,6 @@
 """RFC 4648 symbol encoders. The driver frames bytes and handles padding."""
 import base64
+from functools import lru_cache
 from tools.context2b.localize import DATA, require
 from tools.context2b.pairs import select
 from tools.context2b.coverage_eval import edit
@@ -96,10 +97,27 @@ def exhaustive():
             for name, encode in zip(NAMES, encoders, strict=True)}
 
 
-def prompt(i, arm, previous=None):
+@lru_cache(maxsize=32)
+def _passes(name, source):
+    """Only leaf modules with the fixed RFC byte contract are eligible."""
+    if name not in NAMES:
+        return False
+    probe = {name: exhaustive()[name]}
+    return name not in select({ROOT: "", name: source}, probe, root=ROOT)
+
+
+def cached_view(modules):
+    return {name: source for name, source in modules.items()
+            if name == ROOT or not _passes(name, source)}
+
+
+def prompt(i, arm, previous=None, *, reuse=False):
     modules = damaged(i)
     if arm in ("selected", "exhaustive", "verified") and previous is None:
-        view = select(modules, probes() if arm == "selected" else exhaustive(), root=ROOT)
+        if reuse and arm == "verified":
+            view = cached_view(modules)
+        else:
+            view = select(modules, probes() if arm == "selected" else exhaustive(), root=ROOT)
         if len(view)>1:
             modules = view
     note = ""

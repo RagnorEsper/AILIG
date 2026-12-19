@@ -270,3 +270,7 @@ O [ensaio de símbolos da RFC 4648](../docs/context2b/README.md) comparou quatro
 ## 2026-12-19 · Critério de conclusão
 
 A reprodução independente por terceiros é requisito final obrigatório e permanece pendente. O desenvolvimento pode continuar conforme a seção 6 do roadmap.
+
+## 2026-12-19 · Duração e reutilização local
+
+A [comparação aleatória](../docs/context2b/README.md) economizou 2,76% em tokens e levou 21,14 s adicionais. A reutilização opcional reduziu em 47,57% a preparação local em ensaio separado. Medir o tempo total com reutilização em sessões reais e alterações incrementais.

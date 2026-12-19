@@ -61,11 +61,16 @@ def verify():
 
 def audit(records):
     arms = ("full", "selected", "exhaustive", "verified")
+    order = [(k//2, arms[(k+k//2)%2]) if k < 12 else (k%6, arms[k//6])
+             for k in range(len(arms)*len(SCENARIOS))]
+    return audit_ordered(records, order, arms)
+
+
+def audit_ordered(records, order, arms):
     stats = {arm: dict(first=0, solved=0, attempts=0, tokens=0, more=0,
                        reasoning=0, cached=0) for arm in arms}
     require(len(records) == len(arms)*len(SCENARIOS), "missing trials")
-    for k, rows in enumerate(records):
-        i, arm = (k//2, arms[(k+k//2)%2]) if k < 12 else (k%6, arms[k//6])
+    for (i, arm), rows in zip(order, records, strict=True):
         result = stats[arm]
         require(1 <= len(rows) <= 2, "attempt count")
         for j, row in enumerate(rows):
