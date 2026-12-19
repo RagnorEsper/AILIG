@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/maintenance/**'
       - 'tools/context2b/localize.py'
+      - 'tools/context2b/pairs.py'
+      - 'docs/context2b/pairs.json'
       - 'docs/context2b/localization.json'
       - 'docs/maintenance/**'
       - '.github/workflows/ailig-maintenance-evaluation.yml'
@@ -26,3 +28,4 @@ jobs:
       - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
       - run: python -m tools.maintenance.replay
       - run: python -m tools.context2b.localize
+      - run: python -m tools.context2b.pairs

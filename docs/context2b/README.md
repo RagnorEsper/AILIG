@@ -49,3 +49,21 @@ Seis chamadas independentes do Codex CLI 0.172.0-alpha.2, esforço médio, receb
 O [registro](localization.json) segue a ordem de FAULTS em [localize.py](../../tools/context2b/localize.py). O CLI reportou 97.395 tokens de entrada e saída, incluindo cache, e zero tokens de raciocínio registrados. Esse zero não mede o processamento físico. A versão exata do modelo não foi registrada.
 
 Com o binário Rust de release compilado, execute `python -m tools.context2b.localize` para reproduzir a validação sem novas chamadas. Python e Rust concordaram nos 53 casos por cenário. Antes dos reparos, os seis defeitos afetaram respectivamente 5, 18, 14, 9, 1 e 21 casos. Após os reparos, os 318 passaram. A amostra usa nomes descritivos e um sistema conhecido. Ainda falta comparar o custo de localizar falhas combinadas com contexto parcial.
+
+## 2C · Dois defeitos em módulos distintos
+
+Em seis pares de mutações do banco v5, o seletor manteve o módulo principal e executou testes locais nas dependências. Incluiu implementações que falharam ou não tinham testes cadastrados. Os testes cobrem contratos específicos do banco e não recebem os índices das mutações. O recorte reteve dois ou três módulos entre cinco.
+
+| Medida | Completo | Selecionado |
+|---|---:|---:|
+| Pares corrigidos na primeira tentativa | 6/6 | 6/6 |
+| Prompts isolados, o200k_base | 11.824 | 6.710 |
+| Entrada e saída do Codex | 97.515 | 92.764 |
+| Entrada em cache, já incluída | 60.416 | 48.640 |
+| Raciocínio registrado, já incluído | 0 | 11 |
+
+Foram 12 sessões efêmeras do Codex CLI 0.172.0-alpha.2 com esforço médio e ordem de envio alternada. Cada resposta indicou os dois módulos, variáveis e operadores. A segunda tentativa usaria todos os módulos. Nenhuma foi necessária. A versão exata do modelo não foi registrada.
+
+A economia observada foi de 43,25% no texto isolado e 4,87% no total informado, incluindo contexto do ambiente. A amostra é pequena, a utilização do cache variou e a contagem não inclui o processamento local dos testes. Os defeitos reutilizam operadores conhecidos. Falhas fora da cobertura dos testes podem exigir recuperação do contexto completo.
+
+Com o binário Rust de release, execute `python -m tools.context2b.pairs` para conferir os [registros](pairs.json) sem chamar o modelo. A reprodução reconstrói os prompts, valida as duas respostas de cada par e testa cada conjunto distinto de fontes antes e depois do reparo em Python e Rust, com 53 entradas por par.

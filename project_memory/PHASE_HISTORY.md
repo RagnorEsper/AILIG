@@ -242,3 +242,7 @@ A [seleção por função](../docs/context2b/README.md) economizou 19,93% na ent
 ## 2026-12-19 · Localização entre módulos
 
 A [localização entre módulos](../docs/context2b/README.md) acertou 6/6 defeitos isolados com fonte completa. Comparar a seleção automática de dependências em defeitos combinados, incluindo custo das novas tentativas.
+
+## 2026-12-19 · Falhas combinadas
+
+O [ensaio de falhas combinadas](../docs/context2b/README.md) corrigiu 6/6 pares nas duas modalidades e reduziu o total registrado em 4,87% com seleção por testes de contrato. Avaliar defeitos inéditos fora da cobertura e o custo de recuperar contexto.
