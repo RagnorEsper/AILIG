@@ -484,9 +484,11 @@ esperadas e o hash canônico do conjunto de resultados. A verificação
 rejeita divergências mesmo quando os dois relatórios sofrem a mesma
 alteração. O hash de referência faz parte do código versionado.
 
-O job archived funciona sem baixar os ZIPs. Ele verifica a consistência
-dos registros. Uma nova execução dos programas exige os pacotes originais.
-O job compare exige que a nova comparação reproduza o resumo arquivado.
+A [CI de conformidade](../.github/workflows/ailig-conformance.yml) verifica
+os registros com `python -m tools.review` e os testes de migração. O
+[workflow original](https://github.com/RagnorEsper/AILIG/blob/4d53441c678a7d61bf6280c27a93fbd0b32c5228/.github/workflows/ailig-migration.yml)
+era exclusivo da branch de integração do M9. Uma nova execução dos programas
+exige os pacotes originais.
 
 ### Avaliação externa da suíte distribuída
 

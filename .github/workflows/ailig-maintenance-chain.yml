@@ -16,6 +16,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Replay candidate experiments against the frozen AILIG tree
+        run: |
+          candidate=$(git rev-parse HEAD)
+          git switch --detach 730f06a391d56306527dee8b46aecf0f7c77060a
+          git restore --source="$candidate" -- tools docs
+          git diff --exit-code 315ee5f8419def6955243b60da9113c21cc3437d -- ailig
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'

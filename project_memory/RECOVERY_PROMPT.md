@@ -35,3 +35,13 @@ python -m tools.fused.migration
 Confira a [revisão dos marcos](../docs/AILIG_M0_M9_REVIEW.md) antes de
 alterar critérios de aceite. Mantenha as referências congeladas e registre
 novas medições separadamente.
+
+## Comparações históricas
+
+O piloto, os desafios inéditos, o perfil 1A e a primeira cadeia cumulativa
+exigem a árvore de linguagem de `315ee5f`. A revisão `730f06a` contém essa
+árvore e os compromissos dos quatro experimentos. A CI executa os scripts e
+casos do candidato nessa referência, em checkout descartável. A conformidade
+e as migrações entre módulos usam a versão atual, que inclui a correção dos
+linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
+[workflow do piloto](../.github/workflows/ailig-benchmark-pilot.yml).

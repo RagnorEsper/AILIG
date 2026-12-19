@@ -30,3 +30,6 @@ versões e a reversão de mudanças em 11 módulos.
 Para começar a contribuir, consulte [CONTRIBUTING.md](CONTRIBUTING.md).
 
 O [roadmap M0–M11](AILIG_RESEARCH_AND_ROADMAP.md) inclui a recompilação do compilador em AILIG e a autonomia das ferramentas após o M9.
+
+A [reprodução independente por terceiros](project_memory/ROADMAP.md#6-reprodução-independente-por-terceiros)
+é requisito obrigatório para concluir o projeto. Permanece pendente.
