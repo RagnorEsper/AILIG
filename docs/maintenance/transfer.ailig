@@ -1,0 +1,44 @@
+ailig 0.3
+module bank.transfer
+profile pure
+export fn main(amount:u64,cancel:u64,dst:u64,src:u64,state:u64) -> u64
+  block entry(amount:u64,cancel:u64,dst:u64,src:u64,state:u64)
+    let zero:u64 = 0
+    let active:bool = u64.eq cancel zero
+    branch active then keys(amount,dst,src,state) else reject(state)
+  block keys(amount:u64,dst:u64,src:u64,state:u64)
+    let both:u64 = u64.or dst src
+    let eight:u64 = 8
+    let valid:bool = u64.lt both eight
+    branch valid then distinct(amount,dst,src,state) else reject(state)
+  block distinct(amount:u64,dst:u64,src:u64,state:u64)
+    let same:bool = u64.eq dst src
+    branch same then reject(state) else debit(amount,dst,src,state)
+  block debit(amount:u64,dst:u64,src:u64,state:u64)
+    let eight:u64 = 8
+    let bits:u64 = u64.mul.checked src eight
+    let offset:u32 = u64.to-u32.checked bits
+    let tail:u64 = u64.shr state offset
+    let byte:u64 = 255
+    let balance:u64 = u64.and tail byte
+    let short:bool = u64.lt balance amount
+    branch short then reject(state) else credit(amount,dst,offset,state)
+  block credit(amount:u64,dst:u64,offset:u32,state:u64)
+    let eight:u64 = 8
+    let bits:u64 = u64.mul.checked dst eight
+    let target:u32 = u64.to-u32.checked bits
+    let tail:u64 = u64.shr state target
+    let byte:u64 = 255
+    let balance:u64 = u64.and tail byte
+    let room:u64 = u64.sub.checked byte balance
+    let full:bool = u64.lt room amount
+    branch full then reject(state) else commit(amount,offset,state,target)
+  block commit(amount:u64,offset:u32,state:u64,target:u32)
+    let debit:u64 = u64.shl amount offset
+    let credit:u64 = u64.shl amount target
+    let after:u64 = u64.sub.checked state debit
+    let result:u64 = u64.add.checked after credit
+    return result
+  block reject(state:u64)
+    return state
+end
