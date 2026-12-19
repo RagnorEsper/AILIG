@@ -171,3 +171,26 @@ Depois da coleta, medimos novamente apenas a preparação dos seis prompts verif
 A preparação levou 14,84 s sem reutilização e 7,78 s com reutilização, começando com cache vazio. Os seis prompts preservaram exatamente os hashes da coleta. A redução local de 47,57% vem de uma passagem por modalidade, sem novas chamadas ao modelo. Falta medir seu efeito no tempo total.
 
 Os [registros de sessões](timing.json) incluem semente, ordem, respostas, uso e durações em nanossegundos. As [medições locais](reuse.json) são separadas. Execute `python -m tools.context2b.timing` para recalcular os totais e `python -m unittest tools.context2b.test_timing` para verificar a ordem, a integridade dos prompts e a invalidação.
+
+## 2C · Reutilização em sessões reais
+
+Comparamos os mesmos seis cenários de símbolos, com e sem o cache local de verificação. A ordem dos cenários foi sorteada, com cada modalidade iniciando três pares. As 12 sessões efêmeras do Codex CLI 0.172.0-alpha.2 usaram esforço médio, sem ferramentas. A versão exata do modelo não foi registrada. Cada par recebeu prompts idênticos, conferidos por SHA-256.
+
+| Modalidade | Acertos iniciais | Preparação | CLI | Total | Tokens |
+|---|---:|---:|---:|---:|---:|
+| Sem reutilização | 6/6 | 15,33 s | 45,54 s | 60,87 s | 92.730 |
+| Com reutilização | 6/6 | 8,04 s | 52,80 s | 60,84 s | 92.380 |
+
+A preparação caiu 47,57% com 10 acertos de cache e 14 verificações novas. O tempo total variou apenas 29 ms em seis pares, com três vitórias para cada modalidade. A duração do CLI inclui inicialização, rede e processamento remoto. A diferença nos tokens registrados não pode ser atribuída ao cache local, pois os textos enviados foram idênticos. Manter a reutilização opcional.
+
+O [registro](cache_trial.json) separa os acertos locais dos tokens de entrada em cache informados pelo servidor. O teste incremental altera dois módulos, verifica uma nova avaliação por alteração e recupera as versões anteriores. O cache inicia vazio e não persiste entre processos.
+
+### Reprodução
+
+Na raiz do repositório, `python -m tools.context2b.cache_trial` audita os registros sem inferência. A CI executa essa auditoria. Para uma nova coleta com o Codex CLI autenticado, use o comando abaixo em um ambiente com suporte à execução em modo de leitura. A coleta consome de 12 a 24 chamadas. O caminho de saída precisa ser novo.
+
+```sh
+python -m tools.context2b.collect_cache --live-output new-trial.json
+```
+
+O parâmetro opcional `--seed` aceita a semente registrada para repetir a ordem. O coletor grava os pares progressivamente e recusa registros incompletos na auditoria. A execução por terceiros continua sendo requisito final.

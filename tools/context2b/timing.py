@@ -19,12 +19,16 @@ def schedule(seed):
 
 
 def summarize(data):
-    from statistics import median
     from tools.context2b.replay_rfc import audit_ordered
     order = list(schedule(data["seed"]))
     records = data["records"]
     stats = audit_ordered(records, order, ARMS)
-    for arm in ARMS:
+    return durations_by_arm(stats, order, records)
+
+
+def durations_by_arm(stats, order, records):
+    from statistics import median
+    for arm in stats:
         trials = [rows for (_, name), rows in zip(order, records, strict=True) if name == arm]
         all_rows = [row for rows in trials for row in rows]
         for row in all_rows:

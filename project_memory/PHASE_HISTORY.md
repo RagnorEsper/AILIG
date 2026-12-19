@@ -274,3 +274,7 @@ A reprodução independente por terceiros é requisito final obrigatório e perm
 ## 2026-12-19 · Duração e reutilização local
 
 A [comparação aleatória](../docs/context2b/README.md) economizou 2,76% em tokens e levou 21,14 s adicionais. A reutilização opcional reduziu em 47,57% a preparação local em ensaio separado. Medir o tempo total com reutilização em sessões reais e alterações incrementais.
+
+## 2026-12-19 · Reutilização em sessões reais
+
+O [ensaio real do cache](../docs/context2b/README.md) preservou 12/12 respostas corretas e reduziu a preparação em 47,57%, com tempo total praticamente igual. Manter o cache opcional. Prosseguir com a avaliação de usabilidade dos diagnósticos G1 e G6.

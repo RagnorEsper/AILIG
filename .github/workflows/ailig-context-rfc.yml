@@ -6,6 +6,7 @@ on:
       - 'tools/bank/**'
       - 'docs/context2b/rfc.json'
       - 'docs/context2b/timing.json'
+      - 'docs/context2b/cache_trial.json'
       - 'docs/context2b/reuse.json'
       - '.github/workflows/ailig-context-rfc.yml'
 permissions:
@@ -24,7 +25,8 @@ jobs:
           python-version: '3.12.13'
       - uses: dtolnay/rust-toolchain@1.99.0
       - run: python -m pip install -r ailig/requirements-dev.txt
-      - run: python -m unittest tools.context2b.test_rfc tools.context2b.test_timing
+      - run: python -m unittest tools.context2b.test_rfc tools.context2b.test_timing tools.context2b.test_cache_trial
       - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
       - run: python -m tools.context2b.replay_rfc
       - run: python -m tools.context2b.timing
+      - run: python -m tools.context2b.cache_trial

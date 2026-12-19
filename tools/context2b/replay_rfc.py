@@ -66,7 +66,7 @@ def audit(records):
     return audit_ordered(records, order, arms)
 
 
-def audit_ordered(records, order, arms):
+def audit_ordered(records, order, arms, render=prompt):
     stats = {arm: dict(first=0, solved=0, attempts=0, tokens=0, more=0,
                        reasoning=0, cached=0) for arm in arms}
     require(len(records) == len(arms)*len(SCENARIOS), "missing trials")
@@ -75,7 +75,7 @@ def audit_ordered(records, order, arms):
         require(1 <= len(rows) <= 2, "attempt count")
         for j, row in enumerate(rows):
             previous = rows[0]["answer"] if j else None
-            digest = sha256(prompt(i, arm, previous).encode()).hexdigest()
+            digest = sha256(render(i, arm, previous).encode()).hexdigest()
             require(row["prompt_sha256"] == digest and row["index"] == i
                     and row["arm"] == arm, "request drift")
             u = row["usage"]
