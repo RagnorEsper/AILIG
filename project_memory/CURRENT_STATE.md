@@ -2,7 +2,7 @@
 
 ## Desenvolvimento
 
-A etapa 1B do [plano pós-M9](ROADMAP.md) está em andamento.
+O [plano pós-M9](ROADMAP.md) prioriza funcionalidades e conformidade. Os comparativos ficam para a fase final. O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A próxima etapa é delimitar lexemas no fonte e registrar a posição dos erros.
 O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Linux.
 A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
 de lógica e suas reversões. A migração seguinte verificou 11 mudanças de
