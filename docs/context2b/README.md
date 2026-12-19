@@ -84,3 +84,19 @@ Nos seis cenários, os testes adicionais identificaram a dependência afetada e 
 Economia observada de 54,41% nos prompts e 6,20% no total registrado. O custo computacional dos testes locais fica fora da medição de tokens. O CLI registrou zero tokens de raciocínio nas duas modalidades. A recuperação integral foi testada localmente, sem segunda chamada real. Os testes de limite foram definidos para o domínio conhecido. A amostra não mede generalização para outros projetos nem falhas simultâneas com cobertura parcial.
 
 Com o binário Rust de release, execute `python -m tools.context2b.recovery` para conferir os [registros](recovery.json). Python e Rust validam 77 entradas por versão. A reprodução confirma o defeito em cada versão alterada e exige que as respostas aceitas restaurem exatamente os mesmos cinco arquivos. A versão restaurada é validada uma vez.
+
+## 2C · Cobertura parcial e segundas tentativas
+
+Cada cenário combinou um operador incorreto e uma constante incorreta em dependências diferentes do banco v5. Os testes iniciais detectaram apenas o operador. O seletor combinado executa os testes de limite sobre as dependências restantes mesmo após o primeiro diagnóstico. Nos quatro cenários, enviou três dos cinco módulos.
+
+| Estratégia | Acertos iniciais | Acertos finais | Chamadas | Tokens totais | Entrada em cache |
+|---|---:|---:|---:|---:|---:|
+| Fonte completa | 4/4 | 4/4 | 4 | 64.952 | 36.096 |
+| Interromper após o primeiro diagnóstico | 0/4 | 4/4 | 8 | 126.525 | 99.328 |
+| Diagnóstico combinado | 4/4 | 4/4 | 4 | 62.558 | 48.640 |
+
+O Codex CLI 0.172.0-alpha.2 recebeu a mesma especificação e a opção de responder MORE. Os quatro pedidos de contexto ocorreram com o diagnóstico interrompido. Cada segunda tentativa abriu uma sessão efêmera com a fonte completa e a resposta anterior. Os totais incluem todas as chamadas e o cache. Esforço médio, versão exata do modelo sem registro.
+
+O diagnóstico combinado economizou 50,56% frente ao diagnóstico interrompido e 3,69% frente à fonte completa. Os cenários foram construídos para testar omissões e reutilizam defeitos conhecidos. Não estimam a frequência dessas omissões em projetos reais. Os testes locais adicionais não entram na contagem de tokens.
+
+Com o binário Rust de release, execute `python -m tools.context2b.partial` para conferir os [registros](partial.json). A reprodução verifica as solicitações, as tentativas e a restauração exata dos arquivos. Python e Rust executam 77 entradas por versão, com a versão restaurada compartilhada entre os reparos idênticos.

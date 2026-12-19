@@ -6,6 +6,8 @@ on:
       - 'tools/context2b/localize.py'
       - 'tools/context2b/pairs.py'
       - 'tools/context2b/recovery.py'
+      - 'tools/context2b/partial.py'
+      - 'docs/context2b/partial.json'
       - 'docs/context2b/recovery.json'
       - 'docs/context2b/pairs.json'
       - 'docs/context2b/localization.json'
@@ -32,3 +34,4 @@ jobs:
       - run: python -m tools.context2b.localize
       - run: python -m tools.context2b.pairs
       - run: python -m tools.context2b.recovery
+      - run: python -m tools.context2b.partial

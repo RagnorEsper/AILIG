@@ -50,6 +50,16 @@ def recover(modules):
     return "full", modules
 
 
+def combined(modules):
+    """Check omitted dependencies for additional faults before inference."""
+    initial = select(modules)
+    remaining = {k: v for k, v in modules.items() if k == ROOT or k not in initial}
+    extra = select(remaining, boundaries())
+    if len(initial) == len(extra) == 1:
+        return modules
+    return {k: v for k, v in modules.items() if k in initial or k in extra}
+
+
 def baseline():
     root, deps = sources(5)
     return {ROOT: root, **deps}
