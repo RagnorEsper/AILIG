@@ -218,3 +218,7 @@ O [banco em memória](../docs/bank/README.md) passou por cinco versões com cons
 ## 18/12/2026 · Fluxos RLE
 
 A [compressão incremental](../docs/stream/README.md) cobre codificação e decodificação de símbolos de quatro bits, 66 testes de ida e volta e 22 fluxos inválidos. O adaptador Python mantém o estado entre chamadas. A próxima entrega é o interpretador com variáveis e erros. Restam saltos na máquina virtual e tarefas reservadas independentes.
+
+## 18/12/2026 · Interpretador de atribuições
+
+O [interpretador de atribuições](../docs/interpreter/README.md) executou 174 instruções em 13 programas. Os 49 erros preservaram as variáveis. A próxima entrega é a máquina virtual com saltos e pilha. Permanecem pendentes as tarefas reservadas independentes.
