@@ -67,3 +67,20 @@ Foram 12 sessões efêmeras do Codex CLI 0.172.0-alpha.2 com esforço médio e o
 A economia observada foi de 43,25% no texto isolado e 4,87% no total informado, incluindo contexto do ambiente. A amostra é pequena, a utilização do cache variou e a contagem não inclui o processamento local dos testes. Os defeitos reutilizam operadores conhecidos. Falhas fora da cobertura dos testes podem exigir recuperação do contexto completo.
 
 Com o binário Rust de release, execute `python -m tools.context2b.pairs` para conferir os [registros](pairs.json) sem chamar o modelo. A reprodução reconstrói os prompts, valida as duas respostas de cada par e testa cada conjunto distinto de fontes antes e depois do reparo em Python e Rust, com 53 entradas por par.
+
+## 2C · Recuperação de contexto antes da inferência
+
+Seis alterações de constantes em quatro dependências do banco v5 passaram pelos testes iniciais. Quando apenas o módulo principal permanece, o seletor executa até 40 testes adicionais sobre bytes, máscaras, índices e limites de quota. Se nenhuma dependência falhar, envia todas as fontes. Uma segunda tentativa também recebe todas as fontes.
+
+Nos seis cenários, os testes adicionais identificaram a dependência afetada e o seletor enviou dois dos cinco módulos. Foram 12 sessões efêmeras do Codex CLI 0.172.0-alpha.2 com esforço médio, alternando a ordem dos controles. A versão exata do modelo não foi registrada.
+
+| Medida | Completo | Recuperação |
+|---|---:|---:|
+| Acertos na primeira tentativa | 6/6 | 6/6 |
+| Prompts isolados em o200k_base | 11.742 | 5.353 |
+| Entrada e saída do Codex | 97.374 | 91.335 |
+| Entrada em cache, incluída | 60.800 | 48.640 |
+
+Economia observada de 54,41% nos prompts e 6,20% no total registrado. O custo computacional dos testes locais fica fora da medição de tokens. O CLI registrou zero tokens de raciocínio nas duas modalidades. A recuperação integral foi testada localmente, sem segunda chamada real. Os testes de limite foram definidos para o domínio conhecido. A amostra não mede generalização para outros projetos nem falhas simultâneas com cobertura parcial.
+
+Com o binário Rust de release, execute `python -m tools.context2b.recovery` para conferir os [registros](recovery.json). Python e Rust validam 77 entradas por versão. A reprodução confirma o defeito em cada versão alterada e exige que as respostas aceitas restaurem exatamente os mesmos cinco arquivos. A versão restaurada é validada uma vez.

@@ -31,18 +31,18 @@ def combined(pair):
     return modules
 
 
-def select(modules):
+def select(modules, probes=PROBES):
     selected = {ROOT: modules[ROOT]}
     for name, src in modules.items():
         if name == ROOT:
             continue
-        if name not in PROBES:
+        if name not in probes:
             selected[name] = src
             continue
         linked = patch._replay(patch.build_snapshot(src, name+".ailig"))
         typ = next(t["type_sha256"] for t in linked["interface"]["types"]
                    if t["type"].get("name") == "u64")
-        for inputs, expected in PROBES[name]:
+        for inputs, expected in probes[name]:
             args = [dict(type_sha256=typ, value=x) for x in inputs]
             result = execute_structured_linked_module_outcome_0_3(linked, "main", args, LIMITS)
             if result["status"] != "succeeded" or result["receipt"]["result"]["value"] != expected:
