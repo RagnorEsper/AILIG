@@ -7,7 +7,7 @@ O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Li
 A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
 de lógica e suas reversões. A migração seguinte verificou 11 mudanças de
 interface, 20 combinações incompatíveis e 11 reversões em Python e Rust.
-O próximo estudo avalia pedidos de esclarecimento com especificações incompletas.
+O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O próximo passo é reservar tarefas distintas antes de coletar respostas de modelos.
 
 ## Limites das evidências
 
