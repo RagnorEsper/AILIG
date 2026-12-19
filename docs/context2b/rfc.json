@@ -1,0 +1,479 @@
+[
+  [
+    {
+      "index": 0,
+      "arm": "full",
+      "prompt_sha256": "debfe5beddf2f41eee16806e75f1434161945c7d3eed699197a63e294dcc586a",
+      "answer": "codec.hex ascii0 48",
+      "usage": {
+        "input_tokens": 15769,
+        "cached_input_tokens": 8192,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "selected",
+      "prompt_sha256": "78eb6b48ff670711c30ca4df438ea4cb278a8e2a30d27d6b4537a8a273dd09b3",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15023,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 45,
+        "reasoning_output_tokens": 38
+      }
+    },
+    {
+      "index": 0,
+      "arm": "selected",
+      "prompt_sha256": "a6cdd09e9d29d356a10bdf66ec77200150abc54345141669712468e4f6a380b8",
+      "answer": "codec.hex ascii0 48",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "selected",
+      "prompt_sha256": "f52198c577608633c6fb1cd282b4b0d195ba34e268b94e4becece499876ae8e9",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15353,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 20,
+        "reasoning_output_tokens": 13
+      }
+    },
+    {
+      "index": 1,
+      "arm": "selected",
+      "prompt_sha256": "61e392891526a7c0c6d3d381cd4f888f115f182fd2c514bf7b5d7ab82f2d6c34",
+      "answer": "codec.base ascii1 97",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "full",
+      "prompt_sha256": "d8aa2b1cbb56afa6c3ff8480f655ce44519a5daeffeede7bde75892d375fc379",
+      "answer": "codec.base ascii1 97",
+      "usage": {
+        "input_tokens": 16119,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "full",
+      "prompt_sha256": "971f7f09b4b748f7d149c0b8da8b18b2958e230b8731f6631d0ad265305f9f98",
+      "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+      "usage": {
+        "input_tokens": 16119,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "selected",
+      "prompt_sha256": "4ab4ddbc738dfb1eb6cc5b7d4e6d563504ec06f1560581424f2c5eab7667aa19",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15279,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16,
+        "reasoning_output_tokens": 9
+      }
+    },
+    {
+      "index": 2,
+      "arm": "selected",
+      "prompt_sha256": "ed89c2c0a349e0c413b30292b88f1adfa12491559ac93fc6f8df05f4d1b79e6f",
+      "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "selected",
+      "prompt_sha256": "4570f59d77ffec95c03923bc55cb1150006191c386e81eff8032076fd0f68bfe",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15023,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 20,
+        "reasoning_output_tokens": 13
+      }
+    },
+    {
+      "index": 3,
+      "arm": "selected",
+      "prompt_sha256": "ece8c017488f772ed4cfe3e70b65fc866f27a99ca9bdc87244ba05d800f55d8d",
+      "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "full",
+      "prompt_sha256": "7b255f2c484c7f16e6adc64e51d9f2f870945bb52f32e85d4a8d9dd0981d874c",
+      "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+      "usage": {
+        "input_tokens": 16119,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "full",
+      "prompt_sha256": "acb08e638b662a91ad16cce5558b25f994c1a414eb0e710f102cce8c754c0440",
+      "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+      "usage": {
+        "input_tokens": 16119,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 25,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "selected",
+      "prompt_sha256": "c7c51dbff6564edc14d84f58131d359bf928a9c59070f9f0cc8f22336d5bb1d3",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15864,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 41,
+        "reasoning_output_tokens": 34
+      }
+    },
+    {
+      "index": 4,
+      "arm": "selected",
+      "prompt_sha256": "cdd73383bdd229c97ca9a3fdc4f1ab5316b2e374b04433aa8abe60e2dc6ad3d2",
+      "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 25,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "selected",
+      "prompt_sha256": "37beddb5f91fbfc7cdc2faedb719cccc6a7f5437b6a10742faf53c843353123f",
+      "answer": "codec.base ascii4 47",
+      "usage": {
+        "input_tokens": 15769,
+        "cached_input_tokens": 11776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "full",
+      "prompt_sha256": "37beddb5f91fbfc7cdc2faedb719cccc6a7f5437b6a10742faf53c843353123f",
+      "answer": "codec.base ascii4 47",
+      "usage": {
+        "input_tokens": 16119,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "exhaustive",
+      "prompt_sha256": "78eb6b48ff670711c30ca4df438ea4cb278a8e2a30d27d6b4537a8a273dd09b3",
+      "answer": "codec.hex ascii0 48",
+      "usage": {
+        "input_tokens": 15023,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 65,
+        "reasoning_output_tokens": 53
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "exhaustive",
+      "prompt_sha256": "f52198c577608633c6fb1cd282b4b0d195ba34e268b94e4becece499876ae8e9",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15353,
+        "cached_input_tokens": 14208,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 12
+      }
+    },
+    {
+      "index": 1,
+      "arm": "exhaustive",
+      "prompt_sha256": "61e392891526a7c0c6d3d381cd4f888f115f182fd2c514bf7b5d7ab82f2d6c34",
+      "answer": "codec.base ascii1 97",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 8576,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "exhaustive",
+      "prompt_sha256": "4ab4ddbc738dfb1eb6cc5b7d4e6d563504ec06f1560581424f2c5eab7667aa19",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15279,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 50,
+        "reasoning_output_tokens": 43
+      }
+    },
+    {
+      "index": 2,
+      "arm": "exhaustive",
+      "prompt_sha256": "ed89c2c0a349e0c413b30292b88f1adfa12491559ac93fc6f8df05f4d1b79e6f",
+      "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "exhaustive",
+      "prompt_sha256": "d0598e0ea7b8c79f7004d397991846bbaaf5e79f4e8fb00161624be255e5c044",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15608,
+        "cached_input_tokens": 14208,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 12
+      }
+    },
+    {
+      "index": 3,
+      "arm": "exhaustive",
+      "prompt_sha256": "ece8c017488f772ed4cfe3e70b65fc866f27a99ca9bdc87244ba05d800f55d8d",
+      "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "exhaustive",
+      "prompt_sha256": "c7c51dbff6564edc14d84f58131d359bf928a9c59070f9f0cc8f22336d5bb1d3",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15864,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 34,
+        "reasoning_output_tokens": 27
+      }
+    },
+    {
+      "index": 4,
+      "arm": "exhaustive",
+      "prompt_sha256": "cdd73383bdd229c97ca9a3fdc4f1ab5316b2e374b04433aa8abe60e2dc6ad3d2",
+      "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+      "usage": {
+        "input_tokens": 16128,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 25,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "exhaustive",
+      "prompt_sha256": "d06a88562c643ec0269d4419ff740338bfc3aaa34e37a2eb71719fb706fd0aa9",
+      "answer": "codec.base ascii4 47",
+      "usage": {
+        "input_tokens": 15353,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 56,
+        "reasoning_output_tokens": 44
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "verified",
+      "prompt_sha256": "e5b3a86dbafc5c99a5f6093538f2d6a3fb353dd9ad67c8c22a829a92ae2d85d4",
+      "answer": "codec.hex ascii0 48",
+      "usage": {
+        "input_tokens": 15052,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "verified",
+      "prompt_sha256": "8a0d370d84d22665c964d481d51577b4d1f1aee97161b51acb0c5e3d8a4c0604",
+      "answer": "codec.base ascii1 97",
+      "usage": {
+        "input_tokens": 15382,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "verified",
+      "prompt_sha256": "771fb4752bdd971579a27f0e18858591881bc826f9f21a564f7170a818f3d334",
+      "answer": "codec.standard ascii1 50\ncodec.extended ascii0 48",
+      "usage": {
+        "input_tokens": 15304,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "verified",
+      "prompt_sha256": "86012b3d7be4d6421b070ed1f76afe84c671735031198ca267ae13a348ac7261",
+      "answer": "codec.hex ascii1 65\ncodec.base ascii3 43",
+      "usage": {
+        "input_tokens": 15634,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "verified",
+      "prompt_sha256": "1cd22329ccba76972d9178c4a0447cf391bc3d3fd8288210be932f3ab5a9f7f7",
+      "answer": "codec.standard ascii0 65\ncodec.extended ascii1 65\ncodec.base ascii2 48",
+      "usage": {
+        "input_tokens": 15886,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 25,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "verified",
+      "prompt_sha256": "96bc5654cae68ac3de91055bf70ba58268a4c1d29464ac12e98b0f52776b382f",
+      "answer": "codec.base ascii4 47",
+      "usage": {
+        "input_tokens": 15382,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ]
+]

@@ -262,3 +262,7 @@ A [avaliação de cobertura](../docs/context2b/README.md) registrou 8,52% mais t
 ## 2026-12-19 · Validação prospectiva da proteção
 
 A [amostra reservada 2C](../docs/context2b/README.md) validou a proteção em 19 chamadas reais, com 6/6 acertos iniciais e 3,35% menos tokens que a fonte completa na modalidade protegida. Manter o mínimo opcional. Próximo passo: validar em outro sistema, com casos de autoria externa e quantidade de dependências desconhecida.
+
+## 2026-12-19 · Vetores externos e cobertura explícita
+
+O [ensaio de símbolos da RFC 4648](../docs/context2b/README.md) comparou quatro estratégias sem informar o número de defeitos. A indicação de cobertura integral reduziu o total observado em 3,86% frente à fonte completa. Repetir com ordem aleatória e medir tempo total antes de generalizar. A reprodução por terceiros permanece pendente.

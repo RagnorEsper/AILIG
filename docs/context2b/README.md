@@ -133,3 +133,22 @@ O mínimo de duas dependências reduziu o total registrado em 3,35% frente à fo
 A amostra foi separada dos ensaios de desenvolvimento, mas usa famílias conhecidas e o mesmo sistema. O gerador e o avaliador são internos. Uma validação externa independente permanece pendente. A proteção continua opcional e pressupõe informação prévia sobre o número mínimo de dependências afetadas.
 
 Para reproduzir sem inferência, compile o binário Rust de release e execute `python -m tools.context2b.replay_holdout`. A rotina reconstrói os prompts, verifica tentativas e contagens, restaura cada resposta aceita e compara Python e Rust em 76 entradas por versão. Testa cada defeito isoladamente, cada par e a fonte restaurada comum. A reprodução não autentica a telemetria junto ao provedor.
+
+## 2C · Segundo sistema e vetores externos
+
+O [sistema de símbolos](../../tools/context2b/rfc.py) tem um módulo de despacho e quatro alfabetos AILIG. As entradas e saídas de referência vêm da [RFC 4648, seção 10, S. Josefsson](https://www.rfc-editor.org/rfc/rfc4648#section-10). O adaptador Python separa os bits de entrada em grupos e trata o preenchimento. O código AILIG escolhe o alfabeto e converte o grupo no caractere ASCII. O ensaio cobre essa etapa, não uma biblioteca completa de codificação.
+
+O seletor agora aceita explicitamente o nome do módulo principal. Seis cenários internos modificaram constantes em uma, duas ou três dependências. O modelo não recebeu a quantidade. Cada estratégia teve até duas chamadas por cenário. A segunda forneceu o código completo e a resposta anterior. O Codex CLI 0.172.0-alpha.2 usou sessões efêmeras, esforço médio e nenhuma ferramenta. A versão exata do modelo não foi registrada.
+
+| Estratégia | Acertos iniciais | Finais | Chamadas | Tokens totais |
+|---|---:|---:|---:|---:|
+| Fonte completa | 6/6 | 6/6 | 6 | 96.454 |
+| Seleção pelos vetores da RFC | 1/6 | 6/6 | 11 | 173.183 |
+| Seleção por todos os bytes | 2/6 | 6/6 | 10 | 157.305 |
+| Todos os bytes e indicação dos módulos verificados | 6/6 | 6/6 | 6 | 92.730 |
+
+Os vetores externos não exercitam os índices 62 e 63 do Base64. A verificação adicional usa a biblioteca padrão Python como referência para os 256 bytes de cada alfabeto. A última estratégia informa ao modelo quais módulos omitidos passaram em todas as entradas do domínio. Esse aviso só se aplica à função de símbolo com domínio limitado.
+
+Os [registros](rfc.json) somam entrada e saída, incluindo cache e repetições. A última estratégia economizou 3,86% frente à fonte completa. As duas modalidades adicionais foram exploratórias, executadas depois das primeiras. A ordem, o cache e o tamanho da amostra limitam conclusões. Os vetores são externos, mas o desenho das falhas e a execução são internos. Falta uma reprodução independente.
+
+Após compilar o binário Rust de release, use `python -m unittest tools.context2b.test_rfc` e `python -m tools.context2b.replay_rfc`. A reprodução confere os prompts e respostas, exige restauração exata e compara Python e Rust em 1.024 entradas para cada uma das seis versões alteradas e a referência comum.
