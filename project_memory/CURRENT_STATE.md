@@ -2,7 +2,7 @@
 
 ## Desenvolvimento
 
-O [plano pós-M9](ROADMAP.md) prioriza funcionalidades e conformidade. Os comparativos ficam para a fase final. O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, escalares char e Base64URL canônico com limites de capacidade. A próxima etapa é reconhecer declarações e associar tipos aos literais no parser.
+O [plano pós-M9](ROADMAP.md) prioriza funcionalidades e conformidade. Os comparativos ficam para a fase final. O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificadores e inteiros decimais. A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, escalares char e Base64URL canônico com limites de capacidade. O [parser de declarações](../bootstrap/declaration.ailig) associa literais de let a char, bytes e string, incluindo a capacidade. A próxima etapa é ampliar o suporte a declarações com inteiros e booleanos.
 O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Linux.
 A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
 de lógica e suas reversões. A migração seguinte verificou 11 mudanças de

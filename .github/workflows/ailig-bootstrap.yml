@@ -25,4 +25,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.0
       - run: python -m pip install -r ailig/requirements-dev.txt
       - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
-      - run: python -m unittest tools.bootstrap.test_lexeme tools.bootstrap.test_scan tools.bootstrap.test_value
+      - run: python -m unittest tools.bootstrap.test_lexeme tools.bootstrap.test_scan tools.bootstrap.test_value tools.bootstrap.test_declaration
