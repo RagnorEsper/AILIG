@@ -282,3 +282,7 @@ O [ensaio real do cache](../docs/context2b/README.md) preservou 12/12 respostas 
 ## 2026-12-19 · Diagnósticos de desvios
 
 O [ensaio G1 e G6](../docs/diagnostics/README.md) validou as quatro correções na primeira tentativa. A orientação é opcional e preserva o compilador. Retomar a sequência de manutenção de 1B com mudanças cumulativas e reversão.
+
+## 2026-12-19 · Manutenção de instruções compostas
+
+A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 alterações de lógica, 100 reversões recompiladas e 1.592 casos por implementação. Próxima etapa: ampliar as migrações de interface com regressões entre módulos.

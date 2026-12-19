@@ -1,0 +1,27 @@
+name: AILIG fused maintenance
+on:
+  pull_request:
+    paths:
+      - 'tools/fused/**'
+      - 'tools/chain/replay.py'
+      - 'docs/fused/**'
+      - '.github/workflows/ailig-fused-maintenance.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - run: python -m unittest tools.fused.test_fused
+      - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
+      - run: python -m tools.fused.replay
