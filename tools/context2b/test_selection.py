@@ -43,3 +43,25 @@ class Selection(unittest.TestCase):
         rows = json.loads(OUT.read_bytes())["rows"]
         row = next(r for r in rows if r["task"]=="expr" and r["index"]==0)
         self.assertEqual(count([request]),[row["selected"]])
+
+    def test_merged_control_flow(self):
+        from tools.context2b.selection import sections
+        path = HERE/"vm.ailig"
+        snapshot = patch.build_snapshot(path.read_text(), path.name)
+        keys = [n["node_id"] for n in snapshot["nodes"] if n["block"] in ("xor", "sub")]
+        self.assertEqual(len(keys), 2)
+        view = sections(snapshot, keys)
+        self.assertEqual(view, sections(snapshot, keys[::-1] + keys))
+        self.assertEqual(view, section(snapshot, keys[0]))
+        self.assertEqual(view["source"].count("fn step("), 1)
+        self.assertIn("branch x then xor", view["source"])
+        self.assertIn("else sub(", view["source"])
+        self.assertNotIn("fn main(", view["source"])
+        for invalid in ([], keys + ["unknown"]):
+            with self.assertRaises(ValueError):
+                sections(snapshot, invalid)
+
+    def test_multiple_owners(self):
+        from tools.context2b.selection import sections
+        view = sections(self.base, [n["node_id"] for n in self.base["nodes"]])
+        self.assertEqual(view["source"], self.base["source"])
