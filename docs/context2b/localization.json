@@ -1,0 +1,74 @@
+[
+  [
+    {
+      "answer": "bank.transaction flag u64.or",
+      "usage": {
+        "input_tokens": 15930,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "answer": "bank.index shifted u64.shr",
+      "usage": {
+        "input_tokens": 16280,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 11,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "answer": "bank.guard delta u64.xor",
+      "usage": {
+        "input_tokens": 16279,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 11,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "answer": "bench.store sum u64.add.wrapping",
+      "usage": {
+        "input_tokens": 16280,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "answer": "bank.quota excess u64.lt",
+      "usage": {
+        "input_tokens": 16280,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 11,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "answer": "bank.guard changed u64.and",
+      "usage": {
+        "input_tokens": 16280,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 10,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ]
+]

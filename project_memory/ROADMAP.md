@@ -61,7 +61,7 @@ Trabalhar em uma hipótese por vez. Aprovar uma mudança quando o ganho se repet
 
 ### 2B · Contexto para IA, após a primeira escala de 1B
 
-A [seleção por função](../docs/context2b/README.md) economizou 19,93% na entrada local dos 100 reparos. Na etapa 2C com nomes neutros, acertou 12/12 contra 9/12 do recorte por bloco. Validar em tarefas inéditas entre módulos, com localização automática e novas tentativas.
+A [seleção por função](../docs/context2b/README.md) economizou 19,93% na entrada local dos 100 reparos. Na etapa 2C com nomes neutros, acertou 12/12 contra 9/12 do recorte por bloco. A [localização entre módulos](../docs/context2b/README.md) acertou 6/6 defeitos isolados com fonte completa. Comparar a seleção automática de dependências em defeitos combinados, incluindo custo das novas tentativas.
 
 1. Comparar a mesma tarefa com fonte completa, recorte de fonte com dependências, CIR ligado e projeção seletiva. Testar seleção automática antes de introduzir uma nova sintaxe.
 2. Se persistir redundância, prototipar uma representação compacta com referências locais e envio incremental. Medir o custo de dicionários, sincronização, contexto adicional e recuperação de versões obsoletas.

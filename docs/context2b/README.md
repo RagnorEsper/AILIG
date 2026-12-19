@@ -41,3 +41,11 @@ O recorte anterior podia incluir uma assinatura sem a decisão que encaminhava a
 O [registro das execuções](neutral.csv) compara 12 novas chamadas do Codex CLI com 24 controles anteriores. Cada contexto usou três repetições dos mesmos quatro programas, três exemplos e dois alvos conhecidos. A validação aplicou os operadores à fonte completa e verificou 13 casos reservados e 32 gerados por programa. Os totais incluem cache e instruções do ambiente. A diferença de 2,61% frente à fonte completa é descritiva. As rodadas ocorreram em momentos diferentes e a versão exata do modelo não foi registrada.
 
 O piloto local anterior por bloco economizava 26,70%. O novo vínculo de contexto altera também a tokenização do identificador em cada entrada. O resultado local de 19,93% mede somente as solicitações serializadas.
+
+## 2C · Localização entre cinco módulos
+
+Seis chamadas independentes do Codex CLI 0.172.0-alpha.2, esforço médio, receberam a especificação e os cinco módulos completos da versão 5 do banco. Cada cenário alterou um operador sem indicar localização. A resposta exigia módulo, variável e operador correto. O limite era de duas tentativas, com aviso de falha na segunda. Todas as respostas coincidiram com o reparo de referência na primeira tentativa.
+
+O [registro](localization.json) segue a ordem de FAULTS em [localize.py](../../tools/context2b/localize.py). O CLI reportou 97.395 tokens de entrada e saída, incluindo cache, e zero tokens de raciocínio registrados. Esse zero não mede o processamento físico. A versão exata do modelo não foi registrada.
+
+Com o binário Rust de release compilado, execute `python -m tools.context2b.localize` para reproduzir a validação sem novas chamadas. Python e Rust concordaram nos 53 casos por cenário. Antes dos reparos, os seis defeitos afetaram respectivamente 5, 18, 14, 9, 1 e 21 casos. Após os reparos, os 318 passaram. A amostra usa nomes descritivos e um sistema conhecido. Ainda falta comparar o custo de localizar falhas combinadas com contexto parcial.
