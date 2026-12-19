@@ -53,3 +53,5 @@ Confira o [piloto Codex](../docs/clarify_live/README.md) offline com `python -m 
 Consulte o [componente léxico](../bootstrap/README.md) e execute `python -m unittest tools.bootstrap.test_lexeme tools.bootstrap.test_scan` após a compilação release. Não iniciar novos comparativos nesta fase.
 
 Use o estado 120 de `scan` para incluir o cabeçalho canônico e zero para fragmentos. Confira o [protocolo](../bootstrap/README.md).
+
+Para a validação de conteúdo, execute `python -m unittest tools.bootstrap.test_value` com o binário release.

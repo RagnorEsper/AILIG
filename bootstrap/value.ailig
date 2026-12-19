@@ -1,0 +1,895 @@
+ailig 0.3
+module bootstrap.value
+profile pure
+export fn main(byte:u64,capacity:u64,kind:u64,state:u64) -> u64
+  block entry(byte:u64,capacity:u64,kind:u64,state:u64)
+    let eof:u64 = 256
+    let badbyte:bool = u64.lt eof byte
+    let two:u64 = 2
+    let badkind:bool = u64.lt two kind
+    let invalid:bool = bool.or badbyte badkind
+    let limit:u64 = 281474976710655
+    let overflow:bool = u64.lt limit state
+    let reject:bool = bool.or invalid overflow
+    branch reject then bad() else split(byte,capacity,kind,state)
+  block split(b:u64,cap:u64,k:u64,s:u64)
+    let shift:u32 = 8
+    let n:u64 = u64.shr s shift
+    let mask:u64 = 255
+    let p:u64 = u64.and s mask
+    let end:u64 = 256
+    let eof:bool = u64.eq b end
+    branch eof then finish(cap,k,n,p) else consume(b,cap,k,n,p)
+  block consume(b:u64,cap:u64,k:u64,n:u64,p:u64)
+    let bytes:u64 = 2
+    let binary:bool = u64.eq k bytes
+    branch binary then base(b,cap,n,p) else text(b,cap,k,n,p)
+  block base(b:u64,cap:u64,n:u64,p:u64)
+    let next:u64 = call radix b p
+    jump check(cap,n,next)
+  block text(b:u64,cap:u64,k:u64,n:u64,p:u64)
+    let one:u64 = 1
+    let scalar:bool = u64.eq k one
+    let zero:u64 = 0
+    let used:bool = u64.lt zero n
+    let extra:bool = bool.and scalar used
+    branch extra then bad() else unicode(b,cap,n,p)
+  block unicode(b:u64,cap:u64,n:u64,p:u64)
+    let next:u64 = call utf b p
+    jump check(cap,n,next)
+  block check(cap:u64,n:u64,next:u64)
+    let error:u64 = 255
+    let failed:bool = u64.eq next error
+    let scale:u64 = 256
+    let base:u64 = u64.mul.wrapping n scale
+    let result:u64 = u64.add.wrapping base next
+    let shift:u32 = 8
+    let length:u64 = u64.shr result shift
+    let large:bool = u64.lt cap length
+    let reject:bool = bool.or failed large
+    branch reject then bad() else done(result)
+  block finish(cap:u64,k:u64,n:u64,p:u64)
+    let zero:u64 = 0
+    let complete:bool = u64.eq p zero
+    let two:u64 = 2
+    let bytes:bool = u64.eq k two
+    let three:u64 = 3
+    let taila:bool = u64.eq p two
+    let tailb:bool = u64.eq p three
+    let tail:bool = bool.or taila tailb
+    let canonical:bool = bool.and bytes tail
+    let valid:bool = bool.or complete canonical
+    let one:u64 = 1
+    let scalar:bool = u64.eq k one
+    let empty:bool = u64.eq n zero
+    let missing:bool = bool.and scalar empty
+    let present:bool = bool.not missing
+    let ok:bool = bool.and present valid
+    let over:bool = u64.lt cap n
+    let fits:bool = bool.not over
+    let accept:bool = bool.and ok fits
+    branch accept then done(n) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn radix(b:u64,p:u64) -> u64
+  block entry(b:u64,p:u64)
+    let index:u64 = call sextet b
+    let max:u64 = 64
+    let ok:bool = u64.lt index max
+    branch ok then phase(index,p) else bad()
+  block phase(i:u64,p:u64)
+    let mask:u64 = 3
+    let pos:u64 = u64.and p mask
+    let zero:u64 = 0
+    let start:bool = u64.eq pos zero
+    branch start then first() else rest(i,pos)
+  block first()
+    let next:u64 = 1
+    return next
+  block rest(i:u64,pos:u64)
+    let one:u64 = 1
+    let second:bool = u64.eq pos one
+    branch second then pair(i) else more(i,pos)
+  block pair(i:u64)
+    let mask:u64 = 15
+    let base:u64 = 258
+    jump tail(base,i,mask)
+  block more(i:u64,pos:u64)
+    let two:u64 = 2
+    let third:bool = u64.eq pos two
+    branch third then triple(i) else full()
+  block triple(i:u64)
+    let mask:u64 = 3
+    let base:u64 = 259
+    jump tail(base,i,mask)
+  block tail(base:u64,i:u64,mask:u64)
+    let bits:u64 = u64.and i mask
+    let zero:u64 = 0
+    let clean:bool = u64.eq bits zero
+    branch clean then done(base) else dirty(base)
+  block dirty(base:u64)
+    let flag:u64 = 4
+    let next:u64 = u64.or base flag
+    return next
+  block done(value:u64)
+    return value
+  block full()
+    let next:u64 = 256
+    return next
+  block bad()
+    let error:u64 = 255
+    return error
+end
+fn sextet(b:u64) -> u64
+  block entry(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 26
+    let hit:bool = u64.lt delta size
+    branch hit then alphabethit0(b) else alphabet1(b)
+  block alphabethit0(b:u64)
+    let offset:u64 = 65
+    let result:u64 = u64.sub.wrapping b offset
+    return result
+  block alphabet1(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 26
+    let hit:bool = u64.lt delta size
+    branch hit then alphabethit1(b) else alphabet2(b)
+  block alphabethit1(b:u64)
+    let offset:u64 = 71
+    let result:u64 = u64.sub.wrapping b offset
+    return result
+  block alphabet2(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then alphabethit2(b) else alphabet3(b)
+  block alphabethit2(b:u64)
+    let offset:u64 = 4
+    let result:u64 = u64.add.wrapping b offset
+    return result
+  block alphabet3(b:u64)
+    let start:u64 = 45
+    let hit:bool = u64.eq b start
+    branch hit then alphabethit3(b) else alphabet4(b)
+  block alphabethit3(b:u64)
+    let result:u64 = 62
+    return result
+  block alphabet4(b:u64)
+    let start:u64 = 95
+    let hit:bool = u64.eq b start
+    branch hit then alphabethit4(b) else bad()
+  block alphabethit4(b:u64)
+    let result:u64 = 63
+    return result
+  block bad()
+    let error:u64 = 255
+    return error
+end
+fn utf(b:u64,p:u64) -> u64
+  block entry(b:u64,p:u64)
+    let phase:u64 = 0
+    let hit:bool = u64.eq p phase
+    branch hit then initial(b) else phase1(b,p)
+  block initial(b:u64)
+    let start:u64 = 32
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 2
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else initial1(b)
+  block initial1(b:u64)
+    let start:u64 = 35
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 57
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else initial2(b)
+  block initial2(b:u64)
+    let start:u64 = 92
+    let hit:bool = u64.eq b start
+    branch hit then next10() else initial3(b)
+  block initial3(b:u64)
+    let start:u64 = 93
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 35
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else initial4(b)
+  block initial4(b:u64)
+    let start:u64 = 194
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 30
+    let hit:bool = u64.lt delta size
+    branch hit then next1() else initial5(b)
+  block initial5(b:u64)
+    let start:u64 = 224
+    let hit:bool = u64.eq b start
+    branch hit then next2() else initial6(b)
+  block initial6(b:u64)
+    let start:u64 = 225
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 12
+    let hit:bool = u64.lt delta size
+    branch hit then next3() else initial7(b)
+  block initial7(b:u64)
+    let start:u64 = 237
+    let hit:bool = u64.eq b start
+    branch hit then next4() else initial8(b)
+  block initial8(b:u64)
+    let start:u64 = 238
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 2
+    let hit:bool = u64.lt delta size
+    branch hit then next3() else initial9(b)
+  block initial9(b:u64)
+    let start:u64 = 240
+    let hit:bool = u64.eq b start
+    branch hit then next6() else initial10(b)
+  block initial10(b:u64)
+    let start:u64 = 241
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 3
+    let hit:bool = u64.lt delta size
+    branch hit then next7() else initial11(b)
+  block initial11(b:u64)
+    let start:u64 = 244
+    let hit:bool = u64.eq b start
+    branch hit then next8() else bad()
+  block phase1(b:u64,p:u64)
+    let phase:u64 = 1
+    let hit:bool = u64.eq p phase
+    branch hit then two(b) else phase2(b,p)
+  block two(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then completetwo() else bad()
+  block phase2(b:u64,p:u64)
+    let phase:u64 = 2
+    let hit:bool = u64.eq p phase
+    branch hit then e0(b) else phase3(b,p)
+  block e0(b:u64)
+    let start:u64 = 160
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 32
+    let hit:bool = u64.lt delta size
+    branch hit then next5() else bad()
+  block phase3(b:u64,p:u64)
+    let phase:u64 = 3
+    let hit:bool = u64.eq p phase
+    branch hit then three(b) else phase4(b,p)
+  block three(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then next5() else bad()
+  block phase4(b:u64,p:u64)
+    let phase:u64 = 4
+    let hit:bool = u64.eq p phase
+    branch hit then ed(b) else phase5(b,p)
+  block ed(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 32
+    let hit:bool = u64.lt delta size
+    branch hit then next5() else bad()
+  block phase5(b:u64,p:u64)
+    let phase:u64 = 5
+    let hit:bool = u64.eq p phase
+    branch hit then lastthree(b) else phase6(b,p)
+  block lastthree(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then completethree() else bad()
+  block phase6(b:u64,p:u64)
+    let phase:u64 = 6
+    let hit:bool = u64.eq p phase
+    branch hit then f0(b) else phase7(b,p)
+  block f0(b:u64)
+    let start:u64 = 144
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 48
+    let hit:bool = u64.lt delta size
+    branch hit then next9() else bad()
+  block phase7(b:u64,p:u64)
+    let phase:u64 = 7
+    let hit:bool = u64.eq p phase
+    branch hit then four(b) else phase8(b,p)
+  block four(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then next9() else bad()
+  block phase8(b:u64,p:u64)
+    let phase:u64 = 8
+    let hit:bool = u64.eq p phase
+    branch hit then f4(b) else phase9(b,p)
+  block f4(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 16
+    let hit:bool = u64.lt delta size
+    branch hit then next9() else bad()
+  block phase9(b:u64,p:u64)
+    let phase:u64 = 9
+    let hit:bool = u64.eq p phase
+    branch hit then middlefour(b) else phase10(b,p)
+  block middlefour(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then next20() else bad()
+  block phase10(b:u64,p:u64)
+    let phase:u64 = 10
+    let hit:bool = u64.eq p phase
+    branch hit then escape(b) else phase11(b,p)
+  block escape(b:u64)
+    let start:u64 = 34
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape1(b)
+  block escape1(b:u64)
+    let start:u64 = 92
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape2(b)
+  block escape2(b:u64)
+    let start:u64 = 47
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape3(b)
+  block escape3(b:u64)
+    let start:u64 = 98
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape4(b)
+  block escape4(b:u64)
+    let start:u64 = 102
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape5(b)
+  block escape5(b:u64)
+    let start:u64 = 110
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape6(b)
+  block escape6(b:u64)
+    let start:u64 = 114
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape7(b)
+  block escape7(b:u64)
+    let start:u64 = 116
+    let hit:bool = u64.eq b start
+    branch hit then completeascii() else escape8(b)
+  block escape8(b:u64)
+    let start:u64 = 117
+    let hit:bool = u64.eq b start
+    branch hit then next11() else bad()
+  block phase11(b:u64,p:u64)
+    let phase:u64 = 11
+    let hit:bool = u64.eq p phase
+    branch hit then digitone(b) else phase12(b,p)
+  block digitone(b:u64)
+    let start:u64 = 48
+    let hit:bool = u64.eq b start
+    branch hit then next12() else digitone1(b)
+  block digitone1(b:u64)
+    let start:u64 = 100
+    let hit:bool = u64.eq b start
+    branch hit then next13() else digitone2(b)
+  block digitone2(b:u64)
+    let start:u64 = 68
+    let hit:bool = u64.eq b start
+    branch hit then next13() else digitone3(b)
+  block digitone3(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next14() else digitone4(b)
+  block digitone4(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next14() else digitone5(b)
+  block digitone5(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next14() else bad()
+  block phase12(b:u64,p:u64)
+    let phase:u64 = 12
+    let hit:bool = u64.eq p phase
+    branch hit then leadingzero(b) else phase13(b,p)
+  block leadingzero(b:u64)
+    let start:u64 = 48
+    let hit:bool = u64.eq b start
+    branch hit then next15() else leadingzero1(b)
+  block leadingzero1(b:u64)
+    let start:u64 = 49
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 7
+    let hit:bool = u64.lt delta size
+    branch hit then next16() else leadingzero2(b)
+  block leadingzero2(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else leadingzero3(b)
+  block leadingzero3(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else leadingzero4(b)
+  block leadingzero4(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else bad()
+  block phase13(b:u64,p:u64)
+    let phase:u64 = 13
+    let hit:bool = u64.eq p phase
+    branch hit then surrogate(b) else phase14(b,p)
+  block surrogate(b:u64)
+    let start:u64 = 56
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 2
+    let hit:bool = u64.lt delta size
+    branch hit then next21() else surrogate1(b)
+  block surrogate1(b:u64)
+    let start:u64 = 97
+    let hit:bool = u64.eq b start
+    branch hit then next21() else surrogate2(b)
+  block surrogate2(b:u64)
+    let start:u64 = 65
+    let hit:bool = u64.eq b start
+    branch hit then next21() else surrogate3(b)
+  block surrogate3(b:u64)
+    let start:u64 = 98
+    let hit:bool = u64.eq b start
+    branch hit then next21() else surrogate4(b)
+  block surrogate4(b:u64)
+    let start:u64 = 66
+    let hit:bool = u64.eq b start
+    branch hit then next21() else surrogate5(b)
+  block surrogate5(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 8
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else bad()
+  block phase14(b:u64,p:u64)
+    let phase:u64 = 14
+    let hit:bool = u64.eq p phase
+    branch hit then ordinary(b) else phase15(b,p)
+  block ordinary(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else ordinary1(b)
+  block ordinary1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else ordinary2(b)
+  block ordinary2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next17() else bad()
+  block phase15(b:u64,p:u64)
+    let phase:u64 = 15
+    let hit:bool = u64.eq p phase
+    branch hit then ascii(b) else phase16(b,p)
+  block ascii(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 8
+    let hit:bool = u64.lt delta size
+    branch hit then next18() else ascii1(b)
+  block ascii1(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else ascii2(b)
+  block ascii2(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else ascii3(b)
+  block ascii3(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else bad()
+  block phase16(b:u64,p:u64)
+    let phase:u64 = 16
+    let hit:bool = u64.eq p phase
+    branch hit then short(b) else phase17(b,p)
+  block short(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else short1(b)
+  block short1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else short2(b)
+  block short2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next19() else bad()
+  block phase17(b:u64,p:u64)
+    let phase:u64 = 17
+    let hit:bool = u64.eq p phase
+    branch hit then long(b) else phase18(b,p)
+  block long(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next22() else long1(b)
+  block long1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next22() else long2(b)
+  block long2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next22() else bad()
+  block phase18(b:u64,p:u64)
+    let phase:u64 = 18
+    let hit:bool = u64.eq p phase
+    branch hit then lastascii(b) else phase19(b,p)
+  block lastascii(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else lastascii1(b)
+  block lastascii1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else lastascii2(b)
+  block lastascii2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completeascii() else bad()
+  block phase19(b:u64,p:u64)
+    let phase:u64 = 19
+    let hit:bool = u64.eq p phase
+    branch hit then lastshort(b) else phase20(b,p)
+  block lastshort(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then completetwo() else lastshort1(b)
+  block lastshort1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completetwo() else lastshort2(b)
+  block lastshort2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completetwo() else bad()
+  block phase20(b:u64,p:u64)
+    let phase:u64 = 20
+    let hit:bool = u64.eq p phase
+    branch hit then lastfour(b) else phase21(b,p)
+  block lastfour(b:u64)
+    let start:u64 = 128
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 64
+    let hit:bool = u64.lt delta size
+    branch hit then completefour() else bad()
+  block phase21(b:u64,p:u64)
+    let phase:u64 = 21
+    let hit:bool = u64.eq p phase
+    branch hit then high(b) else phase22(b,p)
+  block high(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next23() else high1(b)
+  block high1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next23() else high2(b)
+  block high2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next23() else bad()
+  block phase22(b:u64,p:u64)
+    let phase:u64 = 22
+    let hit:bool = u64.eq p phase
+    branch hit then lastlong(b) else phase23(b,p)
+  block lastlong(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then completethree() else lastlong1(b)
+  block lastlong1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completethree() else lastlong2(b)
+  block lastlong2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completethree() else bad()
+  block phase23(b:u64,p:u64)
+    let phase:u64 = 23
+    let hit:bool = u64.eq p phase
+    branch hit then lasthigh(b) else phase24(b,p)
+  block lasthigh(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next24() else lasthigh1(b)
+  block lasthigh1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next24() else lasthigh2(b)
+  block lasthigh2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next24() else bad()
+  block phase24(b:u64,p:u64)
+    let phase:u64 = 24
+    let hit:bool = u64.eq p phase
+    branch hit then lowprefix(b) else phase25(b,p)
+  block lowprefix(b:u64)
+    let start:u64 = 92
+    let hit:bool = u64.eq b start
+    branch hit then next25() else bad()
+  block phase25(b:u64,p:u64)
+    let phase:u64 = 25
+    let hit:bool = u64.eq p phase
+    branch hit then lowescape(b) else phase26(b,p)
+  block lowescape(b:u64)
+    let start:u64 = 117
+    let hit:bool = u64.eq b start
+    branch hit then next26() else bad()
+  block phase26(b:u64,p:u64)
+    let phase:u64 = 26
+    let hit:bool = u64.eq p phase
+    branch hit then lowstart(b) else phase27(b,p)
+  block lowstart(b:u64)
+    let start:u64 = 100
+    let hit:bool = u64.eq b start
+    branch hit then next27() else lowstart1(b)
+  block lowstart1(b:u64)
+    let start:u64 = 68
+    let hit:bool = u64.eq b start
+    branch hit then next27() else bad()
+  block phase27(b:u64,p:u64)
+    let phase:u64 = 27
+    let hit:bool = u64.eq p phase
+    branch hit then lowrange(b) else phase28(b,p)
+  block lowrange(b:u64)
+    let start:u64 = 99
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange1(b)
+  block lowrange1(b:u64)
+    let start:u64 = 67
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange2(b)
+  block lowrange2(b:u64)
+    let start:u64 = 100
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange3(b)
+  block lowrange3(b:u64)
+    let start:u64 = 68
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange4(b)
+  block lowrange4(b:u64)
+    let start:u64 = 101
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange5(b)
+  block lowrange5(b:u64)
+    let start:u64 = 69
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange6(b)
+  block lowrange6(b:u64)
+    let start:u64 = 102
+    let hit:bool = u64.eq b start
+    branch hit then next28() else lowrange7(b)
+  block lowrange7(b:u64)
+    let start:u64 = 70
+    let hit:bool = u64.eq b start
+    branch hit then next28() else bad()
+  block phase28(b:u64,p:u64)
+    let phase:u64 = 28
+    let hit:bool = u64.eq p phase
+    branch hit then low(b) else phase29(b,p)
+  block low(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then next29() else low1(b)
+  block low1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next29() else low2(b)
+  block low2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then next29() else bad()
+  block phase29(b:u64,p:u64)
+    let phase:u64 = 29
+    let hit:bool = u64.eq p phase
+    branch hit then lastlow(b) else bad()
+  block lastlow(b:u64)
+    let start:u64 = 48
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 10
+    let hit:bool = u64.lt delta size
+    branch hit then completefour() else lastlow1(b)
+  block lastlow1(b:u64)
+    let start:u64 = 65
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completefour() else lastlow2(b)
+  block lastlow2(b:u64)
+    let start:u64 = 97
+    let delta:u64 = u64.sub.wrapping b start
+    let size:u64 = 6
+    let hit:bool = u64.lt delta size
+    branch hit then completefour() else bad()
+  block completeascii()
+    let result:u64 = 256
+    return result
+  block next10()
+    let result:u64 = 10
+    return result
+  block next1()
+    let result:u64 = 1
+    return result
+  block next2()
+    let result:u64 = 2
+    return result
+  block next3()
+    let result:u64 = 3
+    return result
+  block next4()
+    let result:u64 = 4
+    return result
+  block next6()
+    let result:u64 = 6
+    return result
+  block next7()
+    let result:u64 = 7
+    return result
+  block next8()
+    let result:u64 = 8
+    return result
+  block completetwo()
+    let result:u64 = 512
+    return result
+  block next5()
+    let result:u64 = 5
+    return result
+  block completethree()
+    let result:u64 = 768
+    return result
+  block next9()
+    let result:u64 = 9
+    return result
+  block next20()
+    let result:u64 = 20
+    return result
+  block next11()
+    let result:u64 = 11
+    return result
+  block next12()
+    let result:u64 = 12
+    return result
+  block next13()
+    let result:u64 = 13
+    return result
+  block next14()
+    let result:u64 = 14
+    return result
+  block next15()
+    let result:u64 = 15
+    return result
+  block next16()
+    let result:u64 = 16
+    return result
+  block next17()
+    let result:u64 = 17
+    return result
+  block next21()
+    let result:u64 = 21
+    return result
+  block next18()
+    let result:u64 = 18
+    return result
+  block next19()
+    let result:u64 = 19
+    return result
+  block next22()
+    let result:u64 = 22
+    return result
+  block completefour()
+    let result:u64 = 1024
+    return result
+  block next23()
+    let result:u64 = 23
+    return result
+  block next24()
+    let result:u64 = 24
+    return result
+  block next25()
+    let result:u64 = 25
+    return result
+  block next26()
+    let result:u64 = 26
+    return result
+  block next27()
+    let result:u64 = 27
+    return result
+  block next28()
+    let result:u64 = 28
+    return result
+  block next29()
+    let result:u64 = 29
+    return result
+  block bad()
+    let error:u64 = 255
+    return error
+end
