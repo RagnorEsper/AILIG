@@ -1,0 +1,195 @@
+[
+  [
+    {
+      "index": 0,
+      "arm": "full",
+      "prompt_sha256": "5026e96b77a071b9be83efb0a94ea43086cc90e1fc3d064979cb2b0574767606",
+      "answer": "bench.store tag 31\nbank.index width 8",
+      "usage": {
+        "input_tokens": 17694,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "combined",
+      "prompt_sha256": "71e215292e9cd6908a3e22b793c3dc949229f426ed0ea1cc11343bb60a46d8d0",
+      "answer": "bench.store tag 31\nbank.index width 8",
+      "usage": {
+        "input_tokens": 15796,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "combined",
+      "prompt_sha256": "1159a7768198e3a8d3960d85c787316b3f1b1e1b17b3d140d9085ef9536e7eef",
+      "answer": "bank.index invalid 256\nbank.guard yes 1",
+      "usage": {
+        "input_tokens": 15297,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "full",
+      "prompt_sha256": "bb25c3b51043e0d7a5eb8bda51824fb0713e1a17804d7ce8305f81bb0055e132",
+      "answer": "bank.index invalid 256\nbank.guard yes 1",
+      "usage": {
+        "input_tokens": 16295,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "full",
+      "prompt_sha256": "22c24e1b015f0e52a0c50a72a24ac2cfebba57013d4ee3480505b615c2bf838f",
+      "answer": "bench.store one 1\nbank.quota byte 8",
+      "usage": {
+        "input_tokens": 16295,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "combined",
+      "prompt_sha256": "6ebd4c91fbdcd76e69280c7f92bd18049a62f83ec3464306aec75f3eeec2da2c",
+      "answer": "bench.store one 1\nbank.quota byte 8",
+      "usage": {
+        "input_tokens": 15921,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "combined",
+      "prompt_sha256": "bb254bdc85691a12cc62bed4be177bba46ed6a837c8b538ba7ebbef9a31f71d7",
+      "answer": "bank.index count 8\nbank.guard zero 0",
+      "usage": {
+        "input_tokens": 15297,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "full",
+      "prompt_sha256": "a2290918c97b0d5df7de8b4ebee9d551bc2a8dce1d4e6d0f8fc4622b11647de7",
+      "answer": "bank.index count 8\nbank.guard zero 0",
+      "usage": {
+        "input_tokens": 17694,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "full",
+      "prompt_sha256": "73155bd9851fbf7003516f3532dacf7476ee22e68d74654e7d4c7fb5d14d924a",
+      "answer": "bank.guard full 255\nbank.quota pair 16",
+      "usage": {
+        "input_tokens": 16295,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 4,
+      "arm": "combined",
+      "prompt_sha256": "7b0010edcb00d3ddbfbf629c85144e0d1bfe6e67c1c62b200fdeb9525616ff87",
+      "answer": "bank.guard full 255\nbank.quota pair 16",
+      "usage": {
+        "input_tokens": 15422,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "combined",
+      "prompt_sha256": "202b2db355bef4848a658b528ec1d4be31c23d2b3f74d4a989a460073c0fdd21",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15096,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "index": 5,
+      "arm": "combined",
+      "prompt_sha256": "79579fef30234831116edba2c8fc6a2e402e10f58414f23049685843c9e184f0",
+      "answer": "bank.index mask 255\nbank.quota lanes 71777214294589695",
+      "usage": {
+        "input_tokens": 16306,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 47,
+        "reasoning_output_tokens": 24
+      }
+    }
+  ],
+  [
+    {
+      "index": 5,
+      "arm": "full",
+      "prompt_sha256": "2ebdf41296db82cae8e3ee468985c524c93a2ce5c306bc864598b9473df7c1d3",
+      "answer": "bank.index mask 255\nbank.quota lanes 71777214294589695",
+      "usage": {
+        "input_tokens": 16295,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 45,
+        "reasoning_output_tokens": 22
+      }
+    }
+  ]
+]

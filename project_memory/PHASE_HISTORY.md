@@ -254,3 +254,7 @@ A [recuperação por testes de limite](../docs/context2b/README.md) identificou 
 ## 2026-12-19 · Cobertura parcial
 
 O [diagnóstico combinado](../docs/context2b/README.md) evitou quatro novas tentativas em quatro cenários de cobertura parcial e economizou 3,69% frente à fonte completa. Avaliar a estratégia em uma amostra independente com diferentes níveis de cobertura e medir também o tempo local.
+
+## 2026-12-19 · Cobertura e tempo local
+
+A [avaliação de cobertura](../docs/context2b/README.md) registrou 8,52% mais tokens com seleção após uma tentativa adicional. O mínimo opcional de dependências foi testado localmente. Validar a política em novas sessões com amostra externa antes de adotá-la por padrão.

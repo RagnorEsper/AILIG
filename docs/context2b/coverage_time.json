@@ -1,0 +1,157 @@
+[
+  {
+    "index": 0,
+    "initial": [
+      "bank.transaction",
+      "bench.store",
+      "bank.index"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bench.store",
+      "bank.index"
+    ],
+    "wall_us": [
+      135700,
+      159636,
+      137902,
+      138335,
+      137038
+    ],
+    "cpu_us": [
+      135677,
+      152008,
+      137893,
+      138322,
+      137038
+    ]
+  },
+  {
+    "index": 1,
+    "initial": [
+      "bank.transaction",
+      "bank.index",
+      "bank.guard"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bank.index",
+      "bank.guard"
+    ],
+    "wall_us": [
+      195916,
+      196072,
+      196668,
+      193804,
+      196646
+    ],
+    "cpu_us": [
+      195880,
+      196062,
+      196546,
+      193794,
+      196637
+    ]
+  },
+  {
+    "index": 2,
+    "initial": [
+      "bank.transaction",
+      "bench.store"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bench.store",
+      "bank.quota"
+    ],
+    "wall_us": [
+      127784,
+      139915,
+      132219,
+      128351,
+      127050
+    ],
+    "cpu_us": [
+      127778,
+      136051,
+      132218,
+      128340,
+      127038
+    ]
+  },
+  {
+    "index": 3,
+    "initial": [
+      "bank.transaction",
+      "bank.guard"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bank.index",
+      "bank.guard"
+    ],
+    "wall_us": [
+      213142,
+      216484,
+      213978,
+      214941,
+      210305
+    ],
+    "cpu_us": [
+      213138,
+      216474,
+      213967,
+      214933,
+      210305
+    ]
+  },
+  {
+    "index": 4,
+    "initial": [
+      "bank.transaction"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bank.guard",
+      "bank.quota"
+    ],
+    "wall_us": [
+      203868,
+      196325,
+      198749,
+      198470,
+      198956
+    ],
+    "cpu_us": [
+      203858,
+      196314,
+      198605,
+      198430,
+      198945
+    ]
+  },
+  {
+    "index": 5,
+    "initial": [
+      "bank.transaction"
+    ],
+    "selected": [
+      "bank.transaction",
+      "bank.index"
+    ],
+    "wall_us": [
+      241111,
+      238077,
+      250270,
+      247438,
+      249523
+    ],
+    "cpu_us": [
+      241094,
+      238077,
+      248385,
+      247368,
+      249511
+    ]
+  }
+]
