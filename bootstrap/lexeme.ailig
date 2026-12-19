@@ -1,6 +1,100 @@
 ailig 0.3
 module bootstrap.lexeme
 profile pure
+fn header(c:u64,s:u64) -> u64
+  block entry(c:u64,s:u64)
+    let state:u64 = 120
+    let here:bool = u64.eq s state
+    branch here then byte0(c,s) else test1(c,s)
+  block byte0(c:u64,s:u64)
+    let expected:u64 = 97
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test1(c:u64,s:u64)
+    let state:u64 = 121
+    let here:bool = u64.eq s state
+    branch here then byte1(c,s) else test2(c,s)
+  block byte1(c:u64,s:u64)
+    let expected:u64 = 105
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test2(c:u64,s:u64)
+    let state:u64 = 122
+    let here:bool = u64.eq s state
+    branch here then byte2(c,s) else test3(c,s)
+  block byte2(c:u64,s:u64)
+    let expected:u64 = 108
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test3(c:u64,s:u64)
+    let state:u64 = 123
+    let here:bool = u64.eq s state
+    branch here then byte3(c,s) else test4(c,s)
+  block byte3(c:u64,s:u64)
+    let expected:u64 = 105
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test4(c:u64,s:u64)
+    let state:u64 = 124
+    let here:bool = u64.eq s state
+    branch here then byte4(c,s) else test5(c,s)
+  block byte4(c:u64,s:u64)
+    let expected:u64 = 103
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test5(c:u64,s:u64)
+    let state:u64 = 125
+    let here:bool = u64.eq s state
+    branch here then byte5(c,s) else test6(c,s)
+  block byte5(c:u64,s:u64)
+    let expected:u64 = 32
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test6(c:u64,s:u64)
+    let state:u64 = 126
+    let here:bool = u64.eq s state
+    branch here then byte6(c,s) else test7(c,s)
+  block byte6(c:u64,s:u64)
+    let expected:u64 = 48
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test7(c:u64,s:u64)
+    let state:u64 = 127
+    let here:bool = u64.eq s state
+    branch here then byte7(c,s) else test8(c,s)
+  block byte7(c:u64,s:u64)
+    let expected:u64 = 46
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block test8(c:u64,s:u64)
+    let state:u64 = 128
+    let here:bool = u64.eq s state
+    branch here then byte8(c,s) else endline(c)
+  block byte8(c:u64,s:u64)
+    let expected:u64 = 51
+    let match:bool = u64.eq c expected
+    branch match then advance(s) else bad()
+  block advance(s:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping s one
+    return next
+  block endline(c:u64)
+    let lf:u64 = 10
+    let cr:u64 = 13
+    let eof:u64 = 256
+    let line:bool = u64.eq c lf
+    let carriage:bool = u64.eq c cr
+    let end:bool = u64.eq c eof
+    let newline:bool = bool.or line carriage
+    let done:bool = bool.or newline end
+    branch done then emit() else bad()
+  block emit()
+    let event:u64 = 1792
+    return event
+  block bad()
+    let error:u64 = 108
+    return error
+end
 export fn main(count:u64,state:u64,word:u64) -> u64
   block entry(count:u64,state:u64,word:u64)
     let limit:u64 = 8
@@ -130,6 +224,99 @@ export fn main(count:u64,state:u64,word:u64) -> u64
   block done(s:u64)
     return s
 end
+fn quoted(c:u64,s:u64) -> u64
+  block entry(c:u64,s:u64)
+    let end:u64 = 256
+    let eof:bool = u64.eq c end
+    let space:u64 = 32
+    let control:bool = u64.lt c space
+    let stop:bool = bool.or eof control
+    branch stop then broken() else mode(c,s)
+  block broken()
+    let error:u64 = 106
+    return error
+  block mode(c:u64,s:u64)
+    let plain:u64 = 110
+    let normal:bool = u64.eq s plain
+    branch normal then text(c) else special(c,s)
+  block text(c:u64)
+    let quote:u64 = 34
+    let close:bool = u64.eq c quote
+    branch close then emit() else slash(c)
+  block emit()
+    let event:u64 = 1536
+    return event
+  block slash(c:u64)
+    let back:u64 = 92
+    let escape:bool = u64.eq c back
+    branch escape then escaped() else resume()
+  block escaped()
+    let state:u64 = 111
+    return state
+  block special(c:u64,s:u64)
+    let escaped:u64 = 111
+    let simple:bool = u64.eq s escaped
+    branch simple then escape(c) else hex(c,s)
+  block escape(c:u64)
+    let u:u64 = 117
+    let unicode:bool = u64.eq c u
+    branch unicode then four() else simple(c)
+  block four()
+    let state:u64 = 115
+    return state
+  block simple(c:u64)
+    let ascii0:u64 = 34
+    let hit0:bool = u64.eq c ascii0
+    let ascii1:u64 = 47
+    let hit1:bool = u64.eq c ascii1
+    let ok1:bool = bool.or hit0 hit1
+    let ascii2:u64 = 92
+    let hit2:bool = u64.eq c ascii2
+    let ok2:bool = bool.or ok1 hit2
+    let ascii3:u64 = 98
+    let hit3:bool = u64.eq c ascii3
+    let ok3:bool = bool.or ok2 hit3
+    let ascii4:u64 = 102
+    let hit4:bool = u64.eq c ascii4
+    let ok4:bool = bool.or ok3 hit4
+    let ascii5:u64 = 110
+    let hit5:bool = u64.eq c ascii5
+    let ok5:bool = bool.or ok4 hit5
+    let ascii6:u64 = 114
+    let hit6:bool = u64.eq c ascii6
+    let ok6:bool = bool.or ok5 hit6
+    let ascii7:u64 = 116
+    let hit7:bool = u64.eq c ascii7
+    let ok7:bool = bool.or ok6 hit7
+    branch ok7 then resume() else bad()
+  block hex(c:u64,s:u64)
+    let zero:u64 = 48
+    let offset:u64 = u64.sub.wrapping c zero
+    let ten:u64 = 10
+    let digit:bool = u64.lt offset ten
+    let mask:u64 = 32
+    let lower:u64 = u64.or c mask
+    let a:u64 = 97
+    let index:u64 = u64.sub.wrapping lower a
+    let six:u64 = 6
+    let letter:bool = u64.lt index six
+    let valid:bool = bool.or digit letter
+    branch valid then advance(s) else bad()
+  block advance(s:u64)
+    let last:u64 = 112
+    let done:bool = u64.eq s last
+    branch done then resume() else decrement(s)
+  block decrement(s:u64)
+    let one:u64 = 1
+    let next:u64 = u64.sub.wrapping s one
+    return next
+  block resume()
+    let state:u64 = 110
+    return state
+  block bad()
+    let error:u64 = 107
+    return error
+end
 export fn scan(byte:u64,position:u64,state:u64) -> u64
   block entry(byte:u64,position:u64,state:u64)
     let last:u64 = 281474976710655
@@ -140,7 +327,17 @@ export fn scan(byte:u64,position:u64,state:u64) -> u64
     let high:bool = u64.lt max state
     let leading:u64 = 104
     let single:bool = u64.eq state leading
-    let unknown:bool = bool.not single
+    let text:u64 = 110
+    let delta:u64 = u64.sub.wrapping state text
+    let six:u64 = 6
+    let literal:bool = u64.lt delta six
+    let header:u64 = 120
+    let index:u64 = u64.sub.wrapping state header
+    let ten:u64 = 10
+    let version:bool = u64.lt index ten
+    let extra:bool = bool.or literal version
+    let known:bool = bool.or extra single
+    let unknown:bool = bool.not known
     let badstate:bool = bool.and high unknown
     let badarg:bool = bool.or invalid badstate
     let reject:bool = bool.or overflow badarg
@@ -216,6 +413,38 @@ fn step(c:u64,s:u64) -> u64
 end
 fn token(c:u64,s:u64) -> u64
   block entry(c:u64,s:u64)
+    let header:u64 = 120
+    let body:bool = u64.lt s header
+    branch body then body(c,s) else version(c,s)
+  block version(c:u64,s:u64)
+    let result:u64 = call header c s
+    return result
+  block body(c:u64,s:u64)
+    let text:u64 = 110
+    let normal:bool = u64.lt s text
+    branch normal then quote(c,s) else string(c,s)
+  block string(c:u64,s:u64)
+    let result:u64 = call quoted c s
+    return result
+  block quote(c:u64,s:u64)
+    let q:u64 = 34
+    let open:bool = u64.eq c q
+    branch open then prefix(s) else ordinary(c,s)
+  block prefix(s:u64)
+    let zero:u64 = 0
+    let idle:bool = u64.eq s zero
+    branch idle then begin() else pending(s)
+  block begin()
+    let state:u64 = 110
+    return state
+  block pending(s:u64)
+    let bound:u64 = 97
+    let name:bool = u64.lt s bound
+    branch name then identifier() else badquote()
+  block badquote()
+    let error:u64 = 99
+    return error
+  block ordinary(c:u64,s:u64)
     let sign:u64 = 97
     let minus:bool = u64.eq s sign
     branch minus then arrow(c,s) else classify(c,s)

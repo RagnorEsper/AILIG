@@ -313,3 +313,7 @@ O [reconhecedor incremental](../bootstrap/README.md) em AILIG aceita identificad
 ## 2026-12-19 · Fluxo léxico estruturado
 
 A função `scan` separa lexemas em assinaturas e corpos de funções e informa erros por deslocamento em bytes. A próxima etapa é reconhecer o cabeçalho de versão e literais entre aspas.
+
+## 2026-12-19 · Cabeçalho e literais
+
+O analisador reconhece o cabeçalho canônico de versão e literais com escapes JSON. A próxima etapa é validar os conteúdos de char e bytes e as sequências UTF-8.

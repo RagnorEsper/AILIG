@@ -35,7 +35,7 @@ python -m unittest tools.bootstrap.test_lexeme
 ## Fluxo de bytes do perfil estruturado
 
 A entrada `scan(byte,position,state)` separa lexemas de assinaturas e corpos
-de funções. Comece com estado e posição zero. Passe um byte por vez e use
+de funções. Comece na posição zero com estado 120 para o cabeçalho ou zero para um fragmento. Passe um byte por vez e use
 256 para fim do fluxo. A posição é um deslocamento absoluto em bytes de
 até 48 bits, fornecido pelo chamador.
 
@@ -54,8 +54,21 @@ fora do domínio retorna 101 sem posição. Pare em qualquer erro.
 | 3 | Emita e consuma pontuação simples de `(),:<=>` |
 | 4 | Emita a seta e consuma o segundo byte |
 | 5 | Encerre o fluxo |
+| 6 | Emita o literal incluindo as aspas e consuma a aspa final |
+| 7 | Emita o cabeçalho e reapresente CR, LF ou fim do fluxo com estado zero |
 
-Palavras reservadas ainda são identificadores. O cabeçalho de versão,
-literais entre aspas e a validação da gramática ficam fora deste recorte.
+Os estados 120 a 129 reconhecem a linha canônica `ailig 0.3`. O código 108
+indica o primeiro byte divergente ou a posição de truncamento. O chamador
+deve normalizar espaços externos antes de iniciar se aceitar outras formas.
+
+Os estados 110 a 115 processam texto, escapes JSON simples e quatro dígitos
+hexadecimais após um escape Unicode. O erro 106 indica controle bruto ou
+fim prematuro. O erro 107 indica escape inválido. Os bytes são preservados.
+A validação de UTF-8, escalares Unicode, tamanho e conteúdo hexadecimal de
+`bytes` permanece a cargo das etapas seguintes.
+
+
+Palavras reservadas e os prefixos `char` e `bytes` são identificadores.
+A verificação de tipos e a gramática ficam para o parser.
 O chamador de referência está em [test_scan.py](../tools/bootstrap/test_scan.py).
 Execute `python -m unittest tools.bootstrap.test_scan` após a compilação.
