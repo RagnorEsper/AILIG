@@ -1,0 +1,32 @@
+name: AILIG context pilot
+on:
+  pull_request:
+    paths:
+      - 'tools/context2b/**'
+      - 'docs/context2b/**'
+      - '.github/workflows/ailig-context-pilot.yml'
+      - 'tools/novel/count.cjs'
+      - 'tools/novel/package-lock.json'
+      - 'tools/bench/**'
+      - 'tools/m8/projection.py'
+      - 'ailig/**/*.py'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - run: npm ci --prefix tools/novel --ignore-scripts --no-audit --no-fund
+      - run: python -m unittest tools.context2b.test_selection
+      - run: python -m tools.context2b.measure

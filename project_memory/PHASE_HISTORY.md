@@ -230,3 +230,7 @@ A [máquina virtual](../docs/stackvm/README.md) executou 339 programas com salto
 ## Manutenção entre módulos · Ensaio controlado
 
 A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados. A comparação de contexto da etapa 2B já pode começar.
+
+## 2026-12-19 · Seleção de contexto
+
+O [piloto 2B](../docs/context2b/README.md) reproduziu 100 reparos com alvo conhecido e reduziu em 26,70% os tokens locais de entrada frente à fonte completa. Prosseguir com localização automática entre módulos e medir tentativas e consumo por solução correta.
