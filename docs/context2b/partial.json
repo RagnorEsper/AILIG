@@ -1,0 +1,234 @@
+[
+  [
+    {
+      "index": 0,
+      "arm": "full",
+      "prompt_sha256": "c55593dd399597adf6758fc972db2243f630a9bb37dc9afe315fd502ba891246",
+      "answer": "bank.index shifted u64.shr\nbank.quota half 32",
+      "usage": {
+        "input_tokens": 15958,
+        "cached_input_tokens": 11776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "early",
+      "prompt_sha256": "5b13773b42b29404beb63488152c920fc8bd9b6327b182f794adafabba743b26",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15109,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "index": 0,
+      "arm": "early",
+      "prompt_sha256": "b01e09c8d4a028ef1c966d3b3494828626fe2016ac2e254ccc7bb72796398590",
+      "answer": "bank.index shifted u64.shr\nbank.quota half 32",
+      "usage": {
+        "input_tokens": 16319,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 0,
+      "arm": "combined",
+      "prompt_sha256": "288aea3981f9c34f717a722334ee30913eccf6e0dd2ab529941549168535db2a",
+      "answer": "bank.index shifted u64.shr\nbank.quota half 32",
+      "usage": {
+        "input_tokens": 15407,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "early",
+      "prompt_sha256": "14c92db206137eb3f3869dcd4cc5f796dd4df4ee0333fe1c677c65eea1f77806",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15136,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "index": 1,
+      "arm": "early",
+      "prompt_sha256": "f2c85739c87c814f70875c346c18e125ad8a708694a2c2d9f17dd7d9a73c7069",
+      "answer": "bank.guard delta u64.xor\nbench.store eight 8",
+      "usage": {
+        "input_tokens": 16318,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "combined",
+      "prompt_sha256": "706ad4bee92d456cb5948eb62073628e98054fc9daf8f11bb69fa44edf8877b9",
+      "answer": "bank.guard delta u64.xor\nbench.store eight 8",
+      "usage": {
+        "input_tokens": 15836,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 1,
+      "arm": "full",
+      "prompt_sha256": "b0c69637112795f0a6084397e38ad2b3e2cdfc415380d588ddb0133ffa68a57a",
+      "answer": "bank.guard delta u64.xor\nbench.store eight 8",
+      "usage": {
+        "input_tokens": 16307,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "combined",
+      "prompt_sha256": "cd5c465bf67eec374a77e0badf69eff102d09f4ed7a5e2afb95d4df6bfc773bc",
+      "answer": "bench.store sum u64.add.wrapping\nbank.guard full 255",
+      "usage": {
+        "input_tokens": 15837,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "full",
+      "prompt_sha256": "f63fd399d1f1fbe8e1610862f01808ba7749090ebdacaba26e24526ed6132c3e",
+      "answer": "bench.store sum u64.add.wrapping\nbank.guard full 255",
+      "usage": {
+        "input_tokens": 16308,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 2,
+      "arm": "early",
+      "prompt_sha256": "d0af40f958dff9024d78e8a5f9fbe36cbc70d5fb59b284105a4349b972a16b35",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15636,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "index": 2,
+      "arm": "early",
+      "prompt_sha256": "c3a9632753de5bf44102078d7a5aa5ce9d0b7f23100b36c6241b911d13a02c84",
+      "answer": "bench.store sum u64.add.wrapping\nbank.guard full 255",
+      "usage": {
+        "input_tokens": 16319,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "full",
+      "prompt_sha256": "1aa31dfcc17c6a0f5e442ba2df4eaf2399c541edcd389a8eaf2c06054d786994",
+      "answer": "bank.quota excess u64.lt\nbank.index count 8",
+      "usage": {
+        "input_tokens": 16308,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "early",
+      "prompt_sha256": "7ef4816b4663ed032ab01ff2cbabcc0c12c0e115d42db4b22a3c49dbed7b32b9",
+      "answer": "MORE",
+      "usage": {
+        "input_tokens": 15234,
+        "cached_input_tokens": 14208,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 49,
+        "reasoning_output_tokens": 42
+      }
+    },
+    {
+      "index": 3,
+      "arm": "early",
+      "prompt_sha256": "a336f0462d90835a16a67aafc61958b9eaf7f019ed11fad1170dc0760608b770",
+      "answer": "bank.quota excess u64.lt\nbank.index count 8",
+      "usage": {
+        "input_tokens": 16319,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  [
+    {
+      "index": 3,
+      "arm": "combined",
+      "prompt_sha256": "8b69e95907b22918740b1d8a50b308f8f1a8012b7b85d7de5df6013b3738bae7",
+      "answer": "bank.quota excess u64.lt\nbank.index count 8",
+      "usage": {
+        "input_tokens": 15407,
+        "cached_input_tokens": 12160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ]
+]

@@ -250,3 +250,7 @@ O [ensaio de falhas combinadas](../docs/context2b/README.md) corrigiu 6/6 pares 
 ## 2026-12-19 · Recuperação antes da inferência
 
 A [recuperação por testes de limite](../docs/context2b/README.md) identificou seis defeitos fora da cobertura inicial com economia de 6,20% no total registrado. Avaliar falhas simultâneas com cobertura parcial e medir novas tentativas reais.
+
+## 2026-12-19 · Cobertura parcial
+
+O [diagnóstico combinado](../docs/context2b/README.md) evitou quatro novas tentativas em quatro cenários de cobertura parcial e economizou 3,69% frente à fonte completa. Avaliar a estratégia em uma amostra independente com diferentes níveis de cobertura e medir também o tempo local.
