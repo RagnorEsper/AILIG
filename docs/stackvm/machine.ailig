@@ -1,0 +1,257 @@
+ailig 0.3
+module programs.stackvm
+profile pure
+export fn main(code:u64,length:u64) -> u64
+  block entry(code:u64,length:u64)
+    let limit:u64 = 9
+    let valid:bool = u64.lt length limit
+    branch valid then start(code,length) else invalid()
+  block invalid()
+    let error:u64 = 5764607523034234881
+    return error
+  block start(code:u64,length:u64)
+    let initial:u64 = 1
+    let result:u64 = call run32 code length initial
+    let threshold:u64 = 1152921504606846976
+    let active:bool = u64.lt result threshold
+    branch active then exhausted(result) else finish(result)
+  block exhausted(state:u64)
+    let tag:u64 = 6917529027641081856
+    let output:u64 = u64.or state tag
+    return output
+  block finish(result:u64)
+    return result
+end
+fn run16(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let first:u64 = call run8 code length state
+    let stop:u64 = 1152921504606846976
+    let active:bool = u64.lt first stop
+    branch active then again(code,first,length) else finish(first)
+  block again(code:u64,first:u64,length:u64)
+    let second:u64 = call run8 code length first
+    return second
+  block finish(result:u64)
+    return result
+end
+fn run2(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let first:u64 = call step code length state
+    let stop:u64 = 1152921504606846976
+    let active:bool = u64.lt first stop
+    branch active then again(code,first,length) else finish(first)
+  block again(code:u64,first:u64,length:u64)
+    let second:u64 = call step code length first
+    return second
+  block finish(result:u64)
+    return result
+end
+fn run32(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let first:u64 = call run16 code length state
+    let stop:u64 = 1152921504606846976
+    let active:bool = u64.lt first stop
+    branch active then again(code,first,length) else finish(first)
+  block again(code:u64,first:u64,length:u64)
+    let second:u64 = call run16 code length first
+    return second
+  block finish(result:u64)
+    return result
+end
+fn run4(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let first:u64 = call run2 code length state
+    let stop:u64 = 1152921504606846976
+    let active:bool = u64.lt first stop
+    branch active then again(code,first,length) else finish(first)
+  block again(code:u64,first:u64,length:u64)
+    let second:u64 = call run2 code length first
+    return second
+  block finish(result:u64)
+    return result
+end
+fn run8(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let first:u64 = call run4 code length state
+    let stop:u64 = 1152921504606846976
+    let active:bool = u64.lt first stop
+    branch active then again(code,first,length) else finish(first)
+  block again(code:u64,first:u64,length:u64)
+    let second:u64 = call run4 code length first
+    return second
+  block finish(result:u64)
+    return result
+end
+fn step(code:u64,length:u64,state:u64) -> u64
+  block entry(code:u64,length:u64,state:u64)
+    let shift:u32 = 56
+    let pc:u64 = u64.shr state shift
+    let inside:bool = u64.lt pc length
+    branch inside then fetch(code,length,pc,state) else badpc(state)
+  block fetch(code:u64,length:u64,pc:u64,state:u64)
+    let eight:u64 = 8
+    let offset:u64 = u64.mul.checked pc eight
+    let bits:u32 = u64.to-u32.checked offset
+    let rest:u64 = u64.shr code bits
+    let byte:u64 = 255
+    let op:u64 = u64.and rest byte
+    let zero:u64 = 0
+    let halt:bool = u64.eq op zero
+    branch halt then halted(state) else classify(length,op,state)
+  block classify(length:u64,op:u64,state:u64)
+    let mask:u64 = 15
+    let arg:u64 = u64.and op mask
+    let four:u32 = 4
+    let kind:u64 = u64.shr op four
+    let six:u64 = 6
+    let jump:bool = u64.eq kind six
+    branch jump then direct(arg,length,state) else conditional(arg,kind,length,op,state)
+  block direct(arg:u64,length:u64,state:u64)
+    let valid:bool = u64.lt arg length
+    branch valid then target(arg,state) else badpc(state)
+  block conditional(arg:u64,kind:u64,length:u64,op:u64,state:u64)
+    let seven:u64 = 7
+    let jz:bool = u64.eq kind seven
+    branch jz then testdest(arg,length,state) else literal(arg,kind,op,state)
+  block testdest(arg:u64,length:u64,state:u64)
+    let valid:bool = u64.lt arg length
+    branch valid then poptest(arg,state) else badpc(state)
+  block poptest(arg:u64,state:u64)
+    let mask:u64 = 72057594037927935
+    let stack:u64 = u64.and state mask
+    let one:u64 = 1
+    let empty:bool = u64.eq stack one
+    branch empty then under(state) else testzero(arg,state)
+  block testzero(arg:u64,state:u64)
+    let mask:u64 = 255
+    let top:u64 = u64.and state mask
+    let shift:u32 = 8
+    let cleanmask:u64 = 72057594037927935
+    let clean:u64 = u64.and state cleanmask
+    let lower:u64 = u64.shr clean shift
+    let zero:u64 = 0
+    let take:bool = u64.eq top zero
+    branch take then target(arg,lower) else advance(lower,state)
+  block target(arg:u64,state:u64)
+    let shift:u32 = 56
+    let address:u64 = u64.shl arg shift
+    let mask:u64 = 72057594037927935
+    let stack:u64 = u64.and state mask
+    let result:u64 = u64.or address stack
+    return result
+  block literal(arg:u64,kind:u64,op:u64,state:u64)
+    let one:u64 = 1
+    let push:bool = u64.eq kind one
+    branch push then append(arg,state) else dispatch(op,state)
+  block dispatch(op:u64,state:u64)
+    let mask:u64 = 72057594037927935
+    let stack:u64 = u64.and state mask
+    let byte:u64 = 255
+    let top:u64 = u64.and state byte
+    let shift:u32 = 8
+    let rest:u64 = u64.shr stack shift
+    let next:u64 = u64.and rest byte
+    let wide:u32 = 16
+    let base:u64 = u64.shr stack wide
+    let drop:u64 = 32
+    let pop:bool = u64.eq op drop
+    branch pop then remove(rest,stack,state) else dup(base,next,op,stack,state,top)
+  block remove(lower:u64,stack:u64,state:u64)
+    let one:u64 = 1
+    let empty:bool = u64.eq stack one
+    branch empty then under(state) else advance(lower,state)
+  block dup(base:u64,next:u64,op:u64,stack:u64,state:u64,top:u64)
+    let copy:u64 = 48
+    let duplicate:bool = u64.eq op copy
+    branch duplicate then clone(stack,state,top) else arith(base,next,op,state,top)
+  block clone(stack:u64,state:u64,top:u64)
+    let one:u64 = 1
+    let empty:bool = u64.eq stack one
+    branch empty then under(state) else append(top,state)
+  block append(arg:u64,state:u64)
+    let mask:u64 = 72057594037927935
+    let stack:u64 = u64.and state mask
+    let max:u64 = 281474976710656
+    let space:bool = u64.lt stack max
+    branch space then write(arg,stack,state) else over(state)
+  block write(arg:u64,stack:u64,state:u64)
+    let shift:u32 = 8
+    let up:u64 = u64.shl stack shift
+    let result:u64 = u64.or up arg
+    jump advance(result,state)
+  block arith(base:u64,next:u64,op:u64,state:u64,top:u64)
+    let opcode:u64 = 64
+    let hit:bool = u64.eq op opcode
+    branch hit then add(base,next,state,top) else subtract(base,next,op,state,top)
+  block subtract(base:u64,next:u64,op:u64,state:u64,top:u64)
+    let opcode:u64 = 80
+    let hit:bool = u64.eq op opcode
+    branch hit then sub(base,next,state,top) else exchange(base,next,op,state,top)
+  block exchange(base:u64,next:u64,op:u64,state:u64,top:u64)
+    let opcode:u64 = 128
+    let hit:bool = u64.eq op opcode
+    branch hit then swap(base,next,state,top) else multiply(base,next,op,state,top)
+  block multiply(base:u64,next:u64,op:u64,state:u64,top:u64)
+    let opcode:u64 = 144
+    let hit:bool = u64.eq op opcode
+    branch hit then mul(base,next,state,top) else illegal(state)
+  block add(base:u64,next:u64,state:u64,top:u64)
+    let raw:u64 = u64.add.checked next top
+    let byte:u64 = 255
+    let value:u64 = u64.and raw byte
+    let zero:u64 = 0
+    let missing:bool = u64.eq base zero
+    branch missing then under(state) else write(value,base,state)
+  block sub(base:u64,next:u64,state:u64,top:u64)
+    let raw:u64 = u64.sub.wrapping next top
+    let byte:u64 = 255
+    let value:u64 = u64.and raw byte
+    let zero:u64 = 0
+    let missing:bool = u64.eq base zero
+    branch missing then under(state) else write(value,base,state)
+  block mul(base:u64,next:u64,state:u64,top:u64)
+    let raw:u64 = u64.mul.checked next top
+    let byte:u64 = 255
+    let value:u64 = u64.and raw byte
+    let zero:u64 = 0
+    let missing:bool = u64.eq base zero
+    branch missing then under(state) else write(value,base,state)
+  block swap(base:u64,next:u64,state:u64,top:u64)
+    let zero:u64 = 0
+    let missing:bool = u64.eq base zero
+    branch missing then under(state) else reverse(base,next,state,top)
+  block reverse(base:u64,next:u64,state:u64,top:u64)
+    let shift:u32 = 8
+    let up:u64 = u64.shl base shift
+    let temp:u64 = u64.or up top
+    jump write(next,temp,state)
+  block advance(lower:u64,state:u64)
+    let mask:u64 = 1080863910568919040
+    let address:u64 = u64.and state mask
+    let unit:u64 = 72057594037927936
+    let pc:u64 = u64.add.checked address unit
+    let keep:u64 = 72057594037927935
+    let stack:u64 = u64.and lower keep
+    let result:u64 = u64.or pc stack
+    return result
+  block halted(state:u64)
+    let tag:u64 = 1152921504606846976
+    let output:u64 = u64.or state tag
+    return output
+  block illegal(state:u64)
+    let tag:u64 = 2305843009213693952
+    let output:u64 = u64.or state tag
+    return output
+  block under(state:u64)
+    let tag:u64 = 3458764513820540928
+    let output:u64 = u64.or state tag
+    return output
+  block over(state:u64)
+    let tag:u64 = 4611686018427387904
+    let output:u64 = u64.or state tag
+    return output
+  block badpc(state:u64)
+    let tag:u64 = 5764607523034234880
+    let output:u64 = u64.or state tag
+    return output
+end
