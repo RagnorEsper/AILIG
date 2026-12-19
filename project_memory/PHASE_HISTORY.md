@@ -266,3 +266,7 @@ A [amostra reservada 2C](../docs/context2b/README.md) validou a proteção em 19
 ## 2026-12-19 · Vetores externos e cobertura explícita
 
 O [ensaio de símbolos da RFC 4648](../docs/context2b/README.md) comparou quatro estratégias sem informar o número de defeitos. A indicação de cobertura integral reduziu o total observado em 3,86% frente à fonte completa. Repetir com ordem aleatória e medir tempo total antes de generalizar. A reprodução por terceiros permanece pendente.
+
+## 2026-12-19 · Critério de conclusão
+
+A reprodução independente por terceiros é requisito final obrigatório e permanece pendente. O desenvolvimento pode continuar conforme a seção 6 do roadmap.

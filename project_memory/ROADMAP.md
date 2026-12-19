@@ -99,6 +99,14 @@ O [avaliador existente](../tools/bench/trials.py) cobre 300 solicitações públ
 
 Os critérios completos de [M10 e M11](../AILIG_RESEARCH_AND_ROADMAP.md) permanecem válidos. A comparação com modelos pode orientar ergonomia e prioridades sem substituir as provas de autonomia.
 
+## 6. Reprodução independente por terceiros
+
+- [ ] **Pendente.** Antes de declarar o projeto concluído, obter um relatório de reprodução de uma pessoa ou equipe externa que não tenha participado do desenvolvimento nem da avaliação original.
+
+O terceiro deve executar os testes funcionais e os experimentos de eficiência da etapa 3 em ambiente próprio, com a revisão candidata identificada. Registrar autoria, data, revisão, ambiente, versões, protocolo, resultados e divergências. Vincular o relatório e as evidências ao candidato e revisar eventuais divergências antes de marcar o requisito como cumprido.
+
+O desenvolvimento e as validações intermediárias podem continuar. Sessões isoladas do Codex e a CI são evidências internas. A conclusão exige reprodução externa documentada, sem exigir que a AILIG apresente economia de tokens.
+
 ## Histórico de trabalho do M9
 
 Registro das etapas anteriores ao aceite. Validar [dependências e proveniência por alvo](../docs/AILIG_M9_INDEPENDENCE.md) em instalações limpas.

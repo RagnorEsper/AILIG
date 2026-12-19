@@ -465,6 +465,7 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
 4. Revisão geral → AILIG Benchmark Suite → otimização → versão 1.0.
 5. Trilha de autonomia M10 → M11 — recompilação em AILIG e ferramentas próprias.
+6. [Reprodução independente por terceiros](project_memory/ROADMAP.md#6-reprodução-independente-por-terceiros) — obrigatória para declarar o projeto concluído, sem bloquear as etapas intermediárias.
 
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura
 experimental de sincronização nativa no M5.
