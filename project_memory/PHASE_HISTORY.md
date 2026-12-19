@@ -238,3 +238,7 @@ O [piloto 2B](../docs/context2b/README.md) reproduziu 100 reparos com alvo conhe
 ## 2026-12-19 · Contexto por função e avaliação 2C
 
 A [seleção por função](../docs/context2b/README.md) economizou 19,93% na entrada local dos 100 reparos. Na etapa 2C com nomes neutros, acertou 12/12 contra 9/12 do recorte por bloco. Validar em tarefas inéditas entre módulos, com localização automática e novas tentativas.
+
+## 2026-12-19 · Localização entre módulos
+
+A [localização entre módulos](../docs/context2b/README.md) acertou 6/6 defeitos isolados com fonte completa. Comparar a seleção automática de dependências em defeitos combinados, incluindo custo das novas tentativas.
