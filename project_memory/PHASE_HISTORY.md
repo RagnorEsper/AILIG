@@ -333,3 +333,7 @@ O parser de let valida bool e os dez tipos inteiros de 8 a 128 bits. A próxima 
 ## 2026-12-19 · Assinaturas de funções
 
 O [parser de assinaturas](../bootstrap/README.md) reconhece fn e export fn, parâmetros únicos em ordem e tipos de retorno simples. A próxima etapa é verificar os parâmetros do bloco de entrada contra a assinatura.
+
+## 2026-12-19 · Compatibilidade do bloco de entrada
+
+A [validação do bloco de entrada](../bootstrap/README.md) confere quantidade, ordem e tipos dos parâmetros e retornos diretos de parâmetros. A próxima etapa é incluir declarações locais e validar seu uso no retorno.

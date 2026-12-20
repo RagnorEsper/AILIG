@@ -1,6 +1,93 @@
 ailig 0.3
 module bootstrap.declaration
 profile pure
+export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
+  block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and state mask
+    let one:u64 = 1
+    let name:bool = u64.eq event one
+    let zero:u64 = 0
+    let first:bool = u64.eq phase zero
+    branch first then keyword(name,word) else header(event,expected,name,output,phase,state,word)
+  block keyword(name:bool,w:u64)
+    let block:u64 = 461229747298
+    let match:bool = u64.eq w block
+    let valid:bool = bool.and name match
+    let one:u64 = 1
+    branch valid then done(one) else bad()
+  block header(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
+    let one:u64 = 1
+    let second:bool = u64.eq p one
+    branch second then label(name,w) else params(e,expected,name,output,p,s,w)
+  block label(name:bool,w:u64)
+    let entry:u64 = 521611275877
+    let match:bool = u64.eq w entry
+    let valid:bool = bool.and name match
+    let three:u64 = 3
+    branch valid then done(three) else bad()
+  block params(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
+    let nine:u64 = 9
+    let closed:bool = u64.eq p nine
+    branch closed then terminator(expected,name,w) else dispatch(e,expected,name,output,p,s,w)
+  block terminator(expected:u64,name:bool,w:u64)
+    let missing:u64 = 18446744073709551615
+    let complete:bool = u64.eq expected missing
+    let keyword:u64 = 121437875889522
+    let match:bool = u64.eq w keyword
+    let valid:bool = bool.and name match
+    let ok:bool = bool.and valid complete
+    let value:u64 = 13
+    branch ok then done(value) else bad()
+  block dispatch(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
+    let thirteen:u64 = 13
+    let parsing:bool = u64.lt p thirteen
+    branch parsing then parameter(e,expected,s,w) else result(e,expected,name,output,p,w)
+  block parameter(e:u64,expected:u64,s:u64,w:u64)
+    let next:u64 = call signature e s w
+    let mask:u64 = 15
+    let phase:u64 = u64.and next mask
+    let eight:u64 = 8
+    let ready:bool = u64.eq phase eight
+    branch ready then check(expected,next) else done(next)
+  block check(expected:u64,next:u64)
+    let shift:u32 = 8
+    let actual:u64 = u64.shr next shift
+    let same:bool = u64.eq actual expected
+    branch same then done(next) else bad()
+  block result(e:u64,expected:u64,name:bool,output:u64,p:u64,w:u64)
+    let thirteen:u64 = 13
+    let value:bool = u64.eq p thirteen
+    branch value then resolve(expected,name,output) else finish(e,name,p,w)
+  block resolve(expected:u64,name:bool,output:u64)
+    let missing:u64 = 18446744073709551615
+    let known:bool = u64.lt expected missing
+    let same:bool = u64.eq expected output
+    let valid:bool = bool.and same known
+    let ok:bool = bool.and name valid
+    let next:u64 = 14
+    branch ok then done(next) else bad()
+  block finish(e:u64,name:bool,p:u64,w:u64)
+    let fourteen:u64 = 14
+    let pending:bool = u64.eq p fourteen
+    branch pending then close(name,w) else eof(e)
+  block close(name:bool,w:u64)
+    let end:u64 = 6581861
+    let match:bool = u64.eq w end
+    let valid:bool = bool.and name match
+    let next:u64 = 15
+    branch valid then done(next) else bad()
+  block eof(e:u64)
+    let five:u64 = 5
+    let valid:bool = u64.eq e five
+    let zero:u64 = 0
+    branch valid then done(zero) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
 fn bound(index:u64,tag:u64) -> u64
   block entry(index:u64,tag:u64)
     let type:u64 = 2112
