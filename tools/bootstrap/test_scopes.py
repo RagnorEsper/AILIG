@@ -22,6 +22,29 @@ class ScopeTests(unittest.TestCase):
         cls.reference = native.recognizer(lib, {})
         cls.oracle = cls.reference.graph
 
+    def test_native_diagnostics(self):
+        def render(descriptor):
+            data = bytearray()
+            for index in range(9):
+                chunk = self.module.step(71, descriptor, index)
+                self.assertNotEqual(chunk, (1 << 64) - 1)
+                if not chunk:
+                    return bytes(data)
+                data.extend(chunk.to_bytes(8, "little").rstrip(b"\0"))
+            self.fail("unterminated diagnostic")
+
+        for kind, text in enumerate((
+            "ok", "invalid", "source exceeds 1 MiB", "cycle", "unreachable",
+            "invalid CIR or unsupported bootstrap ABI/operation", "invalid freestanding source",
+        )):
+            self.assertEqual(render(kind), (text + "\n").encode())
+        for line in (1, 9, 10, 99, 100, 999, 1000, 10000, 100000, 1000000, 1048576):
+            for offset in (0, 1, 42, 99999, 1048575, 1048576):
+                for state in (99, 100, 105, 255):
+                    packed = 7 | line << 8 | offset << 29 | state << 50
+                    message = f"line {line} byte {offset} scanner {state}\n"
+                    self.assertEqual(render(packed), message.encode())
+
     def test_scanner_cursor(self):
         # Compare all packed event/state pairs before and at the line end.
         for pos in (3, 4):

@@ -44,7 +44,7 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual((directory / "reader").read_bytes(), expected)
                     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
                                    check=True, stdout=subprocess.DEVNULL)
-                    for script in ("probe", "test_memory", "test_records", "test_buffers"):
+                    for script in ("probe", "test_memory", "test_records", "test_buffers", "test_diagnostics"):
                         subprocess.run(["sh", f"tools/bootstrap/{script}.sh", directory / "reader",
                                         fixtures, directory / script], cwd=native.ROOT,
                                        check=True, timeout=30)

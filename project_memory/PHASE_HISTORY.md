@@ -572,3 +572,13 @@ seis componentes atuais os dois leitores produziram os mesmos tokens, CIR
 e assembly. As duas séries Linux com noapic produziram quatro leitores
 idênticos, com testes de memória, registros e buffers aprovados.
 M10 aberto e CI remota pendente.
+
+## 2026-12-20 · Diagnósticos do leitor em AILIG
+
+Base 9d446bb. A ação 71 de module.main monta sete mensagens fixas e os
+diagnósticos léxicos. Os 33 testes locais passaram. Em 170 comparações
+com o leitor anterior, as saídas, canais e códigos de retorno coincidiram.
+Outros 10.000 descritores coincidiram com a formatação de referência.
+A VM Linux sem Python ou Rust reconstruiu quatro leitores idênticos. Cada
+um passou nos oito casos de diagnóstico e nos testes de memória, registros
+e limites. Ver bootstrap/native-probes.txt. M10 aberto e CI remota pendente.

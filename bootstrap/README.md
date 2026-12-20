@@ -593,6 +593,31 @@ passos, confere os intervalos antes de acessar os bytes e materializa os
 tokens com posições absolutas. A suíte compara todos os pares de estado e
 evento de oito bits no último byte e no fim de uma linha de quatro bytes.
 
+### Mensagens do leitor
+
+A ação 71 de module.main recebe um descritor e um índice a partir de zero.
+Cada resposta traz até oito bytes ASCII em ordem little-endian. O leitor
+descarta os zeros de preenchimento no fim da palavra. Uma palavra zero
+encerra a mensagem. O host acumula no máximo 64 bytes e exige LF final
+antes de escrever no canal selecionado.
+
+Os descritores 0 a 6 representam, em ordem, sucesso, entrada inválida,
+fonte acima do limite, ciclo, bloco inacessível, CIR ou ABI sem suporte e
+fonte freestanding inválida. Os blocos de fixed usam a chave formada pelo
+descritor multiplicado por nove mais o índice. Os textos esperados estão
+em test_native_diagnostics, em tools/bootstrap/test_scopes.py.
+
+Para o diagnóstico léxico, o byte baixo vale 7. Os bits 8 a 28 codificam
+a linha (a partir de um), os bits 29 a 49 a posição absoluta em bytes
+(a partir de zero) e os bits 50 a 57 o estado do scanner. A função
+location usa decimal e prepend para montar os números em até sete dígitos.
+O sistema operacional continua fornecendo o texto de falhas ao abrir
+arquivos. O host escolhe o canal e o código de saída.
+
+Execute o teste a partir da raiz, usando um diretório de saída novo.
+
+    sh tools/bootstrap/test_diagnostics.sh ./reader probes ./exec-diagnostics
+
 ## Limite verificado do bootstrap M10
 
 O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores

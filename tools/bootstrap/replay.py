@@ -96,6 +96,13 @@ def replay(isolated=False):
                 ):
                     if previous.step(63, packed, size) != expected:
                         raise ValueError(f"stage {stage}: invalid lexical cursor")
+                location = 7 | 1048576 << 8 | 36 << 29 | 99 << 50
+                for descriptor, index, text in (
+                    (0, 0, b"ok\n"), (location, 1, b"1048576"),
+                    (location, 3, b"36"), (location, 6, b"99"), (location, 8, b""),
+                ):
+                    if previous.step(71, descriptor, index) != int.from_bytes(text, "little"):
+                        raise ValueError(f"stage {stage}: invalid diagnostic")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

@@ -9,6 +9,28 @@ extern uint64_t ailig_lexeme_scan(uint64_t byte, uint64_t pos, uint64_t state);
 extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 
 enum { LIMIT = 1024 * 1024, MAX_CIR = 64 * LIMIT };
+enum verdict { OK, INVALID, TOO_LARGE, CYCLE, UNREACHABLE, UNSUPPORTED, FREESTANDING, SCANNER };
+
+/* Action 71 returns up to eight little-endian ASCII chunks and a zero
+   terminator. Stage the whole message before writing to either stream. */
+static int report(FILE *stream, uint64_t descriptor, int status) {
+    unsigned char bytes[64];
+    size_t used = 0;
+    for (unsigned i = 0; i <= 8; ++i) {
+        uint64_t chunk = ailig_module_main(71, descriptor, i);
+        if (!chunk) {
+            if (!used || bytes[used-1] != '\n') return 2;
+            return fwrite(bytes, 1, used, stream) == used && !fflush(stream) ? status : 2;
+        }
+        if (chunk == UINT64_MAX || i == 8) return 2;
+        while (chunk) {
+            bytes[used++] = (unsigned char)chunk;
+            chunk >>= 8;
+        }
+    }
+    return 2;
+}
+
 /* module.main receives lengths only. The host retains the allocation and
    checks the returned extent before doing pointer arithmetic. */
 static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source) {
@@ -18,7 +40,7 @@ static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source
         if (plan == UINT64_MAX && used == limit) {
             int extra = fgetc(in);
             if (extra != EOF || ferror(in)) {
-                if (source && extra != EOF) fputs("source exceeds 1 MiB\n", stderr);
+                if (source && extra != EOF) return report(stderr, TOO_LARGE, 2);
                 return 2;
             }
             break;
@@ -71,8 +93,9 @@ static int scan(struct arena *a, size_t begin, size_t end, uint32_t line, int he
         enum { KEEP, RESET, EMIT, COMPLETE, DIAGNOSTIC };
         uint64_t step = ailig_module_main(63, out, end - begin);
         if (step == DIAGNOSTIC) {
-            fprintf(stderr, "line %u byte %zu scanner %u\n", line, pos, (unsigned)state);
-            return 1;
+            uint64_t location = SCANNER | ((uint64_t)line << 8) |
+                                ((uint64_t)pos << 29) | (state << 50);
+            return report(stderr, location, 1);
         }
         if (step == COMPLETE) return 0;
         size_t next = step >> 3;
@@ -134,7 +157,7 @@ static int write_assembly(const char *data, size_t length) {
     char *text = NULL;
     int rc = layout_process_cir(data, length, &text);
     if (rc == -2) return 2;
-    if (rc) { fputs("invalid CIR or unsupported bootstrap ABI/operation\n", stderr); return 1; }
+    if (rc) return report(stderr, UNSUPPORTED, 1);
     int failed = fputs(text, stdout) == EOF || fflush(stdout);
     free(text);
     return failed ? 2 : 0;
@@ -148,9 +171,7 @@ static int process_cir_file(FILE *in, int assembly) {
         if (assembly) status = write_assembly((const char *)data, used);
         else {
             int result = layout_process_cir((const char *)data, used, NULL);
-            status = 2;
-            if (result != -2 && puts(result ? "invalid" : "ok") != EOF && !fflush(stdout))
-                status = result != 0;
+            status = result == -2 ? 2 : report(stdout, result ? INVALID : OK, result != 0);
         }
     }
     free(data);
@@ -162,17 +183,16 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
     int result = layout_validate_tokens(a->source, size, (const unsigned char *)a->tokens,
                                         a->used, emit_cir ? &cir : NULL);
     if (result == -2) return 2;
-    const char *message = result == 0 ? "ok" : result == 3 ? "cycle" :
-                          result == 4 ? "unreachable" : "invalid";
+    enum verdict message = result == 0 ? OK : result == 3 ? CYCLE :
+                           result == 4 ? UNREACHABLE : INVALID;
     if (emit_cir) {
-        if (result) { fprintf(stderr, "%s\n", message); return 1; }
+        if (result) return report(stderr, message, 1);
         int rc = emit_cir == 4 ? write_assembly(cir, strlen(cir)) :
                  (fputs(cir, stdout) == EOF || fflush(stdout) ? 2 : 0);
         layout_cir_free(cir);
         return rc;
     }
-    if (puts(message) == EOF || fflush(stdout)) return 2;
-    return result != 0;
+    return report(stdout, message, result != 0);
 }
 
 static int process(struct arena *a, FILE *in, int check) {
@@ -184,11 +204,8 @@ static int process(struct arena *a, FILE *in, int check) {
         char *cir = NULL;
         int status = layout_freestanding_source((const char *)a->source,n,check==1 ? NULL : &cir);
         if (status == -2) return 2;
-        if (check == 1) {
-            if (puts(status ? "invalid" : "ok") == EOF || fflush(stdout)) return 2;
-            return status != 0;
-        }
-        if (status) { fputs("invalid freestanding source\n",stderr); return 1; }
+        if (check == 1) return report(stdout, status ? INVALID : OK, status != 0);
+        if (status) return report(stderr, FREESTANDING, 1);
         int result = check==4 ? write_assembly(cir,strlen(cir)) :
                      (fputs(cir,stdout)==EOF || fflush(stdout) ? 2 : 0);
         free(cir);

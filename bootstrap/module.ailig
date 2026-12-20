@@ -1,6 +1,246 @@
 ailig 0.3
 module bootstrap.module
 profile pure
+fn decimal(n:u64) -> u64
+  block entry(n:u64)
+    let zero:u64 = 0
+    jump digit1(zero,n)
+  block digit1(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit2(result,next)
+  block digit2(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit3(result,next)
+  block digit3(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit4(result,next)
+  block digit4(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit5(result,next)
+  block digit5(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit6(result,next)
+  block digit6(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit7(result,next)
+  block digit7(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn fixed(index:u64,kind:u64) -> u64
+  block entry(index:u64,kind:u64)
+    let seven:u64 = 7
+    let eight:u64 = 8
+    let known:bool = u64.lt kind seven
+    let bounded:bool = u64.le index eight
+    let valid:bool = bool.and known bounded
+    let nine:u64 = 9
+    let base:u64 = u64.mul.wrapping kind nine
+    let key:u64 = u64.add.wrapping base index
+    branch valid then success0(key) else bad()
+  block success0(key:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq key id
+    let text:u64 = 682863
+    branch match then done(text) else invalid0(key)
+  block invalid0(key:u64)
+    let id:u64 = 9
+    let match:bool = u64.eq key id
+    let text:u64 = 748839352262880873
+    branch match then done(text) else overflow0(key)
+  block overflow0(key:u64)
+    let id:u64 = 18
+    let match:bool = u64.eq key id
+    let text:u64 = 7286935674881929075
+    branch match then done(text) else overflow1(key)
+  block overflow1(key:u64)
+    let id:u64 = 19
+    let match:bool = u64.eq key id
+    let text:u64 = 3539956182148277112
+    branch match then done(text) else overflow2(key)
+  block overflow2(key:u64)
+    let id:u64 = 20
+    let match:bool = u64.eq key id
+    let text:u64 = 44063870240
+    branch match then done(text) else cycle0(key)
+  block cycle0(key:u64)
+    let id:u64 = 27
+    let match:bool = u64.eq key id
+    let text:u64 = 11430726433123
+    branch match then done(text) else unreachable0(key)
+  block unreachable0(key:u64)
+    let id:u64 = 36
+    let match:bool = u64.eq key id
+    let text:u64 = 7018969289221893749
+    branch match then done(text) else unreachable1(key)
+  block unreachable1(key:u64)
+    let id:u64 = 37
+    let match:bool = u64.eq key id
+    let text:u64 = 174419042
+    branch match then done(text) else unsupported0(key)
+  block unsupported0(key:u64)
+    let id:u64 = 45
+    let match:bool = u64.eq key id
+    let text:u64 = 2334106421097295465
+    branch match then done(text) else unsupported1(key)
+  block unsupported1(key:u64)
+    let id:u64 = 46
+    let match:bool = u64.eq key id
+    let text:u64 = 8439871523301509443
+    branch match then done(text) else unsupported2(key)
+  block unsupported2(key:u64)
+    let id:u64 = 47
+    let match:bool = u64.eq key id
+    let text:u64 = 8390891584458421102
+    branch match then done(text) else unsupported3(key)
+  block unsupported3(key:u64)
+    let id:u64 = 48
+    let match:bool = u64.eq key id
+    let text:u64 = 8319396935838491749
+    branch match then done(text) else unsupported4(key)
+  block unsupported4(key:u64)
+    let id:u64 = 49
+    let match:bool = u64.eq key id
+    let text:u64 = 5278853320811836020
+    branch match then done(text) else unsupported5(key)
+  block unsupported5(key:u64)
+    let id:u64 = 50
+    let match:bool = u64.eq key id
+    let text:u64 = 7598805615236902703
+    branch match then done(text) else unsupported6(key)
+  block unsupported6(key:u64)
+    let id:u64 = 51
+    let match:bool = u64.eq key id
+    let text:u64 = 683631
+    branch match then done(text) else freestanding0(key)
+  block freestanding0(key:u64)
+    let id:u64 = 54
+    let match:bool = u64.eq key id
+    let text:u64 = 2334106421097295465
+    branch match then done(text) else freestanding1(key)
+  block freestanding1(key:u64)
+    let id:u64 = 55
+    let match:bool = u64.eq key id
+    let text:u64 = 7953766455884214886
+    branch match then done(text) else freestanding2(key)
+  block freestanding2(key:u64)
+    let id:u64 = 56
+    let match:bool = u64.eq key id
+    let text:u64 = 8462108807863888228
+    branch match then done(text) else freestanding3(key)
+  block freestanding3(key:u64)
+    let id:u64 = 57
+    let match:bool = u64.eq key id
+    let text:u64 = 174416754
+    branch match then done(text) else stop()
+  block done(value:u64)
+    return value
+  block stop()
+    let zero:u64 = 0
+    return zero
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn location(data:u64,index:u64) -> u64
+  block entry(data:u64,index:u64)
+    let limit:u64 = 288230376151711744
+    let bounded:bool = u64.lt data limit
+    branch bounded then line(data,index) else bad()
+  block line(data:u64,index:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq index id
+    let text:u64 = 139140688236
+    branch match then done(text) else number(data,index)
+  block number(data:u64,index:u64)
+    let id:u64 = 1
+    let match:bool = u64.eq index id
+    let bits:u32 = 8
+    let mask:u64 = 2097151
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else label(data,index)
+  block label(data:u64,index:u64)
+    let id:u64 = 2
+    let match:bool = u64.eq index id
+    let text:u64 = 35620117897760
+    branch match then done(text) else position(data,index)
+  block position(data:u64,index:u64)
+    let id:u64 = 3
+    let match:bool = u64.eq index id
+    let bits:u32 = 29
+    let mask:u64 = 2097151
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else scanner(data,index)
+  block scanner(data:u64,index:u64)
+    let id:u64 = 4
+    let match:bool = u64.eq index id
+    let text:u64 = 8243116113330926368
+    branch match then done(text) else space(data,index)
+  block space(data:u64,index:u64)
+    let id:u64 = 5
+    let match:bool = u64.eq index id
+    let text:u64 = 32
+    branch match then done(text) else state(data,index)
+  block state(data:u64,index:u64)
+    let id:u64 = 6
+    let match:bool = u64.eq index id
+    let bits:u32 = 50
+    let mask:u64 = 255
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else newline(data,index)
+  block newline(data:u64,index:u64)
+    let id:u64 = 7
+    let match:bool = u64.eq index id
+    let text:u64 = 10
+    branch match then done(text) else stop()
+  block numbertext(field:u64)
+    let text:u64 = call decimal field
+    return text
+  block done(value:u64)
+    return value
+  block stop()
+    let zero:u64 = 0
+    return zero
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -10,6 +250,22 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let buffer:bool = bool.and reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let format:u64 = 71
+    let diagnostic:bool = u64.eq action format
+    branch diagnostic then message(first,second) else scannerplan(action,first,second)
+  block message(data:u64,index:u64)
+    let mask:u64 = 255
+    let kind:u64 = u64.and data mask
+    let seven:u64 = 7
+    let located:bool = u64.eq kind seven
+    branch located then scannertext(data,index) else fixedtext(data,index)
+  block scannertext(data:u64,index:u64)
+    let word:u64 = call location data index
+    return word
+  block fixedtext(data:u64,index:u64)
+    let word:u64 = call fixed index data
+    return word
+  block scannerplan(action:u64,first:u64,second:u64)
     let scanner:u64 = 63
     let token:bool = u64.eq action scanner
     branch token then lexical(first,second) else physical(action,first,second)
@@ -314,4 +570,15 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block bad()
     let error:u64 = 18446744073709551615
     return error
+end
+fn prepend(acc:u64,n:u64) -> u64
+  block entry(acc:u64,n:u64)
+    let ten:u64 = 10
+    let ascii:u64 = 48
+    let bits:u32 = 8
+    let digit:u64 = u64.rem n ten
+    let byte:u64 = u64.add.wrapping digit ascii
+    let rest:u64 = u64.shl acc bits
+    let result:u64 = u64.or rest byte
+    return result
 end

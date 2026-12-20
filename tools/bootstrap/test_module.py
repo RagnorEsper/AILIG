@@ -27,6 +27,16 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_diagnostic_chunks(self):
+        packed = 7 | 1234567 << 8 | 42 << 29 | 99 << 50
+        for index, text in enumerate((b"line ", b"1234567", b" byte ", b"42",
+                                      b" scanner", b" ", b"99", b"\n", b"")):
+            self.assertEqual(self.step(71, packed, index), int.from_bytes(text, "little"))
+        self.assertEqual(self.step(71, 0, 0), int.from_bytes(b"ok\n", "little"))
+        self.assertEqual(self.step(71, 8, 0), driver.BAD)
+        self.assertEqual(self.step(71, 0, 9), driver.BAD)
+        self.assertEqual(self.step(71, (1 << 58) | 7, 1), driver.BAD)
+
     def test_cursor_bounds(self):
         for packed, limit, result in (
             (0, 1, 9), (1, 1, 8), (5 << 8, 0, 3), (99, 0, 4),
