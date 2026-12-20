@@ -57,3 +57,5 @@ Use o estado 120 de `scan` para incluir o cabeçalho canônico e zero para fragm
 Para a validação de conteúdo, execute `python -m unittest tools.bootstrap.test_value` com o binário release.
 
 Execute `python -m unittest tools.bootstrap.test_declaration` para conferir a associação de tipos em declarações simples.
+
+Execute `python -m unittest tools.bootstrap.test_signature` para verificar assinaturas em ambos os executores.

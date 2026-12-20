@@ -582,6 +582,179 @@ fn scalar(e:u64,p:u64,s:u64,w:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+export fn signature(event:u64,state:u64,word:u64) -> u64
+  block entry(event:u64,state:u64,word:u64)
+    let mask:u64 = 15
+    let p:u64 = u64.and state mask
+    let two:u64 = 2
+    let start:bool = u64.lt p two
+    branch start then keyword(event,p,word) else name(event,p,state,word)
+  block keyword(e:u64,p:u64,w:u64)
+    let one:u64 = 1
+    let id:bool = u64.eq e one
+    branch id then fnword(p,w) else bad()
+  block fnword(p:u64,w:u64)
+    let keyword:u64 = 28262
+    let fn:bool = u64.eq w keyword
+    let two:u64 = 2
+    branch fn then done(two) else visibility(p,w)
+  block visibility(p:u64,w:u64)
+    let keyword:u64 = 128034844735589
+    let export:bool = u64.eq w keyword
+    let zero:u64 = 0
+    let first:bool = u64.eq p zero
+    let ok:bool = bool.and first export
+    let one:u64 = 1
+    branch ok then done(one) else bad()
+  block name(e:u64,p:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let naming:bool = u64.eq p two
+    branch naming then identifier(e) else open(e,p,s,w)
+  block identifier(e:u64)
+    let one:u64 = 1
+    let id:bool = u64.eq e one
+    let three:u64 = 3
+    branch id then done(three) else bad()
+  block open(e:u64,p:u64,s:u64,w:u64)
+    let three:u64 = 3
+    let opening:bool = u64.eq p three
+    branch opening then left(e,w) else optional(e,p,s,w)
+  block left(e:u64,w:u64)
+    let paren:u64 = 40
+    let ok:bool = call symbol e paren w
+    let four:u64 = 4
+    branch ok then done(four) else bad()
+  block optional(e:u64,p:u64,s:u64,w:u64)
+    let four:u64 = 4
+    let first:bool = u64.eq p four
+    branch first then first(e,w) else required(e,p,s,w)
+  block first(e:u64,w:u64)
+    let paren:u64 = 41
+    let close:bool = call symbol e paren w
+    let arrow:u64 = 9
+    branch close then done(arrow) else parameter(e)
+  block required(e:u64,p:u64,s:u64,w:u64)
+    let five:u64 = 5
+    let twelve:u64 = 12
+    let equal:bool = u64.eq p five
+    let ordered:bool = u64.eq p twelve
+    let comparing:bool = bool.or equal ordered
+    branch comparing then compare(e,ordered,w) else colon(e,p,s,w)
+  block compare(e:u64,ordered:bool,w:u64)
+    let nine:u64 = 9
+    let pair:bool = u64.eq e nine
+    branch pair then pair(ordered,w) else endname(e,ordered)
+  block pair(ordered:bool,w:u64)
+    let shift:u32 = 8
+    let previous:u64 = u64.shr w shift
+    let mask:u64 = 255
+    let current:u64 = u64.and w mask
+    let less:bool = u64.lt previous current
+    let valid:bool = bool.or ordered less
+    let twelve:u64 = 12
+    branch valid then done(twelve) else tie(current,previous)
+  block tie(a:u64,b:u64)
+    let same:bool = u64.eq a b
+    let five:u64 = 5
+    branch same then done(five) else bad()
+  block endname(e:u64,ordered:bool)
+    branch ordered then parameter(e) else bad()
+  block parameter(e:u64)
+    let one:u64 = 1
+    let id:bool = u64.eq e one
+    let six:u64 = 6
+    branch id then done(six) else bad()
+  block colon(e:u64,p:u64,s:u64,w:u64)
+    let six:u64 = 6
+    let mark:bool = u64.eq p six
+    branch mark then mark(e,w) else annotation(e,p,s,w)
+  block mark(e:u64,w:u64)
+    let colon:u64 = 58
+    let valid:bool = call symbol e colon w
+    let start:u64 = 55
+    branch valid then done(start) else bad()
+  block annotation(e:u64,p:u64,s:u64,w:u64)
+    let seven:u64 = 7
+    let ten:u64 = 10
+    let param:bool = u64.eq p seven
+    let output:bool = u64.eq p ten
+    let typed:bool = bool.or param output
+    branch typed then type(e,p,s,w) else separator(e,p,s,w)
+  block type(e:u64,p:u64,s:u64,w:u64)
+    let shift:u32 = 4
+    let inner:u64 = u64.shr s shift
+    let three:u64 = 3
+    let start:bool = u64.eq inner three
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    let fresh:bool = bool.and start name
+    branch fresh then float(e,inner,p,w) else parse(e,inner,p,w)
+  block float(e:u64,inner:u64,p:u64,w:u64)
+    let single:u64 = 3289958
+    let match:bool = u64.eq w single
+    let descriptor:u64 = 8311
+    branch match then pack(descriptor,p) else double(e,inner,p,w)
+  block double(e:u64,inner:u64,p:u64,w:u64)
+    let double:u64 = 3421798
+    let match:bool = u64.eq w double
+    let descriptor:u64 = 16503
+    branch match then pack(descriptor,p) else parse(e,inner,p,w)
+  block parse(e:u64,inner:u64,p:u64,w:u64)
+    let next:u64 = call main e inner w
+    let error:u64 = 18446744073709551615
+    let failed:bool = u64.eq next error
+    branch failed then bad() else pack(next,p)
+  block pack(next:u64,p:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and next mask
+    let seven:u64 = 7
+    let complete:bool = u64.eq phase seven
+    let sixteen:u64 = 16
+    let base:u64 = u64.mul.wrapping next sixteen
+    let pending:u64 = u64.or base p
+    let one:u64 = 1
+    let ready:u64 = u64.add.wrapping pending one
+    branch complete then done(ready) else waiting(pending)
+  block waiting(pending:u64)
+    return pending
+  block separator(e:u64,p:u64,s:u64,w:u64)
+    let eight:u64 = 8
+    let delim:bool = u64.eq p eight
+    branch delim then comma(e,w) else arrow(e,p,s)
+  block comma(e:u64,w:u64)
+    let comma:u64 = 44
+    let another:bool = call symbol e comma w
+    let five:u64 = 5
+    branch another then done(five) else right(e,w)
+  block right(e:u64,w:u64)
+    let paren:u64 = 41
+    let ok:bool = call symbol e paren w
+    let nine:u64 = 9
+    branch ok then done(nine) else bad()
+  block arrow(e:u64,p:u64,s:u64)
+    let nine:u64 = 9
+    let pending:bool = u64.eq p nine
+    branch pending then operator(e) else finish(e,p,s)
+  block operator(e:u64)
+    let four:u64 = 4
+    let valid:bool = u64.eq e four
+    let start:u64 = 58
+    branch valid then done(start) else bad()
+  block finish(e:u64,p:u64,s:u64)
+    let eleven:u64 = 11
+    let complete:bool = u64.eq p eleven
+    let five:u64 = 5
+    let eof:bool = u64.eq e five
+    let valid:bool = bool.and complete eof
+    let shift:u32 = 8
+    let descriptor:u64 = u64.shr s shift
+    branch valid then done(descriptor) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
 fn symbol(e:u64,expected:u64,w:u64) -> bool
   block entry(e:u64,expected:u64,w:u64)
     let three:u64 = 3
