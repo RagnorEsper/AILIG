@@ -346,3 +346,53 @@ as cores entre buscas. Uma função privada sem uso é válida, mas ciclos
 de chamadas em qualquer componente são rejeitados. Esta etapa experimental
 ainda usa Python para dividir seções, armazenar tabelas e controlar a busca.
 Não cobre chamadas indiretas por tabela nem substitui o compilador.
+
+## Reconstrução parcial em Linux x86-64
+
+Execute na raiz do repositório com Python 3.12, dependências do projeto
+e GNU binutils. O último comando também exige namespaces de usuário,
+`unshare` e `chroot`. Sem eles, omita `--isolated` para o teste comum.
+
+```sh
+python -m tools.bootstrap.native bootstrap/*.ailig
+python -m unittest tools.bootstrap.test_native
+python -m tools.bootstrap.replay --isolated
+```
+
+A primeira linha valida arquivos no subconjunto experimental e devolve
+JSON com os resultados. O código de saída é 1 se algum arquivo for
+rejeitado. Somente os seis componentes locais fixos são compilados para
+execução. Os arquivos fornecidos como argumentos são tratados como dados.
+
+O [controlador](../tools/bootstrap/driver.py) é independente de unittest.
+A [construção inicial](../tools/bootstrap/native.py) usa o parser de
+referência em Python e o emissor escalar com suporte específico às
+assinaturas dos reconhecedores. O montador e o ligador são GNU as e ld.
+A entrada de referência é o código-fonte deste repositório, na linha
+iniciada pelo commit 99f5b7b, com as extensões do emissor identificadas por
+hash no [registro local](hosted-linux.json). A confiança na ferramenta
+inicial e nas ferramentas externas permanece uma premissa.
+
+Nas passagens 2 e 3, a biblioteca anterior lê os tokens, verifica os
+tipos e os grafos com o controlador Python. A [conversão](../tools/bootstrap/lower.py)
+aceita apenas o subconjunto escalar usado pelos componentes. Os construtores
+de CIR e o emissor continuam em Python. A [reprodução](../tools/bootstrap/replay.py)
+compara hashes do CIR canônico e bytes das bibliotecas e dos executáveis
+de teste nas seis passagens de duas construções em diretórios novos no
+mesmo host. Cada passagem também verifica os seis arquivos de origem.
+
+O [teste estático](../tools/bootstrap/static.py) repete as transições
+distintas observadas na primeira passagem, com os resultados dessa
+passagem como referência. Na execução isolada, a raiz contém somente o
+ELF estático. O teste comprova execução das transições sem carregador
+dinâmico, Python ou Rust. A suíte funcional separada reutiliza os casos
+dos testes dos dois runtimes. A CI executa a reprodução comum.
+
+**Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
+As interfaces atuais recebem apenas escalares e não oferecem ao compilador
+um fluxo de arquivos nem armazenamento redimensionável. O processamento
+de uma fonte de tamanho variável, as tabelas e a pilha ainda dependem
+do controlador. É preciso definir e implementar uma interface nativa para
+esses recursos, portar a validação de CIR, os diagnósticos, a emissão e
+a CLI, e repetir a construção completa em ambiente sem Python e Rust.
+A igualdade das bibliotecas parciais não comprova a do compilador completo.

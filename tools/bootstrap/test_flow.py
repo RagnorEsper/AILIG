@@ -3,6 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from tools.bootstrap import driver
+
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from tools.bootstrap import test_signature
@@ -11,7 +13,7 @@ from tools.novel.evaluate import ROOT, compile_both, execute_both
 BAD = test_signature.BAD
 
 
-class FlowTests(unittest.TestCase):
+class FlowTests(unittest.TestCase, driver.Flow):
     @classmethod
     def setUpClass(cls):
         test_signature.SignatureTests.setUpClass()
@@ -31,35 +33,6 @@ class FlowTests(unittest.TestCase):
         out = execute_both(self.path, self.artifact, [event, expected, state, word])
         self.assertEqual(out["status"], "succeeded")
         return out["receipt"]["result"]["value"]
-
-    def validate(self, line, symbols, targets):
-        tokens = self.reader.scanner.scan(line.encode())
-        if not isinstance(tokens, list):
-            return False
-        return self.validate_tokens(tokens, symbols, targets, [])
-
-    def validate_tokens(self, tokens, symbols, targets, edges):
-        state = 0
-        params = iter(())
-        expected = BAD
-        for event, raw in tokens:
-            phase = state & 15
-            word = int.from_bytes(raw, "little") if len(raw) <= 8 else 0
-            reference = expected
-            if phase == 1:
-                reference = symbols.get(raw, BAD)
-            elif phase in (3, 4, 5):
-                reference, types = targets.get(raw, (0, ()))
-                edges.append(raw)
-                params = iter(types)
-                expected = next(params, BAD)
-            elif phase in (7, 8) and event == 1:
-                word = symbols.get(raw, BAD)
-                expected = next(params, BAD)
-            state = self.step(event, reference, state, word)
-            if state == BAD:
-                return False
-        return self.step(5, BAD, state, 0) == 0
 
     def test_edges(self):
         params = "a:u8,b:bool,c:i8"

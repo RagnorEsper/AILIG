@@ -420,7 +420,10 @@ Manter testes funcionais, conformidade, fuzzing e regressão em todas as
 etapas. As metas de desempenho são hipóteses experimentais. M10 e M11
 permanecem na trilha de autonomia, com as dependências descritas abaixo.
 
-### M10 — Compilador em AILIG e bootstrap reproduzível — planejado
+### M10 — Compilador em AILIG e bootstrap reproduzível — em desenvolvimento
+
+A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
+reproduz os reconhecedores nativos. O compilador completo ainda depende de Python.
 
 Depende da distribuição validada no M9 para o primeiro alvo Linux x86-64.
 Preservar o compilador inicial e registrar sua origem, versão, dependências e hash.

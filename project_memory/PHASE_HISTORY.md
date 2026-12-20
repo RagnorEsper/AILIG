@@ -373,3 +373,7 @@ O [teste integrado](../tools/bootstrap/test_graph.py) valida funções com múlt
 ## 2026-12-20 · Módulos e grafo de chamadas
 
 O [validador experimental de módulos](../tools/bootstrap/test_module.py) verifica assinaturas, exportações, ordem dos nomes e ciclos de chamadas diretas no perfil pure. A busca cobre também funções privadas desconectadas.
+
+## 2026-12-20 · Reconstrução parcial nativa
+
+A [reconstrução parcial](../bootstrap/hosted-linux.json) reproduziu seis componentes em duas séries de três passagens. O teste estático isolado repetiu 12.009 transições. O M10 continua aberto. O controlador saiu dos testes e a CLI experimental valida arquivos. O CIR e a emissão ainda exigem Python.

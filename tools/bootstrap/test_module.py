@@ -1,7 +1,7 @@
 """Validate pure modules with direct calls, including disconnected components."""
-from functools import lru_cache
-from itertools import zip_longest
 import unittest
+
+from tools.bootstrap import driver
 
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
@@ -9,7 +9,7 @@ from tools.bootstrap import test_graph
 from tools.novel.evaluate import ROOT, compile_both, execute_both
 
 
-class ModuleTests(unittest.TestCase):
+class ModuleTests(unittest.TestCase, driver.Module):
     @classmethod
     def setUpClass(cls):
         test_graph.GraphTests.setUpClass()
@@ -20,64 +20,12 @@ class ModuleTests(unittest.TestCase):
         cls.artifact = compile_both(cls.path, (ROOT / "bootstrap/module.ailig").read_text())
 
     def setUp(self):
-        reader = self.graph.reader
-        self.scan = lru_cache(maxsize=128)(reader.scanner.scan)
-        self.signature = lru_cache(maxsize=64)(reader.parse_tokens)
+        self.reset_cache()
 
     def step(self, action, first, second):
         result = execute_both(self.path, self.artifact, [action, first, second])
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
-
-    def ordered(self, previous, name):
-        for a, b in zip_longest(previous, name, fillvalue=0):
-            result = self.step(0, a, b)
-            if result:
-                return result == 1
-        return False
-
-    def validate(self, source):
-        lines = [line.strip() for line in source.split(b"\n") if line.strip()]
-        if len(lines) < 7 or lines[0] != b"ailig 0.3" or lines[2] != b"profile pure":
-            return "invalid"
-        module = self.scan(lines[1])
-        if (not isinstance(module, list) or len(module) != 2
-                or module[0] != (1, b"module") or module[1][0] != 1):
-            return "invalid"
-        functions = {}
-        bodies = {}
-        previous = b""
-        exports = 0
-        current = None
-        for line in lines[3:]:
-            tokens = self.scan(line)
-            if not isinstance(tokens, list) or not tokens:
-                return "invalid"
-            if current is None:
-                signature = self.signature(tuple(tokens))
-                if signature == test_graph.BAD:
-                    return "invalid"
-                public = tokens[0] == (1, b"export")
-                name = tokens[2 if public else 1][1]
-                if not self.ordered(previous, name):
-                    return "invalid"
-                previous = name
-                exports += int(public)
-                functions[name] = signature
-                current = bodies[name] = []
-            current.append(tokens)
-            if tokens == [(1, b"end")]:
-                current = None
-        if current is not None or self.step(1, exports, len(functions)) != 1:
-            return "invalid"
-
-        calls = {name: [] for name in functions}
-        for name, body in bodies.items():
-            result = self.graph.validate_lines(body, functions, calls[name], functions[name])
-            if result != "ok":
-                return result
-        # Private functions need not be reachable from an export.
-        return self.graph.traverse(calls, tuple(functions))
 
     def test_modules(self):
         header = "ailig 0.3\nmodule test\nprofile pure\n"

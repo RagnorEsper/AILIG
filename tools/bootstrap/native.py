@@ -1,0 +1,112 @@
+"""Build and run the fixed bootstrap recognizers on Linux x86-64."""
+import argparse
+import ctypes
+import hashlib
+import json
+from pathlib import Path
+import platform
+import subprocess
+import tempfile
+
+from ailig.backends.x86_64_scalar_0_1 import _function_lines
+from ailig.canonical import canonical_bytes
+from tools.bootstrap.lower import compile_tokens
+from tools.bootstrap import driver
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPONENTS = {
+    "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5},
+    "value": {"main": 4}, "flow": {"main": 4}, "graph": {"main": 4},
+    "module": {"main": 3},
+}
+
+
+def assembly(name, linked):
+    interface = linked["interface"]
+    types = {t["type_sha256"]: t["type"] for t in interface["types"]}
+    functions = {f["name"]: types[f["type_sha256"]] for f in interface["functions"]}
+    u64 = {"kind": "primitive", "name": "u64"}
+    for entry, count in COMPONENTS[name].items():
+        sig = functions[entry]
+        if (entry not in linked["entrypoints"] or sig["parameters"] != [u64]*count
+                or sig["result"] != u64 or sig["effects"]):
+            raise ValueError(f"invalid bootstrap ABI for {name}.{entry}")
+    for node in types.values():
+        if node["kind"] != "function" and node not in (
+                u64, {"kind": "primitive", "name": "bool"}, {"kind": "primitive", "name": "u32"}):
+            raise ValueError("unsupported bootstrap type")
+    symbols = {fn: f".L{name}_{i}" for i, fn in enumerate(functions)}
+    lines = [".text"]
+    for body in linked["bodies"]:
+        fn = body["function"]
+        export = None
+        if fn in COMPONENTS[name]:
+            export = f"ailig_{name}_{fn}"
+            lines.append(f".globl {export}")
+        lines.extend(_function_lines(body, symbols, {}, export_symbol=export,
+                                     terminal_traps=True, bootstrap=True))
+    return "\n".join(lines) + "\n"
+
+
+def build(directory, previous=None):
+    if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
+        raise RuntimeError("bootstrap requires Linux x86-64")
+    inputs = {}
+    parts = []
+    cir = {}
+    for name in COMPONENTS:
+        raw = (ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
+        inputs[name] = hashlib.sha256(raw).hexdigest()
+        if previous is None:
+            from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
+            linked = compile_g_structured_0_3(raw.decode())[2]
+        else:
+            linked = compile_tokens(previous, raw)
+        cir[name] = hashlib.sha256(canonical_bytes(linked)).hexdigest()
+        parts.append(assembly(name, linked))
+    lib = directory / "bootstrap.so"
+    subprocess.run(["as", "--64", "-o", directory / "bootstrap.o", "-"],
+                   input="".join(parts).encode(), check=True)
+    subprocess.run(["ld", "-shared", "--build-id=none", "-z", "noexecstack", "-z", "defs",
+                    "-o", lib, directory / "bootstrap.o"], check=True)
+    return lib, {"sources": inputs, "cir": cir, "sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
+
+
+def recognizer(lib, record=None):
+    handle = ctypes.CDLL(str(lib.resolve()))
+    def bind(name, entry="main"):
+        fn = getattr(handle, f"ailig_{name}_{entry}")
+        fn.argtypes = [ctypes.c_uint64] * COMPONENTS[name][entry]
+        fn.restype = ctypes.c_uint64
+        if record is None:
+            return fn
+
+        def observe(*args):
+            result = fn(*args)
+            record[(name, entry, args)] = result
+            return result
+        return observe
+
+    scan = driver.Scan(bind("lexeme", "scan"))
+    signature = bind("declaration", "signature")
+    reader = driver.Signature(lambda state, event, word: signature(event, state, word), scan)
+    body = driver.Body(bind("declaration", "body"), bind("value"), reader)
+    flow = driver.Flow(bind("flow"), reader)
+    graph = driver.Graph(bind("graph"), reader, body, flow)
+    return driver.Module(bind("module"), graph)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("files", type=Path, nargs="+")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        lib, report = build(Path(tmp))
+        module = recognizer(lib)
+        report["results"] = {str(p): module.validate(p.read_bytes()) for p in args.files}
+        print(json.dumps(report, sort_keys=True))
+        return int(any(status != "ok" for status in report["results"].values()))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

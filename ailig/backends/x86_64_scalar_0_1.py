@@ -986,11 +986,11 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     return ("\n".join(lines) + "\n").encode("ascii"), binding
 
 
-def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
+def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps, bootstrap=False):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
     opcodes = {op["op"] for block in blocks.values() for op in block["operations"]}
-    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS)
+    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS) or (bootstrap and "u64.to-u32.checked" in opcodes)
     uses_table = "call.table" in opcodes
     if needs_integer_trap and not terminal_traps:
         if "u64.add.checked" in opcodes:
@@ -1040,6 +1040,14 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
                 lines.extend(_call_table(
                     callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
                 ))
+            elif bootstrap and opcode == "u64.to-u32.checked":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    movl %eax, %edx",
+                              "    cmpq %rdx, %rax", f"    jne {symbol}_overflow"))
+            elif bootstrap and opcode == "bool.not":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    xorq $1, %rax"))
+            elif bootstrap and opcode in ("bool.and", "bool.or"):
+                instruction = "andq" if opcode == "bool.and" else "orq"
+                lines.extend((f'    movq {ports["left"]}, %rax', f'    {instruction} {ports["right"]}, %rax'))
             elif opcode == "u64.not":
                 lines.extend((f'    movq {ports["value"]}, %rax', "    notq %rax"))
             else:

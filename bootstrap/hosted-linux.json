@@ -1,0 +1,52 @@
+{
+  "cir": {
+    "declaration": "1bf8d1a04d5b747ebb644d6fc8c90d1e72eda3595b2f165aa2f862e3cae92cbd",
+    "flow": "a341faac33a712a367eeb4165998f2f691368581e90529bb5da2502a36ab74a5",
+    "graph": "61e47b9059b0024238e1de251df95d35122276183d018216042e79ea49d805fe",
+    "lexeme": "b1e036f5ab59bd5b0ce016de89d9b4495c0c80242da68142caf4481915a4a7ce",
+    "module": "0374c36ce256bb4167ff8526be88837ff36d07bb86689db2151211f7e02a724e",
+    "value": "120d94f268ab27e6163cd0b27f765f68af6dc6ff6ed6c60b169e0790ba3901b0"
+  },
+  "host_sources": {
+    "ailig/backends/x86_64_scalar_0_1.py": "14e5c68d15b41e8db09ef7da1f630e663b64d5a49d154a7f89875e3c10871867",
+    "ailig/g_structured_parser_0_3.py": "aebdd085cdd89bcdca6d196052f09aff9cc0a828e4a44523ebc2c9a6fdfe2ab0",
+    "tools/bootstrap/driver.py": "399566d629666222b3326509c8fa2bae36f7b316b7db63ac425747651f99a6cc",
+    "tools/bootstrap/lower.py": "9eb7aed304568c077938b504be0b2d10f5577e93c4e9be259e5c8d050122289b",
+    "tools/bootstrap/native.py": "db5387454cfebd7a9d72ce7ef28ead95bfa18cc6a72591b5764b37f36867d765",
+    "tools/bootstrap/replay.py": "2c5b6daa5c6f39221413f7fc7c4d95abf4d67b10420f04091519799b134da593",
+    "tools/bootstrap/static.py": "b3373da956754ed6044d3d2ef4d39a4febfcb6baad7fa750b69e1dd5a06d5fb5"
+  },
+  "inputs": {
+    "declaration": "85027b386f92ca49c9d703a90a828d899625f871c1f25952812dcc04eefad3ab",
+    "flow": "eae7c13653dfba014ce704dc9754c63d294871c5d43b779eef19eddafc9d4eae",
+    "graph": "cc9c076bcdd2ba4fb79aaa3081bbfbff20bba3223b35673801f62040c222887d",
+    "lexeme": "5104bc56a2356dc1fab54ee6a2db0eabbd1349570ab477c6616272c428529af9",
+    "module": "e94163f85db1ff62ffa2a7b69bf89938732934ad1d2036e6d7c06624b514075a",
+    "value": "daad9ef688f42cd76fd9add1416e0dd2f6d3e2c1a0cbdf239c32cf3db64a5859"
+  },
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "runs": [
+    [
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553",
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553",
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553"
+    ],
+    [
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553",
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553",
+      "f59c820dc92408c040aedfd002bc75ad2e783dfcf7888c623a65e4baad1d6553"
+    ]
+  ],
+  "scope": "hosted recognizers only",
+  "static": {
+    "isolated": true,
+    "sha256": "c3ef516ba8af765caf3f2898b40acd49d08a8ae277b7fc8778d28f716c52f84e",
+    "vectors": 12009
+  },
+  "tools": {
+    "as": "07dd8551ea0aa065975e4dddb8e1bb7dc308d12d54eca22c3858db79467c7cb9",
+    "ld": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+    "python": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796"
+  }
+}

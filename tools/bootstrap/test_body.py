@@ -1,7 +1,8 @@
 """Check entry parameters and direct returns against the structured compiler."""
-from itertools import zip_longest
 from pathlib import Path
 import unittest
+
+from tools.bootstrap import driver
 
 from ailig.g_bounded_parser_0_3 import BoundedSyntaxError
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
@@ -11,12 +12,7 @@ from tools.novel.evaluate import ROOT, compile_both, execute_both
 BAD = test_signature.BAD
 
 
-def descriptor(pair):
-    width, kind = pair
-    return width * 16 + kind
-
-
-class BodyTests(unittest.TestCase):
+class BodyTests(unittest.TestCase, driver.Body):
     @classmethod
     def setUpClass(cls):
         test_signature.SignatureTests.setUpClass()
@@ -31,113 +27,15 @@ class BodyTests(unittest.TestCase):
         cls.values.mkdir()
         cls.validator = compile_both(cls.values, (ROOT/"bootstrap/value.ailig").read_text())
 
-    def valid_payload(self, tag, payload):
-        capacity, kind = divmod(tag, 16)
-        if kind >= 3:
-            return payload is None
-        if payload is None:
-            return False
-        state = 0
-        for byte in (*payload, 256):
-            result = execute_both(self.values, self.validator, [byte, capacity, kind, state])
-            self.assertEqual(result["status"], "succeeded")
-            state = result["receipt"]["result"]["value"]
-            if state == BAD:
-                return False
-        return True
+    def step(self, *args):
+        outcome = execute_both(self.path, self.artifact, args)
+        self.assertEqual(outcome["status"], "succeeded")
+        return outcome["receipt"]["result"]["value"]
 
-    def validate(self, header, source, functions=None):
-        signature = self.reader.parse(header)
-        if signature == BAD:
-            return False
-        tokens = []
-        for line in source.split(b"\n"):
-            events = self.reader.scanner.scan(line)
-            if not isinstance(events, list):
-                return False
-            tokens.extend(events)
-            tokens.append((10, b""))
-        return self.validate_tokens(signature, tokens, functions)
-
-    def validate_tokens(self, signature, tokens, functions=None, edge=None, calls=None):
-        params, output = signature
-        expected = iter(descriptor(t) for _, t in params)
-        current = next(expected, BAD)
-        symbols = {}
-        state = 0
-        previous = b""
-        local = payload = None
-        arguments = iter(())
-        functions = functions or {}
-
-        def step(event, word, reference):
-            args = [event, reference, descriptor(output), state, word]
-            outcome = execute_both(self.path, self.artifact, args)
-            self.assertEqual(outcome["status"], "succeeded")
-            return outcome["receipt"]["result"]["value"]
-
-        for event, raw in tokens:
-            phase = state & 15
-            invocation = state >> 48 if phase == 2 else 0
-            if event == 10:
-                if phase == 2:
-                    state = step(10, 0, next(arguments, BAD) if invocation == 2 else BAD)
-                    if state == BAD or local is None:
-                        return False
-                    if not invocation and not self.valid_payload(state >> 4, payload):
-                        return False
-                    symbols[local] = state >> 4
-                    local = payload = None
-                continue
-            if invocation:
-                if invocation == 1:
-                    params, result = functions.get(raw, ([], None))
-                    if calls is not None and result is not None:
-                        calls.append(raw)
-                    arguments = iter(descriptor(t) for _, t in params)
-                    state = step(event, 0, descriptor(result) if result is not None else BAD)
-                else:
-                    state = step(event, symbols.get(raw, BAD), next(arguments, BAD))
-                if state == BAD:
-                    return False
-                continue
-            if state == 18 and event == 1:
-                local = raw
-            if phase == 2 and event == 6:
-                payload = raw[1:-1]
-            if event == 1 and phase in (4, 5):
-                if previous:
-                    for a, b in zip_longest(previous, raw, fillvalue=0):
-                        state = step(9, a*256+b, current)
-                        if state == BAD:
-                            return False
-                previous = raw
-            inner = state >> 4
-            if phase == 2 and inner < 65536 and inner & 15 == 11 and event == 1 and b"." in raw:
-                parts = raw.split(b".")
-                if len(parts) not in (2, 3) or not all(parts) or any(len(x) > 8 for x in parts[:2]):
-                    return False
-                for stage, part in enumerate(parts, 11):
-                    if len(part) > 10:
-                        return False
-                    state = step(stage, int.from_bytes(part[:8], "little"),
-                                 int.from_bytes(part[8:], "little"))
-                    if state == BAD:
-                        return False
-                continue
-            operation = phase == 2 and inner >= 1 << 40
-            reference = symbols.get(raw, BAD) if phase == 13 or state == 18 or operation else current
-            words = raw if event == 2 else [int.from_bytes(raw, "little") if len(raw) <= 8 else 0]
-            for index, word in enumerate(words):
-                state = step(8 if index else event, word, reference)
-                if state == BAD:
-                    return False
-                if state & 15 == 8:
-                    symbols[previous] = state >> 8
-                    current = next(expected, BAD)
-        if edge is not None:
-            return state & 15 == 9 and current == BAD and edge(symbols)
-        return step(5, 0, current) == 0
+    def value_step(self, *args):
+        outcome = execute_both(self.values, self.validator, args)
+        self.assertEqual(outcome["status"], "succeeded")
+        return outcome["receipt"]["result"]["value"]
 
     def check_function(self, header, body, expected):
         source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
