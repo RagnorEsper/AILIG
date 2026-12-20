@@ -478,3 +478,11 @@ x86-64 sem rede, Python ou Rust, o estágio 1 e os quatro resultados passaram
 pelos seis módulos e rejeitaram uma chamada recursiva. O [registro](../bootstrap/native-linux.txt)
 inclui os hashes dos fontes e dos artefatos. O controlador ainda usa C
 e a cobertura se limita ao subconjunto escalar experimental. CI pendente.
+
+## 2026-12-20 · Coordenação do módulo em AILIG
+
+A partir de 448b4c1, o cursor em AILIG controla a coleta de assinaturas
+e a validação dos corpos. Em duas séries na VM Linux sem Python ou Rust,
+os quatro leitores dos estágios 2 e 3 foram idênticos e cada um aceitou
+seis módulos e rejeitou um ciclo. Evidência em bootstrap/native-linux.txt.
+CI remota pendente.

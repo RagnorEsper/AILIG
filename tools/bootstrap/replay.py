@@ -43,6 +43,13 @@ def replay(isolated=False):
                     raw = (ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
                     if previous.validate(raw) != "ok":
                         raise ValueError(f"stage {stage} rejected {name}")
+                # Recording uses the independent Python coordinator. Exercise the
+                # native coordinator ABI explicitly in the static transition set.
+                for state, event, expected in ((2, 6, 34), (34, 15, 4), (2, 7, 35),
+                                               (35, 14, 4), (4, 6, 36), (36, 15, 5),
+                                               (34, 14, (1 << 64) - 1)):
+                    if previous.step(state, event, 8) != expected:
+                        raise ValueError(f"stage {stage}: invalid module cursor transition")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

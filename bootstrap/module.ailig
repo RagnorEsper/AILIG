@@ -5,7 +5,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
     let zero:u64 = 0
     let compare:bool = u64.eq action zero
-    branch compare then order(first,second) else finish(action,first,second)
+    branch compare then order(first,second) else dispatch(action,first,second)
   block order(a:u64,b:u64)
     let equal:bool = u64.eq a b
     let more:u64 = 0
@@ -14,6 +14,58 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let sorted:bool = u64.lt a b
     let ok:u64 = 1
     branch sorted then done(ok) else bad()
+  block dispatch(a:u64,b:u64,n:u64)
+    let one:u64 = 1
+    let summary:bool = u64.eq a one
+    branch summary then finish(a,b,n) else cursor(a,b,n)
+  block cursor(a:u64,b:u64,n:u64)
+    let mask:u64 = 7
+    let phase:u64 = u64.and a mask
+    let bits:u32 = 3
+    let row:u64 = u64.shr a bits
+    let shift:u32 = 1
+    let last:u64 = u64.shr b shift
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le n limit
+    let forward:bool = u64.lt row last
+    let inside:bool = u64.lt last n
+    let span:bool = bool.and forward inside
+    let valid:bool = bool.and bounded span
+    branch valid then advance(b,last,n,phase) else bad()
+  block advance(b:u64,last:u64,n:u64,phase:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping last one
+    let more:bool = u64.lt next n
+    let eight:u64 = 8
+    let base:u64 = u64.mul.wrapping next eight
+    let four:u64 = 4
+    let body:bool = u64.eq phase four
+    branch body then bodies(base,more) else declarations(b,base,more,phase)
+  block declarations(b:u64,base:u64,more:bool,phase:u64)
+    let two:u64 = 2
+    let three:u64 = 3
+    let private:bool = u64.eq phase two
+    let public:bool = u64.eq phase three
+    let valid:bool = bool.or private public
+    let one:u64 = 1
+    let flag:u64 = u64.and b one
+    let seen:u64 = u64.or phase flag
+    branch valid then declared(base,more,seen) else bad()
+  block declared(base:u64,more:bool,seen:u64)
+    let next:u64 = u64.or base seen
+    branch more then done(next) else begin(seen)
+  block begin(seen:u64)
+    let three:u64 = 3
+    let exported:bool = u64.eq seen three
+    let bodies:u64 = 4
+    branch exported then done(bodies) else bad()
+  block bodies(base:u64,more:bool)
+    let four:u64 = 4
+    let next:u64 = u64.or base four
+    branch more then done(next) else graph()
+  block graph()
+    let complete:u64 = 5
+    return complete
   block finish(action:u64,exports:u64,total:u64)
     let one:u64 = 1
     let valid:bool = u64.eq action one

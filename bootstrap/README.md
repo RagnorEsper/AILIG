@@ -341,11 +341,14 @@ indica ordem inversa. O controlador rejeita nomes iguais. A ação 1 recebe
 o número de exportações e o total de funções, exigindo pelo menos uma
 exportação e no máximo o total.
 
-A busca em profundidade usa todas as funções como raízes, preservando
-as cores entre buscas. Uma função privada sem uso é válida, mas ciclos
-de chamadas em qualquer componente são rejeitados. Esta etapa experimental
-ainda usa Python para dividir seções, armazenar tabelas e controlar a busca.
-Não cobre chamadas indiretas por tabela nem substitui o compilador.
+O cursor do módulo começa em 2 e codifica a linha vezes oito mais a fase.
+As fases 2 e 3 coletam assinaturas antes e depois da primeira exportação.
+Os outros argumentos são o índice da próxima linha vezes dois mais o bit
+de exportação e o total de linhas (até 1.048.576). O avanço deve ser
+estritamente crescente e respeitar esse limite. Ao fim da coleta, uma
+exportação é obrigatória para reiniciar na linha zero na fase 4, que
+valida os corpos. O resultado 5 solicita a busca de ciclos em todas as
+funções, inclusive nos componentes privados.
 
 ## Reconstrução parcial em Linux x86-64
 
@@ -549,12 +552,10 @@ retornos. O reconhecedor `value.ailig` valida os literais de texto, bytes e
 caracteres. As chamadas entram no grafo do módulo somente após a validação
 de todos os blocos e da travessia a partir de `entry`.
 
-O controlador C registra as assinaturas e consulta `module.ailig` para
-verificar a ordem dos nomes e a contagem de exportações. A segunda passagem
-valida os corpos com todas as assinaturas disponíveis. A busca de ciclos
-percorre também os componentes privados. A CLI estática reutiliza os tokens
-do leitor em memória. Python ainda coordena as passagens da reconstrução
-hospedada e a coleta das transições.
+Na CLI estática, module.ailig controla as duas passagens e solicita
+a análise do grafo de chamadas. O código C mantém as tabelas em memória,
+valida cada corpo e executa a travessia. A coleta de transições para
+a reconstrução hospedada ainda usa Python.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

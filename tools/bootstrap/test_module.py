@@ -27,6 +27,27 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_module_cursor(self):
+        # Two four-row functions. The export may be in either position.
+        for first, second in ((0, 1), (1, 0), (1, 1), (0, 0)):
+            with self.subTest(first=first, second=second):
+                state = self.step(2, 3 * 2 + first, 8)
+                self.assertEqual(state, 4 * 8 + 2 + first)
+                state = self.step(state, 7 * 2 + second, 8)
+                if not (first or second):
+                    self.assertEqual(state, driver.BAD)
+                    continue
+                self.assertEqual(state, 4)
+                state = self.step(state, 3 * 2 + first, 8)
+                self.assertEqual(state, 4 * 8 + 4)
+                self.assertEqual(self.step(state, 7 * 2 + second, 8), 5)
+
+        for state, end, size in ((2, 0, 4), (2, 4, 4), (34, 3, 8), (36, 4, 8),
+                                 (5, 3, 4), (6, 3, 4), (2, 3, 1048577)):
+            with self.subTest(state=state, end=end, size=size):
+                self.assertEqual(self.step(state, end * 2 + 1, size), driver.BAD)
+        self.assertEqual(self.step(2, 2 * 1048575 + 1, 1048576), 4)
+
     def test_modules(self):
         header = "ailig 0.3\nmodule test\nprofile pure\n"
 

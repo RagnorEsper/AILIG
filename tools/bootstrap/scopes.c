@@ -753,30 +753,40 @@ static int ordered_names(const struct input_token *prev, const struct input_toke
     return 0;
 }
 
-/* Collect all signatures before resolving forward calls. Both passes use
-   the same function boundaries; private components are also checked. */
+/* module.ailig owns the cursor, export flag and pass transitions.
+   The host executes the requested operation and bounds-checks every read. */
+enum module_request { DECLARE = 2, DECLARE_EXPORTED, CHECK_BODY, CHECK_CALLS };
+
 int layout_module(struct layout *l) {
     if (!l || l->open || !l->used) return -1;
+    l->validated = 0;
     struct records *functions = records_new();
     if (!functions) return -2;
     const struct input_token *prev = NULL;
-    size_t exports = 0;
+    uint64_t state = DECLARE;
     int result = -1;
-    for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) {
+    /* A well-formed module visits each header twice, at most once per row
+       on average because every function has a separate end row. */
+    size_t budget = l->used;
+    while (state != CHECK_CALLS) {
+        size_t i = state >> 3;
+        unsigned phase = state & 7;
+        if (!budget-- || i >= l->used) goto done;
         const struct token_row *header = l->rows + i;
-        if (header->next <= i || header->next >= l->used) goto done;
-        int rc = layout_declare(l, i, functions, 0);
-        if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
         int exported = keyword(header->tokens, "export");
-        const struct input_token *name = header->tokens + (exported ? 2 : 1);
-        if (!ordered_names(prev, name)) goto done;
-        prev = name;
-        exports += exported;
-    }
-    if (ailig_module_main(1, exports, records_count(functions)) != 1) goto done;
-    for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) {
-        result = layout_function(l, i, functions);
-        if (result) goto done;
+        if (phase == DECLARE || phase == DECLARE_EXPORTED) {
+            int rc = layout_declare(l, i, functions, 0);
+            if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+            const struct input_token *name = header->tokens + (exported ? 2 : 1);
+            if (!ordered_names(prev, name)) goto done;
+            prev = name;
+        } else if (phase == CHECK_BODY) {
+            int rc = layout_function(l, i, functions);
+            if (rc) { result = rc; goto done; }
+        } else goto done;
+        uint64_t event = ((uint64_t)header->next << 1) | exported;
+        state = ailig_module_main(state, event, l->used);
+        if (state == UINT64_MAX) goto done;
     }
     result = records_walk(functions, NULL, NULL, 0);
     l->validated = result == 0;
