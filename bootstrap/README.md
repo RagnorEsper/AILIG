@@ -424,12 +424,44 @@ divergência impede o aceite. Consulte `inputs.txt` e `run*/stage*/SHA256SUMS`.
 
 O [registro da execução](native-linux.txt) foi obtido em uma VM QEMU x86-64
 sem rede, Python ou Rust, com kernel Linux 6.12.115, BusyBox, GCC 12.2 e
-binutils 2.40 do Debian. O estágio 1 veio do código 6315015, com o assembly
-gerado pelo compilador Python de referência e compilação cruzada em Zig
-0.13.0 para x86_64-linux-musl (-O2 -g0 -static). Esse binário e a cadeia
-GNU são entradas de confiança. As bibliotecas C diferem entre o estágio 1
-e os seguintes. Os estágios 2 e 3 usaram a mesma cadeia GNU nas duas séries.
-O registro cobre o subconjunto de bootstrap e não encerra o M10.
+binutils 2.40 do Debian. A preparação usa Python fora da VM com o ZIP Linux
+do [M9](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738).
+O script verifica o SHA-256 antes da extração. Usa o parser, o CIR e o
+emissor do pacote com adaptação dos símbolos e rótulos. Os auxiliares
+lógicos e a conversão limitada a quatro bits evitam operações que o
+emissor original não implementa. O pacote M9 não é redistribuído aqui.
+
+```sh
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip m9inputs
+cmp bootstrap/m9-inputs.sha256 m9inputs/SHA256SUMS
+sh tools/bootstrap/from_m9.sh m9inputs ./build-m10
+sh tools/bootstrap/test_amd64.sh ./build-m10/stage1/reader probes ./exec-amd64
+```
+
+Com entradas confiáveis, a VM monta os seis componentes e liga o host C.
+As duas séries comparam CIR, assembly, objeto e executáveis dos estágios
+1 a 3. A igualdade vale para o subconjunto de bootstrap com a mesma
+cadeia GNU. O evento 37 de declaration verifica operações de bool, u32 e
+u64 e seleciona sequências para o emissor. A ação 87 de module calcula
+o quadro de pilha e a localização dos argumentos System V.
+
+### Limite da execução autônoma
+
+Os comandos abaixo devolvem 1 no M9 verificado.
+
+```sh
+sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
+python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
+```
+
+O [objeto isolado](native-host.txt) exporta sete funções e não fornece
+main para o runtime C. O perfil pure 0.3 não expressa E/S externa.
+O [controle M4](native-flow.txt) gera assembly, mas o emissor x86-64
+rejeita os dois programas Flow 0.5, incluindo hosted, antes da execução.
+O host Flow do M7 usa Rust. Para substituir o controlador C é preciso
+definir e implementar entrada de processo, buffers e E/S no alvo nativo.
+O host ainda trata alocação, serialização, partes da validação de CIR e
+emissão textual. O M10 continua aberto.
 
 ## Leitor estático Linux x86-64
 
@@ -612,7 +644,7 @@ a linha (a partir de um), os bits 29 a 49 a posição absoluta em bytes
 (a partir de zero) e os bits 50 a 57 o estado do scanner. A função
 location usa decimal e prepend para montar os números em até sete dígitos.
 O sistema operacional continua fornecendo o texto de falhas ao abrir
-arquivos. O host escolhe o canal e o código de saída.
+arquivos. A ação 79 escolhe canal e código de saída dos diagnósticos. O host trata falhas de sistema e alocação.
 
 Execute o teste a partir da raiz, usando um diretório de saída novo.
 
@@ -637,8 +669,7 @@ O teste monta os dois arquivos de referência antes de verificar o suporte
 do leitor. A saída 1 registra uma lacuna e a saída 2 indica erro operacional.
 A saída 0 cobre apenas estes testes, sem certificar conformidade completa.
 
-O leitor inicial preservado recusa essas fontes e seus CIR. Os leitores
-dos estágios 2 e 3 nas duas séries aceitam ambos. O teste de cobertura
+Os três estágios derivados do M9 aceitam ambos os exemplos e seus CIR. O teste de cobertura
 verifica a montagem e a aceitação. Para comparar os bytes do CIR e do
 assembly e executar os resultados de um leitor confiável em Linux, use
 

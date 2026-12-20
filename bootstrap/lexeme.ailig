@@ -85,8 +85,8 @@ fn header(c:u64,s:u64) -> u64
     let line:bool = u64.eq c lf
     let carriage:bool = u64.eq c cr
     let end:bool = u64.eq c eof
-    let newline:bool = bool.or line carriage
-    let done:bool = bool.or newline end
+    let newline:bool = call logicalor line carriage
+    let done:bool = call logicalor newline end
     branch done then emit() else bad()
   block emit()
     let event:u64 = 1792
@@ -94,6 +94,32 @@ fn header(c:u64,s:u64) -> u64
   block bad()
     let error:u64 = 108
     return error
+end
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalnot(a:bool) -> bool
+  block entry(a:bool)
+    branch a then no() else yes()
+  block no()
+    let result:bool = false
+    return result
+  block yes()
+    let result:bool = true
+    return result
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
 end
 export fn main(count:u64,state:u64,word:u64) -> u64
   block entry(count:u64,state:u64,word:u64)
@@ -133,7 +159,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -146,7 +172,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -159,7 +185,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -172,7 +198,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -185,7 +211,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -198,7 +224,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -211,7 +237,7 @@ export fn main(count:u64,state:u64,word:u64) -> u64
     let failed:bool = u64.lt bound next
     let one:u64 = 1
     let last:bool = u64.eq n one
-    let stop:bool = bool.or failed last
+    let stop:bool = call logicalor failed last
     let eight:u32 = 8
     let tail:u64 = u64.shr w eight
     let left:u64 = u64.sub.wrapping n one
@@ -230,7 +256,7 @@ fn quoted(c:u64,s:u64) -> u64
     let eof:bool = u64.eq c end
     let space:u64 = 32
     let control:bool = u64.lt c space
-    let stop:bool = bool.or eof control
+    let stop:bool = call logicalor eof control
     branch stop then broken() else mode(c,s)
   block broken()
     let error:u64 = 106
@@ -269,25 +295,25 @@ fn quoted(c:u64,s:u64) -> u64
     let hit0:bool = u64.eq c ascii0
     let ascii1:u64 = 47
     let hit1:bool = u64.eq c ascii1
-    let ok1:bool = bool.or hit0 hit1
+    let ok1:bool = call logicalor hit0 hit1
     let ascii2:u64 = 92
     let hit2:bool = u64.eq c ascii2
-    let ok2:bool = bool.or ok1 hit2
+    let ok2:bool = call logicalor ok1 hit2
     let ascii3:u64 = 98
     let hit3:bool = u64.eq c ascii3
-    let ok3:bool = bool.or ok2 hit3
+    let ok3:bool = call logicalor ok2 hit3
     let ascii4:u64 = 102
     let hit4:bool = u64.eq c ascii4
-    let ok4:bool = bool.or ok3 hit4
+    let ok4:bool = call logicalor ok3 hit4
     let ascii5:u64 = 110
     let hit5:bool = u64.eq c ascii5
-    let ok5:bool = bool.or ok4 hit5
+    let ok5:bool = call logicalor ok4 hit5
     let ascii6:u64 = 114
     let hit6:bool = u64.eq c ascii6
-    let ok6:bool = bool.or ok5 hit6
+    let ok6:bool = call logicalor ok5 hit6
     let ascii7:u64 = 116
     let hit7:bool = u64.eq c ascii7
-    let ok7:bool = bool.or ok6 hit7
+    let ok7:bool = call logicalor ok6 hit7
     branch ok7 then resume() else bad()
   block hex(c:u64,s:u64)
     let zero:u64 = 48
@@ -300,7 +326,7 @@ fn quoted(c:u64,s:u64) -> u64
     let index:u64 = u64.sub.wrapping lower a
     let six:u64 = 6
     let letter:bool = u64.lt index six
-    let valid:bool = bool.or digit letter
+    let valid:bool = call logicalor digit letter
     branch valid then advance(s) else bad()
   block advance(s:u64)
     let last:u64 = 112
@@ -335,12 +361,12 @@ export fn scan(byte:u64,position:u64,state:u64) -> u64
     let index:u64 = u64.sub.wrapping state header
     let ten:u64 = 10
     let version:bool = u64.lt index ten
-    let extra:bool = bool.or literal version
-    let known:bool = bool.or extra single
-    let unknown:bool = bool.not known
-    let badstate:bool = bool.and high unknown
-    let badarg:bool = bool.or invalid badstate
-    let reject:bool = bool.or overflow badarg
+    let extra:bool = call logicalor literal version
+    let known:bool = call logicalor extra single
+    let unknown:bool = call logicalnot known
+    let badstate:bool = call logicaland high unknown
+    let badarg:bool = call logicalor invalid badstate
+    let reject:bool = call logicalor overflow badarg
     branch reject then invalid() else valid(byte,position,state)
   block invalid()
     let failure:u64 = 101
@@ -391,10 +417,10 @@ fn step(c:u64,s:u64) -> u64
     let underscore:u64 = 95
     let period:bool = u64.eq c dot
     let under:bool = u64.eq c underscore
-    let pair:bool = bool.or period under
-    let punctuation:bool = bool.or pair minus
-    let alnum:bool = bool.or lower digit
-    let valid:bool = bool.or alnum punctuation
+    let pair:bool = call logicalor period under
+    let punctuation:bool = call logicalor pair minus
+    let alnum:bool = call logicalor lower digit
+    let valid:bool = call logicalor alnum punctuation
     branch valid then size(s) else bad()
   block size(s:u64)
     let max:u64 = 96
@@ -464,8 +490,8 @@ fn token(c:u64,s:u64) -> u64
     let newline:bool = u64.lt delta two
     let cr:u64 = 13
     let carriage:bool = u64.eq c cr
-    let line:bool = bool.or newline carriage
-    let ws:bool = bool.or blank line
+    let line:bool = call logicalor newline carriage
+    let ws:bool = call logicalor blank line
     let end:u64 = 256
     let eof:bool = u64.eq c end
     let pair:u64 = 40
@@ -479,11 +505,11 @@ fn token(c:u64,s:u64) -> u64
     let distance:u64 = u64.sub.wrapping c lt
     let three:u64 = 3
     let angle:bool = u64.lt distance three
-    let structural:bool = bool.or paren separator
-    let symbol:bool = bool.or type angle
-    let punct:bool = bool.or structural symbol
-    let stop:bool = bool.or ws eof
-    let boundary:bool = bool.or stop punct
+    let structural:bool = call logicalor paren separator
+    let symbol:bool = call logicalor type angle
+    let punct:bool = call logicalor structural symbol
+    let stop:bool = call logicalor ws eof
+    let boundary:bool = call logicalor stop punct
     branch boundary then finish(eof,punct,s) else consume(c,s)
   block consume(c:u64,s:u64)
     let leading:u64 = 104
@@ -492,8 +518,8 @@ fn token(c:u64,s:u64) -> u64
     let negative:bool = u64.eq s minus
     let zero:u64 = 48
     let digit:bool = u64.eq c zero
-    let negzero:bool = bool.and negative digit
-    let bad:bool = bool.or single negzero
+    let negzero:bool = call logicaland negative digit
+    let bad:bool = call logicalor single negzero
     branch bad then noncanonical() else first(c,digit,s)
   block noncanonical()
     let error:u64 = 105
@@ -501,7 +527,7 @@ fn token(c:u64,s:u64) -> u64
   block first(c:u64,digit:bool,s:u64)
     let zero:u64 = 0
     let start:bool = u64.eq s zero
-    let initial:bool = bool.and start digit
+    let initial:bool = call logicaland start digit
     branch initial then leading() else advance(c,s)
   block leading()
     let state:u64 = 104

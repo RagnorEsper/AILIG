@@ -22,6 +22,37 @@ class ScopeTests(unittest.TestCase):
         cls.reference = native.recognizer(lib, {})
         cls.oracle = cls.reference.graph
 
+    def test_scalar_instruction_types(self):
+        def word(text):
+            return int.from_bytes(text.encode(), "little")
+
+        for family, tag in (("bool", 1), ("u32", 2), ("u64", 3)):
+            unary = {"not": tag}
+            binary = {"and": tag, "or": tag}
+            if tag != 1:
+                binary.update({"xor": tag, "rem": tag, "div.checked": tag, "shl": tag, "shr": tag})
+                binary.update(dict.fromkeys(("eq", "lt", "le", "gt", "ge"), 1))
+                for suffix in ("checked", "wrapping", "saturating"):
+                    for item in ("add", "sub", "mul"):
+                        binary[item+"."+suffix] = tag
+                    unary["to-u32."+suffix] = 2
+                    unary["to-u64."+suffix] = 3
+            for item in sorted(set(unary) | set(binary) | {"bad", "and.checked", "not.wrapping"}):
+                name, _, mode = item.partition(".")
+                rhs = 0 if item in unary else 2 if item in ("shl", "shr") else tag
+                result = unary.get(item, binary.get(item))
+                for a in (1, 2, 3):
+                    for b in (0, 1, 2, 3):
+                        for out in (1, 2, 3):
+                            types = (word(mode[8:]) << 16) | (100*a + 10*b + out)
+                            code = self.graph.body.step(37, word(family), word(mode[:8]), word(name), types)
+                            valid = (a, b, out) == (tag, rhs, result)
+                            self.assertEqual(bool(code), valid, (family, item, a, b, out))
+                            if valid:
+                                supported = tag != 2 and (not item.startswith("to-")
+                                                           or item == "to-u32.checked")
+                                self.assertEqual(code != 1, supported, (family, item))
+
     def test_native_diagnostics(self):
         def render(descriptor):
             data = bytearray()

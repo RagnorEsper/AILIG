@@ -1,0 +1,15 @@
+HOST_START
+c7c1015b38dccf8fd1005c34f9639c72db3823febdfde4f70d6a4097bb0ef34b  tools/bootstrap/prepare_m9.py
+8b5e8b411ffc14676bd8860fc6154fc1b74a50c502c37d3869b2bcf67709a942  tools/bootstrap/from_m9.sh
+c23a02a696d2afb10847639cd3b866e7e5218ab630fc26ca0eae4b1269f1ec8a  tools/bootstrap/audit_host.sh
+164986a915ed35d15659439591191c05e2aad4b3c38c2d4e49bf4aea7bd7955d  m9inputs/SHA256SUMS
+0000000000004d0a T ailig_declaration_body
+000000000000ec7f T ailig_declaration_signature
+00000000000146ab T ailig_flow_main
+0000000000015b21 T ailig_graph_main
+0000000000001c6c T ailig_lexeme_scan
+000000000001772d T ailig_module_main
+000000000001004f T ailig_value_main
+(.text+0x17): undefined reference to `main'
+HOST_EXIT=1
+HOST_END

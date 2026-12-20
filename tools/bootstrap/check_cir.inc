@@ -257,29 +257,26 @@ static int literal_ok(node v, unsigned type) {
     return 1;
 }
 
-static int scalar_operation(const char *op, unsigned a, unsigned b, unsigned out) {
-    if (a == T_BOOL)
-        return out == T_BOOL && ((!b && !strcmp(op,"bool.not")) ||
-               (b == T_BOOL && (!strcmp(op,"bool.and") || !strcmp(op,"bool.or"))));
-    if (strncmp(op,a == T_U32 ? "u32." : "u64.",4)) return 0;
-    op += 4;
-    if (!b) {
-        if (!strcmp(op,"not")) return out == a;
-        if (out == T_BOOL || strncmp(op,out == T_U32 ? "to-u32." : "to-u64.",7)) return 0;
-        return !strcmp(op+7,"checked") || !strcmp(op+7,"saturating") || !strcmp(op+7,"wrapping");
+/* Pack the three ASCII components without truncation. AILIG event 37
+   validates the input and output types and returns the instruction bytes.
+   Zero rejects the CIR. One is valid CIR outside this backend's subset. */
+static uint64_t scalar_operation(const char *op, unsigned a, unsigned b, unsigned out) {
+    uint64_t parts[3] = {0}, signature = 100*a + 10*b + out;
+    unsigned part = 0, length = 0;
+    for (; *op; ++op) {
+        if (*op == '.') {
+            if (!length || ++part > 2) return 0;
+            length = 0;
+        } else {
+            uint64_t byte = (unsigned char)*op;
+            if (length < 8) parts[part] |= byte << (8*length);
+            else if (part == 2 && length < 10) signature |= byte << (16 + 8*(length-8));
+            else return 0;
+            ++length;
+        }
     }
-    if (!strcmp(op,"shl") || !strcmp(op,"shr")) return out == a && b == T_U32;
-    if (a != b) return 0;
-    if (out == T_BOOL) return !strcmp(op,"eq") || !strcmp(op,"lt") || !strcmp(op,"le") ||
-                               !strcmp(op,"gt") || !strcmp(op,"ge");
-    if (out != a) return 0;
-    static const char *const binary[] = {
-        "and","or","xor","rem","div.checked","add.checked","sub.checked","mul.checked",
-        "add.wrapping","sub.wrapping","mul.wrapping","add.saturating","sub.saturating","mul.saturating"
-    };
-    for (size_t i = 0; i < sizeof(binary)/sizeof(*binary); ++i)
-        if (!strcmp(op,binary[i])) return 1;
-    return 0;
+    if (!length || !part) return 0;
+    return ailig_declaration_body(37,parts[0],parts[2],parts[1],signature);
 }
 
 static int check_args(struct cir_check *c, node args, struct records *table,

@@ -66,7 +66,7 @@ fn fixed(index:u64,kind:u64) -> u64
     let eight:u64 = 8
     let known:bool = u64.lt kind seven
     let bounded:bool = u64.le index eight
-    let valid:bool = bool.and known bounded
+    let valid:bool = call logicaland known bounded
     let nine:u64 = 9
     let base:u64 = u64.mul.wrapping kind nine
     let key:u64 = u64.add.wrapping base index
@@ -241,15 +241,123 @@ fn location(data:u64,index:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
     let mask:u64 = 7
     let tag:u64 = u64.and action mask
     let reserved:bool = u64.eq tag mask
     let other:bool = u64.lt mask action
-    let buffer:bool = bool.and reserved other
+    let buffer:bool = call logicaland reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let stack:u64 = 87
+    let layout:bool = u64.eq action stack
+    branch layout then stackplan(first,second) else routing(action,first,second)
+  block stackplan(kind:u64,n:u64)
+    let max:u64 = 33554432
+    let valid:bool = u64.le n max
+    branch valid then stackkind(kind,n) else bad()
+  block stackkind(kind:u64,n:u64)
+    let zero:u64 = 0
+    let frame:bool = u64.eq kind zero
+    branch frame then framebytes(n) else callplan(kind,n)
+  block framebytes(n:u64)
+    let seven:u64 = 7
+    let eight:u64 = 8
+    let low:u64 = u64.and n seven
+    let zero:u64 = 0
+    let aligned:bool = u64.eq low zero
+    let mask:u64 = 15
+    let inverse:u64 = u64.not mask
+    let rounded:u64 = u64.add.wrapping n seven
+    let base:u64 = u64.and rounded inverse
+    let size:u64 = u64.add.wrapping base eight
+    branch aligned then done(size) else bad()
+  block callplan(kind:u64,n:u64)
+    let max:u64 = 1048576
+    let valid:bool = u64.le n max
+    branch valid then callkind(kind,n) else bad()
+  block callkind(kind:u64,n:u64)
+    let one:u64 = 1
+    let outgoing:bool = u64.eq kind one
+    branch outgoing then callbytes(n) else argumentslot(kind,n)
+  block callbytes(n:u64)
+    let six:u64 = 6
+    let registers:bool = u64.le n six
+    let zero:u64 = 0
+    branch registers then done(zero) else stackbytes(n)
+  block stackbytes(n:u64)
+    let five:u64 = 5
+    let one:u32 = 1
+    let sixteen:u64 = 16
+    let excess:u64 = u64.sub.wrapping n five
+    let pairs:u64 = u64.shr excess one
+    let bytes:u64 = u64.mul.wrapping pairs sixteen
+    return bytes
+  block argumentslot(kind:u64,n:u64)
+    let two:u64 = 2
+    let valid:bool = u64.eq kind two
+    branch valid then arglocation(n) else bad()
+  block arglocation(n:u64)
+    let six:u64 = 6
+    let register:bool = u64.lt n six
+    let five:u64 = 5
+    let eight:u64 = 8
+    let slot:u64 = u64.sub.wrapping n five
+    let offset:u64 = u64.mul.wrapping slot eight
+    branch register then done(n) else stackarg(offset)
+  block stackarg(offset:u64)
+    return offset
+  block routing(action:u64,first:u64,second:u64)
+    let route:u64 = 79
+    let report:bool = u64.eq action route
+    branch report then channel(first,second) else formatting(action,first,second)
+  block channel(kind:u64,mode:u64)
+    let seven:u64 = 7
+    let five:u64 = 5
+    let known:bool = u64.le kind seven
+    let command:bool = u64.le mode five
+    let valid:bool = call logicaland known command
+    branch valid then verdict(kind,mode) else bad()
+  block verdict(kind:u64,mode:u64)
+    let zero:u64 = 0
+    let success:bool = u64.eq kind zero
+    branch success then done(zero) else failure(kind,mode)
+  block failure(kind:u64,mode:u64)
+    let two:u64 = 2
+    let six:u64 = 6
+    let limit:bool = u64.eq kind two
+    branch limit then done(six) else outputmode(kind,mode)
+  block outputmode(kind:u64,mode:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let four:u64 = 4
+    let five:u64 = 5
+    let validate:bool = u64.eq mode one
+    let check:bool = u64.eq mode three
+    let checking:bool = call logicalor validate check
+    let verdict:bool = u64.le kind four
+    let normal:bool = call logicaland checking verdict
+    branch normal then done(one) else errorcode(five)
+  block errorcode(value:u64)
+    return value
+  block formatting(action:u64,first:u64,second:u64)
     let format:u64 = 71
     let diagnostic:bool = u64.eq action format
     branch diagnostic then message(first,second) else scannerplan(action,first,second)
@@ -275,7 +383,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let limit:u64 = 1048576
     let bounded:bool = u64.le size limit
     let inside:bool = u64.le pos size
-    let valid:bool = bool.and inside bounded
+    let valid:bool = call logicaland inside bounded
     branch valid then unpack(out,pos,size) else bad()
   block unpack(out:u64,pos:u64,size:u64)
     let mask:u64 = 255
@@ -287,7 +395,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let leading:u64 = 104
     let base:bool = u64.le state normal
     let single:bool = u64.eq state leading
-    let plain:bool = bool.or base single
+    let plain:bool = call logicalor base single
     let literal:u64 = 110
     let header:u64 = 120
     let text:u64 = u64.sub.wrapping state literal
@@ -296,8 +404,8 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let ten:u64 = 10
     let quoted:bool = u64.lt text six
     let prefix:bool = u64.lt version ten
-    let special:bool = bool.or quoted prefix
-    let accepted:bool = bool.or plain special
+    let special:bool = call logicalor quoted prefix
+    let accepted:bool = call logicalor plain special
     let error:u64 = 4
     branch accepted then lexevent(event,pos,size,state) else done(error)
   block lexevent(event:u64,pos:u64,size:u64,state:u64)
@@ -325,8 +433,8 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let a:bool = u64.eq event three
     let b:bool = u64.eq event four
     let c:bool = u64.eq event six
-    let pair:bool = bool.or a b
-    let consume:bool = bool.or pair c
+    let pair:bool = call logicalor a b
+    let consume:bool = call logicalor pair c
     let two:u64 = 2
     branch consume then packstep(two,next,size) else reprocess(event,pos,size,two)
   block reprocess(event:u64,pos:u64,size:u64,two:u64)
@@ -348,19 +456,19 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let last:u64 = 4
     let known:bool = u64.le prior last
     let bounded:bool = u64.le byte eof
-    let valid:bool = bool.and known bounded
+    let valid:bool = call logicaland known bounded
     branch valid then linebyte(byte,prior) else bad()
   block linebyte(byte:u64,prior:u64)
     let lf:u64 = 10
     let eof:u64 = 256
     let newline:bool = u64.eq byte lf
     let final:bool = u64.eq byte eof
-    let stop:bool = bool.or newline final
+    let stop:bool = call logicalor newline final
     let zero:u64 = 0
     let two:u64 = 2
     let empty:bool = u64.eq prior zero
     let comment:bool = u64.eq prior two
-    let ignored:bool = bool.or empty comment
+    let ignored:bool = call logicalor empty comment
     branch stop then lineend(ignored) else inlinebyte(byte,comment,empty)
   block lineend(ignored:bool)
     let skip:u64 = 5
@@ -375,9 +483,9 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let space:u64 = 32
     let low:bool = u64.le tab byte
     let high:bool = u64.le byte cr
-    let control:bool = bool.and low high
+    let control:bool = call logicaland low high
     let blank:bool = u64.eq byte space
-    let trim:bool = bool.or control blank
+    let trim:bool = call logicalor control blank
     branch empty then leading(byte,trim) else content(trim)
   block leading(byte:u64,trim:bool)
     let zero:u64 = 0
@@ -408,15 +516,15 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let bounded:bool = u64.le size limit
     let fits:bool = u64.le endpos size
     let nonempty:bool = u64.lt offset endpos
-    let inside:bool = bool.and fits nonempty
-    let valid:bool = bool.and inside bounded
+    let inside:bool = call logicaland fits nonempty
+    let valid:bool = call logicaland inside bounded
     branch valid then done(endpos) else bad()
   block capacity(action:u64,more:u64,used:u64)
     let source:u64 = 15
     let tokens:u64 = 31
     let file:bool = u64.eq action source
     let table:bool = u64.eq action tokens
-    let small:bool = bool.or file table
+    let small:bool = call logicalor file table
     let limit:u64 = 1048576
     branch small then bound(limit,more,used) else large(action,more,used)
   block large(action:u64,more:u64,used:u64)
@@ -427,7 +535,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block bound(limit:u64,more:u64,used:u64)
     let left:bool = u64.le used limit
     let right:bool = u64.le more limit
-    let safe:bool = bool.and left right
+    let safe:bool = call logicaland left right
     branch safe then need(limit,more,used) else bad()
   block need(limit:u64,more:u64,used:u64)
     let total:u64 = u64.add.wrapping used more
@@ -455,7 +563,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let high:u64 = 25972
     let prefix:bool = u64.eq a low
     let suffix:bool = u64.eq b high
-    let match:bool = bool.and prefix suffix
+    let match:bool = call logicaland prefix suffix
     let code:u64 = 1
     branch match then done(code) else option2(a,b)
   block option2(a:u64,b:u64)
@@ -463,7 +571,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let high:u64 = 0
     let prefix:bool = u64.eq a low
     let suffix:bool = u64.eq b high
-    let match:bool = bool.and prefix suffix
+    let match:bool = call logicaland prefix suffix
     let code:u64 = 2
     branch match then done(code) else option3(a,b)
   block option3(a:u64,b:u64)
@@ -471,7 +579,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let high:u64 = 7498083
     let prefix:bool = u64.eq a low
     let suffix:bool = u64.eq b high
-    let match:bool = bool.and prefix suffix
+    let match:bool = call logicaland prefix suffix
     let code:u64 = 3
     branch match then done(code) else option4(a,b)
   block option4(a:u64,b:u64)
@@ -479,7 +587,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let high:u64 = 0
     let prefix:bool = u64.eq a low
     let suffix:bool = u64.eq b high
-    let match:bool = bool.and prefix suffix
+    let match:bool = call logicaland prefix suffix
     let code:u64 = 4
     branch match then done(code) else option5(a,b)
   block option5(a:u64,b:u64)
@@ -487,7 +595,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let high:u64 = 114
     let prefix:bool = u64.eq a low
     let suffix:bool = u64.eq b high
-    let match:bool = bool.and prefix suffix
+    let match:bool = call logicaland prefix suffix
     let code:u64 = 5
     branch match then done(code) else filename()
   block filename()
@@ -520,8 +628,8 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let bounded:bool = u64.le n limit
     let forward:bool = u64.lt row last
     let inside:bool = u64.lt last n
-    let span:bool = bool.and forward inside
-    let valid:bool = bool.and bounded span
+    let span:bool = call logicaland forward inside
+    let valid:bool = call logicaland bounded span
     branch valid then advance(b,last,n,phase) else bad()
   block advance(b:u64,last:u64,n:u64,phase:u64)
     let one:u64 = 1
@@ -537,7 +645,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let three:u64 = 3
     let unmarked:bool = u64.eq phase two
     let marked:bool = u64.eq phase three
-    let valid:bool = bool.or unmarked marked
+    let valid:bool = call logicalor unmarked marked
     let one:u64 = 1
     let flag:u64 = u64.and b one
     let seen:u64 = u64.or phase flag
@@ -562,8 +670,8 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let valid:bool = u64.eq action one
     let nonempty:bool = u64.le one exports
     let fits:bool = u64.le exports total
-    let counts:bool = bool.and nonempty fits
-    let accept:bool = bool.and valid counts
+    let counts:bool = call logicaland nonempty fits
+    let accept:bool = call logicaland valid counts
     branch accept then done(one) else bad()
   block done(result:u64)
     return result

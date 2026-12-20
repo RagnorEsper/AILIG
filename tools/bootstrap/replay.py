@@ -103,6 +103,11 @@ def replay(isolated=False):
                 ):
                     if previous.step(71, descriptor, index) != int.from_bytes(text, "little"):
                         raise ValueError(f"stage {stage}: invalid diagnostic")
+                if (previous.step(79, 2, 0) != 6 or previous.step(87, 1, 9) != 32
+                        or previous.graph.body.step(37, int.from_bytes(b"u64", "little"),
+                                                    int.from_bytes(b"checked", "little"),
+                                                    int.from_bytes(b"add", "little"), 333) != 5393):
+                    raise ValueError(f"stage {stage}: invalid route, frame or instruction")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

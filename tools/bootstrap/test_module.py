@@ -27,6 +27,20 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_channel_and_frame(self):
+        for kind, mode, response in (
+            (0, 1, 0), (1, 1, 1), (1, 2, 5), (1, 3, 1), (2, 0, 6),
+            (3, 4, 5), (4, 1, 1), (5, 5, 5), (6, 4, 5), (7, 1, 5),
+            (8, 0, driver.BAD), (0, 6, driver.BAD),
+        ):
+            self.assertEqual(self.step(79, kind, mode), response)
+        for kind, n, response in (
+            (0, 0, 8), (0, 8, 8), (0, 16, 24), (0, 7, driver.BAD),
+            (1, 6, 0), (1, 7, 16), (1, 8, 16), (1, 9, 32),
+            (2, 5, 5), (2, 6, 8), (2, 9, 32), (2, 1048577, driver.BAD),
+        ):
+            self.assertEqual(self.step(87, kind, n), response)
+
     def test_diagnostic_chunks(self):
         packed = 7 | 1234567 << 8 | 42 << 29 | 99 << 50
         for index, text in enumerate((b"line ", b"1234567", b" byte ", b"42",

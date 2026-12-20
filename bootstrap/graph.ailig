@@ -1,6 +1,22 @@
 ailig 0.3
 module bootstrap.graph
 profile pure
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
 export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
   block entry(action:u64,color:u64,count:u64,visited:u64)
     let three:u64 = 3
@@ -11,8 +27,8 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
     let bounded:bool = u64.le limit maximum
     let inside:bool = u64.le index limit
     let fits:bool = u64.le depth maximum
-    let range:bool = bool.and bounded inside
-    let valid:bool = bool.and range fits
+    let range:bool = call logicaland bounded inside
+    let valid:bool = call logicaland range fits
     branch valid then choose(depth,index,limit) else bad()
   block choose(depth:u64,index:u64,limit:u64)
     let zero:u64 = 0
@@ -33,7 +49,7 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
     let zero:u64 = 0
     let empty:bool = u64.eq count zero
     let excess:bool = u64.lt count visited
-    let invalid:bool = bool.or empty excess
+    let invalid:bool = call logicalor empty excess
     branch invalid then bad() else dispatch(action,color,count,visited)
   block dispatch(a:u64,c:u64,n:u64,v:u64)
     let two:u64 = 2
@@ -64,7 +80,7 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
     let one:u64 = 1
     let exit:bool = u64.eq a one
     let active:bool = u64.eq c one
-    let valid:bool = bool.and exit active
+    let valid:bool = call logicaland exit active
     let closed:u64 = 2
     branch valid then done(closed) else bad()
   block finish(n:u64,v:u64)

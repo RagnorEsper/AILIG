@@ -582,3 +582,17 @@ Outros 10.000 descritores coincidiram com a formatação de referência.
 A VM Linux sem Python ou Rust reconstruiu quatro leitores idênticos. Cada
 um passou nos oito casos de diagnóstico e nos testes de memória, registros
 e limites. Ver bootstrap/native-probes.txt. M10 aberto e CI remota pendente.
+
+## 2026-12-20 · M10 a partir do M9 (base 3d12a00)
+
+O M9 Linux verificado produziu os seis módulos com adaptação de símbolos.
+A preparação usa Python fora da VM. Duas preparações deram o mesmo manifesto.
+Ações 79 e 87 e evento 37 transferem decisões de diagnóstico, pilha e
+instruções escalares para AILIG. Foram comparadas 170 entradas com o
+leitor anterior. Ver bootstrap/native-linux.txt e bootstrap/native-probes.txt.
+
+O M10 permanece aberto. A ligação sem controlador falha por ausência de
+main e o emissor M9 rejeita Flow 0.5 hosted. Os testes negativos estão em
+bootstrap/native-host.txt e bootstrap/native-flow.txt. A próxima etapa
+requer suporte nativo a entrada de processo e E/S com buffers limitados,
+além da migração dos trechos de CIR e emissão que ainda usam C.

@@ -1,6 +1,32 @@
 ailig 0.3
 module bootstrap.flow
 profile pure
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalnot(a:bool) -> bool
+  block entry(a:bool)
+    branch a then no() else yes()
+  block no()
+    let result:bool = false
+    return result
+  block yes()
+    let result:bool = true
+    return result
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
 export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,state:u64,word:u64)
     let request:u64 = 32
@@ -18,7 +44,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let two:u64 = 2
     let low:bool = u64.le three p
     let high:bool = u64.le p five
-    let target:bool = bool.and low high
+    let target:bool = call logicaland low high
     branch target then done(two) else operandplan(e,p)
   block operandplan(e:u64,p:u64)
     let seven:u64 = 7
@@ -26,9 +52,9 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let one:u64 = 1
     let first:bool = u64.eq p seven
     let later:bool = u64.eq p eight
-    let argument:bool = bool.or first later
+    let argument:bool = call logicalor first later
     let name:bool = u64.eq e one
-    let lookup:bool = bool.and argument name
+    let lookup:bool = call logicaland argument name
     let three:u64 = 3
     branch lookup then done(three) else ordinary()
   block ordinary()
@@ -45,13 +71,13 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block keyword(name:bool,w:u64)
     let jump:u64 = 1886221674
     let match:bool = u64.eq w jump
-    let valid:bool = bool.and name match
+    let valid:bool = call logicaland name match
     let target:u64 = 3
     branch valid then done(target) else conditional(name,w)
   block conditional(name:bool,w:u64)
     let branch:u64 = 114776262931042
     let match:bool = u64.eq w branch
-    let valid:bool = bool.and name match
+    let valid:bool = call logicaland name match
     let condition:u64 = 1
     branch valid then done(condition) else bad()
   block advance(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
@@ -61,7 +87,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block condition(actual:u64,name:bool)
     let boolean:u64 = 3
     let match:bool = u64.eq actual boolean
-    let valid:bool = bool.and name match
+    let valid:bool = call logicaland name match
     let next:u64 = 2
     branch valid then done(next) else bad()
   block thenword(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
@@ -71,7 +97,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block positive(name:bool,w:u64)
     let keyword:u64 = 1852139636
     let match:bool = u64.eq w keyword
-    let valid:bool = bool.and name match
+    let valid:bool = call logicaland name match
     let next:u64 = 4
     branch valid then done(next) else bad()
   block route(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
@@ -85,8 +111,8 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let present:bool = u64.lt zero id
     let max:u64 = 4294967296
     let bounded:bool = u64.lt id max
-    let known:bool = bool.and present bounded
-    let valid:bool = bool.and known name
+    let known:bool = call logicaland present bounded
+    let valid:bool = call logicaland known name
     branch valid then compare(id,p,saved) else bad()
   block compare(id:u64,p:u64,saved:u64)
     let scale:u64 = 16
@@ -110,7 +136,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block left(punct:bool,saved:u64,w:u64)
     let paren:u64 = 40
     let match:bool = u64.eq w paren
-    let valid:bool = bool.and match punct
+    let valid:bool = call logicaland match punct
     let seven:u64 = 7
     let next:u64 = u64.or saved seven
     branch valid then done(next) else bad()
@@ -121,15 +147,15 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block item(expected:u64,name:bool,p:u64,punct:bool,saved:u64,w:u64)
     let paren:u64 = 41
     let right:bool = u64.eq w paren
-    let closing:bool = bool.and right punct
+    let closing:bool = call logicaland right punct
     let missing:u64 = 18446744073709551615
     let exhausted:bool = u64.eq expected missing
     branch closing then close(exhausted,p,saved) else content(expected,name,p,punct,saved,w)
   block close(exhausted:bool,p:u64,saved:u64)
     let eight:u64 = 8
     let aftercomma:bool = u64.eq p eight
-    let ready:bool = bool.not aftercomma
-    let valid:bool = bool.and exhausted ready
+    let ready:bool = call logicalnot aftercomma
+    let valid:bool = call logicaland exhausted ready
     branch valid then closed(saved) else bad()
   block closed(saved:u64)
     let zero:u64 = 0
@@ -145,7 +171,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block comma(punct:bool,saved:u64,w:u64)
     let comma:u64 = 44
     let match:bool = u64.eq w comma
-    let valid:bool = bool.and punct match
+    let valid:bool = call logicaland punct match
     let eight:u64 = 8
     let next:u64 = u64.or saved eight
     branch valid then done(next) else bad()
@@ -153,8 +179,8 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let missing:u64 = 18446744073709551615
     let known:bool = u64.lt w missing
     let same:bool = u64.eq w expected
-    let typed:bool = bool.and same known
-    let valid:bool = bool.and name typed
+    let typed:bool = call logicaland same known
+    let valid:bool = call logicaland name typed
     let nine:u64 = 9
     let next:u64 = u64.or saved nine
     branch valid then done(next) else bad()
@@ -165,7 +191,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block negative(name:bool,saved:u64,w:u64)
     let keyword:u64 = 1702063205
     let match:bool = u64.eq w keyword
-    let valid:bool = bool.and name match
+    let valid:bool = call logicaland name match
     let five:u64 = 5
     let next:u64 = u64.or saved five
     branch valid then done(next) else bad()
@@ -174,7 +200,7 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let complete:bool = u64.eq p eleven
     let five:u64 = 5
     let eof:bool = u64.eq e five
-    let valid:bool = bool.and complete eof
+    let valid:bool = call logicaland complete eof
     let success:u64 = 0
     branch valid then done(success) else bad()
   block done(value:u64)
