@@ -449,6 +449,12 @@ class Module:
         return self.validate_layout(module[1][1], bodies, accepted=accepted)
 
     def validate_layout(self, module_name, bodies, *, accepted=None):
+        result = self.check_module(bodies)
+        if result == "ok" and accepted is not None:
+            accepted(module_name, bodies)
+        return result
+
+    def check_module(self, bodies):
         functions = self.make_functions()
         if bodies.size() < 0:
             return "invalid"
@@ -472,7 +478,4 @@ class Module:
             if result != "ok":
                 return result
         # Private functions need not be reachable from an export.
-        result = self.graph.finish(calls, all_roots=True)
-        if result == "ok" and accepted is not None:
-            accepted(module_name, bodies)
-        return result
+        return self.graph.finish(calls, all_roots=True)

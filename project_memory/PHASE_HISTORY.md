@@ -436,3 +436,10 @@ os literais, as operações, as chamadas e os retornos dos módulos. Os 102
 casos de corpos de funções foram exercitados também pelo caminho de módulos
 no Windows com adaptação de ABI. ELF estático aprovado sob emulação.
 Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação de módulos no leitor estático
+
+A partir de 285f2ab, o leitor aceita --validate e usa module.ailig para
+validar a ordem e as exportações. Onze casos de módulos coincidiram com
+a referência no Windows com adaptação de ABI. O ELF estático validou os
+seis componentes sob emulação x86-64. Linux isolado e CI pendentes.

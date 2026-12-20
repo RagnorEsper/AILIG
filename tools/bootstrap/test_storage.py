@@ -27,6 +27,7 @@ class StorageTests(unittest.TestCase):
             path = native.ROOT / "bootstrap" / f"{name}.ailig"
             data = storage.read(self.reader, path)
             raw = path.read_bytes()
+            self.assertEqual(subprocess.check_output([self.reader, "--validate", path]), b"ok\n")
             self.assertEqual(subprocess.check_output([self.reader], input=raw), data)
             expected = [self.module.scan(line.strip()) for line in raw.splitlines()[1:]
                         if line.strip() and not line.lstrip().startswith(b"#")]
@@ -45,6 +46,32 @@ class StorageTests(unittest.TestCase):
                     got = subprocess.check_output(["unshare", "-Ur", "--", "chroot",
                                                    tmp, "/reader"], input=raw)
                     self.assertEqual(got, data)
+                    command = ["unshare", "-Ur", "--", "chroot", tmp, "/reader", "--validate"]
+                    self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
+
+    def test_standalone_module(self):
+        header = "ailig 0.3\nmodule demo\nprofile pure\n"
+
+        def fn(name, dest=None, public=False):
+            prefix = "export " if public else ""
+            body = f"let z:u8 = call {dest} x\nreturn z" if dest else "return x"
+            return f"{prefix}fn {name}(x:u8) -> u8\nblock entry(x:u8)\n{body}\nend\n"
+
+        root = fn("a", public=True)
+        cases = [(root, "ok"), (fn("a", "ab", True) + fn("ab"), "ok"),
+                 (root + fn("ab", "a", True), "ok"), (fn("a"), "invalid"),
+                 (root + root, "invalid"), (fn("ab") + root, "invalid"),
+                 (fn("a", "a", True), "cycle"),
+                 (root + fn("ab", "b") + fn("b", "ab"), "cycle"),
+                 (root.replace("end", "block other(x:u8)\nreturn x\nend"), "unreachable"),
+                 (root[:-4], "invalid"), (fn("a", "missing", True), "invalid")]
+        for body, expected in cases:
+            with self.subTest(body=body):
+                source = (header + body).encode()
+                self.assertEqual(self.oracle.validate(source), expected)
+                result = subprocess.run([self.reader, "--validate"], input=source, capture_output=True)
+                self.assertEqual(result.returncode, int(expected != "ok"))
+                self.assertEqual(result.stdout, (expected + "\n").encode())
 
     def test_protocol(self):
         raw = (b"# comment\r\nailig 0.3\r\nmodule demo\n\nprofile pure\n"

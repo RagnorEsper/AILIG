@@ -400,6 +400,7 @@ A igualdade das bibliotecas parciais não comprova a do compilador completo.
 ```sh
 python -m tools.bootstrap.storage ./ailig-read
 ./ailig-read bootstrap/module.ailig > module.tokens
+./ailig-read --validate bootstrap/module.ailig
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
@@ -408,7 +409,14 @@ padrão, mantém a fonte em memória e amplia a tabela de tokens conforme a
 demanda. A função `scan` compilada de AILIG classifica os bytes. O leitor
 aceita até 1 MiB de fonte e reserva até 16 MiB para índices. O retorno 1
 indica entrada vazia ou erro léxico. O retorno 2 indica erro operacional,
-limite excedido ou falha no protocolo. A validação semântica ocorre depois.
+limite excedido ou falha no protocolo. Sem opções, o leitor emite tokens.
+
+Com `--validate`, o mesmo executável valida um módulo experimental do
+perfil `pure` a partir de arquivo ou da entrada padrão, sem invocar Python
+ou Rust. O resultado `ok` corresponde ao código 0. Os diagnósticos
+`invalid`, `cycle` e `unreachable` correspondem ao código 1. Falhas léxicas
+podem encerrar a leitura antes da emissão do diagnóstico de módulo.
+O modo de validação usa memória adicional para escopos e grafos.
 
 A saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
 Seguem os bytes originais e registros de linha, evento, deslocamento e
@@ -483,8 +491,12 @@ retornos. O reconhecedor `value.ailig` valida os literais de texto, bytes e
 caracteres. As chamadas entram no grafo do módulo somente após a validação
 de todos os blocos e da travessia a partir de `entry`.
 
-Python ainda coordena a validação do módulo, gera a CIR e o código de
-máquina e fornece a referência para a coleta de transições.
+O controlador C registra as assinaturas e consulta `module.ailig` para
+verificar a ordem dos nomes e a contagem de exportações. A segunda passagem
+valida os corpos com todas as assinaturas disponíveis. A busca de ciclos
+percorre também os componentes privados. A CLI estática reutiliza os tokens
+do leitor em memória. A compilação ainda usa Python para gerar CIR e código
+de máquina e para coordenar a reconstrução.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

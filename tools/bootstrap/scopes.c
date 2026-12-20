@@ -337,18 +337,8 @@ static uint32_t read_word(const unsigned char *p) {
            (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-/* On success the module name borrows the input buffer. Body rows are owned
-   by the fresh layout. Discard the layout on any failure.
-   1 = valid framing, 0 = bad prologue, -1 = bad protocol, -2 = allocation. */
-int layout_decode(struct layout *l, const unsigned char *data, size_t length,
-                  struct input_token *name) {
-    if (!l || l->used || !name || !data || length < 16 ||
-        memcmp(data, "AILTOK01", 8)) return -1;
-    uint32_t size = read_word(data + 8), count = read_word(data + 12);
-    if (!count || count > size || size > MAX_ITEMS ||
-        length != 16 + size + 16 * count) return -1;
-
-    const unsigned char *source = data + 16, *record = source + size;
+static int decode_rows(struct layout *l, const unsigned char *source, uint32_t size,
+                       const unsigned char *record, uint32_t count, struct input_token *name) {
     struct input_token *row = NULL;
     size_t capacity = 0, used = 0, lines = 0;
     uint32_t previous = 0, end = 0;
@@ -393,6 +383,20 @@ int layout_decode(struct layout *l, const unsigned char *data, size_t length,
     return status == 1 && lines < 3 ? 0 : status;
 }
 
+
+/* On success the module name borrows the input buffer. Body rows are owned
+   by the fresh layout. Discard the layout on any failure.
+   1 = valid framing, 0 = bad prologue, -1 = bad protocol, -2 = allocation. */
+int layout_decode(struct layout *l, const unsigned char *data, size_t length,
+                  struct input_token *name) {
+    if (!l || l->used || !name || !data || length < 16 ||
+        memcmp(data, "AILTOK01", 8)) return -1;
+    uint32_t size = read_word(data + 8), count = read_word(data + 12);
+    if (!count || count > size || size > MAX_ITEMS ||
+        length != 16 + size + 16 * count) return -1;
+
+    return decode_rows(l, data + 16, size, data + 16 + size, count, name);
+}
 
 /* Normalize a block for the AILIG body recognizer. The flow recognizer
    consumes jump/branch separately after local bindings have been checked.
@@ -732,5 +736,63 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
 done:
     free(calls.ids);
     records_free(targets);
+    return result;
+}
+
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
+static int ordered_names(const struct input_token *prev, const struct input_token *name) {
+    size_t n = prev ? prev->length : 0;
+    for (size_t i = 0; i < n || i < name->length; ++i) {
+        unsigned a = i < n ? (unsigned char)prev->text[i] : 0;
+        unsigned b = i < name->length ? (unsigned char)name->text[i] : 0;
+        uint64_t result = ailig_module_main(0, a, b);
+        if (result) return result == 1;
+    }
+    return 0;
+}
+
+/* Collect all signatures before resolving forward calls. Both passes use
+   the same function boundaries; private components are also checked. */
+int layout_module(struct layout *l) {
+    if (!l || l->open || !l->used) return -1;
+    struct records *functions = records_new();
+    if (!functions) return -2;
+    const struct input_token *prev = NULL;
+    size_t exports = 0;
+    int result = -1;
+    for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) {
+        const struct token_row *header = l->rows + i;
+        if (header->next <= i || header->next >= l->used) goto done;
+        int rc = layout_declare(l, i, functions, 0);
+        if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+        int exported = keyword(header->tokens, "export");
+        const struct input_token *name = header->tokens + (exported ? 2 : 1);
+        if (!ordered_names(prev, name)) goto done;
+        prev = name;
+        exports += exported;
+    }
+    if (ailig_module_main(1, exports, records_count(functions)) != 1) goto done;
+    for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) {
+        result = layout_function(l, i, functions);
+        if (result) goto done;
+    }
+    result = records_walk(functions, NULL, NULL, 0);
+done:
+    records_free(functions);
+    return result;
+}
+
+/* The static reader already owns both arrays. Avoid serializing a second
+   copy of the source and token records for an in-process validation. */
+int layout_validate_tokens(const unsigned char *source, uint32_t size,
+                           const unsigned char *records, uint32_t count) {
+    if (!source || !records || !count || count > size || size > MAX_ITEMS) return -2;
+    struct layout *l = layout_new();
+    if (!l) return -2;
+    struct input_token name;
+    int rc = decode_rows(l, source, size, records, count, &name);
+    int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
+    layout_free(l);
     return result;
 }

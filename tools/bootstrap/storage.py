@@ -11,7 +11,7 @@ from tools.bootstrap.lower import lower
 def link(directory, output):
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-static",
                     "-Wl,-z,noexecstack", "-Wl,--build-id=none", Path(__file__).with_suffix(".c"),
-                    directory / "bootstrap.o", "-o", output], check=True)
+                    Path(__file__).with_name("scopes.c"), directory / "bootstrap.o", "-o", output], check=True)
 
 
 def lines(data):

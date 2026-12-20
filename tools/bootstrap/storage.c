@@ -62,7 +62,19 @@ static int space(unsigned char c) {
     return c == ' ' || (c >= 9 && c <= 13);
 }
 
-static int process(struct arena *a, FILE *in) {
+extern int layout_validate_tokens(const unsigned char *, uint32_t,
+                                  const unsigned char *, uint32_t);
+
+static int validate(const struct arena *a, uint32_t size) {
+    int result = layout_validate_tokens(a->source, size, (const unsigned char *)a->tokens, a->used);
+    if (result == -2) return 2;
+    const char *message = result == 0 ? "ok" : result == 3 ? "cycle" :
+                          result == 4 ? "unreachable" : "invalid";
+    if (puts(message) == EOF || fflush(stdout)) return 2;
+    return result != 0;
+}
+
+static int process(struct arena *a, FILE *in, int check) {
     size_t n = fread(a->source, 1, LIMIT + 1, in);
     if (ferror(in)) return 2;
     if (n > LIMIT) {
@@ -83,6 +95,7 @@ static int process(struct arena *a, FILE *in) {
     }
     if (!a->used) return 1;
     uint32_t header[] = {n, a->used};
+    if (check) return validate(a, n);
     if (fwrite("AILTOK01", 1, 8, stdout) != 8 ||
         fwrite(header, sizeof(header), 1, stdout) != 1 ||
         fwrite(a->source, 1, n, stdout) != n ||
@@ -92,11 +105,13 @@ static int process(struct arena *a, FILE *in) {
 }
 
 int main(int argc, char **argv) {
+    int check = argc > 1 && !strcmp(argv[1], "--validate");
+    if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
     if (!in) { perror("source"); return 2; }
     struct arena a = {.source = malloc(LIMIT + 1)};
-    int status = a.source ? process(&a, in) : 2;
+    int status = a.source ? process(&a, in, check) : 2;
     if (in != stdin) fclose(in);
     free(a.tokens);
     free(a.source);
