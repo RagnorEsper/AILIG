@@ -183,7 +183,14 @@ class NativeLayout(Layout):
             raise MemoryError
         if not status:
             return None
-        return self.unpack(body), self.unpack(edge) if edge.count else None
+        return self.unpack(body), bool(edge.count)
+
+    def validate_flow(self, start, flow, symbols, targets, edges):
+        # The native target table also owns the adjacency rows.
+        status = self.lib.layout_flow(self.ptr, start, symbols.ptr, targets.ptr)
+        if status == -2:
+            raise MemoryError
+        return status == 1
 
     def boundary(self, i):
         return self.lib.layout_row(self.ptr, i).contents.next
@@ -197,6 +204,7 @@ def attach(module, lib):
     lib.layout_free.restype = None
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
+    lib.layout_flow.argtypes = [ptr, size, ptr, ptr]
     lib.layout_events.argtypes = [ptr, size, c.POINTER(TokenRow), c.POINTER(TokenRow)]
     lib.layout_size.argtypes = [ptr]
     lib.layout_row.argtypes = [ptr, size]

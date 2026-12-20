@@ -84,6 +84,32 @@ class ScopeTests(unittest.TestCase):
                         self.assertIsNotNone(expected)
                         self.assertEqual(actual.events(index), expected)
 
+    def test_native_flow(self):
+        symbols = {b"flag": 3, b"value": 129, b"other": 130}
+        targets = {b"entry": (1, []), b"long.destination": (2, [129, 3]), b"out": (3, [])}
+        scope = self.graph.body.make_symbols()
+        for name, tag in symbols.items():
+            scope[name] = tag
+        arms = ["long.destination(value,flag)", "out()", "entry()", "unknown()",
+                "long.destination(value)", "long.destination(other,flag)",
+                "long.destination(value,missing)", "out(value)", "out(", "out() extra"]
+        cases = ["jump " + arm for arm in arms]
+        cases.extend(f"branch {cond} then {a} else {b}"
+                     for cond in ("flag", "value", "missing") for a in arms for b in arms)
+        for line in cases:
+            expected = self.oracle.flow.validate(line, symbols, targets)
+            layout = self.graph.make_layout()
+            for row in (b"fn f() -> u8", b"block entry()", line.encode(), b"end"):
+                self.assertTrue(layout.add(self.module.scan(row)))
+            index = self.graph.make_targets()
+            for name, signature in targets.items():
+                index[name] = signature
+            edges = self.graph.make_edges(index)
+            actual = layout.validate_flow(1, None, scope, index, edges)
+            self.assertEqual(actual, expected, line)
+            if not actual:
+                self.assertEqual(self.graph.finish(edges), "unreachable", line)
+
     def test_invalid_events(self):
         for statements in ([], [b"return"], [b"return x y"], [b"let y:u8 = 1"],
                            [b"return x", b"jump tail(x)"], [b"jump tail(x)", b"return x"]):

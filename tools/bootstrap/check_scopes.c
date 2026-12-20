@@ -100,5 +100,26 @@ int main(void) {
         !keyword(body.tokens + 8, "end") || edge.count ||
         layout_events(layout, 6, &body, &edge)) return 17;
     layout_free(layout);
+    layout = layout_new();
+    s = scope_new();
+    r = records_new();
+    struct input_token branch[] = {
+        {1, 6, "branch"}, {1, 1, "b"}, {1, 4, "then"},
+        {1, 1, "x"}, {3, 1, "("}, {3, 1, ")"}, {1, 4, "else"},
+        {1, 1, "y"}, {3, 1, "("}, {3, 1, ")"}
+    };
+    if (!layout || !s || !r || scope_put(s, "b", 1, 3) != 1 ||
+        records_put(r, "tail", 4, 1, NULL, 0) != 1 ||
+        records_put(r, "x", 1, 2, NULL, 0) != 1 ||
+        records_put(r, "y", 1, 3, NULL, 0) != 1 ||
+        layout_add(layout, &header, 1) || layout_add(layout, head, 4) ||
+        layout_add(layout, branch, 9) || layout_add(layout, head, 4) ||
+        layout_add(layout, branch, 10) || layout_add(layout, &end, 1)) return 18;
+    if (layout_flow(layout, 1, s, r) || r->edge_count ||
+        layout_flow(layout, 3, s, r) != 1 || r->edge_count != 2 ||
+        r->edges[0] != 1 || r->edges[1] != 2) return 19;
+    layout_free(layout);
+    scope_free(s);
+    records_free(r);
     return 0;
 }

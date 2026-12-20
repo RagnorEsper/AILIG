@@ -414,3 +414,10 @@ A partir de 86f1c53, a biblioteca de escopos prepara os eventos de corpo
 e separa os terminadores de fluxo. As sequências dos 557 blocos dos seis
 componentes coincidiram com a referência Python no Windows com adaptação
 de ABI. O teste estático passou sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação nativa de jump e branch
+
+A partir de c7dfad8, o controlador C consulta os símbolos e assinaturas,
+executa flow.ailig e registra os destinos somente após o aceite completo.
+Os 310 casos de fluxo coincidiram com a referência Python no Windows com
+adaptação de ABI. ELF estático aprovado sob emulação. Linux isolado e CI pendentes.

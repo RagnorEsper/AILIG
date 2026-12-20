@@ -464,8 +464,14 @@ original no índice. O evento 10 separa as linhas. Um retorno encerra o corpo
 com `end`. Saltos e desvios seguem separadamente para a validação de fluxo
 depois que os símbolos locais estão disponíveis.
 
-Python ainda lê os eventos, conduz as transições dos reconhecedores AILIG,
-transfere assinaturas e coordena a geração de CIR e código.
+Para `jump` e `branch`, o controlador C lê o terminador diretamente do
+índice, resolve as referências locais e consulta as assinaturas dos destinos.
+O reconhecedor [flow.ailig](flow.ailig) verifica as transições. O controlador
+só grava as arestas depois de validar o terminador inteiro, na ordem da fonte.
+O modo de coleta de transições mantém o controlador Python de referência.
+
+Python ainda conduz a validação dos corpos e das assinaturas e coordena
+a geração de CIR e código.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

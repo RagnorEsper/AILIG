@@ -269,10 +269,15 @@ class Layout:
         term = self.row(stop - 1)
         if term[0] == (1, b"return") and len(term) == 2:
             events.extend([*term, (10, b""), (1, b"end")])
-            return events, None
+            return events, False
         if term[0] in ((1, b"jump"), (1, b"branch")):
-            return events, term
+            return events, True
         return None
+
+    def validate_flow(self, start, flow, symbols, targets, edges):
+        name = self.row(start)[1][1]
+        term = self.row(self.boundary(start) - 1)
+        return flow.validate_tokens(term, symbols, targets, edges[name])
 
     def functions(self):
         i = 0
@@ -366,17 +371,18 @@ class Graph:
         graph = self.make_edges(targets)
         for header, rows in layout.blocks(start):
             name = header[1][1]
-            result = layout.events(rows.start - 1)
+            block_start = rows.start - 1
+            result = layout.events(block_start)
             if result is None:
                 return "invalid"
-            events, term = result
+            events, has_edge = result
             # Each body gets a fresh local scope. Only entry uses the function ABI.
             expected = params if name == b"entry" else (
                 (None, divmod(tag, 16)) for tag in targets[name][1])
             edge = None
-            if term is not None:
+            if has_edge:
                 def edge(symbols):
-                    return self.flow.validate_tokens(term, symbols, targets, graph[name])
+                    return layout.validate_flow(block_start, self.flow, symbols, targets, graph)
             if not self.body.validate_tokens((expected, output), events, functions, edge, calls):
                 return "invalid"
         return self.finish(graph)

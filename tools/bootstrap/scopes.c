@@ -211,21 +211,28 @@ static int advance_row(struct records *r, size_t row) {
     return 0;
 }
 
-int records_edge(struct records *r, const char *src, size_t slen,
-                 const char *dst, size_t dlen) {
-    uint64_t from = scope_get(r->ids, src, slen), to = scope_get(r->ids, dst, dlen);
-    if (from == UINT64_MAX || to == UINT64_MAX || r->edge_count == MAX_ITEMS) return -1;
-    int status = advance_row(r, from);
-    if (status) return status;
-    if (r->edge_count == r->edge_capacity) {
-        size_t cap = grown(r->edge_capacity, r->edge_count + 1);
+static int append_edges(struct records *r, size_t from, const uint32_t *ids, size_t n) {
+    if (from >= r->ids->used || n > MAX_ITEMS - r->edge_count) return -1;
+    if (r->edge_count + n > r->edge_capacity) {
+        size_t cap = grown(r->edge_capacity, r->edge_count + n);
         uint32_t *p = realloc(r->edges, cap * sizeof(*p));
         if (!p) return -2;
         r->edges = p;
         r->edge_capacity = cap;
     }
-    r->edges[r->edge_count++] = to;
+    int status = advance_row(r, from);
+    if (status) return status;
+    memcpy(r->edges + r->edge_count, ids, n * sizeof(*ids));
+    r->edge_count += n;
     return 0;
+}
+
+int records_edge(struct records *r, const char *src, size_t slen,
+                 const char *dst, size_t dlen) {
+    uint64_t from = scope_get(r->ids, src, slen), to = scope_get(r->ids, dst, dlen);
+    if (to == UINT64_MAX) return -1;
+    uint32_t id = to;
+    return append_edges(r, from, &id, 1);
 }
 
 /* NULL names means all functions. Otherwise resolve the requested roots. */
@@ -428,4 +435,50 @@ int layout_events(struct layout *l, size_t start, struct token_row *body,
     *body = (struct token_row){l->events, count, 0};
     *edge = returns ? (struct token_row){0} : *term;
     return 1;
+}
+
+
+extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
+
+/* Resolve operands against the current block scope. Only commit destinations
+   after the AILIG recognizer accepts the entire terminator, including EOF. */
+int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
+                struct records *targets) {
+    if (!l || !symbols || !targets || start >= l->used) return 0;
+    const struct token_row *header = &l->rows[start];
+    if (header->count < 4 || !keyword(header->tokens, "block") ||
+        header->next <= start + 1 || header->next >= l->used) return 0;
+    const struct input_token *src = header->tokens + 1;
+    uint64_t from = scope_get(targets->ids, src->text, src->length);
+    if (from == UINT64_MAX) return 0;
+    const struct token_row *term = &l->rows[header->next - 1];
+    uint32_t destinations[2], count = 0, next = 0, end = 0;
+    uint64_t state = 0, expected = UINT64_MAX;
+    for (size_t i = 0; i < term->count; ++i) {
+        const struct input_token *t = &term->tokens[i];
+        uint64_t phase = state & 15, reference = expected, word = 0;
+        if (t->length <= 8)
+            for (size_t j = 0; j < t->length; ++j)
+                word |= (uint64_t)(unsigned char)t->text[j] << (8 * j);
+        if (phase == 1) {
+            reference = scope_get(symbols, t->text, t->length);
+        } else if (phase >= 3 && phase <= 5) {
+            uint64_t id = scope_get(targets->ids, t->text, t->length);
+            if (id == UINT64_MAX || count == 2) return 0;
+            destinations[count++] = id;
+            struct signature sig = targets->items[id];
+            reference = sig.result;
+            next = sig.first;
+            end = next + sig.count;
+            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+        } else if ((phase == 7 || phase == 8) && t->event == 1) {
+            word = scope_get(symbols, t->text, t->length);
+            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+        }
+        state = ailig_flow_main(t->event, reference, state, word);
+        if (state == UINT64_MAX) return 0;
+    }
+    if (!count || ailig_flow_main(5, UINT64_MAX, state, 0) != 0) return 0;
+    int status = append_edges(targets, from, destinations, count);
+    return status ? status : 1;
 }
