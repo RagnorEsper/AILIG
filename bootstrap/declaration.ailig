@@ -42,7 +42,21 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
   block dispatch(base:u64,e:u64,expected:u64,p:u64,w:u64)
     let seven:u64 = 7
     let numeric:bool = u64.lt p seven
-    branch numeric then rest(base,e,expected,p,w) else logic(base,e,expected,p,w)
+    branch numeric then rest(base,e,expected,p,w) else extended(base,e,expected,p,w)
+  block extended(base:u64,e:u64,expected:u64,p:u64,w:u64)
+    let eleven:u64 = 11
+    let predicate:bool = u64.lt p eleven
+    branch predicate then logic(base,e,expected,p,w) else shiftoperand(base,e,expected,p)
+  block shiftoperand(base:u64,e:u64,expected:u64,p:u64)
+    let eleven:u64 = 11
+    let first:bool = u64.eq p eleven
+    let bits:u32 = 4
+    let descriptor:u64 = u64.shr base bits
+    branch first then operand(base,descriptor,e,expected,p) else distance(base,e,expected)
+  block distance(base:u64,e:u64,expected:u64)
+    let counttype:u64 = 516
+    let beforeend:u64 = 5
+    jump operand(base,counttype,e,expected,beforeend)
   block logic(base:u64,e:u64,expected:u64,p:u64,w:u64)
     let seven:u64 = 7
     let operation:bool = u64.eq p seven
@@ -116,7 +130,31 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
     let rem:u64 = 7169394
     let hit:bool = u64.eq w rem
     let left:u64 = 4
-    branch hit then pack(base,left) else bad()
+    branch hit then pack(base,left) else bitwise(base,w)
+  block bitwise(base:u64,w:u64)
+    let conjunction:u64 = 6581857
+    let disjunction:u64 = 29295
+    let exclusive:u64 = 7499640
+    let a:bool = u64.eq w conjunction
+    let b:bool = u64.eq w disjunction
+    let c:bool = u64.eq w exclusive
+    let pair:bool = bool.or a b
+    let binary:bool = bool.or pair c
+    let left:u64 = 4
+    branch binary then pack(base,left) else complement(base,w)
+  block complement(base:u64,w:u64)
+    let invert:u64 = 7630702
+    let unary:bool = u64.eq w invert
+    let right:u64 = 5
+    branch unary then pack(base,right) else shift(base,w)
+  block shift(base:u64,w:u64)
+    let shl:u64 = 7104627
+    let shr:u64 = 7497843
+    let left:bool = u64.eq w shl
+    let right:bool = u64.eq w shr
+    let valid:bool = bool.or left right
+    let first:u64 = 11
+    branch valid then pack(base,first) else bad()
   block rest(base:u64,e:u64,expected:u64,p:u64,w:u64)
     let four:u64 = 4
     let mode:bool = u64.lt p four

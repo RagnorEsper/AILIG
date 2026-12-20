@@ -60,4 +60,4 @@ Execute `python -m unittest tools.bootstrap.test_declaration` para conferir a as
 
 Execute `python -m unittest tools.bootstrap.test_signature` para verificar assinaturas em ambos os executores.
 
-Execute `python -m unittest tools.bootstrap.test_body` para verificar o bloco de entrada, as declarações locais, a aritmética inteira, as comparações, a lógica booleana e os retornos.
+Execute `python -m unittest tools.bootstrap.test_body` para verificar o bloco de entrada, as declarações locais, a aritmética inteira, as comparações, a lógica booleana, as operações bit a bit, os deslocamentos e os retornos.

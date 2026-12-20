@@ -231,3 +231,29 @@ class BodyTests(unittest.TestCase):
                               "    return "+name, "end"])
             with self.subTest(body=body):
                 self.check_function(header, body, expected)
+
+    def test_bitwise(self):
+        cases = [
+            ("a:u8,b:u8", "u8", ["let t:u8 = u8.and a b", "let z:u8 = u8.not t"], True),
+            ("a:i128,b:i128", "i128", ["let t:i128 = i128.or a b",
+                                        "let z:i128 = i128.xor t a"], True),
+            ("a:i16,b:u32", "i16", ["let z:i16 = i16.shr a b"], True),
+            ("a:u64", "u64", ["let n:u32 = 3", "let z:u64 = u64.shl a n"], True),
+            ("a:u32", "u32", ["let z:u32 = u32.shr a a"], True),
+            ("a:u8,b:i8", "u8", ["let z:u8 = u8.and a b"], False),
+            ("a:u8", "u8", ["let z:u8 = u8.not a a"], False),
+            ("a:u8", "u8", ["let z:u8 = u8.or a"], False),
+            ("a:u8", "u8", ["let z:u8 = u8.xor a missing"], False),
+            ("a:i16,b:i32", "i16", ["let z:i16 = i16.shr a b"], False),
+            ("a:u64", "u64", ["let z:u64 = u64.shl a a"], False),
+            ("a:i64,b:u32", "i64", ["let z:i64 = i64.shl b a"], False),
+            ("a:u8,b:u32", "u8", ["let z:u8 = u8.shr.checked a b"], False),
+            ("a:u8,b:u32", "u8", ["let z:u8 = u8.shr a b b"], False),
+            ("a:u8", "bool", ["let z:bool = u8.not a"], False),
+        ]
+        for params, result, lines, expected in cases:
+            header = f"export fn f({params}) -> {result}"
+            body = "\n".join([f"  block entry({params})", *("    "+d for d in lines),
+                              "    return z", "end"])
+            with self.subTest(body=body):
+                self.check_function(header, body, expected)
