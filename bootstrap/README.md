@@ -197,7 +197,7 @@ mantém a lista de parâmetros e a tabela de nomes em Python.
   de u64 em qualquer etapa.
 
 Esta entrada opera sobre tokens e usa um delimitador de linha fornecido
-pelo chamador para cada declaração. Chamadas e desvios ainda dependem do compilador de referência.
+pelo chamador para cada declaração. Desvios e chamadas indiretas ainda dependem do compilador de referência.
 
 ### Operações aritméticas inteiras
 
@@ -260,3 +260,26 @@ durante a validação. Confere o operando contra a origem e publica o destino
 no fim da linha. As demais operações inteiras com resultado inteiro continuam
 exigindo que o prefixo corresponda ao tipo declarado. O tratamento de valores
 fora da faixa do destino permanece no executor.
+
+### Chamadas diretas
+
+A entrada `body` aceita `let z:u8 = call choose x y`. A assinatura de
+`choose` precisa declarar dois parâmetros com os tipos de `x` e `y`,
+nessa ordem, e retorno `u8`. Uma função sem parâmetros recebe apenas o
+nome após `call`. O resultado fica disponível para declarações posteriores.
+
+O chamador indexa as assinaturas por nome completo antes de validar o corpo.
+Na fase 2, consulte `state >> 48` depois de consumir cada evento.
+
+- 1 indica que o próximo identificador é a função. Forneça em `expected`
+  o descritor de retorno ou o máximo de u64 para função desconhecida.
+- 2 indica que o parser espera argumentos ou o fim da linha. Para cada nome,
+  forneça em `word` o tipo do valor local e em `expected` o próximo tipo
+  da assinatura. Use o máximo de u64 para um valor desconhecido ou uma
+  lista esgotada. O parser rejeita também dois sentinelas iguais.
+- No evento 10, envie o próximo tipo esperado ou o máximo de u64 se não
+  houver mais parâmetros. Só uma lista esgotada permite publicar o resultado.
+
+O [teste integrado](../tools/bootstrap/test_body.py) usa as assinaturas
+produzidas pela entrada `signature`. A tabela permanece em Python. A análise
+de ciclos de chamadas e a execução das funções ficam fora deste componente.

@@ -26,6 +26,7 @@ jobs:
           - tools.bootstrap.test_body.BodyTests.test_logic
           - tools.bootstrap.test_body.BodyTests.test_bitwise
           - tools.bootstrap.test_body.BodyTests.test_casts
+          - tools.bootstrap.test_body.BodyTests.test_calls
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

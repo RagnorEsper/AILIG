@@ -357,3 +357,7 @@ O parser valida operações bit a bit e deslocamentos com distância u32. A pró
 ## 2026-12-20 · Conversões de inteiros
 
 O parser valida conversões explícitas entre inteiros nos três modos do compilador. A próxima etapa é reconhecer chamadas diretas e verificar argumentos e retorno contra as assinaturas declaradas.
+
+## 2026-12-20 · Chamadas diretas
+
+O parser valida chamadas diretas a funções declaradas, incluindo ordem, quantidade e tipos dos argumentos e tipo de retorno. A próxima etapa é reconhecer saltos entre blocos e conferir os argumentos do destino.
