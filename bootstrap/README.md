@@ -514,7 +514,12 @@ e 1.048.576 arestas.
 A travessia parte de `entry` nos blocos e de todas as funções no grafo de
 chamadas, incluindo as privadas. A busca iterativa mantém cores e uma pilha
 com no máximo um quadro por nó ativo. As transições são decididas por
-[graph.ailig](graph.ailig). A coleta de transições mantém o percurso de
+[graph.ailig](graph.ailig). A ação 3 recebe profundidade, índice atual e
+limite exclusivo. Na profundidade zero o índice percorre as raízes. Nos
+demais níveis percorre as arestas do nó ativo. Os resultados 5, 6, 7 e 8
+solicitam, respectivamente, outra raiz, uma aresta, a remoção do quadro
+ou o encerramento. O C protege os acessos e limita as solicitações à soma
+de raízes, arestas e nós, mais uma para encerrar. A coleta de transições mantém o percurso de
 referência em Python.
 
 ## Índice nativo de funções e blocos

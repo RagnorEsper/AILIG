@@ -495,3 +495,12 @@ C mantém as tabelas e executa a travessia. Os 23 testes locais passaram,
 incluindo 1.000 casos diferenciais. Os quatro leitores reconstruídos na VM
 Linux sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
 CI remota pendente.
+
+## 2026-12-20 · Travessia em AILIG
+
+A partir de 54bdd0e, bootstrap.graph escolhe raiz, aresta, remoção do
+quadro ou término. C mantém a pilha, as cores e os limites de acesso.
+Os 24 testes locais passaram, incluindo 1.024 comparações com a referência
+para todos os grafos dirigidos de três nós em dois modos de travessia.
+Os quatro leitores reconstruídos em Linux sem Python ou Rust foram
+idênticos (bootstrap/native-linux.txt). CI remota pendente.

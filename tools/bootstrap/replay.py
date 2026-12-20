@@ -50,6 +50,12 @@ def replay(isolated=False):
                                                (34, 14, (1 << 64) - 1)):
                     if previous.step(state, event, 8) != expected:
                         raise ValueError(f"stage {stage}: invalid module cursor transition")
+                for depth, index, limit, expected in (
+                    (0, 0, 1, 5), (1, 0, 1, 6), (1, 1, 1, 7),
+                    (0, 1, 1, 8), (1, 2, 1, (1 << 64) - 1),
+                ):
+                    if previous.graph.step(3, depth, index, limit) != expected:
+                        raise ValueError(f"stage {stage}: invalid graph cursor transition")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

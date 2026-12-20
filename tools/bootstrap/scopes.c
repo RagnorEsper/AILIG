@@ -83,19 +83,37 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
     result = -1;
-    while (depth || root < count) {
+    enum { NEXT_ROOT = 5, NEXT_EDGE, POP_FRAME, FINISH_WALK };
+    /* At most one request per root, edge and completed node, plus finish. */
+    size_t budget = count + m + n + 1;
+    for (;;) {
+        if (!budget--) goto done;
+        struct frame *top = depth ? &stack[depth-1] : NULL;
+        size_t index = top ? top->next : root;
+        size_t limit = top ? offsets[top->node+1] : count;
+        uint64_t request = ailig_graph_main(3, depth, index, limit);
         uint32_t node;
-        if (depth) {
-            struct frame *top = &stack[depth-1];
-            if (top->next == offsets[top->node+1]) {
-                if (ailig_graph_main(1, colors[top->node], n, seen) != 2) goto done;
-                colors[top->node] = 2;
-                --depth;
-                continue;
-            }
-            node = edges[top->next++];
-        } else {
+        switch (request) {
+        case NEXT_ROOT:
+            if (top || root >= count) goto done;
             node = roots[root++];
+            break;
+        case NEXT_EDGE:
+            if (!top || index >= limit) goto done;
+            node = edges[top->next++];
+            break;
+        case POP_FRAME:
+            if (!top || index != limit) goto done;
+            if (ailig_graph_main(1, colors[top->node], n, seen) != 2) goto done;
+            colors[top->node] = 2;
+            --depth;
+            continue;
+        case FINISH_WALK:
+            if (top || root != count) goto done;
+            result = (int)ailig_graph_main(2, 0, n, seen);
+            goto done;
+        default:
+            goto done;
         }
         uint64_t state = ailig_graph_main(0, colors[node], n, seen);
         if (state == 3) { result = 3; goto done; }
@@ -105,7 +123,6 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         ++seen;
         stack[depth++] = (struct frame){node, offsets[node]};
     }
-    result = (int)ailig_graph_main(2, 0, n, seen);
 done:
     free(stack);
     free(colors);

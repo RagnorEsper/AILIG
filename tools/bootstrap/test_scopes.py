@@ -217,6 +217,16 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(self.graph.finish(edges), "ok")
         self.assertEqual(self.graph.traverse({b"entry": []}, [b"absent"]), "invalid")
 
+    def test_three_node_walks(self):
+        # Every directed three-node graph, including self-loops.
+        nodes = [b"entry", b"a", b"b"]
+        for mask in range(1 << 9):
+            graph = {src: [dst for j, dst in enumerate(nodes) if mask & (1 << (3*i + j))]
+                     for i, src in enumerate(nodes)}
+            for roots in (nodes[:1], nodes):
+                self.assertEqual(self.graph.traverse(graph, roots),
+                                 self.oracle.traverse(graph, roots), (mask, roots))
+
     def test_shapes(self):
         rng = random.Random(64065)
         for size in range(1, 65):
