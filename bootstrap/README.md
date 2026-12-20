@@ -325,5 +325,24 @@ sucesso. Contagens fora dos limites retornam o máximo de u64.
 
 O controlador experimental em Python mantém a pilha, as cores e as tabelas.
 A busca começa em `entry`, portanto um ciclo isolado em um componente
-inacessível é reportado como inacessibilidade. A integração ainda se limita
-ao ambiente de testes de funções individuais.
+inacessível é reportado como inacessibilidade. A validação dos blocos ocorre separadamente para cada função.
+
+### Módulos com chamadas diretas
+
+O [controlador de teste](../tools/bootstrap/test_module.py) lê módulos
+`ailig 0.3` de perfil `pure` em duas passagens. Primeiro registra todas as
+assinaturas. Depois valida os corpos e coleta as chamadas diretas durante
+a resolução dos nomes. Assim uma chamada pode preceder a definição do alvo.
+
+Em [module.ailig](module.ailig), a ação 0 compara dois bytes dos nomes
+consecutivos, usando zero para completar o nome mais curto. O resultado
+zero pede o próximo par, 1 confirma ordem crescente e o máximo de u64
+indica ordem inversa. O controlador rejeita nomes iguais. A ação 1 recebe
+o número de exportações e o total de funções, exigindo pelo menos uma
+exportação e no máximo o total.
+
+A busca em profundidade usa todas as funções como raízes, preservando
+as cores entre buscas. Uma função privada sem uso é válida, mas ciclos
+de chamadas em qualquer componente são rejeitados. Esta etapa experimental
+ainda usa Python para dividir seções, armazenar tabelas e controlar a busca.
+Não cobre chamadas indiretas por tabela nem substitui o compilador.

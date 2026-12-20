@@ -59,7 +59,7 @@ class BodyTests(unittest.TestCase):
             tokens.append((10, b""))
         return self.validate_tokens(signature, tokens, functions)
 
-    def validate_tokens(self, signature, tokens, functions=None, edge=None):
+    def validate_tokens(self, signature, tokens, functions=None, edge=None, calls=None):
         params, output = signature
         expected = iter(descriptor(t) for _, t in params)
         current = next(expected, BAD)
@@ -92,6 +92,8 @@ class BodyTests(unittest.TestCase):
             if invocation:
                 if invocation == 1:
                     params, result = functions.get(raw, ([], None))
+                    if calls is not None and result is not None:
+                        calls.append(raw)
                     arguments = iter(descriptor(t) for _, t in params)
                     state = step(event, 0, descriptor(result) if result is not None else BAD)
                 else:

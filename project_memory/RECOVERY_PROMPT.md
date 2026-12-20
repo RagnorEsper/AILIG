@@ -65,3 +65,5 @@ Execute `python -m unittest tools.bootstrap.test_body` para verificar o bloco de
 Execute `python -m unittest tools.bootstrap.test_flow` para verificar os terminadores de fluxo.
 
 Execute `python -m unittest tools.bootstrap.test_graph` para verificar funções com múltiplos blocos antes de integrar o grafo de chamadas.
+
+Execute `python -m unittest tools.bootstrap.test_module` para verificar módulos e chamadas diretas.

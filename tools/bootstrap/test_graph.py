@@ -27,9 +27,9 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(out["status"], "succeeded")
         return out["receipt"]["result"]["value"]
 
-    def traverse(self, graph):
+    def traverse(self, graph, roots=(b"entry",)):
         colors = {}
-        stack = [(0, b"entry")]
+        stack = [(0, root) for root in reversed(roots)]
         while stack:
             action, node = stack.pop()
             result = self.step(action, colors.get(node, 0), len(graph), len(colors))
@@ -52,9 +52,13 @@ class GraphTests(unittest.TestCase):
                 return "invalid"
             if tokens:
                 lines.append(tokens)
+        return self.validate_lines(lines, functions)
+
+    def validate_lines(self, lines, functions=None, calls=None, signature=None):
         if len(lines) < 4 or lines[-1] != [(1, b"end")]:
             return "invalid"
-        signature = self.reader.parse_tokens(lines[0])
+        if signature is None:
+            signature = self.reader.parse_tokens(lines[0])
         if signature == BAD:
             return "invalid"
         params, output = signature
@@ -98,7 +102,7 @@ class GraphTests(unittest.TestCase):
                     return self.flow.validate_tokens(term, symbols, targets, graph[name])
             else:
                 return "invalid"
-            if not self.body.validate_tokens((expected, output), events, functions, edge):
+            if not self.body.validate_tokens((expected, output), events, functions, edge, calls):
                 return "invalid"
         return self.traverse(graph)
 

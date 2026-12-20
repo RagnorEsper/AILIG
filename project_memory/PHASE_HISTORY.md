@@ -369,3 +369,7 @@ O [módulo de fluxo](../bootstrap/flow.ailig) valida jump e branch isolados, inc
 ## 2026-12-20 · Integração de funções com múltiplos blocos
 
 O [teste integrado](../tools/bootstrap/test_graph.py) valida funções com múltiplos blocos. O [módulo de grafo](../bootstrap/graph.ailig) detecta ciclos e blocos inacessíveis com a pilha mantida em Python.
+
+## 2026-12-20 · Módulos e grafo de chamadas
+
+O [validador experimental de módulos](../tools/bootstrap/test_module.py) verifica assinaturas, exportações, ordem dos nomes e ciclos de chamadas diretas no perfil pure. A busca cobre também funções privadas desconectadas.
