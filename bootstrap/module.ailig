@@ -3,6 +3,65 @@ module bootstrap.module
 profile pure
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
+    let mask:u64 = 7
+    let tag:u64 = u64.and action mask
+    let reserved:bool = u64.eq tag mask
+    let other:bool = u64.lt mask action
+    let buffer:bool = bool.and reserved other
+    branch buffer then buffers(action,first,second) else command(action,first,second)
+  block buffers(action:u64,first:u64,second:u64)
+    let slice:u64 = 39
+    let read:bool = u64.eq action slice
+    branch read then spancheck(first,second) else capacity(action,second,first)
+  block spancheck(pair:u64,size:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let offset:u64 = u64.and pair mask
+    let length:u64 = u64.shr pair shift
+    let endpos:u64 = u64.add.wrapping offset length
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le size limit
+    let fits:bool = u64.le endpos size
+    let nonempty:bool = u64.lt offset endpos
+    let inside:bool = bool.and fits nonempty
+    let valid:bool = bool.and inside bounded
+    branch valid then done(endpos) else bad()
+  block capacity(action:u64,more:u64,used:u64)
+    let source:u64 = 15
+    let tokens:u64 = 31
+    let file:bool = u64.eq action source
+    let table:bool = u64.eq action tokens
+    let small:bool = bool.or file table
+    let limit:u64 = 1048576
+    branch small then bound(limit,more,used) else large(action,more,used)
+  block large(action:u64,more:u64,used:u64)
+    let cir:u64 = 23
+    let valid:bool = u64.eq action cir
+    let limit:u64 = 67108864
+    branch valid then bound(limit,more,used) else bad()
+  block bound(limit:u64,more:u64,used:u64)
+    let left:bool = u64.le used limit
+    let right:bool = u64.le more limit
+    let safe:bool = bool.and left right
+    branch safe then need(limit,more,used) else bad()
+  block need(limit:u64,more:u64,used:u64)
+    let total:u64 = u64.add.wrapping used more
+    let fits:bool = u64.le total limit
+    let twice:u64 = u64.add.wrapping used used
+    branch fits then grow(limit,total,twice) else bad()
+  block grow(limit:u64,total:u64,twice:u64)
+    let bigger:bool = u64.lt twice total
+    branch bigger then minimum(total) else clamp(limit,twice)
+  block clamp(limit:u64,twice:u64)
+    let over:bool = u64.lt limit twice
+    branch over then done(limit) else minimum(twice)
+  block minimum(value:u64)
+    let floor:u64 = 256
+    let tiny:bool = u64.lt value floor
+    branch tiny then smallest(floor) else done(value)
+  block smallest(value:u64)
+    return value
+  block command(action:u64,first:u64,second:u64)
     let seven:u64 = 7
     let cli:bool = u64.eq action seven
     branch cli then option1(first,second) else normal(action,first,second)

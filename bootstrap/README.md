@@ -551,6 +551,23 @@ argumento. A ação 7 de module.main reconhece as cinco opções do leitor
 em duas palavras little-endian. O host ainda abre arquivos e mantém os
 buffers.
 
+## Buffers do controlador
+
+As ações 15, 23 e 31 de module.main recebem o tamanho usado e a quantidade
+adicional. A capacidade cresce até o maior entre 256, o dobro do uso e o
+total necessário, limitada a 1 MiB para fonte, 64 MiB para CIR e assembly,
+ou 1.048.576 entradas para tokens. Os operandos são verificados antes da
+soma. O máximo de u64 indica rejeição. A terminação NUL de saída fica
+fora da carga útil. No limite de leitura o host consulta um byte adicional
+para distinguir fim de arquivo de excesso.
+
+A ação 39 recebe o deslocamento nos 32 bits baixos e o comprimento nos
+altos, seguidos do tamanho da fonte. Retorna o fim exclusivo de um token
+não vazio ou rejeita. O C mantém os ponteiros e verifica os limites físicos
+antes de acessar a memória. O teste de limites usa a entrada padrão.
+
+    sh tools/bootstrap/test_buffers.sh ./reader
+
 ## Limite verificado do bootstrap M10
 
 O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores
@@ -602,9 +619,7 @@ O bootstrap ainda depende de C para interpretar essas duas formas de fonte,
 manter tabelas, serializar e conferir CIR e emitir assembly. Os sete pontos
 de entrada do próprio compilador continuam escalares e pure 0.3. O suporte
 a buffers fixos nos programas gerados não oferece ao compilador acesso a
-arquivos ou memória dinâmica. A próxima etapa é integrar uma interface de
-buffers com limites explícitos ao controlador, preservando o estágio inicial.
-Registros aninhados, referências emprestadas e outras formas de 0.4 ficam
+arquivos ou memória dinâmica. Registros aninhados, referências emprestadas e outras formas de 0.4 ficam
 fora destes recortes. O M10 permanece aberto.
 
 ## Índice nativo de funções e blocos

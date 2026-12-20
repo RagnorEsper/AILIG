@@ -11,7 +11,9 @@ static int reserve_json(struct json_buf *b, size_t more) {
     if (b->error) return 0;
     if (more > CIR_LIMIT - b->len) { b->error = -2; return 0; }
     if (b->len + more + 1 > b->cap) {
-        size_t cap = grown(b->cap, b->len + more + 1);
+        uint64_t plan = ailig_module_main(23, b->len, more);
+        if (plan < b->len + more || plan > CIR_LIMIT) { b->error = -2; return 0; }
+        size_t cap = (size_t)plan + 1; /* trailing NUL outside payload */
         char *p = realloc(b->data, cap);
         if (!p) { b->error = -2; return 0; }
         b->data = p;

@@ -355,6 +355,8 @@ static uint32_t read_word(const unsigned char *p) {
            (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
 static int decode_rows(struct layout *l, const unsigned char *source, uint32_t size,
                        const unsigned char *record, uint32_t count, struct input_token *name) {
     struct input_token *row = NULL;
@@ -364,7 +366,9 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
     for (uint32_t i = 0; i < count; ++i, record += 16) {
         uint32_t line = read_word(record), event = read_word(record + 4);
         uint32_t offset = read_word(record + 8), n = read_word(record + 12);
-        if (!line || line < previous || offset < end || offset > size ||
+        uint64_t stop = ailig_module_main(39, ((uint64_t)n << 32) | offset, size);
+        if (stop > size || stop != (uint64_t)offset + n ||
+            !line || line < previous || offset < end || offset > size ||
             !n || n > size - offset || !event || event == 5 || event > 7) {
             status = -1;
             break;
@@ -378,7 +382,7 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
         }
         row[used++] = (struct input_token){event, n, (const char *)source + offset};
         previous = line;
-        end = offset + n;
+        end = (uint32_t)stop;
         if (i + 1 < count && read_word(record + 16) == line) continue;
 
         if (lines == 0) {
@@ -734,8 +738,6 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
     if ((state & 15) != 9 || current != UINT64_MAX) return 0;
     return layout_flow(l, start, symbols, targets);
 }
-
-extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 
 /* Shared AILIG cursor. The required declaration is an export for a
    module and the entry block for a function. */

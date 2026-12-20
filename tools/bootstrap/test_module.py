@@ -27,6 +27,25 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_buffers(self):
+        bad = driver.BAD
+        for action, limit in ((15, 1 << 20), (23, 1 << 26), (31, 1 << 20)):
+            for used, more, expected in (
+                (0, 1, 256), (128, 129, 257), (256, 1, 512),
+                (limit - 1, 1, limit), (limit, 0, limit), (limit, 1, bad),
+                (0, limit, limit), (limit + 1, 0, bad), (1, bad, bad), (bad, 1, bad),
+            ):
+                with self.subTest(action=action, used=used, more=more):
+                    self.assertEqual(self.step(action, used, more), expected)
+        for start, length, size, expected in (
+            (0, 1, 1, 1), (3, 2, 5, 5), (3, 3, 5, bad),
+            (0, 0, 1, bad), (0, 1, 1048577, bad), (1048575, 1, 1048576, 1048576),
+            (0xffffffff, 2, 1, bad), (2, 0xffffffff, 1, bad),
+        ):
+            with self.subTest(start=start, length=length, size=size):
+                self.assertEqual(self.step(39, length << 32 | start, size), expected)
+        self.assertEqual(self.step(47, 0, 0), bad)
+
     def test_command(self):
         for arg, mode in ((b"--validate", 1), (b"--cir", 2), (b"--check-cir", 3),
                           (b"--asm", 4), (b"--asm-cir", 5), (b"--asm-cirx", 0),

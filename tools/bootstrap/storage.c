@@ -6,7 +6,37 @@
 
 extern uint64_t ailig_lexeme_scan(uint64_t byte, uint64_t pos, uint64_t state);
 
-enum { LIMIT = 1024 * 1024 };
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
+enum { LIMIT = 1024 * 1024, MAX_CIR = 64 * LIMIT };
+/* module.main receives lengths only. The host retains the allocation and
+   checks the returned extent before doing pointer arithmetic. */
+static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source) {
+    size_t used = 0, limit = source ? LIMIT : MAX_CIR;
+    for (;;) {
+        uint64_t plan = ailig_module_main(source ? 15 : 23, used, 1);
+        if (plan == UINT64_MAX && used == limit) {
+            int extra = fgetc(in);
+            if (extra != EOF || ferror(in)) {
+                if (source && extra != EOF) fputs("source exceeds 1 MiB\n", stderr);
+                return 2;
+            }
+            break;
+        }
+        if (plan <= used || plan > limit) return 2;
+        unsigned char *next = realloc(*out, (size_t)plan);
+        if (!next) return 2;
+        *out = next;
+        size_t room = (size_t)plan - used;
+        size_t n = fread(next + used, 1, room, in);
+        if (ferror(in)) return 2;
+        used += n;
+        if (feof(in)) break;
+        if (n != room) return 2;
+    }
+    *length = used;
+    return 0;
+}
 struct token { uint32_t line, event, offset, length; };
 _Static_assert(sizeof(struct token) == 16, "unexpected token layout");
 
@@ -18,8 +48,8 @@ struct arena {
 
 static int append(struct arena *a, struct token token) {
     if (a->used == a->capacity) {
-        if (a->capacity >= LIMIT) return 2;
-        size_t next = a->capacity ? 2 * a->capacity : 256;
+        uint64_t next = ailig_module_main(31, a->used, 1);
+        if (next <= a->used || next > LIMIT) return 2;
         void *p = realloc(a->tokens, next * sizeof(struct token));
         if (!p) return 2;
         a->tokens = p;
@@ -78,25 +108,17 @@ static int write_assembly(const char *data, size_t length) {
 }
 
 static int process_cir_file(FILE *in, int assembly) {
-    size_t capacity = 4096, used = 0;
-    const size_t limit = 64 * 1024 * 1024;
-    char *data = malloc(capacity);
-    if (!data) return 2;
-    int status = 2;
-    for (;;) {
-        used += fread(data + used, 1, capacity - used, in);
-        if (ferror(in) || used > limit) break;
-        if (feof(in)) {
-            if (assembly) { status = write_assembly(data, used); break; }
-            int result = layout_process_cir(data, used, NULL);
+    unsigned char *data = NULL;
+    size_t used = 0;
+    int status = read_buffer(in, &data, &used, 0);
+    if (!status) {
+        if (assembly) status = write_assembly((const char *)data, used);
+        else {
+            int result = layout_process_cir((const char *)data, used, NULL);
+            status = 2;
             if (result != -2 && puts(result ? "invalid" : "ok") != EOF && !fflush(stdout))
                 status = result != 0;
-            break;
         }
-        capacity = capacity < limit ? capacity * 2 : limit + 1;
-        char *p = realloc(data, capacity);
-        if (!p) break;
-        data = p;
     }
     free(data);
     return status;
@@ -121,12 +143,8 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
 }
 
 static int process(struct arena *a, FILE *in, int check) {
-    size_t n = fread(a->source, 1, LIMIT + 1, in);
-    if (ferror(in)) return 2;
-    if (n > LIMIT) {
-        fputs("source exceeds 1 MiB\n", stderr);
-        return 2;
-    }
+    size_t n = 0;
+    if (read_buffer(in, &a->source, &n, 1)) return 2;
     if (check && ((n >= 16 && !memcmp(a->source,"ailig memory 0.4",16)) ||
                   (n >= 9 && !memcmp(a->source,"ailig 0.4",9)))) {
         extern int layout_freestanding_source(const char *, size_t, char **);
@@ -166,8 +184,6 @@ static int process(struct arena *a, FILE *in, int check) {
     return 0;
 }
 
-extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
-
 /* Pass two little-endian words to the bootstrap command recognizer.
    Unrecognized options retain the original input-path semantics. */
 static int command(const char *arg) {
@@ -192,8 +208,8 @@ int main(int argc, char **argv) {
         if (in != stdin) fclose(in);
         return rc;
     }
-    struct arena a = {.source = malloc(LIMIT + 1)};
-    int status = a.source ? process(&a, in, check) : 2;
+    struct arena a = {0};
+    int status = process(&a, in, check);
     if (in != stdin) fclose(in);
     free(a.tokens);
     free(a.source);

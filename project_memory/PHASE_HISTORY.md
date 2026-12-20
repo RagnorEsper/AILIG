@@ -545,3 +545,10 @@ sem Python ou Rust. O estágio inicial original ainda os rejeita.
 Comparações locais cobriram as 64 combinações de larguras dos três
 campos de m9_record_copy. Ver bootstrap/native-linux.txt e
 bootstrap/native-probes.txt. M10 aberto, CI remota pendente.
+
+## 2026-12-20 · Buffers do controlador
+
+Base 2f55e7b. AILIG decide capacidades e intervalos. Os quatro leitores
+reconstruídos na VM passaram nos limites de fonte e CIR, inclusive com um
+byte excedente, e nos exemplos de memória e registros. Conferidas também
+20.000 combinações de capacidade e intervalo. CI remota pendente.

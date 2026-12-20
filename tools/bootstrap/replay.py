@@ -81,6 +81,12 @@ def replay(isolated=False):
                         raise ValueError(f"stage {stage}: invalid memory transition")
                 if previous.graph.body.step(36, 8, 8, 3, 0) != 8:
                     raise ValueError(f"stage {stage}: invalid record alignment")
+                for action, first, second, expected in (
+                    (15, 256, 1, 512), (23, 1 << 26, 1, (1 << 64) - 1),
+                    (31, 0, 1, 256), (39, (4 << 32) | 3, 7, 7),
+                ):
+                    if previous.step(action, first, second) != expected:
+                        raise ValueError(f"stage {stage}: invalid buffer plan")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

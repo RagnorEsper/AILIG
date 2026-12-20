@@ -2,6 +2,7 @@ PROBE_START
 66d012b2b6896b8edf56420f903d341605f01ddc2356e60000b146348140d4d7  tools/bootstrap/probe.sh
 5912a14067f339f117b606c2d0c471cacd83e58b664d53f716cf20d20e4ad7d6  tools/bootstrap/test_memory.sh
 2399d118a0cb9ade9dddb29c6e6f536586b1799a365db37a02ff5007fcd3274c  tools/bootstrap/test_records.sh
+3bff1c5755d7679c0c1b05eb6c89cae194c071e84e16d0bed2114299e3d4f470  tools/bootstrap/test_buffers.sh
 1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab  probes/m4_stack_u64.ailig
 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03  probes/m4_stack_u64.json
 d22b13a503c868b40ea9988a48a286d336e3bc72059c16a0f619e2bc0db789a5  probes/m4_stack_u64.s
@@ -40,6 +41,8 @@ M4: identical CIR and assembly, 3 executions passed
 memory_exit=0
 M9: identical CIR and assembly, field copy and padding passed
 records_exit=0
+Buffers: source and CIR limits and overflow passed
+buffers_exit=0
 Testing /out/run1/stage3/reader
 m4_stack_u64 reference assembled
 m4_stack_u64 --validate accepted
@@ -58,6 +61,8 @@ M4: identical CIR and assembly, 3 executions passed
 memory_exit=0
 M9: identical CIR and assembly, field copy and padding passed
 records_exit=0
+Buffers: source and CIR limits and overflow passed
+buffers_exit=0
 Testing /out/run2/stage2/reader
 m4_stack_u64 reference assembled
 m4_stack_u64 --validate accepted
@@ -76,6 +81,8 @@ M4: identical CIR and assembly, 3 executions passed
 memory_exit=0
 M9: identical CIR and assembly, field copy and padding passed
 records_exit=0
+Buffers: source and CIR limits and overflow passed
+buffers_exit=0
 Testing /out/run2/stage3/reader
 m4_stack_u64 reference assembled
 m4_stack_u64 --validate accepted
@@ -94,4 +101,6 @@ M4: identical CIR and assembly, 3 executions passed
 memory_exit=0
 M9: identical CIR and assembly, field copy and padding passed
 records_exit=0
+Buffers: source and CIR limits and overflow passed
+buffers_exit=0
 PROBE_END

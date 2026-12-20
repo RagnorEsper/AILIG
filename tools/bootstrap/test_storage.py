@@ -335,6 +335,17 @@ end
             with self.subTest(pos=pos, value=value), self.assertRaises(ValueError):
                 storage.parse(self.module, bad)
 
+    def test_source_growth(self):
+        raw = (b"ailig 0.3\nmodule demo\nprofile pure\n"
+               b"export fn f(a:u64) -> u64\nblock entry(a:u64)\nreturn a\nend\n")
+        for boundary in (256, 512, 4096, 1048576):
+            for n in (boundary - 1, boundary, boundary + 1):
+                with self.subTest(size=n):
+                    result = subprocess.run([self.reader, "--validate"],
+                                            input=raw.ljust(n, b" "), capture_output=True)
+                    expected = (0, b"ok\n") if n <= 1048576 else (2, b"")
+                    self.assertEqual((result.returncode, result.stdout), expected)
+
     def test_boundaries(self):
         raw = b"# test\r\n  ailig 0.3\r\nmodule test\nprofile pure\n"
         data = subprocess.check_output([self.reader], input=raw)
