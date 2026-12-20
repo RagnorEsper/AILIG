@@ -162,11 +162,12 @@ e usa o nome completo. Os quatro bits inferiores do estado são a fase.
 O [teste integrado](../tools/bootstrap/test_signature.py) mostra a sequência.
 A entrada consome uma assinatura por vez. Tipos compostos e aliases permanecem fora deste recorte.
 
-## Bloco de entrada e retorno direto
+## Bloco de entrada, declarações locais e retorno
 
 A entrada `body(event,expected,output,state,word)` de
 [declaration.ailig](declaration.ailig) reconhece um único bloco
-`block entry(...)` seguido de `return nome` e `end`. Os parâmetros do bloco
+`block entry(...)` com zero ou mais declarações locais, seguido de
+`return nome` e `end`. Os parâmetros do bloco
 podem usar nomes diferentes dos declarados na assinatura. A sequência de
 tipos deve coincidir, incluindo sinal, largura e capacidade.
 
@@ -178,11 +179,23 @@ mantém a lista de parâmetros e a tabela de nomes em Python.
 - Em `expected`, forneça o próximo descritor da assinatura ou o máximo de
   u64 quando a lista acabar. Ao atingir a fase 8, registre o nome local
   com o descritor `state >> 8` e avance a lista.
+- Na fase 9, aceite outra declaração literal ou um retorno. Ao ler
+  `let`, o estado passa a 18. Para o identificador seguinte, consulte a
+  tabela de nomes do bloco e forneça em `expected` o descritor existente
+  ou o máximo de u64 se o nome estiver livre. A função rejeita a
+  redefinição de parâmetros e de valores locais.
+- Enquanto a fase for 2, envie os eventos da declaração e termine a linha
+  com o evento 10. O descritor fica em `state >> 4` após esse evento.
+  Para inteiros com sinal, a magnitude negativa e a positiva recebem o
+  mesmo descritor de tipo. Valide o conteúdo entre aspas com
+  [value.ailig](value.ailig) antes de inserir o nome na tabela. Uma falha
+  invalida a função inteira, mesmo que o retorno não use esse nome.
 - Na fase 13, forneça em `expected` o descritor associado ao nome devolvido
   ou o máximo de u64 se o nome não existir. A função em AILIG verifica a
   existência e a compatibilidade com o tipo de retorno.
 - O evento 5 após `end` devolve zero para sucesso. Pare ao receber o máximo
   de u64 em qualquer etapa.
 
-Esta entrada opera sobre tokens. A validação de linhas, declarações locais,
-operações e desvios ainda depende do compilador de referência.
+Esta entrada opera sobre tokens e usa um delimitador de linha fornecido
+pelo chamador para cada declaração. Expressões com operações, chamadas
+e desvios ainda dependem do compilador de referência.

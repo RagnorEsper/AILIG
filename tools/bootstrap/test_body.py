@@ -27,17 +27,43 @@ class BodyTests(unittest.TestCase):
         cls.artifact = compile_both(cls.path, (ROOT/"bootstrap/declaration.ailig").read_text(),
                                     entrypoint="body")
 
+        cls.values = cls.reader.path / "values"
+        cls.values.mkdir()
+        cls.validator = compile_both(cls.values, (ROOT/"bootstrap/value.ailig").read_text())
+
+    def valid_payload(self, tag, payload):
+        capacity, kind = divmod(tag, 16)
+        if kind >= 3:
+            return payload is None
+        if payload is None:
+            return False
+        state = 0
+        for byte in (*payload, 256):
+            result = execute_both(self.values, self.validator, [byte, capacity, kind, state])
+            self.assertEqual(result["status"], "succeeded")
+            state = result["receipt"]["result"]["value"]
+            if state == BAD:
+                return False
+        return True
+
     def validate(self, header, source):
         signature = self.reader.parse(header)
-        tokens = self.reader.scanner.scan(source)
-        if signature == BAD or not isinstance(tokens, list):
+        if signature == BAD:
             return False
+        tokens = []
+        for line in source.split(b"\n"):
+            events = self.reader.scanner.scan(line)
+            if not isinstance(events, list):
+                return False
+            tokens.extend(events)
+            tokens.append((10, b""))
         params, output = signature
         expected = iter(descriptor(t) for _, t in params)
         current = next(expected, BAD)
         symbols = {}
         state = 0
         previous = b""
+        local = payload = None
 
         def step(event, word, reference):
             args = [event, reference, descriptor(output), state, word]
@@ -47,6 +73,18 @@ class BodyTests(unittest.TestCase):
 
         for event, raw in tokens:
             phase = state & 15
+            if event == 10:
+                if phase == 2:
+                    state = step(10, 0, BAD)
+                    if state == BAD or local is None or not self.valid_payload(state >> 4, payload):
+                        return False
+                    symbols[local] = state >> 4
+                    local = payload = None
+                continue
+            if state == 18 and event == 1:
+                local = raw
+            if phase == 2 and event == 6:
+                payload = raw[1:-1]
             if event == 1 and phase in (4, 5):
                 if previous:
                     for a, b in zip_longest(previous, raw, fillvalue=0):
@@ -54,7 +92,7 @@ class BodyTests(unittest.TestCase):
                         if state == BAD:
                             return False
                 previous = raw
-            reference = symbols.get(raw, BAD) if phase == 13 else current
+            reference = symbols.get(raw, BAD) if phase == 13 or state == 18 else current
             words = raw if event == 2 else [int.from_bytes(raw, "little") if len(raw) <= 8 else 0]
             for index, word in enumerate(words):
                 state = step(8 if index else event, word, reference)
@@ -98,3 +136,37 @@ class BodyTests(unittest.TestCase):
                      b"block entry(x:u8) return x", b"block entry(x:u8) return x end end",
                      b"block entry(x:u8) return 1 end"]:
             self.assertFalse(self.validate(b"fn f(x:u8) -> u8", body), body)
+
+    def test_locals(self):
+        cases = [
+            ("i8", ["let n:i8 = -128"], "n", True),
+            ("bool", ["let n:u8 = 1", "let ok:bool = true"], "ok", True),
+            ("u8", ["let n:u8 = 255", "let ok:bool = false"], "n", True),
+            ("u8", ["let n:u8 = 1"], "x", True),
+            ("string<3>", ['let s:string<3> = "abc"'], "s", True),
+            ("bytes<1>", ['let b:bytes<1> = bytes"_w"'], "b", True),
+            ("char", ['let c:char = char"é"'], "c", True),
+            ("u8", ["let x:u8 = 1"], "x", False),
+            ("u8", ["let n:u8 = 1", "let n:u8 = 2"], "n", False),
+            ("u8", ["let n:u8 = 256"], "x", False),
+            ("u8", ["let n:i8 = 1"], "n", False),
+            ("bytes<2>", ['let b:bytes<1> = bytes"_w"'], "b", False),
+            ("char", ['let c:char = char"ab"'], "c", False),
+            ("u8", ['let b:bytes<1> = bytes"AB"'], "x", False),
+            ("u8", ["let n:u8 ="], "n", False),
+            ("u8", ["let n:u8 = 1"], "unknown", False),
+        ]
+        for result, declarations, name, expected in cases:
+            header = f"export fn f(a:u8) -> {result}"
+            body = "\n".join(["  block entry(x:u8)", *("    "+d for d in declarations),
+                              "    return "+name, "end"])
+            with self.subTest(body=body, result=result):
+                source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+                try:
+                    compile_g_structured_0_3(source)
+                except (ValueError, BoundedSyntaxError):
+                    accepted = False
+                else:
+                    accepted = True
+                self.assertEqual(accepted, expected)
+                self.assertEqual(self.validate(header.encode(), body.encode()), expected)
