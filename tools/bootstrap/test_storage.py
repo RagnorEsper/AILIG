@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from ailig.canonical import canonical_bytes
+from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from tools.bootstrap import native, storage
 
 
@@ -37,6 +39,9 @@ class StorageTests(unittest.TestCase):
                 self.assertEqual(storage.parse(self.module, data), "ok")
                 source, linked = storage.compile_file(self.reader, self.module, path)
             self.assertEqual(source, raw)
+            reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
+            self.assertEqual(canonical_bytes(linked), reference)
+            self.assertEqual(subprocess.check_output([self.reader, "--cir", path]), reference)
             self.assertEqual(linked, storage.compile_file(self.reader, self.oracle, path)[1])
             if os.getenv("AILIG_ISOLATED") == "1":
                 with tempfile.TemporaryDirectory() as tmp:
@@ -48,6 +53,26 @@ class StorageTests(unittest.TestCase):
                     self.assertEqual(got, data)
                     command = ["unshare", "-Ur", "--", "chroot", tmp, "/reader", "--validate"]
                     self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
+                    command[-1] = "--cir"
+                    self.assertEqual(subprocess.check_output(command, input=raw), reference)
+
+    def test_cir_scalars(self):
+        source = (b"ailig 0.3\nmodule demo\nprofile pure\n"
+                  b"export fn f(value:u64) -> u64\n  block entry(value:u64)\n"
+                  b"    let param:u64 = 18446744073709551615\n"
+                  b"    let n:u64 = u64.add.wrapping value param\n    return n\nend\n")
+        flag = (b"ailig 0.3\nmodule demo\nprofile pure\n"
+                b"export fn f() -> bool\n  block entry()\n"
+                b"    let x:bool = true\n    return x\nend\n")
+        for raw in (source, flag, flag.replace(b"true", b"false")):
+            reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
+            self.assertEqual(subprocess.check_output([self.reader, "--cir"], input=raw), reference)
+        for raw in (source.replace(b"return n", b"return missing"),
+                    source.replace(b"18446744073709551615", b"1").replace(b"u64", b"u8"),
+                    source.replace(b"end", b"")):
+            result = subprocess.run([self.reader, "--cir"], input=raw, capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, b"")
 
     def test_standalone_module(self):
         header = "ailig 0.3\nmodule demo\nprofile pure\n"

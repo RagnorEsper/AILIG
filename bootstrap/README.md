@@ -373,10 +373,11 @@ iniciada pelo commit 99f5b7b, com as extensões do emissor identificadas por
 hash no [registro local](hosted-linux.json). A confiança na ferramenta
 inicial e nas ferramentas externas permanece uma premissa.
 
-Nas passagens 2 e 3, a biblioteca anterior lê os tokens, verifica os
-tipos e os grafos com o controlador Python. A [conversão](../tools/bootstrap/lower.py)
-aceita apenas o subconjunto escalar usado pelos componentes. Os construtores
-de CIR e o emissor continuam em Python. A [reprodução](../tools/bootstrap/replay.py)
+Nas passagens 2 e 3, a biblioteca anterior verifica os tipos e grafos e
+[gera a CIR em C](../tools/bootstrap/cir.inc). O controlador Python valida
+a CIR resultante e emite assembly. A [conversão Python](../tools/bootstrap/lower.py)
+permanece disponível para comparação com o percurso nativo.
+A [reprodução](../tools/bootstrap/replay.py)
 compara hashes do CIR canônico e bytes das bibliotecas e dos executáveis
 de teste nas seis passagens de duas construções em diretórios novos no
 mesmo host. Cada passagem também verifica os seis arquivos de origem.
@@ -391,8 +392,9 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces atuais recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
-Ainda é preciso portar os registros de tipos, a validação de CIR, os diagnósticos, a emissão e
-a CLI, e repetir a construção completa em ambiente sem Python e Rust.
+Ainda é preciso ampliar o suporte de tipos, portar a validação independente
+de CIR, os diagnósticos, a emissão de código de máquina e a CLI completa,
+e repetir a construção em ambiente sem Python e Rust.
 A igualdade das bibliotecas parciais não comprova a do compilador completo.
 
 ## Leitor estático Linux x86-64
@@ -401,6 +403,7 @@ A igualdade das bibliotecas parciais não comprova a do compilador completo.
 python -m tools.bootstrap.storage ./ailig-read
 ./ailig-read bootstrap/module.ailig > module.tokens
 ./ailig-read --validate bootstrap/module.ailig
+./ailig-read --cir bootstrap/module.ailig > module.cir.json
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
@@ -418,7 +421,15 @@ ou Rust. O resultado `ok` corresponde ao código 0. Os diagnósticos
 podem encerrar a leitura antes da emissão do diagnóstico de módulo.
 O modo de validação usa memória adicional para escopos e grafos.
 
-A saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
+Com `--cir`, o leitor valida a fonte e escreve o JSON canônico da CIR
+estruturada 0.3 sem quebra de linha final. O subconjunto de bootstrap usa
+`bool`, `u32` e `u64`. A saída inclui descritores ordenados, interface,
+corpos, pontos de entrada e os hashes SHA-256 dos objetos sem o próprio
+campo de hash. Cada buffer de JSON tem limite de 64 MiB. O leitor só
+escreve a saída após concluir a conversão. O teste compara os bytes dos
+seis componentes com os do compilador de referência.
+
+Sem opções, a saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
 Seguem os bytes originais e registros de linha, evento, deslocamento e
 comprimento. Os números são u32 little-endian. A primeira linha é 1 e o
 primeiro byte é 0. Linhas vazias e comentários de linha ficam na fonte
@@ -495,8 +506,8 @@ O controlador C registra as assinaturas e consulta `module.ailig` para
 verificar a ordem dos nomes e a contagem de exportações. A segunda passagem
 valida os corpos com todas as assinaturas disponíveis. A busca de ciclos
 percorre também os componentes privados. A CLI estática reutiliza os tokens
-do leitor em memória. A compilação ainda usa Python para gerar CIR e código
-de máquina e para coordenar a reconstrução.
+do leitor em memória. Python ainda valida a CIR
+na reconstrução hospedada, emite assembly e coordena as passagens.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

@@ -443,3 +443,11 @@ A partir de 285f2ab, o leitor aceita --validate e usa module.ailig para
 validar a ordem e as exportações. Onze casos de módulos coincidiram com
 a referência no Windows com adaptação de ABI. O ELF estático validou os
 seis componentes sob emulação x86-64. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Geração nativa de CIR escalar
+
+A partir de 94101fd, o leitor com --cir e a biblioteca nativa geram CIR
+estruturada 0.3 para bool, u32 e u64. Os seis componentes produziram os
+mesmos bytes do compilador de referência no Windows com adaptação de ABI
+e no ELF estático sob emulação x86-64. A validação independente da CIR e a
+emissão de assembly ainda usam Python. Linux isolado e CI pendentes.

@@ -265,7 +265,7 @@ struct layout {
     struct input_token *events;
     size_t event_capacity;
     size_t used, capacity, bytes, tokens, function, block;
-    int open;
+    int open, validated;
 };
 
 void *layout_new(void) { return calloc(1, sizeof(struct layout)); }
@@ -306,6 +306,7 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
         memcpy(cursor, tokens[i].text, tokens[i].length);
         cursor += tokens[i].length;
     }
+    l->validated = 0;
     size_t row = l->used++;
     l->rows[row] = (struct token_row){copy, count, 0};
     l->bytes += bytes;
@@ -778,21 +779,25 @@ int layout_module(struct layout *l) {
         if (result) goto done;
     }
     result = records_walk(functions, NULL, NULL, 0);
+    l->validated = result == 0;
 done:
     records_free(functions);
     return result;
 }
 
+#include "cir.inc"
+
 /* The static reader already owns both arrays. Avoid serializing a second
    copy of the source and token records for an in-process validation. */
 int layout_validate_tokens(const unsigned char *source, uint32_t size,
-                           const unsigned char *records, uint32_t count) {
+                           const unsigned char *records, uint32_t count, char **cir) {
     if (!source || !records || !count || count > size || size > MAX_ITEMS) return -2;
     struct layout *l = layout_new();
     if (!l) return -2;
     struct input_token name;
     int rc = decode_rows(l, source, size, records, count, &name);
     int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
+    if (!result && cir) result = layout_cir(l, name.text, name.length, cir);
     layout_free(l);
     return result;
 }

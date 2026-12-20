@@ -6,6 +6,9 @@ from ailig.typed_module_0_3 import build_typed_module_interface_0_3
 
 
 def lower(module, bodies):
+    if hasattr(bodies, "lower"):
+        return bodies.lower(module)
+
     types = {}
 
     def register(node):
@@ -67,8 +70,9 @@ def block(name, parameters, outputs, statements):
         _, key, _, kind, _, op, *args = line
         tag = outputs[key]
         operation = dict(id=key, effects=[], outputs=[dict(name="value", type_sha256=tag)])
-        if op.isdecimal():
-            inputs = [dict(name="literal", literal=int(op), type_sha256=tag)]
+        if op.isdecimal() or op in ("true", "false"):
+            literal = int(op) if op.isdecimal() else op == "true"
+            inputs = [dict(name="literal", literal=literal, type_sha256=tag)]
             op = "const." + kind
         else:
             if op == "call":

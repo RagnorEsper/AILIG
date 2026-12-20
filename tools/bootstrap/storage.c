@@ -63,13 +63,22 @@ static int space(unsigned char c) {
 }
 
 extern int layout_validate_tokens(const unsigned char *, uint32_t,
-                                  const unsigned char *, uint32_t);
+                                  const unsigned char *, uint32_t, char **);
+extern void layout_cir_free(char *);
 
-static int validate(const struct arena *a, uint32_t size) {
-    int result = layout_validate_tokens(a->source, size, (const unsigned char *)a->tokens, a->used);
+static int validate(const struct arena *a, uint32_t size, int emit_cir) {
+    char *cir = NULL;
+    int result = layout_validate_tokens(a->source, size, (const unsigned char *)a->tokens,
+                                        a->used, emit_cir ? &cir : NULL);
     if (result == -2) return 2;
     const char *message = result == 0 ? "ok" : result == 3 ? "cycle" :
                           result == 4 ? "unreachable" : "invalid";
+    if (emit_cir) {
+        if (result) { fprintf(stderr, "%s\n", message); return 1; }
+        int failed = fputs(cir, stdout) == EOF || fflush(stdout);
+        layout_cir_free(cir);
+        return failed ? 2 : 0;
+    }
     if (puts(message) == EOF || fflush(stdout)) return 2;
     return result != 0;
 }
@@ -95,7 +104,7 @@ static int process(struct arena *a, FILE *in, int check) {
     }
     if (!a->used) return 1;
     uint32_t header[] = {n, a->used};
-    if (check) return validate(a, n);
+    if (check) return validate(a, n, check == 2);
     if (fwrite("AILTOK01", 1, 8, stdout) != 8 ||
         fwrite(header, sizeof(header), 1, stdout) != 1 ||
         fwrite(a->source, 1, n, stdout) != n ||
@@ -106,6 +115,7 @@ static int process(struct arena *a, FILE *in, int check) {
 
 int main(int argc, char **argv) {
     int check = argc > 1 && !strcmp(argv[1], "--validate");
+    if (argc > 1 && !strcmp(argv[1], "--cir")) check = 2;
     if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
