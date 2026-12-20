@@ -76,6 +76,8 @@ class Signature:
 
 
 class Body:
+    make_symbols = dict
+
     def __init__(self, step, value_step, reader):
         self.step = step
         self.value_step = value_step
@@ -111,7 +113,7 @@ class Body:
         params, output = signature
         expected = iter(descriptor(t) for _, t in params)
         current = next(expected, BAD)
-        symbols = {}
+        symbols = self.make_symbols()
         state = 0
         previous = b""
         local = payload = None
@@ -221,6 +223,8 @@ class Flow:
 
 
 class Graph:
+    make_targets = dict
+
     def __init__(self, step, reader, body, flow):
         self.step = step
         self.reader = reader
@@ -263,7 +267,7 @@ class Graph:
             return "invalid"
         params, output = signature
         blocks = {}
-        targets = {}
+        targets = self.make_targets()
         for line in lines[1:-1]:
             if line[0] == (1, b"block"):
                 if len(line) < 4 or line[1][0] != 1 or line[1][1] in blocks:
@@ -308,6 +312,8 @@ class Graph:
 
 
 class Module:
+    make_functions = dict
+
     def __init__(self, step, graph):
         self.step = step
         self.graph = graph
@@ -336,7 +342,7 @@ class Module:
         if (not isinstance(module, list) or len(module) != 2
                 or module[0] != (1, b"module") or module[1][0] != 1):
             return "invalid"
-        functions = {}
+        functions = self.make_functions()
         bodies = {}
         previous = b""
         exports = 0

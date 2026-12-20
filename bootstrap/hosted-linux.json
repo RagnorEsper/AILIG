@@ -10,10 +10,12 @@
   "host_sources": {
     "ailig/backends/x86_64_scalar_0_1.py": "14e5c68d15b41e8db09ef7da1f630e663b64d5a49d154a7f89875e3c10871867",
     "ailig/g_structured_parser_0_3.py": "aebdd085cdd89bcdca6d196052f09aff9cc0a828e4a44523ebc2c9a6fdfe2ab0",
-    "tools/bootstrap/driver.py": "66372b04dab1f48c083f6aea8256b0775e3949a9ccfda63da64c2a06da17a9fb",
+    "tools/bootstrap/driver.py": "fb351b26b57bc7a4750d0e3d308c32a22f56ab7e2694ca190a1c69e915f751a5",
     "tools/bootstrap/lower.py": "9eb7aed304568c077938b504be0b2d10f5577e93c4e9be259e5c8d050122289b",
-    "tools/bootstrap/native.py": "b5c7e6ff0bda99bfd6e6215f0e8b19101e9bb910984dc1dbd4148916406db3d2",
-    "tools/bootstrap/replay.py": "0b9a0193c58181ecce70af4e6a7e26e424dbab6f03ddfd1a263157d3ae66f169",
+    "tools/bootstrap/native.py": "b39253a9ea0bff3eb90a9645b59914e52a3dae8ad51fc263fcccb28afaaa3ab6",
+    "tools/bootstrap/replay.py": "5012cba022d85042abeaab89120d9ddb053f28413a6235ffd6ce58f58131e7d5",
+    "tools/bootstrap/scopes.c": "15a9748fce651f4b93514acef33cf7e71578c1664ba4c6a70cf81741a10d0479",
+    "tools/bootstrap/scopes.py": "7ae5856f680602d8a9fd72f50627af894f47e354de4d91ea26fa70ba8f74c847",
     "tools/bootstrap/static.py": "b3373da956754ed6044d3d2ef4d39a4febfcb6baad7fa750b69e1dd5a06d5fb5",
     "tools/bootstrap/storage.c": "f7f157472b361cea996fc0a495b36e054e2534be8dd4c5d7cbd221392a21a2a8",
     "tools/bootstrap/storage.py": "e85f07a228697cf4c471690e9c495150b2e28053ccefda2ceeb98299b9d0c55f"
@@ -42,6 +44,7 @@
     ]
   ],
   "scope": "hosted recognizers only",
+  "scopes_sha256": "fa2d829d5db30f61f8ee87a4694365ac10de3e4fb871a517367b29cf5e82de77",
   "static": {
     "isolated": true,
     "sha256": "c3ef516ba8af765caf3f2898b40acd49d08a8ae277b7fc8778d28f716c52f84e",

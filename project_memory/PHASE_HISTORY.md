@@ -381,3 +381,7 @@ A [reconstrução parcial](../bootstrap/hosted-linux.json) reproduziu seis compo
 ## 2026-12-20 · Leitura nativa e armazenamento de tokens
 
 O [leitor estático](../tools/bootstrap/storage.c) usa C e AILIG para ler e indexar até 1 MiB por fonte nas passagens 2 e 3. Os seis arquivos passaram em isolamento sem Python ou Rust. A compilação completa ainda requer Python.
+
+## 2026-12-20 · Escopos e grafos nativos
+
+O [controlador nativo de escopos](../tools/bootstrap/scopes.c) indexa símbolos, funções e destinos e mantém a pilha de travessia com transições em AILIG. Testes com 4.096 símbolos, 20.001 nós e execução estática isolada.

@@ -54,10 +54,10 @@ def replay(isolated=False):
     dependencies["python"] = checksum(sys.executable)
     host = {str(p.relative_to(ROOT)): checksum(p) for p in [
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
-        *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage")),
-        ROOT / "tools/bootstrap/storage.c"
+        *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
+        ROOT / "tools/bootstrap/storage.c", ROOT / "tools/bootstrap/scopes.c"
     ]}
-    return {"reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
+    return {"scopes_sha256": baseline[1]["scopes"], "reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
             "static": {"sha256": hashlib.sha256(static_binary).hexdigest(),
                        "vectors": len(vectors), "isolated": isolated},
             "machine": platform.machine(), "tools": dependencies,

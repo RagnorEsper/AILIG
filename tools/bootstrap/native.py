@@ -10,7 +10,7 @@ import tempfile
 
 from ailig.backends.x86_64_scalar_0_1 import _function_lines
 from ailig.canonical import canonical_bytes
-from tools.bootstrap import storage
+from tools.bootstrap import scopes, storage
 from tools.bootstrap import driver
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,7 +70,12 @@ def build(directory, previous=None, reader=None):
                    input="".join(parts).encode(), check=True)
     subprocess.run(["ld", "-shared", "--build-id=none", "-z", "noexecstack", "-z", "defs",
                     "-o", lib, directory / "bootstrap.o"], check=True)
-    return lib, {"sources": inputs, "cir": cir, "sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
+    runtime = directory / "scopes.so"
+    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-fPIC",
+                    "-shared", "-Wl,-z,defs,-z,noexecstack,--build-id=none",
+                    Path(__file__).with_name("scopes.c"), directory / "bootstrap.o",
+                    "-o", runtime], check=True)
+    return lib, {"scopes": hashlib.sha256(runtime.read_bytes()).hexdigest(), "sources": inputs, "cir": cir, "sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
 
 
 def recognizer(lib, record=None):
@@ -94,7 +99,11 @@ def recognizer(lib, record=None):
     body = driver.Body(bind("declaration", "body"), bind("value"), reader)
     flow = driver.Flow(bind("flow"), reader)
     graph = driver.Graph(bind("graph"), reader, body, flow)
-    return driver.Module(bind("module"), graph)
+    module = driver.Module(bind("module"), graph)
+    # The trace oracle records individual graph transitions via the Python walk.
+    if record is None:
+        scopes.attach(module, ctypes.CDLL(str(lib.with_name("scopes.so").resolve())))
+    return module
 
 
 def main():
