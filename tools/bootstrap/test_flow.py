@@ -36,6 +36,9 @@ class FlowTests(unittest.TestCase):
         tokens = self.reader.scanner.scan(line.encode())
         if not isinstance(tokens, list):
             return False
+        return self.validate_tokens(tokens, symbols, targets, [])
+
+    def validate_tokens(self, tokens, symbols, targets, edges):
         state = 0
         params = iter(())
         expected = BAD
@@ -47,6 +50,7 @@ class FlowTests(unittest.TestCase):
                 reference = symbols.get(raw, BAD)
             elif phase in (3, 4, 5):
                 reference, types = targets.get(raw, (0, ()))
+                edges.append(raw)
                 params = iter(types)
                 expected = next(params, BAD)
             elif phase in (7, 8) and event == 1:

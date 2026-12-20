@@ -21,6 +21,7 @@ jobs:
           - tools.bootstrap.test_declaration
           - tools.bootstrap.test_signature
           - tools.bootstrap.test_flow
+          - tools.bootstrap.test_graph
           - tools.bootstrap.test_body.BodyTests.test_functions tools.bootstrap.test_body.BodyTests.test_structure
           - tools.bootstrap.test_body.BodyTests.test_locals
           - tools.bootstrap.test_body.BodyTests.test_arithmetic

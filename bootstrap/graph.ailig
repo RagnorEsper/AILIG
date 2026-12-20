@@ -1,0 +1,55 @@
+ailig 0.3
+module bootstrap.graph
+profile pure
+export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
+  block entry(action:u64,color:u64,count:u64,visited:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq count zero
+    let excess:bool = u64.lt count visited
+    let invalid:bool = bool.or empty excess
+    branch invalid then bad() else dispatch(action,color,count,visited)
+  block dispatch(a:u64,c:u64,n:u64,v:u64)
+    let two:u64 = 2
+    let final:bool = u64.eq a two
+    branch final then finish(n,v) else visit(a,c,n,v)
+  block visit(a:u64,c:u64,n:u64,v:u64)
+    let zero:u64 = 0
+    let enter:bool = u64.eq a zero
+    branch enter then inspect(c,n,v) else leave(a,c)
+  block inspect(c:u64,n:u64,v:u64)
+    let zero:u64 = 0
+    let fresh:bool = u64.eq c zero
+    branch fresh then start(n,v) else revisit(c)
+  block start(n:u64,v:u64)
+    let room:bool = u64.lt v n
+    let active:u64 = 1
+    branch room then done(active) else bad()
+  block revisit(c:u64)
+    let one:u64 = 1
+    let active:bool = u64.eq c one
+    let cycle:u64 = 3
+    branch active then done(cycle) else shared(c)
+  block shared(c:u64)
+    let two:u64 = 2
+    let closed:bool = u64.eq c two
+    branch closed then done(two) else bad()
+  block leave(a:u64,c:u64)
+    let one:u64 = 1
+    let exit:bool = u64.eq a one
+    let active:bool = u64.eq c one
+    let valid:bool = bool.and exit active
+    let closed:u64 = 2
+    branch valid then done(closed) else bad()
+  block finish(n:u64,v:u64)
+    let complete:bool = u64.eq n v
+    let zero:u64 = 0
+    branch complete then done(zero) else unreachable()
+  block unreachable()
+    let error:u64 = 4
+    return error
+  block done(result:u64)
+    return result
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end

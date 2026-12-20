@@ -33,6 +33,9 @@ class SignatureTests(unittest.TestCase):
         tokens = self.scanner.scan(source)
         if not isinstance(tokens, list):
             return BAD
+        return self.parse_tokens(tokens)
+
+    def parse_tokens(self, tokens):
         state = 0
         previous = b""
         params = []

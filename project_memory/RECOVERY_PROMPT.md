@@ -63,3 +63,5 @@ Execute `python -m unittest tools.bootstrap.test_signature` para verificar assin
 Execute `python -m unittest tools.bootstrap.test_body` para verificar o bloco de entrada, as declarações locais, a aritmética inteira, as comparações, a lógica booleana, as operações bit a bit, os deslocamentos, as conversões, as chamadas diretas e os retornos.
 
 Execute `python -m unittest tools.bootstrap.test_flow` para verificar os terminadores de fluxo.
+
+Execute `python -m unittest tools.bootstrap.test_graph` para verificar funções com múltiplos blocos antes de integrar o grafo de chamadas.

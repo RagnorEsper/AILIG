@@ -307,5 +307,23 @@ Use os quatro bits inferiores do estado para escolher os dados da chamada.
 - Para palavras-chave e pontuação, envie o texto em `word` como nas declarações.
 
 O [chamador de teste](../tools/bootstrap/test_flow.py) fornece as tabelas
-de nomes e de destinos. O módulo exige listas sem itens vazios. A análise
-do grafo completo e a integração com a entrada `body` continuam pendentes.
+de nomes e de destinos. O módulo exige listas sem itens vazios.
+
+### Grafo de uma função
+
+O [teste integrado](../tools/bootstrap/test_graph.py) coleta as assinaturas
+antes de validar cada bloco com escopo próprio. Isso permite saltos para
+blocos declarados depois do uso. A entrada `body` verifica os parâmetros,
+os valores locais e os retornos. O módulo `flow` verifica as arestas.
+
+Em [graph.ailig](graph.ailig), `main(action,color,count,visited)` recebe a
+ação (0 visitar, 1 sair, 2 concluir), a cor (0 novo, 1 ativo, 2 fechado),
+o total de blocos e quantos já foram descobertos. O resultado 1 abre um
+bloco e 2 fecha ou ignora um bloco já fechado. Revisitar um bloco ativo
+produz 3 (ciclo). Ao concluir, 4 indica blocos inacessíveis e 0 indica
+sucesso. Contagens fora dos limites retornam o máximo de u64.
+
+O controlador experimental em Python mantém a pilha, as cores e as tabelas.
+A busca começa em `entry`, portanto um ciclo isolado em um componente
+inacessível é reportado como inacessibilidade. A integração ainda se limita
+ao ambiente de testes de funções individuais.
