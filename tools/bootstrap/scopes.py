@@ -200,7 +200,6 @@ class NativeLayout(Layout):
         return status == 1
 
     def lower(self, name):
-        from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
         output = c.c_void_p()
         status = self.lib.layout_cir(self.ptr, name, len(name), c.byref(output))
         if status == -2:
@@ -208,10 +207,15 @@ class NativeLayout(Layout):
         if status:
             raise ValueError("unsupported bootstrap CIR")
         try:
-            linked = json.loads(c.string_at(output))
+            data = c.string_at(output)
+            status = self.lib.layout_check_cir(data, len(data))
+            if status == -2:
+                raise MemoryError("native CIR validation limit")
+            if status:
+                raise ValueError("native CIR validation failed")
+            return json.loads(data)
         finally:
             self.lib.layout_cir_free(output)
-        return validate_structured_linked_module_0_3(linked)
 
     def check_module(self):
         return verdict(self.lib.layout_module(self.ptr))
@@ -229,6 +233,7 @@ def attach(module, lib):
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
     lib.layout_declare.argtypes = [ptr, size, ptr, c.c_int]
+    lib.layout_check_cir.argtypes = [key, size]
     lib.layout_cir.argtypes = [ptr, key, size, c.POINTER(ptr)]
     lib.layout_cir_free.argtypes = [ptr]
     lib.layout_cir_free.restype = None

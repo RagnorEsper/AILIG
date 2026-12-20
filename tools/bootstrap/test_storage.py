@@ -1,4 +1,5 @@
 """Exercise the actual static reader with files, pipes and an optional empty root."""
+from copy import deepcopy
 import os
 from pathlib import Path
 import struct
@@ -7,7 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ailig.canonical import canonical_bytes
+from ailig.canonical import canonical_bytes, canonical_hash
+from ailig.structured_linked_module_0_3 import validate_structured_linked_module_0_3
 from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from tools.bootstrap import native, storage
 
@@ -41,6 +43,8 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(source, raw)
             reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
             self.assertEqual(canonical_bytes(linked), reference)
+            self.assertEqual(subprocess.check_output([self.reader, "--check-cir"], input=reference),
+                             b"ok\n")
             self.assertEqual(subprocess.check_output([self.reader, "--cir", path]), reference)
             self.assertEqual(linked, storage.compile_file(self.reader, self.oracle, path)[1])
             if os.getenv("AILIG_ISOLATED") == "1":
@@ -55,6 +59,87 @@ class StorageTests(unittest.TestCase):
                     self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
                     command[-1] = "--cir"
                     self.assertEqual(subprocess.check_output(command, input=raw), reference)
+                    command[-1] = "--check-cir"
+                    self.assertEqual(subprocess.check_output(command, input=reference), b"ok\n")
+
+    def test_check_cir(self):
+        source = """ailig 0.3
+module demo
+profile pure
+export fn a(x:u64) -> u64
+  block entry(x:u64)
+    let n:u64 = call b x
+    return n
+end
+fn b(x:u64) -> u64
+  block entry(x:u64)
+    let flag:bool = u64.eq x x
+    branch flag then left(x) else right(x)
+  block left(x:u64)
+    let n:u64 = 7
+    return n
+  block right(x:u64)
+    return x
+end
+"""
+        linked = compile_g_structured_0_3(source)[2]
+        raw = canonical_bytes(linked)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "module.json"
+            path.write_bytes(raw)
+            self.assertEqual(subprocess.check_output([self.reader, "--check-cir", path]), b"ok\n")
+
+        def reject(data):
+            result = subprocess.run([self.reader, "--check-cir"], input=data, capture_output=True)
+            self.assertEqual((result.returncode, result.stdout), (1, b"invalid\n"))
+
+        for data in (b"", raw[:-1], raw + b" ", raw.replace(b'"literal":7', b'"literal":8'),
+                     b'{"a":1,"a":2}', b"[" * 40 + b"]" * 40, b"{}", b"null"):
+            reject(data)
+
+        def sign(obj, key):
+            obj[key] = canonical_hash({k: v for k, v in obj.items() if k != key})
+
+        # Recompute enclosing identities so invalid semantics reach the verifier.
+        for case in ("source", "width", "branch", "cycle", "recursive", "private",
+                     "order", "port", "body_hash", "module_hash", "type_hash"):
+            with self.subTest(case=case):
+                doc = deepcopy(linked)
+                a, b = doc["bodies"]
+                entry, left, right = b["blocks"]
+                term = entry["terminator"]
+                if case == "source":
+                    right["terminator"]["value"]["source"] = "param:unknown"
+                elif case == "width":
+                    left["operations"][0]["inputs"][0]["literal"] = 1 << 64
+                elif case == "branch":
+                    term["false_target"] = term["true_target"]
+                elif case == "cycle":
+                    term["true_target"] = "entry"
+                elif case == "recursive":
+                    a["blocks"][0]["operations"][0]["callee"] = "a"
+                elif case == "private":
+                    doc["entrypoints"] = ["b"]
+                elif case == "order":
+                    doc["bodies"].reverse()
+                elif case == "port":
+                    entry["operations"][0]["inputs"][0]["name"] = "wrong"
+                elif case in ("module_hash", "type_hash"):
+                    api = doc["interface"]
+                    if case == "module_hash":
+                        api["module_sha256"] = "0" * 64
+                    else:
+                        api["types"][0]["type_sha256"] = "0" * 64
+                        sign(api, "module_sha256")
+                    a["interface"] = b["interface"] = api
+                for body in doc["bodies"]:
+                    sign(body, "body_sha256")
+                if case == "body_hash":
+                    b["body_sha256"] = "0" * 64
+                sign(doc, "linked_sha256")
+                with self.assertRaises(ValueError):
+                    validate_structured_linked_module_0_3(doc)
+                reject(canonical_bytes(doc))
 
     def test_cir_scalars(self):
         source = (b"ailig 0.3\nmodule demo\nprofile pure\n"

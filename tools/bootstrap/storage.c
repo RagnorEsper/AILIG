@@ -65,6 +65,31 @@ static int space(unsigned char c) {
 extern int layout_validate_tokens(const unsigned char *, uint32_t,
                                   const unsigned char *, uint32_t, char **);
 extern void layout_cir_free(char *);
+extern int layout_check_cir(const char *, size_t);
+
+static int check_cir_file(FILE *in) {
+    size_t capacity = 4096, used = 0;
+    const size_t limit = 64 * 1024 * 1024;
+    char *data = malloc(capacity);
+    if (!data) return 2;
+    int status = 2;
+    for (;;) {
+        used += fread(data + used, 1, capacity - used, in);
+        if (ferror(in) || used > limit) break;
+        if (feof(in)) {
+            int result = layout_check_cir(data, used);
+            if (result != -2 && puts(result ? "invalid" : "ok") != EOF && !fflush(stdout))
+                status = result != 0;
+            break;
+        }
+        capacity = capacity < limit ? capacity * 2 : limit + 1;
+        char *p = realloc(data, capacity);
+        if (!p) break;
+        data = p;
+    }
+    free(data);
+    return status;
+}
 
 static int validate(const struct arena *a, uint32_t size, int emit_cir) {
     char *cir = NULL;
@@ -116,10 +141,16 @@ static int process(struct arena *a, FILE *in, int check) {
 int main(int argc, char **argv) {
     int check = argc > 1 && !strcmp(argv[1], "--validate");
     if (argc > 1 && !strcmp(argv[1], "--cir")) check = 2;
+    if (argc > 1 && !strcmp(argv[1], "--check-cir")) check = 3;
     if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
     if (!in) { perror("source"); return 2; }
+    if (check == 3) {
+        int rc = check_cir_file(in);
+        if (in != stdin) fclose(in);
+        return rc;
+    }
     struct arena a = {.source = malloc(LIMIT + 1)};
     int status = a.source ? process(&a, in, check) : 2;
     if (in != stdin) fclose(in);

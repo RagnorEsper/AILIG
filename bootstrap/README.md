@@ -374,8 +374,9 @@ hash no [registro local](hosted-linux.json). A confiança na ferramenta
 inicial e nas ferramentas externas permanece uma premissa.
 
 Nas passagens 2 e 3, a biblioteca anterior verifica os tipos e grafos e
-[gera a CIR em C](../tools/bootstrap/cir.inc). O controlador Python valida
-a CIR resultante e emite assembly. A [conversão Python](../tools/bootstrap/lower.py)
+[gera a CIR em C](../tools/bootstrap/cir.inc). O [validador nativo](../tools/bootstrap/check_cir.inc)
+verifica os bytes resultantes antes da emissão de assembly em Python.
+A [conversão Python](../tools/bootstrap/lower.py)
 permanece disponível para comparação com o percurso nativo.
 A [reprodução](../tools/bootstrap/replay.py)
 compara hashes do CIR canônico e bytes das bibliotecas e dos executáveis
@@ -392,8 +393,8 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces atuais recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
-Ainda é preciso ampliar o suporte de tipos, portar a validação independente
-de CIR, os diagnósticos, a emissão de código de máquina e a CLI completa,
+Ainda é preciso ampliar o suporte de tipos, portar os diagnósticos,
+a emissão de código de máquina e a CLI completa,
 e repetir a construção em ambiente sem Python e Rust.
 A igualdade das bibliotecas parciais não comprova a do compilador completo.
 
@@ -404,6 +405,7 @@ python -m tools.bootstrap.storage ./ailig-read
 ./ailig-read bootstrap/module.ailig > module.tokens
 ./ailig-read --validate bootstrap/module.ailig
 ./ailig-read --cir bootstrap/module.ailig > module.cir.json
+./ailig-read --check-cir module.cir.json
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
@@ -426,8 +428,18 @@ estruturada 0.3 sem quebra de linha final. O subconjunto de bootstrap usa
 `bool`, `u32` e `u64`. A saída inclui descritores ordenados, interface,
 corpos, pontos de entrada e os hashes SHA-256 dos objetos sem o próprio
 campo de hash. Cada buffer de JSON tem limite de 64 MiB. O leitor só
-escreve a saída após concluir a conversão. O teste compara os bytes dos
-seis componentes com os do compilador de referência.
+escreve a saída após a validação independente. O teste compara os bytes
+dos seis componentes com os do compilador de referência.
+
+Com `--check-cir`, o leitor verifica a CIR canônica de um arquivo ou da
+entrada padrão sem consultar a fonte. Confere os hashes, a interface e os
+tipos, as operações, as referências, os retornos, os desvios e as chamadas.
+A travessia detecta ciclos e blocos inacessíveis. O resultado é `ok` (0),
+`invalid` (1) ou erro operacional (2). A entrada deve usar o formato exato
+de `--cir`, sem espaços extras ou quebra de linha final. Este subconjunto
+aceita apenas strings ASCII sem escapes e números inteiros sem sinal.
+O leitor limita a entrada a 64 MiB, a profundidade a 32 e a quantidade
+de elementos JSON a 4.194.304, incluindo as chaves.
 
 Sem opções, a saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
 Seguem os bytes originais e registros de linha, evento, deslocamento e
@@ -506,8 +518,8 @@ O controlador C registra as assinaturas e consulta `module.ailig` para
 verificar a ordem dos nomes e a contagem de exportações. A segunda passagem
 valida os corpos com todas as assinaturas disponíveis. A busca de ciclos
 percorre também os componentes privados. A CLI estática reutiliza os tokens
-do leitor em memória. Python ainda valida a CIR
-na reconstrução hospedada, emite assembly e coordena as passagens.
+do leitor em memória. Python ainda emite assembly e coordena as passagens
+da reconstrução hospedada.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

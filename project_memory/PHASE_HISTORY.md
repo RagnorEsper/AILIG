@@ -451,3 +451,11 @@ estruturada 0.3 para bool, u32 e u64. Os seis componentes produziram os
 mesmos bytes do compilador de referência no Windows com adaptação de ABI
 e no ELF estático sob emulação x86-64. A validação independente da CIR e a
 emissão de assembly ainda usam Python. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação independente da CIR escalar
+
+A partir de 511412b, --check-cir verifica a CIR de entrada e --cir valida
+o resultado antes de escrevê-lo. As seis CIR de referência foram aceitas
+pelo ELF sob emulação. Onze alterações de identidade ou semântica foram
+rejeitadas pelos validadores nativo e Python no Windows com adaptação de ABI.
+Linux isolado e CI pendentes.

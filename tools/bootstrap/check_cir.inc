@@ -1,0 +1,435 @@
+/* Independent consumer of canonical scalar CIR. The parser keeps exact byte
+   spans for identity checks. No source rows or emitter state are consulted. */
+struct cj {
+    const char *raw, *text;
+    uint32_t bytes, span, count;
+};
+typedef const struct cj *node;
+struct cj_parser {
+    const char *src;
+    char *strings;
+    struct cj *nodes;
+    size_t size, pos, used, capacity;
+    int limit;
+};
+
+static int cj_take(struct cj_parser *p, char c) {
+    if (p->pos == p->size || p->src[p->pos] != c) return 0;
+    ++p->pos;
+    return 1;
+}
+
+/* Only unsigned integers, booleans, unescaped printable ASCII strings,
+   sorted objects and arrays occur in the canonical bootstrap subset. */
+static int cj_parse(struct cj_parser *p, unsigned depth) {
+    if (depth > 32 || p->pos == p->size) return 0;
+    if (p->used == p->capacity) {
+        if (p->used >= 4 * MAX_ITEMS) { p->limit = 1; return 0; }
+        size_t cap = p->used ? p->used * 2 : 128;
+        struct cj *next = realloc(p->nodes, cap * sizeof(*next));
+        if (!next) { p->limit = 1; return 0; }
+        p->nodes = next;
+        p->capacity = cap;
+    }
+    size_t index = p->used++, begin = p->pos;
+    char c = p->src[begin];
+    uint32_t count = 0;
+    const char *text = NULL;
+    if (c == '{' || c == '[') {
+        char close = c == '{' ? '}' : ']';
+        ++p->pos;
+        const char *prev = NULL;
+        if (!cj_take(p, close)) {
+            do {
+                if (c == '{') {
+                    size_t key = p->used;
+                    if (p->pos == p->size || p->src[p->pos] != '"' ||
+                        !cj_parse(p, depth + 1) || !cj_take(p, ':')) return 0;
+                    const char *name = p->nodes[key].text;
+                    if (prev && strcmp(prev, name) >= 0) return 0;
+                    prev = name;
+                }
+                if (!cj_parse(p, depth + 1)) return 0;
+                ++count;
+            } while (cj_take(p, ','));
+            if (!cj_take(p, close)) return 0;
+        }
+    } else if (cj_take(p, '"')) {
+        text = p->strings + p->pos;
+        while (p->pos < p->size && p->src[p->pos] != '"') {
+            unsigned char ch = p->src[p->pos++];
+            if (ch < 32 || ch > 126 || ch == '\\' || p->pos - begin > 129) return 0;
+        }
+        if (!cj_take(p, '"')) return 0;
+        p->strings[p->pos-1] = 0;
+    } else if (c == 't' || c == 'f') {
+        size_t n = c == 't' ? 4 : 5;
+        if (n > p->size - begin || memcmp(p->src + begin, c == 't' ? "true" : "false", n)) return 0;
+        p->pos += n;
+    } else if (c >= '0' && c <= '9') {
+        ++p->pos;
+        if (c != '0') while (p->pos < p->size && p->src[p->pos] >= '0' &&
+                             p->src[p->pos] <= '9') ++p->pos;
+        if (p->pos - begin > 20) return 0;
+    } else return 0;
+    p->nodes[index] = (struct cj){p->src + begin, text, p->pos - begin, p->used - index, count};
+    return 1;
+}
+
+static int shape(node v, const char *keys) {
+    if (!v || *v->raw != '{') return 0;
+    node k = v + 1;
+    for (size_t i = 0; i < v->count; ++i) {
+        size_t n = strcspn(keys, " ");
+        if (!n || strlen(k->text) != n || memcmp(k->text, keys, n)) return 0;
+        keys += n;
+        if (*keys) ++keys;
+        k += 1 + k[1].span;
+    }
+    return !*keys;
+}
+
+static node member(node v, const char *name) {
+    if (!v || *v->raw != '{') return NULL;
+    for (node k = v + 1; k < v + v->span; k += 1 + k[1].span)
+        if (!strcmp(k->text, name)) return k + 1;
+    return NULL;
+}
+
+static const char *str_field(node v, const char *name) {
+    node field = member(v, name);
+    return field && field->text ? field->text : "";
+}
+
+static int array_node(node v) { return v && *v->raw == '['; }
+static int empty_array(node v) { return array_node(v) && !v->count; }
+static int identifier(const char *s) {
+    return *s >= 'a' && *s <= 'z' && strlen(s) <= NAME_LIMIT &&
+           !s[strspn(s, "abcdefghijklmnopqrstuvwxyz0123456789._-")];
+}
+
+static int identity(node v, const char *field, const char *schema, char *scratch) {
+    node hash = member(v, field), ro = member(v, "read_only");
+    if (!hash || !hash->text || hash->bytes != 66 || !ro || *ro->raw != 't' ||
+        strcmp(str_field(v, "schema"), schema) || hash == v + 2) return 0;
+    /* All four hash fields follow at least one member in canonical order. */
+    size_t prefix = (size_t)((hash - 1)->raw - v->raw) - 1;
+    const char *tail = hash->raw + hash->bytes;
+    size_t suffix = (size_t)(v->raw + v->bytes - tail);
+    memcpy(scratch, v->raw, prefix);
+    memcpy(scratch + prefix, tail, suffix);
+    char digest[65];
+    sha256_hex(scratch, prefix + suffix, digest);
+    return !strcmp(digest, hash->text);
+}
+
+enum { T_BOOL = 1, T_U32, T_U64 };
+struct cir_check {
+    char *scratch;
+    const char *hash[4];
+    struct scope *signatures;
+    struct records *functions, *blocks;
+    struct scope *locals, *parameters;
+    struct parameter *params;
+    node root;
+    int limit;
+};
+
+static unsigned primitive_type(node v) {
+    if (!shape(v, "kind name") || strcmp(str_field(v, "kind"), "primitive")) return 0;
+    const char *s = str_field(v, "name");
+    return !strcmp(s,"bool") ? T_BOOL : !strcmp(s,"u32") ? T_U32 : !strcmp(s,"u64") ? T_U64 : 0;
+}
+
+static unsigned port_type(const struct cir_check *c, node v) {
+    const char *id = str_field(v, "type_sha256");
+    for (unsigned i = 1; i <= T_U64; ++i)
+        if (c->hash[i] && !strcmp(c->hash[i], id)) return i;
+    return 0;
+}
+
+static int check_types(struct cir_check *c, node types) {
+    if (!array_node(types)) return 0;
+    const char *prev = "";
+    for (node t = types + 1; t < types + types->span; t += t->span) {
+        if (!shape(t,"profile read_only schema type type_sha256") ||
+            strcmp(str_field(t,"profile"),"pure") ||
+            !identity(t,"type_sha256","ailig.language-type-descriptor/0.3",c->scratch)) return 0;
+        const char *hash = str_field(t,"type_sha256");
+        if (strcmp(prev,hash) >= 0) return 0;
+        prev = hash;
+        node type = member(t,"type");
+        unsigned kind = primitive_type(type);
+        if (kind) { c->hash[kind] = hash; continue; }
+        if (!shape(type,"abi effects kind parameters result") ||
+            strcmp(str_field(type,"abi"),"ailig") || strcmp(str_field(type,"kind"),"function") ||
+            !empty_array(member(type,"effects")) || !primitive_type(member(type,"result"))) return 0;
+        node args = member(type,"parameters");
+        if (!array_node(args)) return 0;
+        for (node a = args + 1; a < args + args->span; a += a->span)
+            if (!primitive_type(a)) return 0;
+        if (scope_put(c->signatures,hash,64,type - c->root) != 1) return 0;
+    }
+    return 1;
+}
+
+static int declare_ports(struct cir_check *c, struct records *table, const char *name,
+                         node args, unsigned result, int signature) {
+    if (!array_node(args) || args->count > MAX_ITEMS - table->params_used) return 0;
+    if (args->count) {
+        struct parameter *p = realloc(c->params, args->count * sizeof(*p));
+        if (!p) { c->limit = 1; return 0; }
+        c->params = p;
+    }
+    const char *prev = "";
+    size_t i = 0;
+    for (node a = args + 1; a < args + args->span; a += a->span) {
+        unsigned type = signature ? primitive_type(a) : port_type(c,a);
+        if (!type || !c->hash[type]) return 0;
+        if (!signature) {
+            const char *key = str_field(a,"name");
+            if (!shape(a,"name type_sha256") || !identifier(key) || strcmp(prev,key) >= 0) return 0;
+            prev = key;
+        }
+        c->params[i++] = (struct parameter){.type=type};
+    }
+    int rc = records_put(table,name,strlen(name),result,c->params,args->count);
+    if (rc < 0) c->limit = 1;
+    return rc == 1;
+}
+
+static int check_interface(struct cir_check *c, node api, node entries) {
+    if (!shape(api,"functions module module_sha256 profile read_only schema types") ||
+        !identity(api,"module_sha256","ailig.typed-module-interface/0.3",c->scratch) ||
+        !identifier(str_field(api,"module")) || strcmp(str_field(api,"profile"),"pure") ||
+        !check_types(c,member(api,"types")) || !array_node(entries) || !entries->count) return 0;
+    node functions = member(api,"functions");
+    if (!array_node(functions)) return 0;
+    node entry = entries + 1;
+    const char *prev = "";
+    size_t used = 0;
+    for (node f = functions + 1; f < functions + functions->span; f += f->span) {
+        if (!shape(f,"export name type_sha256")) return 0;
+        const char *name = str_field(f,"name"), *key = str_field(f,"type_sha256");
+        char flag = *member(f,"export")->raw;
+        if (!identifier(name) || strcmp(prev,name) >= 0 || (flag != 't' && flag != 'f')) return 0;
+        prev = name;
+        if (entry < entries + entries->span && entry->text && !strcmp(entry->text,name)) {
+            if (flag != 't') return 0;
+            entry += entry->span;
+        }
+        if (strlen(key) != 64 || !c->signatures->used) return 0;
+        struct slot *slot = find(c->signatures,key,64);
+        if (!slot->length) return 0;
+        /* Node indexes fit in 32 bits. Mark referenced function descriptors. */
+        node type = c->root + (uint32_t)slot->value;
+        if (!(slot->value >> 32)) { ++used; slot->value |= UINT64_C(1) << 32; }
+        unsigned result = primitive_type(member(type,"result"));
+        if (!c->hash[result] || !declare_ports(c,c->functions,name,member(type,"parameters"),result,1))
+            return 0;
+    }
+    return entry == entries + entries->span && used == c->signatures->used;
+}
+
+static unsigned source_type(struct cir_check *c, node ref, int port) {
+    if (!shape(ref,port ? "name source type_sha256" : "source type_sha256")) return 0;
+    const char *s = str_field(ref,"source");
+    uint64_t type = UINT64_MAX;
+    size_t n = strlen(s);
+    if (n > 6 && !strcmp(s+n-6,":value")) type = scope_get(c->locals,s,n-6);
+    if (type == UINT64_MAX && !strncmp(s,"param:",6))
+        type = scope_get(c->parameters,s+6,n-6);
+    return type == port_type(c,ref) ? (unsigned)type : 0;
+}
+
+static int literal_ok(node v, unsigned type) {
+    if (type == T_BOOL) return *v->raw == 't' || *v->raw == 'f';
+    uint64_t limit = type == T_U32 ? UINT32_MAX : UINT64_MAX, number = 0;
+    for (size_t i = 0; i < v->bytes; ++i) {
+        unsigned digit = (unsigned)(v->raw[i] - '0');
+        if (digit > 9 || number > (limit - digit) / 10) return 0;
+        number = number * 10 + digit;
+    }
+    return 1;
+}
+
+static int scalar_operation(const char *op, unsigned a, unsigned b, unsigned out) {
+    if (a == T_BOOL)
+        return out == T_BOOL && ((!b && !strcmp(op,"bool.not")) ||
+               (b == T_BOOL && (!strcmp(op,"bool.and") || !strcmp(op,"bool.or"))));
+    if (strncmp(op,a == T_U32 ? "u32." : "u64.",4)) return 0;
+    op += 4;
+    if (!b) {
+        if (!strcmp(op,"not")) return out == a;
+        if (out == T_BOOL || strncmp(op,out == T_U32 ? "to-u32." : "to-u64.",7)) return 0;
+        return !strcmp(op+7,"checked") || !strcmp(op+7,"saturating") || !strcmp(op+7,"wrapping");
+    }
+    if (!strcmp(op,"shl") || !strcmp(op,"shr")) return out == a && b == T_U32;
+    if (a != b) return 0;
+    if (out == T_BOOL) return !strcmp(op,"eq") || !strcmp(op,"lt") || !strcmp(op,"le") ||
+                               !strcmp(op,"gt") || !strcmp(op,"ge");
+    if (out != a) return 0;
+    static const char *const binary[] = {
+        "and","or","xor","rem","div.checked","add.checked","sub.checked","mul.checked",
+        "add.wrapping","sub.wrapping","mul.wrapping","add.saturating","sub.saturating","mul.saturating"
+    };
+    for (size_t i = 0; i < sizeof(binary)/sizeof(*binary); ++i)
+        if (!strcmp(op,binary[i])) return 1;
+    return 0;
+}
+
+static int check_args(struct cir_check *c, node args, struct records *table,
+                      const char *from, const char *to, unsigned result) {
+    uint64_t id = scope_get(table->ids,to,strlen(to));
+    if (id == UINT64_MAX || !array_node(args)) return 0;
+    struct signature sig = table->items[id];
+    if (args->count != sig.count || (result && sig.result != result)) return 0;
+    size_t i = 0;
+    for (node a = args + 1; a < args + args->span; a += a->span, ++i) {
+        if (result) {
+            char port[32];
+            snprintf(port,sizeof(port),"arg%04u",(unsigned)i);
+            if (strcmp(str_field(a,"name"),port)) return 0;
+        }
+        if (source_type(c,a,result != 0) != table->params[sig.first + i].type) return 0;
+    }
+    int rc = records_edge(table,from,strlen(from),to,strlen(to));
+    if (rc == -2) c->limit = 1;
+    return rc == 0;
+}
+
+static int check_op(struct cir_check *c, node v, const char *fn) {
+    const char *op = str_field(v,"op"), *id = str_field(v,"id");
+    int call = !strcmp(op,"call.pure");
+    if (!shape(v,call ? "callee effects id inputs op outputs" : "effects id inputs op outputs") ||
+        !identifier(id) || !empty_array(member(v,"effects"))) return 0;
+    node in = member(v,"inputs"), outputs = member(v,"outputs");
+    if (!array_node(in) || !array_node(outputs) || outputs->count != 1) return 0;
+    node output = outputs + 1;
+    unsigned out = port_type(c,output);
+    if (!out || !shape(output,"name type_sha256") || strcmp(str_field(output,"name"),"value")) return 0;
+    if (call) {
+        if (!check_args(c,in,c->functions,fn,str_field(v,"callee"),out)) return 0;
+    } else if (!strncmp(op,"const.",6)) {
+        const char *kind = out == T_BOOL ? "bool" : out == T_U32 ? "u32" : "u64";
+        if (strcmp(op+6,kind) || in->count != 1 || !shape(in+1,"literal name type_sha256") ||
+            strcmp(str_field(in+1,"name"),"literal") || port_type(c,in+1) != out ||
+            !literal_ok(member(in+1,"literal"),out)) return 0;
+    } else {
+        if (!in->count || in->count > 2) return 0;
+        node first = in + 1;
+        unsigned a = source_type(c,first,1), b = 0;
+        if (!a || strcmp(str_field(first,"name"),in->count == 1 ? "value" : "left")) return 0;
+        if (in->count == 2) {
+            node second = first + first->span;
+            b = source_type(c,second,1);
+            if (!b || strcmp(str_field(second,"name"),"right")) return 0;
+        }
+        if (!scalar_operation(op,a,b,out)) return 0;
+    }
+    if (!strcmp(id,"param") && scope_get(c->parameters,"value",5) != UINT64_MAX) return 0;
+    return scope_put(c->locals,id,strlen(id),out) == 1;
+}
+
+static int check_block(struct cir_check *c, node v, const char *fn, unsigned result) {
+    node params = member(v,"parameters"), ops = member(v,"operations"), term = member(v,"terminator");
+    if (!array_node(ops)) return 0;
+    for (node p = params + 1; p < params + params->span; p += p->span) {
+        const char *key = str_field(p,"name");
+        if (scope_put(c->parameters,key,strlen(key),port_type(c,p)) != 1) return 0;
+    }
+    for (node op = ops + 1; op < ops + ops->span; op += op->span)
+        if (!check_op(c,op,fn)) return 0;
+    const char *name = str_field(v,"name"), *kind = str_field(term,"kind");
+    if (!strcmp(kind,"return"))
+        return shape(term,"kind value") && source_type(c,member(term,"value"),0) == result;
+    if (!strcmp(kind,"jump"))
+        return shape(term,"arguments kind target") &&
+               check_args(c,member(term,"arguments"),c->blocks,name,str_field(term,"target"),0);
+    if (strcmp(kind,"branch") ||
+        !shape(term,"condition false_arguments false_target kind true_arguments true_target") ||
+        source_type(c,member(term,"condition"),0) != T_BOOL) return 0;
+    const char *yes = str_field(term,"true_target"), *no = str_field(term,"false_target");
+    return strcmp(yes,no) && check_args(c,member(term,"true_arguments"),c->blocks,name,yes,0) &&
+           check_args(c,member(term,"false_arguments"),c->blocks,name,no,0);
+}
+
+static int check_body(struct cir_check *c, node body, node api, size_t index) {
+    if (!shape(body,"blocks body_sha256 entry_block function interface read_only schema") ||
+        !identity(body,"body_sha256","ailig.structured-function-body/0.3",c->scratch)) return 0;
+    node copy = member(body,"interface"), blocks = member(body,"blocks");
+    const char *fn = str_field(body,"function"), *entry = str_field(body,"entry_block");
+    if (copy->bytes != api->bytes || memcmp(copy->raw,api->raw,api->bytes) ||
+        scope_get(c->functions->ids,fn,strlen(fn)) != index || !array_node(blocks)) return 0;
+    const char *prev = "";
+    for (node b = blocks + 1; b < blocks + blocks->span; b += b->span) {
+        const char *name = str_field(b,"name");
+        if (!shape(b,"name operations parameters terminator") || !identifier(name) ||
+            strcmp(prev,name) >= 0 || !declare_ports(c,c->blocks,name,member(b,"parameters"),0,0))
+            return 0;
+        prev = name;
+    }
+    size_t length = strlen(entry);
+    uint64_t id = scope_get(c->blocks->ids,entry,length);
+    if (id == UINT64_MAX) return 0;
+    struct signature sig = c->functions->items[index], head = c->blocks->items[id];
+    if (sig.count != head.count) return 0;
+    for (size_t j = 0; j < sig.count; ++j)
+        if (c->functions->params[sig.first+j].type != c->blocks->params[head.first+j].type) return 0;
+    for (node b = blocks + 1; b < blocks + blocks->span; b += b->span) {
+        c->locals = scope_new();
+        c->parameters = scope_new();
+        if (!c->locals || !c->parameters) c->limit = 1;
+        int ok = !c->limit && check_block(c,b,fn,sig.result);
+        scope_free(c->locals);
+        scope_free(c->parameters);
+        if (!ok) return 0;
+    }
+    int status = records_walk(c->blocks,&entry,&length,1);
+    if (status == -2) c->limit = 1;
+    return status == 0;
+}
+
+static int check_linked(struct cir_check *c) {
+    node root = c->root;
+    if (!shape(root,"bodies entrypoints interface linked_sha256 read_only schema") ||
+        !identity(root,"linked_sha256","ailig.structured-linked-module/0.3",c->scratch)) return 0;
+    node api = member(root,"interface"), bodies = member(root,"bodies");
+    if (!check_interface(c,api,member(root,"entrypoints")) || !array_node(bodies) ||
+        bodies->count != records_count(c->functions)) return 0;
+    size_t i = 0;
+    for (node body = bodies + 1; body < bodies + bodies->span; body += body->span) {
+        c->blocks = records_new();
+        if (!c->blocks) { c->limit = 1; return 0; }
+        int ok = check_body(c,body,api,i++);
+        records_free(c->blocks);
+        if (!ok) return 0;
+    }
+    int status = records_walk(c->functions,NULL,NULL,0);
+    if (status == -2) c->limit = 1;
+    return status == 0;
+}
+
+/* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
+int layout_check_cir(const char *data, size_t length) {
+    if (!data || !length) return -1;
+    if (length > CIR_LIMIT) return -2;
+    struct cj_parser p = {.src=data, .size=length, .strings=malloc(length)};
+    if (!p.strings) return -2;
+    memcpy(p.strings,data,length);
+    int status = -1;
+    if (cj_parse(&p,0) && p.pos == length) {
+        struct cir_check c = {.root=p.nodes, .scratch=malloc(length),
+                              .signatures=scope_new(), .functions=records_new()};
+        if (!c.scratch || !c.signatures || !c.functions) c.limit = 1;
+        if (!c.limit && check_linked(&c)) status = 0;
+        if (c.limit) status = -2;
+        free(c.scratch);
+        free(c.params);
+        scope_free(c.signatures);
+        records_free(c.functions);
+    }
+    free(p.nodes);
+    free(p.strings);
+    return p.limit ? -2 : status;
+}

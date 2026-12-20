@@ -786,6 +786,7 @@ done:
 }
 
 #include "cir.inc"
+#include "check_cir.inc"
 
 /* The static reader already owns both arrays. Avoid serializing a second
    copy of the source and token records for an in-process validation. */
@@ -797,7 +798,13 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
     struct input_token name;
     int rc = decode_rows(l, source, size, records, count, &name);
     int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
-    if (!result && cir) result = layout_cir(l, name.text, name.length, cir);
+    if (!result && cir) {
+        result = layout_cir(l, name.text, name.length, cir);
+        if (!result) {
+            result = layout_check_cir(*cir, strlen(*cir));
+            if (result) { free(*cir); *cir = NULL; }
+        }
+    }
     layout_free(l);
     return result;
 }
