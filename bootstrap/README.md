@@ -160,5 +160,29 @@ e usa o nome completo. Os quatro bits inferiores do estado são a fase.
   inferiores de tipo das declarações e o restante para largura ou capacidade.
 
 O [teste integrado](../tools/bootstrap/test_signature.py) mostra a sequência.
-A entrada consome uma assinatura por vez. Tipos compostos, aliases e a
-conferência do corpo da função permanecem fora deste recorte.
+A entrada consome uma assinatura por vez. Tipos compostos e aliases permanecem fora deste recorte.
+
+## Bloco de entrada e retorno direto
+
+A entrada `body(event,expected,output,state,word)` de
+[declaration.ailig](declaration.ailig) reconhece um único bloco
+`block entry(...)` seguido de `return nome` e `end`. Os parâmetros do bloco
+podem usar nomes diferentes dos declarados na assinatura. A sequência de
+tipos deve coincidir, incluindo sinal, largura e capacidade.
+
+Comece com estado zero. Use os eventos de assinatura, inclusive os pares
+de bytes para a ordenação dos nomes. Mantenha em `output` o descritor de
+retorno da assinatura. O [chamador de referência](../tools/bootstrap/test_body.py)
+mantém a lista de parâmetros e a tabela de nomes em Python.
+
+- Em `expected`, forneça o próximo descritor da assinatura ou o máximo de
+  u64 quando a lista acabar. Ao atingir a fase 8, registre o nome local
+  com o descritor `state >> 8` e avance a lista.
+- Na fase 13, forneça em `expected` o descritor associado ao nome devolvido
+  ou o máximo de u64 se o nome não existir. A função em AILIG verifica a
+  existência e a compatibilidade com o tipo de retorno.
+- O evento 5 após `end` devolve zero para sucesso. Pare ao receber o máximo
+  de u64 em qualquer etapa.
+
+Esta entrada opera sobre tokens. A validação de linhas, declarações locais,
+operações e desvios ainda depende do compilador de referência.

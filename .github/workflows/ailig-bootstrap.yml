@@ -20,6 +20,7 @@ jobs:
           - tools.bootstrap.test_lexeme tools.bootstrap.test_scan tools.bootstrap.test_value
           - tools.bootstrap.test_declaration
           - tools.bootstrap.test_signature
+          - tools.bootstrap.test_body
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
