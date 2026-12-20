@@ -390,9 +390,8 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces atuais recebem apenas escalares e não oferecem ao compilador
-um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. As tabelas
-de símbolos e a pilha de travessia ainda dependem do controlador Python.
-É preciso portar esses recursos, a validação de CIR, os diagnósticos, a emissão e
+um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
+Ainda é preciso portar os registros de tipos, a validação de CIR, os diagnósticos, a emissão e
 a CLI, e repetir a construção completa em ambiente sem Python e Rust.
 A igualdade das bibliotecas parciais não comprova a do compilador completo.
 
@@ -421,3 +420,28 @@ A CLI de validação e as passagens 2 e 3 usam o executável nativo. A
 reprodução compara também os hashes dos leitores. O teste isolado coloca
 apenas o leitor em uma raiz temporária e envia cada fonte pela entrada
 padrão. A construção do leitor requer Python, cc, libc estática e binutils.
+
+## Escopos e travessia nativa
+
+A CLI e as reconstruções usam [tabelas em C](../tools/bootstrap/scopes.c)
+para associar nomes locais a descritores e nomes de funções e destinos a
+índices. Cada bloco abre um escopo independente. Os nomes têm até 96 bytes.
+Colisões são resolvidas comparando o nome inteiro. A tabela rejeita uma
+segunda definição e cresce até 1.048.576 entradas.
+
+O controlador entrega os deslocamentos, destinos e raízes ao código C.
+A busca iterativa mantém cores e uma pilha com no máximo um quadro por
+nó ativo. As transições são decididas por [graph.ailig](graph.ailig).
+O modo de coleta das transições conserva a travessia Python de referência.
+Os registros das assinaturas, a construção das listas de adjacência e a
+coordenação da compilação ainda usam Python.
+
+```sh
+AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_scopes
+```
+
+O teste isolado executa um ELF estático com os casos de colisão, duplicata,
+convergência, ciclo, inacessibilidade e índices inválidos. Os testes no
+host verificam crescimento, 128 comparações de travessia e uma cadeia de
+20.001 nós. A reprodução compara o hash da biblioteca de escopos em todas
+as passagens.
