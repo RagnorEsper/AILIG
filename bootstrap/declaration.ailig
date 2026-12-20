@@ -312,7 +312,70 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
     let eof:u64 = 5
     let truncated:bool = u64.eq e eof
     let reject:bool = bool.or duplicate truncated
-    branch reject then bad() else expression(e,expected,inner,w)
+    branch reject then bad() else route(e,expected,inner,w)
+  block route(e:u64,expected:u64,inner:u64,w:u64)
+    let marker:u64 = 17592186044416
+    let ordinary:bool = u64.lt inner marker
+    branch ordinary then inspect(e,expected,inner,w) else invocation(e,expected,inner,w)
+  block inspect(e:u64,expected:u64,inner:u64,w:u64)
+    let one:u64 = 1
+    let identifier:bool = u64.eq e one
+    let keyword:u64 = 1819042147
+    let matches:bool = u64.eq w keyword
+    let limit:u64 = 1099511627776
+    let fresh:bool = u64.lt inner limit
+    let named:bool = bool.and identifier matches
+    let candidate:bool = bool.and named fresh
+    branch candidate then startcall(e,expected,inner,w) else expression(e,expected,inner,w)
+  block startcall(e:u64,expected:u64,inner:u64,w:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and inner mask
+    let eight:u64 = 8
+    let nine:u64 = 9
+    let eleven:u64 = 11
+    let prefix:bool = u64.eq phase eight
+    let literal:bool = u64.eq phase nine
+    let primitive:bool = u64.eq phase eleven
+    let types:u64 = 240
+    let kind:u64 = u64.and inner types
+    let zero:u64 = 0
+    let string:bool = u64.eq kind zero
+    let text:bool = bool.and string literal
+    let other:bool = bool.or prefix primitive
+    let ready:bool = bool.or text other
+    let shift:u32 = 4
+    let tag:u64 = u64.shr inner shift
+    let marker:u64 = 17592186044416
+    let next:u64 = u64.or tag marker
+    branch ready then pending(next) else expression(e,expected,inner,w)
+  block invocation(e:u64,expected:u64,inner:u64,w:u64)
+    let arguments:u64 = 35184372088832
+    let first:bool = u64.lt inner arguments
+    let mask:u64 = 17592186044415
+    let tag:u64 = u64.and inner mask
+    let one:u64 = 1
+    let identifier:bool = u64.eq e one
+    branch first then callee(expected,identifier,tag) else arguments(e,expected,identifier,inner,tag,w)
+  block callee(expected:u64,identifier:bool,tag:u64)
+    let matches:bool = u64.eq expected tag
+    let valid:bool = bool.and identifier matches
+    let marker:u64 = 35184372088832
+    let next:u64 = u64.or marker tag
+    branch valid then pending(next) else bad()
+  block arguments(e:u64,expected:u64,identifier:bool,inner:u64,tag:u64,w:u64)
+    let ten:u64 = 10
+    let endline:bool = u64.eq e ten
+    let missing:u64 = 18446744073709551615
+    let exhausted:bool = u64.eq expected missing
+    let complete:bool = bool.and exhausted endline
+    branch complete then publish(tag) else argument(expected,identifier,inner,w)
+  block argument(expected:u64,identifier:bool,inner:u64,w:u64)
+    let missing:u64 = 18446744073709551615
+    let known:bool = u64.lt w missing
+    let same:bool = u64.eq expected w
+    let typed:bool = bool.and known same
+    let valid:bool = bool.and identifier typed
+    branch valid then pending(inner) else bad()
   block expression(e:u64,expected:u64,inner:u64,w:u64)
     let marker:u64 = 1099511627776
     let literal:bool = u64.lt inner marker

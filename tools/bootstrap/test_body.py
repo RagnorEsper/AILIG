@@ -46,7 +46,7 @@ class BodyTests(unittest.TestCase):
                 return False
         return True
 
-    def validate(self, header, source):
+    def validate(self, header, source, functions=None):
         signature = self.reader.parse(header)
         if signature == BAD:
             return False
@@ -64,6 +64,8 @@ class BodyTests(unittest.TestCase):
         state = 0
         previous = b""
         local = payload = None
+        arguments = iter(())
+        functions = functions or {}
 
         def step(event, word, reference):
             args = [event, reference, descriptor(output), state, word]
@@ -73,13 +75,26 @@ class BodyTests(unittest.TestCase):
 
         for event, raw in tokens:
             phase = state & 15
+            invocation = state >> 48 if phase == 2 else 0
             if event == 10:
                 if phase == 2:
-                    state = step(10, 0, BAD)
-                    if state == BAD or local is None or not self.valid_payload(state >> 4, payload):
+                    state = step(10, 0, next(arguments, BAD) if invocation == 2 else BAD)
+                    if state == BAD or local is None:
+                        return False
+                    if not invocation and not self.valid_payload(state >> 4, payload):
                         return False
                     symbols[local] = state >> 4
                     local = payload = None
+                continue
+            if invocation:
+                if invocation == 1:
+                    params, result = functions.get(raw, ([], None))
+                    arguments = iter(descriptor(t) for _, t in params)
+                    state = step(event, 0, descriptor(result) if result is not None else BAD)
+                else:
+                    state = step(event, symbols.get(raw, BAD), next(arguments, BAD))
+                if state == BAD:
+                    return False
                 continue
             if state == 18 and event == 1:
                 local = raw
@@ -284,3 +299,52 @@ class BodyTests(unittest.TestCase):
                               "    return z", "end"])
             with self.subTest(body=body):
                 self.check_function(header, body, expected)
+
+    def test_calls(self):
+        helpers = {
+            "choose": ("a:u8,b:bool", "u8", "    return a"),
+            "empty": ("", "u8", "    let n:u8 = 0\n    return n"),
+            "identity.long": ("v:u8", "u8", "    return v"),
+            "text": ("s:string<3>", "string<3>", "    return s"),
+        }
+        functions = {}
+        sources = []
+        for name, (params, result, body) in helpers.items():
+            header = f"fn {name}({params}) -> {result}"
+            signature = self.reader.parse(header.encode())
+            self.assertNotEqual(signature, BAD)
+            functions[name.encode()] = signature
+            sources.append(f"{header}\n  block entry({params})\n{body}\nend")
+        cases = [
+            ("u8", ["let z:u8 = call empty"], True),
+            ("u8", ["let z:u8 = call choose x y"], True),
+            ("u8", ["let t:u8 = call empty", "let z:u8 = call identity.long t"], True),
+            ("u8", ["let call:u8 = 3", "let z:u8 = call choose call y"], True),
+            ("string<3>", ['let s:string<3> = "abc"', "let z:string<3> = call text s"], True),
+            ("u8", ["let z:u8 = call choose y x"], False),
+            ("u8", ["let z:u8 = call choose x"], False),
+            ("u8", ["let z:u8 = call empty x"], False),
+            ("u8", ["let z:u8 = call empty unknown"], False),
+            ("u8", ["let z:u8 = call choose x unknown"], False),
+            ("u8", ["let z:u8 = call missing"], False),
+            ("u8", ["let z:u8 = call"], False),
+            ("u8", ["let z:u8 = call identity.long 1"], False),
+            ("i8", ["let z:i8 = call empty"], False),
+            ("string<2>", ['let s:string<3> = "abc"', "let z:string<2> = call text s"], False),
+            ("u8", ["let z:u8 = call identity.long z"], False),
+        ]
+        for result, lines, expected in cases:
+            header = f"export fn use(x:u8,y:bool) -> {result}"
+            body = "\n".join(["  block entry(x:u8,y:bool)", *("    "+d for d in lines),
+                              "    return z", "end"])
+            with self.subTest(body=body):
+                source = "\n".join(["ailig 0.3", "module test", "profile pure",
+                                    *sources, header, body, ""])
+                try:
+                    compile_g_structured_0_3(source)
+                except (ValueError, BoundedSyntaxError):
+                    accepted = False
+                else:
+                    accepted = True
+                self.assertEqual(accepted, expected)
+                self.assertEqual(self.validate(header.encode(), body.encode(), functions), expected)
