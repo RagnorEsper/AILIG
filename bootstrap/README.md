@@ -100,7 +100,7 @@ encadeia os dois módulos em Python e Rust. Execute
 ## Declarações com literais
 
 [declaration.ailig](declaration.ailig) recebe eventos de uma única declaração
-`let nome:tipo = literal`. Aceita `char`, `bytes<N>` e `string<N>`.
+`let nome:tipo = literal`. Aceita `char`, `bytes<N>`, `string<N>`, `bool` e inteiros de 8, 16, 32, 64 ou 128 bits com ou sem sinal.
 O parser exige o prefixo correspondente em literais de caractere e bytes.
 A capacidade máxima é 1.048.576 bytes. Para `char`, o limite é quatro
 bytes e o validador exige exatamente um escalar Unicode.
@@ -111,8 +111,26 @@ nomes maiores que oito bytes. Para um inteiro, envie o primeiro byte ASCII
 no evento 2 e cada byte restante no evento 8. Assim o parser distingue
 dígitos do mesmo número e números separados. Guarde o conteúdo do evento 6
 para a validação. Envie o evento 5 ao final. O máximo de u64 indica erro
-em qualquer passo. O resultado final é `16 * capacidade + tipo`, usando
-os códigos de [value.ailig](value.ailig).
+em qualquer passo. Para os tipos entre aspas, o resultado final é
+`16 * capacidade + tipo`, usando os códigos de [value.ailig](value.ailig).
+
+### Booleanos e inteiros
+
+O evento 1 transporta `true` e `false`. O sinal de menos, quando presente,
+ocupa o primeiro byte do evento 2. O evento 8 continua o mesmo literal.
+O resultado é `16 * largura + código`. O código 3 indica booleano com
+largura zero, 4 indica inteiro sem sinal, 5 indica inteiro com sinal e
+valor não negativo e 6 indica inteiro com sinal e valor negativo.
+A largura inteira é medida em bits. O sinal do valor não altera o tipo.
+O resultado descreve a declaração validada, sem materializar a constante.
+
+O parser rejeita zeros à esquerda, sinal positivo explícito, zero negativo
+e estouro. Para evitar estouros no próprio analisador, `bound` guarda
+os limites de magnitude como grupos de até 16 algarismos, quatro bits por
+algarismo, do primeiro no campo menos significativo ao último. O estado
+registra a quantidade de algarismos consumidos e a primeira divergência
+do limite. A comparação só restringe a magnitude ao atingir a largura
+decimal do limite. Uma sequência mais longa é sempre inválida.
 
 O [teste integrado](../tools/bootstrap/test_declaration.py) transporta os
 eventos entre os três módulos e confere os resultados em Python e Rust.
