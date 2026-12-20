@@ -361,3 +361,7 @@ O parser valida conversões explícitas entre inteiros nos três modos do compil
 ## 2026-12-20 · Chamadas diretas
 
 O parser valida chamadas diretas a funções declaradas, incluindo ordem, quantidade e tipos dos argumentos e tipo de retorno. A próxima etapa é reconhecer saltos entre blocos e conferir os argumentos do destino.
+
+## 2026-12-20 · Saltos e desvios condicionais
+
+O [módulo de fluxo](../bootstrap/flow.ailig) valida jump e branch isolados, incluindo destinos, argumentos e condições. A próxima etapa é integrar os terminadores ao corpo de funções com múltiplos blocos e verificar ciclos e alcançabilidade.
