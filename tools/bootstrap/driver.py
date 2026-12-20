@@ -330,7 +330,9 @@ class Module:
                  if line.strip() and not line.lstrip().startswith(b"#")]
         if len(lines) < 7 or lines[0] != b"ailig 0.3" or lines[2] != b"profile pure":
             return "invalid"
-        module = self.scan(lines[1])
+        return self.validate_tokens(self.scan(lines[1]), map(self.scan, lines[3:]), accepted=accepted)
+
+    def validate_tokens(self, module, rows, *, accepted=None):
         if (not isinstance(module, list) or len(module) != 2
                 or module[0] != (1, b"module") or module[1][0] != 1):
             return "invalid"
@@ -339,8 +341,7 @@ class Module:
         previous = b""
         exports = 0
         current = None
-        for line in lines[3:]:
-            tokens = self.scan(line)
+        for tokens in rows:
             if not isinstance(tokens, list) or not tokens:
                 return "invalid"
             if current is None:
