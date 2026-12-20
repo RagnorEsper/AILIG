@@ -341,3 +341,7 @@ A [validação do bloco de entrada](../bootstrap/README.md) confere quantidade, 
 ## 2026-12-19 · Valores locais no bloco de entrada
 
 O [bloco de entrada](../bootstrap/README.md) aceita declarações locais com literais e retorno de parâmetros ou valores locais. A próxima etapa é validar operações aritméticas tipadas com operandos já declarados.
+
+## 2026-12-19 · Aritmética inteira no bloco de entrada
+
+O [parser do bloco de entrada](../bootstrap/README.md) valida operações aritméticas inteiras entre parâmetros e valores locais. A próxima etapa é validar comparações inteiras e expressões booleanas.

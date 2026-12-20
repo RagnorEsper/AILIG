@@ -22,6 +22,7 @@ jobs:
           - tools.bootstrap.test_signature
           - tools.bootstrap.test_body.BodyTests.test_functions tools.bootstrap.test_body.BodyTests.test_structure
           - tools.bootstrap.test_body.BodyTests.test_locals
+          - tools.bootstrap.test_body.BodyTests.test_arithmetic
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

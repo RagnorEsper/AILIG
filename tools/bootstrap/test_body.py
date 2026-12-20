@@ -92,7 +92,21 @@ class BodyTests(unittest.TestCase):
                         if state == BAD:
                             return False
                 previous = raw
-            reference = symbols.get(raw, BAD) if phase == 13 or state == 18 else current
+            inner = state >> 4
+            if phase == 2 and inner < 65536 and inner & 15 == 11 and event == 1 and b"." in raw:
+                parts = raw.split(b".")
+                if len(parts) not in (2, 3) or not all(parts) or any(len(x) > 8 for x in parts[:2]):
+                    return False
+                for stage, part in enumerate(parts, 11):
+                    if len(part) > 10:
+                        return False
+                    state = step(stage, int.from_bytes(part[:8], "little"),
+                                 int.from_bytes(part[8:], "little"))
+                    if state == BAD:
+                        return False
+                continue
+            operation = phase == 2 and inner >= 1 << 40
+            reference = symbols.get(raw, BAD) if phase == 13 or state == 18 or operation else current
             words = raw if event == 2 else [int.from_bytes(raw, "little") if len(raw) <= 8 else 0]
             for index, word in enumerate(words):
                 state = step(8 if index else event, word, reference)
@@ -161,6 +175,39 @@ class BodyTests(unittest.TestCase):
             body = "\n".join(["  block entry(x:u8)", *("    "+d for d in declarations),
                               "    return "+name, "end"])
             with self.subTest(body=body, result=result):
+                source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+                try:
+                    compile_g_structured_0_3(source)
+                except (ValueError, BoundedSyntaxError):
+                    accepted = False
+                else:
+                    accepted = True
+                self.assertEqual(accepted, expected)
+                self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+
+    def test_arithmetic(self):
+        cases = [
+            ("u8", ["let n:u8 = 2", "let t:u8 = u8.add.checked x n",
+                    "let z:u8 = u8.mul.wrapping t x"], True),
+            ("i128", ["let n:i128 = -1", "let z:i128 = i128.sub.saturating x n"], True),
+            ("i16", ["let z:i16 = i16.div.checked x x"], True),
+            ("u64", ["let z:u64 = u64.rem x x"], True),
+            ("u8", ["let z:u8 = i8.add.checked x x"], False),
+            ("u8", ["let z:u8 = u8.add.checked x y"], False),
+            ("u8", ["let z:u8 = u8.add.checked z x"], False),
+            ("u8", ["let n:i8 = 1", "let z:u8 = u8.mul.checked n x"], False),
+            ("u8", ["let z:u8 = u8.sub.checked x"], False),
+            ("u8", ["let z:u8 = u8.div.wrapping x x"], False),
+            ("u8", ["let z:u8 = u8.add.checked x x x"], False),
+            ("u8", ["let z:u8 = u8.add.checked x 1"], False),
+            ("u8", ["let z:u8 = u8.add.saturati x x"], False),
+            ("u8", ["let z:u8 = u8.unknown.checked x x"], False),
+        ]
+        for kind, declarations, expected in cases:
+            header = f"export fn f(x:{kind}) -> {kind}"
+            body = "\n".join([f"  block entry(x:{kind})", *("    "+d for d in declarations),
+                              "    return z", "end"])
+            with self.subTest(body=body):
                 source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
                 try:
                     compile_g_structured_0_3(source)
