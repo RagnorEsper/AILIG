@@ -335,6 +335,34 @@ end
             with self.subTest(pos=pos, value=value), self.assertRaises(ValueError):
                 storage.parse(self.module, bad)
 
+    def test_token_positions_and_errors(self):
+        import random
+        rng = random.Random(55)
+        whitespace = b" \t\r\v\f"
+        prefix = b"ailig 0.3\n"
+        for i in range(120):
+            pad = bytes(rng.choices(whitespace, k=rng.randrange(9)))
+            comment = b"# skipped\n" * rng.randrange(5)
+            start = prefix + comment + pad
+            line = start.count(b"\n") + 1
+            body = rng.choice([b"a,b", b"x->y", b"12,34", b"1a", b"01", b"x\x00", b"ab \xff"])
+            raw = start + body + pad + rng.choice([b"", b"\n", b"\r\n"])
+            result = subprocess.run([self.reader], input=raw, capture_output=True)
+            expected = self.oracle.scan(body)
+            with self.subTest(case=i, body=body):
+                if isinstance(expected, tuple):
+                    error, pos = expected
+                    message = f"line {line} byte {len(start)+pos} scanner {error}{os.linesep}".encode()
+                    self.assertEqual((result.returncode, result.stdout, result.stderr), (1, b"", message))
+                else:
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(list(storage.lines(result.stdout))[1], expected)
+                    records = struct.iter_unpack("<IIII", result.stdout[16 + len(raw) + 16:])
+                    offset = len(start)
+                    for (_, token), (row, _, at, length) in zip(expected, records, strict=True):
+                        self.assertEqual((row, at, length), (line, offset, len(token)))
+                        offset += len(token)
+
     def test_physical_lines(self):
         data = b"\r\n\t# ignored\xff\n  ailig 0.3\r\n\v\f\n\tmodule demo  \n # more\nprofile pure\t"
         binary = subprocess.check_output([self.reader], input=data)

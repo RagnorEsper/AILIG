@@ -27,6 +27,16 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_cursor_bounds(self):
+        for packed, limit, result in (
+            (0, 1, 9), (1, 1, 8), (5 << 8, 0, 3), (99, 0, 4),
+            ((3 << 16) | (1 << 8), 3, 26), ((3 << 16) | (3 << 8), 4, 34),
+            (4 << 16, 3, driver.BAD), (0, 1 << 21, driver.BAD),
+            (3 << 8, 0, driver.BAD), (driver.BAD, 1 << 20, driver.BAD),
+        ):
+            with self.subTest(packed=packed, limit=limit):
+                self.assertEqual(self.step(63, packed, limit), result)
+
     def test_line_states(self):
         for byte, prior, expected in (
             (9, 0, 0), (32, 0, 0), (35, 0, 2), (97, 0, 1), (35, 1, 3),

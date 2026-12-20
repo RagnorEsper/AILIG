@@ -561,3 +561,14 @@ incluindo bytes, posições e diagnósticos. Os 30 testes locais passaram.
 Na VM Linux o primeiro boot falhou no temporizador virtual. O boot com
 noapic completou as duas séries com quatro binários idênticos e testes
 de limites, memória e registros aprovados. CI remota pendente.
+
+## 2026-12-20 · Cursor léxico em AILIG
+
+Base 821c167. A ação 63 de module.main decide o avanço e a emissão após
+lexeme.scan. O host C mantém os limites de acesso e imprime diagnósticos.
+Os 32 testes locais passaram. Foram verificados 131.072 pares de evento e
+estado em duas posições e 120 entradas contra o leitor anterior. Para os
+seis componentes atuais os dois leitores produziram os mesmos tokens, CIR
+e assembly. As duas séries Linux com noapic produziram quatro leitores
+idênticos, com testes de memória, registros e buffers aprovados.
+M10 aberto e CI remota pendente.

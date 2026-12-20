@@ -22,6 +22,24 @@ class ScopeTests(unittest.TestCase):
         cls.reference = native.recognizer(lib, {})
         cls.oracle = cls.reference.graph
 
+    def test_scanner_cursor(self):
+        # Compare all packed event/state pairs before and at the line end.
+        for pos in (3, 4):
+            for state in range(256):
+                valid = state <= 98 or state == 104 or 110 <= state <= 115 or 120 <= state <= 129
+                for event in range(256):
+                    if not valid:
+                        expected = 4
+                    elif event == 5:
+                        expected = 3
+                    else:
+                        end = pos + int(event in (0, 3, 4, 6))
+                        expected = (end << 3) | (2 if event else int(state == 0))
+                        if end > 4 or event > 7:
+                            expected = (1 << 64) - 1
+                    packed = (pos << 16) | (event << 8) | state
+                    self.assertEqual(self.module.step(63, packed, 4), expected, (pos, event, state))
+
     def test_scope(self):
         make = self.graph.body.make_symbols
         scope = make()

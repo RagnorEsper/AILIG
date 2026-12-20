@@ -578,6 +578,21 @@ incrementa a numeração física entre linhas. Espaços internos permanecem
 no intervalo original. O caractere # inicia comentário somente quando é
 o primeiro byte não branco. Os caminhos freestanding continuam separados.
 
+### Cursor léxico
+
+A ação 63 de module.main recebe a saída de lexeme.scan e o comprimento da
+linha sem os espaços externos. A posição é relativa ao início desse trecho.
+Para uma transição comum, o resultado é oito vezes a próxima posição mais
+um código. Zero mantém o início do token, 1 reinicia o intervalo e 2 emite
+o token. Os eventos 3, 4 e 6 consomem o byte atual ao emitir. Os demais
+eventos de emissão deixam esse byte para a próxima transição.
+
+Os resultados isolados 3 e 4 indicam fim de linha ou diagnóstico léxico.
+O máximo de u64 rejeita uma resposta inválida. O host limita o número de
+passos, confere os intervalos antes de acessar os bytes e materializa os
+tokens com posições absolutas. A suíte compara todos os pares de estado e
+evento de oito bits no último byte e no fim de uma linha de quatro bytes.
+
 ## Limite verificado do bootstrap M10
 
 O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores

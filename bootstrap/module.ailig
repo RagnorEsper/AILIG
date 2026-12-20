@@ -10,6 +10,80 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let buffer:bool = bool.and reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let scanner:u64 = 63
+    let token:bool = u64.eq action scanner
+    branch token then lexical(first,second) else physical(action,first,second)
+  block lexical(out:u64,size:u64)
+    let offsetbits:u32 = 16
+    let pos:u64 = u64.shr out offsetbits
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le size limit
+    let inside:bool = u64.le pos size
+    let valid:bool = bool.and inside bounded
+    branch valid then unpack(out,pos,size) else bad()
+  block unpack(out:u64,pos:u64,size:u64)
+    let mask:u64 = 255
+    let shift:u32 = 8
+    let state:u64 = u64.and out mask
+    let upper:u64 = u64.shr out shift
+    let event:u64 = u64.and upper mask
+    let normal:u64 = 98
+    let leading:u64 = 104
+    let base:bool = u64.le state normal
+    let single:bool = u64.eq state leading
+    let plain:bool = bool.or base single
+    let literal:u64 = 110
+    let header:u64 = 120
+    let text:u64 = u64.sub.wrapping state literal
+    let version:u64 = u64.sub.wrapping state header
+    let six:u64 = 6
+    let ten:u64 = 10
+    let quoted:bool = u64.lt text six
+    let prefix:bool = u64.lt version ten
+    let special:bool = bool.or quoted prefix
+    let accepted:bool = bool.or plain special
+    let error:u64 = 4
+    branch accepted then lexevent(event,pos,size,state) else done(error)
+  block lexevent(event:u64,pos:u64,size:u64,state:u64)
+    let five:u64 = 5
+    let eof:bool = u64.eq event five
+    let complete:u64 = 3
+    branch eof then done(complete) else lexstep(event,pos,size,state)
+  block lexstep(event:u64,pos:u64,size:u64,state:u64)
+    let zero:u64 = 0
+    let pending:bool = u64.eq event zero
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping pos one
+    branch pending then pendingbyte(next,size,state) else emitbyte(event,next,pos,size)
+  block pendingbyte(next:u64,size:u64,state:u64)
+    let zero:u64 = 0
+    let reset:bool = u64.eq state zero
+    let one:u64 = 1
+    branch reset then packstep(one,next,size) else keep(next,size,zero)
+  block keep(next:u64,size:u64,zero:u64)
+    jump packstep(zero,next,size)
+  block emitbyte(event:u64,next:u64,pos:u64,size:u64)
+    let three:u64 = 3
+    let four:u64 = 4
+    let six:u64 = 6
+    let a:bool = u64.eq event three
+    let b:bool = u64.eq event four
+    let c:bool = u64.eq event six
+    let pair:bool = bool.or a b
+    let consume:bool = bool.or pair c
+    let two:u64 = 2
+    branch consume then packstep(two,next,size) else reprocess(event,pos,size,two)
+  block reprocess(event:u64,pos:u64,size:u64,two:u64)
+    let seven:u64 = 7
+    let valid:bool = u64.le event seven
+    branch valid then packstep(two,pos,size) else bad()
+  block packstep(code:u64,next:u64,size:u64)
+    let fits:bool = u64.le next size
+    let eight:u64 = 8
+    let offset:u64 = u64.mul.wrapping next eight
+    let result:u64 = u64.or offset code
+    branch fits then done(result) else bad()
+  block physical(action:u64,first:u64,second:u64)
     let lines:u64 = 55
     let line:bool = u64.eq action lines
     branch line then scanline(first,second) else bufferplan(action,first,second)

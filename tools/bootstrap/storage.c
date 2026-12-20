@@ -68,22 +68,23 @@ static int scan(struct arena *a, size_t begin, size_t end, uint32_t line, int he
         if ((out >> 16) != pos - begin) return 2;
         unsigned event = (out >> 8) & 255;
         state = out & 255;
-        if (state > 98 && state != 104 && !(state >= 110 && state <= 115)
-                && !(state >= 120 && state <= 129)) {
+        enum { KEEP, RESET, EMIT, COMPLETE, DIAGNOSTIC };
+        uint64_t step = ailig_module_main(63, out, end - begin);
+        if (step == DIAGNOSTIC) {
             fprintf(stderr, "line %u byte %zu scanner %u\n", line, pos, (unsigned)state);
             return 1;
         }
-        if (event == 5) return 0;
-        if (event) {
-            pos += event == 3 || event == 4 || event == 6;
-            if (pos > end || pos <= start || event > 7) return 2;
+        if (step == COMPLETE) return 0;
+        size_t next = step >> 3;
+        unsigned action = step & 7;
+        if (action > EMIT || next > end - begin ||
+            next < pos - begin || next > pos - begin + 1) return 2;
+        pos = begin + next;
+        if (action == EMIT) {
+            if (pos <= start || !event || event > 7) return 2;
             if (append(a, (struct token){line, event, start, pos - start})) return 2;
-            start = pos;
-        } else {
-            if (pos == end) return 2;
-            ++pos;
-            if (!state) start = pos;
         }
+        if (action != KEEP) start = pos;
     }
     return 2;
 }

@@ -90,6 +90,12 @@ def replay(isolated=False):
                 for byte, prior, expected in ((35, 0, 2), (10, 2, 5), (256, 4, 6)):
                     if previous.step(55, byte, prior) != expected:
                         raise ValueError(f"stage {stage}: invalid physical line transition")
+                for packed, size, expected in (
+                    (0, 1, 9), (1, 1, 8), (5 << 8, 0, 3), (99, 0, 4),
+                    ((3 << 16) | (1 << 8), 3, 26), (3 << 8, 0, (1 << 64) - 1),
+                ):
+                    if previous.step(63, packed, size) != expected:
+                        raise ValueError(f"stage {stage}: invalid lexical cursor")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")
