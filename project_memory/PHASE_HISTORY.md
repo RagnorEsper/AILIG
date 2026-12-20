@@ -486,3 +486,12 @@ e a validação dos corpos. Em duas séries na VM Linux sem Python ou Rust,
 os quatro leitores dos estágios 2 e 3 foram idênticos e cada um aceitou
 seis módulos e rejeitou um ciclo. Evidência em bootstrap/native-linux.txt.
 CI remota pendente.
+
+## 2026-12-20 · Coordenação dos blocos em AILIG
+
+A partir de 59cd611, o cursor de módulo também coordena as declarações
+e os corpos dos blocos, exige entry e solicita a análise do grafo.
+C mantém as tabelas e executa a travessia. Os 23 testes locais passaram,
+incluindo 1.000 casos diferenciais. Os quatro leitores reconstruídos na VM
+Linux sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
+CI remota pendente.

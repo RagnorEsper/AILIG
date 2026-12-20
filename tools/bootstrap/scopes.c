@@ -703,6 +703,12 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
     return layout_flow(l, start, symbols, targets);
 }
 
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
+/* Shared AILIG cursor. The required declaration is an export for a
+   module and the entry block for a function. */
+enum pass_request { DECLARE = 2, DECLARE_SEEN, CHECK_BODY, CHECK_GRAPH };
+
 /* Validate each function against the complete signature table. Calls become
    visible to the module graph only after the entire function succeeds. */
 int layout_function(struct layout *l, size_t start, struct records *functions) {
@@ -717,20 +723,33 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
     if (!targets) return -2;
     struct pending_calls calls = {0};
     int result = -1;
-    for (size_t i = start + 1; i < stop; i = l->rows[i].next) {
-        if (l->rows[i].next <= i + 1 || l->rows[i].next > stop) goto done;
-        int rc = layout_declare(l, i, targets, 1);
-        if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
-    }
     const char *roots[] = {"entry"};
     size_t lengths[] = {5};
-    if (scope_get(targets->ids, roots[0], lengths[0]) == UINT64_MAX) goto done;
-    for (size_t i = start + 1; i < stop; i = l->rows[i].next) {
-        struct scope *symbols = scope_new();
-        if (!symbols) { result = -2; goto done; }
-        int rc = validate_block(l, i, symbols, targets, functions, id, &calls);
-        scope_free(symbols);
-        if (rc != 1) { result = rc == -2 ? -2 : -1; goto done; }
+    /* Use function-relative rows, excluding the fn and end lines.
+       Each block spans at least its header and a terminator. */
+    size_t base = start + 1, count = stop - base, budget = count;
+    uint64_t state = DECLARE;
+    while (state != CHECK_GRAPH) {
+        size_t offset = state >> 3;
+        unsigned phase = state & 7;
+        if (!budget-- || offset >= count) goto done;
+        size_t i = base + offset;
+        const struct token_row *block = l->rows + i;
+        if (block->next <= i + 1 || block->next > stop) goto done;
+        if (phase == DECLARE || phase == DECLARE_SEEN) {
+            int rc = layout_declare(l, i, targets, 1);
+            if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+        } else if (phase == CHECK_BODY) {
+            struct scope *symbols = scope_new();
+            if (!symbols) { result = -2; goto done; }
+            int rc = validate_block(l, i, symbols, targets, functions, id, &calls);
+            scope_free(symbols);
+            if (rc != 1) { result = rc == -2 ? -2 : -1; goto done; }
+        } else goto done;
+        uint64_t last = block->next - base - 1;
+        uint64_t event = (last << 1) | keyword(block->tokens + 1, roots[0]);
+        state = ailig_module_main(state, event, count);
+        if (state == UINT64_MAX) goto done;
     }
     result = records_walk(targets, roots, lengths, 1);
     if (!result && calls.count) result = append_edges(functions, id, calls.ids, calls.count);
@@ -739,8 +758,6 @@ done:
     records_free(targets);
     return result;
 }
-
-extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 
 static int ordered_names(const struct input_token *prev, const struct input_token *name) {
     size_t n = prev ? prev->length : 0;
@@ -753,10 +770,6 @@ static int ordered_names(const struct input_token *prev, const struct input_toke
     return 0;
 }
 
-/* module.ailig owns the cursor, export flag and pass transitions.
-   The host executes the requested operation and bounds-checks every read. */
-enum module_request { DECLARE = 2, DECLARE_EXPORTED, CHECK_BODY, CHECK_CALLS };
-
 int layout_module(struct layout *l) {
     if (!l || l->open || !l->used) return -1;
     l->validated = 0;
@@ -768,13 +781,13 @@ int layout_module(struct layout *l) {
     /* A well-formed module visits each header twice, at most once per row
        on average because every function has a separate end row. */
     size_t budget = l->used;
-    while (state != CHECK_CALLS) {
+    while (state != CHECK_GRAPH) {
         size_t i = state >> 3;
         unsigned phase = state & 7;
         if (!budget-- || i >= l->used) goto done;
         const struct token_row *header = l->rows + i;
         int exported = keyword(header->tokens, "export");
-        if (phase == DECLARE || phase == DECLARE_EXPORTED) {
+        if (phase == DECLARE || phase == DECLARE_SEEN) {
             int rc = layout_declare(l, i, functions, 0);
             if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
             const struct input_token *name = header->tokens + (exported ? 2 : 1);

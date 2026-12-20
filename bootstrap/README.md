@@ -341,14 +341,19 @@ indica ordem inversa. O controlador rejeita nomes iguais. A ação 1 recebe
 o número de exportações e o total de funções, exigindo pelo menos uma
 exportação e no máximo o total.
 
-O cursor do módulo começa em 2 e codifica a linha vezes oito mais a fase.
-As fases 2 e 3 coletam assinaturas antes e depois da primeira exportação.
-Os outros argumentos são o índice da próxima linha vezes dois mais o bit
-de exportação e o total de linhas (até 1.048.576). O avanço deve ser
-estritamente crescente e respeitar esse limite. Ao fim da coleta, uma
-exportação é obrigatória para reiniciar na linha zero na fase 4, que
-valida os corpos. O resultado 5 solicita a busca de ciclos em todas as
-funções, inclusive nos componentes privados.
+O cursor compartilhado começa em 2 e codifica a linha vezes oito mais
+a fase. As fases 2 e 3 coletam assinaturas antes e depois de encontrar
+a declaração obrigatória. O segundo argumento codifica a última linha
+inclusiva vezes dois mais o bit que identifica essa declaração. O terceiro
+é o total de linhas (até 1.048.576). Cada intervalo ocupa pelo menos duas
+linhas e deve caber no total. A fase 4 reinicia na linha zero e valida
+os corpos. O resultado 5 solicita a análise do grafo.
+
+No módulo, a declaração obrigatória é uma exportação e o grafo inclui
+todas as funções. Em cada função, as linhas são relativas ao primeiro
+bloco, excluindo o cabeçalho da função e o marcador final. A declaração
+obrigatória é o bloco entry, que pode aparecer em qualquer posição.
+A travessia parte de entry para detectar ciclos e blocos inacessíveis.
 
 ## Reconstrução parcial em Linux x86-64
 

@@ -44,9 +44,9 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block declarations(b:u64,base:u64,more:bool,phase:u64)
     let two:u64 = 2
     let three:u64 = 3
-    let private:bool = u64.eq phase two
-    let public:bool = u64.eq phase three
-    let valid:bool = bool.or private public
+    let unmarked:bool = u64.eq phase two
+    let marked:bool = u64.eq phase three
+    let valid:bool = bool.or unmarked marked
     let one:u64 = 1
     let flag:u64 = u64.and b one
     let seen:u64 = u64.or phase flag
@@ -56,9 +56,9 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     branch more then done(next) else begin(seen)
   block begin(seen:u64)
     let three:u64 = 3
-    let exported:bool = u64.eq seen three
+    let present:bool = u64.eq seen three
     let bodies:u64 = 4
-    branch exported then done(bodies) else bad()
+    branch present then done(bodies) else bad()
   block bodies(base:u64,more:bool)
     let four:u64 = 4
     let next:u64 = u64.or base four

@@ -156,6 +156,21 @@ class ScopeTests(unittest.TestCase):
                         self.assertTrue(layout.add(self.module.scan(line)))
                     self.assertIsNone(layout.events(1))
 
+    def test_block_cursor(self):
+        prefix = (b"ailig 0.3\nmodule demo\nprofile pure\n"
+                  b"fn a(x:u64) -> u64\nblock entry(x:u64)\nreturn x\nend\n"
+                  b"export fn b(x:u64) -> u64\n")
+        tail = b"block tail(y:u64)\nreturn y\n"
+        entry = b"block entry(x:u64)\njump tail(x)\n"
+        for blocks, expected in ((tail + entry, "ok"), (entry + tail, "ok"),
+                              (tail, "invalid"), (entry + entry + tail, "invalid"),
+                              (b"block empty()\n" + entry + tail, "invalid"),
+                              (tail + entry.replace(b"tail(x)", b"tail()"), "invalid")):
+            with self.subTest(blocks=blocks):
+                source = prefix + blocks + b"end\n"
+                self.assertEqual(self.reference.validate(source), expected)
+                self.assertEqual(self.module.validate(source), expected)
+
     def test_layout_differential(self):
         prefix = b"ailig 0.3\nmodule demo\nprofile pure\n"
         body = (b"export fn a(x:u64) -> u64\nblock entry(x:u64)\n"
