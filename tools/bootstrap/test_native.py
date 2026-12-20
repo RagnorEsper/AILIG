@@ -1,5 +1,6 @@
 """Run the same functional cases against native recognizers."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -22,6 +23,27 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
+
+    def test_rebuild_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            seed = root / "stage1"
+            native.storage.link(root, seed)
+            out = root / "clean builds"
+            command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
+            subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
+            expected = (out / "run1/stage2/reader").read_bytes()
+            self.assertTrue(expected.startswith(b"\x7fELF"))
+            for run in ("run1", "run2"):
+                for stage in ("stage2", "stage3"):
+                    directory = out / run / stage
+                    self.assertEqual((directory / "reader").read_bytes(), expected)
+                    subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
+                                   check=True, stdout=subprocess.DEVNULL)
+            # An existing directory must never be reused as a clean run.
+            self.assertNotEqual(subprocess.run(command, cwd=native.ROOT,
+                                               capture_output=True).returncode, 0)
 
     def test_native_cases(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -73,3 +73,8 @@ Para o M10 leia [a prova parcial](../bootstrap/README.md#reconstrução-parcial-
 Valide o leitor em Linux x86-64 com `AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage`.
 
 Execute `AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_scopes` para verificar as tabelas e a travessia nativas.
+
+Para reconstruir o subconjunto sem o controlador Python, consulte a
+[execução em Linux isolado](../bootstrap/README.md#reconstrução-sem-python-e-rust).
+Use o ELF inicial identificado em bootstrap/native-linux.txt e um diretório
+novo. Preserve a distinção entre este resultado e o aceite do compilador completo.

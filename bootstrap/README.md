@@ -391,10 +391,37 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces atuais recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
-Ainda é preciso ampliar o suporte de tipos, portar os diagnósticos,
-a emissão de código de máquina e a CLI completa,
-e repetir a construção em ambiente sem Python e Rust.
-A igualdade das bibliotecas parciais não comprova a do compilador completo.
+O bootstrap atual cobre seis reconhecedores e usa um controlador C.
+Ainda é preciso ampliar a cobertura da linguagem e dos diagnósticos,
+portar o controlador para AILIG e verificar o compilador completo.
+
+## Reconstrução sem Python e Rust
+
+A partir da raiz, com um executável inicial confiável e um diretório de
+saída inexistente, execute em Linux x86-64 com shell POSIX, GCC, libc
+estática, GNU binutils, sha256sum, uname, mkdir, cat, head e cmp.
+
+```sh
+sh tools/bootstrap/rebuild.sh ./stage1 ./build-m10
+```
+
+O [script](../tools/bootstrap/rebuild.sh) inicia duas séries em diretórios
+separados. Em cada série, o estágio 1 gera CIR e assembly dos seis fontes.
+O montador cria o objeto e o GCC compila e liga o controlador C. O estágio 2
+repete o processo para gerar o estágio 3. Cada leitor aceita os seis módulos,
+rejeita uma chamada recursiva e, após a reconstrução, verifica a CIR e compara
+a emissão direta com a emissão via CIR. O script compara os quatro executáveis
+byte a byte e confere os manifestos de CIR, assembly, objeto e ELF. Qualquer
+divergência impede o aceite. Consulte `inputs.txt` e `run*/stage*/SHA256SUMS`.
+
+O [registro da execução](native-linux.txt) foi obtido em uma VM QEMU x86-64
+sem rede, Python ou Rust, com kernel Linux 6.12.115, BusyBox, GCC 12.2 e
+binutils 2.40 do Debian. O estágio 1 veio do código 6315015, com o assembly
+gerado pelo compilador Python de referência e compilação cruzada em Zig
+0.13.0 para x86_64-linux-musl (-O2 -g0 -static). Esse binário e a cadeia
+GNU são entradas de confiança. As bibliotecas C diferem entre o estágio 1
+e os seguintes. Os estágios 2 e 3 usaram a mesma cadeia GNU nas duas séries.
+O registro cobre o subconjunto de bootstrap e não encerra o M10.
 
 ## Leitor estático Linux x86-64
 

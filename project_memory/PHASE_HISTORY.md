@@ -469,3 +469,12 @@ produziram leitores ELF estáticos idênticos, com SHA-256
 Foi usada compilação cruzada com Zig 0.13.0 para x86_64-linux-musl
 (-O2 -g0 -static), com execução sob Unicorn e coordenação em Python.
 A reprodução GNU em Linux isolado e a CI permanecem pendentes.
+
+## 2026-12-20 · Reconstrução do subconjunto M10 em Linux isolado
+
+A partir de 6315015, duas séries de reconstrução com GCC e GNU binutils
+produziram quatro executáveis idênticos nos estágios 2 e 3. Na VM Linux
+x86-64 sem rede, Python ou Rust, o estágio 1 e os quatro resultados passaram
+pelos seis módulos e rejeitaram uma chamada recursiva. O [registro](../bootstrap/native-linux.txt)
+inclui os hashes dos fontes e dos artefatos. O controlador ainda usa C
+e a cobertura se limita ao subconjunto escalar experimental. CI pendente.
