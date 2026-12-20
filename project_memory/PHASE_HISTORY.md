@@ -353,3 +353,7 @@ O parser aceita comparações de inteiros e operações booleanas encadeadas. A 
 ## 2026-12-20 · Operações bit a bit e deslocamentos
 
 O parser valida operações bit a bit e deslocamentos com distância u32. A próxima etapa é reconhecer conversões explícitas entre tipos inteiros.
+
+## 2026-12-20 · Conversões de inteiros
+
+O parser valida conversões explícitas entre inteiros nos três modos do compilador. A próxima etapa é reconhecer chamadas diretas e verificar argumentos e retorno contra as assinaturas declaradas.

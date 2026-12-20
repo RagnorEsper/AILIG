@@ -246,3 +246,17 @@ primeiro operando define o tipo do resultado e o segundo deve ser `u32`,
 inclusive quando o primeiro é um inteiro com sinal. O descritor de `u32`
 é 516 (32 × 16 + 4). Os operadores usam os eventos 11 e 12 sem sufixo de
 modo. A verificação da distância durante a execução cabe ao executor.
+
+### Conversões explícitas entre inteiros
+
+A declaração `let n:u32 = u64.to-u32.checked x` exige um operando
+`u64` e produz um valor local `u32`. Os dez tipos inteiros podem aparecer
+como origem e destino. O destino deve coincidir com a anotação da declaração.
+Os modos permitidos são `checked`, `wrapping` e `saturating`.
+
+O evento 11 fornece o tipo de origem, o evento 12 traz `to-` seguido do
+destino e o evento 13 seleciona o modo. O parser guarda os dois descritores
+durante a validação. Confere o operando contra a origem e publica o destino
+no fim da linha. As demais operações inteiras com resultado inteiro continuam
+exigindo que o prefixo corresponda ao tipo declarado. O tratamento de valores
+fora da faixa do destino permanece no executor.

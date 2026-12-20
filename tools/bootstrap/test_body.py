@@ -257,3 +257,30 @@ class BodyTests(unittest.TestCase):
                               "    return z", "end"])
             with self.subTest(body=body):
                 self.check_function(header, body, expected)
+
+    def test_casts(self):
+        cases = [
+            ("u8", "i128", ["let z:i128 = u8.to-i128.checked x"], True),
+            ("i128", "u8", ["let z:u8 = i128.to-u8.saturating x"], True),
+            ("i64", "u32", ["let z:u32 = i64.to-u32.wrapping x"], True),
+            ("u16", "u16", ["let z:u16 = u16.to-u16.checked x"], True),
+            ("u64", "u64", ["let t:u32 = u64.to-u32.checked x",
+                              "let z:u64 = u64.shr x t"], True),
+            ("i8", "u64", ["let t:i16 = i8.to-i16.checked x",
+                             "let z:u64 = i16.to-u64.wrapping t"], True),
+            ("u8", "i32", ["let z:i32 = i8.to-i32.checked x"], False),
+            ("u8", "i32", ["let z:i32 = u8.to-u32.checked x"], False),
+            ("u8", "i32", ["let z:i32 = u8.to-i32 x"], False),
+            ("u8", "i32", ["let z:i32 = u8.to-i32.truncate x"], False),
+            ("u8", "i32", ["let z:i32 = u8.to-i32.checked x x"], False),
+            ("u8", "i32", ["let z:i32 = u8.to-i32.checked missing"], False),
+            ("bool", "u8", ["let z:u8 = bool.to-u8.checked x"], False),
+            ("u8", "bool", ["let z:bool = u8.to-bool.checked x"], False),
+            ("u8", "i32", ["let z:i32 = u8.add.checked x x"], False),
+        ]
+        for source, result, lines, expected in cases:
+            header = f"export fn f(x:{source}) -> {result}"
+            body = "\n".join([f"  block entry(x:{source})", *("    "+d for d in lines),
+                              "    return z", "end"])
+            with self.subTest(body=body):
+                self.check_function(header, body, expected)
