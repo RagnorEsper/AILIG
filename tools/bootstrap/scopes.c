@@ -551,3 +551,186 @@ done:
     free(params);
     return status;
 }
+
+extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
+
+struct type_cursor {
+    const struct records *table;
+    uint32_t next, end;
+};
+
+static struct type_cursor parameter_types(const struct records *table, size_t id) {
+    struct signature s = table->items[id];
+    return (struct type_cursor){table, s.first, s.first + s.count};
+}
+
+static uint64_t next_type(struct type_cursor *cursor) {
+    if (cursor->next == cursor->end) return UINT64_MAX;
+    return cursor->table->params[cursor->next++].type;
+}
+
+static int valid_payload(uint64_t tag, const struct input_token *payload) {
+    uint64_t kind = tag & 15, capacity = tag >> 4, state = 0;
+    if (kind >= 3) return !payload;
+    if (!payload || payload->length < 2) return 0;
+    for (size_t i = 1; i + 1 < payload->length; ++i) {
+        state = ailig_value_main((unsigned char)payload->text[i], capacity, kind, state);
+        if (state == UINT64_MAX) return 0;
+    }
+    return ailig_value_main(256, capacity, kind, state) != UINT64_MAX;
+}
+
+/* Dotted operation names use events 11..13. The final component may
+   occupy two extra bytes in the reference argument (e.g. saturating). */
+static uint64_t operation_steps(const struct input_token *t, uint64_t output, uint64_t state) {
+    size_t begin = 0, stage = 11;
+    for (size_t i = 0; i <= t->length; ++i) {
+        if (i < t->length && t->text[i] != '.') continue;
+        size_t n = i - begin;
+        if (!n || stage > 13 || n > (stage == 13 ? 10u : 8u)) return UINT64_MAX;
+        struct input_token part = {1, n > 8 ? 8 : n, t->text + begin};
+        uint64_t high = 0;
+        for (size_t j = 8; j < n; ++j)
+            high |= (uint64_t)(unsigned char)part.text[j] << (8 * (j - 8));
+        state = ailig_declaration_body(stage++, high, output, state, token_word(&part));
+        if (state == UINT64_MAX) return state;
+        begin = i + 1;
+    }
+    return state;
+}
+
+struct pending_calls {
+    uint32_t *ids;
+    size_t count, capacity;
+};
+
+static int validate_block(struct layout *l, size_t start, struct scope *symbols,
+                          struct records *targets, struct records *functions,
+                          size_t function, struct pending_calls *calls) {
+    struct token_row body, edge;
+    int status = layout_events(l, start, &body, &edge);
+    if (status != 1) return status;
+    const struct input_token *name = l->rows[start].tokens + 1;
+    uint64_t id = scope_get(targets->ids, name->text, name->length);
+    if (id == UINT64_MAX) return 0;
+    struct type_cursor expected = keyword(name, "entry") ?
+        parameter_types(functions, function) : parameter_types(targets, id);
+    struct type_cursor arguments = {0};
+    uint64_t current = next_type(&expected), output = functions->items[function].result;
+    uint64_t state = 0;
+    const struct input_token *previous = NULL, *local = NULL, *payload = NULL;
+    for (size_t i = 0; i < body.count; ++i) {
+        const struct input_token *t = &body.tokens[i];
+        uint64_t phase = state & 15, invocation = phase == 2 ? state >> 48 : 0;
+        if (t->event == 10) {
+            if (phase != 2) continue;
+            uint64_t arg = invocation == 2 ? next_type(&arguments) : UINT64_MAX;
+            state = ailig_declaration_body(10, arg, output, state, 0);
+            if (state == UINT64_MAX || !local ||
+                (!invocation && !valid_payload(state >> 4, payload))) return 0;
+            status = scope_put(symbols, local->text, local->length, state >> 4);
+            if (status != 1) return status < 0 ? -2 : 0;
+            local = payload = NULL;
+            continue;
+        }
+        if (invocation) {
+            uint64_t reference, word = 0;
+            if (invocation == 1) {
+                uint64_t callee = scope_get(functions->ids, t->text, t->length);
+                if (callee == UINT64_MAX) return 0;
+                arguments = parameter_types(functions, callee);
+                reference = functions->items[callee].result;
+                if (calls->count == calls->capacity) {
+                    size_t cap = grown(calls->capacity, calls->count + 1);
+                    uint32_t *p = realloc(calls->ids, cap * sizeof(*p));
+                    if (!p) return -2;
+                    calls->ids = p;
+                    calls->capacity = cap;
+                }
+                calls->ids[calls->count++] = callee;
+            } else {
+                reference = next_type(&arguments);
+                word = scope_get(symbols, t->text, t->length);
+            }
+            state = ailig_declaration_body(t->event, reference, output, state, word);
+            if (state == UINT64_MAX) return 0;
+            continue;
+        }
+        if (state == 18 && t->event == 1) local = t;
+        if (phase == 2 && t->event == 6) payload = t;
+        if (t->event == 1 && (phase == 4 || phase == 5)) {
+            if (previous) {
+                for (size_t j = 0; j < previous->length || j < t->length; ++j) {
+                    unsigned a = j < previous->length ? (unsigned char)previous->text[j] : 0;
+                    unsigned b = j < t->length ? (unsigned char)t->text[j] : 0;
+                    state = ailig_declaration_body(9, current, output, state, a * 256 + b);
+                    if (state == UINT64_MAX) return 0;
+                }
+            }
+            previous = t;
+        }
+        uint64_t inner = state >> 4;
+        if (phase == 2 && inner < 65536 && (inner & 15) == 11 &&
+            t->event == 1 && memchr(t->text, '.', t->length)) {
+            state = operation_steps(t, output, state);
+            if (state == UINT64_MAX) return 0;
+            continue;
+        }
+        int operand = phase == 2 && inner >= (UINT64_C(1) << 40);
+        uint64_t reference = phase == 13 || state == 18 || operand ?
+            scope_get(symbols, t->text, t->length) : current;
+        size_t steps = t->event == 2 ? t->length : 1;
+        for (size_t j = 0; j < steps; ++j) {
+            uint64_t word = t->event == 2 ? (unsigned char)t->text[j] : token_word(t);
+            state = ailig_declaration_body(j ? 8 : t->event, reference, output, state, word);
+            if (state == UINT64_MAX) return 0;
+            if ((state & 15) == 8) {
+                if (!previous) return 0;
+                status = scope_put(symbols, previous->text, previous->length, state >> 8);
+                if (status != 1) return status < 0 ? -2 : 0;
+                current = next_type(&expected);
+            }
+        }
+    }
+    if (!edge.count) return ailig_declaration_body(5, current, output, state, 0) == 0;
+    if ((state & 15) != 9 || current != UINT64_MAX) return 0;
+    return layout_flow(l, start, symbols, targets);
+}
+
+/* Validate each function against the complete signature table. Calls become
+   visible to the module graph only after the entire function succeeds. */
+int layout_function(struct layout *l, size_t start, struct records *functions) {
+    if (!l || !functions || start >= l->used) return -1;
+    const struct token_row *header = &l->rows[start];
+    size_t stop = header->next;
+    if (header->count < 4 || stop < start + 3 || stop >= l->used) return -1;
+    const struct input_token *name = header->tokens + (keyword(header->tokens, "export") ? 2 : 1);
+    uint64_t id = scope_get(functions->ids, name->text, name->length);
+    if (id == UINT64_MAX) return -1;
+    struct records *targets = records_new();
+    if (!targets) return -2;
+    struct pending_calls calls = {0};
+    int result = -1;
+    for (size_t i = start + 1; i < stop; i = l->rows[i].next) {
+        if (l->rows[i].next <= i + 1 || l->rows[i].next > stop) goto done;
+        int rc = layout_declare(l, i, targets, 1);
+        if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+    }
+    const char *roots[] = {"entry"};
+    size_t lengths[] = {5};
+    if (scope_get(targets->ids, roots[0], lengths[0]) == UINT64_MAX) goto done;
+    for (size_t i = start + 1; i < stop; i = l->rows[i].next) {
+        struct scope *symbols = scope_new();
+        if (!symbols) { result = -2; goto done; }
+        int rc = validate_block(l, i, symbols, targets, functions, id, &calls);
+        scope_free(symbols);
+        if (rc != 1) { result = rc == -2 ? -2 : -1; goto done; }
+    }
+    result = records_walk(targets, roots, lengths, 1);
+    if (!result && calls.count) result = append_edges(functions, id, calls.ids, calls.count);
+done:
+    free(calls.ids);
+    records_free(targets);
+    return result;
+}

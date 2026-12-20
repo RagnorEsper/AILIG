@@ -35,6 +35,8 @@ class NativeTests(unittest.TestCase):
                         test = case(method)
                         # Inject the native callbacks instead of compiling the two oracles.
                         vars(test).update(vars(component))
+                        if case is test_body.BodyTests:
+                            test.validate_module = module.validate
                         test.setUp()
                         getattr(test, method)()
 

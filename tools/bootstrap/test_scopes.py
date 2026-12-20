@@ -5,6 +5,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.bootstrap import native
 
@@ -83,6 +84,18 @@ class ScopeTests(unittest.TestCase):
                         expected = reference.events(index)
                         self.assertIsNotNone(expected)
                         self.assertEqual(actual.events(index), expected)
+
+    def test_body_without_python_transitions(self):
+        source = (b"ailig 0.3\nmodule demo\nprofile pure\n"
+                  b"export fn f(x:u8) -> u8\nblock entry(x:u8)\n"
+                  b"let n:u8 = 3\nlet z:u8 = u8.add.wrapping x n\nreturn z\nend\n")
+        with patch.object(self.graph.body, "validate_tokens", side_effect=AssertionError):
+            self.assertEqual(self.module.validate(source), "ok")
+            for bad in (source.replace(b"return z", b"return missing"),
+                        source.replace(b"= 3", b"= 256"),
+                        source.replace(b"let n", b"let x"),
+                        source.replace(b"-> u8", b"-> i8")):
+                self.assertEqual(self.module.validate(bad), "invalid")
 
     def test_native_signatures(self):
         types = ["bool", "char", "u8", "i128", "f32", "bytes<12>", "string<1048576>",

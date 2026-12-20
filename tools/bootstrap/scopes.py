@@ -198,6 +198,9 @@ class NativeLayout(Layout):
             raise MemoryError
         return status == 1
 
+    def validate_function(self, start, graph, functions, calls):
+        return verdict(self.lib.layout_function(self.ptr, start, functions.ptr))
+
     def boundary(self, i):
         return self.lib.layout_row(self.ptr, i).contents.next
 
@@ -211,6 +214,7 @@ def attach(module, lib):
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
     lib.layout_declare.argtypes = [ptr, size, ptr, c.c_int]
+    lib.layout_function.argtypes = [ptr, size, ptr]
     lib.layout_flow.argtypes = [ptr, size, ptr, ptr]
     lib.layout_events.argtypes = [ptr, size, c.POINTER(TokenRow), c.POINTER(TokenRow)]
     lib.layout_size.argtypes = [ptr]

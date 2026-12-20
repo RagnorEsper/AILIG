@@ -476,8 +476,15 @@ reconhecedor verifica os parâmetros de blocos com um cabeçalho sintético
 de função. Só após o aceite completo o controlador registra parâmetros,
 tipos e retorno ou identificador do bloco na tabela nativa.
 
-Python ainda coordena os módulos, conduz a validação dos corpos e gera
-a CIR e o código de máquina.
+Na validação de módulos, o controlador C percorre os blocos da função e
+abre um escopo por bloco. As transições de `body` em `declaration.ailig`
+verificam os parâmetros, as declarações locais, operações, chamadas e
+retornos. O reconhecedor `value.ailig` valida os literais de texto, bytes e
+caracteres. As chamadas entram no grafo do módulo somente após a validação
+de todos os blocos e da travessia a partir de `entry`.
+
+Python ainda coordena a validação do módulo, gera a CIR e o código de
+máquina e fornece a referência para a coleta de transições.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

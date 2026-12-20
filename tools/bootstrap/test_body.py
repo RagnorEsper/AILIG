@@ -37,8 +37,9 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.assertEqual(outcome["status"], "succeeded")
         return outcome["receipt"]["result"]["value"]
 
-    def check_function(self, header, body, expected):
-        source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+    validate_module = None
+
+    def check_source(self, source, expected):
         try:
             compile_g_structured_0_3(source)
         except (ValueError, BoundedSyntaxError):
@@ -46,6 +47,12 @@ class BodyTests(unittest.TestCase, driver.Body):
         else:
             accepted = True
         self.assertEqual(accepted, expected)
+        if self.validate_module is not None:
+            self.assertEqual(self.validate_module(source.encode()), "ok" if expected else "invalid")
+
+    def check_function(self, header, body, expected):
+        source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+        self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
 
     def test_functions(self):
@@ -245,11 +252,5 @@ class BodyTests(unittest.TestCase, driver.Body):
             with self.subTest(body=body):
                 source = "\n".join(["ailig 0.3", "module test", "profile pure",
                                     *sources, header, body, ""])
-                try:
-                    compile_g_structured_0_3(source)
-                except (ValueError, BoundedSyntaxError):
-                    accepted = False
-                else:
-                    accepted = True
-                self.assertEqual(accepted, expected)
+                self.check_source(source, expected)
                 self.assertEqual(self.validate(header.encode(), body.encode(), functions), expected)

@@ -297,6 +297,11 @@ class Layout:
         term = self.row(self.boundary(start) - 1)
         return flow.validate_tokens(term, symbols, targets, edges[name])
 
+    def validate_function(self, start, graph, functions, calls):
+        tokens = self.row(start)
+        name = tokens[2 if tokens[0] == (1, b"export") else 1][1]
+        return graph.validate_body(self, start, functions, calls[name], functions[name])
+
     def functions(self):
         i = 0
         while i < self.size():
@@ -462,9 +467,8 @@ class Module:
             return "invalid"
 
         calls = self.graph.make_edges(functions)
-        for start, tokens in bodies.functions():
-            name = tokens[2 if tokens[0] == (1, b"export") else 1][1]
-            result = self.graph.validate_body(bodies, start, functions, calls[name], functions[name])
+        for start, _ in bodies.functions():
+            result = bodies.validate_function(start, self.graph, functions, calls)
             if result != "ok":
                 return result
         # Private functions need not be reachable from an export.

@@ -139,5 +139,25 @@ int main(void) {
     layout_free(layout);
     records_free(r);
     records_free(blocks);
+    struct input_token fn[] = {
+        {1, 2, "fn"}, {1, 1, "f"}, {3, 1, "("}, {3, 1, ")"},
+        {4, 2, "->"}, {1, 2, "u8"}
+    };
+    struct input_token local[] = {
+        {1, 3, "let"}, {1, 1, "n"}, {3, 1, ":"}, {1, 2, "u8"},
+        {3, 1, "="}, {2, 1, "7"}
+    };
+    head[1] = (struct input_token){1, 5, "entry"};
+    for (int valid = 0; valid <= 1; ++valid) {
+        layout = layout_new();
+        r = records_new();
+        ret[1].text = valid ? "n" : "x";
+        if (!layout || !r || layout_add(layout, fn, 6) || layout_add(layout, head, 4) ||
+            layout_add(layout, local, 6) || layout_add(layout, ret, 2) ||
+            layout_add(layout, &end, 1) || layout_declare(layout, 0, r, 0) != 1 ||
+            layout_function(layout, 0, r) != (valid ? 0 : -1)) return 21;
+        layout_free(layout);
+        records_free(r);
+    }
     return 0;
 }

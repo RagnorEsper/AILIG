@@ -428,3 +428,11 @@ A partir de 68b46cf, o controlador C consulta os cabeçalhos indexados e
 grava as assinaturas aceitas por declaration.ailig. Os 180 casos de teste
 coincidiram com a referência Python no Windows com adaptação de ABI.
 ELF estático aprovado sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Corpos de funções no controlador nativo
+
+A partir de cd8f27a, o controlador C valida os blocos, os escopos locais,
+os literais, as operações, as chamadas e os retornos dos módulos. Os 102
+casos de corpos de funções foram exercitados também pelo caminho de módulos
+no Windows com adaptação de ABI. ELF estático aprovado sob emulação.
+Linux isolado e CI pendentes.
