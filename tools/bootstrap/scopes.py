@@ -146,6 +146,16 @@ class NativeLayout(Layout):
             raise MemoryError
         weakref.finalize(self, lib.layout_free, self.ptr)
 
+    def decode(self, data):
+        name = Token()
+        data = bytes(data)
+        status = self.lib.layout_decode(self.ptr, data, len(data), c.byref(name))
+        if status == -2:
+            raise MemoryError
+        if status < 0:
+            raise ValueError("invalid AILTOK01 stream")
+        return c.string_at(name.text, name.length) if status else None
+
     def add(self, tokens):
         data = (Token * len(tokens))()
         for item, (event, text) in zip(data, tokens):
@@ -174,6 +184,7 @@ def attach(module, lib):
     lib.layout_free.argtypes = [ptr]
     lib.layout_free.restype = None
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
+    lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
     lib.layout_size.argtypes = [ptr]
     lib.layout_row.argtypes = [ptr, size]
     lib.layout_row.restype = c.POINTER(TokenRow)

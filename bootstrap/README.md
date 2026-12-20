@@ -445,14 +445,20 @@ referência em Python.
 
 ## Índice nativo de funções e blocos
 
-O adaptador entrega uma linha de tokens por vez à biblioteca de escopos.
-O índice em C copia os tokens e associa cada cabeçalho de função ao seu
-`end` e cada cabeçalho de bloco ao próximo bloco ou ao fim da função.
+Na CLI e nas reconstruções, a biblioteca de escopos recebe diretamente
+o fluxo `AILTOK01`. O decodificador em C verifica o tamanho, a ordem das
+linhas, os eventos, os limites dos tokens e o cabeçalho do módulo. Um
+registro malformado gera erro de protocolo. Um cabeçalho de módulo
+incompatível produz o resultado `invalid`. A coleta de transições conserva
+o decodificador Python para comparação.
+
+O índice copia as linhas dos corpos e associa cada cabeçalho de função
+ao seu `end` e cada cabeçalho de bloco ao próximo bloco ou ao fim da função.
 Somente um identificador `end` isolado fecha a função. A validação e a
 geração de CIR percorrem os mesmos intervalos. O limite por índice é de
 1.048.576 tokens e 1 MiB de texto acumulado.
 
-Python ainda decodifica as linhas de `AILTOK01`, transfere as assinaturas,
+Python ainda consulta as linhas indexadas, transfere as assinaturas,
 monta os eventos de validação e coordena a geração de CIR e código.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 

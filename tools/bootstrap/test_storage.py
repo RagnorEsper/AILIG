@@ -1,9 +1,11 @@
 """Exercise the actual static reader with files, pipes and an optional empty root."""
 import os
 from pathlib import Path
+import struct
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.bootstrap import native, storage
 
@@ -15,7 +17,9 @@ class StorageTests(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.root = Path(tmp.name)
         cls.reader = cls.root / "reader"
-        cls.module = native.recognizer(native.build(cls.root)[0])
+        lib, _ = native.build(cls.root)
+        cls.module = native.recognizer(lib)
+        cls.oracle = native.recognizer(lib, {})
         storage.link(cls.root, cls.reader)
 
     def test_sources(self):
@@ -27,7 +31,12 @@ class StorageTests(unittest.TestCase):
             expected = [self.module.scan(line.strip()) for line in raw.splitlines()[1:]
                         if line.strip() and not line.lstrip().startswith(b"#")]
             self.assertEqual(list(storage.lines(data))[1:], expected)
-            self.assertEqual(storage.parse(self.module, data), "ok")
+            self.assertEqual(storage.parse(self.oracle, data), "ok")
+            with patch.object(storage, "lines", side_effect=AssertionError("Python decoder")):
+                self.assertEqual(storage.parse(self.module, data), "ok")
+                source, linked = storage.compile_file(self.reader, self.module, path)
+            self.assertEqual(source, raw)
+            self.assertEqual(linked, storage.compile_file(self.reader, self.oracle, path)[1])
             if os.getenv("AILIG_ISOLATED") == "1":
                 with tempfile.TemporaryDirectory() as tmp:
                     exe = Path(tmp) / "reader"
@@ -36,6 +45,24 @@ class StorageTests(unittest.TestCase):
                     got = subprocess.check_output(["unshare", "-Ur", "--", "chroot",
                                                    tmp, "/reader"], input=raw)
                     self.assertEqual(got, data)
+
+    def test_protocol(self):
+        raw = (b"# comment\r\nailig 0.3\r\nmodule demo\n\nprofile pure\n"
+               b"export fn f(x:u64) -> u64\nblock entry(x:u64)\nreturn x\nend")
+        data = subprocess.check_output([self.reader], input=raw)
+        self.assertEqual(storage.parse(self.module, data), "ok")
+        self.assertEqual(storage.parse(self.module, data.replace(b"pure", b"test", 1)), "invalid")
+        for bad in (b"", data[:15], data[:-1], data + b"x", b"!" + data[1:]):
+            with self.assertRaises(ValueError):
+                storage.parse(self.module, bad)
+        start = 16 + len(raw)
+        for pos, value in [(8, 1048577), (12, 0), (start, 0), (start + 16, 1),
+                           (start + 4, 5), (start + 4, 8), (start + 8, 0xffffffff),
+                           (start + 12, 0), (start + 24, 0), (len(data) - 4, 0xffffffff)]:
+            bad = bytearray(data)
+            struct.pack_into("<I", bad, pos, value)
+            with self.subTest(pos=pos, value=value), self.assertRaises(ValueError):
+                storage.parse(self.module, bad)
 
     def test_boundaries(self):
         raw = b"# test\r\n  ailig 0.3\r\nmodule test\nprofile pure\n"

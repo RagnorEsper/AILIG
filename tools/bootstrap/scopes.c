@@ -319,3 +319,66 @@ int layout_size(const struct layout *l) { return l->open ? -1 : (int)l->used; }
 const struct token_row *layout_row(const struct layout *l, size_t i) {
     return i < l->used ? l->rows + i : NULL;
 }
+
+/* AILTOK01 records follow a variable-length byte string, so their fields
+   may be unaligned. Decode little-endian words without casting pointers. */
+static uint32_t read_word(const unsigned char *p) {
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
+           (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* On success the module name borrows the input buffer. Body rows are owned
+   by the fresh layout. Discard the layout on any failure.
+   1 = valid framing, 0 = bad prologue, -1 = bad protocol, -2 = allocation. */
+int layout_decode(struct layout *l, const unsigned char *data, size_t length,
+                  struct input_token *name) {
+    if (!l || l->used || !name || !data || length < 16 ||
+        memcmp(data, "AILTOK01", 8)) return -1;
+    uint32_t size = read_word(data + 8), count = read_word(data + 12);
+    if (!count || count > size || size > MAX_ITEMS ||
+        length != 16 + size + 16 * count) return -1;
+
+    const unsigned char *source = data + 16, *record = source + size;
+    struct input_token *row = NULL;
+    size_t capacity = 0, used = 0, lines = 0;
+    uint32_t previous = 0, end = 0;
+    int status = 1;
+    for (uint32_t i = 0; i < count; ++i, record += 16) {
+        uint32_t line = read_word(record), event = read_word(record + 4);
+        uint32_t offset = read_word(record + 8), n = read_word(record + 12);
+        if (!line || line < previous || offset < end || offset > size ||
+            !n || n > size - offset || !event || event == 5 || event > 7) {
+            status = -1;
+            break;
+        }
+        if (used == capacity) {
+            size_t cap = grown(capacity, used + 1);
+            struct input_token *p = realloc(row, cap * sizeof(*p));
+            if (!p) { status = -2; break; }
+            row = p;
+            capacity = cap;
+        }
+        row[used++] = (struct input_token){event, n, (const char *)source + offset};
+        previous = line;
+        end = offset + n;
+        if (i + 1 < count && read_word(record + 16) == line) continue;
+
+        if (lines == 0) {
+            if (used != 1 || row[0].event != 7 || row[0].length != 9 ||
+                memcmp(row[0].text, "ailig 0.3", 9)) status = 0;
+        } else if (lines == 1) {
+            if (used != 2 || !keyword(row, "module") || row[1].event != 1) status = 0;
+            else *name = row[1];
+        } else if (lines == 2) {
+            if (used != 2 || !keyword(row, "profile") || !keyword(row + 1, "pure"))
+                status = 0;
+        } else if (status == 1) {
+            int rc = layout_add(l, row, used);
+            if (rc) { status = rc; break; }
+        }
+        ++lines;
+        used = 0;
+    }
+    free(row);
+    return status == 1 && lines < 3 ? 0 : status;
+}

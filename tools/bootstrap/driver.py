@@ -403,11 +403,14 @@ class Module:
         if (not isinstance(module, list) or len(module) != 2
                 or module[0] != (1, b"module") or module[1][0] != 1):
             return "invalid"
-        functions = self.make_functions()
         bodies = self.graph.make_layout()
         for tokens in rows:
             if not isinstance(tokens, list) or not tokens or not bodies.add(tokens):
                 return "invalid"
+        return self.validate_layout(module[1][1], bodies, accepted=accepted)
+
+    def validate_layout(self, module_name, bodies, *, accepted=None):
+        functions = self.make_functions()
         if bodies.size() < 0:
             return "invalid"
         previous = b""
@@ -435,5 +438,5 @@ class Module:
         # Private functions need not be reachable from an export.
         result = self.graph.finish(calls, all_roots=True)
         if result == "ok" and accepted is not None:
-            accepted(module[1][1], bodies)
+            accepted(module_name, bodies)
         return result

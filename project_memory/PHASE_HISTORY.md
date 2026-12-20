@@ -400,3 +400,10 @@ A partir de dd5bb5e, a validação e a geração de CIR compartilham os limites
 calculados em C. Comparação local com o controlador anterior em 1.000 casos
 e com o compilador de referência nos seis componentes. ELF estático testado
 sob emulação. A execução isolada em Linux e a CI permanecem pendentes.
+
+## 2026-12-20 · Entrada direta de AILTOK01 no índice
+
+A partir de 3940973, a biblioteca de escopos decodifica o fluxo do leitor.
+Os seis componentes produziram CIR idêntica pelos dois caminhos no Windows
+com adaptação de ABI. O teste estático passou sob emulação de ELF x86-64.
+A reprodução isolada em Linux e a CI seguem pendentes.

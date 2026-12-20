@@ -47,6 +47,14 @@ def validate(reader, module, path):
 
 
 def parse(module, data, accepted=None):
+    layout = module.graph.make_layout()
+    if hasattr(layout, "decode"):
+        name = layout.decode(data)
+        if name is None:
+            return "invalid"
+        return module.validate_layout(name, layout, accepted=accepted)
+
+    # Trace collection keeps the independent Python decoder.
     rows = lines(data)
     if next(rows, None) != [(7, b"ailig 0.3")]:
         return "invalid"

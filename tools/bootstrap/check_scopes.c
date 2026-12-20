@@ -63,5 +63,24 @@ int main(void) {
         layout_row(layout, 1)->next != 3 || layout_row(layout, 3)->next != 4 ||
         layout_row(layout, 5) || !keyword(layout_row(layout, 0)->tokens, "fn")) return 13;
     layout_free(layout);
+
+    /* Deliberately unaligned records following 38 bytes of source. */
+    const char source[] = "ailig 0.3\nmodule m\nprofile pure\nfn\nend";
+    uint32_t records[][4] = {
+        {1, 7, 0, 9}, {2, 1, 10, 6}, {2, 1, 17, 1}, {3, 1, 19, 7},
+        {3, 1, 27, 4}, {4, 1, 32, 2}, {5, 1, 35, 3}
+    };
+    uint32_t fields[] = {sizeof(source) - 1, 7};
+    unsigned char stream[16 + sizeof(source) - 1 + sizeof(records)] = "AILTOK01";
+    memcpy(stream + 8, fields, sizeof(fields));
+    memcpy(stream + 16, source, sizeof(source) - 1);
+    memcpy(stream + 16 + fields[0], records, sizeof(records));
+    layout = layout_new();
+    struct input_token module;
+    if (!layout || layout_decode(layout, stream, sizeof(stream) - 1, &module) != -1 ||
+        layout_decode(layout, stream, sizeof(stream), &module) != 1 ||
+        !keyword(&module, "m") || layout_size(layout) != 2 ||
+        layout_row(layout, 0)->next != 1) return 14;
+    layout_free(layout);
     return 0;
 }
