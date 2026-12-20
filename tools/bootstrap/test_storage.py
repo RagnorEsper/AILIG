@@ -26,6 +26,99 @@ class StorageTests(unittest.TestCase):
         cls.oracle = native.recognizer(lib, {})
         storage.link(cls.root, cls.reader)
 
+    def test_stack_memory(self):
+        from ailig import g_memory_0_4
+        from ailig.backends.x86_64_scalar_0_1 import _assembly
+        source = (native.ROOT / "ailig/examples/m4_stack_u64.ailig").read_text()
+        rows = source.splitlines()
+        # Omit the store, or allocate a second independent cell from the load.
+        no_store = "\n".join(rows[:9] + rows[10:])
+        second = rows[8].replace("cell:", "other:").replace("param:a", "answer:value")
+        read = rows[10].replace("answer:", "copy:").replace("cell:value", "other:value")
+        release = rows[11].replace("released:", "done:").replace("cell:value", "other:value")
+        two = "\n".join(rows[:11] + [second, read, release] + rows[11:]).replace(
+            'return {"value":{"source":"answer:value"', 'return {"value":{"source":"copy:value"')
+        for text in (source, no_store, two, source.replace("m4.stack", "example.alt")
+                     .replace("cell", "slot").replace("\n", "\r\n")):
+            with self.subTest(source=text):
+                cir = canonical_bytes(g_memory_0_4.compile(text))
+                asm, _ = _assembly(cir, terminal_traps=False, entry_symbol="ailig_entry",
+                                   split_function=None, partition=None, provider_raw=None,
+                                   export_provider=False)
+                for mode, data, expected in (("--validate", text.encode(), b"ok\n"),
+                                             ("--cir", text.encode(), cir),
+                                             ("--check-cir", cir, b"ok\n"),
+                                             ("--asm", text.encode(), asm),
+                                             ("--asm-cir", cir, asm)):
+                    self.assertEqual(subprocess.check_output([self.reader, mode], input=data), expected)
+
+    def test_memory_rejections(self):
+        from ailig import g_memory_0_4
+        source = (native.ROOT / "ailig/examples/m4_stack_u64.ailig").read_text()
+        rows = source.splitlines()
+        for text in ("\n".join(rows[:10] + [rows[11], rows[10]] + rows[12:]),
+                     "\n".join(rows[:11] + rows[12:]),
+                     "\n".join(rows[:12] + [rows[11].replace("released:", "again:")] + rows[12:]),
+                     source.replace("param:b", "param:c"), source.replace("param:b", "cell:value"),
+                     source.replace("answer:u64", "answer:ref"), source.replace("answer:", "cell:"),
+                     source.replace("answer:value", "cell:value"), source.replace("stack\"", "heap\""),
+                     source.replace("null", '"unsafe"'), source.replace("endblock", "endblock\njunk")):
+            for mode in ("--validate", "--cir", "--asm"):
+                with self.subTest(mode=mode, text=text):
+                    r = subprocess.run([self.reader, mode], input=text.encode(), capture_output=True)
+                    self.assertEqual(r.returncode, 1)
+                    self.assertEqual(r.stdout, b"invalid\n" if mode == "--validate" else b"")
+        doc = g_memory_0_4.compile(source)
+        original = canonical_bytes(doc)
+        body = doc["bodies"][0]
+        ops = body["blocks"][0]["operations"]
+        ops[2], ops[3] = ops[3], ops[2]
+        for obj, key in ((body, "body_sha256"), (doc, "memory_module_sha256")):
+            del obj[key]
+            obj[key] = canonical_hash(obj)
+        for data in (original[:-1], original.replace(b"param:b", b"param:a"),
+                     original.replace(b"null", b"true"), canonical_bytes(doc)):
+            r = subprocess.run([self.reader, "--asm-cir"], input=data, capture_output=True)
+            self.assertEqual((r.returncode, r.stdout), (1, b""))
+
+    def test_flat_projection(self):
+        from ailig import g_profile_0_4
+        from ailig.backends.x86_64_scalar_0_1 import _assembly
+        source = (native.ROOT / "ailig/examples/m9_record_copy.ailig").read_text()
+        small = source.replace("first:u16,last:u8,middle:u64", "x:u8,y:u16").replace(
+            "record.make c a b", "record.make a c")
+        for text in (source, small, source.replace("u64", "u32"),
+                     source.replace("u16", "u8"), source.replace("arg", "input")):
+            with self.subTest(source=text):
+                cir = canonical_bytes(g_profile_0_4.compile(text)[2])
+                asm, _ = _assembly(cir, terminal_traps=True, entry_symbol="ailig_entry",
+                                   split_function=None, partition=None, provider_raw=None,
+                                   export_provider=False)
+                for mode, data, expected in (("--validate", text.encode(), b"ok\n"),
+                                             ("--cir", text.encode(), cir),
+                                             ("--check-cir", cir, b"ok\n"),
+                                             ("--asm", text.encode(), asm),
+                                             ("--asm-cir", cir, asm)):
+                    self.assertEqual(subprocess.check_output([self.reader, mode], input=data), expected)
+
+    def test_projection_rejections(self):
+        from ailig import g_profile_0_4
+        text = (native.ROOT / "ailig/examples/m9_record_copy.ailig").read_text()
+        for bad in (text.replace("record.make c a b", "record.make a c b"),
+                    text.replace("first:u16", "first:u32"), text.replace("return out", "return arg"),
+                    text.replace("record.get a", "record.get b"), text.replace("u8", "u128"),
+                    text.replace("last:u8", "first:u8"), text.replace("let b:", "let a:")):
+            r = subprocess.run([self.reader, "--asm"], input=bad.encode(), capture_output=True)
+            self.assertEqual((r.returncode, r.stdout), (1, b""))
+        doc = g_profile_0_4.compile(text)[2]
+        body = doc["bodies"][0]
+        body["blocks"][0]["operations"][0]["selector"] = "c"
+        for obj, key in ((body, "body_sha256"), (doc, "linked_sha256")):
+            del obj[key]
+            obj[key] = canonical_hash(obj)
+        r = subprocess.run([self.reader, "--asm-cir"], input=canonical_bytes(doc), capture_output=True)
+        self.assertEqual((r.returncode, r.stdout), (1, b""))
+
     def test_sources(self):
         for name in native.COMPONENTS:
             path = native.ROOT / "bootstrap" / f"{name}.ailig"

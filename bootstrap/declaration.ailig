@@ -270,6 +270,83 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
 end
 export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let layout:u64 = 36
+    let record:bool = u64.eq event layout
+    branch record then align(expected,output,state) else nonrecord(event,expected,output,state,word)
+  block align(actual:u64,expected:u64,offset:u64)
+    let equal:bool = u64.eq actual expected
+    let zero:u64 = 0
+    let eight:u64 = 8
+    let limit:u64 = 64
+    let positive:bool = u64.lt zero actual
+    let small:bool = u64.le actual eight
+    let bounded:bool = u64.le offset limit
+    let range:bool = bool.and positive small
+    let fit:bool = bool.and equal bounded
+    let valid:bool = bool.and fit range
+    branch valid then roundoffset(actual,offset) else bad()
+  block roundoffset(actual:u64,offset:u64)
+    let one:u64 = 1
+    let zero:u64 = 0
+    let mask:u64 = u64.sub.wrapping actual one
+    let bits:u64 = u64.and actual mask
+    let power:bool = u64.eq bits zero
+    let inverse:u64 = u64.not mask
+    let added:u64 = u64.add.wrapping offset mask
+    let aligned:u64 = u64.and added inverse
+    branch power then done(aligned) else bad()
+  block nonrecord(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let memory:u64 = 35
+    let checkmem:bool = u64.eq event memory
+    branch checkmem then memop(expected,output,state,word) else scalars(event,expected,output,state,word)
+  block memop(code:u64,first:u64,second:u64,used:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let zero:u64 = 0
+    let scalar:bool = u64.eq first one
+    let reference:bool = u64.eq first two
+    let empty:bool = u64.eq second zero
+    let live:bool = u64.lt zero used
+    let active:bool = bool.and live reference
+    branch active then memref(code,empty,second) else memnum(code,empty,scalar,used)
+  block memnum(code:u64,empty:bool,scalar:bool,used:u64)
+    let valid:bool = bool.and scalar empty
+    branch valid then memscalar(code,used) else bad()
+  block memscalar(code:u64,used:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let alloc:bool = u64.eq code one
+    branch alloc then done(two) else memreturn(code,used)
+  block memreturn(code:u64,used:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let five:u64 = 5
+    let ret:bool = u64.eq code five
+    let clear:bool = u64.eq used zero
+    let valid:bool = bool.and ret clear
+    branch valid then done(one) else bad()
+  block memref(code:u64,empty:bool,second:u64)
+    let two:u64 = 2
+    let store:bool = u64.eq code two
+    branch store then memstore(second) else memread(code,empty)
+  block memstore(second:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let scalar:bool = u64.eq second one
+    branch scalar then done(three) else bad()
+  block memread(code:u64,empty:bool)
+    let three:u64 = 3
+    let load:bool = u64.eq code three
+    let valid:bool = bool.and empty load
+    let one:u64 = 1
+    branch valid then done(one) else memfree(code,empty)
+  block memfree(code:u64,empty:bool)
+    let four:u64 = 4
+    let three:u64 = 3
+    let release:bool = u64.eq code four
+    let valid:bool = bool.and empty release
+    branch valid then done(three) else bad()
+  block scalars(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let split:u64 = 34
     let part:bool = u64.eq event split
     branch part then component(expected,output,state) else bodyplan(event,expected,output,state,word)

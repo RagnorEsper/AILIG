@@ -10,7 +10,7 @@ struct cj_parser {
     char *strings;
     struct cj *nodes;
     size_t size, pos, used, capacity;
-    int limit;
+    int limit, has_null;
 };
 
 static int cj_take(struct cj_parser *p, char c) {
@@ -62,6 +62,10 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
         }
         if (!cj_take(p, '"')) return 0;
         p->strings[p->pos-1] = 0;
+    } else if (c == 'n') {
+        if (p->size - begin < 4 || memcmp(p->src + begin,"null",4)) return 0;
+        p->has_null = 1;
+        p->pos += 4;
     } else if (c == 't' || c == 'f') {
         size_t n = c == 't' ? 4 : 5;
         if (n > p->size - begin || memcmp(p->src + begin, c == 't' ? "true" : "false", n)) return 0;
@@ -411,6 +415,7 @@ static int check_linked(struct cir_check *c) {
 }
 
 #include "amd64.inc"
+#include "memory.inc"
 
 /* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
 int layout_process_cir(const char *data, size_t length, char **assembly) {
@@ -421,6 +426,15 @@ int layout_process_cir(const char *data, size_t length, char **assembly) {
     memcpy(p.strings,data,length);
     int status = -1;
     if (cj_parse(&p,0) && p.pos == length) {
+        if (!strcmp(str_field(p.nodes,"schema"),"ailig.structured-memory-module/0.4")) {
+            status=freestanding_process(0,data,length,p.nodes,assembly);
+            goto finished;
+        }
+        if (!strcmp(str_field(member(p.nodes,"interface"),"profile"),"freestanding")) {
+            status=freestanding_process(1,data,length,p.nodes,assembly);
+            goto finished;
+        }
+        if (p.has_null) goto finished;
         struct cir_check c = {.root=p.nodes, .scratch=malloc(length),
                               .signatures=scope_new(), .functions=records_new()};
         if (!c.scratch || !c.signatures || !c.functions) c.limit = 1;
@@ -431,6 +445,7 @@ int layout_process_cir(const char *data, size_t length, char **assembly) {
         scope_free(c.signatures);
         records_free(c.functions);
     }
+finished:
     free(p.nodes);
     free(p.strings);
     return p.limit ? -2 : status;

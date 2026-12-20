@@ -534,3 +534,14 @@ Rust produziram quatro leitores idênticos. O teste de cobertura separado
 falhou nos cinco leitores para ambas as fontes e CIR de memória e registros.
 O montador aceitou o assembly de referência. Ver bootstrap/native-linux.txt
 e bootstrap/native-probes.txt. M10 aberto, CI remota pendente.
+
+## 2026-12-20 · Memória de pilha e registros planos no M10
+
+Base d0770bb. Eventos 35 e 36 de declaration.body validam transições
+de memória e alinhamento de campos. O host C interpreta as formas
+canônicas e reconstrói o CIR e a saída AMD64. Os quatro leitores das
+duas séries foram idênticos e executaram os exemplos M4 e M9 na VM
+sem Python ou Rust. O estágio inicial original ainda os rejeita.
+Comparações locais cobriram as 64 combinações de larguras dos três
+campos de m9_record_copy. Ver bootstrap/native-linux.txt e
+bootstrap/native-probes.txt. M10 aberto, CI remota pendente.

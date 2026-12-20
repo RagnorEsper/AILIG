@@ -30,6 +30,9 @@ class NativeTests(unittest.TestCase):
             native.build(root)
             seed = root / "stage1"
             native.storage.link(root, seed)
+            from tools.bootstrap.probe_inputs import prepare
+            fixtures = root / "probes"
+            prepare(fixtures)
             out = root / "clean builds"
             command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
             subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
@@ -41,6 +44,10 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual((directory / "reader").read_bytes(), expected)
                     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
                                    check=True, stdout=subprocess.DEVNULL)
+                    for script in ("probe", "test_memory", "test_records"):
+                        subprocess.run(["sh", f"tools/bootstrap/{script}.sh", directory / "reader",
+                                        fixtures, directory / script], cwd=native.ROOT,
+                                       check=True, timeout=30)
             # An existing directory must never be reused as a clean run.
             self.assertNotEqual(subprocess.run(command, cwd=native.ROOT,
                                                capture_output=True).returncode, 0)

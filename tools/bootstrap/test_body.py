@@ -55,6 +55,25 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
 
+    def test_record_offsets(self):
+        for width, expected, position, offset in (
+            (1, 1, 3, 3), (2, 2, 3, 4), (4, 4, 5, 8), (8, 8, 8, 8),
+            (8, 8, 63, 64), (0, 0, 0, BAD), (3, 3, 6, BAD), (1, 2, 1, BAD),
+            (8, 8, 65, BAD), (16, 16, 0, BAD),
+        ):
+            with self.subTest(width=width, position=position):
+                self.assertEqual(self.step(36, width, expected, position, 0), offset)
+
+    def test_memory_lifetime(self):
+        for op, first, second, live, result in (
+            (1, 1, 0, 0, 2), (2, 2, 1, 1, 3), (3, 2, 0, 1, 1),
+            (4, 2, 0, 1, 3), (5, 1, 0, 0, 1), (5, 1, 0, 1, BAD),
+            (2, 2, 2, 1, BAD), (3, 4, 0, 1, BAD), (4, 4, 0, 1, BAD),
+            (3, 2, 0, 0, BAD), (1, 2, 0, 1, BAD), (5, 2, 0, 1, BAD),
+        ):
+            with self.subTest(op=op, first=first, second=second, live=live):
+                self.assertEqual(self.step(35, op, first, second, live), result)
+
     def test_operation_components(self):
         for byte, offset, stage, expected in (
             (97, 0, 11, 1), (46, 0, 11, BAD), (46, 3, 11, 11),

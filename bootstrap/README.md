@@ -397,7 +397,7 @@ dinâmico, Python ou Rust. A suíte funcional separada reutiliza os casos
 dos testes dos dois runtimes. A CI executa a reprodução comum.
 
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
-As interfaces atuais recebem apenas escalares e não oferecem ao compilador
+As interfaces dos seis reconhecedores recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
 O bootstrap atual cobre seis reconhecedores e usa um controlador C.
 Ainda é preciso ampliar a cobertura da linguagem e dos diagnósticos,
@@ -570,21 +570,42 @@ O teste monta os dois arquivos de referência antes de verificar o suporte
 do leitor. A saída 1 registra uma lacuna e a saída 2 indica erro operacional.
 A saída 0 cobre apenas estes testes, sem certificar conformidade completa.
 
-O estágio inicial e os quatro leitores reconstruídos recusaram as duas
-fontes e seus CIR de referência. A restrição está presente tanto no parser
-quanto no validador de CIR. check_cir.inc exige profile pure e amd64.inc
-restringe as exportações aos sete pontos de entrada escalares do bootstrap.
-Não há passagem de uma referência de memória ou de um buffer de arquivo
-por essa interface. A ABI hosted de Flow 0.5 também não altera a ABI binária
-do backend. Assim, retirar storage.c e scopes.c agora remove a entrada do
-processo, o armazenamento e a geração de código.
+O leitor inicial preservado recusa essas fontes e seus CIR. Os leitores
+dos estágios 2 e 3 nas duas séries aceitam ambos. O teste de cobertura
+verifica a montagem e a aceitação. Para comparar os bytes do CIR e do
+assembly e executar os resultados de um leitor confiável em Linux, use
 
-O próximo trabalho de arquitetura é fornecer um caminho nativo verificável
-para memória e buffers. Usar m4_stack_u64 como primeiro teste, com parsing,
-validação do CIR, emissão e execução, antes de ampliar a cobertura de
-agregados. Preservar o estágio inicial e repetir os testes após qualquer
-alteração de ABI. A validação completa de CIR, os diagnósticos, a geração
-e a interface de compilação em AILIG continuam pendentes.
+    sh tools/bootstrap/test_memory.sh ./reader probes ./exec-m4
+    sh tools/bootstrap/test_records.sh ./reader probes ./exec-m9
+
+### Recortes freestanding 0.4
+
+O leitor aceita as formas canônicas destes exemplos com LF ou CRLF.
+Ambas usam uma função main exportada e um único bloco entry. A entrada
+CIR é verificada por reconstrução completa, inclusive hashes, portas e tipos.
+A CLI oferece --validate, --cir, --check-cir, --asm e --asm-cir. A saída
+binária de tokens sem opção continua específica da gramática pure 0.3.
+
+- Memória local. Dois argumentos u64 em ordem de nome, retorno u64,
+  aliases ref, u64 e unit, até 256 operações. O evento 35 de declaration.body
+  verifica alocação, escrita, leitura, liberação e retorno. A tabela do host
+  registra referências liberadas e contabiliza as vivas. O teste executa
+  três chamadas, incluindo zero e o valor máximo de u64.
+- Registros planos. Um a oito campos em ordem de nome, com tipos u8, u16,
+  u32 e u64. Cada campo de entrada é extraído em ordem por record.get.
+  record.make escolhe os valores do resultado. O evento 36 confere larguras
+  e calcula deslocamentos alinhados. A ABI exige buffers distintos e
+  alinhados, com preenchimento de entrada zerado. A execução confere os
+  campos, o preenchimento, a preservação da entrada e uma sentinela.
+
+O bootstrap ainda depende de C para interpretar essas duas formas de fonte,
+manter tabelas, serializar e conferir CIR e emitir assembly. Os sete pontos
+de entrada do próprio compilador continuam escalares e pure 0.3. O suporte
+a buffers fixos nos programas gerados não oferece ao compilador acesso a
+arquivos ou memória dinâmica. A próxima etapa é integrar uma interface de
+buffers com limites explícitos ao controlador, preservando o estágio inicial.
+Registros aninhados, referências emprestadas e outras formas de 0.4 ficam
+fora destes recortes. O M10 permanece aberto.
 
 ## Índice nativo de funções e blocos
 

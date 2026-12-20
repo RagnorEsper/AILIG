@@ -17,7 +17,7 @@ components="lexeme declaration value flow graph module"
 {
     sha256sum "$seed"
     sha256sum "$host"/rebuild.sh "$host"/storage.c "$host"/scopes.c "$host"/sha256.h \
-        "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc
+        "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
     for name in $components; do sha256sum "bootstrap/$name.ailig"; done
     for tool in cc as ld; do
         sha256sum "$(command -v "$tool")"

@@ -127,6 +127,22 @@ static int process(struct arena *a, FILE *in, int check) {
         fputs("source exceeds 1 MiB\n", stderr);
         return 2;
     }
+    if (check && ((n >= 16 && !memcmp(a->source,"ailig memory 0.4",16)) ||
+                  (n >= 9 && !memcmp(a->source,"ailig 0.4",9)))) {
+        extern int layout_freestanding_source(const char *, size_t, char **);
+        char *cir = NULL;
+        int status = layout_freestanding_source((const char *)a->source,n,check==1 ? NULL : &cir);
+        if (status == -2) return 2;
+        if (check == 1) {
+            if (puts(status ? "invalid" : "ok") == EOF || fflush(stdout)) return 2;
+            return status != 0;
+        }
+        if (status) { fputs("invalid freestanding source\n",stderr); return 1; }
+        int result = check==4 ? write_assembly(cir,strlen(cir)) :
+                     (fputs(cir,stdout)==EOF || fflush(stdout) ? 2 : 0);
+        free(cir);
+        return result;
+    }
     uint32_t line = 0;
     for (size_t cursor = 0; cursor < n;) {
         size_t begin = cursor;

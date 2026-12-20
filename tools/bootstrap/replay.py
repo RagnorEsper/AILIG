@@ -73,6 +73,14 @@ def replay(isolated=False):
                         or previous.graph.flow.step(32, 1, 8, 0) != 3
                         or previous.graph.body.step(34, 256, 10, 13, 0) != 13):
                     raise ValueError(f"stage {stage}: invalid command, flow or operation")
+                for op, first, second, live, expected in (
+                    (1, 1, 0, 0, 2), (2, 2, 1, 1, 3), (3, 2, 0, 1, 1),
+                    (4, 2, 0, 1, 3), (5, 1, 0, 0, 1), (3, 4, 0, 1, (1 << 64) - 1),
+                ):
+                    if previous.graph.body.step(35, op, first, second, live) != expected:
+                        raise ValueError(f"stage {stage}: invalid memory transition")
+                if previous.graph.body.step(36, 8, 8, 3, 0) != 8:
+                    raise ValueError(f"stage {stage}: invalid record alignment")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")
@@ -86,7 +94,7 @@ def replay(isolated=False):
         *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
         ROOT / "tools/bootstrap/storage.c", ROOT / "tools/bootstrap/scopes.c",
         ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h",
-        ROOT / "tools/bootstrap/amd64.inc"
+        ROOT / "tools/bootstrap/amd64.inc", ROOT / "tools/bootstrap/memory.inc", ROOT / "tools/bootstrap/records.inc"
     ]}
     return {"scopes_sha256": baseline[1]["scopes"], "reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
             "static": {"sha256": hashlib.sha256(static_binary).hexdigest(),
