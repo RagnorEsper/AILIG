@@ -596,3 +596,7 @@ main e o emissor M9 rejeita Flow 0.5 hosted. Os testes negativos estão em
 bootstrap/native-host.txt e bootstrap/native-flow.txt. A próxima etapa
 requer suporte nativo a entrada de processo e E/S com buffers limitados,
 além da migração dos trechos de CIR e emissão que ainda usam C.
+
+## 2026-12-20 · Host Linux e Flow nativo (base e153cb2)
+
+O host Linux x86-64 fornece main, E/S e reserva de fonte, CIR de entrada e tokens. O emissor experimental Flow 0.5 gera assembly com callbacks read e clock e replay de recibos verificados. A geração de Flow usa Python. A ponte reader_process, a validação de CIR e parte da emissão ainda usam C. M10 aberto. Ver bootstrap/native-host.txt e bootstrap/flow-linux.txt.

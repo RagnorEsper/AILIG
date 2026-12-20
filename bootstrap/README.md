@@ -438,30 +438,56 @@ sh tools/bootstrap/from_m9.sh m9inputs ./build-m10
 sh tools/bootstrap/test_amd64.sh ./build-m10/stage1/reader probes ./exec-amd64
 ```
 
-Com entradas confiáveis, a VM monta os seis componentes e liga o host C.
+Com entradas confiáveis, a VM monta os seis componentes e liga o host Linux e a ponte C.
 As duas séries comparam CIR, assembly, objeto e executáveis dos estágios
 1 a 3. A igualdade vale para o subconjunto de bootstrap com a mesma
 cadeia GNU. O evento 37 de declaration verifica operações de bool, u32 e
 u64 e seleciona sequências para o emissor. A ação 87 de module calcula
 o quadro de pilha e a localização dos argumentos System V.
 
-### Limite da execução autônoma
+### Host Linux e autonomia
 
-Os comandos abaixo devolvem 1 no M9 verificado.
+O [host Linux](../tools/bootstrap/linux_host.S) implementa main após a
+inicialização pelo CRT. Usa open, read, close, write, mmap e munmap.
+Ações 7, 15, 23 e 31 de module reconhecem comandos e calculam capacidades.
+A entrada aceita 1 MiB de fonte ou 64 MiB de CIR e lê um byte extra para
+detectar excesso. A tabela de tokens ocupa até 16 MiB virtuais na mesma
+região da fonte. A compilação portátil mantém a via stdio.
 
 ```sh
 sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
 python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
 ```
 
-O [objeto isolado](native-host.txt) exporta sete funções e não fornece
-main para o runtime C. O perfil pure 0.3 não expressa E/S externa.
-O [controle M4](native-flow.txt) gera assembly, mas o emissor x86-64
-rejeita os dois programas Flow 0.5, incluindo hosted, antes da execução.
-O host Flow do M7 usa Rust. Para substituir o controlador C é preciso
-definir e implementar entrada de processo, buffers e E/S no alvo nativo.
-O host ainda trata alocação, serialização, partes da validação de CIR e
-emissão textual. O M10 continua aberto.
+O primeiro teste [inclui main](native-host.txt) e retorna 1 porque o objeto
+combinado ainda importa reader_process. Essa ponte C coordena o scanner,
+a validação, o CIR e a emissão. A ligação do leitor completo inclui libc.
+O segundo reproduz a [recusa do emissor original do M9](native-flow.txt).
+
+### Flow 0.5 para x86-64
+
+O novo emissor usa o validador Flow do projeto, expande até 128 operações
+e verifica limites de memória e overflow. Para reproduzir em Linux, use
+
+```sh
+python -m ailig.backends.flow_x86_64_0_5 ailig/examples/m7_base.flow > base.s
+python -m ailig.backends.flow_x86_64_0_5 ailig/examples/m7_hosted.flow --bindings bootstrap/flow-bindings.json --receipt bootstrap/flow-receipt.json > hosted.s
+python -m unittest tools.bootstrap.test_flow_amd64
+```
+
+A [ABI](../tools/bootstrap/flow_abi.h) aceita importações read e clock.
+O chamador confiável deve verificar o digest aprovado e o índice da
+importação, aplicar permissões, registrar e validar cada efeito. Sem
+callback a execução para no primeiro efeito. O replay usa apenas valores
+do recibo validado antes da emissão. Essa verificação de consistência
+não autentica a origem do recibo.
+
+O [recibo](flow-receipt.json) veio da CLI Linux M9 com quota 4, arquivo
+input.txt de cinco bytes (hello) e relógio monotônico, seguindo o teste
+test_native_dispatch_denial_and_recovery do projeto. O host M9 executou
+os efeitos. O [teste Linux](flow-linux.txt) reproduziu 10 com o novo
+assembly e testou os dois braços com um callback simulado. O emissor
+Flow ainda usa Python na preparação e não integra o leitor pure.
 
 ## Leitor estático Linux x86-64
 

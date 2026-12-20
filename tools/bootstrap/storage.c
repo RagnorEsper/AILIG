@@ -11,12 +11,21 @@ extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 enum { LIMIT = 1024 * 1024, MAX_CIR = 64 * LIMIT };
 enum verdict { OK, INVALID, TOO_LARGE, CYCLE, UNREACHABLE, UNSUPPORTED, FREESTANDING, SCANNER };
 
+#ifdef AILIG_NATIVE_HOST
+extern int reader_write(int, const void *, size_t);
+#else
+static int reader_write(int fd, const void *data, size_t n) {
+    FILE *out = fd == 2 ? stderr : stdout;
+    return fwrite(data, 1, n, out) == n && !fflush(out) ? 0 : 2;
+}
+#endif
+
 /* Action 71 returns up to eight little-endian ASCII chunks and a zero
    terminator. Stage the whole message before writing to either stream. */
 static int report(uint64_t descriptor, unsigned mode) {
     uint64_t route = ailig_module_main(79, descriptor & 255, mode);
     if (route > 6 || (route & 3) == 3) return 2;
-    FILE *stream = (route & 4) ? stderr : stdout;
+    int fd = (route & 4) ? 2 : 1;
     int status = (int)(route & 3);
     unsigned char bytes[64];
     size_t used = 0;
@@ -24,7 +33,7 @@ static int report(uint64_t descriptor, unsigned mode) {
         uint64_t chunk = ailig_module_main(71, descriptor, i);
         if (!chunk) {
             if (!used || bytes[used-1] != '\n') return 2;
-            return fwrite(bytes, 1, used, stream) == used && !fflush(stream) ? status : 2;
+            return reader_write(fd, bytes, used) ? 2 : status;
         }
         if (chunk == UINT64_MAX || i == 8) return 2;
         while (chunk) {
@@ -35,6 +44,7 @@ static int report(uint64_t descriptor, unsigned mode) {
     return 2;
 }
 
+#ifndef AILIG_NATIVE_HOST
 /* module.main receives lengths only. The host retains the allocation and
    checks the returned extent before doing pointer arithmetic. */
 static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source) {
@@ -63,6 +73,7 @@ static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source
     *length = used;
     return 0;
 }
+#endif
 struct token { uint32_t line, event, offset, length; };
 _Static_assert(sizeof(struct token) == 16, "unexpected token layout");
 
@@ -76,9 +87,13 @@ static int append(struct arena *a, struct token token) {
     if (a->used == a->capacity) {
         uint64_t next = ailig_module_main(31, a->used, 1);
         if (next <= a->used || next > LIMIT) return 2;
+#ifdef AILIG_NATIVE_HOST
+        if (!a->tokens) return 2;
+#else
         void *p = realloc(a->tokens, next * sizeof(struct token));
         if (!p) return 2;
         a->tokens = p;
+#endif
         a->capacity = next;
     }
     a->tokens[a->used++] = token;
@@ -162,23 +177,18 @@ static int write_assembly(const char *data, size_t length) {
     int rc = layout_process_cir(data, length, &text);
     if (rc == -2) return 2;
     if (rc) return report(UNSUPPORTED, 5);
-    int failed = fputs(text, stdout) == EOF || fflush(stdout);
+    int failed = reader_write(1, text, strlen(text));
     free(text);
     return failed ? 2 : 0;
 }
 
-static int process_cir_file(FILE *in, int assembly) {
-    unsigned char *data = NULL;
-    size_t used = 0;
-    int status = read_buffer(in, &data, &used, 0);
-    if (!status) {
-        if (assembly) status = write_assembly((const char *)data, used);
-        else {
-            int result = layout_process_cir((const char *)data, used, NULL);
-            status = result == -2 ? 2 : report(result ? INVALID : OK, 3);
-        }
+static int process_cir(const unsigned char *data, size_t used, int assembly) {
+    int status;
+    if (assembly) status = write_assembly((const char *)data, used);
+    else {
+        int result = layout_process_cir((const char *)data, used, NULL);
+        status = result == -2 ? 2 : report(result ? INVALID : OK, 3);
     }
-    free(data);
     return status;
 }
 
@@ -192,16 +202,14 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
     if (emit_cir) {
         if (result) return report(message, emit_cir);
         int rc = emit_cir == 4 ? write_assembly(cir, strlen(cir)) :
-                 (fputs(cir, stdout) == EOF || fflush(stdout) ? 2 : 0);
+                 (reader_write(1, cir, strlen(cir)) ? 2 : 0);
         layout_cir_free(cir);
         return rc;
     }
     return report(message, 1);
 }
 
-static int process(struct arena *a, FILE *in, int check) {
-    size_t n = 0;
-    if (read_buffer(in, &a->source, &n, 1)) return 2;
+static int process(struct arena *a, size_t n, int check) {
     if (check && ((n >= 16 && !memcmp(a->source,"ailig memory 0.4",16)) ||
                   (n >= 9 && !memcmp(a->source,"ailig 0.4",9)))) {
         extern int layout_freestanding_source(const char *, size_t, char **);
@@ -211,7 +219,7 @@ static int process(struct arena *a, FILE *in, int check) {
         if (check == 1) return report(status ? INVALID : OK, check);
         if (status) return report(FREESTANDING, check);
         int result = check==4 ? write_assembly(cir,strlen(cir)) :
-                     (fputs(cir,stdout)==EOF || fflush(stdout) ? 2 : 0);
+                     (reader_write(1, cir, strlen(cir)) ? 2 : 0);
         free(cir);
         return result;
     }
@@ -220,17 +228,16 @@ static int process(struct arena *a, FILE *in, int check) {
     if (!a->used) return 1;
     uint32_t header[] = {n, a->used};
     if (check) return validate(a, n, check == 1 ? 0 : check);
-    if (fwrite("AILTOK01", 1, 8, stdout) != 8 ||
-        fwrite(header, sizeof(header), 1, stdout) != 1 ||
-        fwrite(a->source, 1, n, stdout) != n ||
-        fwrite(a->tokens, sizeof(struct token), a->used, stdout) != a->used ||
-        fflush(stdout)) return 2;
+    if (reader_write(1, "AILTOK01", 8) || reader_write(1, header, sizeof(header)) ||
+        reader_write(1, a->source, n) ||
+        reader_write(1, a->tokens, sizeof(struct token) * a->used)) return 2;
     return 0;
 }
 
+#ifndef AILIG_NATIVE_HOST
 /* Pass two little-endian words to the bootstrap command recognizer.
    Unrecognized options retain the original input-path semantics. */
-static int command(const char *arg) {
+static int reader_command(const char *arg) {
     uint64_t words[2] = {0};
     for (size_t i = 0; arg[i]; ++i) {
         if (i == 16) return 0;
@@ -240,22 +247,34 @@ static int command(const char *arg) {
     return result <= 5 ? (int)result : -1;
 }
 
+#endif
+
+int reader_process(unsigned char *data, size_t n, int check, struct token *tokens) {
+    if (check == 3 || check == 5)
+        return n > MAX_CIR ? 2 : process_cir(data, n, check == 5);
+    if (n > LIMIT) return report(TOO_LARGE, 0);
+    struct arena a = {.source = data, .tokens = tokens};
+    int status = process(&a, n, check);
+#ifndef AILIG_NATIVE_HOST
+    free(a.tokens);
+#endif
+    return status;
+}
+
+#ifndef AILIG_NATIVE_HOST
 int main(int argc, char **argv) {
-    int check = argc > 1 ? command(argv[1]) : 0;
+    int check = argc > 1 ? reader_command(argv[1]) : 0;
     if (check < 0) return 2;
     if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
     if (!in) { perror("source"); return 2; }
-    if (check == 3 || check == 5) {
-        int rc = process_cir_file(in, check == 5);
-        if (in != stdin) fclose(in);
-        return rc;
-    }
-    struct arena a = {0};
-    int status = process(&a, in, check);
+    unsigned char *data = NULL;
+    size_t n = 0;
+    int status = read_buffer(in, &data, &n, check != 3 && check != 5);
     if (in != stdin) fclose(in);
-    free(a.tokens);
-    free(a.source);
+    if (!status) status = reader_process(data, n, check, NULL);
+    free(data);
     return status;
 }
+#endif

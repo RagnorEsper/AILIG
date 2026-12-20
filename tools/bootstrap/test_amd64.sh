@@ -60,6 +60,6 @@ finish:
     syscall
 .section .note.GNU-stack,"",@progbits
 ASM
-ld -static -o "$out/program" "$out/start.o" "$out/test.o"
+ld -static -z noexecstack -o "$out/program" "$out/start.o" "$out/test.o"
 "$out/program"
 echo "AMD64: 9 arguments, checked arithmetic, saturation and shifts passed"
