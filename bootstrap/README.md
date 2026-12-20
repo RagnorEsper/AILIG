@@ -197,5 +197,31 @@ mantém a lista de parâmetros e a tabela de nomes em Python.
   de u64 em qualquer etapa.
 
 Esta entrada opera sobre tokens e usa um delimitador de linha fornecido
-pelo chamador para cada declaração. Expressões com operações, chamadas
-e desvios ainda dependem do compilador de referência.
+pelo chamador para cada declaração. Chamadas e desvios ainda dependem do compilador de referência.
+
+### Operações aritméticas inteiras
+
+O bloco aceita declarações da forma `let z:u32 = u32.add.checked x y`.
+O tipo do resultado, o prefixo da operação e os dois operandos devem
+coincidir em largura e sinal. Os nomes podem referenciar parâmetros ou
+declarações anteriores. O nome em definição só fica disponível após a
+validação completa da linha.
+
+| Operações | Modos aceitos |
+|---|---|
+| `add`, `sub`, `mul` | `checked`, `wrapping`, `saturating` |
+| `div` | `checked` |
+| `rem` | Sem sufixo |
+
+Na posição da expressão inteira, o chamador separa o identificador da
+operação nos pontos. Entrega o tipo no evento 11, a operação no 12 e,
+quando presente, o modo no 13. Cada parte usa os primeiros oito bytes
+em `word`, em ordem little-endian. Apenas o evento 13 aceita mais dois
+bytes em `expected`, que vale zero quando não há excedente.
+
+Durante a operação, o bit 40 do estado interno (`state >> 4`) fica ativo.
+O chamador entrega cada operando como identificador no evento 1 com seu
+descritor em `expected`, ou o máximo de u64 para nome ausente. O evento
+10 encerra a declaração e expõe o descritor do resultado. Essa verificação
+é estática. Divisão por zero e estouro durante a execução permanecem sob
+responsabilidade do executor.

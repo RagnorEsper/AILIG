@@ -1,6 +1,118 @@
 ailig 0.3
 module bootstrap.declaration
 profile pure
+fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
+  block entry(e:u64,expected:u64,inner:u64,w:u64)
+    let marker:u64 = 1099511627776
+    let initial:bool = u64.lt inner marker
+    branch initial then prefix(inner,w) else unpack(e,expected,inner,w)
+  block prefix(inner:u64,w:u64)
+    let tag:u64 = call primitive w
+    let min:u64 = 64
+    let integer:bool = u64.lt min tag
+    let limit:u64 = 65536
+    let known:bool = u64.lt tag limit
+    let four:u64 = 4
+    let start:u64 = u64.add.wrapping tag four
+    let matches:bool = u64.eq inner start
+    let valid:bool = bool.and integer known
+    let accept:bool = bool.and valid matches
+    branch accept then begin(tag) else bad()
+  block begin(tag:u64)
+    let mask:u64 = 65520
+    let base:u64 = u64.and tag mask
+    let one:u64 = 1
+    jump pack(base,one)
+  block unpack(e:u64,expected:u64,inner:u64,w:u64)
+    let mask:u64 = 65520
+    let base:u64 = u64.and inner mask
+    let low:u64 = 15
+    let p:u64 = u64.and inner low
+    let one:u64 = 1
+    let operation:bool = u64.eq p one
+    branch operation then opcode(base,e,w) else rest(base,e,expected,p,w)
+  block opcode(base:u64,e:u64,w:u64)
+    let twelve:u64 = 12
+    let correct:bool = u64.eq e twelve
+    branch correct then family(base,w) else bad()
+  block family(base:u64,w:u64)
+    let add:u64 = 6579297
+    let sub:u64 = 6452595
+    let mul:u64 = 7107949
+    let a:bool = u64.eq w add
+    let b:bool = u64.eq w sub
+    let c:bool = u64.eq w mul
+    let pair:bool = bool.or a b
+    let standard:bool = bool.or pair c
+    let mode:u64 = 2
+    branch standard then pack(base,mode) else division(base,w)
+  block division(base:u64,w:u64)
+    let div:u64 = 7760228
+    let hit:bool = u64.eq w div
+    let checked:u64 = 3
+    branch hit then pack(base,checked) else remainder(base,w)
+  block remainder(base:u64,w:u64)
+    let rem:u64 = 7169394
+    let hit:bool = u64.eq w rem
+    let left:u64 = 4
+    branch hit then pack(base,left) else bad()
+  block rest(base:u64,e:u64,expected:u64,p:u64,w:u64)
+    let four:u64 = 4
+    let mode:bool = u64.lt p four
+    branch mode then policy(base,e,expected,p,w) else operands(base,e,expected,p)
+  block policy(base:u64,e:u64,expected:u64,p:u64,w:u64)
+    let thirteen:u64 = 13
+    let valid:bool = u64.eq e thirteen
+    branch valid then mode(base,expected,p,w) else bad()
+  block mode(base:u64,extra:u64,p:u64,w:u64)
+    let checked:u64 = 28259009574561891
+    let wrapping:u64 = 7453010364987437687
+    let saturati:u64 = 7598805615505596787
+    let ng:u64 = 26478
+    let zero:u64 = 0
+    let empty:bool = u64.eq extra zero
+    let check:bool = u64.eq w checked
+    let wrap:bool = u64.eq w wrapping
+    let head:bool = u64.eq w saturati
+    let tail:bool = u64.eq extra ng
+    let sat:bool = bool.and head tail
+    let exact:bool = bool.and check empty
+    let modular:bool = bool.and wrap empty
+    let either:bool = bool.or modular sat
+    let two:u64 = 2
+    let flexible:bool = u64.eq p two
+    let allowed:bool = bool.and flexible either
+    let valid:bool = bool.or exact allowed
+    let left:u64 = 4
+    branch valid then pack(base,left) else bad()
+  block operands(base:u64,e:u64,expected:u64,p:u64)
+    let six:u64 = 6
+    let complete:bool = u64.eq p six
+    let shift:u32 = 4
+    let descriptor:u64 = u64.shr base shift
+    branch complete then finish(descriptor,e) else operand(base,descriptor,e,expected,p)
+  block operand(base:u64,descriptor:u64,e:u64,expected:u64,p:u64)
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    let same:bool = u64.eq descriptor expected
+    let valid:bool = bool.and name same
+    let next:u64 = u64.add.wrapping p one
+    branch valid then pack(base,next) else bad()
+  block finish(descriptor:u64,e:u64)
+    let ten:u64 = 10
+    let end:bool = u64.eq e ten
+    branch end then done(descriptor) else bad()
+  block done(descriptor:u64)
+    return descriptor
+  block pack(base:u64,p:u64)
+    let marker:u64 = 1099511627776
+    let state:u64 = u64.or base marker
+    let next:u64 = u64.or state p
+    return next
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
 export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let mask:u64 = 15
@@ -45,7 +157,24 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
     let eof:u64 = 5
     let truncated:bool = u64.eq e eof
     let reject:bool = bool.or duplicate truncated
-    branch reject then bad() else feed(e,inner,w)
+    branch reject then bad() else expression(e,expected,inner,w)
+  block expression(e:u64,expected:u64,inner:u64,w:u64)
+    let marker:u64 = 1099511627776
+    let literal:bool = u64.lt inner marker
+    let eleven:u64 = 11
+    let prefix:bool = u64.eq e eleven
+    let ordinary:bool = bool.not prefix
+    let simple:bool = bool.and literal ordinary
+    branch simple then feed(e,inner,w) else operation(e,expected,inner,w)
+  block operation(e:u64,expected:u64,inner:u64,w:u64)
+    let next:u64 = call arithmetic e expected inner w
+    let error:u64 = 18446744073709551615
+    let failed:bool = u64.eq next error
+    branch failed then bad() else progress(next)
+  block progress(next:u64)
+    let marker:u64 = 1099511627776
+    let complete:bool = u64.lt next marker
+    branch complete then publish(next) else pending(next)
   block feed(e:u64,inner:u64,w:u64)
     let ten:u64 = 10
     let endline:bool = u64.eq e ten
