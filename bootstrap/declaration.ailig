@@ -29,7 +29,61 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block params(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
     let nine:u64 = 9
     let closed:bool = u64.eq p nine
-    branch closed then terminator(expected,name,w) else dispatch(e,expected,name,output,p,s,w)
+    branch closed then terminator(expected,name,w) else local(e,expected,name,output,p,s,w)
+  block local(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let binding:bool = u64.eq p two
+    branch binding then declaration(e,expected,s,w) else dispatch(e,expected,name,output,p,s,w)
+  block declaration(e:u64,expected:u64,s:u64,w:u64)
+    let shift:u32 = 4
+    let inner:u64 = u64.shr s shift
+    let one:u64 = 1
+    let naming:bool = u64.eq inner one
+    let missing:u64 = 18446744073709551615
+    let used:bool = u64.lt expected missing
+    let duplicate:bool = bool.and naming used
+    let eof:u64 = 5
+    let truncated:bool = u64.eq e eof
+    let reject:bool = bool.or duplicate truncated
+    branch reject then bad() else feed(e,inner,w)
+  block feed(e:u64,inner:u64,w:u64)
+    let ten:u64 = 10
+    let endline:bool = u64.eq e ten
+    branch endline then finalize(inner) else token(e,inner,w)
+  block token(e:u64,inner:u64,w:u64)
+    let next:u64 = call main e inner w
+    let error:u64 = 18446744073709551615
+    let failed:bool = u64.eq next error
+    branch failed then bad() else pending(next)
+  block pending(next:u64)
+    let scale:u64 = 16
+    let base:u64 = u64.mul.wrapping next scale
+    let phase:u64 = 2
+    let result:u64 = u64.or base phase
+    return result
+  block finalize(inner:u64)
+    let eof:u64 = 5
+    let zero:u64 = 0
+    let descriptor:u64 = call main eof inner zero
+    let error:u64 = 18446744073709551615
+    let failed:bool = u64.eq descriptor error
+    branch failed then bad() else normalize(descriptor)
+  block normalize(descriptor:u64)
+    let mask:u64 = 15
+    let kind:u64 = u64.and descriptor mask
+    let six:u64 = 6
+    let negative:bool = u64.eq kind six
+    branch negative then signed(descriptor) else publish(descriptor)
+  block signed(descriptor:u64)
+    let one:u64 = 1
+    let positive:u64 = u64.sub.wrapping descriptor one
+    jump publish(positive)
+  block publish(descriptor:u64)
+    let scale:u64 = 16
+    let base:u64 = u64.mul.wrapping descriptor scale
+    let phase:u64 = 9
+    let result:u64 = u64.or base phase
+    return result
   block terminator(expected:u64,name:bool,w:u64)
     let missing:u64 = 18446744073709551615
     let complete:bool = u64.eq expected missing
@@ -38,7 +92,14 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
     let valid:bool = bool.and name match
     let ok:bool = bool.and valid complete
     let value:u64 = 13
-    branch ok then done(value) else bad()
+    branch ok then done(value) else binding(complete,name,w)
+  block binding(complete:bool,name:bool,w:u64)
+    let keyword:u64 = 7628140
+    let match:bool = u64.eq w keyword
+    let valid:bool = bool.and name match
+    let ok:bool = bool.and valid complete
+    let start:u64 = 18
+    branch ok then done(start) else bad()
   block dispatch(e:u64,expected:u64,name:bool,output:u64,p:u64,s:u64,w:u64)
     let thirteen:u64 = 13
     let parsing:bool = u64.lt p thirteen

@@ -337,3 +337,7 @@ O [parser de assinaturas](../bootstrap/README.md) reconhece fn e export fn, par�
 ## 2026-12-19 · Compatibilidade do bloco de entrada
 
 A [validação do bloco de entrada](../bootstrap/README.md) confere quantidade, ordem e tipos dos parâmetros e retornos diretos de parâmetros. A próxima etapa é incluir declarações locais e validar seu uso no retorno.
+
+## 2026-12-19 · Valores locais no bloco de entrada
+
+O [bloco de entrada](../bootstrap/README.md) aceita declarações locais com literais e retorno de parâmetros ou valores locais. A próxima etapa é validar operações aritméticas tipadas com operandos já declarados.
