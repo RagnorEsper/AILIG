@@ -470,8 +470,14 @@ O reconhecedor [flow.ailig](flow.ailig) verifica as transições. O controlador
 só grava as arestas depois de validar o terminador inteiro, na ordem da fonte.
 O modo de coleta de transições mantém o controlador Python de referência.
 
-Python ainda conduz a validação dos corpos e das assinaturas e coordena
-a geração de CIR e código.
+Para as assinaturas, o controlador C lê os cabeçalhos do índice e envia
+os eventos a `signature` em [declaration.ailig](declaration.ailig). O mesmo
+reconhecedor verifica os parâmetros de blocos com um cabeçalho sintético
+de função. Só após o aceite completo o controlador registra parâmetros,
+tipos e retorno ou identificador do bloco na tabela nativa.
+
+Python ainda coordena os módulos, conduz a validação dos corpos e gera
+a CIR e o código de máquina.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

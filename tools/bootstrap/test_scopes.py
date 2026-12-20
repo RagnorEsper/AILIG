@@ -84,6 +84,29 @@ class ScopeTests(unittest.TestCase):
                         self.assertIsNotNone(expected)
                         self.assertEqual(actual.events(index), expected)
 
+    def test_native_signatures(self):
+        types = ["bool", "char", "u8", "i128", "f32", "bytes<12>", "string<1048576>",
+                 "bytes<1048577>", "string<>", "u7"]
+        for kind in types:
+            for args in ("", f"a:{kind}", f"a:u8,ab:{kind}", f"ab:u8,a:{kind}",
+                         f"a:u8,a:{kind}", f"long.name.a:{kind},long.name.b:u64"):
+                for prefix in ("fn", "export fn", "block"):
+                    block = prefix == "block"
+                    raw = f"{prefix} f({args})" + ("" if block else f" -> {kind}")
+                    with self.subTest(header=raw):
+                        tokens = self.module.scan(raw.encode())
+                        ref, actual = self.oracle.make_layout(), self.graph.make_layout()
+                        self.assertTrue(ref.add(tokens))
+                        self.assertTrue(actual.add(tokens))
+                        records = self.graph.make_targets() if block else self.module.make_functions()
+                        expected = {}
+                        ok = ref.declare(0, expected, self.oracle.reader.parse_tokens, block)
+                        self.assertEqual(actual.declare(0, records, None, block), ok)
+                        self.assertEqual(len(records), len(expected))
+                        if ok:
+                            self.assertFalse(actual.declare(0, records, None, block))
+                            self.assertEqual(records[b"f"], expected[b"f"])
+
     def test_native_flow(self):
         symbols = {b"flag": 3, b"value": 129, b"other": 130}
         targets = {b"entry": (1, []), b"long.destination": (2, [129, 3]), b"out": (3, [])}

@@ -421,3 +421,10 @@ A partir de c7dfad8, o controlador C consulta os símbolos e assinaturas,
 executa flow.ailig e registra os destinos somente após o aceite completo.
 Os 310 casos de fluxo coincidiram com a referência Python no Windows com
 adaptação de ABI. ELF estático aprovado sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Assinaturas de funções e blocos
+
+A partir de 68b46cf, o controlador C consulta os cabeçalhos indexados e
+grava as assinaturas aceitas por declaration.ailig. Os 180 casos de teste
+coincidiram com a referência Python no Windows com adaptação de ABI.
+ELF estático aprovado sob emulação. Linux isolado e CI pendentes.

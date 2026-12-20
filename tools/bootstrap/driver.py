@@ -254,6 +254,24 @@ class Layout:
     def boundary(self, i):
         return self.links.get(i, 0)
 
+    def declare(self, start, table, parse, block=False):
+        tokens = self.row(start)
+        if block:
+            if len(tokens) < 4 or tokens[0] != (1, b"block") or tokens[1][0] != 1:
+                return False
+            tokens = [(1, b"fn"), *tokens[1:], (4, b"->"), (1, b"bool")]
+        signature = parse(tuple(tokens))
+        if signature == BAD:
+            return False
+        name = tokens[2 if tokens[0] == (1, b"export") else 1][1]
+        if name in table:
+            return False
+        if block:
+            table[name] = (len(table) + 1, [descriptor(t) for _, t in signature[0]])
+        else:
+            table[name] = signature
+        return True
+
     def events(self, start):
         header = self.row(start)
         stop = self.boundary(start)
@@ -297,6 +315,7 @@ class Layout:
 
 class Graph:
     make_layout = Layout
+    make_functions = dict
     make_targets = dict
 
     @staticmethod
@@ -352,19 +371,18 @@ class Graph:
         if layout.boundary(start) - start < 3 or not layout.boundary(start + 1):
             return "invalid"
         if signature is None:
-            signature = self.reader.parse_tokens(layout.row(start))
+            local = self.make_functions()
+            if not layout.declare(start, local, self.reader.parse_tokens):
+                return "invalid"
+            header = layout.row(start)
+            signature = local[header[2 if header[0] == (1, b"export") else 1][1]]
         if signature == BAD:
             return "invalid"
         params, output = signature
         targets = self.make_targets()
-        for line, _ in layout.blocks(start):
-            if len(line) < 4 or line[1][0] != 1 or targets.get(line[1][1]) is not None:
+        for _, rows in layout.blocks(start):
+            if not layout.declare(rows.start - 1, targets, self.reader.parse_tokens, block=True):
                 return "invalid"
-            # Reuse signature grammar for the block's parameter list.
-            parsed = self.reader.parse_tokens([(1, b"fn"), *line[1:], (4, b"->"), (1, b"bool")])
-            if parsed == BAD:
-                return "invalid"
-            targets[line[1][1]] = (len(targets) + 1, [descriptor(t) for _, t in parsed[0]])
         if targets.get(b"entry") is None:
             return "invalid"
 
@@ -431,9 +449,8 @@ class Module:
             return "invalid"
         previous = b""
         exports = 0
-        for _, tokens in bodies.functions():
-            signature = self.signature(tuple(tokens))
-            if signature == BAD:
+        for start, tokens in bodies.functions():
+            if not bodies.declare(start, functions, self.signature):
                 return "invalid"
             public = tokens[0] == (1, b"export")
             name = tokens[2 if public else 1][1]
@@ -441,7 +458,6 @@ class Module:
                 return "invalid"
             previous = name
             exports += int(public)
-            functions[name] = signature
         if self.step(1, exports, len(functions)) != 1:
             return "invalid"
 

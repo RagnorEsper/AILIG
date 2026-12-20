@@ -121,5 +121,23 @@ int main(void) {
     layout_free(layout);
     scope_free(s);
     records_free(r);
+    layout = layout_new();
+    r = records_new();
+    struct records *blocks = records_new();
+    struct input_token decl[] = {
+        {1, 2, "fn"}, {1, 1, "f"}, {3, 1, "("}, {1, 1, "a"}, {3, 1, ":"},
+        {1, 2, "u8"}, {3, 1, ")"}, {4, 2, "->"}, {1, 4, "bool"}
+    };
+    if (!layout || !r || !blocks || layout_add(layout, decl, 9) ||
+        layout_add(layout, head, 4) || layout_add(layout, decl, 8) ||
+        layout_declare(layout, 2, r, 0) || records_count(r) ||
+        layout_declare(layout, 0, r, 0) != 1 || layout_declare(layout, 0, r, 0) ||
+        records_get(r, "f", 1, &result, &saved) != 1 || result != 3 ||
+        saved[0].type != 132 || saved[0].name[0] != 'a' ||
+        layout_declare(layout, 1, blocks, 1) != 1 ||
+        records_get(blocks, "tail", 4, &result, &saved) != 0 || result != 1) return 20;
+    layout_free(layout);
+    records_free(r);
+    records_free(blocks);
     return 0;
 }

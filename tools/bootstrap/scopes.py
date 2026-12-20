@@ -176,6 +176,12 @@ class NativeLayout(Layout):
     def row(self, i):
         return self.unpack(self.lib.layout_row(self.ptr, i).contents)
 
+    def declare(self, start, table, parse, block=False):
+        status = self.lib.layout_declare(self.ptr, start, table.ptr, block)
+        if status < 0:
+            raise MemoryError("bootstrap signature table limit or allocation failure")
+        return status == 1
+
     def events(self, start):
         body, edge = TokenRow(), TokenRow()
         status = self.lib.layout_events(self.ptr, start, c.byref(body), c.byref(edge))
@@ -204,6 +210,7 @@ def attach(module, lib):
     lib.layout_free.restype = None
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
+    lib.layout_declare.argtypes = [ptr, size, ptr, c.c_int]
     lib.layout_flow.argtypes = [ptr, size, ptr, ptr]
     lib.layout_events.argtypes = [ptr, size, c.POINTER(TokenRow), c.POINTER(TokenRow)]
     lib.layout_size.argtypes = [ptr]
@@ -231,7 +238,7 @@ def attach(module, lib):
     module.signature = module.graph.reader.parse_tokens
     module.graph.make_edges = Edges
     module.graph.finish = Edges.finish
-    module.make_functions = partial(Index, lib)
+    module.make_functions = module.graph.make_functions = partial(Index, lib)
     module.graph.make_targets = partial(Index, lib, blocks=True)
     module.graph.body.make_symbols = partial(Scope, lib)
     module.graph.traverse = partial(walk, lib)

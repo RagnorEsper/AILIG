@@ -438,6 +438,14 @@ int layout_events(struct layout *l, size_t start, struct token_row *body,
 }
 
 
+static uint64_t token_word(const struct input_token *t) {
+    uint64_t word = 0;
+    if (t->length <= 8)
+        for (size_t i = 0; i < t->length; ++i)
+            word |= (uint64_t)(unsigned char)t->text[i] << (8 * i);
+    return word;
+}
+
 extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
 
 /* Resolve operands against the current block scope. Only commit destinations
@@ -456,10 +464,7 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
     uint64_t state = 0, expected = UINT64_MAX;
     for (size_t i = 0; i < term->count; ++i) {
         const struct input_token *t = &term->tokens[i];
-        uint64_t phase = state & 15, reference = expected, word = 0;
-        if (t->length <= 8)
-            for (size_t j = 0; j < t->length; ++j)
-                word |= (uint64_t)(unsigned char)t->text[j] << (8 * j);
+        uint64_t phase = state & 15, reference = expected, word = token_word(t);
         if (phase == 1) {
             reference = scope_get(symbols, t->text, t->length);
         } else if (phase >= 3 && phase <= 5) {
@@ -481,4 +486,68 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
     if (!count || ailig_flow_main(5, UINT64_MAX, state, 0) != 0) return 0;
     int status = append_edges(targets, from, destinations, count);
     return status ? status : 1;
+}
+
+extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
+
+/* Feed a function or block header to declaration.signature. A block uses
+   the same parameter grammar with a synthetic fn prefix and bool result.
+   Publish the record only after the recognizer accepts the final event. */
+int layout_declare(const struct layout *l, size_t row, struct records *table, int block) {
+    if (!l || row >= l->used || !table || table->sealed) return 0;
+    const struct token_row *h = &l->rows[row];
+    if (h->count < 4 || (block && !keyword(h->tokens, "block"))) return 0;
+    const struct input_token *name = &h->tokens[keyword(h->tokens, "export") ? 2 : 1];
+    if (name->event != 1 || name->length > NAME_LIMIT) return 0;
+    const struct input_token fn = {1, 2, "fn"}, suffix[] = {{4, 2, "->"}, {1, 4, "bool"}};
+    const struct input_token *previous = NULL;
+    struct parameter *params = NULL;
+    size_t used = 0, capacity = 0;
+    uint64_t state = 0;
+    int status = 0;
+    for (size_t i = 0; i < h->count + (block ? 2 : 0); ++i) {
+        const struct input_token *t;
+        if (block && !i) t = &fn;
+        else if (i >= h->count) t = &suffix[i - h->count];
+        else t = &h->tokens[i];
+        uint64_t phase = state & 15;
+        if (t->event == 1 && (phase == 4 || phase == 5)) {
+            if (t->length > NAME_LIMIT) goto done;
+            if (previous) {
+                for (size_t j = 0; j < previous->length || j < t->length; ++j) {
+                    unsigned a = j < previous->length ? (unsigned char)previous->text[j] : 0;
+                    unsigned b = j < t->length ? (unsigned char)t->text[j] : 0;
+                    state = ailig_declaration_signature(9, state, a * 256 + b);
+                    if (state == UINT64_MAX) goto done;
+                }
+            }
+            previous = t;
+        }
+        /* Decimal capacities arrive one digit per transition. */
+        size_t steps = t->event == 2 ? t->length : 1;
+        for (size_t j = 0; j < steps; ++j) {
+            uint64_t word = t->event == 2 ? (unsigned char)t->text[j] : token_word(t);
+            state = ailig_declaration_signature(j ? 8 : t->event, state, word);
+            if (state == UINT64_MAX) goto done;
+            if ((state & 15) != 8) continue;
+            if (!previous || used >= MAX_ITEMS - table->params_used) goto done;
+            if (used == capacity) {
+                size_t cap = grown(capacity, used + 1);
+                struct parameter *p = realloc(params, cap * sizeof(*p));
+                if (!p) { status = -2; goto done; }
+                params = p;
+                capacity = cap;
+            }
+            struct parameter *p = &params[used++];
+            *p = (struct parameter){.type = state >> 8, .length = previous->length};
+            memcpy(p->name, previous->text, previous->length);
+        }
+    }
+    state = ailig_declaration_signature(5, state, 0);
+    if (state != UINT64_MAX)
+        status = records_put(table, name->text, name->length,
+                             block ? table->ids->used + 1 : state, params, used);
+done:
+    free(params);
+    return status;
 }
