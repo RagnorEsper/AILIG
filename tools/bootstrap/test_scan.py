@@ -3,10 +3,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from tools.bootstrap import driver
+
 from tools.novel.evaluate import ROOT, compile_both, execute_both
 
 
-class ScanTests(unittest.TestCase):
+class ScanTests(unittest.TestCase, driver.Scan):
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -19,29 +21,6 @@ class ScanTests(unittest.TestCase):
         result = execute_both(self.path, self.artifact, [byte, pos, state])
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
-
-    def scan(self, data, state=0):
-        pos = start = 0
-        tokens = []
-        for _ in range(2*len(data)+2):
-            byte = data[pos] if pos < len(data) else 256
-            result = self.step(byte, pos, state)
-            self.assertEqual(result >> 16, pos)
-            state = result & 255
-            event = result >> 8 & 255
-            if state > 98 and state != 104 and not (110 <= state <= 115 or 120 <= state <= 129):
-                return state, pos
-            if event == 5:
-                return tokens
-            if event:
-                end = pos + int(event in (3, 4, 6))
-                tokens.append((event, data[start:end]))
-                start = pos = end
-            else:
-                pos += 1
-                if not state:
-                    start = pos
-        self.fail("scanner stalled")
 
     def test_function(self):
         source = b"fn read(x:bytes<8>) -> i64\r\n\tlet n:i64 = -27\nreturn n\nend"

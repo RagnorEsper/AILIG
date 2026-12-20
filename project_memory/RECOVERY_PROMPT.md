@@ -67,3 +67,5 @@ Execute `python -m unittest tools.bootstrap.test_flow` para verificar os termina
 Execute `python -m unittest tools.bootstrap.test_graph` para verificar funções com múltiplos blocos antes de integrar o grafo de chamadas.
 
 Execute `python -m unittest tools.bootstrap.test_module` para verificar módulos e chamadas diretas.
+
+Para o M10 leia [a prova parcial](../bootstrap/README.md#reconstrução-parcial-em-linux-x86-64). Execute `python -m tools.bootstrap.replay --isolated` em Linux x86-64 com namespaces de usuário. Verifique separadamente a execução estática e as dependências da compilação.

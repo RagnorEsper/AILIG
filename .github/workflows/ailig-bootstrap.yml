@@ -5,6 +5,7 @@ on:
       - 'bootstrap/**'
       - 'tools/bootstrap/**'
       - 'tools/novel/evaluate.py'
+      - 'ailig/backends/x86_64_scalar_0_1.py'
       - 'ailig/g_bounded_parser_0_3.py'
       - 'ailig/g_structured_parser_0_3.py'
       - 'ailig/validator-rs/src/**'
@@ -23,6 +24,7 @@ jobs:
           - tools.bootstrap.test_flow
           - tools.bootstrap.test_graph
           - tools.bootstrap.test_module
+          - tools.bootstrap.test_native
           - tools.bootstrap.test_body.BodyTests.test_functions tools.bootstrap.test_body.BodyTests.test_structure
           - tools.bootstrap.test_body.BodyTests.test_locals
           - tools.bootstrap.test_body.BodyTests.test_arithmetic

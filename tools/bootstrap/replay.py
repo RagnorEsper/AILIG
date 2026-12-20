@@ -1,0 +1,65 @@
+"""Rebuild native recognizers twice. This is a hosted, partial bootstrap."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import platform
+import shutil
+import sys
+import tempfile
+
+from tools.bootstrap.native import COMPONENTS, ROOT, build, recognizer
+from tools.bootstrap.static import check
+
+
+def checksum(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def replay(isolated=False):
+    baseline = None
+    runs = []
+    vectors = {}
+    static_binary = None
+    for run in range(2):
+        stages = []
+        with tempfile.TemporaryDirectory() as tmp:
+            previous = None
+            for stage in range(1, 4):
+                directory = Path(tmp) / str(stage)
+                directory.mkdir()
+                lib, report = build(directory, previous)
+                current = (lib.read_bytes(), report)
+                if baseline is None:
+                    baseline = current
+                if current != baseline:
+                    raise ValueError(f"build {run+1}, stage {stage}: CIR, input or ELF mismatch")
+                previous = recognizer(lib, vectors if static_binary is None else None)
+                for name in COMPONENTS:
+                    raw = (ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
+                    if previous.validate(raw) != "ok":
+                        raise ValueError(f"stage {stage} rejected {name}")
+                previous = recognizer(lib)
+                binary = check(directory, vectors, isolated)
+                if static_binary is not None and binary != static_binary:
+                    raise ValueError("static test binaries differ")
+                static_binary = binary
+                stages.append(report["sha256"])
+        runs.append(stages)
+    dependencies = {name: checksum(shutil.which(name)) for name in ("as", "ld")}
+    dependencies["python"] = checksum(sys.executable)
+    host = {str(p.relative_to(ROOT)): checksum(p) for p in [
+        ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
+        *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay"))
+    ]}
+    return {"host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
+            "static": {"sha256": hashlib.sha256(static_binary).hexdigest(),
+                       "vectors": len(vectors), "isolated": isolated},
+            "machine": platform.machine(), "tools": dependencies,
+            "inputs": baseline[1]["sources"], "cir": baseline[1]["cir"], "runs": runs}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--isolated", action="store_true", help="run the static test alone in a chroot")
+    print(json.dumps(replay(parser.parse_args().isolated), indent=2, sort_keys=True))
