@@ -3,6 +3,53 @@ module bootstrap.module
 profile pure
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
+    let seven:u64 = 7
+    let cli:bool = u64.eq action seven
+    branch cli then option1(first,second) else normal(action,first,second)
+  block option1(a:u64,b:u64)
+    let low:u64 = 7017850033562594605
+    let high:u64 = 25972
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = bool.and prefix suffix
+    let code:u64 = 1
+    branch match then done(code) else option2(a,b)
+  block option2(a:u64,b:u64)
+    let low:u64 = 491394379053
+    let high:u64 = 0
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = bool.and prefix suffix
+    let code:u64 = 2
+    branch match then done(code) else option3(a,b)
+  block option3(a:u64,b:u64)
+    let low:u64 = 3272818841408974125
+    let high:u64 = 7498083
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = bool.and prefix suffix
+    let code:u64 = 3
+    branch match then done(code) else option4(a,b)
+  block option4(a:u64,b:u64)
+    let low:u64 = 470087183661
+    let high:u64 = 0
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = bool.and prefix suffix
+    let code:u64 = 4
+    branch match then done(code) else option5(a,b)
+  block option5(a:u64,b:u64)
+    let low:u64 = 7593963344787221805
+    let high:u64 = 114
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = bool.and prefix suffix
+    let code:u64 = 5
+    branch match then done(code) else filename()
+  block filename()
+    let zero:u64 = 0
+    return zero
+  block normal(action:u64,first:u64,second:u64)
     let zero:u64 = 0
     let compare:bool = u64.eq action zero
     branch compare then order(first,second) else dispatch(action,first,second)

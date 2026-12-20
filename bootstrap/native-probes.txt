@@ -1,0 +1,79 @@
+PROBE_START
+66d012b2b6896b8edf56420f903d341605f01ddc2356e60000b146348140d4d7  tools/bootstrap/probe.sh
+1ace4573f6e98e2d44ac57930a5a77f7eb11da1f676211313ea092242811e6ab  probes/m4_stack_u64.ailig
+47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03  probes/m4_stack_u64.json
+d22b13a503c868b40ea9988a48a286d336e3bc72059c16a0f619e2bc0db789a5  probes/m4_stack_u64.s
+5378a05f0eec9e13c90d655a359fae87e3f05ac29f4c31153b1e34b1c8d2d07c  probes/m9_record_copy.ailig
+4ea1e727f859f78f55640e33bbb31cf712cd645879cfe78d08c06cf709c50c63  probes/m9_record_copy.json
+512f36ec0885dfee4f76e287e0b8f03e7616c51e63ff14da2636cdba72ba6bb8  probes/m9_record_copy.s
+Testing /seed
+m4_stack_u64 reference assembled
+m4_stack_u64 --validate rejected
+m4_stack_u64 --cir rejected
+m4_stack_u64 --check-cir rejected
+m4_stack_u64 --asm rejected
+m4_stack_u64 --asm-cir rejected
+m9_record_copy reference assembled
+m9_record_copy --validate rejected
+m9_record_copy --cir rejected
+m9_record_copy --check-cir rejected
+m9_record_copy --asm rejected
+m9_record_copy --asm-cir rejected
+probe_exit=1
+Testing /out/run1/stage2/reader
+m4_stack_u64 reference assembled
+m4_stack_u64 --validate rejected
+m4_stack_u64 --cir rejected
+m4_stack_u64 --check-cir rejected
+m4_stack_u64 --asm rejected
+m4_stack_u64 --asm-cir rejected
+m9_record_copy reference assembled
+m9_record_copy --validate rejected
+m9_record_copy --cir rejected
+m9_record_copy --check-cir rejected
+m9_record_copy --asm rejected
+m9_record_copy --asm-cir rejected
+probe_exit=1
+Testing /out/run1/stage3/reader
+m4_stack_u64 reference assembled
+m4_stack_u64 --validate rejected
+m4_stack_u64 --cir rejected
+m4_stack_u64 --check-cir rejected
+m4_stack_u64 --asm rejected
+m4_stack_u64 --asm-cir rejected
+m9_record_copy reference assembled
+m9_record_copy --validate rejected
+m9_record_copy --cir rejected
+m9_record_copy --check-cir rejected
+m9_record_copy --asm rejected
+m9_record_copy --asm-cir rejected
+probe_exit=1
+Testing /out/run2/stage2/reader
+m4_stack_u64 reference assembled
+m4_stack_u64 --validate rejected
+m4_stack_u64 --cir rejected
+m4_stack_u64 --check-cir rejected
+m4_stack_u64 --asm rejected
+m4_stack_u64 --asm-cir rejected
+m9_record_copy reference assembled
+m9_record_copy --validate rejected
+m9_record_copy --cir rejected
+m9_record_copy --check-cir rejected
+m9_record_copy --asm rejected
+m9_record_copy --asm-cir rejected
+probe_exit=1
+Testing /out/run2/stage3/reader
+m4_stack_u64 reference assembled
+m4_stack_u64 --validate rejected
+m4_stack_u64 --cir rejected
+m4_stack_u64 --check-cir rejected
+m4_stack_u64 --asm rejected
+m4_stack_u64 --asm-cir rejected
+m9_record_copy reference assembled
+m9_record_copy --validate rejected
+m9_record_copy --cir rejected
+m9_record_copy --check-cir rejected
+m9_record_copy --asm rejected
+m9_record_copy --asm-cir rejected
+probe_exit=1
+PROBE_END

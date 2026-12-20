@@ -55,6 +55,17 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
 
+    def test_operation_components(self):
+        for byte, offset, stage, expected in (
+            (97, 0, 11, 1), (46, 0, 11, BAD), (46, 3, 11, 11),
+            (256, 3, 12, 12), (97, 7, 12, 1), (97, 8, 12, BAD),
+            (97, 8, 13, 2), (97, 9, 13, 2), (97, 10, 13, BAD),
+            (46, 8, 13, BAD), (256, 10, 13, 13), (256, 0, 13, BAD),
+            (256, 11, 13, BAD), (256, 8, 14, BAD), (257, 3, 11, BAD),
+        ):
+            with self.subTest(byte=byte, offset=offset, stage=stage):
+                self.assertEqual(self.step(34, byte, offset, stage, 0), expected)
+
     def test_token_dispatch(self):
         operand = (1 << 44) | 2
         callee = (1 << 48) | 2

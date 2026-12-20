@@ -27,6 +27,15 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_command(self):
+        for arg, mode in ((b"--validate", 1), (b"--cir", 2), (b"--check-cir", 3),
+                          (b"--asm", 4), (b"--asm-cir", 5), (b"--asm-cirx", 0),
+                          (b"--check-", 0), (b"-", 0), (b"input.ailig", 0)):
+            with self.subTest(arg=arg):
+                low = int.from_bytes(arg[:8], "little")
+                high = int.from_bytes(arg[8:], "little")
+                self.assertEqual(self.step(7, low, high), mode)
+
     def test_module_cursor(self):
         # Two four-row functions. The export may be in either position.
         for first, second in ((0, 1), (1, 0), (1, 1), (0, 0)):

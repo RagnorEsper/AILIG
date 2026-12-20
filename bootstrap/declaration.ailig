@@ -270,6 +270,55 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
 end
 export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let split:u64 = 34
+    let part:bool = u64.eq event split
+    branch part then component(expected,output,state) else bodyplan(event,expected,output,state,word)
+  block component(byte:u64,index:u64,stage:u64)
+    let first:u64 = 11
+    let last:u64 = 13
+    let eof:u64 = 256
+    let low:bool = u64.le first stage
+    let high:bool = u64.le stage last
+    let range:bool = bool.and low high
+    let fits:bool = u64.le byte eof
+    let valid:bool = bool.and range fits
+    branch valid then boundary(byte,index,stage) else bad()
+  block boundary(byte:u64,index:u64,stage:u64)
+    let dot:u64 = 46
+    let eof:u64 = 256
+    let last:u64 = 13
+    let separator:bool = u64.eq byte dot
+    let final:bool = u64.eq byte eof
+    let stop:bool = bool.or separator final
+    let extended:bool = u64.eq stage last
+    branch stop then partend(extended,final,index,stage) else partbyte(extended,index)
+  block partend(extended:bool,final:bool,index:u64,stage:u64)
+    let zero:u64 = 0
+    let eight:u64 = 8
+    let ten:u64 = 10
+    let nonempty:bool = u64.lt zero index
+    let short:bool = u64.le index eight
+    let bounded:bool = u64.le index ten
+    let allowed:bool = bool.and extended final
+    let extra:bool = bool.and allowed bounded
+    let fits:bool = bool.or short extra
+    let more:bool = bool.not extended
+    let valid:bool = bool.or more final
+    let sized:bool = bool.and nonempty fits
+    let accept:bool = bool.and valid sized
+    branch accept then done(stage) else bad()
+  block partbyte(extended:bool,index:u64)
+    let one:u64 = 1
+    let eight:u64 = 8
+    let short:bool = u64.lt index eight
+    branch short then done(one) else parttail(extended,index)
+  block parttail(extended:bool,index:u64)
+    let two:u64 = 2
+    let ten:u64 = 10
+    let fits:bool = u64.lt index ten
+    let extra:bool = bool.and extended fits
+    branch extra then done(two) else bad()
+  block bodyplan(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let request:u64 = 33
     let routing:bool = u64.eq event request
     branch routing then plan(expected,output,state) else regular(event,expected,output,state,word)

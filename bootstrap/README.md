@@ -542,6 +542,50 @@ e 8 lê um argumento. O código 9 ignora o separador. Os códigos 10 a 12
 finalizam a linha conforme o estado da chamada. C mantém as tabelas e
 ainda percorre os bytes de literais e nomes.
 
+O evento 34 de declaration.body recebe byte (256 para fim), posição no
+componente e etapa 11, 12 ou 13. AILIG decide se o byte cabe na palavra
+baixa ou alta, fecha o componente ou rejeita o nome. Somente o terceiro
+componente admite dez bytes. C empacota os bytes e aplica a transição.
+O evento 32 de flow.main escolhe a consulta de condição, destino ou
+argumento. A ação 7 de module.main reconhece as cinco opções do leitor
+em duas palavras little-endian. O host ainda abre arquivos e mantém os
+buffers.
+
+## Limite verificado do bootstrap M10
+
+O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores
+e o host C. A comparação de binários não comprova a compilação geral.
+O [teste de cobertura](native-probes.txt) usa duas fontes do projeto,
+m4_stack_u64 e m9_record_copy. Para recriar as entradas em diretório novo
+com a implementação de referência, na raiz do projeto, execute
+
+    python -m tools.bootstrap.probe_inputs probes
+
+Em Linux x86-64 com GNU as, execute para o leitor de cada estágio, usando
+um diretório novo por execução
+
+    sh tools/bootstrap/probe.sh ./reader probes ./resultados
+
+O teste monta os dois arquivos de referência antes de verificar o suporte
+do leitor. A saída 1 registra uma lacuna e a saída 2 indica erro operacional.
+A saída 0 cobre apenas estes testes, sem certificar conformidade completa.
+
+O estágio inicial e os quatro leitores reconstruídos recusaram as duas
+fontes e seus CIR de referência. A restrição está presente tanto no parser
+quanto no validador de CIR. check_cir.inc exige profile pure e amd64.inc
+restringe as exportações aos sete pontos de entrada escalares do bootstrap.
+Não há passagem de uma referência de memória ou de um buffer de arquivo
+por essa interface. A ABI hosted de Flow 0.5 também não altera a ABI binária
+do backend. Assim, retirar storage.c e scopes.c agora remove a entrada do
+processo, o armazenamento e a geração de código.
+
+O próximo trabalho de arquitetura é fornecer um caminho nativo verificável
+para memória e buffers. Usar m4_stack_u64 como primeiro teste, com parsing,
+validação do CIR, emissão e execução, antes de ampliar a cobertura de
+agregados. Preservar o estágio inicial e repetir os testes após qualquer
+alteração de ABI. A validação completa de CIR, os diagnósticos, a geração
+e a interface de compilação em AILIG continuam pendentes.
+
 ## Índice nativo de funções e blocos
 
 Na CLI e nas reconstruções, a biblioteca de escopos recebe diretamente

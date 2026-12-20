@@ -69,6 +69,10 @@ def replay(isolated=False):
                 ):
                     if previous.graph.body.step(33, event, dotted, state, 0) != expected:
                         raise ValueError(f"stage {stage}: invalid token dispatch")
+                if (previous.step(7, int.from_bytes(b"--asm", "little"), 0) != 4
+                        or previous.graph.flow.step(32, 1, 8, 0) != 3
+                        or previous.graph.body.step(34, 256, 10, 13, 0) != 13):
+                    raise ValueError(f"stage {stage}: invalid command, flow or operation")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

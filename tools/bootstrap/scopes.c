@@ -496,10 +496,12 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
     uint64_t state = 0, expected = UINT64_MAX;
     for (size_t i = 0; i < term->count; ++i) {
         const struct input_token *t = &term->tokens[i];
-        uint64_t phase = state & 15, reference = expected, word = token_word(t);
-        if (phase == 1) {
+        uint64_t plan = ailig_flow_main(32, t->event, state, 0);
+        if (plan > 3) return 0;
+        uint64_t reference = expected, word = token_word(t);
+        if (plan == 1) {
             reference = scope_get(symbols, t->text, t->length);
-        } else if (phase >= 3 && phase <= 5) {
+        } else if (plan == 2) {
             uint64_t id = scope_get(targets->ids, t->text, t->length);
             if (id == UINT64_MAX || count == 2) return 0;
             destinations[count++] = id;
@@ -508,7 +510,7 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
             next = sig.first;
             end = next + sig.count;
             expected = next < end ? targets->params[next++].type : UINT64_MAX;
-        } else if ((phase == 7 || phase == 8) && t->event == 1) {
+        } else if (plan == 3) {
             word = scope_get(symbols, t->text, t->length);
             expected = next < end ? targets->params[next++].type : UINT64_MAX;
         }
@@ -615,18 +617,21 @@ static int valid_payload(uint64_t tag, const struct input_token *payload) {
 /* Dotted operation names use events 11..13. The final component may
    occupy two extra bytes in the reference argument (e.g. saturating). */
 static uint64_t operation_steps(const struct input_token *t, uint64_t output, uint64_t state) {
-    size_t begin = 0, stage = 11;
+    uint64_t stage = 11, low = 0, high = 0;
+    size_t index = 0;
     for (size_t i = 0; i <= t->length; ++i) {
-        if (i < t->length && t->text[i] != '.') continue;
-        size_t n = i - begin;
-        if (!n || stage > 13 || n > (stage == 13 ? 10u : 8u)) return UINT64_MAX;
-        struct input_token part = {1, n > 8 ? 8 : n, t->text + begin};
-        uint64_t high = 0;
-        for (size_t j = 8; j < n; ++j)
-            high |= (uint64_t)(unsigned char)part.text[j] << (8 * (j - 8));
-        state = ailig_declaration_body(stage++, high, output, state, token_word(&part));
-        if (state == UINT64_MAX) return state;
-        begin = i + 1;
+        uint64_t byte = i == t->length ? 256 : (unsigned char)t->text[i];
+        uint64_t action = ailig_declaration_body(34, byte, index, stage, 0);
+        if (action == 1 && index < 8) {
+            low |= byte << (8 * index++);
+        } else if (action == 2 && index >= 8 && index < 10) {
+            high |= byte << (8 * (index++ - 8));
+        } else if (action == stage && stage <= 13) {
+            state = ailig_declaration_body(action, high, output, state, low);
+            if (state == UINT64_MAX) return state;
+            ++stage;
+            index = low = high = 0;
+        } else return UINT64_MAX;
     }
     return state;
 }

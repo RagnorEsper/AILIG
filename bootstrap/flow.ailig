@@ -3,6 +3,38 @@ module bootstrap.flow
 profile pure
 export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,state:u64,word:u64)
+    let request:u64 = 32
+    let route:bool = u64.eq event request
+    branch route then plan(expected,state) else regular(event,expected,state,word)
+  block plan(e:u64,s:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and s mask
+    let one:u64 = 1
+    let condition:bool = u64.eq phase one
+    branch condition then done(one) else destination(e,phase)
+  block destination(e:u64,p:u64)
+    let three:u64 = 3
+    let five:u64 = 5
+    let two:u64 = 2
+    let low:bool = u64.le three p
+    let high:bool = u64.le p five
+    let target:bool = bool.and low high
+    branch target then done(two) else operandplan(e,p)
+  block operandplan(e:u64,p:u64)
+    let seven:u64 = 7
+    let eight:u64 = 8
+    let one:u64 = 1
+    let first:bool = u64.eq p seven
+    let later:bool = u64.eq p eight
+    let argument:bool = bool.or first later
+    let name:bool = u64.eq e one
+    let lookup:bool = bool.and argument name
+    let three:u64 = 3
+    branch lookup then done(three) else ordinary()
+  block ordinary()
+    let zero:u64 = 0
+    return zero
+  block regular(event:u64,expected:u64,state:u64,word:u64)
     let mask:u64 = 15
     let phase:u64 = u64.and state mask
     let one:u64 = 1

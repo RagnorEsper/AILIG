@@ -150,12 +150,23 @@ static int process(struct arena *a, FILE *in, int check) {
     return 0;
 }
 
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
+/* Pass two little-endian words to the bootstrap command recognizer.
+   Unrecognized options retain the original input-path semantics. */
+static int command(const char *arg) {
+    uint64_t words[2] = {0};
+    for (size_t i = 0; arg[i]; ++i) {
+        if (i == 16) return 0;
+        words[i / 8] |= (uint64_t)(unsigned char)arg[i] << (8 * (i % 8));
+    }
+    uint64_t result = ailig_module_main(7, words[0], words[1]);
+    return result <= 5 ? (int)result : -1;
+}
+
 int main(int argc, char **argv) {
-    int check = argc > 1 && !strcmp(argv[1], "--validate");
-    if (argc > 1 && !strcmp(argv[1], "--cir")) check = 2;
-    if (argc > 1 && !strcmp(argv[1], "--check-cir")) check = 3;
-    if (argc > 1 && !strcmp(argv[1], "--asm")) check = 4;
-    if (argc > 1 && !strcmp(argv[1], "--asm-cir")) check = 5;
+    int check = argc > 1 ? command(argv[1]) : 0;
+    if (check < 0) return 2;
     if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;

@@ -523,3 +523,14 @@ verificação local adicional comparou 67.584 combinações com a lógica
 anterior sem divergência. Os quatro leitores reconstruídos em Linux
 sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
 CI remota pendente.
+
+## 2026-12-20 · Controle de operações, desvios e CLI do M10
+
+Base 2431189. AILIG passa a separar componentes de operações, selecionar
+consultas de desvios e reconhecer opções da CLI. As 24 verificações locais
+incluem 35 casos novos. Foram verificadas também 15.592 combinações de
+bytes, posições, etapas e desvios. Duas séries na VM Linux sem Python ou
+Rust produziram quatro leitores idênticos. O teste de cobertura separado
+falhou nos cinco leitores para ambas as fontes e CIR de memória e registros.
+O montador aceitou o assembly de referência. Ver bootstrap/native-linux.txt
+e bootstrap/native-probes.txt. M10 aberto, CI remota pendente.
