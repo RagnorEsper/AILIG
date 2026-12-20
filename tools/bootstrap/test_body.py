@@ -55,6 +55,20 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
 
+    def test_instruction_cursor(self):
+        for index, total, width, keyword, expected in (
+            (0, 2, 4, b"block", 1), (0, 2, 3, b"block", BAD),
+            (0, 1, 4, b"block", BAD), (0, 2, 4, b"let", BAD),
+            (1, 3, 6, b"let", 2), (1, 3, 2, b"return", BAD),
+            (1, 3, 4, b"jump", BAD), (1, 2, 6, b"let", BAD),
+            (1, 2, 2, b"return", 0), (1, 2, 3, b"return", BAD),
+            (2, 3, 4, b"jump", BAD - 1), (2, 3, 10, b"branch", BAD - 1),
+            (2, 2, 2, b"return", BAD), (0, 1048577, 4, b"block", BAD),
+        ):
+            with self.subTest(index=index, total=total, width=width, keyword=keyword):
+                word = int.from_bytes(keyword, "little")
+                self.assertEqual(self.step(32, index, total, width, word), expected)
+
     def test_functions(self):
         cases = [
             ("a:u8", "x:u8", "u8", "x", True),

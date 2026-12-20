@@ -522,6 +522,16 @@ ou o encerramento. O C protege os acessos e limita as solicitações à soma
 de raízes, arestas e nós, mais uma para encerrar. A coleta de transições mantém o percurso de
 referência em Python.
 
+## Instruções de um bloco
+
+O evento 32 de declaration.body recebe o índice da linha no bloco, o
+total de linhas, a quantidade de tokens na linha e a primeira palavra
+em little-endian. O cabeçalho block e as linhas let devolvem o próximo
+índice. Na última linha, zero indica return com um operando e o máximo
+de u64 menos um encaminha jump ou branch ao validador de fluxo. O máximo
+de u64 indica erro. C prepara os tokens e verifica os limites de acesso.
+Os eventos 11 a 13 continuam reservados aos componentes das operações.
+
 ## Índice nativo de funções e blocos
 
 Na CLI e nas reconstruções, a biblioteca de escopos recebe diretamente

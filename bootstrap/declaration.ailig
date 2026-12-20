@@ -270,6 +270,56 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
 end
 export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let rowevent:u64 = 32
+    let cursor:bool = u64.eq event rowevent
+    branch cursor then row(expected,output,state,word) else bodytoken(event,expected,output,state,word)
+  block row(index:u64,total:u64,v:u64,w:u64)
+    let limit:u64 = 1048576
+    let two:u64 = 2
+    let enough:bool = u64.le two total
+    let fits:bool = u64.le total limit
+    let inside:bool = u64.lt index total
+    let range:bool = bool.and enough fits
+    let valid:bool = bool.and range inside
+    branch valid then classify(index,total,v,w) else bad()
+  block classify(index:u64,total:u64,v:u64,w:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let first:bool = u64.eq index zero
+    let next:u64 = u64.add.wrapping index one
+    let last:bool = u64.eq next total
+    branch first then opening(v,w) else instruction(last,next,v,w)
+  block opening(v:u64,w:u64)
+    let four:u64 = 4
+    let enough:bool = u64.le four v
+    let block:u64 = 461229747298
+    let match:bool = u64.eq w block
+    let valid:bool = bool.and enough match
+    let one:u64 = 1
+    branch valid then done(one) else bad()
+  block instruction(last:bool,next:u64,v:u64,w:u64)
+    let binding:u64 = 7628140
+    let local:bool = u64.eq w binding
+    branch last then lastrow(v,w) else bindingrow(local,next)
+  block bindingrow(local:bool,next:u64)
+    branch local then done(next) else bad()
+  block lastrow(v:u64,w:u64)
+    let ret:u64 = 121437875889522
+    let direct:bool = u64.eq w ret
+    let two:u64 = 2
+    let pair:bool = u64.eq v two
+    let valid:bool = bool.and direct pair
+    let zero:u64 = 0
+    branch valid then done(zero) else transfer(w)
+  block transfer(w:u64)
+    let target:u64 = 1886221674
+    let choice:u64 = 114776262931042
+    let single:bool = u64.eq w target
+    let conditional:bool = u64.eq w choice
+    let flow:bool = bool.or single conditional
+    let edge:u64 = 18446744073709551614
+    branch flow then done(edge) else bad()
+  block bodytoken(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let mask:u64 = 15
     let phase:u64 = u64.and state mask
     let one:u64 = 1

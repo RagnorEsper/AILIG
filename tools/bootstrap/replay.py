@@ -56,6 +56,13 @@ def replay(isolated=False):
                 ):
                     if previous.graph.step(3, depth, index, limit) != expected:
                         raise ValueError(f"stage {stage}: invalid graph cursor transition")
+                for index, keyword, width, expected in (
+                    (0, b"block", 4, 1), (1, b"let", 6, 2), (2, b"return", 2, 0),
+                    (2, b"jump", 4, (1 << 64) - 2), (1, b"return", 2, (1 << 64) - 1),
+                ):
+                    word = int.from_bytes(keyword, "little")
+                    if previous.graph.body.step(32, index, 3, width, word) != expected:
+                        raise ValueError(f"stage {stage}: invalid instruction cursor transition")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

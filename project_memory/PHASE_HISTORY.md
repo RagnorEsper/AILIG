@@ -504,3 +504,12 @@ Os 24 testes locais passaram, incluindo 1.024 comparações com a referência
 para todos os grafos dirigidos de três nós em dois modos de travessia.
 Os quatro leitores reconstruídos em Linux sem Python ou Rust foram
 idênticos (bootstrap/native-linux.txt). CI remota pendente.
+
+## 2026-12-20 · Instruções de bloco em AILIG
+
+A partir de f5df69c, o evento 32 de declaration.body determina o avanço
+por bloco e a escolha entre retorno e transferência de controle. C ainda
+prepara os tokens e coordena o despacho individual. Os 24 testes locais
+passaram, incluindo 14 casos novos para o cursor. Os quatro leitores
+reconstruídos em Linux sem Python ou Rust foram idênticos
+(bootstrap/native-linux.txt). CI remota pendente.

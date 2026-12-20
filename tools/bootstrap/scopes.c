@@ -416,6 +416,9 @@ int layout_decode(struct layout *l, const unsigned char *data, size_t length,
     return decode_rows(l, data + 16, size, data + 16 + size, count, name);
 }
 
+static uint64_t token_word(const struct input_token *t);
+extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+
 /* Normalize a block for the AILIG body recognizer. The flow recognizer
    consumes jump/branch separately after local bindings have been checked.
    Both outputs borrow layout storage until the next call or layout_free. */
@@ -424,21 +427,28 @@ int layout_events(struct layout *l, size_t start, struct token_row *body,
     if (!l || !body || !edge || start >= l->used) return 0;
     const struct token_row *header = &l->rows[start];
     size_t stop = header->next;
-    if (header->count < 4 || !keyword(header->tokens, "block") ||
-        stop <= start + 1 || stop >= l->used) return 0;
-    const struct token_row *term = &l->rows[stop - 1];
-    int returns = term->count == 2 && keyword(term->tokens, "return");
-    if (!returns && !keyword(term->tokens, "jump") &&
-        !keyword(term->tokens, "branch")) return 0;
-
-    /* At most MAX_ITEMS source tokens and one separator per row, plus end. */
-    size_t last = returns ? stop : stop - 1;
-    size_t count = returns ? 1 : 0;
-    for (size_t i = start; i < last; ++i) {
-        const struct token_row *row = &l->rows[i];
-        if (i > start && i < stop - 1 && !keyword(row->tokens, "let")) return 0;
+    if (stop <= start + 1 || stop >= l->used) return 0;
+    size_t index = 0, count = 0, total = stop - start;
+    int returns;
+    for (;;) {
+        const struct token_row *row = &l->rows[start + index];
+        if (!row->count || row->tokens->event != 1 ||
+            memchr(row->tokens->text, 0, row->tokens->length)) return 0;
+        uint64_t next = ailig_declaration_body(32, index, total, row->count,
+                                               token_word(row->tokens));
+        if (next == UINT64_MAX) return 0;
+        if (!next || next == UINT64_MAX - 1) {
+            if (index + 1 != total) return 0;
+            returns = !next;
+            if (returns) count += row->count + 2; /* separator and end */
+            break;
+        }
+        if (next != index + 1 || next >= total) return 0;
         count += row->count + 1;
+        index = next;
     }
+    size_t last = returns ? stop : stop - 1;
+    const struct token_row *term = &l->rows[stop - 1];
     if (count > l->event_capacity) {
         struct input_token *p = realloc(l->events, count * sizeof(*p));
         if (!p) return -2;
@@ -574,7 +584,6 @@ done:
     return status;
 }
 
-extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
 
 struct type_cursor {
