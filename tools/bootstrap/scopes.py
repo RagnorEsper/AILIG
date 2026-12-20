@@ -3,7 +3,7 @@ import ctypes as c
 from functools import partial
 import weakref
 
-from tools.bootstrap.driver import BAD
+from tools.bootstrap.driver import BAD, descriptor
 
 
 class Scope:
@@ -26,59 +26,112 @@ class Scope:
         return default if value == BAD else value
 
 
+class Parameter(c.Structure):
+    _fields_ = [("type", c.c_uint64), ("length", c.c_uint32), ("name", c.c_char * 96)]
+
+
 class Index:
-    """The C table stores indexes into ordered host records."""
-    def __init__(self, lib):
-        self.ids = Scope(lib)
-        self.records = []
+    """Native signatures. Copy only the current record across the ABI."""
+    def __init__(self, lib, blocks=False):
+        self.lib = lib
+        self.blocks = blocks
+        self.ptr = lib.records_new()
+        if not self.ptr:
+            raise MemoryError
+        weakref.finalize(self, lib.records_free, self.ptr)
 
     def __setitem__(self, key, value):
-        self.ids[key] = len(self.records)
-        self.records.append((key, value))
+        if self.blocks:
+            result, types = value
+            params = (Parameter * len(types))()
+            for param, tag in zip(params, types):
+                param.type = tag
+        else:
+            args, output = value
+            result = descriptor(output)
+            params = (Parameter * len(args))()
+            for param, (name, pair) in zip(params, args):
+                param.name, param.length, param.type = name, len(name), descriptor(pair)
+        status = self.lib.records_put(self.ptr, key, len(key), result, params, len(params))
+        if status < 0:
+            raise MemoryError("invalid or oversized signature table")
+        if not status:
+            raise ValueError("duplicate signature")
 
     def get(self, key, default=None):
-        pos = self.ids.get(key)
-        return default if pos is None else self.records[pos][1]
+        result = c.c_uint64()
+        params = c.POINTER(Parameter)()
+        count = self.lib.records_get(self.ptr, key, len(key), c.byref(result), c.byref(params))
+        if count < 0:
+            return default
+        if self.blocks:
+            return result.value, [params[i].type for i in range(count)]
+        args = [(params[i].name, divmod(params[i].type, 16)) for i in range(count)]
+        return args, divmod(result.value, 16)
 
     def __getitem__(self, key):
-        pos = self.ids.get(key)
-        if pos is None:
+        value = self.get(key)
+        if value is None:
             raise KeyError(key)
-        return self.records[pos][1]
+        return value
 
     def __len__(self):
-        return len(self.records)
-
-    def __iter__(self):
-        return (key for key, _ in self.records)
+        return self.lib.records_count(self.ptr)
 
 
-def walk(lib, graph, roots=(b"entry",)):
-    ids = Scope(lib)
-    for i, node in enumerate(graph):
-        ids[node] = i
-    offsets = [0]
-    edges = []
-    for targets in graph.values():
-        edges.extend(ids.get(target) for target in targets)
-        offsets.append(len(edges))
-    starts = [ids.get(root) for root in roots]
-    if None in edges or None in starts:
-        return "invalid"
+class Row:
+    def __init__(self, index, name):
+        self.index, self.name = index, name
 
-    def array(values):
-        return (c.c_uint32 * len(values))(*values)
+    def append(self, target):
+        index = self.index
+        status = index.lib.records_edge(index.ptr, self.name, len(self.name), target, len(target))
+        if status == -2:
+            raise MemoryError
+        if status:
+            index.invalid = True
 
-    status = lib.graph_walk(len(graph), array(offsets), len(edges), array(edges),
-                            len(starts), array(starts))
+
+class Edges:
+    def __init__(self, index):
+        self.index = index
+        index.invalid = False
+
+    def __getitem__(self, key):
+        return Row(self.index, key)
+
+    def finish(self, all_roots=False, roots=(b"entry",)):
+        index = self.index
+        if index.invalid:
+            return "invalid"
+        if all_roots:
+            return verdict(index.lib.records_walk(index.ptr, None, None, 0))
+        names = (c.c_char_p * len(roots))(*roots)
+        lengths = (c.c_size_t * len(roots))(*map(len, roots))
+        return verdict(index.lib.records_walk(index.ptr, names, lengths, len(roots)))
+
+
+def verdict(status):
     if status == -2:
         raise MemoryError
     return {0: "ok", 3: "cycle", 4: "unreachable"}.get(status, "invalid")
 
 
+def walk(lib, graph, roots=(b"entry",)):
+    """Adapter for standalone graph comparisons against the Python oracle."""
+    index = Index(lib, blocks=True)
+    for node in graph:
+        index[node] = (0, ())
+    edges = Edges(index)
+    for node, targets in graph.items():
+        row = edges[node]
+        for target in targets:
+            row.append(target)
+    return edges.finish(roots=roots)
+
+
 def attach(module, lib):
     ptr, size, key = c.c_void_p, c.c_size_t, c.c_char_p
-    data = c.POINTER(c.c_uint32)
     lib.scope_new.argtypes = []
     lib.scope_new.restype = ptr
     lib.scope_free.argtypes = [ptr]
@@ -86,8 +139,21 @@ def attach(module, lib):
     lib.scope_put.argtypes = [ptr, key, size, c.c_uint64]
     lib.scope_get.argtypes = [ptr, key, size]
     lib.scope_get.restype = c.c_uint64
-    lib.graph_walk.argtypes = [size, data, size, data, size, data]
+    params = c.POINTER(Parameter)
+    lib.records_new.argtypes = []
+    lib.records_new.restype = ptr
+    lib.records_free.argtypes = [ptr]
+    lib.records_free.restype = None
+    lib.records_count.argtypes = [ptr]
+    lib.records_count.restype = size
+    lib.records_put.argtypes = [ptr, key, size, c.c_uint64, params, size]
+    lib.records_get.argtypes = [ptr, key, size, c.POINTER(c.c_uint64), c.POINTER(params)]
+    lib.records_edge.argtypes = [ptr, key, size, key, size]
+    lib.records_walk.argtypes = [ptr, c.POINTER(key), c.POINTER(size), size]
+    module.signature = module.graph.reader.parse_tokens
+    module.graph.make_edges = Edges
+    module.graph.finish = Edges.finish
     module.make_functions = partial(Index, lib)
-    module.graph.make_targets = partial(Index, lib)
+    module.graph.make_targets = partial(Index, lib, blocks=True)
     module.graph.body.make_symbols = partial(Scope, lib)
     module.graph.traverse = partial(walk, lib)

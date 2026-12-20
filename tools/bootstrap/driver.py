@@ -225,6 +225,13 @@ class Flow:
 class Graph:
     make_targets = dict
 
+    @staticmethod
+    def make_edges(index):
+        return {name: [] for name in index}
+
+    def finish(self, edges, all_roots=False):
+        return self.traverse(edges, tuple(edges) if all_roots else (b"entry",))
+
     def __init__(self, step, reader, body, flow):
         self.step = step
         self.reader = reader
@@ -278,7 +285,7 @@ class Graph:
                 if parsed == BAD:
                     return "invalid"
                 statements = []
-                blocks[name] = (line, parsed[0], statements)
+                blocks[name] = (line, statements)
                 targets[name] = (len(blocks), [descriptor(t) for _, t in parsed[0]])
             elif blocks:
                 statements.append(line)
@@ -287,12 +294,13 @@ class Graph:
         if b"entry" not in blocks:
             return "invalid"
 
-        graph = {name: [] for name in blocks}
-        for name, (header, args, statements) in blocks.items():
+        graph = self.make_edges(targets)
+        for name, (header, statements) in blocks.items():
             if not statements or any(s[0] != (1, b"let") for s in statements[:-1]):
                 return "invalid"
             # Each body gets a fresh local scope. Only entry uses the function ABI.
-            expected = params if name == b"entry" else args
+            expected = params if name == b"entry" else (
+                (None, divmod(tag, 16)) for tag in targets[name][1])
             events = [header[0], (1, b"entry"), *header[2:], (10, b"")]
             for statement in statements[:-1]:
                 events.extend(statement)
@@ -308,7 +316,7 @@ class Graph:
                 return "invalid"
             if not self.body.validate_tokens((expected, output), events, functions, edge, calls):
                 return "invalid"
-        return self.traverse(graph)
+        return self.finish(graph)
 
 
 class Module:
@@ -368,13 +376,13 @@ class Module:
         if current is not None or self.step(1, exports, len(functions)) != 1:
             return "invalid"
 
-        calls = {name: [] for name in functions}
+        calls = self.graph.make_edges(functions)
         for name, body in bodies.items():
             result = self.graph.validate_lines(body, functions, calls[name], functions[name])
             if result != "ok":
                 return result
         # Private functions need not be reachable from an export.
-        result = self.graph.traverse(calls, tuple(functions))
+        result = self.graph.finish(calls, all_roots=True)
         if result == "ok" and accepted is not None:
             accepted(module[1][1], bodies)
         return result

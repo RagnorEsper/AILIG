@@ -385,3 +385,11 @@ O [leitor estático](../tools/bootstrap/storage.c) usa C e AILIG para ler e inde
 ## 2026-12-20 · Escopos e grafos nativos
 
 O [controlador nativo de escopos](../tools/bootstrap/scopes.c) indexa símbolos, funções e destinos e mantém a pilha de travessia com transições em AILIG. Testes com 4.096 símbolos, 20.001 nós e execução estática isolada.
+
+## 2026-12-20 · Registros e adjacências nativos
+
+A partir de 528c5af, o controlador envia as declarações e arestas ao código C
+na ordem da fonte. O teste independente cobre cópia dos parâmetros, linhas
+vazias, rejeição de arestas fora de ordem e ciclos em componentes privados.
+Teste local no Windows com adaptação de ABI e ELF estático sob emulação.
+A reprodução isolada em Linux e a atualização do relatório continuam pendentes.

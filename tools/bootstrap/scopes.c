@@ -111,3 +111,136 @@ done:
     free(colors);
     return result;
 }
+
+/* Declarations and edges arrive in source order. Store parameter and edge
+   slices by offset so realloc never invalidates a stored reference. */
+struct parameter {
+    uint64_t type;
+    uint32_t length;
+    char name[NAME_LIMIT];
+};
+struct signature {
+    uint64_t result;
+    uint32_t first, count;
+};
+struct records {
+    struct scope *ids;
+    struct signature *items;
+    struct parameter *params;
+    uint32_t *offsets, *edges;
+    size_t capacity, params_capacity, edge_capacity;
+    size_t params_used, edge_count, row;
+    int sealed;
+};
+
+void *records_new(void) {
+    struct records *r = calloc(1, sizeof(*r));
+    if (!r) return NULL;
+    r->ids = scope_new();
+    if (!r->ids) { free(r); return NULL; }
+    return r;
+}
+
+void records_free(struct records *r) {
+    if (!r) return;
+    scope_free(r->ids);
+    free(r->items);
+    free(r->params);
+    free(r->offsets);
+    free(r->edges);
+    free(r);
+}
+
+static size_t grown(size_t capacity, size_t need) {
+    size_t n = capacity ? capacity : 8;
+    while (n < need) n *= 2;
+    return n;
+}
+
+int records_put(struct records *r, const char *name, size_t len, uint64_t result,
+                const struct parameter *params, size_t count) {
+    if (!r || r->sealed || !name || !len || len > NAME_LIMIT ||
+        (count && !params) || count > MAX_ITEMS - r->params_used) return -1;
+    if (scope_get(r->ids, name, len) != UINT64_MAX) return 0;
+    for (size_t i = 0; i < count; ++i)
+        if (params[i].length > NAME_LIMIT) return -1;
+    size_t n = r->ids->used;
+    if (n == MAX_ITEMS) return -1;
+    if (n == r->capacity) {
+        size_t cap = grown(n, n + 1);
+        struct signature *p = realloc(r->items, cap * sizeof(*p));
+        if (!p) return -1;
+        r->items = p;
+        r->capacity = cap;
+    }
+    if (r->params_used + count > r->params_capacity) {
+        size_t cap = grown(r->params_capacity, r->params_used + count);
+        struct parameter *p = realloc(r->params, cap * sizeof(*p));
+        if (!p) return -1;
+        r->params = p;
+        r->params_capacity = cap;
+    }
+    if (scope_put(r->ids, name, len, n) != 1) return -1;
+    if (count) memcpy(r->params + r->params_used, params, count * sizeof(*params));
+    r->items[n] = (struct signature){result, r->params_used, count};
+    r->params_used += count;
+    return 1;
+}
+
+size_t records_count(struct records *r) { return r->ids->used; }
+
+int records_get(struct records *r, const char *name, size_t len, uint64_t *result,
+                const struct parameter **params) {
+    uint64_t id = scope_get(r->ids, name, len);
+    if (id == UINT64_MAX) return -1;
+    struct signature s = r->items[id];
+    *result = s.result;
+    *params = s.count ? r->params + s.first : NULL;
+    return (int)s.count;
+}
+
+/* Once all declarations are known, stream each row directly into CSR. */
+static int advance_row(struct records *r, size_t row) {
+    if (row < r->row || row > r->ids->used) return -1;
+    if (!r->sealed) {
+        r->offsets = calloc(r->ids->used + 1, sizeof(*r->offsets));
+        if (!r->offsets) return -2;
+        r->sealed = 1;
+    }
+    while (r->row < row) r->offsets[++r->row] = r->edge_count;
+    return 0;
+}
+
+int records_edge(struct records *r, const char *src, size_t slen,
+                 const char *dst, size_t dlen) {
+    uint64_t from = scope_get(r->ids, src, slen), to = scope_get(r->ids, dst, dlen);
+    if (from == UINT64_MAX || to == UINT64_MAX || r->edge_count == MAX_ITEMS) return -1;
+    int status = advance_row(r, from);
+    if (status) return status;
+    if (r->edge_count == r->edge_capacity) {
+        size_t cap = grown(r->edge_capacity, r->edge_count + 1);
+        uint32_t *p = realloc(r->edges, cap * sizeof(*p));
+        if (!p) return -2;
+        r->edges = p;
+        r->edge_capacity = cap;
+    }
+    r->edges[r->edge_count++] = to;
+    return 0;
+}
+
+/* NULL names means all functions. Otherwise resolve the requested roots. */
+int records_walk(struct records *r, const char *const *names, const size_t *lengths,
+                 size_t count) {
+    size_t n = r->ids->used;
+    if (!n || count > MAX_ITEMS || (names && !lengths)) return -1;
+    int status = advance_row(r, n);
+    if (status) return status;
+    if (!names) count = n;
+    uint32_t *roots = count ? malloc(count * sizeof(*roots)) : NULL;
+    if (count && !roots) return -2;
+    for (size_t i = 0; i < count; ++i)
+        roots[i] = names ? scope_get(r->ids, names[i], lengths[i]) : i;
+    status = graph_walk(n, r->offsets, r->edge_count, r->edges, count, roots);
+    free(roots);
+    return status;
+}

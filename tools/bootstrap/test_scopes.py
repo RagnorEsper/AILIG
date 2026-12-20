@@ -16,7 +16,8 @@ class ScopeTests(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.root = Path(tmp.name)
         lib, _ = native.build(cls.root)
-        cls.graph = native.recognizer(lib).graph
+        cls.module = native.recognizer(lib)
+        cls.graph = cls.module.graph
         cls.oracle = native.recognizer(lib, {}).graph
 
     def test_scope(self):
@@ -34,6 +35,36 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(scope.get(b"i"), 7)
         self.assertIsNone(make().get(b"a"))
         self.assertEqual(scope.get(b"missing", 8), 8)
+
+    def test_records(self):
+        functions = self.module.make_functions()
+        args = [(b"a", (128, 3)), (b"b"*96, (65535, 2))]
+        functions[b"first"] = (args, (8, 4))
+        functions[b"empty"] = ([], (0, 1))
+        expected = args.copy()
+        args.clear()
+        for i in range(1024):
+            functions[str(i).encode()] = (expected, (8, 4))
+        self.assertEqual(len(functions), 1026)
+        self.assertEqual(functions[b"first"], (expected, (8, 4)))
+        self.assertEqual(functions[b"empty"], ([], (0, 1)))
+        self.assertIsNone(functions.get(b"unknown"))
+        with self.assertRaises(ValueError):
+            functions[b"first"] = ([], (0, 1))
+        self.assertEqual(functions[b"first"], (expected, (8, 4)))
+
+    def test_rows(self):
+        targets = self.graph.make_targets()
+        for i, name in enumerate((b"leaf", b"entry", b"last"), 1):
+            targets[name] = (i, [17, 65])
+        self.assertEqual(targets[b"entry"], (2, [17, 65]))
+        edges = self.graph.make_edges(targets)
+        for _ in range(100):
+            edges[b"entry"].append(b"leaf")
+        edges[b"entry"].append(b"last")
+        self.assertEqual(self.graph.finish(edges), "ok")
+        self.assertEqual(self.graph.finish(edges), "ok")
+        self.assertEqual(self.graph.traverse({b"entry": []}, [b"absent"]), "invalid")
 
     def test_shapes(self):
         rng = random.Random(64065)

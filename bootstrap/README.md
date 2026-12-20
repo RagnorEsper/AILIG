@@ -429,12 +429,21 @@ para associar nomes locais a descritores e nomes de funções e destinos a
 Colisões são resolvidas comparando o nome inteiro. A tabela rejeita uma
 segunda definição e cresce até 1.048.576 entradas.
 
-O controlador entrega os deslocamentos, destinos e raízes ao código C.
-A busca iterativa mantém cores e uma pilha com no máximo um quadro por
-nó ativo. As transições são decididas por [graph.ailig](graph.ailig).
-O modo de coleta das transições conserva a travessia Python de referência.
-Os registros das assinaturas, a construção das listas de adjacência e a
-coordenação da compilação ainda usam Python.
+As tabelas guardam os nomes e tipos dos parâmetros de funções, o retorno e
+os tipos ordenados dos argumentos de bloco. O adaptador copia uma assinatura
+por vez. O código C resolve os destinos e acumula as arestas em ordem de
+declaração, em dois vetores de deslocamentos e destinos. A primeira aresta
+fecha as declarações. Linhas vazias são preservadas e uma linha encerrada
+não pode receber novas arestas. Cada tabela aceita até 1.048.576 parâmetros
+e 1.048.576 arestas.
+
+A travessia parte de `entry` nos blocos e de todas as funções no grafo de
+chamadas, incluindo as privadas. A busca iterativa mantém cores e uma pilha
+com no máximo um quadro por nó ativo. As transições são decididas por
+[graph.ailig](graph.ailig). A coleta de transições mantém o percurso de
+referência em Python. Python ainda organiza os tokens em corpos e blocos,
+transfere os dados de cada assinatura e coordena a geração de CIR e código.
+O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_scopes
