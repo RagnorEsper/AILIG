@@ -513,3 +513,13 @@ prepara os tokens e coordena o despacho individual. Os 24 testes locais
 passaram, incluindo 14 casos novos para o cursor. Os quatro leitores
 reconstruídos em Linux sem Python ou Rust foram idênticos
 (bootstrap/native-linux.txt). CI remota pendente.
+
+## 2026-12-20 · Despacho de tokens em AILIG
+
+A partir de cf4914b, o evento 33 de declaration.body escolhe a ação por
+token. C ainda acessa as tabelas e separa componentes de operações.
+Os 24 testes locais passaram, incluindo 20 casos de despacho. Uma
+verificação local adicional comparou 67.584 combinações com a lógica
+anterior sem divergência. Os quatro leitores reconstruídos em Linux
+sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
+CI remota pendente.

@@ -55,6 +55,23 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
 
+    def test_token_dispatch(self):
+        operand = (1 << 44) | 2
+        callee = (1 << 48) | 2
+        arguments = (2 << 48) | 2
+        invalid = (3 << 48) | 2
+        for event, dotted, state, expected in (
+            (1, 0, 0, 0), (1, 0, 13, 1), (1, 0, 18, 2),
+            (6, 0, 2, 3), (6, 0, operand, 4),
+            (1, 0, 4, 5), (1, 0, 5, 5), (2, 0, 5, 0),
+            (1, 1, 178, 6), (1, 0, 178, 0), (1, 1, (1 << 20) | 178, 0),
+            (1, 0, operand, 1), (1, 1, callee, 7), (1, 0, arguments, 8),
+            (10, 0, 9, 9), (10, 0, 2, 10), (10, 0, callee, 11),
+            (10, 0, arguments, 12), (1, 0, invalid, BAD), (10, 0, invalid, BAD),
+        ):
+            with self.subTest(event=event, dotted=dotted, state=state):
+                self.assertEqual(self.step(33, event, dotted, state, 0), expected)
+
     def test_instruction_cursor(self):
         for index, total, width, keyword, expected in (
             (0, 2, 4, b"block", 1), (0, 2, 3, b"block", BAD),

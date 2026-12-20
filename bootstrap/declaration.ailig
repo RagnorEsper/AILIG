@@ -270,6 +270,90 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
 end
 export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let request:u64 = 33
+    let routing:bool = u64.eq event request
+    branch routing then plan(expected,output,state) else regular(event,expected,output,state,word)
+  block plan(e:u64,flag:u64,s:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and s mask
+    let two:u64 = 2
+    let binding:bool = u64.eq phase two
+    let ten:u64 = 10
+    let separator:bool = u64.eq e ten
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    branch binding then planlocal(e,flag,name,s,separator) else planouter(name,phase,separator)
+  block planouter(name:bool,phase:u64,separator:bool)
+    let skip:u64 = 9
+    branch separator then done(skip) else planname(name,phase)
+  block planname(name:bool,phase:u64)
+    let four:u64 = 4
+    let five:u64 = 5
+    let first:bool = u64.eq phase four
+    let later:bool = u64.eq phase five
+    let param:bool = bool.or first later
+    let compare:bool = bool.and param name
+    let thirteen:u64 = 13
+    let lookup:bool = u64.eq phase thirteen
+    branch compare then done(five) else planlookup(lookup)
+  block planlocal(e:u64,flag:u64,name:bool,s:u64,separator:bool)
+    let shift:u32 = 48
+    let call:u64 = u64.shr s shift
+    let zero:u64 = 0
+    let plain:bool = u64.eq call zero
+    branch separator then planend(call) else planvalue(call,e,flag,name,plain,s)
+  block planend(call:u64)
+    let ten:u64 = 10
+    let two:u64 = 2
+    let valid:bool = u64.le call two
+    let code:u64 = u64.add.wrapping call ten
+    branch valid then done(code) else bad()
+  block planvalue(call:u64,e:u64,flag:u64,name:bool,plain:bool,s:u64)
+    branch plain then planop(e,flag,name,s) else plancall(call)
+  block plancall(call:u64)
+    let six:u64 = 6
+    let two:u64 = 2
+    let valid:bool = u64.le call two
+    let code:u64 = u64.add.wrapping call six
+    branch valid then done(code) else bad()
+  block planop(e:u64,flag:u64,name:bool,s:u64)
+    let mask:u64 = 255
+    let tag:u64 = u64.and s mask
+    let op:u64 = 178
+    let match:bool = u64.eq tag op
+    let limit:u64 = 1048576
+    let small:bool = u64.lt s limit
+    let candidate:bool = bool.and match small
+    let one:u64 = 1
+    let dotted:bool = u64.eq flag one
+    let word:bool = bool.and dotted name
+    let split:bool = bool.and candidate word
+    let six:u64 = 6
+    branch split then done(six) else planref(e,name,s)
+  block planref(e:u64,name:bool,s:u64)
+    let start:u64 = 18
+    let new:bool = u64.eq s start
+    let local:bool = bool.and new name
+    let threshold:u64 = 17592186044416
+    let operand:bool = u64.le threshold s
+    let lookup:bool = bool.or new operand
+    let two:u64 = 2
+    branch local then done(two) else planpayload(e,lookup)
+  block planpayload(e:u64,lookup:bool)
+    let six:u64 = 6
+    let literal:bool = u64.eq e six
+    branch literal then planliteral(lookup) else planlookup(lookup)
+  block planliteral(lookup:bool)
+    let four:u64 = 4
+    let three:u64 = 3
+    branch lookup then done(four) else alternate(three)
+  block planlookup(lookup:bool)
+    let one:u64 = 1
+    let zero:u64 = 0
+    branch lookup then done(one) else alternate(zero)
+  block alternate(code:u64)
+    return code
+  block regular(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let rowevent:u64 = 32
     let cursor:bool = u64.eq event rowevent
     branch cursor then row(expected,output,state,word) else bodytoken(event,expected,output,state,word)

@@ -532,6 +532,16 @@ de u64 menos um encaminha jump ou branch ao validador de fluxo. O máximo
 de u64 indica erro. C prepara os tokens e verifica os limites de acesso.
 Os eventos 11 a 13 continuam reservados aos componentes das operações.
 
+O evento 33 de declaration.body recebe o tipo de token, um indicador de
+ponto no identificador, o estado do corpo e zero. A resposta orienta o C
+antes de consumir o token. Os códigos 0 e 1 usam o tipo esperado ou
+consultam o escopo. O código 2 registra o nome local para a declaração e
+consulta o escopo. Os códigos 3 e 4 guardam o literal sem ou com consulta.
+O código 5 compara parâmetros, 6 separa uma operação, 7 resolve a função
+e 8 lê um argumento. O código 9 ignora o separador. Os códigos 10 a 12
+finalizam a linha conforme o estado da chamada. C mantém as tabelas e
+ainda percorre os bytes de literais e nomes.
+
 ## Índice nativo de funções e blocos
 
 Na CLI e nas reconstruções, a biblioteca de escopos recebe diretamente

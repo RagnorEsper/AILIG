@@ -63,6 +63,12 @@ def replay(isolated=False):
                     word = int.from_bytes(keyword, "little")
                     if previous.graph.body.step(32, index, 3, width, word) != expected:
                         raise ValueError(f"stage {stage}: invalid instruction cursor transition")
+                for event, dotted, state, expected in (
+                    (1, 0, 18, 2), (1, 1, 178, 6), (1, 0, (1 << 48) | 2, 7),
+                    (10, 0, (2 << 48) | 2, 12), (10, 0, 9, 9),
+                ):
+                    if previous.graph.body.step(33, event, dotted, state, 0) != expected:
+                        raise ValueError(f"stage {stage}: invalid token dispatch")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

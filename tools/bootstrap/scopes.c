@@ -653,21 +653,25 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
     const struct input_token *previous = NULL, *local = NULL, *payload = NULL;
     for (size_t i = 0; i < body.count; ++i) {
         const struct input_token *t = &body.tokens[i];
-        uint64_t phase = state & 15, invocation = phase == 2 ? state >> 48 : 0;
-        if (t->event == 10) {
-            if (phase != 2) continue;
-            uint64_t arg = invocation == 2 ? next_type(&arguments) : UINT64_MAX;
+        enum { PLAIN, LOOKUP, LOCAL, PAYLOAD, PAYLOAD_LOOKUP, PARAMETER,
+               OPERATION, CALLEE, ARGUMENT, SKIP, END_LOCAL, END_CALLEE, END_ARGS };
+        int dotted = t->event == 1 && memchr(t->text, '.', t->length);
+        uint64_t plan = ailig_declaration_body(33, t->event, dotted, state, 0);
+        if (plan > END_ARGS) return 0;
+        if (plan == SKIP) continue;
+        if (plan >= END_LOCAL) {
+            uint64_t arg = plan == END_ARGS ? next_type(&arguments) : UINT64_MAX;
             state = ailig_declaration_body(10, arg, output, state, 0);
             if (state == UINT64_MAX || !local ||
-                (!invocation && !valid_payload(state >> 4, payload))) return 0;
+                (plan == END_LOCAL && !valid_payload(state >> 4, payload))) return 0;
             status = scope_put(symbols, local->text, local->length, state >> 4);
             if (status != 1) return status < 0 ? -2 : 0;
             local = payload = NULL;
             continue;
         }
-        if (invocation) {
+        if (plan == CALLEE || plan == ARGUMENT) {
             uint64_t reference, word = 0;
-            if (invocation == 1) {
+            if (plan == CALLEE) {
                 uint64_t callee = scope_get(functions->ids, t->text, t->length);
                 if (callee == UINT64_MAX) return 0;
                 arguments = parameter_types(functions, callee);
@@ -688,9 +692,9 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
             if (state == UINT64_MAX) return 0;
             continue;
         }
-        if (state == 18 && t->event == 1) local = t;
-        if (phase == 2 && t->event == 6) payload = t;
-        if (t->event == 1 && (phase == 4 || phase == 5)) {
+        if (plan == LOCAL) local = t;
+        if (plan == PAYLOAD || plan == PAYLOAD_LOOKUP) payload = t;
+        if (plan == PARAMETER) {
             if (previous) {
                 for (size_t j = 0; j < previous->length || j < t->length; ++j) {
                     unsigned a = j < previous->length ? (unsigned char)previous->text[j] : 0;
@@ -701,15 +705,12 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
             }
             previous = t;
         }
-        uint64_t inner = state >> 4;
-        if (phase == 2 && inner < 65536 && (inner & 15) == 11 &&
-            t->event == 1 && memchr(t->text, '.', t->length)) {
+        if (plan == OPERATION) {
             state = operation_steps(t, output, state);
             if (state == UINT64_MAX) return 0;
             continue;
         }
-        int operand = phase == 2 && inner >= (UINT64_C(1) << 40);
-        uint64_t reference = phase == 13 || state == 18 || operand ?
+        uint64_t reference = plan == LOOKUP || plan == LOCAL || plan == PAYLOAD_LOOKUP ?
             scope_get(symbols, t->text, t->length) : current;
         size_t steps = t->event == 2 ? t->length : 1;
         for (size_t j = 0; j < steps; ++j) {
