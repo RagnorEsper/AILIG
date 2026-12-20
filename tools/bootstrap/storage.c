@@ -65,9 +65,19 @@ static int space(unsigned char c) {
 extern int layout_validate_tokens(const unsigned char *, uint32_t,
                                   const unsigned char *, uint32_t, char **);
 extern void layout_cir_free(char *);
-extern int layout_check_cir(const char *, size_t);
+extern int layout_process_cir(const char *, size_t, char **);
 
-static int check_cir_file(FILE *in) {
+static int write_assembly(const char *data, size_t length) {
+    char *text = NULL;
+    int rc = layout_process_cir(data, length, &text);
+    if (rc == -2) return 2;
+    if (rc) { fputs("invalid CIR or unsupported bootstrap ABI/operation\n", stderr); return 1; }
+    int failed = fputs(text, stdout) == EOF || fflush(stdout);
+    free(text);
+    return failed ? 2 : 0;
+}
+
+static int process_cir_file(FILE *in, int assembly) {
     size_t capacity = 4096, used = 0;
     const size_t limit = 64 * 1024 * 1024;
     char *data = malloc(capacity);
@@ -77,7 +87,8 @@ static int check_cir_file(FILE *in) {
         used += fread(data + used, 1, capacity - used, in);
         if (ferror(in) || used > limit) break;
         if (feof(in)) {
-            int result = layout_check_cir(data, used);
+            if (assembly) { status = write_assembly(data, used); break; }
+            int result = layout_process_cir(data, used, NULL);
             if (result != -2 && puts(result ? "invalid" : "ok") != EOF && !fflush(stdout))
                 status = result != 0;
             break;
@@ -100,9 +111,10 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
                           result == 4 ? "unreachable" : "invalid";
     if (emit_cir) {
         if (result) { fprintf(stderr, "%s\n", message); return 1; }
-        int failed = fputs(cir, stdout) == EOF || fflush(stdout);
+        int rc = emit_cir == 4 ? write_assembly(cir, strlen(cir)) :
+                 (fputs(cir, stdout) == EOF || fflush(stdout) ? 2 : 0);
         layout_cir_free(cir);
-        return failed ? 2 : 0;
+        return rc;
     }
     if (puts(message) == EOF || fflush(stdout)) return 2;
     return result != 0;
@@ -129,7 +141,7 @@ static int process(struct arena *a, FILE *in, int check) {
     }
     if (!a->used) return 1;
     uint32_t header[] = {n, a->used};
-    if (check) return validate(a, n, check == 2);
+    if (check) return validate(a, n, check == 1 ? 0 : check);
     if (fwrite("AILTOK01", 1, 8, stdout) != 8 ||
         fwrite(header, sizeof(header), 1, stdout) != 1 ||
         fwrite(a->source, 1, n, stdout) != n ||
@@ -142,12 +154,14 @@ int main(int argc, char **argv) {
     int check = argc > 1 && !strcmp(argv[1], "--validate");
     if (argc > 1 && !strcmp(argv[1], "--cir")) check = 2;
     if (argc > 1 && !strcmp(argv[1], "--check-cir")) check = 3;
+    if (argc > 1 && !strcmp(argv[1], "--asm")) check = 4;
+    if (argc > 1 && !strcmp(argv[1], "--asm-cir")) check = 5;
     if (check) { ++argv; --argc; }
     if (argc > 2) return 2;
     FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
     if (!in) { perror("source"); return 2; }
-    if (check == 3) {
-        int rc = check_cir_file(in);
+    if (check == 3 || check == 5) {
+        int rc = process_cir_file(in, check == 5);
         if (in != stdin) fclose(in);
         return rc;
     }

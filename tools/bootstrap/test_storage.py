@@ -43,6 +43,10 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(source, raw)
             reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
             self.assertEqual(canonical_bytes(linked), reference)
+            assembly = native.assembly(name, linked).encode()
+            self.assertEqual(subprocess.check_output([self.reader, "--asm", path]), assembly)
+            self.assertEqual(subprocess.check_output([self.reader, "--asm-cir"], input=reference),
+                             assembly)
             self.assertEqual(subprocess.check_output([self.reader, "--check-cir"], input=reference),
                              b"ok\n")
             self.assertEqual(subprocess.check_output([self.reader, "--cir", path]), reference)
@@ -59,8 +63,45 @@ class StorageTests(unittest.TestCase):
                     self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
                     command[-1] = "--cir"
                     self.assertEqual(subprocess.check_output(command, input=raw), reference)
+                    command[-1] = "--asm"
+                    self.assertEqual(subprocess.check_output(command, input=raw), assembly)
+                    command[-1] = "--asm-cir"
+                    self.assertEqual(subprocess.check_output(command, input=reference), assembly)
                     command[-1] = "--check-cir"
                     self.assertEqual(subprocess.check_output(command, input=reference), b"ok\n")
+
+    def test_assembly_abi(self):
+        source = """ailig 0.3
+module bootstrap.module
+profile pure
+fn helper(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64)
+    let n:u64 = u64.add.checked a g
+    let r:u64 = u64.rem n b
+    return r
+end
+export fn main(a:u64,b:u64,c:u64) -> u64
+  block entry(a:u64,b:u64,c:u64)
+    let result:u64 = call helper a b c a b c a
+    return result
+end
+"""
+        for op in ("add.checked", "mul.checked", "sub.checked", "add.saturating",
+                   "mul.saturating", "sub.saturating", "div.checked", "xor"):
+            with self.subTest(op=op):
+                raw = source.replace("add.checked", op)
+                linked = compile_g_structured_0_3(raw)[2]
+                expected = native.assembly("module", linked).encode()
+                actual = subprocess.check_output([self.reader, "--asm"], input=raw.encode())
+                self.assertEqual(actual, expected)
+        for bad in (source.replace("bootstrap.module", "unknown"),
+                    source.replace("u64", "u32"),
+                    source.replace("export fn main", "export fn other")):
+            result = subprocess.run([self.reader, "--asm"], input=bad.encode(), capture_output=True)
+            self.assertEqual((result.returncode, result.stdout), (1, b""))
+        data = canonical_bytes(compile_g_structured_0_3(source)[2])
+        result = subprocess.run([self.reader, "--asm-cir"], input=data[:-1], capture_output=True)
+        self.assertEqual((result.returncode, result.stdout), (1, b""))
 
     def test_check_cir(self):
         source = """ailig 0.3

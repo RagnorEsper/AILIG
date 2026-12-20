@@ -459,3 +459,13 @@ o resultado antes de escrevê-lo. As seis CIR de referência foram aceitas
 pelo ELF sob emulação. Onze alterações de identidade ou semântica foram
 rejeitadas pelos validadores nativo e Python no Windows com adaptação de ABI.
 Linux isolado e CI pendentes.
+
+## 2026-12-20 · Assembly nativo do bootstrap x86-64
+
+A partir de 93611d9, o executável anterior gera a CIR e o assembly das
+passagens 2 e 3. Na verificação local, duas séries de três passagens
+produziram leitores ELF estáticos idênticos, com SHA-256
+`60e769d0ff17902a43b3de9ec9eb0140dd9c527fb3795042b20ebe26153618a1`.
+Foi usada compilação cruzada com Zig 0.13.0 para x86_64-linux-musl
+(-O2 -g0 -static), com execução sob Unicorn e coordenação em Python.
+A reprodução GNU em Linux isolado e a CI permanecem pendentes.

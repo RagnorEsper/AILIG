@@ -25,11 +25,11 @@ def replay(isolated=False):
     for run in range(2):
         stages = []
         with tempfile.TemporaryDirectory() as tmp:
-            previous = reader = None
+            reader = None
             for stage in range(1, 4):
                 directory = Path(tmp) / str(stage)
                 directory.mkdir()
-                lib, report = build(directory, previous, reader)
+                lib, report = build(directory, reader=reader)
                 reader = directory / "reader"
                 link(directory, reader)
                 report["reader"] = checksum(reader)
@@ -37,13 +37,12 @@ def replay(isolated=False):
                 if baseline is None:
                     baseline = current
                 if current != baseline:
-                    raise ValueError(f"build {run+1}, stage {stage}: CIR, input or ELF mismatch")
+                    raise ValueError(f"build {run+1}, stage {stage}: input, CIR, assembly or ELF mismatch")
                 previous = recognizer(lib, vectors if static_binary is None else None)
                 for name in COMPONENTS:
                     raw = (ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
                     if previous.validate(raw) != "ok":
                         raise ValueError(f"stage {stage} rejected {name}")
-                previous = recognizer(lib)
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")
@@ -56,13 +55,15 @@ def replay(isolated=False):
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
         *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
         ROOT / "tools/bootstrap/storage.c", ROOT / "tools/bootstrap/scopes.c",
-        ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h"
+        ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h",
+        ROOT / "tools/bootstrap/amd64.inc"
     ]}
     return {"scopes_sha256": baseline[1]["scopes"], "reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
             "static": {"sha256": hashlib.sha256(static_binary).hexdigest(),
                        "vectors": len(vectors), "isolated": isolated},
             "machine": platform.machine(), "tools": dependencies,
-            "inputs": baseline[1]["sources"], "cir": baseline[1]["cir"], "runs": runs}
+            "inputs": baseline[1]["sources"], "cir": baseline[1]["cir"],
+            "assembly": baseline[1]["assembly"], "runs": runs}
 
 
 if __name__ == "__main__":

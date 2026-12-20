@@ -410,8 +410,10 @@ static int check_linked(struct cir_check *c) {
     return status == 0;
 }
 
+#include "amd64.inc"
+
 /* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
-int layout_check_cir(const char *data, size_t length) {
+int layout_process_cir(const char *data, size_t length, char **assembly) {
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
     struct cj_parser p = {.src=data, .size=length, .strings=malloc(length)};
@@ -422,7 +424,7 @@ int layout_check_cir(const char *data, size_t length) {
         struct cir_check c = {.root=p.nodes, .scratch=malloc(length),
                               .signatures=scope_new(), .functions=records_new()};
         if (!c.scratch || !c.signatures || !c.functions) c.limit = 1;
-        if (!c.limit && check_linked(&c)) status = 0;
+        if (!c.limit && check_linked(&c)) status = assembly ? assembly_amd64(&c,assembly) : 0;
         if (c.limit) status = -2;
         free(c.scratch);
         free(c.params);
@@ -432,4 +434,9 @@ int layout_check_cir(const char *data, size_t length) {
     free(p.nodes);
     free(p.strings);
     return p.limit ? -2 : status;
+}
+
+
+int layout_check_cir(const char *data, size_t length) {
+    return layout_process_cir(data,length,NULL);
 }

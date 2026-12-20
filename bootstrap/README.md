@@ -373,15 +373,13 @@ iniciada pelo commit 99f5b7b, com as extensões do emissor identificadas por
 hash no [registro local](hosted-linux.json). A confiança na ferramenta
 inicial e nas ferramentas externas permanece uma premissa.
 
-Nas passagens 2 e 3, a biblioteca anterior verifica os tipos e grafos e
+Nas passagens 2 e 3, o executável anterior lê as seis fontes e
 [gera a CIR em C](../tools/bootstrap/cir.inc). O [validador nativo](../tools/bootstrap/check_cir.inc)
-verifica os bytes resultantes antes da emissão de assembly em Python.
-A [conversão Python](../tools/bootstrap/lower.py)
-permanece disponível para comparação com o percurso nativo.
-A [reprodução](../tools/bootstrap/replay.py)
-compara hashes do CIR canônico e bytes das bibliotecas e dos executáveis
-de teste nas seis passagens de duas construções em diretórios novos no
-mesmo host. Cada passagem também verifica os seis arquivos de origem.
+verifica os bytes antes da [emissão de assembly](../tools/bootstrap/amd64.inc).
+A [reprodução](../tools/bootstrap/replay.py) compara os hashes da CIR e do
+assembly por componente, além dos artefatos ELF nas seis passagens de duas
+construções em diretórios novos. O parser e o emissor Python de referência
+atuam apenas na primeira passagem de cada construção.
 
 O [teste estático](../tools/bootstrap/static.py) repete as transições
 distintas observadas na primeira passagem, com os resultados dessa
@@ -406,6 +404,9 @@ python -m tools.bootstrap.storage ./ailig-read
 ./ailig-read --validate bootstrap/module.ailig
 ./ailig-read --cir bootstrap/module.ailig > module.cir.json
 ./ailig-read --check-cir module.cir.json
+./ailig-read --asm bootstrap/module.ailig > module.s
+./ailig-read --asm-cir module.cir.json > from-cir.s
+cmp module.s from-cir.s
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
@@ -440,6 +441,13 @@ de `--cir`, sem espaços extras ou quebra de linha final. Este subconjunto
 aceita apenas strings ASCII sem escapes e números inteiros sem sinal.
 O leitor limita a entrada a 64 MiB, a profundidade a 32 e a quantidade
 de elementos JSON a 4.194.304, incluindo as chaves.
+
+As opções `--asm` e `--asm-cir` recebem respectivamente fonte e CIR canônica.
+Produzem assembly GNU as para Linux x86-64 com a ABI System V. O emissor
+aceita apenas os seis módulos do bootstrap e exige os tipos e as aridades
+das entradas públicas usadas pelo controlador. Uma operação sem suporte
+ou ABI incompatível encerra a execução com código 1 sem assembly parcial.
+A montagem e a ligação ainda dependem de ferramentas externas.
 
 Sem opções, a saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
 Seguem os bytes originais e registros de linha, evento, deslocamento e
@@ -518,8 +526,8 @@ O controlador C registra as assinaturas e consulta `module.ailig` para
 verificar a ordem dos nomes e a contagem de exportações. A segunda passagem
 valida os corpos com todas as assinaturas disponíveis. A busca de ciclos
 percorre também os componentes privados. A CLI estática reutiliza os tokens
-do leitor em memória. Python ainda emite assembly e coordena as passagens
-da reconstrução hospedada.
+do leitor em memória. Python ainda coordena as passagens da reconstrução
+hospedada e a coleta das transições.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

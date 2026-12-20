@@ -11,11 +11,14 @@ from tools.bootstrap.replay import replay
 
 class NativeTests(unittest.TestCase):
     def test_rebuild(self):
-        # Only the initial pass of each build may use the reference parser.
+        # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
         with patch.object(reference, "compile_g_structured_0_3",
                           wraps=reference.compile_g_structured_0_3) as parser:
-            report = replay()
+            with patch.object(native, "assembly", wraps=native.assembly) as emitter:
+                report = replay()
+        self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS))
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
