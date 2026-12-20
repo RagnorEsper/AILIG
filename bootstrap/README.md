@@ -237,3 +237,12 @@ As operações `bool.and` e `bool.or` exigem dois booleanos. A operação
 literais já vinculados a nomes e resultados anteriores podem alimentar
 a operação seguinte. Os eventos 11 e 12 transportam o prefixo e o operador,
 seguidos dos nomes e do evento 10. A validação permanece estática.
+
+### Operações bit a bit e deslocamentos
+
+Para inteiros de 8 a 128 bits, `and`, `or` e `xor` exigem dois operandos do
+tipo indicado pelo prefixo. `not` exige apenas um. Em `shl` e `shr`, o
+primeiro operando define o tipo do resultado e o segundo deve ser `u32`,
+inclusive quando o primeiro é um inteiro com sinal. O descritor de `u32`
+é 516 (32 × 16 + 4). Os operadores usam os eventos 11 e 12 sem sufixo de
+modo. A verificação da distância durante a execução cabe ao executor.

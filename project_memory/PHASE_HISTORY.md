@@ -349,3 +349,7 @@ O [parser do bloco de entrada](../bootstrap/README.md) valida operações aritm�
 ## 2026-12-19 · Comparações e operadores booleanos
 
 O parser aceita comparações de inteiros e operações booleanas encadeadas. A próxima etapa é validar operações bit a bit e deslocamentos com os tipos definidos pelo compilador.
+
+## 2026-12-20 · Operações bit a bit e deslocamentos
+
+O parser valida operações bit a bit e deslocamentos com distância u32. A próxima etapa é reconhecer conversões explícitas entre tipos inteiros.
