@@ -1,0 +1,30 @@
+ailig 0.3
+module bootstrap.module
+profile pure
+export fn main(action:u64,first:u64,second:u64) -> u64
+  block entry(action:u64,first:u64,second:u64)
+    let zero:u64 = 0
+    let compare:bool = u64.eq action zero
+    branch compare then order(first,second) else finish(action,first,second)
+  block order(a:u64,b:u64)
+    let equal:bool = u64.eq a b
+    let more:u64 = 0
+    branch equal then done(more) else different(a,b)
+  block different(a:u64,b:u64)
+    let sorted:bool = u64.lt a b
+    let ok:u64 = 1
+    branch sorted then done(ok) else bad()
+  block finish(action:u64,exports:u64,total:u64)
+    let one:u64 = 1
+    let valid:bool = u64.eq action one
+    let nonempty:bool = u64.le one exports
+    let fits:bool = u64.le exports total
+    let counts:bool = bool.and nonempty fits
+    let accept:bool = bool.and valid counts
+    branch accept then done(one) else bad()
+  block done(result:u64)
+    return result
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
