@@ -325,3 +325,7 @@ O [validador de literais](../bootstrap/value.ailig) verifica UTF-8, escapes, esc
 ## 2026-12-19 · Declarações de literais
 
 O [parser de declarações](../bootstrap/declaration.ailig) associa literais de let a char, bytes e string, incluindo a capacidade. A próxima etapa é ampliar o suporte a declarações com inteiros e booleanos.
+
+## 2026-12-19 · Declarações escalares
+
+O parser de let valida bool e os dez tipos inteiros de 8 a 128 bits. A próxima etapa é reconhecer assinaturas de funções, parâmetros e tipos de retorno.

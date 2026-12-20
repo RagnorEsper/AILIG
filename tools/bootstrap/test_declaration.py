@@ -32,6 +32,9 @@ class DeclarationTests(unittest.TestCase):
         tokens = scanner.scan(source)
         if not isinstance(tokens, list):
             return BAD
+        return self.parse_tokens(tokens)
+
+    def parse_tokens(self, tokens):
         state = 0
         payload = None
         for event, raw in tokens:
@@ -46,6 +49,8 @@ class DeclarationTests(unittest.TestCase):
         if descriptor == BAD:
             return BAD
         capacity, kind = divmod(descriptor, 16)
+        if kind >= 3:
+            return kind, capacity
         state = 0
         for byte in (*payload, 256):
             state = self.run_module("value", byte, capacity, kind, state)
@@ -73,3 +78,29 @@ class DeclarationTests(unittest.TestCase):
             b'let x:char = char"x" y', b'let x:char =', b'let x:u64 = "1"'
         ]:
             self.assertEqual(self.parse(source), BAD, source)
+
+    def test_scalars(self):
+        for source, result in [
+            (b"let flag:bool = true", (3,0)), (b"let b:bool = false", (3,0)),
+            (b"let x:i8 = -128", (6,8)), (b"let x:i16 = 0", (5,16)),
+            (b"let x:u32 = 99", (4,32)), (b"let x:u8 = -1", BAD),
+            (b"let x:i8 = 128", BAD), (b"let x:bool = 1", BAD),
+            (b"let x:u16 = true", BAD), (b"let x:bool = true false", BAD),
+            (b"let x:i32 = 1 2", BAD), (b"let x:u7 = 1", BAD)
+        ]:
+            self.assertEqual(self.parse(source), result, source)
+
+    def test_integer_limits(self):
+        from ailig.typed_function_body_0_3 import INTEGER_BOUNDS
+        for name, (lo, hi) in INTEGER_BOUNDS.items():
+            prefix = [(1,b"let"), (1,b"x"), (3,b":"), (1,name.encode()), (3,b"=")]
+            for value in (lo-1, lo, hi, hi+1):
+                kind = 4 if name[0] == "u" else 6 if value < 0 else 5
+                expected = (kind, int(name[1:])) if lo <= value <= hi else BAD
+                with self.subTest(name=name, value=value):
+                    self.assertEqual(self.parse_tokens(prefix+[(2,str(value).encode())]), expected)
+
+    def test_malformed_scalar_tokens(self):
+        prefix = [(1,b"let"), (1,b"x"), (3,b":"), (1,b"i64"), (3,b"=")]
+        for raw in (b"-", b"-0", b"01", b"0x1", b"+1", b"--1", b"18446744073709551615"):
+            self.assertEqual(self.parse_tokens(prefix+[(2,raw)]), BAD, raw)

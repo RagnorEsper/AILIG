@@ -1,6 +1,201 @@
 ailig 0.3
 module bootstrap.declaration
 profile pure
+fn bound(index:u64,tag:u64) -> u64
+  block entry(index:u64,tag:u64)
+    let type:u64 = 2112
+    let match:bool = u64.eq tag type
+    branch match then limitu8(index) else check1(index,tag)
+  block limitu8(index:u64)
+    let a:u64 = 1362
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 48
+    jump select(a,b,c,index,size)
+  block check1(index:u64,tag:u64)
+    let type:u64 = 2128
+    let match:bool = u64.eq tag type
+    branch match then limiti8(index) else check2(index,tag)
+  block limiti8(index:u64)
+    let a:u64 = 1825
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 48
+    jump select(a,b,c,index,size)
+  block check2(index:u64,tag:u64)
+    let type:u64 = 2144
+    let match:bool = u64.eq tag type
+    branch match then limitneg8(index) else check3(index,tag)
+  block limitneg8(index:u64)
+    let a:u64 = 2081
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 48
+    jump select(a,b,c,index,size)
+  block check3(index:u64,tag:u64)
+    let type:u64 = 4160
+    let match:bool = u64.eq tag type
+    branch match then limitu16(index) else check4(index,tag)
+  block limitu16(index:u64)
+    let a:u64 = 341334
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 80
+    jump select(a,b,c,index,size)
+  block check4(index:u64,tag:u64)
+    let type:u64 = 4176
+    let match:bool = u64.eq tag type
+    branch match then limiti16(index) else check5(index,tag)
+  block limiti16(index:u64)
+    let a:u64 = 485155
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 80
+    jump select(a,b,c,index,size)
+  block check5(index:u64,tag:u64)
+    let type:u64 = 4192
+    let match:bool = u64.eq tag type
+    branch match then limitneg16(index) else check6(index,tag)
+  block limitneg16(index:u64)
+    let a:u64 = 550691
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 80
+    jump select(a,b,c,index,size)
+  block check6(index:u64,tag:u64)
+    let type:u64 = 8256
+    let match:bool = u64.eq tag type
+    branch match then limitu32(index) else check7(index,tag)
+  block limitu32(index:u64)
+    let a:u64 = 382913300772
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 160
+    jump select(a,b,c,index,size)
+  block check7(index:u64,tag:u64)
+    let type:u64 = 8272
+    let match:bool = u64.eq tag type
+    branch match then limiti32(index) else check8(index,tag)
+  block limiti32(index:u64)
+    let a:u64 = 499885831186
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 160
+    jump select(a,b,c,index,size)
+  block check8(index:u64,tag:u64)
+    let type:u64 = 8288
+    let match:bool = u64.eq tag type
+    branch match then limitneg32(index) else check9(index,tag)
+  block limitneg32(index:u64)
+    let a:u64 = 568605307922
+    let b:u64 = 0
+    let c:u64 = 0
+    let size:u64 = 160
+    jump select(a,b,c,index,size)
+  block check9(index:u64,tag:u64)
+    let type:u64 = 16448
+    let match:bool = u64.eq tag type
+    branch match then limitu64(index) else check10(index,tag)
+  block limitu64(index:u64)
+    let a:u64 = 6165554815892341889
+    let b:u64 = 20833
+    let c:u64 = 0
+    let size:u64 = 320
+    jump select(a,b,c,index,size)
+  block check10(index:u64,tag:u64)
+    let type:u64 = 16464
+    let match:bool = u64.eq tag type
+    branch match then limiti64(index) else check11(index,tag)
+  block limiti64(index:u64)
+    let a:u64 = 6301758960864277033
+    let b:u64 = 1800
+    let c:u64 = 0
+    let size:u64 = 304
+    jump select(a,b,c,index,size)
+  block check11(index:u64,tag:u64)
+    let type:u64 = 16480
+    let match:bool = u64.eq tag type
+    branch match then limitneg64(index) else check12(index,tag)
+  block limitneg64(index:u64)
+    let a:u64 = 6301758960864277033
+    let b:u64 = 2056
+    let c:u64 = 0
+    let size:u64 = 304
+    jump select(a,b,c,index,size)
+  block check12(index:u64,tag:u64)
+    let type:u64 = 32832
+    let match:bool = u64.eq tag type
+    branch match then limitu128(index) else check13(index,tag)
+  block limitu128(index:u64)
+    let a:u64 = 5204193689335242819
+    let b:u64 = 7427358302754006070
+    let c:u64 = 89395496
+    let size:u64 = 624
+    jump select(a,b,c,index,size)
+  block check13(index:u64,tag:u64)
+    let type:u64 = 32848
+    let match:bool = u64.eq tag type
+    branch match then limiti128(index) else check14(index,tag)
+  block limiti128(index:u64)
+    let a:u64 = 2982515740224262257
+    let b:u64 = 9822758721013495571
+    let c:u64 = 120016916
+    let size:u64 = 624
+    jump select(a,b,c,index,size)
+  block check14(index:u64,tag:u64)
+    let type:u64 = 32864
+    let match:bool = u64.eq tag type
+    branch match then limitneg128(index) else bad()
+  block limitneg128(index:u64)
+    let a:u64 = 2982515740224262257
+    let b:u64 = 9822758721013495571
+    let c:u64 = 136794132
+    let size:u64 = 624
+    jump select(a,b,c,index,size)
+  block bad()
+    let zero:u64 = 0
+    return zero
+  block select(a:u64,b:u64,c:u64,index:u64,size:u64)
+    let sixteen:u64 = 16
+    let first:bool = u64.lt index sixteen
+    branch first then extract(a,index,size) else more(b,c,index,size)
+  block more(b:u64,c:u64,index:u64,size:u64)
+    let bound:u64 = 32
+    let second:bool = u64.lt index bound
+    branch second then extract(b,index,size) else last(c,index,size)
+  block last(c:u64,index:u64,size:u64)
+    jump extract(c,index,size)
+  block extract(data:u64,index:u64,size:u64)
+    let mask:u64 = 15
+    let slot:u64 = u64.and index mask
+    let four:u64 = 4
+    let bits:u64 = u64.mul.wrapping slot four
+    let shift:u32 = u64.to-u32.checked bits
+    let tail:u64 = u64.shr data shift
+    let digit:u64 = u64.and tail mask
+    let result:u64 = u64.or size digit
+    return result
+end
+fn compare(d:u64,expected:u64,prior:u64) -> u64
+  block entry(d:u64,expected:u64,prior:u64)
+    let zero:u64 = 0
+    let open:bool = u64.eq prior zero
+    let same:bool = u64.eq d expected
+    let different:bool = bool.not same
+    let update:bool = bool.and open different
+    branch update then decide(d,expected) else keep(prior)
+  block keep(prior:u64)
+    return prior
+  block decide(d:u64,expected:u64)
+    let less:bool = u64.lt d expected
+    branch less then smaller() else larger()
+  block smaller()
+    let one:u64 = 1
+    return one
+  block larger()
+    let two:u64 = 2
+    return two
+end
 export fn main(event:u64,state:u64,word:u64) -> u64
   block entry(event:u64,state:u64,word:u64)
     let mask:u64 = 15
@@ -55,7 +250,10 @@ export fn main(event:u64,state:u64,word:u64) -> u64
     let bytes:u64 = 495623371106
     let match:bool = u64.eq w bytes
     let descriptor:u64 = 36
-    branch match then done(descriptor) else bad()
+    branch match then done(descriptor) else primitive(w)
+  block primitive(w:u64)
+    let descriptor:u64 = call primitive w
+    return descriptor
   block bounded(e:u64,p:u64,s:u64,w:u64)
     let four:u64 = 4
     let open:bool = u64.eq p four
@@ -126,10 +324,25 @@ export fn main(event:u64,state:u64,word:u64) -> u64
     let string:bool = u64.eq kind zero
     let two:u64 = 2
     let literal:u64 = u64.add.wrapping s two
+    let threshold:u64 = 48
+    let quotedtype:bool = u64.lt kind threshold
+    branch quotedtype then quoted(literal,s,string) else scalarstart(s)
+  block quoted(literal:u64,s:u64,string:bool)
     branch string then done(literal) else advance(s)
+  block scalarstart(s:u64)
+    let four:u64 = 4
+    let start:u64 = u64.add.wrapping s four
+    return start
   block rhs(e:u64,p:u64,s:u64,w:u64)
     let eight:u64 = 8
     let prefix:bool = u64.eq p eight
+    let ten:u64 = 10
+    let scalar:bool = u64.lt ten p
+    branch scalar then value(e,p,s,w) else literaltype(e,p,prefix,s,w)
+  block value(e:u64,p:u64,s:u64,w:u64)
+    let result:u64 = call scalar e p s w
+    return result
+  block literaltype(e:u64,p:u64,prefix:bool,s:u64,w:u64)
     branch prefix then prefix(e,s,w) else literal(e,p,s)
   block prefix(e:u64,s:u64,w:u64)
     let one:u64 = 1
@@ -170,6 +383,201 @@ export fn main(event:u64,state:u64,word:u64) -> u64
     return next
   block done(result:u64)
     return result
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn primitive(w:u64) -> u64
+  block entry(w:u64)
+    let name:u64 = 1819242338
+    let match:bool = u64.eq w name
+    branch match then typebool() else check1(w)
+  block typebool()
+    let descriptor:u64 = 55
+    return descriptor
+  block check1(w:u64)
+    let name:u64 = 14453
+    let match:bool = u64.eq w name
+    branch match then typeu8() else check2(w)
+  block typeu8()
+    let descriptor:u64 = 2119
+    return descriptor
+  block check2(w:u64)
+    let name:u64 = 14441
+    let match:bool = u64.eq w name
+    branch match then typei8() else check3(w)
+  block typei8()
+    let descriptor:u64 = 2135
+    return descriptor
+  block check3(w:u64)
+    let name:u64 = 3551605
+    let match:bool = u64.eq w name
+    branch match then typeu16() else check4(w)
+  block typeu16()
+    let descriptor:u64 = 4167
+    return descriptor
+  block check4(w:u64)
+    let name:u64 = 3551593
+    let match:bool = u64.eq w name
+    branch match then typei16() else check5(w)
+  block typei16()
+    let descriptor:u64 = 4183
+    return descriptor
+  block check5(w:u64)
+    let name:u64 = 3289973
+    let match:bool = u64.eq w name
+    branch match then typeu32() else check6(w)
+  block typeu32()
+    let descriptor:u64 = 8263
+    return descriptor
+  block check6(w:u64)
+    let name:u64 = 3289961
+    let match:bool = u64.eq w name
+    branch match then typei32() else check7(w)
+  block typei32()
+    let descriptor:u64 = 8279
+    return descriptor
+  block check7(w:u64)
+    let name:u64 = 3421813
+    let match:bool = u64.eq w name
+    branch match then typeu64() else check8(w)
+  block typeu64()
+    let descriptor:u64 = 16455
+    return descriptor
+  block check8(w:u64)
+    let name:u64 = 3421801
+    let match:bool = u64.eq w name
+    branch match then typei64() else check9(w)
+  block typei64()
+    let descriptor:u64 = 16471
+    return descriptor
+  block check9(w:u64)
+    let name:u64 = 942813557
+    let match:bool = u64.eq w name
+    branch match then typeu128() else check10(w)
+  block typeu128()
+    let descriptor:u64 = 32839
+    return descriptor
+  block check10(w:u64)
+    let name:u64 = 942813545
+    let match:bool = u64.eq w name
+    branch match then typei128() else bad()
+  block typei128()
+    let descriptor:u64 = 32855
+    return descriptor
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn scalar(e:u64,p:u64,s:u64,w:u64) -> u64
+  block entry(e:u64,p:u64,s:u64,w:u64)
+    let mask:u64 = 240
+    let kind:u64 = u64.and s mask
+    let boolean:u64 = 48
+    let logical:bool = u64.eq kind boolean
+    branch logical then boolean(e,w) else integer(e,kind,p,s,w)
+  block boolean(e:u64,w:u64)
+    let one:u64 = 1
+    let name:bool = u64.eq e one
+    let yes:u64 = 1702195828
+    let no:u64 = 435728179558
+    let a:bool = u64.eq w yes
+    let b:bool = u64.eq w no
+    let valid:bool = bool.or a b
+    let accept:bool = bool.and name valid
+    let done:u64 = 58
+    branch accept then result(done) else bad()
+  block integer(e:u64,k:u64,p:u64,s:u64,w:u64)
+    let eleven:u64 = 11
+    let first:bool = u64.eq p eleven
+    branch first then initial(e,k,s,w) else more(e,p,s,w)
+  block initial(e:u64,k:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let number:bool = u64.eq e two
+    branch number then sign(k,s,w) else bad()
+  block sign(k:u64,s:u64,w:u64)
+    let minus:u64 = 45
+    let negative:bool = u64.eq w minus
+    branch negative then negative(k,s) else firstdigit(s,w)
+  block negative(k:u64,s:u64)
+    let signed:u64 = 80
+    let valid:bool = u64.eq k signed
+    let delta:u64 = 17
+    let next:u64 = u64.add.wrapping s delta
+    branch valid then result(next) else bad()
+  block firstdigit(s:u64,w:u64)
+    let zero:u64 = 48
+    let single:bool = u64.eq w zero
+    let three:u64 = 3
+    let next:u64 = u64.add.wrapping s three
+    branch single then result(next) else digit(s,w)
+  block more(e:u64,p:u64,s:u64,w:u64)
+    let five:u64 = 5
+    let end:bool = u64.eq e five
+    branch end then finish(p,s) else continuation(e,p,s,w)
+  block finish(p:u64,s:u64)
+    let twelve:u64 = 12
+    let complete:bool = u64.lt twelve p
+    let mask:u64 = 65535
+    let descriptor:u64 = u64.and s mask
+    let shift:u32 = 4
+    let value:u64 = u64.shr descriptor shift
+    branch complete then result(value) else bad()
+  block continuation(e:u64,p:u64,s:u64,w:u64)
+    let eight:u64 = 8
+    let part:bool = u64.eq e eight
+    let fourteen:u64 = 14
+    let open:bool = u64.lt p fourteen
+    let twelve:u64 = 12
+    let aftersign:bool = u64.eq p twelve
+    let zero:u64 = 48
+    let leading:bool = u64.eq w zero
+    let forbidden:bool = bool.and aftersign leading
+    let canonical:bool = bool.not forbidden
+    let ok:bool = bool.and part open
+    let valid:bool = bool.and canonical ok
+    branch valid then digit(s,w) else bad()
+  block digit(s:u64,w:u64)
+    let zero:u64 = 48
+    let d:u64 = u64.sub.wrapping w zero
+    let ten:u64 = 10
+    let numeric:bool = u64.lt d ten
+    branch numeric then check(d,s) else bad()
+  block check(d:u64,s:u64)
+    let high:u32 = 16
+    let progress:u64 = u64.shr s high
+    let mask:u64 = 255
+    let index:u64 = u64.and progress mask
+    let bits:u64 = 65520
+    let tag:u64 = u64.and s bits
+    let limit:u64 = call bound index tag
+    let low:u64 = 15
+    let expected:u64 = u64.and limit low
+    let shift:u32 = 4
+    let size:u64 = u64.shr limit shift
+    let one:u64 = 1
+    let count:u64 = u64.add.wrapping index one
+    let eight:u32 = 8
+    let prior:u64 = u64.shr progress eight
+    let order:u64 = call compare d expected prior
+    let too_long:bool = u64.lt size count
+    let full:bool = u64.eq size count
+    let greater:bool = u64.lt one order
+    let excess:bool = bool.and full greater
+    let invalid:bool = bool.or too_long excess
+    branch invalid then bad() else pack(count,order,tag)
+  block pack(count:u64,order:u64,tag:u64)
+    let high:u64 = 16777216
+    let relation:u64 = u64.mul.wrapping high order
+    let step:u64 = 65536
+    let digits:u64 = u64.mul.wrapping count step
+    let progress:u64 = u64.or digits relation
+    let base:u64 = u64.or tag progress
+    let phase:u64 = 13
+    let next:u64 = u64.or base phase
+    return next
+  block result(value:u64)
+    return value
   block bad()
     let error:u64 = 18446744073709551615
     return error
