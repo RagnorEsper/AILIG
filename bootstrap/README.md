@@ -136,3 +136,29 @@ O [teste integrado](../tools/bootstrap/test_declaration.py) transporta os
 eventos entre os três módulos e confere os resultados em Python e Rust.
 O parser opera sobre tokens, sem impor espaçamento canônico ou verificar
 o escopo dos nomes. A integração ao compilador de produção continua pendente.
+
+## Assinaturas de funções
+
+A entrada `signature(event,state,word)` de [declaration.ailig](declaration.ailig)
+recebe os tokens de uma assinatura `fn` ou `export fn`. Aceita listas vazias
+e parâmetros nomeados. Os tipos reconhecidos são os de declarações,
+acrescidos de `f32` e `f64` (código 7, largura em bits). O suporte a esses
+tipos na assinatura não inclui a leitura de constantes de ponto flutuante.
+
+Comece no estado zero. Use o protocolo de eventos das declarações, com o
+evento 4 para a seta. O chamador guarda o nome da função, a visibilidade
+e os nomes dos parâmetros. Para o segundo parâmetro em diante, antes de
+enviar o nome, forneça eventos 9 com os bytes dos nomes anterior e atual
+em ordem, como `256 * anterior + atual`. Complete o nome mais curto com
+zeros à direita. A comparação em AILIG exige ordem estritamente crescente
+e usa o nome completo. Os quatro bits inferiores do estado são a fase.
+
+- A fase 8 sinaliza um parâmetro completo. Leia o descritor com `state >> 8`.
+- A fase 11 indica que o tipo de retorno foi lido. Envie o evento 5 para
+  confirmar o fim e obter o descritor de retorno.
+- O máximo de u64 sinaliza erro. Cada descritor usa os mesmos quatro bits
+  inferiores de tipo das declarações e o restante para largura ou capacidade.
+
+O [teste integrado](../tools/bootstrap/test_signature.py) mostra a sequência.
+A entrada consome uma assinatura por vez. Tipos compostos, aliases e a
+conferência do corpo da função permanecem fora deste recorte.

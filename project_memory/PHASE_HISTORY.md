@@ -329,3 +329,7 @@ O [parser de declarações](../bootstrap/declaration.ailig) associa literais de 
 ## 2026-12-19 · Declarações escalares
 
 O parser de let valida bool e os dez tipos inteiros de 8 a 128 bits. A próxima etapa é reconhecer assinaturas de funções, parâmetros e tipos de retorno.
+
+## 2026-12-19 · Assinaturas de funções
+
+O [parser de assinaturas](../bootstrap/README.md) reconhece fn e export fn, parâmetros únicos em ordem e tipos de retorno simples. A próxima etapa é verificar os parâmetros do bloco de entrada contra a assinatura.
