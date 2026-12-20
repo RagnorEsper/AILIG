@@ -197,7 +197,7 @@ mantém a lista de parâmetros e a tabela de nomes em Python.
   de u64 em qualquer etapa.
 
 Esta entrada opera sobre tokens e usa um delimitador de linha fornecido
-pelo chamador para cada declaração. Desvios e chamadas indiretas ainda dependem do compilador de referência.
+pelo chamador para cada declaração. Os desvios são verificados separadamente pelo módulo de fluxo. Chamadas indiretas ainda dependem do compilador de referência.
 
 ### Operações aritméticas inteiras
 
@@ -283,3 +283,29 @@ Na fase 2, consulte `state >> 48` depois de consumir cada evento.
 O [teste integrado](../tools/bootstrap/test_body.py) usa as assinaturas
 produzidas pela entrada `signature`. A tabela permanece em Python. A análise
 de ciclos de chamadas e a execução das funções ficam fora deste componente.
+
+### Saltos e desvios condicionais
+
+[flow.ailig](flow.ailig) verifica um terminador por vez. Aceita
+`jump destino(argumentos)` e `branch condição then a(argumentos) else b(argumentos)`.
+A condição precisa ser um valor booleano disponível no bloco de origem.
+Os dois destinos de um desvio condicional precisam ser distintos.
+
+Comece em estado zero. Passe os eventos do scanner a
+`main(event,expected,state,word)`. O máximo de u64 indica erro.
+O evento 5 devolve zero apenas após o fechamento da última lista.
+Use os quatro bits inferiores do estado para escolher os dados da chamada.
+
+- Na fase 1, forneça em `expected` o descritor da condição.
+- Nas fases 3, 4 e 5, forneça em `expected` a identidade do bloco alvo.
+  Use um inteiro positivo de 32 bits por bloco, sem colisões, ou zero se
+  o nome não existir. Reinicie a leitura dos parâmetros para cada destino.
+- Nas fases 7 a 9, forneça em `expected` o descritor do próximo parâmetro,
+  ou o máximo de u64 ao esgotar a lista. Para um identificador nas fases
+  7 e 8, envie em `word` o descritor do valor de origem ou o máximo de u64
+  para nome ausente. Avance a lista após cada argumento.
+- Para palavras-chave e pontuação, envie o texto em `word` como nas declarações.
+
+O [chamador de teste](../tools/bootstrap/test_flow.py) fornece as tabelas
+de nomes e de destinos. O módulo exige listas sem itens vazios. A análise
+do grafo completo e a integração com a entrada `body` continuam pendentes.

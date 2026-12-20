@@ -1,0 +1,153 @@
+ailig 0.3
+module bootstrap.flow
+profile pure
+export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
+  block entry(event:u64,expected:u64,state:u64,word:u64)
+    let mask:u64 = 15
+    let phase:u64 = u64.and state mask
+    let one:u64 = 1
+    let name:bool = u64.eq event one
+    let zero:u64 = 0
+    let start:bool = u64.eq state zero
+    branch start then keyword(name,word) else advance(event,expected,name,phase,state,word)
+  block keyword(name:bool,w:u64)
+    let jump:u64 = 1886221674
+    let match:bool = u64.eq w jump
+    let valid:bool = bool.and name match
+    let target:u64 = 3
+    branch valid then done(target) else conditional(name,w)
+  block conditional(name:bool,w:u64)
+    let branch:u64 = 114776262931042
+    let match:bool = u64.eq w branch
+    let valid:bool = bool.and name match
+    let condition:u64 = 1
+    branch valid then done(condition) else bad()
+  block advance(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
+    let one:u64 = 1
+    let condition:bool = u64.eq p one
+    branch condition then condition(expected,name) else thenword(e,expected,name,p,s,w)
+  block condition(actual:u64,name:bool)
+    let boolean:u64 = 3
+    let match:bool = u64.eq actual boolean
+    let valid:bool = bool.and name match
+    let next:u64 = 2
+    branch valid then done(next) else bad()
+  block thenword(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
+    let two:u64 = 2
+    let pending:bool = u64.eq p two
+    branch pending then positive(name,w) else route(e,expected,name,p,s,w)
+  block positive(name:bool,w:u64)
+    let keyword:u64 = 1852139636
+    let match:bool = u64.eq w keyword
+    let valid:bool = bool.and name match
+    let next:u64 = 4
+    branch valid then done(next) else bad()
+  block route(e:u64,expected:u64,name:bool,p:u64,s:u64,w:u64)
+    let six:u64 = 6
+    let target:bool = u64.lt p six
+    let high:u64 = 18446744073709551600
+    let saved:u64 = u64.and s high
+    branch target then target(expected,name,p,saved) else syntax(e,expected,name,p,saved,w)
+  block target(id:u64,name:bool,p:u64,saved:u64)
+    let zero:u64 = 0
+    let present:bool = u64.lt zero id
+    let max:u64 = 4294967296
+    let bounded:bool = u64.lt id max
+    let known:bool = bool.and present bounded
+    let valid:bool = bool.and known name
+    branch valid then compare(id,p,saved) else bad()
+  block compare(id:u64,p:u64,saved:u64)
+    let scale:u64 = 16
+    let packed:u64 = u64.mul.wrapping id scale
+    let duplicate:bool = u64.eq packed saved
+    let four:u64 = 4
+    let first:bool = u64.eq p four
+    branch duplicate then bad() else select(first,packed)
+  block select(first:bool,packed:u64)
+    let open:u64 = 6
+    let next:u64 = u64.or packed open
+    branch first then done(next) else simple(open)
+  block simple(value:u64)
+    return value
+  block syntax(e:u64,expected:u64,name:bool,p:u64,saved:u64,w:u64)
+    let six:u64 = 6
+    let open:bool = u64.eq p six
+    let three:u64 = 3
+    let punct:bool = u64.eq e three
+    branch open then left(punct,saved,w) else list(e,expected,name,p,punct,saved,w)
+  block left(punct:bool,saved:u64,w:u64)
+    let paren:u64 = 40
+    let match:bool = u64.eq w paren
+    let valid:bool = bool.and match punct
+    let seven:u64 = 7
+    let next:u64 = u64.or saved seven
+    branch valid then done(next) else bad()
+  block list(e:u64,expected:u64,name:bool,p:u64,punct:bool,saved:u64,w:u64)
+    let ten:u64 = 10
+    let inside:bool = u64.lt p ten
+    branch inside then item(expected,name,p,punct,saved,w) else tail(e,name,p,saved,w)
+  block item(expected:u64,name:bool,p:u64,punct:bool,saved:u64,w:u64)
+    let paren:u64 = 41
+    let right:bool = u64.eq w paren
+    let closing:bool = bool.and right punct
+    let missing:u64 = 18446744073709551615
+    let exhausted:bool = u64.eq expected missing
+    branch closing then close(exhausted,p,saved) else content(expected,name,p,punct,saved,w)
+  block close(exhausted:bool,p:u64,saved:u64)
+    let eight:u64 = 8
+    let aftercomma:bool = u64.eq p eight
+    let ready:bool = bool.not aftercomma
+    let valid:bool = bool.and exhausted ready
+    branch valid then closed(saved) else bad()
+  block closed(saved:u64)
+    let zero:u64 = 0
+    let first:bool = u64.lt zero saved
+    let ten:u64 = 10
+    let next:u64 = u64.or saved ten
+    let end:u64 = 11
+    branch first then done(next) else simple(end)
+  block content(expected:u64,name:bool,p:u64,punct:bool,saved:u64,w:u64)
+    let nine:u64 = 9
+    let separator:bool = u64.eq p nine
+    branch separator then comma(punct,saved,w) else argument(expected,name,saved,w)
+  block comma(punct:bool,saved:u64,w:u64)
+    let comma:u64 = 44
+    let match:bool = u64.eq w comma
+    let valid:bool = bool.and punct match
+    let eight:u64 = 8
+    let next:u64 = u64.or saved eight
+    branch valid then done(next) else bad()
+  block argument(expected:u64,name:bool,saved:u64,w:u64)
+    let missing:u64 = 18446744073709551615
+    let known:bool = u64.lt w missing
+    let same:bool = u64.eq w expected
+    let typed:bool = bool.and same known
+    let valid:bool = bool.and name typed
+    let nine:u64 = 9
+    let next:u64 = u64.or saved nine
+    branch valid then done(next) else bad()
+  block tail(e:u64,name:bool,p:u64,saved:u64,w:u64)
+    let ten:u64 = 10
+    let second:bool = u64.eq p ten
+    branch second then negative(name,saved,w) else finish(e,p)
+  block negative(name:bool,saved:u64,w:u64)
+    let keyword:u64 = 1702063205
+    let match:bool = u64.eq w keyword
+    let valid:bool = bool.and name match
+    let five:u64 = 5
+    let next:u64 = u64.or saved five
+    branch valid then done(next) else bad()
+  block finish(e:u64,p:u64)
+    let eleven:u64 = 11
+    let complete:bool = u64.eq p eleven
+    let five:u64 = 5
+    let eof:bool = u64.eq e five
+    let valid:bool = bool.and complete eof
+    let success:u64 = 0
+    branch valid then done(success) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
