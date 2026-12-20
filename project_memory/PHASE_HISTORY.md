@@ -365,3 +365,7 @@ O parser valida chamadas diretas a funções declaradas, incluindo ordem, quanti
 ## 2026-12-20 · Saltos e desvios condicionais
 
 O [módulo de fluxo](../bootstrap/flow.ailig) valida jump e branch isolados, incluindo destinos, argumentos e condições. A próxima etapa é integrar os terminadores ao corpo de funções com múltiplos blocos e verificar ciclos e alcançabilidade.
+
+## 2026-12-20 · Integração de funções com múltiplos blocos
+
+O [teste integrado](../tools/bootstrap/test_graph.py) valida funções com múltiplos blocos. O [módulo de grafo](../bootstrap/graph.ailig) detecta ciclos e blocos inacessíveis com a pilha mantida em Python.

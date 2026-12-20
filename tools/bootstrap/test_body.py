@@ -57,6 +57,9 @@ class BodyTests(unittest.TestCase):
                 return False
             tokens.extend(events)
             tokens.append((10, b""))
+        return self.validate_tokens(signature, tokens, functions)
+
+    def validate_tokens(self, signature, tokens, functions=None, edge=None):
         params, output = signature
         expected = iter(descriptor(t) for _, t in params)
         current = next(expected, BAD)
@@ -130,6 +133,8 @@ class BodyTests(unittest.TestCase):
                 if state & 15 == 8:
                     symbols[previous] = state >> 8
                     current = next(expected, BAD)
+        if edge is not None:
+            return state & 15 == 9 and current == BAD and edge(symbols)
         return step(5, 0, current) == 0
 
     def check_function(self, header, body, expected):
