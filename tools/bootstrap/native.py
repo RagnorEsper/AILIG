@@ -10,7 +10,7 @@ import tempfile
 
 from ailig.backends.x86_64_scalar_0_1 import _function_lines
 from ailig.canonical import canonical_bytes
-from tools.bootstrap.lower import compile_tokens
+from tools.bootstrap import storage
 from tools.bootstrap import driver
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,20 +48,21 @@ def assembly(name, linked):
     return "\n".join(lines) + "\n"
 
 
-def build(directory, previous=None):
+def build(directory, previous=None, reader=None):
     if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise RuntimeError("bootstrap requires Linux x86-64")
     inputs = {}
     parts = []
     cir = {}
     for name in COMPONENTS:
-        raw = (ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
-        inputs[name] = hashlib.sha256(raw).hexdigest()
+        path = ROOT / "bootstrap" / f"{name}.ailig"
         if previous is None:
             from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
+            raw = path.read_bytes()
             linked = compile_g_structured_0_3(raw.decode())[2]
         else:
-            linked = compile_tokens(previous, raw)
+            raw, linked = storage.compile_file(reader, previous, path)
+        inputs[name] = hashlib.sha256(raw).hexdigest()
         cir[name] = hashlib.sha256(canonical_bytes(linked)).hexdigest()
         parts.append(assembly(name, linked))
     lib = directory / "bootstrap.so"
@@ -103,7 +104,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         lib, report = build(Path(tmp))
         module = recognizer(lib)
-        report["results"] = {str(p): module.validate(p.read_bytes()) for p in args.files}
+        reader = Path(tmp) / "reader"
+        storage.link(Path(tmp), reader)
+        report["results"] = {str(p): storage.validate(reader, module, p) for p in args.files}
         print(json.dumps(report, sort_keys=True))
         return int(any(status != "ok" for status in report["results"].values()))
 

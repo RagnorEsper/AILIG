@@ -377,3 +377,7 @@ O [validador experimental de módulos](../tools/bootstrap/test_module.py) verifi
 ## 2026-12-20 · Reconstrução parcial nativa
 
 A [reconstrução parcial](../bootstrap/hosted-linux.json) reproduziu seis componentes em duas séries de três passagens. O teste estático isolado repetiu 12.009 transições. O M10 continua aberto. O controlador saiu dos testes e a CLI experimental valida arquivos. O CIR e a emissão ainda exigem Python.
+
+## 2026-12-20 · Leitura nativa e armazenamento de tokens
+
+O [leitor estático](../tools/bootstrap/storage.c) usa C e AILIG para ler e indexar até 1 MiB por fonte nas passagens 2 e 3. Os seis arquivos passaram em isolamento sem Python ou Rust. A compilação completa ainda requer Python.

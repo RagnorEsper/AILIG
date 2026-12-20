@@ -1,0 +1,104 @@
+/* Linux x86-64 host for the AILIG byte scanner. No input is executed. */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern uint64_t ailig_lexeme_scan(uint64_t byte, uint64_t pos, uint64_t state);
+
+enum { LIMIT = 1024 * 1024 };
+struct token { uint32_t line, event, offset, length; };
+_Static_assert(sizeof(struct token) == 16, "unexpected token layout");
+
+struct arena {
+    unsigned char *source;
+    struct token *tokens;
+    size_t used, capacity;
+};
+
+static int append(struct arena *a, struct token token) {
+    if (a->used == a->capacity) {
+        if (a->capacity >= LIMIT) return 2;
+        size_t next = a->capacity ? 2 * a->capacity : 256;
+        void *p = realloc(a->tokens, next * sizeof(struct token));
+        if (!p) return 2;
+        a->tokens = p;
+        a->capacity = next;
+    }
+    a->tokens[a->used++] = token;
+    return 0;
+}
+
+static int scan(struct arena *a, size_t begin, size_t end, uint32_t line, int header) {
+    size_t start = begin, pos = begin;
+    uint64_t state = header ? 120 : 0;
+    for (size_t remaining = 2 * (end - begin) + 2; remaining; --remaining) {
+        uint64_t byte = pos == end ? 256 : a->source[pos];
+        uint64_t out = ailig_lexeme_scan(byte, pos - begin, state);
+        if ((out >> 16) != pos - begin) return 2;
+        unsigned event = (out >> 8) & 255;
+        state = out & 255;
+        if (state > 98 && state != 104 && !(state >= 110 && state <= 115)
+                && !(state >= 120 && state <= 129)) {
+            fprintf(stderr, "line %u byte %zu scanner %u\n", line, pos, (unsigned)state);
+            return 1;
+        }
+        if (event == 5) return 0;
+        if (event) {
+            pos += event == 3 || event == 4 || event == 6;
+            if (pos > end || pos <= start || event > 7) return 2;
+            if (append(a, (struct token){line, event, start, pos - start})) return 2;
+            start = pos;
+        } else {
+            if (pos == end) return 2;
+            ++pos;
+            if (!state) start = pos;
+        }
+    }
+    return 2;
+}
+
+static int space(unsigned char c) {
+    return c == ' ' || (c >= 9 && c <= 13);
+}
+
+static int process(struct arena *a, FILE *in) {
+    size_t n = fread(a->source, 1, LIMIT + 1, in);
+    if (ferror(in)) return 2;
+    if (n > LIMIT) {
+        fputs("source exceeds 1 MiB\n", stderr);
+        return 2;
+    }
+    uint32_t line = 0;
+    for (size_t cursor = 0; cursor < n;) {
+        size_t begin = cursor;
+        ++line;
+        while (cursor < n && a->source[cursor] != '\n') ++cursor;
+        size_t end = cursor++;
+        while (begin < end && space(a->source[begin])) ++begin;
+        while (end > begin && space(a->source[end-1])) --end;
+        if (begin == end || a->source[begin] == '#') continue;
+        int result = scan(a, begin, end, line, a->used == 0);
+        if (result) return result;
+    }
+    if (!a->used) return 1;
+    uint32_t header[] = {n, a->used};
+    if (fwrite("AILTOK01", 1, 8, stdout) != 8 ||
+        fwrite(header, sizeof(header), 1, stdout) != 1 ||
+        fwrite(a->source, 1, n, stdout) != n ||
+        fwrite(a->tokens, sizeof(struct token), a->used, stdout) != a->used ||
+        fflush(stdout)) return 2;
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) return 2;
+    FILE *in = argc == 2 && strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
+    if (!in) { perror("source"); return 2; }
+    struct arena a = {.source = malloc(LIMIT + 1)};
+    int status = a.source ? process(&a, in) : 2;
+    if (in != stdin) fclose(in);
+    free(a.tokens);
+    free(a.source);
+    return status;
+}

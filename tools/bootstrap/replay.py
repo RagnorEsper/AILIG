@@ -10,6 +10,7 @@ import tempfile
 
 from tools.bootstrap.native import COMPONENTS, ROOT, build, recognizer
 from tools.bootstrap.static import check
+from tools.bootstrap.storage import link
 
 
 def checksum(path):
@@ -24,11 +25,14 @@ def replay(isolated=False):
     for run in range(2):
         stages = []
         with tempfile.TemporaryDirectory() as tmp:
-            previous = None
+            previous = reader = None
             for stage in range(1, 4):
                 directory = Path(tmp) / str(stage)
                 directory.mkdir()
-                lib, report = build(directory, previous)
+                lib, report = build(directory, previous, reader)
+                reader = directory / "reader"
+                link(directory, reader)
+                report["reader"] = checksum(reader)
                 current = (lib.read_bytes(), report)
                 if baseline is None:
                     baseline = current
@@ -46,13 +50,14 @@ def replay(isolated=False):
                 static_binary = binary
                 stages.append(report["sha256"])
         runs.append(stages)
-    dependencies = {name: checksum(shutil.which(name)) for name in ("as", "ld")}
+    dependencies = {name: checksum(shutil.which(name)) for name in ("as", "ld", "cc")}
     dependencies["python"] = checksum(sys.executable)
     host = {str(p.relative_to(ROOT)): checksum(p) for p in [
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
-        *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay"))
+        *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage")),
+        ROOT / "tools/bootstrap/storage.c"
     ]}
-    return {"host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
+    return {"reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),
             "static": {"sha256": hashlib.sha256(static_binary).hexdigest(),
                        "vectors": len(vectors), "isolated": isolated},
             "machine": platform.machine(), "tools": dependencies,

@@ -350,7 +350,7 @@ Não cobre chamadas indiretas por tabela nem substitui o compilador.
 ## Reconstrução parcial em Linux x86-64
 
 Execute na raiz do repositório com Python 3.12, dependências do projeto
-e GNU binutils. O último comando também exige namespaces de usuário,
+e GNU binutils, compilador C e libc estática. O último comando também exige namespaces de usuário,
 `unshare` e `chroot`. Sem eles, omita `--isolated` para o teste comum.
 
 ```sh
@@ -390,9 +390,34 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces atuais recebem apenas escalares e não oferecem ao compilador
-um fluxo de arquivos nem armazenamento redimensionável. O processamento
-de uma fonte de tamanho variável, as tabelas e a pilha ainda dependem
-do controlador. É preciso definir e implementar uma interface nativa para
-esses recursos, portar a validação de CIR, os diagnósticos, a emissão e
+um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. As tabelas
+de símbolos e a pilha de travessia ainda dependem do controlador Python.
+É preciso portar esses recursos, a validação de CIR, os diagnósticos, a emissão e
 a CLI, e repetir a construção completa em ambiente sem Python e Rust.
 A igualdade das bibliotecas parciais não comprova a do compilador completo.
+
+## Leitor estático Linux x86-64
+
+```sh
+python -m tools.bootstrap.storage ./ailig-read
+./ailig-read bootstrap/module.ailig > module.tokens
+AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
+```
+
+O [adaptador C](../tools/bootstrap/storage.c) lê um arquivo ou a entrada
+padrão, mantém a fonte em memória e amplia a tabela de tokens conforme a
+demanda. A função `scan` compilada de AILIG classifica os bytes. O leitor
+aceita até 1 MiB de fonte e reserva até 16 MiB para índices. O retorno 1
+indica entrada vazia ou erro léxico. O retorno 2 indica erro operacional,
+limite excedido ou falha no protocolo. A validação semântica ocorre depois.
+
+A saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
+Seguem os bytes originais e registros de linha, evento, deslocamento e
+comprimento. Os números são u32 little-endian. A primeira linha é 1 e o
+primeiro byte é 0. Linhas vazias e comentários de linha ficam na fonte
+sem gerar tokens.
+
+A CLI de validação e as passagens 2 e 3 usam o executável nativo. A
+reprodução compara também os hashes dos leitores. O teste isolado coloca
+apenas o leitor em uma raiz temporária e envia cada fonte pela entrada
+padrão. A construção do leitor requer Python, cc, libc estática e binutils.
