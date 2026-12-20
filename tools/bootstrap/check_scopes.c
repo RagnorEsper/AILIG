@@ -82,5 +82,23 @@ int main(void) {
         !keyword(&module, "m") || layout_size(layout) != 2 ||
         layout_row(layout, 0)->next != 1) return 14;
     layout_free(layout);
+    name[0] = 'f';
+    layout = layout_new();
+    struct input_token head[] = {{1, 5, "block"}, {1, 4, "tail"},
+                                 {3, 1, "("}, {3, 1, ")"}};
+    struct input_token jump[] = {{1, 4, "jump"}, {1, 4, "tail"}};
+    struct input_token ret[] = {{1, 6, "return"}, {1, 1, "x"}};
+    struct token_row body, edge;
+    if (!layout || layout_add(layout, &header, 1) || layout_add(layout, head, 4) ||
+        layout_add(layout, jump, 2) || layout_add(layout, head, 4) ||
+        layout_add(layout, ret, 2) || layout_add(layout, &end, 1)) return 15;
+    if (layout_events(layout, 1, &body, &edge) != 1 || body.count != 5 ||
+        !keyword(body.tokens + 1, "entry") || body.tokens[4].event != 10 ||
+        edge.count != 2 || !keyword(edge.tokens, "jump")) return 16;
+    if (layout_events(layout, 3, &body, &edge) != 1 || body.count != 9 ||
+        !keyword(body.tokens + 5, "return") || body.tokens[7].event != 10 ||
+        !keyword(body.tokens + 8, "end") || edge.count ||
+        layout_events(layout, 6, &body, &edge)) return 17;
+    layout_free(layout);
     return 0;
 }

@@ -255,6 +255,8 @@ struct token_row {
 };
 struct layout {
     struct token_row *rows;
+    struct input_token *events;
+    size_t event_capacity;
     size_t used, capacity, bytes, tokens, function, block;
     int open;
 };
@@ -264,6 +266,7 @@ void *layout_new(void) { return calloc(1, sizeof(struct layout)); }
 void layout_free(struct layout *l) {
     if (!l) return;
     for (size_t i = 0; i < l->used; ++i) free(l->rows[i].tokens);
+    free(l->events);
     free(l->rows);
     free(l);
 }
@@ -381,4 +384,48 @@ int layout_decode(struct layout *l, const unsigned char *data, size_t length,
     }
     free(row);
     return status == 1 && lines < 3 ? 0 : status;
+}
+
+
+/* Normalize a block for the AILIG body recognizer. The flow recognizer
+   consumes jump/branch separately after local bindings have been checked.
+   Both outputs borrow layout storage until the next call or layout_free. */
+int layout_events(struct layout *l, size_t start, struct token_row *body,
+                  struct token_row *edge) {
+    if (!l || !body || !edge || start >= l->used) return 0;
+    const struct token_row *header = &l->rows[start];
+    size_t stop = header->next;
+    if (header->count < 4 || !keyword(header->tokens, "block") ||
+        stop <= start + 1 || stop >= l->used) return 0;
+    const struct token_row *term = &l->rows[stop - 1];
+    int returns = term->count == 2 && keyword(term->tokens, "return");
+    if (!returns && !keyword(term->tokens, "jump") &&
+        !keyword(term->tokens, "branch")) return 0;
+
+    /* At most MAX_ITEMS source tokens and one separator per row, plus end. */
+    size_t last = returns ? stop : stop - 1;
+    size_t count = returns ? 1 : 0;
+    for (size_t i = start; i < last; ++i) {
+        const struct token_row *row = &l->rows[i];
+        if (i > start && i < stop - 1 && !keyword(row->tokens, "let")) return 0;
+        count += row->count + 1;
+    }
+    if (count > l->event_capacity) {
+        struct input_token *p = realloc(l->events, count * sizeof(*p));
+        if (!p) return -2;
+        l->events = p;
+        l->event_capacity = count;
+    }
+    struct input_token *out = l->events;
+    for (size_t i = start; i < last; ++i) {
+        const struct token_row *row = &l->rows[i];
+        memcpy(out, row->tokens, row->count * sizeof(*out));
+        out += row->count;
+        *out++ = (struct input_token){10, 0, ""};
+    }
+    l->events[1] = (struct input_token){1, 5, "entry"};
+    if (returns) *out = (struct input_token){1, 3, "end"};
+    *body = (struct token_row){l->events, count, 0};
+    *edge = returns ? (struct token_row){0} : *term;
+    return 1;
 }

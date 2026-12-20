@@ -169,9 +169,21 @@ class NativeLayout(Layout):
     def size(self):
         return self.lib.layout_size(self.ptr)
 
-    def row(self, i):
-        row = self.lib.layout_row(self.ptr, i).contents
+    @staticmethod
+    def unpack(row):
         return [(t.event, c.string_at(t.text, t.length)) for t in row.tokens[:row.count]]
+
+    def row(self, i):
+        return self.unpack(self.lib.layout_row(self.ptr, i).contents)
+
+    def events(self, start):
+        body, edge = TokenRow(), TokenRow()
+        status = self.lib.layout_events(self.ptr, start, c.byref(body), c.byref(edge))
+        if status == -2:
+            raise MemoryError
+        if not status:
+            return None
+        return self.unpack(body), self.unpack(edge) if edge.count else None
 
     def boundary(self, i):
         return self.lib.layout_row(self.ptr, i).contents.next
@@ -185,6 +197,7 @@ def attach(module, lib):
     lib.layout_free.restype = None
     lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
+    lib.layout_events.argtypes = [ptr, size, c.POINTER(TokenRow), c.POINTER(TokenRow)]
     lib.layout_size.argtypes = [ptr]
     lib.layout_row.argtypes = [ptr, size]
     lib.layout_row.restype = c.POINTER(TokenRow)

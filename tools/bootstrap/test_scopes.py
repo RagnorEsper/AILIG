@@ -68,6 +68,32 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(source=bad):
                 self.assertEqual(self.module.validate(prefix + bad), "invalid")
 
+    def test_block_events(self):
+        for name in native.COMPONENTS:
+            raw = (native.ROOT / "bootstrap" / f"{name}.ailig").read_bytes()
+            layouts = []
+            for module in (self.reference, self.module):
+                status = module.validate(raw, accepted=lambda _, body: layouts.append(body))
+                self.assertEqual(status, "ok")
+            reference, actual = layouts
+            for start, _ in reference.functions():
+                for header, rows in reference.blocks(start):
+                    with self.subTest(component=name, block=header[1][1]):
+                        index = rows.start - 1
+                        expected = reference.events(index)
+                        self.assertIsNotNone(expected)
+                        self.assertEqual(actual.events(index), expected)
+
+    def test_invalid_events(self):
+        for statements in ([], [b"return"], [b"return x y"], [b"let y:u8 = 1"],
+                           [b"return x", b"jump tail(x)"], [b"jump tail(x)", b"return x"]):
+            with self.subTest(statements=statements):
+                for graph in (self.oracle, self.graph):
+                    layout = graph.make_layout()
+                    for line in [b"fn f(x:u8) -> u8", b"block entry(x:u8)", *statements, b"end"]:
+                        self.assertTrue(layout.add(self.module.scan(line)))
+                    self.assertIsNone(layout.events(1))
+
     def test_layout_differential(self):
         prefix = b"ailig 0.3\nmodule demo\nprofile pure\n"
         body = (b"export fn a(x:u64) -> u64\nblock entry(x:u64)\n"

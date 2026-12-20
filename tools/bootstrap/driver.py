@@ -254,6 +254,26 @@ class Layout:
     def boundary(self, i):
         return self.links.get(i, 0)
 
+    def events(self, start):
+        header = self.row(start)
+        stop = self.boundary(start)
+        if len(header) < 4 or header[0] != (1, b"block") or stop <= start + 1:
+            return None
+        events = [header[0], (1, b"entry"), *header[2:], (10, b"")]
+        for i in range(start + 1, stop - 1):
+            statement = self.row(i)
+            if statement[0] != (1, b"let"):
+                return None
+            events.extend(statement)
+            events.append((10, b""))
+        term = self.row(stop - 1)
+        if term[0] == (1, b"return") and len(term) == 2:
+            events.extend([*term, (10, b""), (1, b"end")])
+            return events, None
+        if term[0] in ((1, b"jump"), (1, b"branch")):
+            return events, term
+        return None
+
     def functions(self):
         i = 0
         while i < self.size():
@@ -346,27 +366,17 @@ class Graph:
         graph = self.make_edges(targets)
         for header, rows in layout.blocks(start):
             name = header[1][1]
-            if not rows:
+            result = layout.events(rows.start - 1)
+            if result is None:
                 return "invalid"
+            events, term = result
             # Each body gets a fresh local scope. Only entry uses the function ABI.
             expected = params if name == b"entry" else (
                 (None, divmod(tag, 16)) for tag in targets[name][1])
-            events = [header[0], (1, b"entry"), *header[2:], (10, b"")]
-            for i in rows[:-1]:
-                statement = layout.row(i)
-                if statement[0] != (1, b"let"):
-                    return "invalid"
-                events.extend(statement)
-                events.append((10, b""))
-            term = layout.row(rows[-1])
-            if term[0] == (1, b"return") and len(term) == 2:
-                events.extend([*term, (10, b""), (1, b"end")])
-                edge = None
-            elif term[0] in ((1, b"jump"), (1, b"branch")):
+            edge = None
+            if term is not None:
                 def edge(symbols):
                     return self.flow.validate_tokens(term, symbols, targets, graph[name])
-            else:
-                return "invalid"
             if not self.body.validate_tokens((expected, output), events, functions, edge, calls):
                 return "invalid"
         return self.finish(graph)

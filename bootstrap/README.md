@@ -458,8 +458,14 @@ Somente um identificador `end` isolado fecha a função. A validação e a
 geração de CIR percorrem os mesmos intervalos. O limite por índice é de
 1.048.576 tokens e 1 MiB de texto acumulado.
 
-Python ainda consulta as linhas indexadas, transfere as assinaturas,
-monta os eventos de validação e coordena a geração de CIR e código.
+O índice gera os eventos de cada bloco em um buffer reutilizável. O
+cabeçalho recebe o nome `entry` na sequência de eventos, preservando o nome
+original no índice. O evento 10 separa as linhas. Um retorno encerra o corpo
+com `end`. Saltos e desvios seguem separadamente para a validação de fluxo
+depois que os símbolos locais estão disponíveis.
+
+Python ainda lê os eventos, conduz as transições dos reconhecedores AILIG,
+transfere assinaturas e coordena a geração de CIR e código.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

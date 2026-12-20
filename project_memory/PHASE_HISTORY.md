@@ -407,3 +407,10 @@ A partir de 3940973, a biblioteca de escopos decodifica o fluxo do leitor.
 Os seis componentes produziram CIR idêntica pelos dois caminhos no Windows
 com adaptação de ABI. O teste estático passou sob emulação de ELF x86-64.
 A reprodução isolada em Linux e a CI seguem pendentes.
+
+## 2026-12-20 · Eventos de blocos no índice nativo
+
+A partir de 86f1c53, a biblioteca de escopos prepara os eventos de corpo
+e separa os terminadores de fluxo. As sequências dos 557 blocos dos seis
+componentes coincidiram com a referência Python no Windows com adaptação
+de ABI. O teste estático passou sob emulação. Linux isolado e CI pendentes.
