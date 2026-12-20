@@ -213,7 +213,7 @@ validação completa da linha.
 | `div` | `checked` |
 | `rem` | Sem sufixo |
 
-Na posição da expressão inteira, o chamador separa o identificador da
+Na posição de uma expressão inteira ou booleana, o chamador separa o identificador da
 operação nos pontos. Entrega o tipo no evento 11, a operação no 12 e,
 quando presente, o modo no 13. Cada parte usa os primeiros oito bytes
 em `word`, em ordem little-endian. Apenas o evento 13 aceita mais dois
@@ -225,3 +225,15 @@ descritor em `expected`, ou o máximo de u64 para nome ausente. O evento
 10 encerra a declaração e expõe o descritor do resultado. Essa verificação
 é estática. Divisão por zero e estouro durante a execução permanecem sob
 responsabilidade do executor.
+
+### Comparações e lógica booleana
+
+O parser do bloco de entrada aceita `eq`, `lt`, `le`, `gt` e `ge` com
+dois operandos inteiros do tipo indicado pelo prefixo. A largura e o
+sinal de ambos devem coincidir. O tipo declarado do resultado é `bool`.
+
+As operações `bool.and` e `bool.or` exigem dois booleanos. A operação
+`bool.not` exige um. Nenhuma delas aceita sufixo de modo. Parâmetros,
+literais já vinculados a nomes e resultados anteriores podem alimentar
+a operação seguinte. Os eventos 11 e 12 transportam o prefixo e o operador,
+seguidos dos nomes e do evento 10. A validação permanece estática.

@@ -117,6 +117,17 @@ class BodyTests(unittest.TestCase):
                     current = next(expected, BAD)
         return step(5, 0, current) == 0
 
+    def check_function(self, header, body, expected):
+        source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+        try:
+            compile_g_structured_0_3(source)
+        except (ValueError, BoundedSyntaxError):
+            accepted = False
+        else:
+            accepted = True
+        self.assertEqual(accepted, expected)
+        self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+
     def test_functions(self):
         cases = [
             ("a:u8", "x:u8", "u8", "x", True),
@@ -135,15 +146,7 @@ class BodyTests(unittest.TestCase):
             header = f"export fn f({params}) -> {result}"
             body = f"  block entry({entry})\n    return {name}\nend"
             with self.subTest(header=header, body=body):
-                source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
-                try:
-                    compile_g_structured_0_3(source)
-                except (ValueError, BoundedSyntaxError):
-                    accepted = False
-                else:
-                    accepted = True
-                self.assertEqual(accepted, expected)
-                self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+                self.check_function(header, body, expected)
 
     def test_structure(self):
         for body in [b"block other(x:u8) return x end", b"block entry(x:u8) end",
@@ -175,15 +178,7 @@ class BodyTests(unittest.TestCase):
             body = "\n".join(["  block entry(x:u8)", *("    "+d for d in declarations),
                               "    return "+name, "end"])
             with self.subTest(body=body, result=result):
-                source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
-                try:
-                    compile_g_structured_0_3(source)
-                except (ValueError, BoundedSyntaxError):
-                    accepted = False
-                else:
-                    accepted = True
-                self.assertEqual(accepted, expected)
-                self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+                self.check_function(header, body, expected)
 
     def test_arithmetic(self):
         cases = [
@@ -208,12 +203,31 @@ class BodyTests(unittest.TestCase):
             body = "\n".join([f"  block entry(x:{kind})", *("    "+d for d in declarations),
                               "    return z", "end"])
             with self.subTest(body=body):
-                source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
-                try:
-                    compile_g_structured_0_3(source)
-                except (ValueError, BoundedSyntaxError):
-                    accepted = False
-                else:
-                    accepted = True
-                self.assertEqual(accepted, expected)
-                self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+                self.check_function(header, body, expected)
+
+    def test_logic(self):
+        cases = [
+            ("a:i128,b:i128", ["let z:bool = i128.lt a b"], True),
+            ("a:u8,b:u8", ["let t:u8 = u8.add.checked a b", "let z:bool = u8.ge t b"], True),
+            ("a:i32,b:i32", ["let x:bool = i32.eq a b", "let z:bool = bool.not x"], True),
+            ("a:u16,b:u16", ["let x:bool = u16.le a b", "let y:bool = u16.gt a b",
+                             "let z:bool = bool.or x y"], True),
+            ("a:bool", ["let b:bool = true", "let z:bool = bool.and a b"], True),
+            ("a:i8,b:u8", ["let z:bool = i8.eq a b"], False),
+            ("a:u16,b:u32", ["let z:bool = u32.lt a b"], False),
+            ("a:bool", ["let z:bool = bool.not a a"], False),
+            ("a:bool", ["let z:bool = bool.or a"], False),
+            ("a:bool", ["let z:bool = bool.and a missing"], False),
+            ("a:u64", ["let z:bool = bool.not a"], False),
+            ("a:u8", ["let z:bool = u8.add.checked a a"], False),
+            ("a:u8", ["let z:u8 = u8.eq a a", "let ok:bool = true"], False),
+            ("a:bool", ["let z:bool = bool.eq a a"], False),
+            ("a:u8", ["let z:bool = u8.lt.checked a a"], False),
+        ]
+        for params, lines, expected in cases:
+            header = f"export fn f({params}) -> bool"
+            name = "ok" if lines[-1].startswith("let ok:") else "z"
+            body = "\n".join([f"  block entry({params})", *("    "+d for d in lines),
+                              "    return "+name, "end"])
+            with self.subTest(body=body):
+                self.check_function(header, body, expected)

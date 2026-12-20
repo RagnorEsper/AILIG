@@ -17,7 +17,15 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
     let matches:bool = u64.eq inner start
     let valid:bool = bool.and integer known
     let accept:bool = bool.and valid matches
-    branch accept then begin(tag) else bad()
+    branch accept then begin(tag) else predicate(inner,known,tag)
+  block predicate(inner:u64,known:bool,tag:u64)
+    let boolean:u64 = 59
+    let result:bool = u64.eq inner boolean
+    let valid:bool = bool.and result known
+    let mask:u64 = 65520
+    let base:u64 = u64.and tag mask
+    let stage:u64 = 7
+    branch valid then pack(base,stage) else bad()
   block begin(tag:u64)
     let mask:u64 = 65520
     let base:u64 = u64.and tag mask
@@ -30,7 +38,60 @@ fn arithmetic(e:u64,expected:u64,inner:u64,w:u64) -> u64
     let p:u64 = u64.and inner low
     let one:u64 = 1
     let operation:bool = u64.eq p one
-    branch operation then opcode(base,e,w) else rest(base,e,expected,p,w)
+    branch operation then opcode(base,e,w) else dispatch(base,e,expected,p,w)
+  block dispatch(base:u64,e:u64,expected:u64,p:u64,w:u64)
+    let seven:u64 = 7
+    let numeric:bool = u64.lt p seven
+    branch numeric then rest(base,e,expected,p,w) else logic(base,e,expected,p,w)
+  block logic(base:u64,e:u64,expected:u64,p:u64,w:u64)
+    let seven:u64 = 7
+    let operation:bool = u64.eq p seven
+    branch operation then operator(base,e,w) else arguments(base,e,expected,p)
+  block operator(base:u64,e:u64,w:u64)
+    let twelve:u64 = 12
+    let valid:bool = u64.eq e twelve
+    branch valid then familycheck(base,w) else bad()
+  block familycheck(base:u64,w:u64)
+    let boolean:u64 = 48
+    let logical:bool = u64.eq base boolean
+    branch logical then boolean(base,w) else comparison(base,w)
+  block boolean(base:u64,w:u64)
+    let invert:u64 = 7630702
+    let unary:bool = u64.eq w invert
+    let right:u64 = 9
+    branch unary then pack(base,right) else binary(base,w)
+  block binary(base:u64,w:u64)
+    let conjunction:u64 = 6581857
+    let disjunction:u64 = 29295
+    let a:bool = u64.eq w conjunction
+    let b:bool = u64.eq w disjunction
+    let valid:bool = bool.or a b
+    let left:u64 = 8
+    branch valid then pack(base,left) else bad()
+  block comparison(base:u64,w:u64)
+    let eq:u64 = 29029
+    let lt:u64 = 29804
+    let le:u64 = 25964
+    let gt:u64 = 29799
+    let ge:u64 = 25959
+    let equal:bool = u64.eq w eq
+    let less:bool = u64.eq w lt
+    let lower:bool = u64.eq w le
+    let greater:bool = u64.eq w gt
+    let higher:bool = u64.eq w ge
+    let down:bool = bool.or less lower
+    let up:bool = bool.or greater higher
+    let ordered:bool = bool.or down up
+    let valid:bool = bool.or equal ordered
+    let left:u64 = 8
+    branch valid then pack(base,left) else bad()
+  block arguments(base:u64,e:u64,expected:u64,p:u64)
+    let ten:u64 = 10
+    let complete:bool = u64.eq p ten
+    let shift:u32 = 4
+    let descriptor:u64 = u64.shr base shift
+    let result:u64 = 3
+    branch complete then finish(result,e) else operand(base,descriptor,e,expected,p)
   block opcode(base:u64,e:u64,w:u64)
     let twelve:u64 = 12
     let correct:bool = u64.eq e twelve

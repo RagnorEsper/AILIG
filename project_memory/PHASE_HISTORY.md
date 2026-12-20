@@ -345,3 +345,7 @@ O [bloco de entrada](../bootstrap/README.md) aceita declarações locais com lit
 ## 2026-12-19 · Aritmética inteira no bloco de entrada
 
 O [parser do bloco de entrada](../bootstrap/README.md) valida operações aritméticas inteiras entre parâmetros e valores locais. A próxima etapa é validar comparações inteiras e expressões booleanas.
+
+## 2026-12-19 · Comparações e operadores booleanos
+
+O parser aceita comparações de inteiros e operações booleanas encadeadas. A próxima etapa é validar operações bit a bit e deslocamentos com os tipos definidos pelo compilador.
