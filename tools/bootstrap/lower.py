@@ -27,19 +27,19 @@ def lower(module, bodies):
 
     functions = []
     blocks = {}
-    for raw_name, lines in bodies.items():
-        name = raw_name.decode("ascii")
-        header, *content = [[raw.decode("ascii") for _, raw in line] for line in lines[:-1]]
+    def decode(row):
+        return [raw.decode("ascii") for _, raw in row]
+
+    for start, tokens in bodies.functions():
+        header = decode(tokens)
+        name = header[2 if header[0] == "export" else 1]
         sig = register(dict(kind="function", abi="ailig", effects=[], result=scalar(header[-1]),
                             parameters=[node for _, node in params(header)]))
         functions.append({"name": name, "type_sha256": sig, "export": header[0] == "export"})
-        groups = []
-        for line in content:
-            if line[0] == "block":
-                groups.append([])
-            groups[-1].append(line)
         blocks[name] = []
-        for head, *statements in groups:
+        for block_header, rows in bodies.blocks(start):
+            head = decode(block_header)
+            statements = [decode(bodies.row(i)) for i in rows]
             parameters = [(key, register(node)) for key, node in params(head)]
             outputs = {line[1]: register(scalar(line[3])) for line in statements[:-1]}
             blocks[name].append(block(head[1], parameters, outputs, statements))

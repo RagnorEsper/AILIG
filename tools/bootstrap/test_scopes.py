@@ -18,7 +18,8 @@ class ScopeTests(unittest.TestCase):
         lib, _ = native.build(cls.root)
         cls.module = native.recognizer(lib)
         cls.graph = cls.module.graph
-        cls.oracle = native.recognizer(lib, {}).graph
+        cls.reference = native.recognizer(lib, {})
+        cls.oracle = cls.reference.graph
 
     def test_scope(self):
         make = self.graph.body.make_symbols
@@ -35,6 +36,53 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(scope.get(b"i"), 7)
         self.assertIsNone(make().get(b"a"))
         self.assertEqual(scope.get(b"missing", 8), 8)
+
+    def test_layout(self):
+        layout = self.graph.make_layout()
+        self.assertFalse(layout.add([]))
+        for index in range(128):
+            first = index * 7
+            self.assertTrue(layout.add([(1, b"fn"), (1, str(index).encode())]))
+            self.assertEqual(layout.size(), -1)
+            for row in ([(1, b"block")], [(6, b"end")], [(1, b"end"), (1, b"x")],
+                        [(1, b"block")], [(6, b"block")], [(1, b"end")]):
+                self.assertTrue(layout.add(row))
+            self.assertEqual(layout.size(), first + 7)
+        for i, header in layout.functions():
+            self.assertEqual(header[1][1], str(i // 7).encode())
+            self.assertEqual([list(rows) for _, rows in layout.blocks(i)],
+                             [[i + 2, i + 3], [i + 5]])
+        self.assertFalse(layout.add([(1, b"x" * 1048576)]))
+        self.assertEqual(layout.size(), 896)
+
+    def test_body_boundaries(self):
+        prefix = b"ailig 0.3\nmodule demo\nprofile pure\n"
+        body = (b"export fn a(x:u64) -> u64\nblock entry(x:u64)\n"
+                b"jump tail(x)\nblock tail(y:u64)\nreturn y\nend\n")
+        second = body.replace(b"export fn a", b"fn b")
+        self.assertEqual(self.module.validate(prefix + body + second), "ok")
+        for bad in (body[:-4], body + b"end\n", body.replace(b"end", b"end x"),
+                    body.replace(b"jump tail(x)\n", b""),
+                    body.replace(b"block entry", b"return x\nblock entry"),
+                    body.replace(b"block tail", b"block entry"), body + second[:-4]):
+            with self.subTest(source=bad):
+                self.assertEqual(self.module.validate(prefix + bad), "invalid")
+
+    def test_layout_differential(self):
+        prefix = b"ailig 0.3\nmodule demo\nprofile pure\n"
+        body = (b"export fn a(x:u64) -> u64\nblock entry(x:u64)\n"
+                b"jump tail(x)\nblock tail(y:u64)\nreturn y\nend\n")
+        rows = (body + body.replace(b"export fn a", b"fn b")).splitlines()
+        replacements = rows + [b"block", b"end x", b"jump entry(x)"]
+        rng = random.Random(67)
+        for _ in range(1000):
+            data = rows.copy()
+            for _ in range(rng.randrange(4)):
+                k = rng.randrange(len(data))
+                replacement = rng.choices(replacements, k=rng.randrange(3))
+                data[k:k + rng.randrange(2)] = replacement
+            source = prefix + b"\n".join(data)
+            self.assertEqual(self.module.validate(source), self.reference.validate(source), source)
 
     def test_records(self):
         functions = self.module.make_functions()

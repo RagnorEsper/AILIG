@@ -393,3 +393,10 @@ na ordem da fonte. O teste independente cobre cópia dos parâmetros, linhas
 vazias, rejeição de arestas fora de ordem e ciclos em componentes privados.
 Teste local no Windows com adaptação de ABI e ELF estático sob emulação.
 A reprodução isolada em Linux e a atualização do relatório continuam pendentes.
+
+## 2026-12-20 · Índice nativo de funções e blocos
+
+A partir de dd5bb5e, a validação e a geração de CIR compartilham os limites
+calculados em C. Comparação local com o controlador anterior em 1.000 casos
+e com o compilador de referência nos seis componentes. ELF estático testado
+sob emulação. A execução isolada em Linux e a CI permanecem pendentes.

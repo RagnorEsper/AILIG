@@ -3,7 +3,7 @@ import ctypes as c
 from functools import partial
 import weakref
 
-from tools.bootstrap.driver import BAD, descriptor
+from tools.bootstrap.driver import BAD, Layout, descriptor
 
 
 class Scope:
@@ -130,8 +130,54 @@ def walk(lib, graph, roots=(b"entry",)):
     return edges.finish(roots=roots)
 
 
+class Token(c.Structure):
+    _fields_ = [("event", c.c_uint32), ("length", c.c_uint32), ("text", c.c_void_p)]
+
+
+class TokenRow(c.Structure):
+    _fields_ = [("tokens", c.POINTER(Token)), ("count", c.c_uint32), ("next", c.c_uint32)]
+
+
+class NativeLayout(Layout):
+    def __init__(self, lib):
+        self.lib = lib
+        self.ptr = lib.layout_new()
+        if not self.ptr:
+            raise MemoryError
+        weakref.finalize(self, lib.layout_free, self.ptr)
+
+    def add(self, tokens):
+        data = (Token * len(tokens))()
+        for item, (event, text) in zip(data, tokens):
+            item.event, item.length = event, len(text)
+            item.text = c.cast(c.c_char_p(text), c.c_void_p)
+        status = self.lib.layout_add(self.ptr, data, len(tokens))
+        if status == -2:
+            raise MemoryError
+        return status == 0
+
+    def size(self):
+        return self.lib.layout_size(self.ptr)
+
+    def row(self, i):
+        row = self.lib.layout_row(self.ptr, i).contents
+        return [(t.event, c.string_at(t.text, t.length)) for t in row.tokens[:row.count]]
+
+    def boundary(self, i):
+        return self.lib.layout_row(self.ptr, i).contents.next
+
+
 def attach(module, lib):
     ptr, size, key = c.c_void_p, c.c_size_t, c.c_char_p
+    lib.layout_new.argtypes = []
+    lib.layout_new.restype = ptr
+    lib.layout_free.argtypes = [ptr]
+    lib.layout_free.restype = None
+    lib.layout_add.argtypes = [ptr, c.POINTER(Token), size]
+    lib.layout_size.argtypes = [ptr]
+    lib.layout_row.argtypes = [ptr, size]
+    lib.layout_row.restype = c.POINTER(TokenRow)
+    module.graph.make_layout = partial(NativeLayout, lib)
     lib.scope_new.argtypes = []
     lib.scope_new.restype = ptr
     lib.scope_free.argtypes = [ptr]

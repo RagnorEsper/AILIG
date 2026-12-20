@@ -222,7 +222,56 @@ class Flow:
         return self.step(5, BAD, state, 0) == 0
 
 
+class Layout:
+    """Reference grouping for the trace oracle. Row numbers start at zero."""
+    def __init__(self):
+        self.rows = []
+        self.links = {}
+        self.start = self.block = None
+
+    def add(self, tokens):
+        i = len(self.rows)
+        self.rows.append(tokens)
+        if self.start is None:
+            self.start = i
+        elif tokens == [(1, b"end")]:
+            self.links[self.start] = i
+            if self.block is not None:
+                self.links[self.block] = i
+            self.start = self.block = None
+        elif tokens[0] == (1, b"block"):
+            if self.block is not None:
+                self.links[self.block] = i
+            self.block = i
+        return True
+
+    def size(self):
+        return len(self.rows) if self.start is None else -1
+
+    def row(self, i):
+        return self.rows[i]
+
+    def boundary(self, i):
+        return self.links.get(i, 0)
+
+    def functions(self):
+        i = 0
+        while i < self.size():
+            yield i, self.row(i)
+            i = self.boundary(i) + 1
+
+    def blocks(self, start):
+        i, end = start + 1, self.boundary(start)
+        while i < end:
+            stop = self.boundary(i)
+            if not stop:
+                return
+            yield self.row(i), range(i + 1, stop)
+            i = stop
+
+
 class Graph:
+    make_layout = Layout
     make_targets = dict
 
     @staticmethod
@@ -266,46 +315,50 @@ class Graph:
         return self.validate_lines(lines, functions)
 
     def validate_lines(self, lines, functions=None, calls=None, signature=None):
-        if len(lines) < 4 or lines[-1] != [(1, b"end")]:
+        layout = self.make_layout()
+        for row in lines:
+            if not row or not layout.add(row):
+                return "invalid"
+        if layout.size() < 4 or layout.boundary(0) != layout.size() - 1:
+            return "invalid"
+        return self.validate_body(layout, 0, functions, calls, signature)
+
+    def validate_body(self, layout, start, functions, calls, signature):
+        if layout.boundary(start) - start < 3 or not layout.boundary(start + 1):
             return "invalid"
         if signature is None:
-            signature = self.reader.parse_tokens(lines[0])
+            signature = self.reader.parse_tokens(layout.row(start))
         if signature == BAD:
             return "invalid"
         params, output = signature
-        blocks = {}
         targets = self.make_targets()
-        for line in lines[1:-1]:
-            if line[0] == (1, b"block"):
-                if len(line) < 4 or line[1][0] != 1 or line[1][1] in blocks:
-                    return "invalid"
-                name = line[1][1]
-                # Reuse signature grammar for the block's parameter list.
-                parsed = self.reader.parse_tokens([(1, b"fn"), *line[1:], (4, b"->"), (1, b"bool")])
-                if parsed == BAD:
-                    return "invalid"
-                statements = []
-                blocks[name] = (line, statements)
-                targets[name] = (len(blocks), [descriptor(t) for _, t in parsed[0]])
-            elif blocks:
-                statements.append(line)
-            else:
+        for line, _ in layout.blocks(start):
+            if len(line) < 4 or line[1][0] != 1 or targets.get(line[1][1]) is not None:
                 return "invalid"
-        if b"entry" not in blocks:
+            # Reuse signature grammar for the block's parameter list.
+            parsed = self.reader.parse_tokens([(1, b"fn"), *line[1:], (4, b"->"), (1, b"bool")])
+            if parsed == BAD:
+                return "invalid"
+            targets[line[1][1]] = (len(targets) + 1, [descriptor(t) for _, t in parsed[0]])
+        if targets.get(b"entry") is None:
             return "invalid"
 
         graph = self.make_edges(targets)
-        for name, (header, statements) in blocks.items():
-            if not statements or any(s[0] != (1, b"let") for s in statements[:-1]):
+        for header, rows in layout.blocks(start):
+            name = header[1][1]
+            if not rows:
                 return "invalid"
             # Each body gets a fresh local scope. Only entry uses the function ABI.
             expected = params if name == b"entry" else (
                 (None, divmod(tag, 16)) for tag in targets[name][1])
             events = [header[0], (1, b"entry"), *header[2:], (10, b"")]
-            for statement in statements[:-1]:
+            for i in rows[:-1]:
+                statement = layout.row(i)
+                if statement[0] != (1, b"let"):
+                    return "invalid"
                 events.extend(statement)
                 events.append((10, b""))
-            term = statements[-1]
+            term = layout.row(rows[-1])
             if term[0] == (1, b"return") and len(term) == 2:
                 events.extend([*term, (10, b""), (1, b"end")])
                 edge = None
@@ -351,34 +404,32 @@ class Module:
                 or module[0] != (1, b"module") or module[1][0] != 1):
             return "invalid"
         functions = self.make_functions()
-        bodies = {}
+        bodies = self.graph.make_layout()
+        for tokens in rows:
+            if not isinstance(tokens, list) or not tokens or not bodies.add(tokens):
+                return "invalid"
+        if bodies.size() < 0:
+            return "invalid"
         previous = b""
         exports = 0
-        current = None
-        for tokens in rows:
-            if not isinstance(tokens, list) or not tokens:
+        for _, tokens in bodies.functions():
+            signature = self.signature(tuple(tokens))
+            if signature == BAD:
                 return "invalid"
-            if current is None:
-                signature = self.signature(tuple(tokens))
-                if signature == BAD:
-                    return "invalid"
-                public = tokens[0] == (1, b"export")
-                name = tokens[2 if public else 1][1]
-                if not self.ordered(previous, name):
-                    return "invalid"
-                previous = name
-                exports += int(public)
-                functions[name] = signature
-                current = bodies[name] = []
-            current.append(tokens)
-            if tokens == [(1, b"end")]:
-                current = None
-        if current is not None or self.step(1, exports, len(functions)) != 1:
+            public = tokens[0] == (1, b"export")
+            name = tokens[2 if public else 1][1]
+            if not self.ordered(previous, name):
+                return "invalid"
+            previous = name
+            exports += int(public)
+            functions[name] = signature
+        if self.step(1, exports, len(functions)) != 1:
             return "invalid"
 
         calls = self.graph.make_edges(functions)
-        for name, body in bodies.items():
-            result = self.graph.validate_lines(body, functions, calls[name], functions[name])
+        for start, tokens in bodies.functions():
+            name = tokens[2 if tokens[0] == (1, b"export") else 1][1]
+            result = self.graph.validate_body(bodies, start, functions, calls[name], functions[name])
             if result != "ok":
                 return result
         # Private functions need not be reachable from an export.

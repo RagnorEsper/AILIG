@@ -244,3 +244,78 @@ int records_walk(struct records *r, const char *const *names, const size_t *leng
     free(roots);
     return status;
 }
+
+/* Token rows are owned by the layout. Function headers link to their end
+   row, block headers to the following block or end. No interior pointers
+   survive growth of the row array. */
+struct input_token { uint32_t event, length; const char *text; };
+struct token_row {
+    struct input_token *tokens;
+    uint32_t count, next;
+};
+struct layout {
+    struct token_row *rows;
+    size_t used, capacity, bytes, tokens, function, block;
+    int open;
+};
+
+void *layout_new(void) { return calloc(1, sizeof(struct layout)); }
+
+void layout_free(struct layout *l) {
+    if (!l) return;
+    for (size_t i = 0; i < l->used; ++i) free(l->rows[i].tokens);
+    free(l->rows);
+    free(l);
+}
+
+static int keyword(const struct input_token *t, const char *word) {
+    return t->event == 1 && t->length == strlen(word) && !memcmp(t->text, word, t->length);
+}
+
+int layout_add(struct layout *l, const struct input_token *tokens, size_t count) {
+    if (!l || !count || !tokens || count > MAX_ITEMS - l->tokens) return -1;
+    size_t bytes = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (!tokens[i].text || !tokens[i].length ||
+            tokens[i].length > MAX_ITEMS - l->bytes - bytes) return -1;
+        bytes += tokens[i].length;
+    }
+    if (l->used == l->capacity) {
+        size_t cap = grown(l->capacity, l->used + 1);
+        struct token_row *p = realloc(l->rows, cap * sizeof(*p));
+        if (!p) return -2;
+        l->rows = p;
+        l->capacity = cap;
+    }
+    struct input_token *copy = malloc(count * sizeof(*copy) + bytes);
+    if (!copy) return -2;
+    char *cursor = (char *)(copy + count);
+    for (size_t i = 0; i < count; ++i) {
+        copy[i] = tokens[i];
+        copy[i].text = cursor;
+        memcpy(cursor, tokens[i].text, tokens[i].length);
+        cursor += tokens[i].length;
+    }
+    size_t row = l->used++;
+    l->rows[row] = (struct token_row){copy, count, 0};
+    l->bytes += bytes;
+    l->tokens += count;
+    if (!l->open) {
+        l->function = l->block = row;
+        l->open = 1;
+    } else if (count == 1 && keyword(copy, "end")) {
+        l->rows[l->function].next = row;
+        l->rows[l->block].next = row;
+        l->open = 0;
+    } else if (keyword(copy, "block")) {
+        if (l->block != l->function) l->rows[l->block].next = row;
+        l->block = row;
+    }
+    return 0;
+}
+
+int layout_size(const struct layout *l) { return l->open ? -1 : (int)l->used; }
+
+const struct token_row *layout_row(const struct layout *l, size_t i) {
+    return i < l->used ? l->rows + i : NULL;
+}

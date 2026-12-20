@@ -441,8 +441,19 @@ A travessia parte de `entry` nos blocos e de todas as funções no grafo de
 chamadas, incluindo as privadas. A busca iterativa mantém cores e uma pilha
 com no máximo um quadro por nó ativo. As transições são decididas por
 [graph.ailig](graph.ailig). A coleta de transições mantém o percurso de
-referência em Python. Python ainda organiza os tokens em corpos e blocos,
-transfere os dados de cada assinatura e coordena a geração de CIR e código.
+referência em Python.
+
+## Índice nativo de funções e blocos
+
+O adaptador entrega uma linha de tokens por vez à biblioteca de escopos.
+O índice em C copia os tokens e associa cada cabeçalho de função ao seu
+`end` e cada cabeçalho de bloco ao próximo bloco ou ao fim da função.
+Somente um identificador `end` isolado fecha a função. A validação e a
+geração de CIR percorrem os mesmos intervalos. O limite por índice é de
+1.048.576 tokens e 1 MiB de texto acumulado.
+
+Python ainda decodifica as linhas de `AILTOK01`, transfere as assinaturas,
+monta os eventos de validação e coordena a geração de CIR e código.
 O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh

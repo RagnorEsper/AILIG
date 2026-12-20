@@ -50,5 +50,18 @@ int main(void) {
         records_walk(r, names, lengths, 1) != 4 ||
         records_walk(r, NULL, NULL, 0) != 3) return 11;
     records_free(r);
+
+    struct layout *layout = layout_new();
+    char name[] = "fn";
+    struct input_token header = {1, 2, name}, block = {1, 5, "block"};
+    struct input_token literal = {6, 3, "end"}, end = {1, 3, "end"};
+    if (!layout || layout_add(layout, &header, 1) || layout_size(layout) != -1 ||
+        layout_add(layout, &block, 1) || layout_add(layout, &literal, 1) ||
+        layout_add(layout, &block, 1) || layout_add(layout, &end, 1)) return 12;
+    name[0] = 'x';
+    if (layout_size(layout) != 5 || layout_row(layout, 0)->next != 4 ||
+        layout_row(layout, 1)->next != 3 || layout_row(layout, 3)->next != 4 ||
+        layout_row(layout, 5) || !keyword(layout_row(layout, 0)->tokens, "fn")) return 13;
+    layout_free(layout);
     return 0;
 }
