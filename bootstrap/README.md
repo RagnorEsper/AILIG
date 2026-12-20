@@ -568,6 +568,16 @@ antes de acessar a memória. O teste de limites usa a entrada padrão.
 
     sh tools/bootstrap/test_buffers.sh ./reader
 
+## Linhas físicas de pure 0.3
+
+A ação 55 recebe um byte (256 para fim da entrada) e o estado anterior.
+Os estados 0 a 4 distinguem início, primeiro byte, comentário, conteúdo
+e espaço após conteúdo. Os resultados 5 e 6 descartam ou enviam a linha
+ao reconhecedor léxico e reiniciam a leitura no estado zero. Apenas LF
+incrementa a numeração física entre linhas. Espaços internos permanecem
+no intervalo original. O caractere # inicia comentário somente quando é
+o primeiro byte não branco. Os caminhos freestanding continuam separados.
+
 ## Limite verificado do bootstrap M10
 
 O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores

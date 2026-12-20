@@ -10,6 +10,61 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let buffer:bool = bool.and reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let lines:u64 = 55
+    let line:bool = u64.eq action lines
+    branch line then scanline(first,second) else bufferplan(action,first,second)
+  block scanline(byte:u64,prior:u64)
+    let eof:u64 = 256
+    let last:u64 = 4
+    let known:bool = u64.le prior last
+    let bounded:bool = u64.le byte eof
+    let valid:bool = bool.and known bounded
+    branch valid then linebyte(byte,prior) else bad()
+  block linebyte(byte:u64,prior:u64)
+    let lf:u64 = 10
+    let eof:u64 = 256
+    let newline:bool = u64.eq byte lf
+    let final:bool = u64.eq byte eof
+    let stop:bool = bool.or newline final
+    let zero:u64 = 0
+    let two:u64 = 2
+    let empty:bool = u64.eq prior zero
+    let comment:bool = u64.eq prior two
+    let ignored:bool = bool.or empty comment
+    branch stop then lineend(ignored) else inlinebyte(byte,comment,empty)
+  block lineend(ignored:bool)
+    let skip:u64 = 5
+    let send:u64 = 6
+    branch ignored then done(skip) else linecode(send)
+  block inlinebyte(byte:u64,comment:bool,empty:bool)
+    let two:u64 = 2
+    branch comment then done(two) else whitespace(byte,empty)
+  block whitespace(byte:u64,empty:bool)
+    let tab:u64 = 9
+    let cr:u64 = 13
+    let space:u64 = 32
+    let low:bool = u64.le tab byte
+    let high:bool = u64.le byte cr
+    let control:bool = bool.and low high
+    let blank:bool = u64.eq byte space
+    let trim:bool = bool.or control blank
+    branch empty then leading(byte,trim) else content(trim)
+  block leading(byte:u64,trim:bool)
+    let zero:u64 = 0
+    branch trim then done(zero) else firstbyte(byte)
+  block firstbyte(byte:u64)
+    let hash:u64 = 35
+    let comment:bool = u64.eq byte hash
+    let one:u64 = 1
+    let two:u64 = 2
+    branch comment then done(two) else linecode(one)
+  block content(trim:bool)
+    let three:u64 = 3
+    let four:u64 = 4
+    branch trim then done(four) else linecode(three)
+  block linecode(value:u64)
+    return value
+  block bufferplan(action:u64,first:u64,second:u64)
     let slice:u64 = 39
     let read:bool = u64.eq action slice
     branch read then spancheck(first,second) else capacity(action,second,first)

@@ -87,6 +87,9 @@ def replay(isolated=False):
                 ):
                     if previous.step(action, first, second) != expected:
                         raise ValueError(f"stage {stage}: invalid buffer plan")
+                for byte, prior, expected in ((35, 0, 2), (10, 2, 5), (256, 4, 6)):
+                    if previous.step(55, byte, prior) != expected:
+                        raise ValueError(f"stage {stage}: invalid physical line transition")
                 binary = check(directory, vectors, isolated)
                 if static_binary is not None and binary != static_binary:
                     raise ValueError("static test binaries differ")

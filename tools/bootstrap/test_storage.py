@@ -335,6 +335,16 @@ end
             with self.subTest(pos=pos, value=value), self.assertRaises(ValueError):
                 storage.parse(self.module, bad)
 
+    def test_physical_lines(self):
+        data = b"\r\n\t# ignored\xff\n  ailig 0.3\r\n\v\f\n\tmodule demo  \n # more\nprofile pure\t"
+        binary = subprocess.check_output([self.reader], input=data)
+        records = list(struct.iter_unpack("<IIII", binary[16 + len(data):]))
+        expected = [(3, b"ailig 0.3"), (5, b"module"), (5, b"demo"), (7, b"profile"), (7, b"pure")]
+        self.assertEqual([(line, data[offset:offset+n]) for line, _, offset, n in records], expected)
+        for suffix in (b"\n", b"\r\n", b"\n# comment without newline"):
+            other = subprocess.check_output([self.reader], input=data + suffix)
+            self.assertEqual(binary[16 + len(data):], other[16 + len(data) + len(suffix):])
+
     def test_source_growth(self):
         raw = (b"ailig 0.3\nmodule demo\nprofile pure\n"
                b"export fn f(a:u64) -> u64\nblock entry(a:u64)\nreturn a\nend\n")

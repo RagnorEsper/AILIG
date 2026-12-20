@@ -3,18 +3,18 @@ Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06 x
 NO_PYTHON_OR_RUST
 /seed: 6 valid modules, 1 cycle rejected
 /out/run1/stage2/reader: 6 valid modules, 1 cycle rejected
-60621228fe8dac476d58db5a955bcf622db3e867c792df373d8d3f4efac0f252  /out/run1/stage2/reader
+97b47f43a1bf8ee47a311dd89df275d2d6cf524fa00d86cee53eac91dd30debd  /out/run1/stage2/reader
 /out/run1/stage3/reader: 6 valid modules, 1 cycle rejected
-60621228fe8dac476d58db5a955bcf622db3e867c792df373d8d3f4efac0f252  /out/run1/stage3/reader
+97b47f43a1bf8ee47a311dd89df275d2d6cf524fa00d86cee53eac91dd30debd  /out/run1/stage3/reader
 /out/run2/stage2/reader: 6 valid modules, 1 cycle rejected
-60621228fe8dac476d58db5a955bcf622db3e867c792df373d8d3f4efac0f252  /out/run2/stage2/reader
+97b47f43a1bf8ee47a311dd89df275d2d6cf524fa00d86cee53eac91dd30debd  /out/run2/stage2/reader
 /out/run2/stage3/reader: 6 valid modules, 1 cycle rejected
-60621228fe8dac476d58db5a955bcf622db3e867c792df373d8d3f4efac0f252  /out/run2/stage3/reader
+97b47f43a1bf8ee47a311dd89df275d2d6cf524fa00d86cee53eac91dd30debd  /out/run2/stage3/reader
 PASS: two clean runs, stages 2 and 3 identical
 EXIT=0
 60e769d0ff17902a43b3de9ec9eb0140dd9c527fb3795042b20ebe26153618a1  /seed
 ad9af9d7eab0d5237a852d68b75c7fcc8e0060f5945abcbf1a29d51c210f534c  tools/bootstrap/rebuild.sh
-02bb14ef0cde1eae5972be9d6d97faf1713835925f00db74f693d2a2a55f0640  tools/bootstrap/storage.c
+91ca4762bb430af1af3bbfbcb75ab2f525166adeb0b9c038c1040181945070f7  tools/bootstrap/storage.c
 ecb9231874678a590670fdd48b693d3f5c822d6801c5dd1920f101dd56a94fe7  tools/bootstrap/scopes.c
 bc1ee3acc22b08464bec538c7fe9afa291014810be3e9ae71e603d4763c87ce2  tools/bootstrap/sha256.h
 190fcb9da1f6e517d3402a4f5dcecddcdbe718dcc35c9076e35ea1f1428e38ed  tools/bootstrap/cir.inc
@@ -27,7 +27,7 @@ dd5e13f8041f7962794f726f6ff17f55c7a3db3e14a5f3b293f35008aeff9a25  tools/bootstra
 daad9ef688f42cd76fd9add1416e0dd2f6d3e2c1a0cbdf239c32cf3db64a5859  bootstrap/value.ailig
 f9b41e7adbfc882263dfd2adde73560fde506df3e54f03250aede900df03e483  bootstrap/flow.ailig
 ed552345be29670d9ea0c0919d916b080cb56cc569214dcbfc17b5053f32d2f1  bootstrap/graph.ailig
-096ac7fd3aabd0096de84b85859d6921480cf976953218789b5c83b8b100c4d8  bootstrap/module.ailig
+9656290141dcfce374d1e79bfb9527b723e760706c7f009773c80803a2c982f3  bootstrap/module.ailig
 75e997ec62297a6484f491bae28ab0ccb489daba23e398fd10fe68e9e6f0def8  /usr/bin/cc
 cc (Debian 12.2.0-14+deb12u1) 12.2.0
 41fe4f5a03389ea5cf7c92d6753fa1ecc69b45b12534fd8713c53bba0e2d7e17  /usr/bin/as
@@ -38,14 +38,14 @@ GNU ld (GNU Binutils for Debian) 2.40
 4a7e137a452bfe7d897ea725b632fa162e651e7f58911c62d08cbcb61aefa740  flow.json
 4528c7015a53e1d6954e73851785d0a41768abe83ead204c6a3b2cfd43a458d4  graph.json
 b1e036f5ab59bd5b0ce016de89d9b4495c0c80242da68142caf4481915a4a7ce  lexeme.json
-777e3f54998f2561dbf93a33c06edd03b475cd1d5b426e698483e38e5ad732bb  module.json
+6e4fc3af4fa3b83227a8c31454cb35d117646c3316121cba6efebc4f4abbada5  module.json
 120d94f268ab27e6163cd0b27f765f68af6dc6ff6ed6c60b169e0790ba3901b0  value.json
-842445354266c7b9263389a4fa9428e8ddd6f5dedcf80a50c5ce5d4fdcc9b03e  bootstrap.s
+8e6e0e868ffa08a13964b3f7a7b3e476f49aaef3818175dba586b4e380b8a7c5  bootstrap.s
 f0e33de2ee7e3987170492edab642e2d69fd337d133655c82d601fef7849f4b1  declaration.s
 9d023ba552703f6cc72747afedecf042e791f14be5d12d833e188d15c4a04fef  flow.s
 9ec97b244841817eb6fc2ac08970b2bafc0be6ee58d6faeb00ce61a40ba2d709  graph.s
 a7daed52d4e8e7cf2db814838fe3303c0f17240b1c50becab7cf13a0f3177bad  lexeme.s
-a76a57fc13100aae2db314789ffe57463643b321dcf8dd33ced5f2eb70421099  module.s
+b5d7d21f83139d8c54ee8a760963e59e3a2e761588e4e3652eb344cb15557e2e  module.s
 15114cbc3b28f9db547ebdbcf923e869cdb37158981c3df126ad5767508713dc  value.s
-c21ead41626cbd5820ec70219b3024ff16a2779876f6c499c0f3d5b5f26fc427  bootstrap.o
-60621228fe8dac476d58db5a955bcf622db3e867c792df373d8d3f4efac0f252  reader
+41103fc9680860575ef37512efaf5c48354cb577a37303f424ac8381de4b9d9c  bootstrap.o
+97b47f43a1bf8ee47a311dd89df275d2d6cf524fa00d86cee53eac91dd30debd  reader

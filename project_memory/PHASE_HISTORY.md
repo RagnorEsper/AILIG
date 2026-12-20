@@ -552,3 +552,12 @@ Base 2f55e7b. AILIG decide capacidades e intervalos. Os quatro leitores
 reconstruídos na VM passaram nos limites de fonte e CIR, inclusive com um
 byte excedente, e nos exemplos de memória e registros. Conferidas também
 20.000 combinações de capacidade e intervalo. CI remota pendente.
+
+## 2026-12-20 · Leitura de linhas em AILIG
+
+Base baf94f9. A ação 55 separa linhas, comentários e espaços de pure 0.3.
+Foram verificadas 1.285 transições e 120 entradas contra o leitor anterior,
+incluindo bytes, posições e diagnósticos. Os 30 testes locais passaram.
+Na VM Linux o primeiro boot falhou no temporizador virtual. O boot com
+noapic completou as duas séries com quatro binários idênticos e testes
+de limites, memória e registros aprovados. CI remota pendente.

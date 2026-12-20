@@ -88,8 +88,40 @@ static int scan(struct arena *a, size_t begin, size_t end, uint32_t line, int he
     return 2;
 }
 
-static int space(unsigned char c) {
-    return c == ' ' || (c >= 9 && c <= 13);
+/* The returned action is also the next line state. Only non-blank
+   bytes extend the span, preserving interior spaces and physical offsets. */
+static int source_lines(struct arena *a, size_t size) {
+    enum { LEADING, FIRST, COMMENT, CONTENT, TRAILING, SKIP_LINE, SEND_LINE };
+    uint64_t state = LEADING;
+    size_t begin = 0, end = 0;
+    uint32_t line = 1;
+    for (size_t i = 0; i <= size; ++i) {
+        uint64_t byte = i == size ? 256 : a->source[i];
+        state = ailig_module_main(55, byte, state);
+        switch (state) {
+        case LEADING: case COMMENT: case TRAILING:
+            break;
+        case FIRST:
+            begin = i;
+            end = i + 1;
+            break;
+        case CONTENT:
+            end = i + 1;
+            break;
+        case SEND_LINE: case SKIP_LINE:
+            if (state == SEND_LINE) {
+                if (begin >= end || end > i) return 2;
+                int result = scan(a, begin, end, line, a->used == 0);
+                if (result) return result;
+            }
+            state = LEADING;
+            ++line;
+            break;
+        default:
+            return 2;
+        }
+    }
+    return 0;
 }
 
 extern int layout_validate_tokens(const unsigned char *, uint32_t,
@@ -161,18 +193,8 @@ static int process(struct arena *a, FILE *in, int check) {
         free(cir);
         return result;
     }
-    uint32_t line = 0;
-    for (size_t cursor = 0; cursor < n;) {
-        size_t begin = cursor;
-        ++line;
-        while (cursor < n && a->source[cursor] != '\n') ++cursor;
-        size_t end = cursor++;
-        while (begin < end && space(a->source[begin])) ++begin;
-        while (end > begin && space(a->source[end-1])) --end;
-        if (begin == end || a->source[begin] == '#') continue;
-        int result = scan(a, begin, end, line, a->used == 0);
-        if (result) return result;
-    }
+    int result = source_lines(a, n);
+    if (result) return result;
     if (!a->used) return 1;
     uint32_t header[] = {n, a->used};
     if (check) return validate(a, n, check == 1 ? 0 : check);
