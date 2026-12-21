@@ -713,3 +713,7 @@ A leitura e a escrita da tabela de tipos e o cálculo dos deslocamentos passaram
 ## 2026-12-21 — M10, origens de referências
 
 Sobre 7d89176, os eventos 60 a 62 passaram a resolver intervalos de referências, comparar nomes e calcular a posição de escrita. Duas reconstruções limpas reproduziram o estágio 1 nos estágios 2 e 3. A auditoria dos leitores passou. A ligação sem host continua pendente.
+
+## 2026-12-21 — M10, escrita indexada
+
+Sobre dca113a, slot_write passou a indexar e gravar o vetor em AILIG. Os cinco leitores reproduziram o mesmo executável e aceitaram 255 operações com três parâmetros. Rejeitaram 256 pela fonte e pelo CIR. O ZIP M9 permaneceu inalterado.

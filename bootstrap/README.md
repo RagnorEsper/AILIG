@@ -988,8 +988,9 @@ da fonte e do CIR antes de renomear as entradas. A partir do estágio 1,
 os oito componentes são ligados sem essa opção. Cada leitor seguinte recompila
 as duas funções. O [registro](native-buffer-readers.txt) inclui os hashes dos cinco leitores.
 
-O host reserva 258 posições de 64 bits para dois parâmetros e até 256 operações.
-AILIG lê por índice e grava pela referência à célula selecionada pelo host.
+O host reserva 258 posições de 64 bits. Com dois parâmetros cabem até 256
+operações. Com três parâmetros cabem 255. A assinatura adicional aceita uma
+referência única ao vetor e dois u64. AILIG lê e grava por índice.
 O evento 58 invalida os tipos de referência e vetor durante a liberação do único
 vetor local. O evento 59 valida a ordem dos operandos e devolve deslocamentos
 em bytes em três campos de 16 bits, do menos ao mais significativo (referência,
@@ -1002,13 +1003,15 @@ O evento 60 recebe os seis bytes iniciais e finais em ordem little-endian,
 o comprimento e a quantidade de operações anteriores. Devolve o intervalo
 semiaberto de candidatos em dois campos de 16 bits (início alto, fim baixo).
 `param:nome` consulta apenas [0, 2) e `nome:value` consulta [2, 2 + quantidade).
+O evento 63 usa [0, 3) e [3, 3 + quantidade) para a assinatura de três parâmetros.
 Zero indica erro. O nome deve ocupar de 1 a 63 bytes. O host percorre esse
 intervalo e envia blocos de até oito bytes e os comprimentos totais ao evento
 61. O mesmo comparador identifica operações duplicadas.
 
 O evento 62 transforma índices de 0 a 257 em deslocamentos de 0 a 2056
-bytes. O host rejeita o sentinela de erro, verifica alinhamento e limites,
-aplica o deslocamento à base e confere o valor devolvido por `slot_write`.
-A função ainda recebe uma célula e um valor. Para passar vetor, índice e
-valor diretamente é preciso ampliar a assinatura de dois parâmetros do
-leitor de memória, incluindo a validação do CIR e a convenção de chamada.
+bytes. O host verifica o sentinela, o alinhamento e os limites antes da chamada
+e confere o valor devolvido. Em AMD64 System V, `slot_write` recebe a base
+em RDI, o índice em RSI e o valor em RDX. A própria função executa
+`ref.index`, `ref.store` e `ref.load`. A validação de índice no código gerado
+também protege chamadas diretas. Índices inválidos disparam a instrução UD2.
+O leitor temporário ainda precisa de uma implementação C para iniciar a tradução.

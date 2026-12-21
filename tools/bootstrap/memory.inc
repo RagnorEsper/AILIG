@@ -8,10 +8,10 @@ struct m4_op {
     unsigned kind, first, second;
 };
 struct m4 {
-    char module[64], param[2][64], result[80];
+    char module[64], param[3][64], result[80];
     struct m4_op ops[M4_MAX];
     unsigned count, ret;
-    unsigned parameter, length, frame, base, unit, array;
+    unsigned third, parameter, length, frame, base, unit, array;
     uint64_t literal[512];
 };
 static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "array"};
@@ -83,7 +83,8 @@ static int m4_decode(struct m4 *m, node root) {
     if (!array_node(ops) || ops->count > M4_MAX ||
         !m4_copy(m->module,64,str_field(member(root,"interface"),"module")) ||
         !m4_copy(m->result,80,str_field(member(member(block,"terminator"),"value"),"source"))) return 0;
-    for (unsigned i=0;i<2;i++)
+    m->third=m4_item(member(block,"parameters"),2)!=NULL;
+    for (unsigned i=0;i<2+m->third;i++)
         if (!m4_copy(m->param[i],64,str_field(m4_item(member(block,"parameters"),i),"name"))) return 0;
     for (node op=ops+1;op<ops+ops->span;op+=op->span) {
         struct m4_op *v=&m->ops[m->count++];
@@ -120,8 +121,10 @@ static int m4_extract(struct m4 *m, char *data) {
         }
         if (!strncmp(line,"block entry = ",14)) {
             char type[8];
-            if (sscanf(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]",
-                       m->param[0],type,m->param[1])!=3) return 0;
+            int fields=sscanf(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"u64\"},{\"name\":\"%63[^\"]",
+                       m->param[0],type,m->param[1],m->param[2]);
+            if (fields<3) return 0;
+            m->third=fields==4;
             m->parameter=!strcmp(type,"ref") ? M4_REF : !strcmp(type,"buf") ? M4_BUF : M4_NUM;
         } else if (m->parameter) {
             if (!strncmp(line,"return ",7))
@@ -158,13 +161,14 @@ static int m4_equal(const char *a, size_t n, const char *b) {
 
 static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
     size_t n=strlen(name);
-    if (n<6 || count>M4_MAX) return M4_MAX+2;
-    uint64_t range=ailig_declaration_body(60,cir_word(name,6),cir_word(name+n-6,6),n,count);
+    unsigned arity=2+m->third;
+    if (n<6 || count>M4_MAX-m->third) return M4_MAX+2;
+    uint64_t range=ailig_declaration_body(m->third ? 63 : 60,cir_word(name,6),cir_word(name+n-6,6),n,count);
     unsigned first=range>>16, end=range&65535;
-    if (!range || end>count+2) return M4_MAX+2;
+    if (!range || end>count+arity) return M4_MAX+2;
     const char *id=first ? name : name+6;
     for (unsigned i=first;i<end;i++) {
-        const char *candidate=i<2 ? m->param[i] : m->ops[i-2].id;
+        const char *candidate=i<arity ? m->param[i] : m->ops[i-arity].id;
         if (m4_equal(id,n-6,candidate)) return i;
     }
     return M4_MAX+2;
@@ -179,27 +183,31 @@ static int m4_valid_name(const char *s) {
 _Static_assert(M4_MAX+2 == 258, "slot_read.ailig array extent");
 #ifdef AILIG_SEED_STORAGE
 static uint64_t ailig_slot_read(uint64_t *slots, uint64_t index) { return slots[index]; }
-static uint64_t ailig_slot_write(uint64_t *cell, uint64_t value) { return *cell=value; }
+static uint64_t ailig_slot_write(uint64_t *slots, uint64_t index, uint64_t value) { return slots[index]=value; }
 #else
 extern uint64_t ailig_slot_read(uint64_t *, uint64_t);
-extern uint64_t ailig_slot_write(uint64_t *, uint64_t);
+extern uint64_t ailig_slot_write(uint64_t *, uint64_t, uint64_t);
 #endif
 
 static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
     uint64_t offset=ailig_declaration_body(62,index,0,0,0);
     if (offset>=sizeof(uint64_t)*(M4_MAX+2) || (offset&7)) return 0;
-    return ailig_slot_write(slots+offset/8,type)==type;
+    return ailig_slot_write(slots,index,type)==type;
 }
 
 static int m4_check(struct m4 *m, uint64_t *types) {
     if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
         !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
+    if (m->third && (m->parameter!=M4_BUF || m->count>=M4_MAX ||
+        !m4_valid_name(m->param[2]) || !cj_before(m->param[1],m->param[2]) ||
+        !slot_store(types,2,M4_NUM))) return 0;
+    unsigned arity=2+m->third;
     if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
     if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
     if (!slot_store(types,0,m->parameter)) return 0;
     if (!slot_store(types,1,M4_NUM)) return 0;
     unsigned live=0, allocation=0;
-    m->base=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
+    m->base=(unsigned)ailig_module_main(87,0,(m->count+arity)*8);
     m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
     if (!m->frame || m->frame>4096) return 0;
     for (unsigned i=0;i<m->count;i++) {
@@ -212,18 +220,18 @@ static int m4_check(struct m4 *m, uint64_t *types) {
             (unsigned char)v->opcode[8],0,0);
         if (m->array && v->kind==1) {
             if (allocation || !m->length || m->length>512) return 0;
-            allocation=i+2;
+            allocation=i+arity;
             if (!slot_store(types,allocation,M4_BUF)) return 0;
             live=1;
             continue;
         }
         v->first=m4_find(m,v->x,i);
         v->second=m4_find(m,v->y,i);
-        if (!v->kind || v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
+        if (!v->kind || v->first>=i+arity || (*v->y && v->second>=i+arity)) return 0;
         unsigned second=*v->y ? ailig_slot_read(types,v->second) : 0;
         if (v->kind==M4_INDEX) {
             if (ailig_declaration_body(55,ailig_slot_read(types,v->first),second,0,0)!=M4_REF) return 0;
-            if (!slot_store(types,i+2,M4_REF)) return 0;
+            if (!slot_store(types,i+arity,M4_REF)) return 0;
             continue;
         }
         if ((v->kind==2 || v->kind==4) && !m->unit) return 0;
@@ -231,9 +239,9 @@ static int m4_check(struct m4 *m, uint64_t *types) {
             if (v->kind==1) return 0;
             if (v->kind==4) {
                 if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
-                for (unsigned j=allocation;j<i+2;j++)
+                for (unsigned j=allocation;j<i+arity;j++)
                     if (!slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0))) return 0;
-                if (!slot_store(types,i+2,M4_UNIT)) return 0;
+                if (!slot_store(types,i+arity,M4_UNIT)) return 0;
                 live=0;
                 continue;
             }
@@ -241,13 +249,13 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         uint64_t result=ailig_declaration_body(35,v->kind,ailig_slot_read(types,v->first),second,
                                               m->parameter==M4_NUM ? live : 1);
         if (result<1 || result>3) return 0;
-        if (!slot_store(types,i+2,(unsigned)result)) return 0;
+        if (!slot_store(types,i+arity,(unsigned)result)) return 0;
         if (result==M4_REF) live++;
         if (v->kind==4) { if (!slot_store(types,v->first,M4_RELEASED)) return 0; live--; }
     }
     if (m->array && !allocation) return 0;
     m->ret=m4_find(m,m->result,m->count);
-    return m->ret<m->count+2 && ailig_declaration_body(35,5,ailig_slot_read(types,m->ret),0,live)==1;
+    return m->ret<m->count+arity && ailig_declaration_body(35,5,ailig_slot_read(types,m->ret),0,live)==1;
 }
 
 /* Hash and sort the distinct descriptors for a single exported main. */
@@ -291,7 +299,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     snprintf(buf,sizeof buf,"{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}",array);
     const char *arg=m->parameter==M4_BUF ? buf : m->parameter==M4_REF ? M4_R : M4_U;
     snprintf(fn,sizeof fn,"{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,"
-             M4_U "],\"result\":" M4_U "}",arg);
+             M4_U "%s],\"result\":" M4_U "}",arg,m->third ? "," M4_U : "");
     if (source) {
         emit(&body,"ailig memory 0.4\nmodule %s\nprofile freestanding\n",m->module);
         if (m->array) emit(&body,"type array = %s\ntype unit = " M4_V "\n",array);
@@ -299,9 +307,11 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         emit(&body,"type ref = " M4_R "\ntype u64 = " M4_U "\n");
         if (m->unit && !m->array) emit(&body,"type unit = " M4_V "\n");
         emit(&body,"fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,"
-             "\"parameters\":[\"%s\",\"u64\"],\"result\":\"u64\"}\n",m4_types[m->parameter]);
+             "\"parameters\":[\"%s\",\"u64\"%s],\"result\":\"u64\"}\n",m4_types[m->parameter],m->third ? ",\"u64\"" : "");
         emit(&body,"block entry = [{\"name\":\"%s\",\"type\":\"%s\"},"
-             "{\"name\":\"%s\",\"type\":\"u64\"}]\n",m->param[0],m4_types[m->parameter],m->param[1]);
+             "{\"name\":\"%s\",\"type\":\"u64\"}",m->param[0],m4_types[m->parameter],m->param[1]);
+        if (m->third) emit(&body,",{\"name\":\"%s\",\"type\":\"u64\"}",m->param[2]);
+        emit(&body,"]\n");
     } else {
         /* Duplicate descriptors are collapsed by freestanding_api. */
         const char *descriptors[]={fn,M4_U,M4_R,m->unit ? M4_V : M4_U,M4_U,
@@ -343,9 +353,12 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         *out=body;
         return;
     }
-    emit(&body,"],\"parameters\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"},"
-         "{\"name\":\"%s\",\"type_sha256\":\"%s\"}],\"terminator\":{\"kind\":\"return\","
-         "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->param[0],hashes[m->parameter],m->param[1],num,m->result,num);
+    emit(&body,"],\"parameters\":[");
+    for (unsigned i=0;i<2+m->third;i++)
+        emit(&body,"%s{\"name\":\"%s\",\"type_sha256\":\"%s\"}",i ? "," : "",
+             m->param[i],i ? num : hashes[m->parameter]);
+    emit(&body,"],\"terminator\":{\"kind\":\"return\","
+         "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->result,num);
     size_t pos=body.len;
     emit(&body,",\"entry_block\":\"entry\",\"function\":\"main\",\"interface\":");
     append_json(&body,&api);
@@ -374,10 +387,11 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
              "    jc ailig_entry_invalid_buffer\n",last);
     }
     emit(out,"    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n");
+    if (m->third) emit(out,"    movq %%rdx, 16(%%rsp)\n");
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         if (v->kind==4) continue; /* Release affects validation only. */
-        uint64_t plan=ailig_declaration_body(59,v->kind,v->first,i,v->second);
+        uint64_t plan=ailig_declaration_body(59,v->kind,v->first,i+m->third,v->second);
         unsigned pointer=plan & 65535, scalar=(plan>>16) & 65535, dst=plan>>32;
         if (!dst || dst>=m->base || pointer>=dst || scalar>=dst ||
             ((pointer|scalar|dst)&7)) { out->error=-1; return; }

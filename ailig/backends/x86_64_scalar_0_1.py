@@ -78,9 +78,12 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     """Straight-line memory 0.4. Keep pointer origins separate from scalar slots."""
     u64 = memory_operations_0_4.U64
     params = signature["parameters"]
-    if (len(params) != 2 or params[1] != u64 or signature["result"] != u64
+    if (len(params) not in (2, 3) or any(t != u64 for t in params[1:])
+            or (len(params) == 3 and (params[0]["kind"] != "reference"
+                or params[0]["target"]["kind"] != "array"))
+            or signature["result"] != u64
             or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
-        raise ValueError("buffer lowering requires one memory block and two arguments")
+        raise ValueError("buffer lowering requires one memory block and two arguments or a buffer and two u64s")
     if not terminal_traps:
         raise ValueError("buffer checks require terminal traps")
     block = body["blocks"][0]

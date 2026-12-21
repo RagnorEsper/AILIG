@@ -465,28 +465,34 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block originop(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 60
     let match:bool = u64.eq event code
-    branch match then originrange(word,state,expected,output) else compareop(event,expected,output,state,word)
-  block originrange(count:u64,length:u64,prefix:u64,suffix:u64)
+    let two:u64 = 2
+    branch match then originrange(two,word,state,expected,output) else thirdop(event,expected,output,state,word)
+  block thirdop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 63
+    let match:bool = u64.eq event code
+    let three:u64 = 3
+    branch match then originrange(three,word,state,expected,output) else compareop(event,expected,output,state,word)
+  block originrange(arity:u64,count:u64,length:u64,prefix:u64,suffix:u64)
     let min:u64 = 7
     let max:u64 = 69
-    let limit:u64 = 256
+    let capacity:u64 = 258
+    let limit:u64 = u64.sub.wrapping capacity arity
     let a:bool = u64.le min length
     let b:bool = u64.le length max
     let c:bool = u64.le count limit
     let sized:bool = call logicaland a b
     let valid:bool = call logicaland sized c
-    branch valid then originkind(count,prefix,suffix) else cirinvalid()
-  block originkind(count:u64,prefix:u64,suffix:u64)
+    branch valid then originkind(arity,count,prefix,suffix) else cirinvalid()
+  block originkind(arity:u64,count:u64,prefix:u64,suffix:u64)
     let param:u64 = 64241460732272
     let parameter:bool = u64.eq prefix param
-    let two:u64 = 2
-    branch parameter then done(two) else originvalue(count,suffix)
-  block originvalue(count:u64,suffix:u64)
+    branch parameter then done(arity) else originvalue(arity,count,suffix)
+  block originvalue(arity:u64,count:u64,suffix:u64)
     let value:u64 = 111555003905594
     let valid:bool = u64.eq suffix value
-    let two:u64 = 2
-    let end:u64 = u64.add.wrapping count two
-    let start:u64 = 131072
+    let end:u64 = u64.add.wrapping count arity
+    let shift:u32 = 16
+    let start:u64 = u64.shl arity shift
     let range:u64 = u64.or start end
     branch valid then done(range) else cirinvalid()
   block compareop(event:u64,expected:u64,output:u64,state:u64,word:u64)

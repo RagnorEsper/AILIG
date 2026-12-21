@@ -39,6 +39,7 @@ class NativeTests(unittest.TestCase):
             subprocess.run([root / "test-json"], check=True, timeout=15)
             seed = root / "stage1"
             native.storage.link(root, seed)
+            check_slot_capacity(self, seed)
             from tools.bootstrap.probe_inputs import prepare
             fixtures = root / "probes"
             prepare(fixtures)
@@ -130,6 +131,7 @@ extern uint64_t ailig_cell(uint64_t *,uint64_t);
 extern uint64_t ailig_index(uint64_t *,uint64_t);
 extern uint64_t ailig_local(uint64_t,uint64_t);
 extern uint64_t ailig_short(uint64_t,uint64_t);
+extern uint64_t ailig_put(uint64_t *,uint64_t,uint64_t);
 extern uint64_t ailig_write(uint64_t *,uint64_t);
 int main(int argc, char **argv) {
     struct rlimit core = {0,0};
@@ -146,6 +148,9 @@ int main(int argc, char **argv) {
             case 'f': ailig_index((uint64_t *)((char *)values+1),0); break;
             case 'g': ailig_index((uint64_t *)(UINTPTR_MAX-7),0); break;
             case 'h': ailig_short(0,3); break;
+            case 'j': ailig_put(values,32,7); break;
+            case 'k': ailig_put(values,UINT64_MAX,7); break;
+            case 'l': ailig_put(0,0,7); break;
             case 'i': ailig_write(values,32); break;
         }
         return 90;
@@ -155,6 +160,8 @@ int main(int argc, char **argv) {
     }
     if (ailig_cell(&values[0],42)!=42 || values[0]!=42) return 2;
     if (ailig_write(values,31)!=31 || values[31]!=31 || values[30]!=UINT64_MAX-30) return 3;
+    if (ailig_put(values,31,UINT64_MAX)!=UINT64_MAX || values[31]!=UINT64_MAX ||
+        values[30]!=UINT64_MAX-30 || ailig_put(values,0,77)!=77 || values[0]!=77) return 5;
     if (ailig_short(0,0)!=UINT64_MAX || ailig_short(0,2)!=17) return 4;
     return 0;
 }
@@ -174,7 +181,8 @@ def buffer_programs():
         '{"name":"value","source":"param:index","type":"u64"}]}\nlet answer:')
     return {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
                 "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
-                "write": write}
+                "put": (native.ROOT / "bootstrap/storage/slot_write.ailig").read_text().replace(
+                    '"length":258', '"length":32'), "write": write}
 
 
 def build_harness(root, assembly):
@@ -182,6 +190,19 @@ def build_harness(root, assembly):
     (root / "probe.s").write_bytes(b"".join(assembly))
     subprocess.run(["cc","-Wall","-Wextra","-Werror","-Wl,-z,noexecstack",
                     "probe.c","probe.s","-o","probe"], cwd=root, check=True)
+
+
+def check_slot_capacity(test, reader):
+    source = buffer_programs()["put"]
+    load = next(line for line in source.splitlines() if line.startswith("let answer:"))
+    for count in (255, 256):
+        extra = [load.replace("answer:", f"v{i}:") for i in range(count-3)]
+        text = source.replace(load, "\n".join(extra + [load]))
+        raw = canonical_bytes(g_memory_0_4.compile(text))
+        expected = (0, compile_source(text)) if count == 255 else (1, b"")
+        for mode, data in (("--asm", text.encode()), ("--asm-cir", raw)):
+            run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=10)
+            test.assertEqual((run.returncode, run.stdout), expected, (mode, count))
 
 
 def check_reader_buffers(test, reader, directory):
@@ -215,13 +236,17 @@ def check_reader_buffers(test, reader, directory):
     invalid.append(source("borrowed_cell").replace("return {",free+"\nreturn {"))
     invalid.append(source("local_buffer").replace("buffer:value","cell:value",1))
     invalid.append(source("indexed_buffer").replace('"length":32','"length":0'))
+    put = buffer_programs()["put"]
+    invalid.extend([put.replace("param:value", "param:buffer"),
+                    put.replace('"name":"value","type":"u64"', '"name":"index","type":"u64"'),
+                    put.replace('"buf","u64","u64"', '"buf","u64"')])
     for text in invalid:
         run = subprocess.run([reader, "--asm"], input=text.encode(), capture_output=True, timeout=5)
         test.assertEqual((run.returncode,run.stdout), (1,b""))
     directory.mkdir()
     build_harness(directory, assembly)
     subprocess.run([directory/"probe"], check=True, timeout=5)
-    for mode in "abcdefghi":
+    for mode in "abcdefghijkl":
         run = subprocess.run([directory/"probe",mode], timeout=5)
         test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
 
@@ -242,7 +267,7 @@ class BufferTests(unittest.TestCase):
         subprocess.run([self.binary], check=True, timeout=5)
 
     def test_traps(self):
-        for mode in "abcdefghi":
+        for mode in "abcdefghijkl":
             with self.subTest(mode=mode):
                 result = subprocess.run([self.binary,mode], timeout=5)
                 self.assertEqual(result.returncode,-signal.SIGILL)

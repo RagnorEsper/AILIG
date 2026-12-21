@@ -118,3 +118,7 @@ Preservar o ZIP M9. Limitar os acessos diretos em C à tabela de tipos ao leitor
 ## 2026-12-21 — M10, origens de referências
 
 Separar parâmetros e resultados anteriores em intervalos semiabertos. Comparar nomes por comprimento e blocos de até oito bytes, sem depender de hashes. C mantém a base do vetor, valida o deslocamento retornado por AILIG e rejeita gravações divergentes.
+
+## 2026-12-21 — M10, escrita indexada
+
+Manter 258 posições no leitor nativo. O evento 63 reserva três posições para vetor, índice e valor. A assinatura de dois parâmetros mantém o evento 60. A escrita verifica o índice no código gerado mesmo quando o chamador já validou a posição.
