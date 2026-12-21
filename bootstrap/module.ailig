@@ -680,7 +680,48 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block documentop(action:u64,first:u64,second:u64)
     let code:u64 = 231
     let match:bool = u64.eq action code
-    branch match then documentplan(first) else classification(action,first,second)
+    branch match then documentplan(first) else profileop(action,first,second)
+  block profileop(action:u64,first:u64,second:u64)
+    let code:u64 = 239
+    let match:bool = u64.eq action code
+    branch match then profileplan(first) else typeop(action,first,second)
+  block profileplan(kind:u64)
+    let scalar:u64 = 1
+    let pure:bool = u64.eq kind scalar
+    let plan:u64 = 1
+    branch pure then done(plan) else mainprofile(kind)
+  block mainprofile(kind:u64)
+    let record:u64 = 2
+    let projection:bool = u64.eq kind record
+    let plan:u64 = 2
+    branch projection then done(plan) else memoryprofile(kind)
+  block memoryprofile(kind:u64)
+    let memory:u64 = 3
+    let buffer:bool = u64.eq kind memory
+    let plan:u64 = 258
+    branch buffer then done(plan) else invalidframe()
+  block typeop(action:u64,first:u64,second:u64)
+    let code:u64 = 247
+    let match:bool = u64.eq action code
+    branch match then typeaction(first,second) else classification(action,first,second)
+  block typeaction(length:u64,order:u64)
+    let zero:u64 = 0
+    let limit:u64 = 67108864
+    let sized:bool = u64.le length limit
+    let empty:bool = u64.eq length zero
+    branch sized then typepresent(empty,order) else bad()
+  block typepresent(empty:bool,order:u64)
+    let zero:u64 = 0
+    let equal:bool = u64.eq order zero
+    let skip:bool = call logicalor empty equal
+    branch skip then invalidframe() else typeorder(order)
+  block typeorder(order:u64)
+    let first:u64 = 1
+    let later:u64 = 2
+    let initial:bool = u64.eq order first
+    let ascending:bool = u64.eq order later
+    let valid:bool = call logicalor initial ascending
+    branch valid then done(order) else bad()
   block documentplan(kind:u64)
     let scalar:u64 = 1
     let linked:bool = u64.eq kind scalar

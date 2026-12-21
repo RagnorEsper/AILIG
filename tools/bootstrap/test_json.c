@@ -146,6 +146,30 @@ static int policy(void) {
            ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
 }
 
+static int interface_decisions(void) {
+    const uint64_t plans[]={0,1,2,258,0};
+    for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
+        if (ailig_module_main(239,i,0)!=plans[i]) return 0;
+    if (ailig_module_main(247,0,1) || ailig_module_main(247,20,0) ||
+        ailig_module_main(247,20,1)!=1 || ailig_module_main(247,20,2)!=2 ||
+        ailig_module_main(247,20,3)!=UINT64_MAX ||
+        ailig_module_main(247,CIR_LIMIT+1,1)!=UINT64_MAX) return 0;
+    struct cir_type types[4]={0};
+    const struct cir_type *sorted[]={types,types+1,types+2,types+3};
+    const char *keys[]={"b","a","a"};
+    for (unsigned i=0;i<3;i++) {
+        strcpy(types[i].hash,keys[i]);
+        emit(&types[i].json,"\"%s\"",keys[i]);
+    }
+    struct json_buf api={0};
+    emit(&api,"{\"module\":\"test\"");
+    finish_interface(&api,DOC_RECORD,sorted,4);
+    int valid=!api.error && api.data && strstr(api.data,"\"types\":[\"a\",\"b\"]}")!=NULL;
+    free(api.data);
+    for (unsigned i=0;i<4;i++) free(types[i].json.data);
+    return valid;
+}
+
 static int document_decisions(void) {
     const uint64_t grow=UINT64_C(1)<<32;
     const uint64_t full=(CIR_LIMIT+1)*grow+CIR_LIMIT;
@@ -257,6 +281,7 @@ done:
 
 int main(int argc, char **argv) {
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
+    if (!interface_decisions()) { fputs("invalid interface plan\n",stderr); return 1; }
     if (!document_decisions()) { fputs("invalid document plan\n",stderr); return 1; }
     if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }

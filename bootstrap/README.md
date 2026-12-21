@@ -1059,7 +1059,8 @@ separadas para o CIR e o assembly, inclusive quando a segunda etapa falha.
 A [auditoria de ligação](native-output-host.txt) mostra quatro importações
 layout. A entrada em assembly deixou de chamar strlen e free diretamente.
 O host C ainda gerencia a alocação. O [teste de falhas](../tools/bootstrap/test_output.c)
-intercepta as alocações do caminho fonte → CIR → assembly de slot_write com GNU ld.
+usa GNU ld para interceptar as alocações do caminho fonte → CIR → assembly de
+slot_write, slot_read, m4_stack_u64 e m9_record_copy.
 Cada execução força uma falha e verifica que o saldo de alocações volta a zero.
 
 ### Crescimento dos buffers e finalização do CIR
@@ -1088,3 +1089,27 @@ copia a interface. O último código seleciona o esquema e o campo de
 integridade. O host C ainda aloca e move bytes, formata o texto, calcula
 SHA-256 e constrói os corpos e as interfaces. As quatro importações de
 [ligação](native-output-host.txt) continuam necessárias.
+
+### Interfaces e corpos do CIR
+
+A ação 239 escolhe o perfil, a origem do nome da função e o esquema do corpo.
+Os três caminhos usam a mesma finalização de interface e de corpo em
+[cir.inc](../tools/bootstrap/cir.inc).
+
+| Entrada | Resultado | Perfil | Nome da função | Esquema do corpo |
+| --- | --- | --- | --- | --- |
+| 1, escalar | 1 | pure | declaração | structured-function-body/0.3 |
+| 2, registro | 2 | freestanding | main | structured-function-body/0.3 |
+| 3, memória | 258 | freestanding | main | structured-memory-function-body/0.4 |
+
+O byte baixo distingue o perfil e a origem do nome. O bit 8 seleciona o
+esquema de memória. Zero indica uma entrada desconhecida.
+
+O host ordena os descritores pelo hash e compara cada candidato com o
+último tipo emitido. A ação 247 recebe o comprimento e o resultado dessa
+comparação. Ela ignora posições vazias e repetições, identifica o primeiro
+item e indica quando inserir uma vírgula. Ordem decrescente em item não
+vazio ou comprimento acima de 64 MiB interrompe a emissão. Uma falha ao
+montar um descritor freestanding interrompe o processamento antes de ordenar
+a lista. A construção das operações, a ordenação, a formatação dos bytes
+e o cálculo dos hashes continuam no host C.

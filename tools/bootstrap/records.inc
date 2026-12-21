@@ -153,7 +153,7 @@ static void r_source(struct json_buf *b, const struct projection *p) {
 
 static void r_cir(struct json_buf *out, const struct projection *p) {
     struct json_buf types[7]={{0}}, api={0}, body={0};
-    char hash[7][65]={{0}}, digest[65];
+    char hash[7][65]={{0}};
     const char *descriptors[7];
     unsigned ids[R_FIELDS], n=3;
     r_fields(&types[1],&p->in,0);
@@ -174,7 +174,7 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
         if (types[i].error) { out->error=-2; goto done; }
         descriptors[i]=types[i].data;
     }
-    freestanding_api(&api,p->module,hash,descriptors,n);
+    freestanding_api(&api,DOC_RECORD,p->module,hash,descriptors,n);
     emit(&body,"{\"blocks\":[{\"name\":\"entry\",\"operations\":[");
     for (unsigned i=0;i<p->in.count;i++) {
         const struct r_field *f=&p->in.fields[i];
@@ -193,11 +193,7 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
          "\"parameters\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"}],"
          "\"terminator\":{\"kind\":\"return\",\"value\":{\"source\":\"%s:value\",\"type_sha256\":\"%s\"}}}]",
          hash[2],p->param,hash[1],p->result,hash[2]);
-    size_t pos=body.len;
-    emit(&body,",\"entry_block\":\"entry\",\"function\":\"main\",\"interface\":");
-    append_json(&body,&api);
-    emit(&body,",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}");
-    seal(&body,pos,"body_sha256",digest);
+    finish_body(&body,DOC_RECORD,NULL,&api);
     emit(out,"{\"bodies\":[");
     append_json(out,&body);
     finish_document(out,DOC_RECORD,NULL,&api);

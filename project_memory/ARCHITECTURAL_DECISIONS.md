@@ -134,3 +134,7 @@ Transferir a saída com ponteiro e comprimento, sem o NUL final. O chamador mant
 ## 2026-12-21 — M10, buffers e fechamento do CIR
 
 Separar o comprimento útil da capacidade com terminador. A ação 215 indica quando crescer, a 23 calcula o tamanho e a 223 valida inserções. A ação 231 seleciona uma sequência interna comum aos três tipos de documento. O host só confirma o comprimento após escrever os bytes esperados.
+
+## 2026-12-21 — M10, interfaces e corpos do CIR
+
+Usar o byte baixo da ação 239 para perfil e nome da função e o bit 8 para o esquema do corpo. Ordenar descritores uma vez no host e consultar a ação 247 para omissão, inclusão e separação de itens. Comparar com o último tipo emitido para evitar vírgulas após posições vazias ou repetidas.

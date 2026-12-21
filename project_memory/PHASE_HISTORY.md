@@ -729,3 +729,7 @@ Sobre 29ec7b7, os leitores passaram a transportar o comprimento do CIR e do asse
 ## 2026-12-21 — M10, buffers e fechamento do CIR
 
 Sobre 5173242, os cinco leitores foram idênticos. Os leitores anterior e atual produziram as mesmas saídas em 50 combinações de dez fontes e cinco modos. O teste de propriedade simulou 63 falhas de alocação. A ligação sem o host continua bloqueada pelas quatro importações layout.
+
+## 2026-12-21 — M10, interfaces e corpos do CIR
+
+Sobre 197ac4f, os três formatos passaram a compartilhar a finalização de interfaces e corpos. Os cinco leitores foram idênticos. As 50 comparações com a versão anterior preservaram as saídas. Quatro entradas cobriram 268 falhas individuais de alocação. A ligação sem C ainda exige quatro símbolos layout.

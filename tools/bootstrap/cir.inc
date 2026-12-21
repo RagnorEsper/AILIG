@@ -133,9 +133,21 @@ static void primitive(struct json_buf *b, tok t) {
     emit(b, "{\"kind\":\"primitive\",\"name\":\"%.*s\"}", TEXT(t));
 }
 
-static void type_begin(struct json_buf *b) {
-    emit(b, "{\"profile\":\"pure\",\"read_only\":true,"
-            "\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":");
+/* Action 239: the low byte selects the profile and name source.
+   Bit 8 selects the memory body schema. */
+static const char *document_profile(enum document_kind kind) {
+    switch (ailig_module_main(239,kind,0)&255) {
+    case 1: return "pure";
+    case 2: return "freestanding";
+    default: return NULL;
+    }
+}
+
+static void type_begin(struct json_buf *b, enum document_kind kind) {
+    const char *profile=document_profile(kind);
+    if (!profile) { b->error=-2; return; }
+    emit(b, "{\"profile\":\"%s\",\"read_only\":true,"
+            "\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",profile);
 }
 
 static void type_end(struct cir_type *type) {
@@ -155,7 +167,7 @@ static int collect_scalars(const struct layout *l, struct cir_type *scalars) {
             int id = scalar_id(t);
             if (id < 0) return -1;
             if (!scalars[id].json.len) {
-                type_begin(&scalars[id].json);
+                type_begin(&scalars[id].json,DOC_SCALAR);
                 primitive(&scalars[id].json, t);
                 type_end(&scalars[id]);
                 if (scalars[id].json.error) return -2;
@@ -170,7 +182,7 @@ static int signature_type(const struct token_row *row, struct cir_type *sig) {
     size_t first = keyword(t, "export") ? 4 : 3;
     if (row->count < first + 3 || scalar_id(t + row->count - 1) < 0) return -1;
     struct json_buf *b = &sig->json;
-    type_begin(b);
+    type_begin(b,DOC_SCALAR);
     emit(b, "{\"abi\":\"ailig\",\"effects\":[],\"kind\":\"function\",\"parameters\":[");
     for (size_t j = first; j < row->count - 3; j += 4) {
         if (j + 2 >= row->count - 3 || scalar_id(t + j + 2) < 0) return -1;
@@ -312,6 +324,51 @@ static void emit_block(struct json_buf *b, const struct layout *l, size_t start,
     scope_free(w.ids);
 }
 
+static void finish_interface(struct json_buf *api, enum document_kind kind,
+                             const struct cir_type **types, size_t count) {
+    const char *profile=document_profile(kind);
+    if (!profile) { api->error=-2; return; }
+    size_t insert=api->len;
+    emit(api,",\"profile\":\"%s\",\"read_only\":true,"
+             "\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",profile);
+    qsort(types,count,sizeof(*types),by_hash);
+    const char *previous=NULL;
+    for (size_t i=0;i<count && !api->error;i++) {
+        const struct cir_type *type=types[i];
+        if (type->json.error) { api->error=type->json.error; return; }
+        int cmp=previous ? strcmp(previous,type->hash) : 0;
+        unsigned order=!previous ? 1 : cmp==0 ? 0 : cmp<0 ? 2 : 3;
+        uint64_t action=ailig_module_main(247,type->json.len,order);
+        if (!action) continue;
+        if (action==2) emit(api,",");
+        else if (action!=1) { api->error=-2; return; }
+        append_json(api,&type->json);
+        previous=type->hash;
+    }
+    emit(api,"]}");
+    char digest[65];
+    seal(api,insert,"module_sha256",digest);
+}
+
+static void finish_body(struct json_buf *body, enum document_kind kind,
+                        tok name, const struct json_buf *api) {
+    uint64_t plan=ailig_module_main(239,kind,0);
+    size_t insert=body->len;
+    emit(body,",\"entry_block\":\"entry\",\"function\":\"");
+    if ((plan&255)==1 && name) emit(body,"%.*s",TEXT(name));
+    else if ((plan&255)==2 && !name) emit(body,"main");
+    else { body->error=-2; return; }
+    emit(body,"\",\"interface\":");
+    append_json(body,api);
+    if (plan>>8==1)
+        emit(body,",\"read_only\":true,\"schema\":\"ailig.structured-memory-function-body/0.4\"}");
+    else if (!(plan>>8))
+        emit(body,",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}");
+    else { body->error=-2; return; }
+    char digest[65];
+    seal(body,insert,"body_sha256",digest);
+}
+
 static int emit_interface(const struct layout *l, tok module, struct cir_type *types,
                           struct json_buf *interface, struct json_buf *entries) {
     size_t n = 0;
@@ -341,19 +398,7 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
         if (exported) emit(entries, "%s\"%.*s\"", entries->len ? "," : "", TEXT(name));
     }
     emit(interface, "],\"module\":\"%.*s\"", TEXT(module));
-    size_t insert = interface->len;
-    emit(interface, ",\"profile\":\"pure\",\"read_only\":true,"
-                    "\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[");
-    qsort(sorted, pos, sizeof(*sorted), by_hash);
-    int comma = 0;
-    for (size_t i = 0; i < pos; ++i) {
-        if (!sorted[i]->json.len || (i && !strcmp(sorted[i]->hash, sorted[i-1]->hash))) continue;
-        if (comma++) emit(interface, ",");
-        append_json(interface, &sorted[i]->json);
-    }
-    emit(interface, "]}");
-    char digest[65];
-    seal(interface, insert, "module_sha256", digest);
+    finish_interface(interface,DOC_SCALAR,sorted,pos);
     status = interface->error ? interface->error : entries->error;
 done:
     for (size_t i = 0; i < n; ++i) free(signatures[i].json.data);
@@ -381,12 +426,7 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
     }
     free(blocks);
     emit(body, "]");
-    size_t insert = body->len;
-    emit(body, ",\"entry_block\":\"entry\",\"function\":\"%.*s\",\"interface\":", TEXT(name));
-    append_json(body, interface);
-    emit(body, ",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}");
-    char digest[65];
-    seal(body, insert, "body_sha256", digest);
+    finish_body(body,DOC_SCALAR,name,interface);
 }
 
 /* This subset has no string literals. Require safe, printable ASCII before

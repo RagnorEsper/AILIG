@@ -271,39 +271,29 @@ static int m4_check(struct m4 *m, uint64_t *types) {
 }
 
 /* Hash and sort the distinct descriptors for a single exported main. */
-static void freestanding_api(struct json_buf *api, const char *module, char hashes[][65],
+static void freestanding_api(struct json_buf *api, enum document_kind kind,
+                             const char *module, char hashes[][65],
                              const char *const *descriptors, unsigned count) {
-    struct json_buf types[7]={{0}};
-    unsigned order[]={0,1,2,3,4,5,6};
-    char hex[65];
+    struct cir_type types[7]={0};
+    const struct cir_type *sorted[7];
+    if (!count || count>7) { api->error=-2; return; }
     for (unsigned i=0;i<count;i++) {
-        emit(&types[i],"{\"profile\":\"freestanding\",\"read_only\":true,"
-             "\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":%s}",descriptors[i]);
-        seal(&types[i],types[i].len-1,"type_sha256",hashes[i]);
-        for (unsigned j=i;j && cj_before(hashes[order[j]],hashes[order[j-1]]);j--) {
-            unsigned tmp=order[j]; order[j]=order[j-1]; order[j-1]=tmp;
-        }
+        sorted[i]=&types[i];
+        type_begin(&types[i].json,kind);
+        emit(&types[i].json,"%s",descriptors[i]);
+        type_end(&types[i]);
+        if (types[i].json.error) { api->error=types[i].json.error; goto done; }
+        memcpy(hashes[i],types[i].hash,sizeof types[i].hash);
     }
     emit(api,"{\"functions\":[{\"export\":true,\"name\":\"main\",\"type_sha256\":\"%s\"}],"
          "\"module\":\"%s\"",hashes[0],module);
-    size_t pos=api->len;
-    emit(api,",\"profile\":\"freestanding\",\"read_only\":true,"
-         "\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[");
-    for (unsigned i=0;i<count;i++) {
-        if (i && !strcmp(hashes[order[i]],hashes[order[i-1]])) {
-            free(types[order[i]].data);
-            continue;
-        }
-        if (i) emit(api,",");
-        append_json(api,&types[order[i]]);
-        free(types[order[i]].data);
-    }
-    emit(api,"]}");
-    seal(api,pos,"module_sha256",hex);
+    finish_interface(api,kind,sorted,count);
+done:
+    for (unsigned i=0;i<count;i++) free(types[i].json.data);
 }
 
 static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
-    char hashes[7][65]={{0}}, hex[65];
+    char hashes[7][65]={{0}};
     struct json_buf api={0}, body={0};
     const char *key=source ? "type" : "type_sha256";
     char array[128], buf[256], fn[512];
@@ -328,7 +318,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         /* Duplicate descriptors are collapsed by freestanding_api. */
         const char *descriptors[]={fn,M4_U,M4_R,m->unit ? M4_V : M4_U,M4_U,
                                    m->length ? buf : M4_U,m->array ? array : M4_U};
-        freestanding_api(&api,m->module,hashes,descriptors,7);
+        freestanding_api(&api,DOC_MEMORY,m->module,hashes,descriptors,7);
         emit(&body,"{\"blocks\":[{\"name\":\"entry\",\"operations\":[");
     }
     const char *num=source ? "u64" : hashes[M4_NUM];
@@ -371,11 +361,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
              m->param[i],i ? num : hashes[m->parameter]);
     emit(&body,"],\"terminator\":{\"kind\":\"return\","
          "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->result,num);
-    size_t pos=body.len;
-    emit(&body,",\"entry_block\":\"entry\",\"function\":\"main\",\"interface\":");
-    append_json(&body,&api);
-    emit(&body,",\"read_only\":true,\"schema\":\"ailig.structured-memory-function-body/0.4\"}");
-    seal(&body,pos,"body_sha256",hex);
+    finish_body(&body,DOC_MEMORY,NULL,&api);
     emit(out,"{\"bodies\":[");
     append_json(out,&body);
     finish_document(out,DOC_MEMORY,NULL,&api);

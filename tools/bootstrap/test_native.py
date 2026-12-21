@@ -25,8 +25,11 @@ class NativeTests(unittest.TestCase):
                             root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
                             "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
                            cwd=native.ROOT, check=True)
-            subprocess.run([root / "ownership", native.ROOT / "bootstrap/storage/slot_write.ailig"],
-                           check=True, timeout=15)
+            for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
+                            "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
+                with self.subTest(fixture=fixture):
+                    subprocess.run([root / "ownership", native.ROOT / fixture],
+                                   check=True, timeout=15)
 
     def test_rebuild(self):
         # Only the initial pass of each build may use the reference parser and emitter.
