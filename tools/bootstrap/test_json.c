@@ -150,11 +150,26 @@ static int slot_access(void) {
     uint64_t slots[M4_MAX+2]={0};
     for (unsigned i=0;i<M4_MAX+2;i++) {
         uint64_t value=UINT64_MAX-i;
-        slot_store(slots,i,value);
+        if (!slot_store(slots,i,value)) return 0;
         if (slots[i]!=value) return 0;
     }
     for (unsigned i=0;i<M4_MAX+2;i++)
         if (ailig_slot_read(slots,i)!=UINT64_MAX-i) return 0;
+    if (slot_store(slots,M4_MAX+2,1) || slot_store(slots,UINT32_MAX,1)) return 0;
+    struct m4 m={.param={"a","abcdefghZ"}};
+    strcpy(m.ops[0].id,"a");
+    strcpy(m.ops[1].id,"abcdefghY");
+    memset(m.ops[255].id,'x',63);
+    char longest[80];
+    snprintf(longest,sizeof longest,"%s:value",m.ops[255].id);
+    if (m4_find(&m,"param:a",0)!=0 || m4_find(&m,"param:abcdefghZ",0)!=1 ||
+        m4_find(&m,"a:value",1)!=2 || m4_find(&m,"abcdefghY:value",2)!=3 ||
+        m4_find(&m,longest,256)!=257 || m4_find(&m,longest,255)!=258 ||
+        m4_find(&m,"abcdefghY:value",1)!=258) return 0;
+    const char *invalid[]={"","param:","a","a:values","a:value:value","param:a:value",
+                           "param:abcdefghY","abcdefghZ:value","abcdefg:value","paramx:a"};
+    for (size_t i=0;i<sizeof invalid/sizeof *invalid;i++)
+        if (m4_find(&m,invalid[i],2)!=258) return 0;
     const unsigned expired[]={0,1,4,3,4,4};
     for (unsigned i=0;i<sizeof expired/sizeof *expired;i++)
         if (ailig_declaration_body(58,i,0,0,0)!=expired[i]) return 0;

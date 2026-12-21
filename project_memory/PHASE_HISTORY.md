@@ -709,3 +709,7 @@ e layout_validate_tokens. M10 aberto.
 ## 2026-12-21 — M10, tabela de tipos
 
 A leitura e a escrita da tabela de tipos e o cálculo dos deslocamentos passaram a AILIG. Sobre a base 365bbf2, 44 testes passaram, os cinco leitores foram idênticos e a compilação de desenvolvimento reproduziu o objeto e o leitor do estágio 1. A ligação sem o host ainda falha.
+
+## 2026-12-21 — M10, origens de referências
+
+Sobre 7d89176, os eventos 60 a 62 passaram a resolver intervalos de referências, comparar nomes e calcular a posição de escrita. Duas reconstruções limpas reproduziram o estágio 1 nos estágios 2 e 3. A auditoria dos leitores passou. A ligação sem host continua pendente.

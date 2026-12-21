@@ -114,3 +114,7 @@ histórico visível e permite testar o avanço dos leitores separadamente.
 ## 2026-12-21 — M10, tabela de tipos
 
 Preservar o ZIP M9. Limitar os acessos diretos em C à tabela de tipos ao leitor temporário com AILIG_SEED_STORAGE. Os estágios 1 a 3 ligam as duas funções de memória compiladas e comparam fonte e CIR. O host ainda fornece o endereço da célula de escrita.
+
+## 2026-12-21 — M10, origens de referências
+
+Separar parâmetros e resultados anteriores em intervalos semiabertos. Comparar nomes por comprimento e blocos de até oito bytes, sem depender de hashes. C mantém a base do vetor, valida o deslocamento retornado por AILIG e rejeita gravações divergentes.

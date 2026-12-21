@@ -993,6 +993,22 @@ AILIG lê por índice e grava pela referência à célula selecionada pelo host.
 O evento 58 invalida os tipos de referência e vetor durante a liberação do único
 vetor local. O evento 59 valida a ordem dos operandos e devolve deslocamentos
 em bytes em três campos de 16 bits, do menos ao mais significativo (referência,
-segundo operando e destino). C ainda resolve nomes, percorre as posições e
-escreve as instruções. A igualdade das reconstruções não demonstra autonomia
+segundo operando e destino). C percorre as posições e escreve as instruções. A igualdade das reconstruções não demonstra autonomia
 do host nem suporte a vários proprietários.
+
+### Resolução de referências
+
+O evento 60 recebe os seis bytes iniciais e finais em ordem little-endian,
+o comprimento e a quantidade de operações anteriores. Devolve o intervalo
+semiaberto de candidatos em dois campos de 16 bits (início alto, fim baixo).
+`param:nome` consulta apenas [0, 2) e `nome:value` consulta [2, 2 + quantidade).
+Zero indica erro. O nome deve ocupar de 1 a 63 bytes. O host percorre esse
+intervalo e envia blocos de até oito bytes e os comprimentos totais ao evento
+61. O mesmo comparador identifica operações duplicadas.
+
+O evento 62 transforma índices de 0 a 257 em deslocamentos de 0 a 2056
+bytes. O host rejeita o sentinela de erro, verifica alinhamento e limites,
+aplica o deslocamento à base e confere o valor devolvido por `slot_write`.
+A função ainda recebe uma célula e um valor. Para passar vetor, índice e
+valor diretamente é preciso ampliar a assinatura de dois parâmetros do
+leitor de memória, incluindo a validação do CIR e a convenção de chamada.

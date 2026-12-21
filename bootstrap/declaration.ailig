@@ -461,7 +461,54 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block slotplan(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 59
     let match:bool = u64.eq event code
-    branch match then accessplan(expected,output,state,word) else dataop(event,expected,output,state,word)
+    branch match then accessplan(expected,output,state,word) else originop(event,expected,output,state,word)
+  block originop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 60
+    let match:bool = u64.eq event code
+    branch match then originrange(word,state,expected,output) else compareop(event,expected,output,state,word)
+  block originrange(count:u64,length:u64,prefix:u64,suffix:u64)
+    let min:u64 = 7
+    let max:u64 = 69
+    let limit:u64 = 256
+    let a:bool = u64.le min length
+    let b:bool = u64.le length max
+    let c:bool = u64.le count limit
+    let sized:bool = call logicaland a b
+    let valid:bool = call logicaland sized c
+    branch valid then originkind(count,prefix,suffix) else cirinvalid()
+  block originkind(count:u64,prefix:u64,suffix:u64)
+    let param:u64 = 64241460732272
+    let parameter:bool = u64.eq prefix param
+    let two:u64 = 2
+    branch parameter then done(two) else originvalue(count,suffix)
+  block originvalue(count:u64,suffix:u64)
+    let value:u64 = 111555003905594
+    let valid:bool = u64.eq suffix value
+    let two:u64 = 2
+    let end:u64 = u64.add.wrapping count two
+    let start:u64 = 131072
+    let range:u64 = u64.or start end
+    branch valid then done(range) else cirinvalid()
+  block compareop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 61
+    let match:bool = u64.eq event code
+    branch match then originmatch(word,expected,output,state) else cellop(event,expected,output,state,word)
+  block originmatch(actual:u64,left:u64,right:u64,size:u64)
+    let same:bool = u64.eq left right
+    let sized:bool = u64.eq size actual
+    let valid:bool = call logicaland same sized
+    let one:u64 = 1
+    branch valid then done(one) else cirinvalid()
+  block cellop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 62
+    let match:bool = u64.eq event code
+    branch match then celloffset(expected) else dataop(event,expected,output,state,word)
+  block celloffset(index:u64)
+    let limit:u64 = 258
+    let valid:bool = u64.lt index limit
+    let scale:u32 = 3
+    let offset:u64 = u64.shl index scale
+    branch valid then done(offset) else bad()
   block accessplan(code:u64,first:u64,index:u64,second:u64)
     let limit:u64 = 256
     let inside:bool = u64.lt index limit

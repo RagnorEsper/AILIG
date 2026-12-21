@@ -145,16 +145,27 @@ static int m4_extract(struct m4 *m, char *data) {
     return 0;
 }
 
+/* Event 60 returns [first, end) in two 16-bit lanes, or zero. */
+static int m4_equal(const char *a, size_t n, const char *b) {
+    size_t len=strlen(b);
+    for (size_t pos=0;pos<n;pos+=8) {
+        size_t width=n-pos<8 ? n-pos : 8;
+        uint64_t right=n==len ? cir_word(b+pos,width) : 0;
+        if (ailig_declaration_body(61,cir_word(a+pos,width),right,n,len)!=1) return 0;
+    }
+    return n!=0;
+}
+
 static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
-    if (!strncmp(name,"param:",6)) {
-        for (unsigned i=0;i<2;i++) if (!strcmp(name+6,m->param[i])) return i;
-    } else {
-        const char *suffix=strchr(name,':');
-        if (suffix && !strcmp(suffix,":value")) {
-            size_t n=suffix-name;
-            for (unsigned i=0;i<count;i++)
-                if (strlen(m->ops[i].id)==n && !memcmp(name,m->ops[i].id,n)) return i+2;
-        }
+    size_t n=strlen(name);
+    if (n<6 || count>M4_MAX) return M4_MAX+2;
+    uint64_t range=ailig_declaration_body(60,cir_word(name,6),cir_word(name+n-6,6),n,count);
+    unsigned first=range>>16, end=range&65535;
+    if (!range || end>count+2) return M4_MAX+2;
+    const char *id=first ? name : name+6;
+    for (unsigned i=first;i<end;i++) {
+        const char *candidate=i<2 ? m->param[i] : m->ops[i-2].id;
+        if (m4_equal(id,n-6,candidate)) return i;
     }
     return M4_MAX+2;
 }
@@ -174,8 +185,10 @@ extern uint64_t ailig_slot_read(uint64_t *, uint64_t);
 extern uint64_t ailig_slot_write(uint64_t *, uint64_t);
 #endif
 
-static void slot_store(uint64_t *slots, unsigned index, uint64_t type) {
-    ailig_slot_write(slots+index,type);
+static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
+    uint64_t offset=ailig_declaration_body(62,index,0,0,0);
+    if (offset>=sizeof(uint64_t)*(M4_MAX+2) || (offset&7)) return 0;
+    return ailig_slot_write(slots+offset/8,type)==type;
 }
 
 static int m4_check(struct m4 *m, uint64_t *types) {
@@ -183,8 +196,8 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
     if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
     if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
-    slot_store(types,0,m->parameter);
-    slot_store(types,1,M4_NUM);
+    if (!slot_store(types,0,m->parameter)) return 0;
+    if (!slot_store(types,1,M4_NUM)) return 0;
     unsigned live=0, allocation=0;
     m->base=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
     m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
@@ -192,7 +205,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
     for (unsigned i=0;i<m->count;i++) {
         struct m4_op *v=&m->ops[i];
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
-        for (unsigned j=0;j<i;j++) if (!strcmp(v->id,m->ops[j].id)) return 0;
+        for (unsigned j=0;j<i;j++) if (m4_equal(v->id,strlen(v->id),m->ops[j].id)) return 0;
         size_t n=strlen(v->opcode);
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
@@ -200,7 +213,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         if (m->array && v->kind==1) {
             if (allocation || !m->length || m->length>512) return 0;
             allocation=i+2;
-            slot_store(types,allocation,M4_BUF);
+            if (!slot_store(types,allocation,M4_BUF)) return 0;
             live=1;
             continue;
         }
@@ -210,7 +223,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         unsigned second=*v->y ? ailig_slot_read(types,v->second) : 0;
         if (v->kind==M4_INDEX) {
             if (ailig_declaration_body(55,ailig_slot_read(types,v->first),second,0,0)!=M4_REF) return 0;
-            slot_store(types,i+2,M4_REF);
+            if (!slot_store(types,i+2,M4_REF)) return 0;
             continue;
         }
         if ((v->kind==2 || v->kind==4) && !m->unit) return 0;
@@ -219,8 +232,8 @@ static int m4_check(struct m4 *m, uint64_t *types) {
             if (v->kind==4) {
                 if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
                 for (unsigned j=allocation;j<i+2;j++)
-                    slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0));
-                slot_store(types,i+2,M4_UNIT);
+                    if (!slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0))) return 0;
+                if (!slot_store(types,i+2,M4_UNIT)) return 0;
                 live=0;
                 continue;
             }
@@ -228,9 +241,9 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         uint64_t result=ailig_declaration_body(35,v->kind,ailig_slot_read(types,v->first),second,
                                               m->parameter==M4_NUM ? live : 1);
         if (result<1 || result>3) return 0;
-        slot_store(types,i+2,(unsigned)result);
+        if (!slot_store(types,i+2,(unsigned)result)) return 0;
         if (result==M4_REF) live++;
-        if (v->kind==4) { slot_store(types,v->first,M4_RELEASED); live--; }
+        if (v->kind==4) { if (!slot_store(types,v->first,M4_RELEASED)) return 0; live--; }
     }
     if (m->array && !allocation) return 0;
     m->ret=m4_find(m,m->result,m->count);
