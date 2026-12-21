@@ -130,3 +130,7 @@ Usar um cursor crescente para nomes e resultados anteriores. O evento 65 ordena 
 ## 2026-12-21 — M10, propriedade das saídas
 
 Transferir a saída com ponteiro e comprimento, sem o NUL final. O chamador mantém CIR e assembly separados e libera cada saída por layout_output_release. A ABI interna requer recompilação coordenada dos adaptadores. O host C ainda aloca e libera os buffers.
+
+## 2026-12-21 — M10, buffers e fechamento do CIR
+
+Separar o comprimento útil da capacidade com terminador. A ação 215 indica quando crescer, a 23 calcula o tamanho e a 223 valida inserções. A ação 231 seleciona uma sequência interna comum aos três tipos de documento. O host só confirma o comprimento após escrever os bytes esperados.

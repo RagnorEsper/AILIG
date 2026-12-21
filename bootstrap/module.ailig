@@ -631,7 +631,71 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block fieldstride(action:u64,first:u64,second:u64)
     let code:u64 = 207
     let match:bool = u64.eq action code
-    branch match then stride(second,first) else classification(action,first,second)
+    branch match then stride(second,first) else appendop(action,first,second)
+  block appendop(action:u64,first:u64,second:u64)
+    let code:u64 = 215
+    let match:bool = u64.eq action code
+    branch match then appendplan(second,first) else insertop(action,first,second)
+  block appendplan(more:u64,packed:u64)
+    let bits:u32 = 32
+    let mask:u64 = 4294967295
+    let cap:u64 = u64.shr packed bits
+    let used:u64 = u64.and packed mask
+    let limit:u64 = 67108864
+    let maximum:u64 = 67108865
+    let bounded:bool = u64.le cap maximum
+    let small:bool = u64.le more limit
+    let valid:bool = call logicaland bounded small
+    branch valid then appendstate(cap,more,used) else bad()
+  block appendstate(cap:u64,more:u64,used:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq cap zero
+    let fresh:bool = u64.eq used zero
+    let initial:bool = call logicaland empty fresh
+    let inside:bool = u64.lt used cap
+    let ready:bool = call logicalor initial inside
+    let total:u64 = u64.add.wrapping used more
+    let limit:u64 = 67108864
+    let fits:bool = u64.le total limit
+    let valid:bool = call logicaland ready fits
+    branch valid then appendresult(cap,total) else bad()
+  block appendresult(cap:u64,total:u64)
+    let space:bool = u64.lt total cap
+    let flag:u64 = 4294967296
+    let grow:u64 = u64.or flag total
+    branch space then extentdone(total) else done(grow)
+  block insertop(action:u64,first:u64,second:u64)
+    let code:u64 = 223
+    let match:bool = u64.eq action code
+    branch match then inserttail(first,second) else documentop(action,first,second)
+  block inserttail(length:u64,pos:u64)
+    let limit:u64 = 67108864
+    let fits:bool = u64.le length limit
+    let inside:bool = u64.le pos length
+    let valid:bool = call logicaland fits inside
+    let remaining:u64 = u64.sub.wrapping length pos
+    let one:u64 = 1
+    let tail:u64 = u64.add.wrapping remaining one
+    branch valid then done(tail) else invalidframe()
+  block documentop(action:u64,first:u64,second:u64)
+    let code:u64 = 231
+    let match:bool = u64.eq action code
+    branch match then documentplan(first) else classification(action,first,second)
+  block documentplan(kind:u64)
+    let scalar:u64 = 1
+    let linked:bool = u64.eq kind scalar
+    let steps:u64 = 25853952513
+    branch linked then done(steps) else singleentry(kind)
+  block singleentry(kind:u64)
+    let record:u64 = 2
+    let memory:u64 = 3
+    let projection:bool = u64.eq kind record
+    let buffer:bool = u64.eq kind memory
+    let steps:u64 = 25853952769
+    branch projection then done(steps) else memoryentry(buffer)
+  block memoryentry(buffer:bool)
+    let steps:u64 = 30148920065
+    branch buffer then done(steps) else invalidframe()
   block stride(remaining:u64,span:u64)
     let zero:u64 = 0
     let one:u64 = 1

@@ -1061,3 +1061,30 @@ layout. A entrada em assembly deixou de chamar strlen e free diretamente.
 O host C ainda gerencia a alocação. O [teste de falhas](../tools/bootstrap/test_output.c)
 intercepta as alocações do caminho fonte → CIR → assembly de slot_write com GNU ld.
 Cada execução força uma falha e verifica que o saldo de alocações volta a zero.
+
+### Crescimento dos buffers e finalização do CIR
+
+A ação 215 de [module.ailig](module.ailig) recebe a capacidade nos 32 bits
+altos, o comprimento nos 32 baixos e, em outro argumento, o número de bytes
+a acrescentar. A capacidade inclui o NUL e o comprimento exclui esse byte.
+O par inicial é (0, 0). O resultado informa o novo comprimento, com o bit
+32 ligado quando é preciso crescer. UINT64_MAX indica estado inválido ou
+conteúdo acima de 64 MiB. A ação 23 calcula a capacidade de crescimento.
+O host só atualiza o comprimento depois de produzir os bytes esperados.
+
+A ação 223 valida a posição de inserção do campo de integridade e calcula
+quantos bytes deslocar, incluindo o NUL. Zero indica posição inválida.
+A ação 231 ordena os campos posteriores à lista de corpos. O host consome
+um código por byte a partir do menos significativo.
+
+| Documento | Códigos | Entradas | Campo final de integridade |
+| --- | --- | --- | --- |
+| Escalar | 1, 2, 4, 5, 6 | Lista do módulo | linked_sha256 |
+| Registro | 1, 3, 4, 5, 6 | main | linked_sha256 |
+| Memória | 1, 3, 4, 5, 7 | main | memory_module_sha256 |
+
+Os códigos 1 e 4 abrem os campos de entradas e interface. O código 5
+copia a interface. O último código seleciona o esquema e o campo de
+integridade. O host C ainda aloca e move bytes, formata o texto, calcula
+SHA-256 e constrói os corpos e as interfaces. As quatro importações de
+[ligação](native-output-host.txt) continuam necessárias.

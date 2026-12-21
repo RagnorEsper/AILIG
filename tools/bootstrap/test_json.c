@@ -146,6 +146,31 @@ static int policy(void) {
            ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
 }
 
+static int document_decisions(void) {
+    const uint64_t grow=UINT64_C(1)<<32;
+    const uint64_t full=(CIR_LIMIT+1)*grow+CIR_LIMIT;
+    if (ailig_module_main(215,0,0)!=grow ||
+        ailig_module_main(215,0,CIR_LIMIT)!=grow+CIR_LIMIT ||
+        ailig_module_main(215,0,UINT64_MAX)!=UINT64_MAX ||
+        ailig_module_main(215,8*grow+3,4)!=7 ||
+        ailig_module_main(215,8*grow+3,5)!=grow+8 ||
+        ailig_module_main(215,8*grow+8,0)!=UINT64_MAX ||
+        ailig_module_main(215,full,0)!=CIR_LIMIT ||
+        ailig_module_main(215,full,1)!=UINT64_MAX ||
+        ailig_module_main(215,full+grow,0)!=UINT64_MAX ||
+        ailig_module_main(223,8,0)!=9 || ailig_module_main(223,8,8)!=1 ||
+        ailig_module_main(223,8,9) || ailig_module_main(223,CIR_LIMIT+1,0) ||
+        ailig_module_main(231,0,0) || ailig_module_main(231,4,0)) return 0;
+    struct json_buf b={0}, empty={0};
+    append_json(&b,&empty);
+    emit(&b,"{}");
+    char hex[65];
+    seal(&b,3,"invalid",hex);
+    int ok=b.error==-2 && b.len==2 && !strcmp(b.data,"{}");
+    free(b.data);
+    return ok;
+}
+
 static int memory_decisions(void) {
     for (unsigned end=1;end<=258;end++) {
         for (unsigned i=0;i<end;i++) {
@@ -232,6 +257,7 @@ done:
 
 int main(int argc, char **argv) {
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
+    if (!document_decisions()) { fputs("invalid document plan\n",stderr); return 1; }
     if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }

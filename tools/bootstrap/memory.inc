@@ -378,11 +378,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     seal(&body,pos,"body_sha256",hex);
     emit(out,"{\"bodies\":[");
     append_json(out,&body);
-    emit(out,"],\"entrypoints\":[\"main\"],\"interface\":");
-    append_json(out,&api);
-    pos=out->len;
-    emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}");
-    seal(out,pos,"memory_module_sha256",hex);
+    finish_document(out,DOC_MEMORY,NULL,&api);
     free(body.data);
     free(api.data);
 }

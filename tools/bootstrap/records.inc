@@ -200,11 +200,7 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
     seal(&body,pos,"body_sha256",digest);
     emit(out,"{\"bodies\":[");
     append_json(out,&body);
-    emit(out,"],\"entrypoints\":[\"main\"],\"interface\":");
-    append_json(out,&api);
-    pos=out->len;
-    emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}");
-    seal(out,pos,"linked_sha256",digest);
+    finish_document(out,DOC_RECORD,NULL,&api);
 done:
     for (unsigned i=0;i<7;i++) free(types[i].data);
     free(api.data);

@@ -725,3 +725,7 @@ Sobre 6ffd3ca, os eventos 64 e 65 passaram a controlar a busca e a seleção das
 ## 2026-12-21 — M10, propriedade das saídas
 
 Sobre 29ec7b7, os leitores passaram a transportar o comprimento do CIR e do assembly. Cinco leitores idênticos, 45 testes, 40 comparações com o adaptador portátil e 63 falhas de alocação simuladas. ASan e UBSan passaram com detect_leaks=0. O LeakSanitizer não funcionou sob ptrace. A ligação sem o host ainda falha em quatro símbolos layout.
+
+## 2026-12-21 — M10, buffers e fechamento do CIR
+
+Sobre 5173242, os cinco leitores foram idênticos. Os leitores anterior e atual produziram as mesmas saídas em 50 combinações de dez fontes e cinco modos. O teste de propriedade simulou 63 falhas de alocação. A ligação sem o host continua bloqueada pelas quatro importações layout.

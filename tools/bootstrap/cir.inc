@@ -7,12 +7,18 @@
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
 struct json_buf { char *data; size_t len, cap; int error; };
 
-static int reserve_json(struct json_buf *b, size_t more) {
+/* Action 215 returns the committed length and a growth flag. The capacity
+   includes the terminator, while the length counts only payload bytes. */
+static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
     if (b->error) return 0;
-    if (more > CIR_LIMIT - b->len) { b->error = -2; return 0; }
-    if (b->len + more + 1 > b->cap) {
+    if (b->len>UINT32_MAX || b->cap>UINT32_MAX) { b->error=-2; return 0; }
+    uint64_t state=((uint64_t)b->cap<<32)|b->len;
+    uint64_t step=ailig_module_main(215,state,more);
+    if (step==UINT64_MAX) { b->error=-2; return 0; }
+    *next=(uint32_t)step;
+    if (step>>32) {
         uint64_t plan = ailig_module_main(23, b->len, more);
-        if (plan < b->len + more || plan > CIR_LIMIT) { b->error = -2; return 0; }
+        if (plan < *next || plan > CIR_LIMIT) { b->error = -2; return 0; }
         size_t cap = (size_t)plan + 1; /* trailing NUL outside payload */
         char *p = realloc(b->data, cap);
         if (!p) { b->error = -2; return 0; }
@@ -29,32 +35,75 @@ static void emit(struct json_buf *b, const char *fmt, ...) {
     int n = vsnprintf(NULL, 0, fmt, args);
     va_end(args);
     if (n < 0) { b->error = -2; return; }
-    if (!reserve_json(b, n)) return;
+    size_t next;
+    if (!reserve_json(b, n, &next)) return;
     va_start(args, fmt);
-    vsnprintf(b->data + b->len, n + 1, fmt, args);
+    int written=vsnprintf(b->data + b->len, (size_t)n + 1, fmt, args);
     va_end(args);
-    b->len += n;
+    if (written!=n) { b->error=-2; return; }
+    b->len = next;
 }
 
 static void append_json(struct json_buf *b, const struct json_buf *item) {
     if (item->error) { b->error = item->error; return; }
-    if (!reserve_json(b, item->len)) return;
-    memcpy(b->data + b->len, item->data, item->len);
-    b->len += item->len;
+    size_t next;
+    if (!reserve_json(b, item->len, &next)) return;
+    if (item->len) memcpy(b->data + b->len, item->data, item->len);
+    b->len = next;
     b->data[b->len] = 0;
 }
 
 /* Hash the unsigned object, then insert the field at its sorted position. */
 static void seal(struct json_buf *b, size_t pos, const char *field, char hex[65]) {
     if (b->error) return;
+    uint64_t tail=ailig_module_main(223,b->len,pos);
+    if (!tail || !b->data) { b->error=-2; return; }
     sha256_hex(b->data, b->len, hex);
     char member[96];
     int n = snprintf(member, sizeof(member), ",\"%s\":\"%s\"", field, hex);
     if (n < 0 || (size_t)n >= sizeof(member)) { b->error = -2; return; }
-    if (!reserve_json(b, n)) return;
-    memmove(b->data + pos + n, b->data + pos, b->len - pos + 1);
+    size_t next;
+    if (!reserve_json(b, n, &next)) return;
+    memmove(b->data + pos + n, b->data + pos, (size_t)tail);
     memcpy(b->data + pos, member, n);
-    b->len += n;
+    b->len = next;
+}
+
+enum document_kind { DOC_SCALAR=1, DOC_RECORD, DOC_MEMORY };
+
+/* The bodies are streamed before this suffix. Action 231 determines the
+   entrypoint source, field order and schema for each document kind. */
+static void finish_document(struct json_buf *out, enum document_kind kind,
+                            const struct json_buf *entries, const struct json_buf *api) {
+    if (out->error) return;
+    uint64_t steps=ailig_module_main(231,kind,0);
+    char digest[65];
+    for (;steps && !out->error;steps>>=8) {
+        switch (steps&255) {
+        case 1: emit(out,"],\"entrypoints\":["); break;
+        case 2:
+            if (!entries) { out->error=-2; return; }
+            append_json(out,entries);
+            break;
+        case 3: emit(out,"\"main\""); break;
+        case 4: emit(out,"],\"interface\":"); break;
+        case 5: append_json(out,api); break;
+        case 6:
+        case 7: {
+            size_t pos=out->len;
+            if (steps==6) {
+                emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}");
+                seal(out,pos,"linked_sha256",digest);
+            } else if (steps==7) {
+                emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}");
+                seal(out,pos,"memory_module_sha256",digest);
+            } else out->error=-2;
+            return;
+        }
+        default: out->error=-2; return;
+        }
+    }
+    if (!out->error) out->error=-2;
 }
 
 typedef const struct input_token *tok;
@@ -372,14 +421,7 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
         append_json(&linked, &body);
         free(body.data);
     }
-    emit(&linked, "],\"entrypoints\":[");
-    append_json(&linked, &entries);
-    emit(&linked, "],\"interface\":");
-    append_json(&linked, &interface);
-    size_t insert = linked.len;
-    emit(&linked, ",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}");
-    char digest[65];
-    seal(&linked, insert, "linked_sha256", digest);
+    finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;
     if (!status) *output = (struct layout_output){linked.data, linked.len};
 done:
