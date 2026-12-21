@@ -1,8 +1,16 @@
 HOST_START
+a2fca5201a53bb933374dd911129a8d52109b332bb8d5daa36303a25f0e2b11a  /prior
+058c39be1240aa3730debfeb1186070354d398e62b066a4ac436c410d1d1f353  tools/bootstrap/test_tokens.sh
+e78560b6f076d8c21d726332a39f21fa9d66bccdb54570ef4d959aca28050b23  /tokens/tokens
+Tokens: 10 matching streams and statuses, no imports
+TOKENS_EXIT=0
+e78560b6f076d8c21d726332a39f21fa9d66bccdb54570ef4d959aca28050b23  /tokens2/tokens
+Tokens: 10 matching streams and statuses, no imports
+FULL_EXIT=0
 c7c1015b38dccf8fd1005c34f9639c72db3823febdfde4f70d6a4097bb0ef34b  tools/bootstrap/prepare_m9.py
-b95fe86cd93ac9e230483f6ccf63307b9f8599b5f9d949e858d0d86c31196c06  tools/bootstrap/from_m9.sh
-257e1261f97b900e826ea27f863a31bd8dbe7c4290bd089fe9bffc617e310a76  tools/bootstrap/audit_host.sh
-164986a915ed35d15659439591191c05e2aad4b3c38c2d4e49bf4aea7bd7955d  m9inputs/SHA256SUMS
+83cc68eb44d9c6c942fca30f8adbd34261256fcb3ef91a7cff0b0729bfed7e96  tools/bootstrap/from_m9.sh
+028457603c77844f9d53415dd3a4cf0438b43d89236f622f8eb7249ce31b7af9  tools/bootstrap/audit_host.sh
+802c9fbd54526706d307cdf54a40843b69936b52fd1f8b2948d9af3fd86643c8  m9inputs/SHA256SUMS
 0000000000004d0a T ailig_declaration_body
 000000000000ec7f T ailig_declaration_signature
 00000000000146ab T ailig_flow_main
@@ -10,9 +18,14 @@ b95fe86cd93ac9e230483f6ccf63307b9f8599b5f9d949e858d0d86c31196c06  tools/bootstra
 0000000000001c6c T ailig_lexeme_scan
 000000000001772d T ailig_module_main
 000000000001004f T ailig_value_main
-ld: warning: /out/stage1/bootstrap.o: missing .note.GNU-stack section implies executable stack
-ld: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
-                 U reader_process
-(.text+0x1a3): undefined reference to `reader_process'
+                 U free
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens
+                 U strlen
+(.text+0x28f): undefined reference to `layout_freestanding_source'
+/usr/bin/ld: (.text+0x580): undefined reference to `layout_validate_tokens'
+/usr/bin/ld: (.text+0x5dd): undefined reference to `layout_process_cir'
+/usr/bin/ld: (.text+0x60d): undefined reference to `layout_process_cir'
 HOST_EXIT=1
 HOST_END

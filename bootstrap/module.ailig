@@ -266,6 +266,61 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let buffer:bool = call logicaland reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let dispatch:u64 = 95
+    let match:bool = u64.eq action dispatch
+    branch match then inputmode(first,second) else dialect(action,first,second)
+  block inputmode(mode:u64,n:u64)
+    let five:u64 = 5
+    let valid:bool = u64.le mode five
+    branch valid then inputlimit(mode,n) else bad()
+  block inputlimit(mode:u64,n:u64)
+    let three:u64 = 3
+    let five:u64 = 5
+    let check:bool = u64.eq mode three
+    let emit:bool = u64.eq mode five
+    let cir:bool = call logicalor check emit
+    branch cir then cirlimit(mode,n) else sourcelimit(mode,n)
+  block cirlimit(mode:u64,n:u64)
+    let max:u64 = 67108864
+    let fits:bool = u64.le n max
+    branch fits then done(mode) else bad()
+  block sourcelimit(mode:u64,n:u64)
+    let max:u64 = 1048576
+    let fits:bool = u64.le n max
+    let overflow:u64 = 7
+    branch fits then prefixcheck(mode,n) else done(overflow)
+  block prefixcheck(mode:u64,n:u64)
+    let zero:u64 = 0
+    let nine:u64 = 9
+    let raw:bool = u64.eq mode zero
+    let short:bool = u64.lt n nine
+    let pure:bool = call logicalor raw short
+    let inspect:u64 = 6
+    branch pure then done(mode) else selected(inspect)
+  block selected(code:u64)
+    return code
+  block dialect(action:u64,first:u64,second:u64)
+    let prefix:u64 = 103
+    let match:bool = u64.eq action prefix
+    branch match then magic(first,second) else stackdispatch(action,first,second)
+  block magic(a:u64,b:u64)
+    let memlo:u64 = 7308533398814615905
+    let memhi:u64 = 3759995654935572333
+    let rec:u64 = 3328195753149229409
+    let mask:u64 = 255
+    let digit:u64 = 52
+    let last:u64 = u64.and b mask
+    let left:bool = u64.eq a memlo
+    let right:bool = u64.eq b memhi
+    let memory:bool = call logicaland left right
+    let start:bool = u64.eq a rec
+    let finish:bool = u64.eq last digit
+    let record:bool = call logicaland start finish
+    let special:bool = call logicalor memory record
+    let zero:u64 = 0
+    let one:u64 = 1
+    branch special then selected(one) else done(zero)
+  block stackdispatch(action:u64,first:u64,second:u64)
     let stack:u64 = 87
     let layout:bool = u64.eq action stack
     branch layout then stackplan(first,second) else routing(action,first,second)

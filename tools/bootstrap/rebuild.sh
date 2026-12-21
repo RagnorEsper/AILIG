@@ -16,7 +16,7 @@ host=tools/bootstrap
 components="lexeme declaration value flow graph module"
 {
     sha256sum "$seed"
-    sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/storage.c "$host"/scopes.c "$host"/sha256.h \
+    sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/scopes.c "$host"/sha256.h \
         "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
     for name in $components; do sha256sum "bootstrap/$name.ailig"; done
     for tool in cc as ld; do
@@ -64,7 +64,7 @@ for run in 1 2; do
         done
         as --64 -o "$dir/bootstrap.o" - < "$dir/bootstrap.s"
         cc -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
-            -DAILIG_NATIVE_HOST "$host/linux_host.S" "$host/storage.c" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
+            "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
         check_reader "$dir/reader"
         for name in $components; do
             test "$("$dir/reader" --check-cir "$dir/$name.json")" = ok

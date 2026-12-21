@@ -459,10 +459,26 @@ sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
 python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
 ```
 
-O primeiro teste [inclui main](native-host.txt) e retorna 1 porque o objeto
-combinado ainda importa reader_process. Essa ponte C coordena o scanner,
-a validação, o CIR e a emissão. A ligação do leitor completo inclui libc.
+O primeiro teste [inclui main](native-host.txt) e retorna 1. As ações 95 e
+103 do módulo AILIG selecionam limites, modo e prefixos de entrada. O
+host em assembly executa a varredura, agrupa tokens e encaminha resultados.
+A construção Linux dispensa storage.c. Para a validação e a emissão ainda
+são necessárias layout_validate_tokens, layout_freestanding_source e
+layout_process_cir, além de free e strlen da libc.
 O segundo reproduz a [recusa do emissor original do M9](native-flow.txt).
+
+### Leitor de tokens independente
+
+```sh
+sh tools/bootstrap/test_tokens.sh ./build-m10/stage1/bootstrap.o ./build-m10/stage1/reader ./isolado
+./isolado/tokens bootstrap/module.ailig > module.tokens
+```
+
+TOKEN_ONLY usa entrada própria e chamadas de sistema do Linux x86-64.
+O executável não importa símbolos e emite somente AILTOK01. O teste
+compara bytes, diagnósticos e status dos seis componentes e de quatro
+entradas de borda. A opção de validação deve retornar 2. A execução
+registrada também comparou com o leitor do commit 5a5d654.
 
 ### Flow 0.5 para x86-64
 
@@ -503,9 +519,8 @@ cmp module.s from-cir.s
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
-O [adaptador C](../tools/bootstrap/storage.c) lê um arquivo ou a entrada
-padrão, mantém a fonte em memória e amplia a tabela de tokens conforme a
-demanda. A função `scan` compilada de AILIG classifica os bytes. O leitor
+O leitor Linux lê um arquivo ou a entrada padrão. O [adaptador C](../tools/bootstrap/storage.c)
+permanece como referência portátil para testes diferenciais. A função `scan` compilada de AILIG classifica os bytes. O leitor
 aceita até 1 MiB de fonte e reserva até 16 MiB para índices. O retorno 1
 indica entrada vazia ou erro léxico. O retorno 2 indica erro operacional,
 limite excedido ou falha no protocolo. Sem opções, o leitor emite tokens.

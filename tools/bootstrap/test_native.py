@@ -36,6 +36,9 @@ class NativeTests(unittest.TestCase):
             out = root / "clean builds"
             command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
             subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
+            subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
+                            out / "run1/stage2/bootstrap.o", seed, root / "raw"],
+                           cwd=native.ROOT, check=True, timeout=30)
             expected = (out / "run1/stage2/reader").read_bytes()
             self.assertTrue(expected.startswith(b"\x7fELF"))
             for run in ("run1", "run2"):

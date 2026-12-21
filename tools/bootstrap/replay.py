@@ -103,7 +103,8 @@ def replay(isolated=False):
                 ):
                     if previous.step(71, descriptor, index) != int.from_bytes(text, "little"):
                         raise ValueError(f"stage {stage}: invalid diagnostic")
-                if (previous.step(79, 2, 0) != 6 or previous.step(87, 1, 9) != 32
+                if (previous.step(95, 1, 9) != 6 or previous.step(95, 3, 67108865) != (1 << 64) - 1
+                        or previous.step(79, 2, 0) != 6 or previous.step(87, 1, 9) != 32
                         or previous.graph.body.step(37, int.from_bytes(b"u64", "little"),
                                                     int.from_bytes(b"checked", "little"),
                                                     int.from_bytes(b"add", "little"), 333) != 5393):
@@ -119,7 +120,7 @@ def replay(isolated=False):
     host = {str(p.relative_to(ROOT)): checksum(p) for p in [
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
         *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
-        ROOT / "tools/bootstrap/linux_host.S", ROOT / "tools/bootstrap/storage.c", ROOT / "tools/bootstrap/scopes.c",
+        ROOT / "tools/bootstrap/linux_host.S", ROOT / "tools/bootstrap/scopes.c",
         ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h",
         ROOT / "tools/bootstrap/amd64.inc", ROOT / "tools/bootstrap/memory.inc", ROOT / "tools/bootstrap/records.inc"
     ]}

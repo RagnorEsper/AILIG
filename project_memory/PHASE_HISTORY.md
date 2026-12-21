@@ -600,3 +600,7 @@ além da migração dos trechos de CIR e emissão que ainda usam C.
 ## 2026-12-20 · Host Linux e Flow nativo (base e153cb2)
 
 O host Linux x86-64 fornece main, E/S e reserva de fonte, CIR de entrada e tokens. O emissor experimental Flow 0.5 gera assembly com callbacks read e clock e replay de recibos verificados. A geração de Flow usa Python. A ponte reader_process, a validação de CIR e parte da emissão ainda usam C. M10 aberto. Ver bootstrap/native-host.txt e bootstrap/flow-linux.txt.
+
+## 2026-12-20 · Controle da leitura (base 5a5d654)
+
+O leitor Linux usa as ações 95 e 103 de AILIG e coordenação em assembly. O executável de tokens dispensa C e libc. O leitor completo ainda depende de layout_validate_tokens, layout_freestanding_source, layout_process_cir, free e strlen. Ver bootstrap/native-host.txt para as duas comparações de tokens e a auditoria. M10 aberto.

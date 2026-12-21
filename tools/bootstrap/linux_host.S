@@ -149,7 +149,7 @@ main:
     jne .Linvoke
     lea 1048592(%r13),%rcx
 .Linvoke:
-    call reader_process
+    call .Lcontroller
     mov %eax,%ebx
     mov %r13,%rdi
     mov %rbp,%rsi
@@ -195,6 +195,386 @@ reader_write:
 .Lfailed:
     mov $2,%eax
     ret
+# Private ABI: r13 source, r15 length, r12 mode, r14 token arena,
+# rbx token count. Main retains only the mapping (r13, rbp) after return.
+.Lcontroller:
+    sub $136,%rsp
+    mov %rcx,%r14
+    xor %ebx,%ebx
+    mov %r12,%rsi
+    mov %r15,%rdx
+    mov $95,%edi
+    call ailig_module_main
+    cmp $7,%rax
+    ja .Lbad
+    je .Llarge
+#ifdef TOKEN_ONLY
+    test %rax,%rax
+    jnz .Lbad
+#else
+    movq $0,112(%rsp)
+    cmp $3,%eax
+    je .LinputCir
+    cmp $5,%eax
+    je .LinputCir
+    cmp $6,%eax
+    jne .Llines
+    # The mapping contains at least 16 bytes, zero-filled after EOF.
+    mov 0(%r13),%rsi
+    mov 8(%r13),%rdx
+    mov $103,%edi
+    call ailig_module_main
+    test %rax,%rax
+    jz .Llines
+    cmp $1,%rax
+    jne .Lbad
+    mov %r13,%rdi
+    mov %r15,%rsi
+    lea 112(%rsp),%rdx
+    xor %eax,%eax
+    cmp $1,%r12d
+    cmove %rax,%rdx
+    call layout_freestanding_source
+    cmp $-2,%eax
+    je .Lbad
+    cmp $1,%r12d
+    je .Lchecked
+    test %eax,%eax
+    jz .Lemit
+    mov $6,%esi
+    jmp .Lreport
+#endif
+.Llines:
+    # Stack slots: offset, physical line, begin, end, state, position,
+    # token start, scanner state, fuel, packed event, token capacity.
+    movq $0,0(%rsp)
+    movq $1,8(%rsp)
+    movq $0,16(%rsp)
+    movq $0,24(%rsp)
+    movq $0,32(%rsp)
+    movq $0,80(%rsp)
+.Lline:
+    mov 0(%rsp),%rax
+    cmp %r15,%rax
+    ja .Lscanned
+    mov $256,%esi
+    je .LlineStep
+    movzbq (%r13,%rax),%rsi
+.LlineStep:
+    mov $55,%edi
+    mov 32(%rsp),%rdx
+    call ailig_module_main
+    mov %rax,32(%rsp)
+    mov 0(%rsp),%rcx
+    cmp $6,%rax
+    ja .Lbad
+    je .Lscan
+    cmp $5,%eax
+    je .Lnewline
+    cmp $1,%eax
+    jne .Lcontent
+    mov %rcx,16(%rsp)
+    jmp .Lextend
+.Lcontent:
+    cmp $3,%eax
+    jne .LnextByte
+.Lextend:
+    inc %rcx
+    mov %rcx,24(%rsp)
+    jmp .LnextByte
+.Lnewline:
+    incq 8(%rsp)
+    movq $0,32(%rsp)
+.LnextByte:
+    incq 0(%rsp)
+    jmp .Lline
+.Lscan:
+    mov 24(%rsp),%rax
+    cmp %rcx,%rax
+    ja .Lbad
+    mov 16(%rsp),%rcx
+    sub %rcx,%rax
+    jbe .Lbad
+    lea 2(%rax,%rax),%rax
+    mov %rax,64(%rsp)
+    mov %rcx,40(%rsp)
+    mov %rcx,48(%rsp)
+    xor %eax,%eax
+    test %rbx,%rbx
+    jnz .LinitState
+    mov $120,%eax
+.LinitState:
+    mov %rax,56(%rsp)
+.Llex:
+    subq $1,64(%rsp)
+    jc .Lbad
+    mov 40(%rsp),%rsi
+    mov $256,%edi
+    cmp 24(%rsp),%rsi
+    je .LlexStep
+    movzbq (%r13,%rsi),%rdi
+.LlexStep:
+    sub 16(%rsp),%rsi
+    mov 56(%rsp),%rdx
+    call ailig_lexeme_scan
+    mov %rax,72(%rsp)
+    mov %rax,%rsi
+    movzbq %al,%rcx
+    mov %rcx,56(%rsp)
+    shr $16,%rax
+    add 16(%rsp),%rax
+    cmp 40(%rsp),%rax
+    jne .Lbad
+    mov $63,%edi
+    mov 24(%rsp),%rdx
+    sub 16(%rsp),%rdx
+    call ailig_module_main
+    cmp $4,%rax
+    je .Ldiagnostic
+    cmp $3,%rax
+    je .Lnewline
+    mov %eax,%ecx
+    and $7,%ecx
+    cmp $2,%ecx
+    ja .Lbad
+    shr $3,%rax
+    add 16(%rsp),%rax
+    cmp 24(%rsp),%rax
+    ja .Lbad
+    mov %rax,%rdx
+    sub 40(%rsp),%rdx
+    cmp $1,%rdx
+    ja .Lbad
+    mov %rax,40(%rsp)
+    test %ecx,%ecx
+    jz .Llex
+    cmp $1,%ecx
+    je .Lreset
+    cmp 80(%rsp),%rbx
+    jb .Lappend
+    mov $31,%edi
+    mov %rbx,%rsi
+    mov $1,%edx
+    call ailig_module_main
+    cmp %rbx,%rax
+    jbe .Lbad
+    cmp $1048576,%rax
+    ja .Lbad
+    mov %rax,80(%rsp)
+.Lappend:
+    mov %rbx,%rdx
+    shl $4,%rdx
+    add %r14,%rdx
+    mov 8(%rsp),%eax
+    mov %eax,(%rdx)
+    movzbl 73(%rsp),%eax
+    test %eax,%eax
+    jz .Lbad
+    cmp $7,%eax
+    ja .Lbad
+    mov %eax,4(%rdx)
+    mov 48(%rsp),%rax
+    mov %eax,8(%rdx)
+    mov 40(%rsp),%rcx
+    sub %rax,%rcx
+    jbe .Lbad
+    mov %ecx,12(%rdx)
+    inc %rbx
+    mov 40(%rsp),%rax
+.Lreset:
+    mov %rax,48(%rsp)
+    jmp .Llex
+.Lscanned:
+    mov $1,%eax
+    test %rbx,%rbx
+    jz .LexitController
+#ifndef TOKEN_ONLY
+    test %r12,%r12
+    jnz .Lvalidate
+#endif
+    movabs $0x31304b4f544c4941,%rax
+    mov %rax,88(%rsp)
+    mov %r15d,96(%rsp)
+    mov %ebx,100(%rsp)
+    mov $1,%edi
+    lea 88(%rsp),%rsi
+    mov $16,%edx
+    call reader_write
+    test %eax,%eax
+    jnz .Lbad
+    mov $1,%edi
+    mov %r13,%rsi
+    mov %r15,%rdx
+    call reader_write
+    test %eax,%eax
+    jnz .Lbad
+    mov $1,%edi
+    mov %r14,%rsi
+    mov %rbx,%rdx
+    shl $4,%rdx
+    call reader_write
+    jmp .LexitController
+# The remaining bridge returns allocated, NUL-terminated output on success.
+#ifndef TOKEN_ONLY
+.Lvalidate:
+    mov %r13,%rdi
+    mov %r15,%rsi
+    mov %r14,%rdx
+    mov %rbx,%rcx
+    lea 112(%rsp),%r8
+    xor %eax,%eax
+    cmp $1,%r12d
+    cmove %rax,%r8
+    call layout_validate_tokens
+    cmp $-2,%eax
+    je .Lbad
+    cmp $3,%eax
+    je .LgraphError
+    cmp $4,%eax
+    je .LgraphError
+    cmp $1,%r12d
+    je .Lchecked
+    test %eax,%eax
+    jnz .Lchecked
+.Lemit:
+    mov 112(%rsp),%rbx
+    test %rbx,%rbx
+    jz .Lbad
+    mov %rbx,%rdi
+    call strlen
+    mov %rax,%rsi
+    mov %rbx,%rdi
+    cmp $4,%r12d
+    je .Lassemble
+    mov %rsi,%rdx
+    mov %rdi,%rsi
+    jmp .Lprint
+.LinputCir:
+    mov %r13,%rdi
+    mov %r15,%rsi
+    cmp $5,%r12d
+    je .Lassemble
+    xor %edx,%edx
+    call layout_process_cir
+    cmp $-2,%eax
+    je .Lbad
+.Lchecked:
+    xor %esi,%esi
+    test %eax,%eax
+    setne %sil
+    jmp .Lreport
+.LgraphError:
+    mov %eax,%esi
+    jmp .Lreport
+.Lassemble:
+    movq $0,120(%rsp)
+    lea 120(%rsp),%rdx
+    call layout_process_cir
+    mov %eax,104(%rsp)
+    mov 112(%rsp),%rdi
+    call free
+    mov 104(%rsp),%eax
+    cmp $-2,%eax
+    je .Lbad
+    mov $5,%esi
+    test %eax,%eax
+    jnz .Lreport
+    mov 120(%rsp),%rbx
+    test %rbx,%rbx
+    jz .Lbad
+    mov %rbx,%rdi
+    call strlen
+    mov %rax,%rdx
+    mov %rbx,%rsi
+.Lprint:
+    mov $1,%edi
+    call reader_write
+    mov %eax,104(%rsp)
+    mov %rbx,%rdi
+    call free
+    mov 104(%rsp),%eax
+    jmp .LexitController
+#endif
+.Ldiagnostic:
+    mov 56(%rsp),%rsi
+    shl $50,%rsi
+    mov 40(%rsp),%rax
+    shl $29,%rax
+    or %rax,%rsi
+    mov 8(%rsp),%rax
+    shl $8,%rax
+    or %rax,%rsi
+    or $7,%rsi
+    xor %r12d,%r12d
+    jmp .Lreport
+.Llarge:
+    mov $2,%esi
+    xor %r12d,%r12d
+.Lreport:
+    # Stack slots 0..63 are now free for the staged diagnostic.
+    mov %rsi,%rbx
+    and $255,%esi
+    mov %r12,%rdx
+    mov $79,%edi
+    call ailig_module_main
+    cmp $6,%rax
+    ja .Lbad
+    cmp $3,%rax
+    je .Lbad
+    mov %rax,%r12
+    xor %r15d,%r15d
+    xor %r14d,%r14d
+.Lchunk:
+    mov $71,%edi
+    mov %rbx,%rsi
+    mov %r14,%rdx
+    call ailig_module_main
+    test %rax,%rax
+    jz .Lmessage
+    cmp $-1,%rax
+    je .Lbad
+    cmp $8,%r14
+    jae .Lbad
+    inc %r14
+.Lbyte:
+    mov %al,(%rsp,%r15)
+    inc %r15
+    shr $8,%rax
+    jnz .Lbyte
+    jmp .Lchunk
+.Lmessage:
+    test %r15,%r15
+    jz .Lbad
+    cmpb $10,-1(%rsp,%r15)
+    jne .Lbad
+    mov %r12d,%edi
+    shr $2,%edi
+    inc %edi
+    mov %rsp,%rsi
+    mov %r15,%rdx
+    call reader_write
+    test %eax,%eax
+    jnz .Lbad
+    mov %r12d,%eax
+    and $3,%eax
+    jmp .LexitController
+.Lbad:
+    mov $2,%eax
+.LexitController:
+    add $136,%rsp
+    ret
+
+#ifdef TOKEN_ONLY
+.globl _start
+_start:
+    mov (%rsp),%rdi
+    lea 8(%rsp),%rsi
+    call main
+    mov %eax,%edi
+    mov $60,%eax
+    syscall
+#endif
+
 .section .rodata
 .Lmissing: .ascii "source: cannot open input\n"
 .section .note.GNU-stack,"",@progbits

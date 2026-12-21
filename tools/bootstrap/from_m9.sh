@@ -20,7 +20,7 @@ for name in $components; do
 done
 as --64 -o "$root/stage1/bootstrap.o" - < "$root/stage1/bootstrap.s"
 cc -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
-   -DAILIG_NATIVE_HOST "$host/linux_host.S" "$host/storage.c" "$host/scopes.c" "$root/stage1/bootstrap.o" -o "$root/stage1/reader"
+   "$host/linux_host.S" "$host/scopes.c" "$root/stage1/bootstrap.o" -o "$root/stage1/reader"
 sha256sum "$root/stage1/reader"
 sh "$host/rebuild.sh" "$root/stage1/reader" "$root/build"
 for run in run1 run2; do

@@ -27,6 +27,20 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_input_dispatch(self):
+        for mode, size, expected in (
+            (0, 1048576, 0), (0, 1048577, 7), (1, 8, 1), (1, 9, 6),
+            (2, 1048576, 6), (4, 1048577, 7), (3, 67108864, 3),
+            (5, 67108864, 5), (3, 67108865, driver.BAD), (6, 0, driver.BAD),
+        ):
+            self.assertEqual(self.step(95, mode, size), expected)
+        for prefix, expected in (
+            (b"ailig memory 0.4", 1), (b"ailig memory 0.", 0),
+            (b"ailig 0.4", 1), (b"ailig 0.4 extra", 1), (b"ailig 0.3", 0),
+        ):
+            self.assertEqual(self.step(103, int.from_bytes(prefix[:8], "little"),
+                                       int.from_bytes(prefix[8:], "little")), expected)
+
     def test_channel_and_frame(self):
         for kind, mode, response in (
             (0, 1, 0), (1, 1, 1), (1, 2, 5), (1, 3, 1), (2, 0, 6),

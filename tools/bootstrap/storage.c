@@ -1,4 +1,4 @@
-/* Linux x86-64 host for the AILIG byte scanner. No input is executed. */
+/* Portable reference adapter for differential tests. Linux builds use linux_host.S. No input is executed. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,14 +11,10 @@ extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 enum { LIMIT = 1024 * 1024, MAX_CIR = 64 * LIMIT };
 enum verdict { OK, INVALID, TOO_LARGE, CYCLE, UNREACHABLE, UNSUPPORTED, FREESTANDING, SCANNER };
 
-#ifdef AILIG_NATIVE_HOST
-extern int reader_write(int, const void *, size_t);
-#else
 static int reader_write(int fd, const void *data, size_t n) {
     FILE *out = fd == 2 ? stderr : stdout;
     return fwrite(data, 1, n, out) == n && !fflush(out) ? 0 : 2;
 }
-#endif
 
 /* Action 71 returns up to eight little-endian ASCII chunks and a zero
    terminator. Stage the whole message before writing to either stream. */
@@ -44,7 +40,6 @@ static int report(uint64_t descriptor, unsigned mode) {
     return 2;
 }
 
-#ifndef AILIG_NATIVE_HOST
 /* module.main receives lengths only. The host retains the allocation and
    checks the returned extent before doing pointer arithmetic. */
 static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source) {
@@ -73,7 +68,6 @@ static int read_buffer(FILE *in, unsigned char **out, size_t *length, int source
     *length = used;
     return 0;
 }
-#endif
 struct token { uint32_t line, event, offset, length; };
 _Static_assert(sizeof(struct token) == 16, "unexpected token layout");
 
@@ -87,13 +81,9 @@ static int append(struct arena *a, struct token token) {
     if (a->used == a->capacity) {
         uint64_t next = ailig_module_main(31, a->used, 1);
         if (next <= a->used || next > LIMIT) return 2;
-#ifdef AILIG_NATIVE_HOST
-        if (!a->tokens) return 2;
-#else
         void *p = realloc(a->tokens, next * sizeof(struct token));
         if (!p) return 2;
         a->tokens = p;
-#endif
         a->capacity = next;
     }
     a->tokens[a->used++] = token;
@@ -234,7 +224,6 @@ static int process(struct arena *a, size_t n, int check) {
     return 0;
 }
 
-#ifndef AILIG_NATIVE_HOST
 /* Pass two little-endian words to the bootstrap command recognizer.
    Unrecognized options retain the original input-path semantics. */
 static int reader_command(const char *arg) {
@@ -247,21 +236,17 @@ static int reader_command(const char *arg) {
     return result <= 5 ? (int)result : -1;
 }
 
-#endif
 
-int reader_process(unsigned char *data, size_t n, int check, struct token *tokens) {
+static int process_input(unsigned char *data, size_t n, int check) {
     if (check == 3 || check == 5)
         return n > MAX_CIR ? 2 : process_cir(data, n, check == 5);
     if (n > LIMIT) return report(TOO_LARGE, 0);
-    struct arena a = {.source = data, .tokens = tokens};
+    struct arena a = {.source = data};
     int status = process(&a, n, check);
-#ifndef AILIG_NATIVE_HOST
     free(a.tokens);
-#endif
     return status;
 }
 
-#ifndef AILIG_NATIVE_HOST
 int main(int argc, char **argv) {
     int check = argc > 1 ? reader_command(argv[1]) : 0;
     if (check < 0) return 2;
@@ -273,8 +258,7 @@ int main(int argc, char **argv) {
     size_t n = 0;
     int status = read_buffer(in, &data, &n, check != 3 && check != 5);
     if (in != stdin) fclose(in);
-    if (!status) status = reader_process(data, n, check, NULL);
+    if (!status) status = process_input(data, n, check);
     free(data);
     return status;
 }
-#endif
