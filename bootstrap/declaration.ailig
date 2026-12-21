@@ -272,7 +272,73 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block entry(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let selector:u64 = 37
     let machine:bool = u64.eq event selector
-    branch machine then selectop(expected,output,state,word) else dataop(event,expected,output,state,word)
+    branch machine then selectop(expected,output,state,word) else cirtype(event,expected,output,state,word)
+  block cirtype(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 38
+    let match:bool = u64.eq event code
+    branch match then cirkind(expected,output,word) else cirport(event,expected,output,state,word)
+  block cirkind(head:u64,tail:u64,word:u64)
+    let prefix:u64 = 8532478965186130544
+    let suffix:u64 = 101
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let valid:bool = call logicaland a b
+    branch valid then cirprimitive(word) else cirinvalid()
+  block cirprimitive(word:u64)
+    let descriptor:u64 = call primitive word
+    let boolean:u64 = 55
+    let match:bool = u64.eq descriptor boolean
+    let tag:u64 = 1
+    branch match then done(tag) else cirsmall(descriptor)
+  block cirsmall(descriptor:u64)
+    let small:u64 = 8263
+    let match:bool = u64.eq descriptor small
+    let tag:u64 = 2
+    branch match then done(tag) else cirlarge(descriptor)
+  block cirlarge(descriptor:u64)
+    let large:u64 = 16455
+    let match:bool = u64.eq descriptor large
+    let tag:u64 = 3
+    branch match then done(tag) else cirinvalid()
+  block cirinvalid()
+    let zero:u64 = 0
+    return zero
+  block cirport(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 39
+    let match:bool = u64.eq event code
+    branch match then circompare(expected,output,state,word) else dataop(event,expected,output,state,word)
+  block circompare(actual:u64,expected:u64,state:u64,valid:u64)
+    let eight:u64 = 8
+    let limit:u64 = 32
+    let low:bool = u64.le eight state
+    let high:bool = u64.lt state limit
+    let inside:bool = call logicaland low high
+    let one:u64 = 1
+    let present:bool = u64.eq valid one
+    let equal:bool = u64.eq actual expected
+    let matched:bool = call logicaland present equal
+    branch inside then circursor(matched,state) else cirinvalid()
+  block circursor(matched:bool,state:u64)
+    let bits:u32 = 3
+    let tag:u64 = u64.shr state bits
+    branch matched then ciradvance(state,tag) else cirskip(tag)
+  block ciradvance(state:u64,tag:u64)
+    let mask:u64 = 7
+    let chunk:u64 = u64.and state mask
+    let final:bool = u64.eq chunk mask
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping state one
+    branch final then done(tag) else cirnext(next)
+  block cirskip(tag:u64)
+    let last:u64 = 3
+    let more:bool = u64.lt tag last
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping tag one
+    let bits:u32 = 3
+    let cursor:u64 = u64.shl next bits
+    branch more then cirnext(cursor) else cirinvalid()
+  block cirnext(cursor:u64)
+    return cursor
   block selectop(family:u64,mode:u64,op:u64,signature:u64)
     let code:u64 = call instruction family mode op signature
     return code

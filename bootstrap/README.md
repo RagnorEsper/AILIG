@@ -849,3 +849,18 @@ e 2 avança um byte. O retorno 3 consome o espaço entre nomes no modo
 da subárvore do valor e o número de nós restantes a partir da chave.
 Retorna o deslocamento até a próxima chave, ou zero para intervalo
 inválido. O host C percorre os ponteiros e fornece os nomes do esquema.
+
+### Tipos escalares do CIR
+
+O evento 38 de declaration.body recebe os oito primeiros bytes de kind
+em ordem little-endian, o nono byte, zero e o nome empacotado. O host
+exige nove bytes em kind e até oito no nome. O evento exige primitive e
+reutiliza declaration.primitive para mapear bool, u32 e u64 em 1, 2 e 3.
+Zero rejeita os demais tipos.
+
+O evento 39 de declaration.body compara dois trechos de oito bytes do
+identificador textual, com cursor e indicador de presença. O cursor começa
+em 8 e vale 8 × tipo + índice do trecho (0 a 7). O evento avança, passa
+ao próximo candidato ou retorna 0 a 3. O host verifica o comprimento de
+64 bytes, fornece os trechos da tabela validada por identity e confere o
+avanço antes de ler novamente. A verificação de identidade permanece em C.

@@ -221,16 +221,39 @@ struct cir_check {
     int limit;
 };
 
+/* The parser stores unescaped printable ASCII. Reject oversized words
+   before packing so no suffix can alias a supported descriptor. */
+static uint64_t cir_word(const char *s, size_t length) {
+    uint64_t word = 0;
+    for (size_t i = 0; i < length; ++i)
+        word |= (uint64_t)(unsigned char)s[i] << (8*i);
+    return word;
+}
+
 static unsigned primitive_type(node v) {
-    if (!shape(v, "kind name") || strcmp(str_field(v, "kind"), "primitive")) return 0;
-    const char *s = str_field(v, "name");
-    return !strcmp(s,"bool") ? T_BOOL : !strcmp(s,"u32") ? T_U32 : !strcmp(s,"u64") ? T_U64 : 0;
+    if (!shape(v, "kind name")) return 0;
+    const char *kind = str_field(v, "kind"), *name = str_field(v, "name");
+    size_t n = strlen(name);
+    if (strlen(kind) != 9 || n > 8) return 0;
+    uint64_t tag = ailig_declaration_body(38, cir_word(kind,8), (unsigned char)kind[8],
+                                         0, cir_word(name,n));
+    return tag <= T_U64 ? (unsigned)tag : 0;
 }
 
 static unsigned port_type(const struct cir_check *c, node v) {
     const char *id = str_field(v, "type_sha256");
-    for (unsigned i = 1; i <= T_U64; ++i)
-        if (c->hash[i] && !strcmp(c->hash[i], id)) return i;
+    if (strlen(id) != 64) return 0;
+    /* Each registered descriptor has passed identity(). Cursor = 8*tag + chunk. */
+    uint64_t cursor = 8;
+    while (cursor >= 8 && cursor < 32) {
+        const char *hash = c->hash[cursor >> 3];
+        size_t offset = (cursor & 7) * 8;
+        uint64_t next = ailig_declaration_body(39, cir_word(id + offset,8),
+            hash ? cir_word(hash + offset,8) : 0, cursor, hash != NULL);
+        if (next <= T_U64) return (unsigned)next;
+        if (next <= cursor) return 0;
+        cursor = next;
+    }
     return 0;
 }
 

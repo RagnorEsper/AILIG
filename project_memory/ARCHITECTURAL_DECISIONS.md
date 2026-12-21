@@ -74,3 +74,7 @@ O host confere os limites de alocação antes de aplicar a capacidade da ação 
 A busca por nome pode encerrar na primeira chave maior porque o parser
 rejeita duplicatas e ordem não crescente antes de iniciar a consulta.
 A comparação da lista do esquema exige a sequência completa de campos.
+
+O evento 38 reutiliza declaration.primitive e restringe seu resultado ao
+subconjunto escalar do CIR. O evento 39 percorre identificadores de tipos
+já validados. O host conserva a tabela e verifica limites e avanço do cursor.

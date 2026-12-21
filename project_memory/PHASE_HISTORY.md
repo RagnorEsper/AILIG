@@ -649,3 +649,15 @@ e UBSan sem detecção de vazamentos. O ZIP M9 verificado reproduziu os
 estágios 1 a 3 nas duas séries locais. SHA-256 do leitor
 `dfdb55840ed0ff2d645df8979b16bddad3d705a0a3628408efa1849cc4d01121`.
 M10 aberto. A validação semântica continua parcialmente em C.
+
+## 2026-12-21 · Tipos escalares e portas (base 4469a9f)
+
+Eventos 38 e 39 de declaration.body. test_json.c passou na base e na
+revisão, incluindo 192 alterações de um caractere nos identificadores
+dos três tipos. A revisão passou com ASan e UBSan sem detecção de vazamentos.
+O leitor da base reproduziu o assembly dos seis componentes novos.
+Uma execução preliminar com alterações simultâneas de fontes foi descartada.
+Duas preparações limpas com o ZIP M9 verificado e quatro séries locais
+reproduziram os estágios 1 a 3. SHA-256 do leitor
+`d7aedc4e88ff1b7a0f6c7a63f1a7937555753484dfc34ce49afb3bc23a2f8f42`.
+M10 aberto. Registro de tipos e validação de assinaturas ainda usam C.

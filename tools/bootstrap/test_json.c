@@ -53,7 +53,57 @@ static int fields(void) {
     return ok;
 }
 
+static int descriptor(const struct cir_check *c, const char *src, unsigned expected) {
+    size_t length = strlen(src);
+    struct cj_parser p = {.src=src, .size=length, .strings=malloc(length+1)};
+    if (!p.strings) exit(2);
+    memcpy(p.strings,src,length+1);
+    int ok = cj_parse(&p,0) && p.pos == length &&
+        (c ? port_type(c,p.nodes) : primitive_type(p.nodes)) == expected;
+    free(p.nodes);
+    free(p.strings);
+    return ok;
+}
+
+static int types(void) {
+    char src[160], hashes[3][65];
+    struct cir_check c = {0};
+    const char *names[] = {"bool","u32","u64","u8","i32","u128","boolx","u32extra9",""};
+    for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
+        snprintf(src,sizeof src,"{\"kind\":\"primitive\",\"name\":\"%s\"}",names[i]);
+        if (!descriptor(NULL,src,i<3 ? i+1 : 0)) return 0;
+    }
+    if (!descriptor(NULL,"{\"kind\":\"primitivX\",\"name\":\"bool\"}",0) ||
+        !descriptor(NULL,"{\"kind\":\"primitive\",\"name\":false}",0)) return 0;
+    for (unsigned i=0; i<3; ++i) {
+        memset(hashes[i],'a',64);
+        hashes[i][63] = 'b'+i;
+        hashes[i][64] = 0;
+        c.hash[i+1] = hashes[i];
+    }
+    for (unsigned i=0; i<3; ++i) {
+        snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s\"}",hashes[i]);
+        if (!descriptor(&c,src,i+1)) return 0;
+        for (unsigned j=0; j<64; ++j) {
+            char *byte = strchr(src,':')+2+j;
+            *byte = 'f';
+            if (!descriptor(&c,src,0)) return 0;
+            *byte = hashes[i][j];
+        }
+        if (i == 2) {
+            snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s0\"}",hashes[i]);
+            if (!descriptor(&c,src,0)) return 0;
+            snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s\"}",hashes[i]);
+        }
+        c.hash[i+1] = NULL;
+        if (!descriptor(&c,src,0)) return 0;
+        c.hash[i+1] = hashes[i];
+    }
+    return descriptor(&c,"{}",0) && descriptor(&c,"{\"type_sha256\":\"abc\"}",0);
+}
+
 int main(void) {
+    if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
     if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
