@@ -1,10 +1,14 @@
 """Run the same functional cases against native recognizers."""
 from pathlib import Path
+import platform
+import signal
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from ailig import g_memory_0_4
+from ailig.backends.x86_64_scalar_0_1 import _assembly, canonical_bytes
 from tools.bootstrap import native, test_body, test_flow, test_graph, test_module, test_scan, test_signature
 from tools.bootstrap.lower import compile_tokens
 from tools.bootstrap.replay import replay
@@ -100,3 +104,133 @@ end
                 compile_tokens(module, source.replace(b"return n", b"return unknown"))
             with self.assertRaises(ValueError):
                 compile_tokens(module, source.replace(b"u64", b"u8"))
+
+
+# Development backend only. The pinned M9 is audited separately.
+FIXTURES = Path(__file__).with_name("fixtures")
+
+
+def source(name):
+    return (FIXTURES / (name + ".ailig")).read_text(encoding="utf-8")
+
+
+def compile_source(text, symbol="ailig_entry", traps=True, startup=False):
+    raw = canonical_bytes(g_memory_0_4.compile(text))
+    return _assembly(raw, terminal_traps=traps, entry_symbol=symbol,
+                     split_function=None, partition=None, provider_raw=None,
+                     export_provider=False, laboratory_startup=startup)[0]
+
+
+HARNESS = r"""
+#include <stdint.h>
+#include <sys/resource.h>
+extern uint64_t ailig_cell(uint64_t *,uint64_t);
+extern uint64_t ailig_index(uint64_t *,uint64_t);
+extern uint64_t ailig_local(uint64_t,uint64_t);
+extern uint64_t ailig_short(uint64_t,uint64_t);
+extern uint64_t ailig_write(uint64_t *,uint64_t);
+int main(int argc, char **argv) {
+    struct rlimit core = {0,0};
+    if (setrlimit(RLIMIT_CORE,&core)) return 99;
+    uint64_t values[32];
+    for (unsigned i=0; i<32; ++i) values[i]=UINT64_MAX-i;
+    if (argc == 2) {
+        switch (argv[1][0]) {
+            case 'a': ailig_index(values,32); break;
+            case 'b': ailig_index(values,UINT64_MAX); break;
+            case 'c': ailig_local(0,32); break;
+            case 'd': ailig_local(0,UINT64_MAX); break;
+            case 'e': ailig_cell(0,7); break;
+            case 'f': ailig_index((uint64_t *)((char *)values+1),0); break;
+            case 'g': ailig_index((uint64_t *)(UINTPTR_MAX-7),0); break;
+            case 'h': ailig_short(0,3); break;
+            case 'i': ailig_write(values,32); break;
+        }
+        return 90;
+    }
+    for (unsigned i=0; i<32; ++i) {
+        if (ailig_index(values,i)!=UINT64_MAX-i || ailig_local(99,i)!=i) return 1;
+    }
+    if (ailig_cell(&values[0],42)!=42 || values[0]!=42) return 2;
+    if (ailig_write(values,31)!=31 || values[31]!=31 || values[30]!=UINT64_MAX-30) return 3;
+    if (ailig_short(0,0)!=UINT64_MAX || ailig_short(0,2)!=17) return 4;
+    return 0;
+}
+"""
+
+
+def shortened(n, values):
+    return source("local_buffer").replace('"length":32', f'"length":{n}').replace(
+        "[" + ",".join(map(str, range(32))) + "]", "[" + ",".join(map(str, values)) + "]")
+
+
+@unittest.skipUnless((platform.system(), platform.machine()) == ("Linux", "x86_64"),
+                     "requires Linux x86-64 and GNU cc")
+class BufferTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        cls.binary = root / "probe"
+        write = source("indexed_buffer").replace(
+            "type u64 =", 'type unit = {"kind":"primitive","name":"unit"}\ntype u64 =').replace(
+            "let answer:", 'let stored:unit = ref.store {"effects":["memory"],"inputs":'
+            '[{"name":"reference","source":"cell:value","type":"ref"},'
+            '{"name":"value","source":"param:index","type":"u64"}]}\nlet answer:')
+        programs = {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
+                    "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
+                    "write": write}
+        (root / "probe.c").write_text(HARNESS)
+        (root / "probe.s").write_bytes(b"".join(compile_source(text, "ailig_"+name)
+                                                for name,text in programs.items()))
+        subprocess.run(["cc","-Wall","-Wextra","-Werror","-Wl,-z,noexecstack",
+                        "probe.c","probe.s","-o","probe"],cwd=root,check=True)
+
+    def test_values(self):
+        subprocess.run([self.binary], check=True, timeout=5)
+
+    def test_traps(self):
+        for mode in "abcdefghi":
+            with self.subTest(mode=mode):
+                result = subprocess.run([self.binary,mode], timeout=5)
+                self.assertEqual(result.returncode,-signal.SIGILL)
+
+    def test_contract(self):
+        for name in ("indexed_buffer","borrowed_cell","local_buffer"):
+            with self.assertRaisesRegex(ValueError, "terminal traps"):
+                compile_source(source(name),traps=False)
+        with self.assertRaisesRegex(ValueError, "laboratory startup"):
+            compile_source(source("borrowed_cell"),startup=True)
+        with self.assertRaisesRegex(ValueError, "4096"):
+            compile_source(shortened(512,range(512)))
+
+    def test_lifetime(self):
+        lines = source("local_buffer").splitlines()
+        i = next(i for i,line in enumerate(lines) if line.startswith("let released"))
+        lines[i-1], lines[i] = lines[i], lines[i-1]
+        with self.assertRaisesRegex(ValueError, "expired"):
+            compile_source("\n".join(lines)+"\n")
+        with self.assertRaisesRegex(ValueError, "unreleased"):
+            compile_source("\n".join(lines[:i-1]+lines[i:])+"\n")
+
+    def test_public_emitter_matches_source_and_cir(self):
+        from hashlib import sha256
+        import shutil
+        from ailig.backends.x86_64_scalar_0_1 import emit
+
+        target = FIXTURES.parents[2] / "docs/fixtures/ailig_m3_target_abi_0_1.json"
+        assembler = Path(shutil.which("as")).resolve()
+        pin = sha256(assembler.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("borrowed_cell", "indexed_buffer", "local_buffer"):
+                with self.subTest(name=name):
+                    src = FIXTURES / (name + ".ailig")
+                    cir = root / "module.json"
+                    cir.write_bytes(canonical_bytes(g_memory_0_4.compile(source(name))))
+                    a, b = root / "source.o", root / "cir.o"
+                    emit(src, target, assembler, pin, a, source=True, terminal_traps=True)
+                    emit(cir, target, assembler, pin, b, terminal_traps=True)
+                    self.assertEqual(a.read_bytes(), b.read_bytes())
+                    self.assertEqual(a.read_bytes()[:4], b"\x7fELF")

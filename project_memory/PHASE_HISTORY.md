@@ -679,3 +679,15 @@ O [teste de memória](../bootstrap/native-buffer-audit.txt) registrou a
 rejeição de referências de entrada e de vetor local. Os cinco leitores
 aceitaram o controle de célula local. A ligação sem a ponte C falhou nas
 três rotinas layout_*. M10 aberto, sem reprodução independente nesta etapa.
+
+## 2026-12-21 · Vetores no backend de desenvolvimento (base 8454f9d)
+
+O emissor x86-64 do checkout gerou objetos ELF idênticos por fonte e por
+CIR para borrowed_cell, indexed_buffer e local_buffer. Testes executaram
+índices 0 a 31, escrita em célula e vetor, vetor local de três elementos e
+nove casos de interrupção por SIGILL. Foram verificadas rejeições de uso
+após liberação, alocação sem liberação, quadro excessivo, falta de traps e
+entrada de laboratório incompatível. Passaram 30 testes de bootstrap e
+Flow, 41 testes do emissor M4 e o teste de links de continuidade.
+O M9 distribuído permanece intacto. A reconstrução preservou o leitor
+anterior. O suporte aos três exemplos no leitor nativo ainda está pendente.

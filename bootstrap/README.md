@@ -921,3 +921,37 @@ exclusividade e retorno. Repetir a auditoria no compilador estendido e nos
 estágios reconstruídos. A auditoria do M9 permanece uma linha de base
 histórica. O aceite do M10 ainda exige remover o host C e reproduzir
 o compilador completo fora do ambiente de desenvolvimento.
+
+### Vetores no backend de desenvolvimento
+
+A partir da base `8454f9d`, o emissor de desenvolvimento
+`ailig/backends/x86_64_scalar_0_1.py` aceita os três programas da auditoria
+em Linux x86-64. O pacote M9 original e o leitor reconstruído continuam
+no caminho anterior. A auditoria histórica usa o ZIP e não mede o emissor
+deste checkout. Para executar os testes do novo caminho, use
+
+```sh
+python -m unittest -v tools.bootstrap.test_native.BufferTests
+```
+
+O subconjunto aceita uma função freestanding com um bloco, retorno u64,
+efeito memory e dois argumentos. O primeiro é u64 ou referência única a
+u64 ou vetor fixo de u64. O segundo é u64. O programa pode alocar vetores
+locais inicializados por literal, indexar, ler, gravar e liberar. A liberação
+invalida as referências derivadas. A compilação rejeita uma alocação local
+sem liberação. O quadro completo, incluindo temporários, é limitado a
+4096 bytes nesta implementação. A inicialização de laboratório aceita
+somente entradas escalares.
+
+Para o primeiro argumento por referência, o chamador fornece em RDI uma
+região exclusiva, viva, acessível e alinhada a oito bytes, com pelo menos
+o tamanho declarado no tipo. RSI contém o segundo argumento e RAX devolve
+o resultado. O emissor exige `--terminal-traps`. Ponteiro nulo, desalinhamento,
+estouro do intervalo de endereços e índice fora dos limites desviam para
+`ud2`. O código não consegue verificar o tamanho real da alocação externa,
+se a memória está mapeada ou se outro ponteiro a compartilha.
+
+A próxima etapa é representar esse subconjunto no leitor nativo, validar o
+CIR de memória antes da emissão e comparar os objetos e o comportamento
+dos cinco leitores com o emissor de desenvolvimento. Preservar o controle
+M4 e a auditoria do pacote histórico.

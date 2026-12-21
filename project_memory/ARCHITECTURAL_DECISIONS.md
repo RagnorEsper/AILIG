@@ -90,3 +90,13 @@ O ZIP M9 verificado é a base histórica. A extensão de memória precisa de uma
 revisão identificada separadamente. A aceitação pelo frontend não garante
 emissão nativa. Comparar o controle escalar, a célula emprestada, a referência
 a vetor e o vetor local. Registrar quais rotas de compilação foram testadas.
+
+## M10 · Referências e vetores no emissor de desenvolvimento
+
+O caminho experimental de memória 0.4 exige interrupções terminais,
+um único bloco e comprimento estático para vetores de u64. O código testa
+o índice sem sinal antes de calcular o endereço. O chamador garante tamanho,
+validade e exclusividade da região externa. O compilador acompanha as origens
+das referências, rejeita liberação de memória emprestada e invalida referências
+derivadas de uma alocação liberada. A limitação de 4096 bytes do quadro é
+local ao emissor. O caminho escalar existente e o ZIP M9 ficam preservados.
