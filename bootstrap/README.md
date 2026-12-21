@@ -864,3 +864,60 @@ em 8 e vale 8 × tipo + índice do trecho (0 a 7). O evento avança, passa
 ao próximo candidato ou retorna 0 a 3. O host verifica o comprimento de
 64 bytes, fornece os trechos da tabela validada por identity e confere o
 avanço antes de ler novamente. A verificação de identidade permanece em C.
+
+### Validação e emissão após bbaae6b
+
+Os eventos de `declaration.body` recebem quatro palavras após o seletor.
+Os nomes ASCII são empacotados em ordem little-endian. O host lê os
+campos, verifica a identidade dos descritores e mantém as tabelas.
+
+| Eventos | Decisões em AILIG |
+|---|---|
+| 40–42 | ABI da função, efeitos, resultado, admissão de portas, limite cumulativo de parâmetros |
+| 43–45 | Visibilidade, avanço das entradas, aridade, tipo de retorno e resolução local ou por parâmetro |
+| 46–49 | Despacho de operações e terminadores, aceitação de dígitos, limites u32/u64 e acumulação decimal |
+| 50 | Registro de primitivos ou encaminhamento de assinatura após verificação da ordem e do perfil |
+| 51 | Seleção de 35 instruções escalares. Os sete bytes baixos carregam o mnemônico e o byte alto seleciona um dos 16 formatos de operandos |
+| 52–54 | Largura de campos de registro, operações de memória e deslocamentos da movimentação na pilha |
+
+A validação e a emissão consultam as mesmas decisões para constantes,
+referências, chamadas e terminadores. O código C ainda mantém os formatos
+de operandos, a serialização, a árvore, a tabela de símbolos e o controle
+dos percursos. O emissor Flow ainda usa Python.
+
+### Diagnóstico da memória indexada
+
+Após `from_m9.sh`, execute na raiz com o pacote Linux original e um
+diretório inexistente para a auditoria de ligação.
+
+```sh
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip ./build-m10
+sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit-host
+```
+
+A primeira auditoria verifica o pacote antes de importá-lo, compila os
+quatro exemplos em CIR, tenta emitir e montar assembly e consulta os cinco
+leitores em quatro modos. O código 0 significa suporte nas rotas testadas,
+1 indica capacidade ausente e 2 indica falha de infraestrutura ou do
+controle. Nenhum código gerado por esses exemplos é executado.
+Veja [o registro da execução](native-buffer-audit.txt).
+
+O controle M4 usa dois escalares e uma célula local. Os casos
+[borrowed_cell](../tools/bootstrap/fixtures/borrowed_cell.ailig) e
+[indexed_buffer](../tools/bootstrap/fixtures/indexed_buffer.ailig)
+exigem uma referência de entrada. O caso
+[local_buffer](../tools/bootstrap/fixtures/local_buffer.ailig) preserva a
+assinatura escalar, aloca um vetor local de 32 u64 e seleciona um elemento
+com índice dinâmico. O frontend do M9 aceita os três casos. O backend
+distribuído restringe a entrada a dois u64 com resultado u64 e a alocação
+local a uma célula u64. Separar o provedor também não resolve o caso,
+pois o backend exclui módulos de memória da compilação particionada.
+
+O próximo trabalho é estender o backend de desenvolvimento sem modificar
+o pacote histórico. Começar pelo vetor local, conferir limites antes de
+calcular endereços, validar os índices 0, 31 e 32 e a duração do empréstimo.
+Depois definir o contrato de referência externa com tamanho, alinhamento,
+exclusividade e retorno. Repetir a auditoria no compilador estendido e nos
+estágios reconstruídos. A auditoria do M9 permanece uma linha de base
+histórica. O aceite do M10 ainda exige remover o host C e reproduzir
+o compilador completo fora do ambiente de desenvolvimento.

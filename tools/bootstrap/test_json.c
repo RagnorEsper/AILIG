@@ -102,7 +102,52 @@ static int types(void) {
     return descriptor(&c,"{}",0) && descriptor(&c,"{\"type_sha256\":\"abc\"}",0);
 }
 
+static int policy(void) {
+    static const struct {
+        const char *raw;
+        unsigned type;
+        int accepted;
+        uint64_t value;
+    } cases[] = {
+        {"true",T_BOOL,1,1}, {"false",T_BOOL,1,0}, {"0",T_BOOL,0,0},
+        {"4294967295",T_U32,1,UINT32_MAX}, {"4294967296",T_U32,0,0},
+        {"18446744073709551615",T_U64,1,UINT64_MAX},
+        {"18446744073709551616",T_U64,0,0}, {"true",T_U64,0,0}
+    };
+    for (size_t i=0; i<sizeof cases/sizeof *cases; ++i) {
+        struct cj v = {.raw=cases[i].raw, .bytes=strlen(cases[i].raw)};
+        uint64_t value = 0;
+        if (cir_literal(&v,cases[i].type,&value) != cases[i].accepted ||
+            (cases[i].accepted && value != cases[i].value)) return 0;
+    }
+    if (cir_operation("call.pure") != 1 || cir_operation("call.purex") ||
+        cir_operation("const.u64") != 2 || cir_operation("const") ||
+        cir_terminator("jump") != 2 || cir_terminator("branch") != 3 ||
+        cir_terminator("return") != 1 || cir_terminator("returns")) return 0;
+    for (unsigned i=2; i<=36; ++i) {
+        uint64_t plan = ailig_declaration_body(51,i,0,0,0);
+        if (!(plan & 255) || !(plan >> 56) || (plan >> 56)>16) return 0;
+    }
+    return ailig_declaration_body(40,cir_label("ailig"),cir_label("function"),1,3)==1 &&
+           !ailig_declaration_body(40,cir_label("ailig"),cir_label("function"),0,3) &&
+           !ailig_declaration_body(41,3,0,1,1) &&
+           ailig_declaration_body(42,MAX_ITEMS-1,1,0,0)==1 &&
+           !ailig_declaration_body(42,MAX_ITEMS,1,0,0) &&
+           !ailig_declaration_body(42,MAX_ITEMS+1,0,0,0) &&
+           ailig_declaration_body(43,'t',1,1,0)==2 &&
+           !ailig_declaration_body(43,'f',1,1,0) &&
+           !ailig_declaration_body(44,2,2,1,3) &&
+           ailig_declaration_body(44,2,2,0,3)==1 &&
+           ailig_declaration_body(45,cir_label(":value"),cir_label("param:"),11,0)==3 &&
+           !ailig_declaration_body(50,1,0,1,0) &&
+           !ailig_declaration_body(51,37,0,0,0) &&
+           !ailig_declaration_body(52,cir_label("i32"),0,0,0) &&
+           !ailig_declaration_body(53,cir_label("ref.load"),'x',0,0) &&
+           ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
+}
+
 int main(void) {
+    if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
     if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
     if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||

@@ -20,15 +20,7 @@ struct frame_amd64 {
 };
 
 static unsigned slot_amd64(struct frame_amd64 *f, node input) {
-    const char *ref = str_field(input,"source");
-    size_t n = strlen(ref);
-    /* The validator rejects the only ambiguous binding, param:value. */
-    uint64_t offset = UINT64_MAX;
-    if (n > 6 && !strcmp(ref+n-6,":value"))
-        offset = scope_get(f->values,ref,n-6);
-    if (offset == UINT64_MAX && !strncmp(ref,"param:",6))
-        offset = scope_get(f->args,ref+6,n-6);
-    return (unsigned)offset;
+    return (unsigned)cir_binding(f->values,f->args,str_field(input,"source"));
 }
 
 static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct records *functions,
@@ -53,51 +45,33 @@ static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct recor
     if (outgoing) emit(out,"    addq $%u, %%rsp\n",outgoing);
 }
 
-/* Each byte selects one instruction. Opcodes and their order are produced
-   by declaration.instruction. The renderer never interpolates source text. */
+/* Event 51 returns up to seven mnemonic bytes and a one-based operand
+   form. Never interpret a generated string as a printf format. */
 static void render_amd64(struct json_buf *out, struct frame_amd64 *f,
                          uint64_t plan, unsigned right) {
     if (plan <= 1) { out->error = -1; return; }
     while (plan && !out->error) {
-        unsigned op = plan & 255;
+        uint64_t line = ailig_declaration_body(51,plan & 255,0,0,0);
         plan >>= 8;
-        switch (op) {
-        case 2: emit(out,"    andq %u(%%rsp), %%rax\n",right); break;
-        case 3: emit(out,"    orq %u(%%rsp), %%rax\n",right); break;
-        case 4: emit(out,"    xorq $1, %%rax\n"); break;
-        case 5: emit(out,"    xorq %u(%%rsp), %%rax\n",right); break;
-        case 6: emit(out,"    notq %%rax\n"); break;
-        case 7: emit(out,"    movl %u(%%rsp), %%ecx\n",right); break;
-        case 8: emit(out,"    cmpl $64, %%ecx\n"); break;
-        case 9: case 13: case 21: case 36:
-            f->trap = 1;
-            emit(out,"    %s %s_overflow\n",op==9 ? "jae" : op==13 ? "je" :
-                 op==21 ? "jc" : "jne",f->symbol);
-            break;
-        case 10: emit(out,"    shlq %%cl, %%rax\n"); break;
-        case 11: emit(out,"    shrq %%cl, %%rax\n"); break;
-        case 12: emit(out,"    cmpq $0, %u(%%rsp)\n",right); break;
-        case 14: emit(out,"    xorq %%rdx, %%rdx\n"); break;
-        case 15: emit(out,"    divq %u(%%rsp)\n",right); break;
-        case 16: emit(out,"    movq %%rdx, %%rax\n"); break;
-        case 17: emit(out,"    addq %u(%%rsp), %%rax\n",right); break;
-        case 18: emit(out,"    subq %u(%%rsp), %%rax\n",right); break;
-        case 19: emit(out,"    imulq %u(%%rsp), %%rax\n",right); break;
-        case 20: emit(out,"    mulq %u(%%rsp)\n",right); break;
-        case 22: emit(out,"    movq $-1, %%rdx\n"); break;
-        case 23: emit(out,"    movq $0, %%rdx\n"); break;
-        case 24: emit(out,"    cmovcq %%rdx, %%rax\n"); break;
-        case 25: emit(out,"    testq %%rdx, %%rdx\n"); break;
-        case 26: emit(out,"    cmovneq %%rdx, %%rax\n"); break;
-        case 27: emit(out,"    cmpq %u(%%rsp), %%rax\n",right); break;
-        case 28: case 29: case 30: case 31: case 32: {
-            static const char *const codes[] = {"e","b","be","a","ae"};
-            emit(out,"    set%s %%al\n",codes[op-28]);
-            break;
-        }
-        case 33: emit(out,"    movzbl %%al, %%eax\n"); break;
-        case 34: emit(out,"    movl %%eax, %%edx\n"); break;
-        case 35: emit(out,"    cmpq %%rdx, %%rax\n"); break;
+        char mnemonic[8] = {0};
+        for (unsigned i = 0; i < 7; ++i) mnemonic[i] = (char)(line >> (8*i));
+        switch (line >> 56) {
+        case 1: emit(out,"    %s %u(%%rsp), %%rax\n",mnemonic,right); break;
+        case 2: emit(out,"    %s $1, %%rax\n",mnemonic); break;
+        case 3: emit(out,"    %s %%rax\n",mnemonic); break;
+        case 4: emit(out,"    %s %u(%%rsp), %%ecx\n",mnemonic,right); break;
+        case 5: emit(out,"    %s $64, %%ecx\n",mnemonic); break;
+        case 6: f->trap = 1; emit(out,"    %s %s_overflow\n",mnemonic,f->symbol); break;
+        case 7: emit(out,"    %s %%cl, %%rax\n",mnemonic); break;
+        case 8: emit(out,"    %s $0, %u(%%rsp)\n",mnemonic,right); break;
+        case 9: emit(out,"    %s %%rdx, %%rdx\n",mnemonic); break;
+        case 10: emit(out,"    %s %u(%%rsp)\n",mnemonic,right); break;
+        case 11: emit(out,"    %s %%rdx, %%rax\n",mnemonic); break;
+        case 12: emit(out,"    %s $-1, %%rdx\n",mnemonic); break;
+        case 13: emit(out,"    %s $0, %%rdx\n",mnemonic); break;
+        case 14: emit(out,"    %s %%al\n",mnemonic); break;
+        case 15: emit(out,"    %s %%al, %%eax\n",mnemonic); break;
+        case 16: emit(out,"    %s %%eax, %%edx\n",mnemonic); break;
         default: out->error = -1; return;
         }
     }
@@ -107,14 +81,15 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
                             struct records *functions, node v, unsigned dest) {
     const char *op = str_field(v,"op"), *id = str_field(v,"id");
     node inputs = member(v,"inputs"), first = inputs + 1;
-    if (!strncmp(op,"const.",6)) {
-        node lit = member(first,"literal");
-        unsigned long long value = 0;
-        if (*lit->raw == 't') value = 1;
-        else if (*lit->raw != 'f')
-            for (size_t i = 0; i < lit->bytes; ++i) value = value * 10 + (lit->raw[i] - '0');
-        emit(out,"    movabsq $0x%llx, %%rax\n",value);
-    } else if (!strcmp(op,"call.pure")) {
+    unsigned operation = cir_operation(op);
+    if (operation == 2) {
+        uint64_t value;
+        if (!cir_literal(member(first,"literal"),port_type(f->check,first),&value)) {
+            out->error = -1;
+            return;
+        }
+        emit(out,"    movabsq $0x%llx, %%rax\n",(unsigned long long)value);
+    } else if (operation == 1) {
         call_amd64(out,f,functions,str_field(v,"callee"),inputs);
     } else {
         emit(out,"    movq %u(%%rsp), %%rax\n",slot_amd64(f,first));
@@ -149,11 +124,11 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
         operation_amd64(out,f,functions,op,offset);
     if (out->error) return;
     node end = member(block,"terminator");
-    const char *kind = str_field(end,"kind");
-    if (!strcmp(kind,"return")) {
+    unsigned action = cir_terminator(str_field(end,"kind"));
+    if (action == 1) {
         emit(out,"    movq %u(%%rsp), %%rax\n    jmp %s_return\n",
              slot_amd64(f,member(end,"value")),f->symbol);
-    } else if (!strcmp(kind,"jump")) {
+    } else if (action == 2) {
         edge_amd64(out,f,str_field(end,"target"),member(end,"arguments"));
     } else {
         emit(out,"    cmpq $0, %u(%%rsp)\n    je %s_block%u_false\n",

@@ -306,7 +306,24 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block cirport(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 39
     let match:bool = u64.eq event code
-    branch match then circompare(expected,output,state,word) else dataop(event,expected,output,state,word)
+    branch match then circompare(expected,output,state,word) else policy(event,expected,output,state,word)
+  block policy(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let first:u64 = 40
+    let last:u64 = 50
+    let low:bool = u64.le first event
+    let high:bool = u64.le event last
+    let inside:bool = call logicaland low high
+    branch inside then dispatchcir(event,expected,output,state,word) else machinecode(event,expected,output,state,word)
+  block machinecode(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 51
+    let match:bool = u64.eq event code
+    branch match then mnemonic(expected) else storage(event,expected,output,state,word)
+  block mnemonic(op:u64)
+    let line:u64 = call machine op
+    return line
+  block dispatchcir(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let value:u64 = call cirpolicy expected output state word event
+    return value
   block circompare(actual:u64,expected:u64,state:u64,valid:u64)
     let eight:u64 = 8
     let limit:u64 = 32
@@ -342,6 +359,92 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block selectop(family:u64,mode:u64,op:u64,signature:u64)
     let code:u64 = call instruction family mode op signature
     return code
+  block storage(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 52
+    let match:bool = u64.eq event code
+    branch match then widthof(expected) else memoryname(event,expected,output,state,word)
+  block widthof(name:u64)
+    let tag:u64 = call primitive name
+    jump unsignedbyte(tag)
+  block unsignedbyte(tag:u64)
+    let code:u64 = 2119
+    let match:bool = u64.eq tag code
+    let bytes:u64 = 1
+    branch match then done(bytes) else unsignedshort(tag)
+  block unsignedshort(tag:u64)
+    let code:u64 = 4167
+    let match:bool = u64.eq tag code
+    let bytes:u64 = 2
+    branch match then done(bytes) else unsignedint(tag)
+  block unsignedint(tag:u64)
+    let code:u64 = 8263
+    let match:bool = u64.eq tag code
+    let bytes:u64 = 4
+    branch match then done(bytes) else unsignedlong(tag)
+  block unsignedlong(tag:u64)
+    let code:u64 = 16455
+    let match:bool = u64.eq tag code
+    let bytes:u64 = 8
+    branch match then done(bytes) else cirinvalid()
+  block memoryname(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 53
+    let match:bool = u64.eq event code
+    branch match then allocname(expected,output) else memmove(event,expected,output,state,word)
+  block allocname(head:u64,tail:u64)
+    let prefix:u64 = 8028911400341300589
+    let suffix:u64 = 99
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let match:bool = call logicaland a b
+    let kind:u64 = 1
+    branch match then done(kind) else storename(head,tail)
+  block storename(head:u64,tail:u64)
+    let prefix:u64 = 8245937480787191154
+    let suffix:u64 = 101
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let match:bool = call logicaland a b
+    let kind:u64 = 2
+    branch match then done(kind) else loadname(head,tail)
+  block loadname(head:u64,tail:u64)
+    let prefix:u64 = 7233184986959340914
+    let suffix:u64 = 0
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let match:bool = call logicaland a b
+    let kind:u64 = 3
+    branch match then done(kind) else freename(head,tail)
+  block freename(head:u64,tail:u64)
+    let prefix:u64 = 7306371753669649773
+    let suffix:u64 = 0
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let match:bool = call logicaland a b
+    let kind:u64 = 4
+    branch match then done(kind) else cirinvalid()
+  block memmove(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 54
+    let match:bool = u64.eq event code
+    branch match then moveplan(expected,output,state,word) else dataop(event,expected,output,state,word)
+  block moveplan(code:u64,first:u64,index:u64,second:u64)
+    let free:u64 = 4
+    let release:bool = u64.eq code free
+    branch release then cirinvalid() else movevalue(code,first,index,second)
+  block movevalue(code:u64,first:u64,index:u64,second:u64)
+    let store:u64 = 2
+    let write:bool = u64.eq code store
+    branch write then movebytes(first,second) else moveslot(first,index)
+  block moveslot(first:u64,index:u64)
+    let two:u64 = 2
+    let slot:u64 = u64.add.wrapping index two
+    jump movebytes(slot,first)
+  block movebytes(dest:u64,src:u64)
+    let bits:u32 = 32
+    let scale:u32 = 3
+    let high:u64 = u64.shl dest bits
+    let pair:u64 = u64.or high src
+    let offsets:u64 = u64.shl pair scale
+    return offsets
   block dataop(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let layout:u64 = 36
     let record:bool = u64.eq event layout
@@ -1002,6 +1105,219 @@ fn bound(index:u64,tag:u64) -> u64
     let result:u64 = u64.or size digit
     return result
 end
+fn cirpolicy(a:u64,b:u64,c:u64,d:u64,event:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 40
+    let match:bool = u64.eq event code
+    branch match then descriptor(a,b,c,d) else event41(a,b,c,d,event)
+  block event41(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 41
+    let match:bool = u64.eq event code
+    branch match then port(a,b,c,d) else event42(a,b,c,d,event)
+  block event42(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 42
+    let match:bool = u64.eq event code
+    branch match then capacity(a,b) else event43(a,b,c,d,event)
+  block event43(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 43
+    let match:bool = u64.eq event code
+    branch match then visibility(a,b,c) else event44(a,b,c,d,event)
+  block event44(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 44
+    let match:bool = u64.eq event code
+    branch match then signature(a,b,c,d) else event45(a,b,c,d,event)
+  block event45(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 45
+    let match:bool = u64.eq event code
+    branch match then reference(a,b,c) else event46(a,b,c,d,event)
+  block event46(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 46
+    let match:bool = u64.eq event code
+    branch match then operation(a,b,c) else event47(a,b,c,d,event)
+  block event47(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 47
+    let match:bool = u64.eq event code
+    branch match then literal(a,b,c) else event48(a,b,c,d,event)
+  block event48(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 48
+    let match:bool = u64.eq event code
+    branch match then terminator(a) else event49(a,b,c,d,event)
+  block event49(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 49
+    let match:bool = u64.eq event code
+    branch match then accumulate(a,b) else event50(a,b,c,d,event)
+  block event50(a:u64,b:u64,c:u64,d:u64,event:u64)
+    let code:u64 = 50
+    let match:bool = u64.eq event code
+    branch match then registertype(a,b,c) else reject()
+  block descriptor(a:u64,b:u64,c:u64,d:u64)
+    let abi:u64 = 444150344033
+    let function:u64 = 7957695015192261990
+    let one:u64 = 1
+    let three:u64 = 3
+    let native:bool = u64.eq a abi
+    let callable:bool = u64.eq b function
+    let pure:bool = u64.eq c one
+    let low:bool = u64.le one d
+    let high:bool = u64.le d three
+    let result:bool = call logicaland low high
+    let typed:bool = call logicaland native callable
+    let clean:bool = call logicaland pure result
+    let valid:bool = call logicaland typed clean
+    branch valid then accept() else reject()
+  block port(a:u64,b:u64,c:u64,d:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let low:bool = u64.le one a
+    let high:bool = u64.le a three
+    let scalar:bool = call logicaland low high
+    let registered:bool = u64.eq b one
+    let named:bool = u64.eq c one
+    let ordered:bool = u64.eq d one
+    let known:bool = call logicaland scalar registered
+    let canonical:bool = call logicaland named ordered
+    let valid:bool = call logicaland known canonical
+    branch valid then done(a) else reject()
+  block capacity(a:u64,b:u64)
+    let limit:u64 = 1048576
+    let remaining:u64 = u64.sub.wrapping limit a
+    let inside:bool = u64.le a limit
+    let room:bool = u64.le b remaining
+    let valid:bool = call logicaland inside room
+    branch valid then accept() else reject()
+  block visibility(a:u64,b:u64,c:u64)
+    let yes:u64 = 116
+    let no:u64 = 102
+    let one:u64 = 1
+    let exported:bool = u64.eq a yes
+    let local:bool = u64.eq a no
+    let selected:bool = u64.eq b one
+    let sorted:bool = u64.eq c one
+    let flag:bool = call logicalor exported local
+    let valid:bool = call logicaland sorted flag
+    branch valid then selectedentry(exported,selected) else reject()
+  block selectedentry(exported:bool,selected:bool)
+    branch selected then requireexport(exported) else accept()
+  block requireexport(exported:bool)
+    let advance:u64 = 2
+    branch exported then done(advance) else reject()
+  block signature(a:u64,b:u64,c:u64,d:u64)
+    let zero:u64 = 0
+    let edge:bool = u64.eq c zero
+    let same:bool = u64.eq c d
+    let result:bool = call logicalor edge same
+    let arity:bool = u64.eq a b
+    let valid:bool = call logicaland arity result
+    branch valid then accept() else reject()
+  block reference(a:u64,b:u64,c:u64)
+    let suffix:u64 = 111555003905594
+    let prefix:u64 = 64241460732272
+    let six:u64 = 6
+    let local:bool = u64.eq a suffix
+    let param:bool = u64.eq b prefix
+    let long:bool = u64.lt six c
+    let value:bool = call logicaland local long
+    branch value then localref(param) else paramref(param)
+  block localref(param:bool)
+    let both:u64 = 3
+    branch param then done(both) else accept()
+  block paramref(param:bool)
+    let argument:u64 = 2
+    branch param then done(argument) else reject()
+  block operation(a:u64,b:u64,c:u64)
+    let callhead:u64 = 8247621637288780131
+    let last:u64 = 101
+    let constant:u64 = 51077687701347
+    let head:bool = u64.eq a callhead
+    let tail:bool = u64.eq b last
+    let direct:bool = call logicaland head tail
+    let literal:bool = u64.eq c constant
+    branch direct then accept() else constantop(literal)
+  block constantop(literal:bool)
+    let code:u64 = 2
+    branch literal then done(code) else reject()
+  block literal(a:u64,b:u64,c:u64)
+    let one:u64 = 1
+    let boolean:bool = u64.eq a one
+    branch boolean then truth(b) else decimal(a,b,c)
+  block truth(b:u64)
+    let yes:u64 = 116
+    let no:u64 = 102
+    let t:bool = u64.eq b yes
+    let f:bool = u64.eq b no
+    let valid:bool = call logicalor t f
+    branch valid then accept() else reject()
+  block decimal(a:u64,b:u64,c:u64)
+    let two:u64 = 2
+    let three:u64 = 3
+    let narrow:bool = u64.eq a two
+    let wide:bool = u64.eq a three
+    let valid:bool = call logicalor narrow wide
+    branch valid then digits(b,c,narrow) else reject()
+  block digits(b:u64,c:u64,narrow:bool)
+    let base:u64 = 48
+    let digit:u64 = u64.sub.wrapping b base
+    let ten:u64 = 10
+    let valid:bool = u64.lt digit ten
+    branch valid then width(c,digit,narrow) else reject()
+  block width(c:u64,digit:u64,narrow:bool)
+    let small:u64 = 4294967295
+    branch narrow then fits(c,digit,small) else large(c,digit)
+  block large(c:u64,digit:u64)
+    let max:u64 = 18446744073709551615
+    jump fits(c,digit,max)
+  block fits(c:u64,digit:u64,max:u64)
+    let ten:u64 = 10
+    let remaining:u64 = u64.sub.wrapping max digit
+    let bound:u64 = u64.div.checked remaining ten
+    let valid:bool = u64.le c bound
+    branch valid then accept() else reject()
+  block terminator(a:u64)
+    let ret:u64 = 121437875889522
+    let match:bool = u64.eq a ret
+    branch match then accept() else target(a)
+  block target(a:u64)
+    let transfer:u64 = 1886221674
+    let match:bool = u64.eq a transfer
+    let code:u64 = 2
+    branch match then done(code) else condition(a)
+  block condition(a:u64)
+    let conditional:u64 = 114776262931042
+    let match:bool = u64.eq a conditional
+    let code:u64 = 3
+    branch match then done(code) else reject()
+  block accumulate(a:u64,b:u64)
+    let ten:u64 = 10
+    let base:u64 = 48
+    let digit:u64 = u64.sub.wrapping b base
+    let shifted:u64 = u64.mul.wrapping a ten
+    let next:u64 = u64.add.wrapping shifted digit
+    return next
+  block registertype(a:u64,b:u64,c:u64)
+    let one:u64 = 1
+    let zero:u64 = 0
+    let three:u64 = 3
+    let ordered:bool = u64.eq b one
+    let profile:bool = u64.eq c one
+    let allowed:bool = call logicaland ordered profile
+    let scalar:bool = u64.le a three
+    let valid:bool = call logicaland allowed scalar
+    let other:bool = u64.eq a zero
+    branch valid then registerkind(a,other) else reject()
+  block registerkind(a:u64,other:bool)
+    let function:u64 = 4
+    branch other then done(function) else scalarid(a)
+  block scalarid(a:u64)
+    return a
+  block done(value:u64)
+    return value
+  block accept()
+    let one:u64 = 1
+    return one
+  block reject()
+    let zero:u64 = 0
+    return zero
+end
 fn compare(d:u64,expected:u64,prior:u64) -> u64
   block entry(d:u64,expected:u64,prior:u64)
     let zero:u64 = 0
@@ -1380,6 +1696,188 @@ fn logicalor(a:bool,b:bool) -> bool
     return value
   block no(value:bool)
     return value
+end
+fn machine(op:u64) -> u64
+  block entry(op:u64)
+    let id:u64 = 2
+    let match:bool = u64.eq op id
+    let andq:u64 = 72057595940335201
+    branch match then done(andq) else op3(op)
+  block op3(op:u64)
+    let id:u64 = 3
+    let match:bool = u64.eq op id
+    let orq:u64 = 72057594045362799
+    branch match then done(orq) else op4(op)
+  block op4(op:u64)
+    let id:u64 = 4
+    let match:bool = u64.eq op id
+    let xorq:u64 = 144115189979180920
+    branch match then done(xorq) else op5(op)
+  block op5(op:u64)
+    let id:u64 = 5
+    let match:bool = u64.eq op id
+    let xorq:u64 = 72057595941252984
+    branch match then done(xorq) else op6(op)
+  block op6(op:u64)
+    let id:u64 = 6
+    let match:bool = u64.eq op id
+    let notq:u64 = 216172784017239918
+    branch match then done(notq) else op7(op)
+  block op7(op:u64)
+    let id:u64 = 7
+    let match:bool = u64.eq op id
+    let movl:u64 = 288230377971412845
+    branch match then done(movl) else op8(op)
+  block op8(op:u64)
+    let id:u64 = 8
+    let match:bool = u64.eq op id
+    let cmpl:u64 = 360287972008947043
+    branch match then done(cmpl) else op9(op)
+  block op9(op:u64)
+    let id:u64 = 9
+    let match:bool = u64.eq op id
+    let jae:u64 = 432345564234211690
+    branch match then done(jae) else op10(op)
+  block op10(op:u64)
+    let id:u64 = 10
+    let match:bool = u64.eq op id
+    let shlq:u64 = 504403160168425587
+    branch match then done(shlq) else op11(op)
+  block op11(op:u64)
+    let id:u64 = 11
+    let match:bool = u64.eq op id
+    let shrq:u64 = 504403160168818803
+    branch match then done(shrq) else op12(op)
+  block op12(op:u64)
+    let id:u64 = 12
+    let match:bool = u64.eq op id
+    let cmpq:u64 = 576460754206616931
+    branch match then done(cmpq) else op13(op)
+  block op13(op:u64)
+    let id:u64 = 13
+    let match:bool = u64.eq op id
+    let je:u64 = 432345564227593578
+    branch match then done(je) else op14(op)
+  block op14(op:u64)
+    let id:u64 = 14
+    let match:bool = u64.eq op id
+    let xorq:u64 = 648518348244676472
+    branch match then done(xorq) else op15(op)
+  block op15(op:u64)
+    let id:u64 = 15
+    let match:bool = u64.eq op id
+    let divq:u64 = 720575942282864996
+    branch match then done(divq) else op16(op)
+  block op16(op:u64)
+    let id:u64 = 16
+    let match:bool = u64.eq op id
+    let movq:u64 = 792633536320794477
+    branch match then done(movq) else op17(op)
+  block op17(op:u64)
+    let id:u64 = 17
+    let match:bool = u64.eq op id
+    let addq:u64 = 72057595940332641
+    branch match then done(addq) else op18(op)
+  block op18(op:u64)
+    let id:u64 = 18
+    let match:bool = u64.eq op id
+    let subq:u64 = 72057595940205939
+    branch match then done(subq) else op19(op)
+  block op19(op:u64)
+    let id:u64 = 19
+    let match:bool = u64.eq op id
+    let imulq:u64 = 72058081188867433
+    branch match then done(imulq) else op20(op)
+  block op20(op:u64)
+    let id:u64 = 20
+    let match:bool = u64.eq op id
+    let mulq:u64 = 720575942282212717
+    branch match then done(mulq) else op21(op)
+  block op21(op:u64)
+    let id:u64 = 21
+    let match:bool = u64.eq op id
+    let jc:u64 = 432345564227593066
+    branch match then done(jc) else op22(op)
+  block op22(op:u64)
+    let id:u64 = 22
+    let match:bool = u64.eq op id
+    let movq:u64 = 864691130358722413
+    branch match then done(movq) else op23(op)
+  block op23(op:u64)
+    let id:u64 = 23
+    let match:bool = u64.eq op id
+    let movq:u64 = 936748724396650349
+    branch match then done(movq) else op24(op)
+  block op24(op:u64)
+    let id:u64 = 24
+    let match:bool = u64.eq op id
+    let cmovcq:u64 = 792758206419922275
+    branch match then done(cmovcq) else op25(op)
+  block op25(op:u64)
+    let id:u64 = 25
+    let match:bool = u64.eq op id
+    let testq:u64 = 648518833626375540
+    branch match then done(testq) else op26(op)
+  block op26(op:u64)
+    let id:u64 = 26
+    let match:bool = u64.eq op id
+    let cmovneq:u64 = 824551731893333347
+    branch match then done(cmovneq) else op27(op)
+  block op27(op:u64)
+    let id:u64 = 27
+    let match:bool = u64.eq op id
+    let cmpq:u64 = 72057595941121379
+    branch match then done(cmpq) else op28(op)
+  block op28(op:u64)
+    let id:u64 = 28
+    let match:bool = u64.eq op id
+    let sete:u64 = 1008806318233118067
+    branch match then done(sete) else op29(op)
+  block op29(op:u64)
+    let id:u64 = 29
+    let match:bool = u64.eq op id
+    let setb:u64 = 1008806318182786419
+    branch match then done(setb) else op30(op)
+  block op30(op:u64)
+    let id:u64 = 30
+    let match:bool = u64.eq op id
+    let setbe:u64 = 1008806751974483315
+    branch match then done(setbe) else op31(op)
+  block op31(op:u64)
+    let id:u64 = 31
+    let match:bool = u64.eq op id
+    let seta:u64 = 1008806318166009203
+    branch match then done(seta) else op32(op)
+  block op32(op:u64)
+    let id:u64 = 32
+    let match:bool = u64.eq op id
+    let setae:u64 = 1008806751957706099
+    branch match then done(setae) else op33(op)
+  block op33(op:u64)
+    let id:u64 = 33
+    let match:bool = u64.eq op id
+    let movzbl:u64 = 1080983080786095981
+    branch match then done(movzbl) else op34(op)
+  block op34(op:u64)
+    let id:u64 = 34
+    let match:bool = u64.eq op id
+    let movl:u64 = 1152921506426548077
+    branch match then done(movl) else op35(op)
+  block op35(op:u64)
+    let id:u64 = 35
+    let match:bool = u64.eq op id
+    let cmpq:u64 = 792633536320400739
+    branch match then done(cmpq) else op36(op)
+  block op36(op:u64)
+    let id:u64 = 36
+    let match:bool = u64.eq op id
+    let jne:u64 = 432345564234215018
+    branch match then done(jne) else invalid()
+  block done(value:u64)
+    return value
+  block invalid()
+    let zero:u64 = 0
+    return zero
 end
 export fn main(event:u64,state:u64,word:u64) -> u64
   block entry(event:u64,state:u64,word:u64)

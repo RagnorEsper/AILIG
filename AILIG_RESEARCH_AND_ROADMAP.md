@@ -423,7 +423,7 @@ permanecem na trilha de autonomia, com as dependências descritas abaixo.
 ### M10 — Compilador em AILIG e bootstrap reproduzível — em desenvolvimento
 
 A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
-reproduz os seis reconhecedores em [Linux sem Python ou Rust](bootstrap/README.md#reconstrução-sem-python-e-rust). O controlador usa C e o compilador completo ainda depende de Python.
+reproduz os seis reconhecedores em [Linux sem Python ou Rust](bootstrap/README.md#reconstrução-sem-python-e-rust). O controlador usa C e o compilador completo ainda depende de Python. O [diagnóstico de memória indexada](bootstrap/README.md#diagnóstico-da-memória-indexada) documenta os limites do M9 para referências externas e vetores locais.
 
 Depende da distribuição validada no M9 para o primeiro alvo Linux x86-64.
 Preservar o compilador inicial e registrar sua origem, versão, dependências e hash.

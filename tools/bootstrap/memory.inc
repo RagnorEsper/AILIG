@@ -11,7 +11,6 @@ struct m4 {
     struct m4_op ops[M4_MAX];
     unsigned count, ret;
 };
-static const char *const m4_names[] = {"", "mem.alloc", "ref.store", "ref.load", "mem.free"};
 static const char *const m4_types[] = {"", "u64", "ref", "unit"};
 #define M4_U "{\"kind\":\"primitive\",\"name\":\"u64\"}"
 #define M4_R "{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":" M4_U "}"
@@ -103,14 +102,17 @@ static int m4_valid_name(const char *s) {
 
 static int m4_check(struct m4 *m, unsigned *types) {
     if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
-        strcmp(m->param[0],m->param[1])>=0 || !m->count) return 0;
+        !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
     types[0]=types[1]=M4_NUM;
     unsigned live=0;
     for (unsigned i=0;i<m->count;i++) {
         struct m4_op *v=&m->ops[i];
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
         for (unsigned j=0;j<i;j++) if (!strcmp(v->id,m->ops[j].id)) return 0;
-        for (unsigned j=1;j<=4;j++) if (!strcmp(v->opcode,m4_names[j])) v->kind=j;
+        size_t n=strlen(v->opcode);
+        if (n<8 || n>9) return 0;
+        v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
+            (unsigned char)v->opcode[8],0,0);
         v->first=m4_find(m,v->x,i);
         v->second=m4_find(m,v->y,i);
         if (!v->kind || v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
@@ -135,7 +137,7 @@ static void freestanding_api(struct json_buf *api, const char *module, char hash
         emit(&types[i],"{\"profile\":\"freestanding\",\"read_only\":true,"
              "\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":%s}",descriptors[i]);
         seal(&types[i],types[i].len-1,"type_sha256",hashes[i]);
-        for (unsigned j=i;j && strcmp(hashes[order[j-1]],hashes[order[j]])>0;j--) {
+        for (unsigned j=i;j && cj_before(hashes[order[j]],hashes[order[j-1]]);j--) {
             unsigned tmp=order[j]; order[j]=order[j-1]; order[j-1]=tmp;
         }
     }
@@ -211,16 +213,16 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
 }
 
 static void m4_assembly(struct json_buf *out, const struct m4 *m) {
-    unsigned frame=((m->count+2)*8+7)/16*16+8;
+    unsigned frame=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
     emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\n"
          "ailig_entry:\n    subq $%u, %%rsp\n    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n"
          "    jmp ailig_entry_block0\nailig_entry_block0:\n",frame);
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        if (v->kind==4) continue;
-        unsigned src=v->kind==2 ? v->second : v->first;
-        unsigned dest=v->kind==2 ? v->first : i+2;
-        emit(out,"    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",8*src,8*dest);
+        uint64_t move=ailig_declaration_body(54,v->kind,v->first,i,v->second);
+        if (!move) continue;
+        unsigned src=(uint32_t)move, dest=move>>32;
+        emit(out,"    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",src,dest);
     }
     emit(out,"    movq %u(%%rsp), %%rax\n    jmp ailig_entry_return\nailig_entry_return:\n"
          "    addq $%u, %%rsp\n    ret\n.size ailig_entry,.-ailig_entry\n"

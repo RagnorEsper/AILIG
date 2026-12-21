@@ -661,3 +661,21 @@ Duas preparações limpas com o ZIP M9 verificado e quatro séries locais
 reproduziram os estágios 1 a 3. SHA-256 do leitor
 `d7aedc4e88ff1b7a0f6c7a63f1a7937555753484dfc34ce49afb3bc23a2f8f42`.
 M10 aberto. Registro de tipos e validação de assinaturas ainda usam C.
+
+## 2026-12-21 · Tipos, emissão escalar e memória (base bbaae6b)
+
+Os eventos 40–54 de declaration.body passam decisões de validação e
+emissão para AILIG. O assembly dos seis componentes coincidiu com o
+emitido pela base para o novo CIR. Dois ciclos de reconstrução com o ZIP
+M9 reproduziram os estágios 1, 2 e 3. SHA-256 do leitor
+`3842a1008c0da5c02714564958936ada66e416c567d9e1fec09d706ba84362eb`.
+Os 25 testes de test_scopes, test_native e test_flow_amd64 passaram.
+test_json.c passou com ASan e UBSan sem detecção de vazamentos.
+Nos 37 exemplos .ailig, os três modos --validate, --cir e --asm coincidiram
+com a base em código de saída e canais de texto. Em cada modo 2 foram
+aceitos e 35 rejeitados. Isso mede regressão e evidencia cobertura parcial.
+
+O [teste de memória](../bootstrap/native-buffer-audit.txt) registrou a
+rejeição de referências de entrada e de vetor local. Os cinco leitores
+aceitaram o controle de célula local. A ligação sem a ponte C falhou nas
+três rotinas layout_*. M10 aberto, sem reprodução independente nesta etapa.

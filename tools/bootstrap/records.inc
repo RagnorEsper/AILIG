@@ -95,12 +95,9 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
     for (unsigned i=0;i<r->count;i++) {
         struct r_field *f=&r->fields[i];
         if (!m4_valid_name(f->name) || !m4_valid_name(f->value) ||
-            (i && strcmp(r->fields[i-1].name,f->name)>=0)) return 0;
-        static const char *const names[]={"u8","u16","u32","u64"};
-        unsigned k=0;
-        while (k<4 && strcmp(f->type,names[k])) k++;
-        if (k==4) return 0;
-        f->bytes=1u<<k;
+            (i && !cj_before(r->fields[i-1].name,f->name))) return 0;
+        f->bytes=(unsigned)ailig_declaration_body(52,cir_label(f->type),0,0,0);
+        if (!f->bytes || f->bytes>8) return 0;
         unsigned width=f->bytes;
         if (output) {
             unsigned j=0;

@@ -78,3 +78,15 @@ A comparação da lista do esquema exige a sequência completa de campos.
 O evento 38 reutiliza declaration.primitive e restringe seu resultado ao
 subconjunto escalar do CIR. O evento 39 percorre identificadores de tipos
 já validados. O host conserva a tabela e verifica limites e avanço do cursor.
+
+## M10 · Decisões compartilhadas e limite do compilador inicial
+
+A seleção das instruções escalares fornece mnemônicos e formatos de
+operandos separados. O host conserva os formatos fixos e nunca interpreta
+o mnemônico como string de formatação. Validador e emissor usam o mesmo
+classificador de referências, operações, literais e terminadores.
+
+O ZIP M9 verificado é a base histórica. A extensão de memória precisa de uma
+revisão identificada separadamente. A aceitação pelo frontend não garante
+emissão nativa. Comparar o controle escalar, a célula emprestada, a referência
+a vetor e o vetor local. Registrar quais rotas de compilação foram testadas.
