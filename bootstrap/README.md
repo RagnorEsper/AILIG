@@ -838,3 +838,14 @@ A ação 175 calcula o comprimento positivo em u32 entre início e fim
 exclusivo, tanto em bytes quanto em nós. A ação 183 inicia a capacidade
 em 128 ou dobra a anterior dentro do limite. Ambas devolvem zero em erro.
 O host C mantém a memória, os índices e a execução dos eventos.
+
+### Campos do esquema CIR
+
+A ação 191 compara o byte atual da chave com o da lista de nomes do
+esquema. A ação 199 procura um nome exato nas chaves já ordenadas pelo
+parser. Em ambas, 0 interrompe sem sucesso, 1 indica igualdade até o fim
+e 2 avança um byte. O retorno 3 consome o espaço entre nomes no modo
+191 ou pula uma chave menor no modo 199. A ação 207 recebe o tamanho
+da subárvore do valor e o número de nós restantes a partir da chave.
+Retorna o deslocamento até a próxima chave, ou zero para intervalo
+inválido. O host C percorre os ponteiros e fornece os nomes do esquema.

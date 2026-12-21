@@ -637,3 +637,15 @@ de aceitação, posição, bytes, tamanho da subárvore ou contagem nos nós ace
 from_m9.sh confirmou os três estágios nas duas séries locais com o ZIP M9.
 SHA-256 do leitor: 2b8a242fe6a0dcb497166f7ba7371de0b1ed6060957bc14c1e9fcb124af53ec9.
 O M10 permanece aberto.
+
+## 2026-12-21 · Campos do esquema CIR (base 2c7ade3)
+
+Ações 191, 199 e 207 para nomes, busca ordenada e deslocamento entre campos.
+Em 12.000 consultas locais com semente 191, a forma e o índice retornado
+coincidiram com a base (6.000 formas exatas e 4.866 buscas com resultado).
+Os dois leitores aceitaram os seis componentes completos e rejeitaram
+36 variantes com um campo da raiz removido. test_json.c passou com ASan
+e UBSan sem detecção de vazamentos. O ZIP M9 verificado reproduziu os
+estágios 1 a 3 nas duas séries locais. SHA-256 do leitor
+`dfdb55840ed0ff2d645df8979b16bddad3d705a0a3628408efa1849cc4d01121`.
+M10 aberto. A validação semântica continua parcialmente em C.

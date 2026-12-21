@@ -82,4 +82,4 @@ novo. Preserve a distinção entre este resultado e o aceite do compilador compl
 Para a revisão com ações 151 e 159, use o ZIP Linux interno do artefato
 17181427249 da execução 50195304738 e prepare_m9.py conforme bootstrap/README.md.
 O ELF histórico anterior não implementa essas ações. Verifique o manifesto,
-execute from_m9.sh e test_json.c. Confira as ações 167, 175 e 183 com test_json.c. Retome por shape e pela travessia dos campos em check_cir.inc.
+execute from_m9.sh e test_json.c. Confira as ações 167, 175 e 183 com test_json.c. As ações 191, 199 e 207 comparam nomes e calculam o avanço entre campos. C mantém os ponteiros, as listas do esquema e o despacho. Retome por primitive_type e port_type em check_cir.inc.

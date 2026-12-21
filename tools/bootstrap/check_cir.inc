@@ -138,24 +138,46 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
     }
 }
 
-static int shape(node v, const char *keys) {
-    if (!v || *v->raw != '{') return 0;
-    node k = v + 1;
+/* The parser guarantees strictly ordered keys. A lookup can stop at
+   the first greater key. Schema mode instead consumes a space-separated
+   list of nonempty field names in lockstep with the object. */
+enum { CJ_SCHEMA = 191, CJ_LOOKUP = 199, CJ_STRIDE = 207 };
+
+static node cj_fields(node v, const char *expected, unsigned mode) {
+    if (!v || *v->raw != '{' || !v->span) return NULL;
+    node k = v + 1, end = v + v->span;
     for (size_t i = 0; i < v->count; ++i) {
-        size_t n = strcspn(keys, " ");
-        if (!n || strlen(k->text) != n || memcmp(k->text, keys, n)) return 0;
-        keys += n;
-        if (*keys) ++keys;
-        k += 1 + k[1].span;
+        if (end - k < 2 || !k->text) return NULL;
+        const char *actual = k->text;
+        if (mode == CJ_SCHEMA && (!*actual || !*expected)) return NULL;
+        const char *start = expected;
+        uint64_t event;
+        for (;;) {
+            event = ailig_module_main(mode, (unsigned char)*actual, (unsigned char)*expected);
+            if (event != 2) break;
+            ++actual;
+            ++expected;
+        }
+        if (mode == CJ_LOOKUP && event == 1) return k + 1;
+        if (mode == CJ_SCHEMA && event == 1) {
+            return i + 1 == v->count && k[1].span == (size_t)(end - k - 1) ? v : NULL;
+        }
+        if (event != 3) return NULL;
+        if (mode == CJ_SCHEMA) ++expected;
+        else expected = start;
+        size_t step = ailig_module_main(CJ_STRIDE, k[1].span, end - k);
+        if (!step || step > (size_t)(end - k)) return NULL;
+        k += step;
     }
-    return !*keys;
+    return mode == CJ_SCHEMA && !v->count && !*expected && k == end ? v : NULL;
+}
+
+static int shape(node v, const char *keys) {
+    return cj_fields(v, keys, CJ_SCHEMA) != NULL;
 }
 
 static node member(node v, const char *name) {
-    if (!v || *v->raw != '{') return NULL;
-    for (node k = v + 1; k < v + v->span; k += 1 + k[1].span)
-        if (!strcmp(k->text, name)) return k + 1;
-    return NULL;
+    return cj_fields(v, name, CJ_LOOKUP);
 }
 
 static const char *str_field(node v, const char *name) {

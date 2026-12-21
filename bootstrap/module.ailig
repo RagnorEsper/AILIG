@@ -598,7 +598,48 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block growth(action:u64,first:u64,second:u64)
     let code:u64 = 183
     let match:bool = u64.eq action code
-    branch match then treecapacity(second,first) else classification(action,first,second)
+    branch match then treecapacity(second,first) else schemafield(action,first,second)
+  block schemafield(action:u64,first:u64,second:u64)
+    let code:u64 = 191
+    let match:bool = u64.eq action code
+    branch match then fieldbyte(first,second) else lookupfield(action,first,second)
+  block fieldbyte(actual:u64,expected:u64)
+    let space:u64 = 32
+    let boundary:bool = u64.eq expected space
+    branch boundary then fieldend(actual) else exactbyte(actual,expected)
+  block fieldend(actual:u64)
+    let zero:u64 = 0
+    let endkey:bool = u64.eq actual zero
+    let more:u64 = 3
+    branch endkey then extentdone(more) else invalidframe()
+  block lookupfield(action:u64,first:u64,second:u64)
+    let code:u64 = 199
+    let match:bool = u64.eq action code
+    branch match then lookupbyte(first,second) else fieldstride(action,first,second)
+  block lookupbyte(actual:u64,expected:u64)
+    let earlier:bool = u64.lt actual expected
+    let skip:u64 = 3
+    branch earlier then extentdone(skip) else exactbyte(actual,expected)
+  block exactbyte(actual:u64,expected:u64)
+    let equal:bool = u64.eq actual expected
+    branch equal then matchedbyte(actual) else invalidframe()
+  block matchedbyte(bytevalue:u64)
+    let zero:u64 = 0
+    let finished:bool = u64.eq bytevalue zero
+    let found:u64 = 1
+    branch finished then extentdone(found) else advancekey()
+  block fieldstride(action:u64,first:u64,second:u64)
+    let code:u64 = 207
+    let match:bool = u64.eq action code
+    branch match then stride(second,first) else classification(action,first,second)
+  block stride(remaining:u64,span:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let present:bool = u64.lt zero span
+    let fits:bool = u64.lt span remaining
+    let valid:bool = call logicaland present fits
+    let step:u64 = u64.add.wrapping span one
+    branch valid then extentdone(step) else invalidframe()
   block treecapacity(limit:u64,used:u64)
     let zero:u64 = 0
     let empty:bool = u64.eq used zero

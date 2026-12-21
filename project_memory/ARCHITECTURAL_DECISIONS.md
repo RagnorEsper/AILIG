@@ -70,3 +70,7 @@ incremental usa o terminador zero apenas no subconjunto ASCII sem escapes.
 A ação 167 preserva o tipo do contêiner separadamente do estado sintático.
 Assim, após o estado 4, o próximo fechamento depende do tipo correto.
 O host confere os limites de alocação antes de aplicar a capacidade da ação 183.
+
+A busca por nome pode encerrar na primeira chave maior porque o parser
+rejeita duplicatas e ordem não crescente antes de iniciar a consulta.
+A comparação da lista do esquema exige a sequência completa de campos.

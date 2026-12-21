@@ -34,7 +34,30 @@ static int metadata(void) {
     return ok;
 }
 
+static int fields(void) {
+    const char src[] = "{\"a\":{\"ab\":0},\"aa\":[{},1],\"ab\":\"found\",\"z\":{}}";
+    char strings[sizeof src];
+    memcpy(strings, src, sizeof src);
+    struct cj_parser p = {.src=src, .size=sizeof(src)-1, .strings=strings};
+    int ok = cj_parse(&p,0) && p.pos == p.size;
+    node root = p.nodes;
+    ok = ok && shape(root,"a aa ab z") && !shape(root,"a aa ab") &&
+         !shape(root,"a ab aa z") && !shape(root,"a aa ab z zz") &&
+         !shape(root,"a aa abc z") && !shape(root,"a aa a z") &&
+         !shape(root,"a  aa ab z") && !shape(root,"") &&
+         shape(member(root,"a"),"ab") && shape(member(root,"z"),"") &&
+         !shape(member(root,"aa"),"") && !member(root,"") &&
+         !member(root,"aaa") && !member(root,"zz") && !member(root,"b") &&
+         !strcmp(str_field(root,"ab"),"found") && !member(member(root,"aa"),"ab");
+    free(p.nodes);
+    return ok;
+}
+
 int main(void) {
+    if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }
+    if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
+        ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
+        return 1;
     if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }
     if (ailig_module_main(167,'0',((uint64_t)UINT32_MAX << 8) | 2) ||
         ailig_module_main(175,7,7) || ailig_module_main(175,8,7) ||
