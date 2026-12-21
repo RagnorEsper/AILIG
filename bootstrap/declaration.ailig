@@ -421,11 +421,67 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
     let b:bool = u64.eq tail suffix
     let match:bool = call logicaland a b
     let kind:u64 = 4
+    branch match then done(kind) else indexname(head,tail)
+  block indexname(head:u64,tail:u64)
+    let prefix:u64 = 7306085893530871154
+    let suffix:u64 = 120
+    let a:bool = u64.eq head prefix
+    let b:bool = u64.eq tail suffix
+    let match:bool = call logicaland a b
+    let kind:u64 = 5
     branch match then done(kind) else cirinvalid()
   block memmove(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 54
     let match:bool = u64.eq event code
-    branch match then moveplan(expected,output,state,word) else dataop(event,expected,output,state,word)
+    branch match then moveplan(expected,output,state,word) else bufferpolicy(event,expected,output,state,word)
+  block bufferpolicy(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 55
+    let match:bool = u64.eq event code
+    branch match then indexref(expected,output) else buffersize(event,expected,output,state,word)
+  block indexref(index:u64,reference:u64)
+    let scalar:u64 = 1
+    let array:u64 = 5
+    let a:bool = u64.eq index scalar
+    let b:bool = u64.eq reference array
+    let valid:bool = call logicaland a b
+    let result:u64 = 2
+    branch valid then done(result) else cirinvalid()
+  block buffersize(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 56
+    let match:bool = u64.eq event code
+    branch match then bufferframe(expected,output) else bufferlife(event,expected,output,state,word)
+  block bufferlife(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 57
+    let match:bool = u64.eq event code
+    branch match then releasebuffer(expected,output,state,word) else dataop(event,expected,output,state,word)
+  block releasebuffer(active:u64,allocation:u64,extra:u64,source:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let live:bool = u64.eq active one
+    let local:bool = u64.lt one allocation
+    let empty:bool = u64.eq extra zero
+    let owner:bool = u64.eq allocation source
+    let allocated:bool = call logicaland live local
+    let single:bool = call logicaland empty owner
+    let valid:bool = call logicaland allocated single
+    let unit:u64 = 3
+    branch valid then done(unit) else cirinvalid()
+  block bufferframe(base:u64,count:u64)
+    let limit:u64 = 4096
+    let max:u64 = 512
+    let one:u64 = 1
+    let shift:u32 = 1
+    let bits:u32 = 4
+    let rounded:u64 = u64.add.wrapping count one
+    let pairs:u64 = u64.shr rounded shift
+    let bytes:u64 = u64.shl pairs bits
+    let size:u64 = u64.add.wrapping base bytes
+    let a:bool = u64.le base limit
+    let b:bool = u64.le count max
+    let c:bool = u64.le size limit
+    let room:bool = call logicaland a b
+    let valid:bool = call logicaland room c
+    branch valid then done(size) else cirinvalid()
   block moveplan(code:u64,first:u64,index:u64,second:u64)
     let free:u64 = 4
     let release:bool = u64.eq code free

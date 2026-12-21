@@ -100,3 +100,13 @@ validade e exclusividade da região externa. O compilador acompanha as origens
 das referências, rejeita liberação de memória emprestada e invalida referências
 derivadas de uma alocação liberada. A limitação de 4096 bytes do quadro é
 local ao emissor. O caminho escalar existente e o ZIP M9 ficam preservados.
+
+## M10 · Integração de vetores no leitor nativo
+
+A representação de memória M4 é usada tanto para a fonte quanto para o
+CIR. Reconstituir o documento canônico e comparar todos os bytes antes
+de emitir assembly. O host mantém slots separados para ponteiros e
+escalares, uma alocação local de vetor e referências derivadas. AILIG
+valida o par índice/referência e o quadro de pilha e autoriza a liberação
+somente pelo proprietário ativo. A opção --readers-only mantém o controle
+histórico visível e permite testar o avanço dos leitores separadamente.

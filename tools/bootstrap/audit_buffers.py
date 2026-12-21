@@ -13,7 +13,7 @@ import zipfile
 DIGEST = "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439"
 
 
-def audit(package, build, tmp):
+def audit(package, build, tmp, readers_only=False):
     if hashlib.sha256(package.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("unexpected M9 Linux package")
     with zipfile.ZipFile(package) as z:
@@ -27,7 +27,7 @@ def audit(package, build, tmp):
         for run in ("run1", "run2") for stage in ("stage2", "stage3")]
     fixtures = Path(__file__).resolve().parent / "fixtures"
     control = tmp / "examples/m4_stack_u64.ailig"
-    missing = False
+    native_missing = m9_missing = False
     for src in [control, *(fixtures / (name + ".ailig") for name in
                             ("borrowed_cell", "indexed_buffer", "local_buffer"))]:
         source = src.read_bytes()
@@ -41,18 +41,18 @@ def audit(package, build, tmp):
             if src == control:
                 raise
             print("M9 emitter rejected:", exc)
-            missing = True
+            m9_missing = True
             asm = None
         else:
             subprocess.run(["as", "--64", "-o", tmp / "probe.o", "-"], input=asm, check=True)
             print("M9 assembled", len(asm))
-        for mode, data in (("--validate", source), ("--check-cir", raw),
+        for mode, data in (("--validate", source), ("--cir", source), ("--check-cir", raw),
                            ("--asm", source), ("--asm-cir", raw)):
             accepted = 0
             for reader in readers:
                 run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=15)
                 if run.returncode == 1 and src != control:
-                    missing = True
+                    native_missing = True
                     continue
                 run.check_returncode()
                 if mode.startswith("--asm"):
@@ -60,20 +60,23 @@ def audit(package, build, tmp):
                         raise ValueError(f"{reader} {mode}: incorrect assembly")
                     subprocess.run(["as", "--64", "-o", tmp / "native.o", "-"],
                                    input=run.stdout, check=True)
-                elif run.stdout != b"ok\n":
+                elif run.stdout != (raw if mode == "--cir" else b"ok\n"):
                     raise ValueError(f"{reader} {mode}: unexpected verdict")
                 accepted += 1
             print(mode, f"{accepted}/{len(readers)}")
-    return int(missing)
+    print("M9 emission:", "incomplete" if m9_missing else "passed")
+    print("Native readers:", "incomplete" if native_missing else "passed")
+    return int(native_missing or (m9_missing and not readers_only))
 
 
 if __name__ == "__main__":
-    if not sys.flags.isolated or not sys.flags.no_site or len(sys.argv) != 3:
-        print("use python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD", file=sys.stderr)
+    readers_only = sys.argv[3:] == ["--readers-only"]
+    if not sys.flags.isolated or not sys.flags.no_site or (len(sys.argv) != 3 and not readers_only):
+        print("use python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD [--readers-only]", file=sys.stderr)
         sys.exit(2)
     try:
         with tempfile.TemporaryDirectory() as directory:
-            sys.exit(audit(Path(sys.argv[1]), Path(sys.argv[2]).resolve(), Path(directory)))
+            sys.exit(audit(Path(sys.argv[1]), Path(sys.argv[2]).resolve(), Path(directory), readers_only))
     except Exception as exc:
         print("audit failed:", exc, file=sys.stderr)
         sys.exit(2)

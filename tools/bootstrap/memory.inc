@@ -1,7 +1,8 @@
 /* Straight-line freestanding memory 0.4. All identifiers and source
    references are checked before printing. Only constant ABI symbols are
    emitted. Rebuilding both documents also checks every redundant field. */
-enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED };
+enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY };
+enum { M4_INDEX = 5 };
 struct m4_op {
     char id[64], opcode[24], x[80], y[80];
     unsigned kind, first, second;
@@ -10,15 +11,13 @@ struct m4 {
     char module[64], param[2][64], result[80];
     struct m4_op ops[M4_MAX];
     unsigned count, ret;
+    unsigned parameter, length, frame, base, unit, array;
+    uint64_t literal[512];
 };
-static const char *const m4_types[] = {"", "u64", "ref", "unit"};
+static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "array"};
 #define M4_U "{\"kind\":\"primitive\",\"name\":\"u64\"}"
 #define M4_R "{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":" M4_U "}"
 #define M4_V "{\"kind\":\"primitive\",\"name\":\"unit\"}"
-#define M4_F "{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[" M4_U "," M4_U "],\"result\":" M4_U "}"
-#define M4_HEAD "ailig memory 0.4\nmodule %s\nprofile freestanding\ntype ref = " M4_R \
-    "\ntype u64 = " M4_U "\ntype unit = " M4_V "\nfn main = {\"effects\":[\"memory\"]," \
-    "\"entry\":\"entry\",\"export\":true,\"parameters\":[\"u64\",\"u64\"],\"result\":\"u64\"}\n"
 #define M4_EFFECT "\"effects\":[\"memory\"],"
 #define M4_ALLOC "\"capability\":null,"
 #define M4_STACK ",\"region\":\"local\",\"representation\":\"native\",\"storage\":\"stack\""
@@ -37,12 +36,50 @@ static node m4_item(node array, unsigned i) {
     return item;
 }
 
+/* Scalar decimal parsing shares overflow checks with pure CIR. */
+static int m4_number(const char **at, uint64_t *value) {
+    const char *start=*at;
+    while (**at>='0' && **at<='9') ++*at;
+    size_t n=*at-start;
+    struct cj number={.raw=start,.bytes=n};
+    return n && n<=20 && cir_literal(&number,T_U64,value);
+}
+
+static int m4_literals(struct m4 *m, const char *s) {
+    if (!m->array || !m->length || m->length>512 || *s++!='[') return 0;
+    for (unsigned i=0;i<m->length;i++) {
+        if (i && *s++!=',') return 0;
+        if (!m4_number(&s,&m->literal[i])) return 0;
+    }
+    return *s==']';
+}
+
 /* Extract just the variable fields. Canonical re-encoding is mandatory
    before any result is returned to the caller. */
 static int m4_decode(struct m4 *m, node root) {
     node body = m4_item(member(root,"bodies"),0);
     node block = m4_item(member(body,"blocks"),0);
     node ops = member(block,"operations");
+    node desc=member(member(root,"interface"),"types");
+    if (!array_node(desc) || desc->count>6) return 0;
+    for (node d=desc+1;d<desc+desc->span;d+=d->span) {
+        node t=member(d,"type");
+        const char *kind=str_field(t,"kind");
+        if (!strcmp(kind,"function")) {
+            node first=m4_item(member(t,"parameters"),0);
+            m->parameter=!strcmp(str_field(first,"kind"),"reference") ?
+                (!strcmp(str_field(member(first,"target"),"kind"),"array") ? M4_BUF : M4_REF) : M4_NUM;
+        } else if (!strcmp(kind,"array")) m->array=1;
+        else if (!strcmp(kind,"reference")) {
+            node n=member(member(t,"target"),"length");
+            uint64_t length;
+            if (n) {
+                if (!cir_literal(n,T_U32,&length) || !length || length>2147483647) return 0;
+                m->length=(unsigned)length;
+            }
+        } else if (!strcmp(str_field(t,"name"),"unit")) m->unit=1;
+    }
+    if (!m->parameter) return 0;
     if (!array_node(ops) || ops->count > M4_MAX ||
         !m4_copy(m->module,64,str_field(member(root,"interface"),"module")) ||
         !m4_copy(m->result,80,str_field(member(member(block,"terminator"),"value"),"source"))) return 0;
@@ -51,8 +88,15 @@ static int m4_decode(struct m4 *m, node root) {
     for (node op=ops+1;op<ops+ops->span;op+=op->span) {
         struct m4_op *v=&m->ops[m->count++];
         node args=member(op,"inputs");
-        if (!m4_copy(v->opcode,24,str_field(op,"op")) || !m4_copy(v->id,64,str_field(op,"id")) ||
-            !m4_copy(v->x,80,str_field(m4_item(args,0),"source"))) return 0;
+        if (!m4_copy(v->opcode,24,str_field(op,"op")) || !m4_copy(v->id,64,str_field(op,"id"))) return 0;
+        node first=m4_item(args,0);
+        if (m->array && !strcmp(v->opcode,"mem.alloc")) {
+            node values=member(first,"literal");
+            if (!array_node(values) || values->count!=m->length || m->length>512) return 0;
+            unsigned j=0;
+            for (node a=values+1;a<values+values->span;a+=a->span)
+                if (!cir_literal(a,T_U64,&m->literal[j++])) return 0;
+        } else if (!m4_copy(v->x,80,str_field(first,"source"))) return 0;
         if (args->count==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
     }
     return 1;
@@ -64,14 +108,33 @@ static int m4_extract(struct m4 *m, char *data) {
         char *next=strchr(line,'\n');
         if (next) *next++=0;
         if (row==1 && sscanf(line,"module %63s",m->module)!=1) return 0;
-        if (row==7 && sscanf(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"u64\"},{\"name\":\"%63[^\"]",
-                             m->param[0],m->param[1])!=2) return 0;
-        if (row>=8) {
+        if (!strncmp(line,"type array = ",13)) m->array=1;
+        if (!strncmp(line,"type unit = ",12)) m->unit=1;
+        if (!strncmp(line,"type buf = ",11)) {
+            const char *at=strstr(line,"\"length\":");
+            uint64_t length;
+            if (!at) return 0;
+            at+=9;
+            if (!m4_number(&at,&length) || !length || length>2147483647) return 0;
+            m->length=(unsigned)length;
+        }
+        if (!strncmp(line,"block entry = ",14)) {
+            char type[8];
+            if (sscanf(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]",
+                       m->param[0],type,m->param[1])!=3) return 0;
+            m->parameter=!strcmp(type,"ref") ? M4_REF : !strcmp(type,"buf") ? M4_BUF : M4_NUM;
+        } else if (m->parameter) {
             if (!strncmp(line,"return ",7))
                 return sscanf(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
             if (m->count==M4_MAX) return 0;
             struct m4_op *v=&m->ops[m->count++];
             if (sscanf(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+            if (m->array && !strcmp(v->opcode,"mem.alloc")) {
+                const char *at=strstr(line,"\"literal\":");
+                if (!at || !m4_literals(m,at+10)) return 0;
+                line=next;
+                continue;
+            }
             const char *x=strstr(line,"\"source\":\"");
             if (!x || sscanf(x+10,"%79[^\"]",v->x)!=1) return 0;
             const char *y=strstr(x+10,"\"source\":\"");
@@ -103,8 +166,14 @@ static int m4_valid_name(const char *s) {
 static int m4_check(struct m4 *m, unsigned *types) {
     if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
         !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
-    types[0]=types[1]=M4_NUM;
-    unsigned live=0;
+    if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
+    if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
+    types[0]=m->parameter;
+    types[1]=M4_NUM;
+    unsigned live=0, allocation=0;
+    m->base=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
+    m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
+    if (!m->frame || m->frame>4096) return 0;
     for (unsigned i=0;i<m->count;i++) {
         struct m4_op *v=&m->ops[i];
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
@@ -113,16 +182,42 @@ static int m4_check(struct m4 *m, unsigned *types) {
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
             (unsigned char)v->opcode[8],0,0);
+        if (m->array && v->kind==1) {
+            if (allocation || !m->length || m->length>512) return 0;
+            allocation=i+2;
+            types[allocation]=M4_BUF;
+            live=1;
+            continue;
+        }
         v->first=m4_find(m,v->x,i);
         v->second=m4_find(m,v->y,i);
         if (!v->kind || v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
         unsigned second=*v->y ? types[v->second] : 0;
-        uint64_t result=ailig_declaration_body(35,v->kind,types[v->first],second,live);
+        if (v->kind==M4_INDEX) {
+            if (ailig_declaration_body(55,types[v->first],second,0,0)!=M4_REF) return 0;
+            types[i+2]=M4_REF;
+            continue;
+        }
+        if ((v->kind==2 || v->kind==4) && !m->unit) return 0;
+        if (m->array || m->parameter!=M4_NUM) {
+            if (v->kind==1) return 0;
+            if (v->kind==4) {
+                if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
+                for (unsigned j=allocation;j<i+2;j++)
+                    if (types[j]==M4_REF || types[j]==M4_BUF) types[j]=M4_RELEASED;
+                types[i+2]=M4_UNIT;
+                live=0;
+                continue;
+            }
+        }
+        uint64_t result=ailig_declaration_body(35,v->kind,types[v->first],second,
+                                              m->parameter==M4_NUM ? live : 1);
         if (result<1 || result>3) return 0;
         types[i+2]=(unsigned)result;
         if (result==M4_REF) live++;
         if (v->kind==4) { types[v->first]=M4_RELEASED; live--; }
     }
+    if (m->array && !allocation) return 0;
     m->ret=m4_find(m,m->result,m->count);
     return m->ret<m->count+2 && ailig_declaration_body(35,5,types[m->ret],0,live)==1;
 }
@@ -160,29 +255,56 @@ static void freestanding_api(struct json_buf *api, const char *module, char hash
 }
 
 static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
-    char hashes[4][65]={{0}}, hex[65];
+    char hashes[7][65]={{0}}, hex[65];
     struct json_buf api={0}, body={0};
     const char *key=source ? "type" : "type_sha256";
-    if (source) emit(&body,M4_HEAD,m->module);
-    else {
-        const char *descriptors[]={M4_F,M4_U,M4_R,M4_V};
-        freestanding_api(&api,m->module,hashes,descriptors,4);
+    char array[128], buf[256], fn[512];
+    snprintf(array,sizeof array,"{\"element\":" M4_U ",\"kind\":\"array\",\"length\":%u}",m->length);
+    snprintf(buf,sizeof buf,"{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}",array);
+    const char *arg=m->parameter==M4_BUF ? buf : m->parameter==M4_REF ? M4_R : M4_U;
+    snprintf(fn,sizeof fn,"{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,"
+             M4_U "],\"result\":" M4_U "}",arg);
+    if (source) {
+        emit(&body,"ailig memory 0.4\nmodule %s\nprofile freestanding\n",m->module);
+        if (m->array) emit(&body,"type array = %s\ntype unit = " M4_V "\n",array);
+        if (m->length) emit(&body,"type buf = %s\n",buf);
+        emit(&body,"type ref = " M4_R "\ntype u64 = " M4_U "\n");
+        if (m->unit && !m->array) emit(&body,"type unit = " M4_V "\n");
+        emit(&body,"fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,"
+             "\"parameters\":[\"%s\",\"u64\"],\"result\":\"u64\"}\n",m4_types[m->parameter]);
+        emit(&body,"block entry = [{\"name\":\"%s\",\"type\":\"%s\"},"
+             "{\"name\":\"%s\",\"type\":\"u64\"}]\n",m->param[0],m4_types[m->parameter],m->param[1]);
+    } else {
+        /* Duplicate descriptors are collapsed by freestanding_api. */
+        const char *descriptors[]={fn,M4_U,M4_R,m->unit ? M4_V : M4_U,M4_U,
+                                   m->length ? buf : M4_U,m->array ? array : M4_U};
+        freestanding_api(&api,m->module,hashes,descriptors,7);
         emit(&body,"{\"blocks\":[{\"name\":\"entry\",\"operations\":[");
     }
     const char *num=source ? "u64" : hashes[M4_NUM];
     const char *ref=source ? "ref" : hashes[M4_REF];
-    if (source) emit(&body,"block entry = [{\"name\":\"%s\",\"type\":\"u64\"},"
-                     "{\"name\":\"%s\",\"type\":\"u64\"}]\n",m->param[0],m->param[1]);
+    const char *buffer=source ? "buf" : hashes[M4_BUF];
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        unsigned op=v->kind, result=op==1 ? M4_REF : op==3 ? M4_NUM : M4_UNIT;
+        unsigned op=v->kind, result=op==1 && m->array ? M4_BUF :
+            (op==1 || op==M4_INDEX) ? M4_REF : op==3 ? M4_NUM : M4_UNIT;
         if (source) emit(&body,"let %s:%s = %s ",v->id,m4_types[result],v->opcode);
         else if (i) emit(&body,",");
-        emit(&body,"{%s" M4_EFFECT,op==1 ? M4_ALLOC : "");
+        emit(&body,"{%s%s",op==1 ? M4_ALLOC : "",op==M4_INDEX ? "\"effects\":[]," : M4_EFFECT);
         if (!source) emit(&body,"\"id\":\"%s\",",v->id);
-        emit(&body,"\"inputs\":[{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}",
-             op==2 || op==3 ? "reference" : "value",v->x,key,op==1 ? num : ref);
-        if (op==2) emit(&body,",{\"name\":\"value\",\"source\":\"%s\",\"%s\":\"%s\"}",v->y,key,num);
+        if (op==1 && m->array) {
+            emit(&body,"\"inputs\":[{\"literal\":[");
+            for (unsigned j=0;j<m->length;j++)
+                emit(&body,"%s%llu",j ? "," : "",(unsigned long long)m->literal[j]);
+            emit(&body,"],\"name\":\"value\",\"%s\":\"%s\"}",key,source ? "array" : hashes[M4_ARRAY]);
+        } else {
+            const char *port=op==M4_INDEX ? "index" : (op==2 || op==3) ? "reference" : "value";
+            const char *type=op==1 || op==M4_INDEX ? num : op==4 && m->array ? buffer : ref;
+            emit(&body,"\"inputs\":[{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}",port,v->x,key,type);
+            if (op==2 || op==M4_INDEX)
+                emit(&body,",{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}",
+                     op==2 ? "value" : "reference",v->y,key,op==2 ? num : buffer);
+        }
         emit(&body,"]");
         if (!source) emit(&body,",\"op\":\"%s\",\"outputs\":[{\"name\":\"value\","
                           "\"type_sha256\":\"%s\"}]",v->opcode,hashes[result]);
@@ -195,7 +317,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     }
     emit(&body,"],\"parameters\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"},"
          "{\"name\":\"%s\",\"type_sha256\":\"%s\"}],\"terminator\":{\"kind\":\"return\","
-         "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->param[0],num,m->param[1],num,m->result,num);
+         "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->param[0],hashes[m->parameter],m->param[1],num,m->result,num);
     size_t pos=body.len;
     emit(&body,",\"entry_block\":\"entry\",\"function\":\"main\",\"interface\":");
     append_json(&body,&api);
@@ -212,8 +334,57 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     free(api.data);
 }
 
+/* Keep the checked addresses in their own slots. Values never become pointers. */
+static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
+    emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\n"
+         "ailig_entry:\n    subq $%u, %%rsp\n",m->frame);
+    if (m->parameter!=M4_NUM) {
+        unsigned long long last=8ULL*(m->length ? m->length : 1)-1;
+        emit(out,"    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n"
+             "    testq $7, %%rdi\n    jnz ailig_entry_invalid_buffer\n"
+             "    movabsq $%llu, %%rax\n    addq %%rdi, %%rax\n"
+             "    jc ailig_entry_invalid_buffer\n",last);
+    }
+    emit(out,"    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n");
+    for (unsigned i=0;i<m->count;i++) {
+        const struct m4_op *v=&m->ops[i];
+        unsigned dst=(i+2)*8;
+        switch (v->kind) {
+        case 1:
+            for (unsigned j=0;j<m->length;j++)
+                emit(out,"    movabsq $0x%llx, %%rax\n    movq %%rax, %u(%%rsp)\n",
+                     (unsigned long long)m->literal[j],m->base+8*j);
+            emit(out,"    leaq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",m->base,dst);
+            break;
+        case M4_INDEX:
+            emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
+                 "    cmpq $%u, %%rax\n    jae ailig_entry_invalid_buffer\n"
+                 "    leaq (%%rcx,%%rax,8), %%rax\n    movq %%rax, %u(%%rsp)\n",
+                 8*v->second,8*v->first,m->length,dst);
+            break;
+        case 2:
+            emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
+                 "    movq %%rax, (%%rcx)\n",8*v->first,8*v->second);
+            break;
+        case 3:
+            emit(out,"    movq %u(%%rsp), %%rcx\n    movq (%%rcx), %%rax\n"
+                 "    movq %%rax, %u(%%rsp)\n",8*v->first,dst);
+            break;
+        case 4: break; /* Stack lifetime was checked before emission. */
+        default: out->error=-1; return;
+        }
+    }
+    emit(out,"    movq %u(%%rsp), %%rax\n    addq $%u, %%rsp\n    ret\n"
+         "ailig_entry_invalid_buffer:\n    ud2\n.size ailig_entry,.-ailig_entry\n"
+         ".section .note.GNU-stack,\"\",@progbits\n",8*m->ret,m->frame);
+}
+
 static void m4_assembly(struct json_buf *out, const struct m4 *m) {
-    unsigned frame=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
+    if (m->array || m->parameter!=M4_NUM) {
+        buffer_assembly(out,m);
+        return;
+    }
+    unsigned frame=m->frame;
     emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\n"
          "ailig_entry:\n    subq $%u, %%rsp\n    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n"
          "    jmp ailig_entry_block0\nailig_entry_block0:\n",frame);

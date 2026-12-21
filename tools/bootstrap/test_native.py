@@ -48,12 +48,14 @@ class NativeTests(unittest.TestCase):
             subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
                             out / "run1/stage2/bootstrap.o", seed, root / "raw"],
                            cwd=native.ROOT, check=True, timeout=30)
+            check_reader_buffers(self, seed, root / "buffers-stage1")
             expected = (out / "run1/stage2/reader").read_bytes()
             self.assertTrue(expected.startswith(b"\x7fELF"))
             for run in ("run1", "run2"):
                 for stage in ("stage2", "stage3"):
                     directory = out / run / stage
                     self.assertEqual((directory / "reader").read_bytes(), expected)
+                    check_reader_buffers(self, directory / "reader", directory / "buffers")
                     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
                                    check=True, stdout=subprocess.DEVNULL)
                     for script in ("probe", "test_memory", "test_records", "test_buffers", "test_diagnostics", "test_amd64"):
@@ -106,7 +108,7 @@ end
                 compile_tokens(module, source.replace(b"u64", b"u8"))
 
 
-# Development backend only. The pinned M9 is audited separately.
+# Shared backend and native reader probes. The pinned M9 is audited separately.
 FIXTURES = Path(__file__).with_name("fixtures")
 
 
@@ -164,6 +166,66 @@ def shortened(n, values):
         "[" + ",".join(map(str, range(32))) + "]", "[" + ",".join(map(str, values)) + "]")
 
 
+def buffer_programs():
+    write = source("indexed_buffer").replace(
+        "fn main =", 'type unit = {"kind":"primitive","name":"unit"}\nfn main =').replace(
+        "let answer:", 'let stored:unit = ref.store {"effects":["memory"],"inputs":'
+        '[{"name":"reference","source":"cell:value","type":"ref"},'
+        '{"name":"value","source":"param:index","type":"u64"}]}\nlet answer:')
+    return {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
+                "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
+                "write": write}
+
+
+def build_harness(root, assembly):
+    (root / "probe.c").write_text(HARNESS)
+    (root / "probe.s").write_bytes(b"".join(assembly))
+    subprocess.run(["cc","-Wall","-Wextra","-Werror","-Wl,-z,noexecstack",
+                    "probe.c","probe.s","-o","probe"], cwd=root, check=True)
+
+
+def check_reader_buffers(test, reader, directory):
+    assembly = []
+    for name, text in buffer_programs().items():
+        raw = canonical_bytes(g_memory_0_4.compile(text))
+        expected = compile_source(text)
+        for mode, data, output in (("--validate", text.encode(), b"ok\n"),
+                                   ("--cir", text.encode(), raw),
+                                   ("--check-cir", raw, b"ok\n"),
+                                   ("--asm", text.encode(), expected),
+                                   ("--asm-cir", raw, expected)):
+            run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=5)
+            test.assertEqual((run.returncode, run.stdout, run.stderr), (0, output, b""), (name,mode))
+            if mode == "--asm-cir":
+                assembly.append(run.stdout.replace(b"ailig_entry", ("ailig_"+name).encode()))
+        corrupted = raw.replace(b'"read_only":true', b'"read_only":false', 1)
+        test.assertNotEqual(raw, corrupted)
+        for mode in ("--check-cir", "--asm-cir"):
+            run = subprocess.run([reader, mode], input=corrupted, capture_output=True, timeout=5)
+            test.assertEqual(run.returncode, 1)
+            if mode == "--asm-cir":
+                test.assertFalse(run.stdout)
+    lines = source("local_buffer").splitlines()
+    i = next(i for i,line in enumerate(lines) if line.startswith("let released"))
+    lines[i-1], lines[i] = lines[i], lines[i-1]
+    invalid = ["\n".join(lines)+"\n", "\n".join(lines[:i-1]+lines[i:])+"\n",
+               shortened(512,range(512)), source("indexed_buffer").replace("param:index","param:buffer"),
+               source("local_buffer").replace("[0,1,2,", "[18446744073709551616,1,2,")]
+    free = 'let released:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"param:cell","type":"ref"}]}'
+    invalid.append(source("borrowed_cell").replace("return {",free+"\nreturn {"))
+    invalid.append(source("local_buffer").replace("buffer:value","cell:value",1))
+    invalid.append(source("indexed_buffer").replace('"length":32','"length":0'))
+    for text in invalid:
+        run = subprocess.run([reader, "--asm"], input=text.encode(), capture_output=True, timeout=5)
+        test.assertEqual((run.returncode,run.stdout), (1,b""))
+    directory.mkdir()
+    build_harness(directory, assembly)
+    subprocess.run([directory/"probe"], check=True, timeout=5)
+    for mode in "abcdefghi":
+        run = subprocess.run([directory/"probe",mode], timeout=5)
+        test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
+
+
 @unittest.skipUnless((platform.system(), platform.machine()) == ("Linux", "x86_64"),
                      "requires Linux x86-64 and GNU cc")
 class BufferTests(unittest.TestCase):
@@ -173,19 +235,8 @@ class BufferTests(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         root = Path(tmp.name)
         cls.binary = root / "probe"
-        write = source("indexed_buffer").replace(
-            "type u64 =", 'type unit = {"kind":"primitive","name":"unit"}\ntype u64 =').replace(
-            "let answer:", 'let stored:unit = ref.store {"effects":["memory"],"inputs":'
-            '[{"name":"reference","source":"cell:value","type":"ref"},'
-            '{"name":"value","source":"param:index","type":"u64"}]}\nlet answer:')
-        programs = {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
-                    "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
-                    "write": write}
-        (root / "probe.c").write_text(HARNESS)
-        (root / "probe.s").write_bytes(b"".join(compile_source(text, "ailig_"+name)
-                                                for name,text in programs.items()))
-        subprocess.run(["cc","-Wall","-Wextra","-Werror","-Wl,-z,noexecstack",
-                        "probe.c","probe.s","-o","probe"],cwd=root,check=True)
+        build_harness(root, [compile_source(text, "ailig_"+name)
+                             for name, text in buffer_programs().items()])
 
     def test_values(self):
         subprocess.run([self.binary], check=True, timeout=5)

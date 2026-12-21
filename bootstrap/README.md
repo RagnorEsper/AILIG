@@ -913,21 +913,14 @@ distribuído restringe a entrada a dois u64 com resultado u64 e a alocação
 local a uma célula u64. Separar o provedor também não resolve o caso,
 pois o backend exclui módulos de memória da compilação particionada.
 
-O próximo trabalho é estender o backend de desenvolvimento sem modificar
-o pacote histórico. Começar pelo vetor local, conferir limites antes de
-calcular endereços, validar os índices 0, 31 e 32 e a duração do empréstimo.
-Depois definir o contrato de referência externa com tamanho, alinhamento,
-exclusividade e retorno. Repetir a auditoria no compilador estendido e nos
-estágios reconstruídos. A auditoria do M9 permanece uma linha de base
-histórica. O aceite do M10 ainda exige remover o host C e reproduzir
-o compilador completo fora do ambiente de desenvolvimento.
+O resultado acima documenta a revisão histórica. Os leitores atuais são
+verificados separadamente na seção de integração nativa abaixo.
 
 ### Vetores no backend de desenvolvimento
 
 A partir da base `8454f9d`, o emissor de desenvolvimento
 `ailig/backends/x86_64_scalar_0_1.py` aceita os três programas da auditoria
-em Linux x86-64. O pacote M9 original e o leitor reconstruído continuam
-no caminho anterior. A auditoria histórica usa o ZIP e não mede o emissor
+em Linux x86-64. O pacote M9 original continua no caminho anterior. A auditoria histórica usa o ZIP e não mede o emissor
 deste checkout. Para executar os testes do novo caminho, use
 
 ```sh
@@ -951,7 +944,35 @@ estouro do intervalo de endereços e índice fora dos limites desviam para
 `ud2`. O código não consegue verificar o tamanho real da alocação externa,
 se a memória está mapeada ou se outro ponteiro a compartilha.
 
-A próxima etapa é representar esse subconjunto no leitor nativo, validar o
-CIR de memória antes da emissão e comparar os objetos e o comportamento
-dos cinco leitores com o emissor de desenvolvimento. Preservar o controle
-M4 e a auditoria do pacote histórico.
+### Vetores no leitor nativo
+
+O leitor agora reconhece as três formas canônicas em
+`tools/bootstrap/fixtures`. A ação 53 reconhece também `ref.index`.
+As ações 55–57 de `declaration.body` validam índice e referência, calculam
+o quadro arredondando o vetor em pares de u64 e conferem a propriedade
+antes da liberação. O host C analisa, armazena e reconstitui a entrada
+canônica antes da emissão. A liberação encerra as referências derivadas.
+
+O recorte nativo usa uma função main e um bloco entry, até 256 operações
+e no máximo um vetor local inicializado por literal. Os nomes e a ordem
+dos aliases seguem os exemplos. O comprimento externo deve estar entre
+1 e 2147483647. O quadro local inteiro cabe em 4096 bytes. A escrita
+indexada usa ref.index e ref.store. O chamador mantém as garantias de
+memória descritas acima.
+
+Após preparar o pacote e executar from_m9.sh, rode
+
+```sh
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
+python -m unittest tools.bootstrap.test_native.NativeTests.test_rebuild_script
+```
+
+A opção --readers-only ainda verifica o ZIP e usa seu frontend para obter
+o CIR. Somente a falta de emissão do M9 fica fora do código de saída.
+Sem essa opção, o diagnóstico agregado continua retornando 1 porque o
+emissor histórico rejeita os três casos. O [registro atual](native-buffer-readers.txt)
+separa os dois resultados. A suíte executa o assembly gerado pelos cinco
+leitores, compara bytes com o backend de desenvolvimento e verifica
+interrupções e entradas inválidas. A integração ainda usa memory.inc.
+O próximo passo é mover o tratamento de referências e o planejamento de
+acessos para AILIG, mantendo a comparação com o backend de desenvolvimento.

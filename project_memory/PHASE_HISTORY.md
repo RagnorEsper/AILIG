@@ -691,3 +691,17 @@ entrada de laboratório incompatível. Passaram 30 testes de bootstrap e
 Flow, 41 testes do emissor M4 e o teste de links de continuidade.
 O M9 distribuído permanece intacto. A reconstrução preservou o leitor
 anterior. O suporte aos três exemplos no leitor nativo ainda está pendente.
+
+## 2026-12-21 · Memória indexada nos leitores (base 3a1dc42)
+
+As ações 53 e 55–57 de declaration.body e o host memory.inc integram
+células emprestadas e vetores externos e locais. Os cinco leitores
+reproduziram fonte para CIR e assembly por ambas as rotas em cinco
+programas, com escrita indexada e vetor curto. O assembly foi executado
+com nove interrupções previstas por leitor. A auditoria dos leitores
+passou e a auditoria conjunta retornou 1 pela limitação do emissor M9.
+Os 30 testes de bootstrap e Flow passaram, assim como matriz normativa,
+inventário e links. Os três estágios coincidiram em duas séries. Ver
+[hashes e resultados](../bootstrap/native-buffer-readers.txt). O teste
+de ligação sem C ainda exige layout_freestanding_source, layout_process_cir
+e layout_validate_tokens. M10 aberto.
