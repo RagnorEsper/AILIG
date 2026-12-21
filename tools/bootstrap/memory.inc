@@ -148,7 +148,7 @@ static int m4_extract(struct m4 *m, char *data) {
     return 0;
 }
 
-/* Event 60 returns [first, end) in two 16-bit lanes, or zero. */
+/* Compare identifiers in bounded chunks. */
 static int m4_equal(const char *a, size_t n, const char *b) {
     size_t len=strlen(b);
     for (size_t pos=0;pos<n;pos+=8) {
@@ -159,6 +159,22 @@ static int m4_equal(const char *a, size_t n, const char *b) {
     return n!=0;
 }
 
+/* Event 64 supplies the next candidate, a tagged match or UINT64_MAX. */
+static unsigned m4_search(const struct m4 *m, const char *id, size_t length,
+                          unsigned first, unsigned end) {
+    unsigned arity=2+m->third;
+    if (end>M4_MAX+2) return M4_MAX+2;
+    for (unsigned i=first;i<end;) {
+        const char *candidate=i<arity ? m->param[i] : m->ops[i-arity].id;
+        int equal=m4_equal(id,length,candidate);
+        uint64_t step=ailig_declaration_body(64,i,end,equal,0);
+        if (step==(65536u|i)) return i;
+        if (step<=i || step>=end) break;
+        i=(unsigned)step;
+    }
+    return M4_MAX+2;
+}
+
 static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
     size_t n=strlen(name);
     unsigned arity=2+m->third;
@@ -167,11 +183,7 @@ static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
     unsigned first=range>>16, end=range&65535;
     if (!range || end>count+arity) return M4_MAX+2;
     const char *id=first ? name : name+6;
-    for (unsigned i=first;i<end;i++) {
-        const char *candidate=i<arity ? m->param[i] : m->ops[i-arity].id;
-        if (m4_equal(id,n-6,candidate)) return i;
-    }
-    return M4_MAX+2;
+    return m4_search(m,id,n-6,first,end);
 }
 
 static int m4_valid_name(const char *s) {
@@ -213,7 +225,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
     for (unsigned i=0;i<m->count;i++) {
         struct m4_op *v=&m->ops[i];
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
-        for (unsigned j=0;j<i;j++) if (m4_equal(v->id,strlen(v->id),m->ops[j].id)) return 0;
+        if (m4_search(m,v->id,strlen(v->id),arity,arity+i)!=M4_MAX+2) return 0;
         size_t n=strlen(v->opcode);
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
@@ -390,33 +402,32 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     if (m->third) emit(out,"    movq %%rdx, 16(%%rsp)\n");
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        if (v->kind==4) continue; /* Release affects validation only. */
+        /* Event 65 selects the instruction sequence, low byte first. */
+        uint64_t program=ailig_declaration_body(65,v->kind,0,0,0);
+        if (!program) { out->error=-1; return; }
+        if (program==11) continue; /* Release affects validation only. */
         uint64_t plan=ailig_declaration_body(59,v->kind,v->first,i+m->third,v->second);
         unsigned pointer=plan & 65535, scalar=(plan>>16) & 65535, dst=plan>>32;
         if (!dst || dst>=m->base || pointer>=dst || scalar>=dst ||
             ((pointer|scalar|dst)&7)) { out->error=-1; return; }
-        switch (v->kind) {
-        case 1:
-            for (unsigned j=0;j<m->length;j++)
-                emit(out,"    movabsq $0x%llx, %%rax\n    movq %%rax, %u(%%rsp)\n",
-                     (unsigned long long)m->literal[j],m->base+8*j);
-            emit(out,"    leaq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",m->base,dst);
-            break;
-        case M4_INDEX:
-            emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
-                 "    cmpq $%u, %%rax\n    jae ailig_entry_invalid_buffer\n"
-                 "    leaq (%%rcx,%%rax,8), %%rax\n    movq %%rax, %u(%%rsp)\n",
-                 pointer,scalar,m->length,dst);
-            break;
-        case 2:
-            emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
-                 "    movq %%rax, (%%rcx)\n",pointer,scalar);
-            break;
-        case 3:
-            emit(out,"    movq %u(%%rsp), %%rcx\n    movq (%%rcx), %%rax\n"
-                 "    movq %%rax, %u(%%rsp)\n",pointer,dst);
-            break;
-        default: out->error=-1; return;
+        for (;program;program>>=8) {
+            switch (program&255) {
+            case 1: emit(out,"    movq %u(%%rsp), %%rcx\n",pointer); break;
+            case 2: emit(out,"    movq %u(%%rsp), %%rax\n",scalar); break;
+            case 3: emit(out,"    cmpq $%u, %%rax\n",m->length); break;
+            case 4: emit(out,"    jae ailig_entry_invalid_buffer\n"); break;
+            case 5: emit(out,"    leaq (%%rcx,%%rax,8), %%rax\n"); break;
+            case 6: emit(out,"    movq %%rax, %u(%%rsp)\n",dst); break;
+            case 7: emit(out,"    movq %%rax, (%%rcx)\n"); break;
+            case 8: emit(out,"    movq (%%rcx), %%rax\n"); break;
+            case 9:
+                for (unsigned j=0;j<m->length;j++)
+                    emit(out,"    movabsq $0x%llx, %%rax\n    movq %%rax, %u(%%rsp)\n",
+                         (unsigned long long)m->literal[j],m->base+8*j);
+                break;
+            case 10: emit(out,"    leaq %u(%%rsp), %%rax\n",m->base); break;
+            default: out->error=-1; return;
+            }
         }
     }
     emit(out,"    movq %u(%%rsp), %%rax\n    addq $%u, %%rsp\n    ret\n"

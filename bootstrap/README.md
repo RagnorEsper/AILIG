@@ -1004,8 +1004,8 @@ o comprimento e a quantidade de operações anteriores. Devolve o intervalo
 semiaberto de candidatos em dois campos de 16 bits (início alto, fim baixo).
 `param:nome` consulta apenas [0, 2) e `nome:value` consulta [2, 2 + quantidade).
 O evento 63 usa [0, 3) e [3, 3 + quantidade) para a assinatura de três parâmetros.
-Zero indica erro. O nome deve ocupar de 1 a 63 bytes. O host percorre esse
-intervalo e envia blocos de até oito bytes e os comprimentos totais ao evento
+Zero indica erro. O nome deve ocupar de 1 a 63 bytes. O host segue os índices devolvidos pelo evento 64
+e envia blocos de até oito bytes e os comprimentos totais ao evento
 61. O mesmo comparador identifica operações duplicadas.
 
 O evento 62 transforma índices de 0 a 257 em deslocamentos de 0 a 2056
@@ -1015,3 +1015,30 @@ em RDI, o índice em RSI e o valor em RDX. A própria função executa
 `ref.index`, `ref.store` e `ref.load`. A validação de índice no código gerado
 também protege chamadas diretas. Índices inválidos disparam a instrução UD2.
 O leitor temporário ainda precisa de uma implementação C para iniciar a tradução.
+
+### Busca e emissão de operações de vetor
+
+O evento 64 recebe o índice atual, o fim exclusivo e o resultado da comparação.
+Em caso de acerto devolve o índice com o bit 16 ligado. Em caso de erro ou
+esgotamento devolve UINT64_MAX. Caso contrário devolve o próximo índice.
+A resolução de parâmetros, a busca de resultados anteriores e a detecção
+de identificadores duplicados compartilham essa regra. C acessa as strings e
+exige que o índice avance dentro do intervalo.
+
+O evento 65 seleciona uma sequência de até oito instruções, um código por
+byte, começando pelo menos significativo. A sequência zero é inválida.
+O evento 59 continua responsável pelos deslocamentos. Os códigos são internos
+ao bootstrap e não fazem parte do formato CIR.
+
+| Operação | Códigos na ordem de execução |
+| --- | --- |
+| Alocar | 9 inicializa literais, 10 calcula a base, 6 salva o resultado |
+| Gravar | 1 lê o ponteiro, 2 lê o escalar, 7 grava |
+| Ler | 1 lê o ponteiro, 8 carrega a célula, 6 salva o resultado |
+| Liberar | 11 indica que só há validação |
+| Indexar | 1 e 2 leem operandos, 3 compara o limite, 4 desvia em erro, 5 calcula o endereço, 6 salva o resultado |
+
+O host ainda formata as instruções AMD64, expande a inicialização dos
+literais e escreve o prólogo e o retorno. A ligação sem o host exige que
+o leitor possa manipular documentos de tamanho variável e devolver uma
+saída com comprimento e propriedade definidos.

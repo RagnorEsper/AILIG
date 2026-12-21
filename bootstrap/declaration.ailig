@@ -508,7 +508,60 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block cellop(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 62
     let match:bool = u64.eq event code
-    branch match then celloffset(expected) else dataop(event,expected,output,state,word)
+    branch match then celloffset(expected) else searchop(event,expected,output,state,word)
+  block searchop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 64
+    let match:bool = u64.eq event code
+    branch match then candidate(output,state,expected) else emitop(event,expected,output,state,word)
+  block candidate(end:u64,equal:u64,index:u64)
+    let limit:u64 = 258
+    let bounded:bool = u64.le end limit
+    let inside:bool = u64.lt index end
+    let valid:bool = call logicaland bounded inside
+    branch valid then advancecandidate(end,equal,index) else bad()
+  block advancecandidate(end:u64,equal:u64,index:u64)
+    let one:u64 = 1
+    let found:bool = u64.eq equal one
+    let tag:u64 = 65536
+    let result:u64 = u64.or index tag
+    branch found then done(result) else nextcandidate(end,equal,index)
+  block nextcandidate(end:u64,equal:u64,index:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let miss:bool = u64.eq equal zero
+    let next:u64 = u64.add.wrapping index one
+    let more:bool = u64.lt next end
+    let valid:bool = call logicaland miss more
+    branch valid then done(next) else bad()
+  block emitop(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 65
+    let match:bool = u64.eq event code
+    branch match then emitalloc(expected) else dataop(event,expected,output,state,word)
+  block emitalloc(kind:u64)
+    let code:u64 = 1
+    let match:bool = u64.eq kind code
+    let program:u64 = 395785
+    branch match then done(program) else emitstore(kind)
+  block emitstore(kind:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq kind code
+    let program:u64 = 459265
+    branch match then done(program) else emitload(kind)
+  block emitload(kind:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq kind code
+    let program:u64 = 395265
+    branch match then done(program) else emitrelease(kind)
+  block emitrelease(kind:u64)
+    let code:u64 = 4
+    let match:bool = u64.eq kind code
+    let program:u64 = 11
+    branch match then done(program) else emitindex(kind)
+  block emitindex(kind:u64)
+    let code:u64 = 5
+    let match:bool = u64.eq kind code
+    let program:u64 = 6618611909121
+    branch match then done(program) else cirinvalid()
   block celloffset(index:u64)
     let limit:u64 = 258
     let valid:bool = u64.lt index limit

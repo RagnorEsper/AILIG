@@ -717,3 +717,7 @@ Sobre 7d89176, os eventos 60 a 62 passaram a resolver intervalos de referências
 ## 2026-12-21 — M10, escrita indexada
 
 Sobre dca113a, slot_write passou a indexar e gravar o vetor em AILIG. Os cinco leitores reproduziram o mesmo executável e aceitaram 255 operações com três parâmetros. Rejeitaram 256 pela fonte e pelo CIR. O ZIP M9 permaneceu inalterado.
+
+## 2026-12-21 — M10, busca e emissão de vetores
+
+Sobre 6ffd3ca, os eventos 64 e 65 passaram a controlar a busca e a seleção das instruções de vetor. Os cinco leitores e a compilação de desenvolvimento foram idênticos. A auditoria dos leitores passou. A ligação sem o host ainda falha nas três entradas layout, free e strlen.

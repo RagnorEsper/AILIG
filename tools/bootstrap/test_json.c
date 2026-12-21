@@ -146,6 +146,23 @@ static int policy(void) {
            ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
 }
 
+static int memory_decisions(void) {
+    for (unsigned end=1;end<=258;end++) {
+        for (unsigned i=0;i<end;i++) {
+            uint64_t next=i+1<end ? i+1 : UINT64_MAX;
+            if (ailig_declaration_body(64,i,end,0,0)!=next ||
+                ailig_declaration_body(64,i,end,1,0)!=(65536u|i)) return 0;
+        }
+    }
+    if (ailig_declaration_body(64,0,0,1,0)!=UINT64_MAX ||
+        ailig_declaration_body(64,0,259,1,0)!=UINT64_MAX ||
+        ailig_declaration_body(64,0,2,2,0)!=UINT64_MAX) return 0;
+    const uint64_t plans[]={0,0x060a09,0x070201,0x060801,11,UINT64_C(0x060504030201),0};
+    for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
+        if (ailig_declaration_body(65,i,0,0,0)!=plans[i]) return 0;
+    return 1;
+}
+
 static int slot_access(void) {
     uint64_t slots[M4_MAX+2]={0};
     for (unsigned i=0;i<M4_MAX+2;i++) {
@@ -183,6 +200,7 @@ static int slot_access(void) {
 }
 
 int main(void) {
+    if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
     if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }

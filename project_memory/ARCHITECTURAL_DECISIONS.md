@@ -122,3 +122,7 @@ Separar parâmetros e resultados anteriores em intervalos semiabertos. Comparar 
 ## 2026-12-21 — M10, escrita indexada
 
 Manter 258 posições no leitor nativo. O evento 63 reserva três posições para vetor, índice e valor. A assinatura de dois parâmetros mantém o evento 60. A escrita verifica o índice no código gerado mesmo quando o chamador já validou a posição.
+
+## 2026-12-21 — M10, busca e emissão de vetores
+
+Usar um cursor crescente para nomes e resultados anteriores. O evento 65 ordena instruções em bytes internos ao bootstrap. O host rejeita códigos desconhecidos e continua responsável pelo texto AMD64. A interface CIR permanece intacta.
