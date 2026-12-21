@@ -43,23 +43,35 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
     uint32_t count = 0;
     const char *text = NULL;
     if (kind == OBJECT || kind == ARRAY) {
-        char close = kind == OBJECT ? '}' : ']';
-        ++p->pos;
+        /* States 1/2 start an object/array, 3/4 require a key/value,
+           5/6 follow a value and 7 follows a key. Never consume EOF. */
+        enum { CLOSE = 1, KEY, VALUE, COMMA, COLON };
+        unsigned state = (unsigned)kind;
         const char *prev = NULL;
-        if (!cj_take(p, close)) {
-            do {
-                if (kind == OBJECT) {
-                    size_t key = p->used;
-                    if (p->pos == p->size || p->src[p->pos] != '"' ||
-                        !cj_parse(p, depth + 1) || !cj_take(p, ':')) return 0;
-                    const char *name = p->nodes[key].text;
-                    if (prev && strcmp(prev, name) >= 0) return 0;
-                    prev = name;
-                }
+        ++p->pos;
+        for (;;) {
+            if (p->pos == p->size) return 0;
+            unsigned char c = p->src[p->pos];
+            uint64_t action = ailig_module_main(135, c, state);
+            if (action == CLOSE) {
+                ++p->pos;
+                break;
+            }
+            if (action == KEY) {
+                size_t key = p->used;
+                if (!cj_parse(p, depth + 1)) return 0;
+                const char *name = p->nodes[key].text;
+                if (!name || (prev && strcmp(prev, name) >= 0)) return 0;
+                prev = name;
+                state = 7;
+            } else if (action == VALUE) {
                 if (!cj_parse(p, depth + 1)) return 0;
                 ++count;
-            } while (cj_take(p, ','));
-            if (!cj_take(p, close)) return 0;
+                state = (unsigned)kind + 4;
+            } else if (action == COMMA || action == COLON) {
+                ++p->pos;
+                state = action == COLON ? 4 : (unsigned)kind + 2;
+            } else return 0;
         }
     } else if (kind == STRING || kind == POSITIVE) {
         int quoted = kind == STRING;
@@ -114,8 +126,10 @@ static const char *str_field(node v, const char *name) {
 static int array_node(node v) { return v && *v->raw == '['; }
 static int empty_array(node v) { return array_node(v) && !v->count; }
 static int identifier(const char *s) {
-    return *s >= 'a' && *s <= 'z' && strlen(s) <= NAME_LIMIT &&
-           !s[strspn(s, "abcdefghijklmnopqrstuvwxyz0123456789._-")];
+    if (!*s) return 0;
+    for (size_t i = 0; s[i]; ++i)
+        if (ailig_module_main(143, (unsigned char)s[i], i) != 1) return 0;
+    return 1;
 }
 
 static int identity(node v, const char *field, const char *schema, char *scratch) {

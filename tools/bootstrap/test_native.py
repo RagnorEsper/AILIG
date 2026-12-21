@@ -28,6 +28,11 @@ class NativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             native.build(root)
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,-z,noexecstack", "tools/bootstrap/test_json.c",
+                            root / "bootstrap.o", "-o", root / "test-json"],
+                           cwd=native.ROOT, check=True)
+            subprocess.run([root / "test-json"], check=True, timeout=15)
             seed = root / "stage1"
             native.storage.link(root, seed)
             from tools.bootstrap.probe_inputs import prepare

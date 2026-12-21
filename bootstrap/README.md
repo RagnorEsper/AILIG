@@ -478,7 +478,7 @@ TOKEN_ONLY usa entrada própria e chamadas de sistema do Linux x86-64.
 O executável não importa símbolos e emite somente AILTOK01. O teste
 compara bytes, diagnósticos e status dos seis componentes e de quatro
 entradas de borda. A opção de validação deve retornar 2. A execução
-registrada também comparou com o leitor do commit e5089d5.
+registrada também comparou com o leitor do commit da46009.
 
 ### Leitura do CIR canônico
 
@@ -486,8 +486,21 @@ A ação 111 classifica o início de um valor pelos cinco primeiros bytes e
 pela profundidade (até 32). As ações 119 e 127 decidem se o leitor deve
 avançar, encerrar ou rejeitar uma string ASCII sem escapes (até 128 bytes)
 ou um inteiro sem sinal (até 20 dígitos). A verificação semântica dos
-valores permanece separada. O parser em check_cir.inc mantém a árvore,
-a ordem das chaves e a pontuação. O escopo é o CIR do bootstrap.
+valores permanece separada. A ação 135 decide se o próximo byte
+fecha o contêiner, inicia uma chave ou valor, separa elementos ou delimita
+o valor de uma chave. O estado distingue o primeiro membro do membro
+obrigatório após uma vírgula. A ação 143 valida os bytes dos identificadores
+de até 96 bytes. O código em check_cir.inc mantém a árvore e a pilha de
+chamadas, compara a ordem das chaves e aplica as transições. O escopo é
+o CIR do bootstrap.
+
+Para verificar a sintaxe sem depender da rejeição posterior do esquema,
+execute após a construção a partir do M9
+
+```sh
+cc -static -std=c11 -Wall -Wextra -Werror -Wl,-z,noexecstack tools/bootstrap/test_json.c ./build-m10/stage1/bootstrap.o -o test-json
+./test-json
+```
 
 ### Flow 0.5 para x86-64
 

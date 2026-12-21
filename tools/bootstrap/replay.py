@@ -103,7 +103,8 @@ def replay(isolated=False):
                 ):
                     if previous.step(71, descriptor, index) != int.from_bytes(text, "little"):
                         raise ValueError(f"stage {stage}: invalid diagnostic")
-                if (previous.step(111, int.from_bytes(b"false", "little"), 32) != 6
+                if (previous.step(135, 125, 3) != 0 or previous.step(143, 97, 95) != 1
+                        or previous.step(111, int.from_bytes(b"false", "little"), 32) != 6
                         or previous.step(119, 34, 128) != 0 or previous.step(127, 48, 19) != 1
                         or previous.step(95, 1, 9) != 6 or previous.step(95, 3, 67108865) != (1 << 64) - 1
                         or previous.step(79, 2, 0) != 6 or previous.step(87, 1, 9) != 32

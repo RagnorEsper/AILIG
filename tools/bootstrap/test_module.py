@@ -27,6 +27,23 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_json_structure(self):
+        for state, byte, expected in (
+            (1, "}", 1), (1, '"', 2), (1, "]", 0), (1, "1", 0),
+            (2, "]", 1), (2, "{", 3), (3, '"', 2), (3, "}", 0),
+            (4, "[", 3), (5, "}", 1), (5, ",", 4), (5, "]", 0),
+            (6, "]", 1), (6, ",", 4), (6, "}", 0), (7, ":", 5),
+            (7, ",", 0), (8, ":", 0),
+        ):
+            self.assertEqual(self.step(135, ord(byte), state), expected)
+        self.assertEqual(self.step(135, 256, 4), 0)
+        for char, index, expected in (
+            ("a", 0, 1), ("z", 95, 1), ("a", 96, 0), ("A", 0, 0),
+            ("0", 0, 0), ("9", 1, 1), ("_", 0, 0), ("_", 1, 1),
+            (".", 1, 1), ("-", 1, 1), ("/", 1, 0), ("{", 1, 0),
+        ):
+            self.assertEqual(self.step(143, ord(char), index), expected)
+
     def test_json_scalars(self):
         for prefix, kind in (
             (b"{", 1), (b"[", 2), (b'"', 3), (b"null,", 4),

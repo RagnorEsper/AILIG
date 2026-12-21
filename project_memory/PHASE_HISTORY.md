@@ -608,3 +608,7 @@ O leitor Linux usa as ações 95 e 103 de AILIG e coordenação em assembly. O e
 ## 2026-12-20 · Leitura do CIR (base e5089d5)
 
 A classificação dos valores JSON do CIR e os limites de profundidade, strings e números passaram para AILIG (ações 111, 119 e 127). A árvore e os separadores ainda são tratados em C. Comparação de layout_check_cir com a versão anterior em 1.488 entradas, incluindo os oito módulos válidos, cortes, mutações e bytes pseudoaleatórios. Nenhuma diferença de status. Ver bootstrap/native-linux.txt e bootstrap/native-probes.txt.
+
+## 2026-12-20 · Estrutura do CIR (base da46009)
+
+As ações 135 e 143 decidem a pontuação de objetos e listas e validam identificadores. A pilha de análise, a árvore e a comparação de chaves permanecem em C. O teste isolado tools/bootstrap/test_json.c verificou a sintaxe antes do esquema. Foram comparadas 1.488 entradas com a base sem divergência de status. Ver bootstrap/native-linux.txt e bootstrap/native-host.txt. M10 aberto.

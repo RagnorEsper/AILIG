@@ -1,0 +1,50 @@
+/* Exercise syntax before schema validation can mask parser errors. */
+#include "scopes.c"
+#include <stdio.h>
+
+static int accepts(const char *s) {
+    size_t n = strlen(s);
+    struct cj_parser p = {.src=s, .size=n, .strings=malloc(n+1)};
+    if (!p.strings) exit(2);
+    memcpy(p.strings,s,n+1);
+    int ok = cj_parse(&p,0) && p.pos == n && p.nodes[0].span == p.used &&
+             p.nodes[0].bytes == n;
+    free(p.nodes);
+    free(p.strings);
+    return ok;
+}
+
+int main(void) {
+    const char *valid[] = {"{}", "[]", "{\"\":0,\"a\":[{},[],true,false,null]}",
+                           "[[1],{\"a\":1,\"aa\":2}]", "12345678901234567890"};
+    const char *bad[] = {"", "{", "[", "[}", "{]", "[1,]", "[,0]", "[1 2]",
+                         "{\"a\":0,}", "{\"a\":1,\"a\":2}", "{\"b\":0,\"a\":0}",
+                         "{\"a\"0}", "{\"a\":}", "{0:1}", "{\"a\":1]", "[]0",
+                         "0,", "00", "true ", "123456789012345678901", "\"\\n\""};
+    for (size_t i=0; i<sizeof(valid)/sizeof(*valid); ++i)
+        if (!accepts(valid[i])) { fprintf(stderr,"rejected %s\n",valid[i]); return 1; }
+    for (size_t i=0; i<sizeof(bad)/sizeof(*bad); ++i)
+        if (accepts(bad[i])) { fprintf(stderr,"accepted %s\n",bad[i]); return 1; }
+    char buf[140];
+    for (size_t n=32; n<=33; ++n) {
+        memset(buf,'[',n);
+        buf[n]='0';
+        memset(buf+n+1,']',n);
+        buf[2*n+1]=0;
+        if (accepts(buf) != (n==32)) return 1;
+    }
+    for (size_t n=128; n<=129; ++n) {
+        buf[0]='"';
+        memset(buf+1,'x',n);
+        buf[n+1]='"';
+        buf[n+2]=0;
+        if (accepts(buf) != (n==128)) return 1;
+    }
+    memset(buf,'a',97);
+    buf[97]=0;
+    if (identifier(buf)) return 1;
+    buf[96]=0;
+    if (!identifier(buf) || !identifier("a.b_c-9") || identifier("9a")) return 1;
+    puts("CIR syntax: containers, order, scalar limits and identifiers passed");
+    return 0;
+}

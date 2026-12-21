@@ -175,6 +175,76 @@ fn fixed(index:u64,kind:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+fn jsoncontrol(c:u64,state:u64) -> u64
+  block entry(c:u64,state:u64)
+    let one:u64 = 1
+    let object:bool = u64.eq state one
+    branch object then firstkey(c) else array(c,state)
+  block firstkey(c:u64)
+    let close:u64 = 125
+    let empty:bool = u64.eq c close
+    branch empty then finish() else key(c)
+  block array(c:u64,state:u64)
+    let two:u64 = 2
+    let array:bool = u64.eq state two
+    branch array then firstitem(c) else required(c,state)
+  block firstitem(c:u64)
+    let close:u64 = 93
+    let empty:bool = u64.eq c close
+    branch empty then finish() else item(c)
+  block required(c:u64,state:u64)
+    let three:u64 = 3
+    let name:bool = u64.eq state three
+    branch name then key(c) else value(c,state)
+  block key(c:u64)
+    let quote:u64 = 34
+    let valid:bool = u64.eq c quote
+    let two:u64 = 2
+    branch valid then done(two) else reject()
+  block value(c:u64,state:u64)
+    let four:u64 = 4
+    let required:bool = u64.eq state four
+    branch required then item(c) else nextkey(c,state)
+  block item(c:u64)
+    let eof:u64 = 256
+    let present:bool = u64.lt c eof
+    let three:u64 = 3
+    branch present then done(three) else reject()
+  block nextkey(c:u64,state:u64)
+    let five:u64 = 5
+    let object:bool = u64.eq state five
+    let close:u64 = 125
+    branch object then separator(c,close) else nextitem(c,state)
+  block nextitem(c:u64,state:u64)
+    let six:u64 = 6
+    let array:bool = u64.eq state six
+    let close:u64 = 93
+    branch array then separator(c,close) else colon(c,state)
+  block separator(c:u64,close:u64)
+    let stop:bool = u64.eq c close
+    branch stop then finish() else comma(c)
+  block comma(c:u64)
+    let comma:u64 = 44
+    let valid:bool = u64.eq c comma
+    let four:u64 = 4
+    branch valid then done(four) else reject()
+  block colon(c:u64,state:u64)
+    let seven:u64 = 7
+    let colon:u64 = 58
+    let known:bool = u64.eq state seven
+    let match:bool = u64.eq c colon
+    let valid:bool = call logicaland known match
+    let five:u64 = 5
+    branch valid then done(five) else reject()
+  block finish()
+    let one:u64 = 1
+    return one
+  block reject()
+    let zero:u64 = 0
+    return zero
+  block done(code:u64)
+    return code
+end
 fn jsonhead(a:u64,depth:u64) -> u64
   block entry(a:u64,depth:u64)
     let max:u64 = 32
@@ -236,6 +306,46 @@ fn jsonhead(a:u64,depth:u64) -> u64
     return zero
   block done(value:u64)
     return value
+end
+fn jsonname(c:u64,index:u64) -> u64
+  block entry(c:u64,index:u64)
+    let limit:u64 = 96
+    let fits:bool = u64.lt index limit
+    branch fits then letter(c,index) else reject()
+  block letter(c:u64,index:u64)
+    let low:u64 = 97
+    let high:u64 = 122
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let valid:bool = call logicaland left right
+    branch valid then accept() else suffix(c,index)
+  block suffix(c:u64,index:u64)
+    let zero:u64 = 0
+    let first:bool = u64.eq index zero
+    branch first then reject() else digit(c)
+  block digit(c:u64)
+    let low:u64 = 48
+    let high:u64 = 57
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let valid:bool = call logicaland left right
+    branch valid then accept() else mark(c)
+  block mark(c:u64)
+    let dot:u64 = 46
+    let dash:u64 = 45
+    let under:u64 = 95
+    let a:bool = u64.eq c dot
+    let b:bool = u64.eq c dash
+    let d:bool = u64.eq c under
+    let ab:bool = call logicalor a b
+    let valid:bool = call logicalor ab d
+    branch valid then accept() else reject()
+  block accept()
+    let one:u64 = 1
+    return one
+  block reject()
+    let zero:u64 = 0
+    return zero
 end
 fn jsonstep(c:u64,mode:u64,n:u64) -> u64
   block entry(c:u64,mode:u64,n:u64)
@@ -375,6 +485,20 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let buffer:bool = call logicaland reserved other
     branch buffer then buffers(action,first,second) else command(action,first,second)
   block buffers(action:u64,first:u64,second:u64)
+    let structure:u64 = 135
+    let control:bool = u64.eq action structure
+    branch control then punctuation(first,second) else names(action,first,second)
+  block punctuation(c:u64,state:u64)
+    let result:u64 = call jsoncontrol c state
+    return result
+  block names(action:u64,first:u64,second:u64)
+    let name:u64 = 143
+    let identifier:bool = u64.eq action name
+    branch identifier then namebyte(first,second) else classification(action,first,second)
+  block namebyte(c:u64,index:u64)
+    let result:u64 = call jsonname c index
+    return result
+  block classification(action:u64,first:u64,second:u64)
     let head:u64 = 111
     let parse:bool = u64.eq action head
     branch parse then json(first,second) else scalar(action,first,second)
