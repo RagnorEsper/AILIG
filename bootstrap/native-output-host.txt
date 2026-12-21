@@ -1,4 +1,4 @@
-2026-12-21 | Linux x86-64 | base b599d70
+2026-12-21 | Linux x86-64 | base 7b23d66
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
@@ -6,8 +6,8 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 000000000001adf6 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 000000000001dafd T ailig_module_main
-00000000000230cb T ailig_slot_read
-0000000000023128 T ailig_slot_write
+0000000000023299 T ailig_slot_read
+00000000000232f6 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -26,4 +26,4 @@ native slot_read	Output owned: 63 allocation failures checked	Output borrowed: 5
 native m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
 native m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
 Previous vs current: 10 sources x 5 modes identical
-hashlib verification: 10 modules, 10 interfaces, 62 types, 54 bodies
+Native scope: 1048576 inserts and reverse lookups, overflow refused, RLIMIT_AS=192 MiB

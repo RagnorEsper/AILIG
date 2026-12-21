@@ -437,7 +437,9 @@ deste subconjunto ainda usa um host C. O compilador completo depende de Python.
 
 **Etapa ativa** — M10-A. As saídas Linux já usam regiões emprestadas
 controladas pelo runtime. A ação 263 dimensiona os [temporários do leitor](bootstrap/README.md#regiões-temporárias-no-linux-x86-64).
-Faltam as tabelas de escopos e símbolos, estruturas auxiliares, cópia e strings. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+A ação 271 controla o crescimento das [tabelas de escopos e registros](bootstrap/README.md#tabelas-de-escopos-e-registros).
+A alocação das tabelas Linux usa o runtime nativo. A busca, a cópia e as
+operações de strings ainda usam C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

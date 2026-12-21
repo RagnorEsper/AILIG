@@ -10,58 +10,115 @@ struct slot {
     unsigned char length;
     char name[NAME_LIMIT];
 };
+/* Only temporary objects use the mapping ABI. Portable and ctypes clients
+   retain the original heap ownership contract for published outputs. */
+#ifdef AILIG_NATIVE_TEMP
+extern void *ailig_temp_resize(void *,size_t,size_t);
+#else
+static void *ailig_temp_resize(void *p, size_t old, size_t size) {
+    (void)old;
+    if (!size) { free(p); return NULL; }
+    return realloc(p,size);
+}
+#endif
+
+static void temp_release(void *p, size_t size) {
+    if (p && ailig_temp_resize(p,size,0)) abort();
+}
+
+
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+/* New anonymous mappings are zero-filled. The portable adapter needs calloc. */
+static void *table_new(size_t n, size_t width) {
+    if (!n || !width || n > (128u<<20)/width) return NULL;
+#ifdef AILIG_NATIVE_TEMP
+    return ailig_temp_resize(NULL,0,n*width);
+#else
+    return calloc(n,width);
+#endif
+}
+
+static size_t grown(size_t capacity, size_t need) {
+    while (capacity<need) {
+        uint64_t next=ailig_module_main(271,capacity,need);
+        if (next<=capacity || next>MAX_ITEMS) return 0;
+        capacity=(size_t)next;
+    }
+    return capacity;
+}
+
+static void *table_grow(void *ptr, size_t old, size_t n, size_t width) {
+    if (n<=old || !width || n>(128u<<20)/width) return NULL;
+    return ailig_temp_resize(ptr,old*width,n*width);
+}
+
+/* Keep names dense. A bucket stores the slot number plus one, zero means empty. */
 struct scope {
     size_t used, capacity;
     struct slot *slots;
+    uint32_t *buckets;
 };
+_Static_assert(sizeof(struct slot)*MAX_ITEMS <= (128u<<20), "scope exceeds mapping limit");
 
-void *scope_new(void) { return calloc(1, sizeof(struct scope)); }
+void *scope_new(void) { return table_new(1,sizeof(struct scope)); }
 
 void scope_free(struct scope *s) {
-    if (s) free(s->slots);
-    free(s);
+    if (!s) return;
+    temp_release(s->slots,s->capacity*sizeof(*s->slots));
+    temp_release(s->buckets,2*s->capacity*sizeof(*s->buckets));
+    temp_release(s,sizeof(*s));
+}
+
+static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
+    uint64_t hash = UINT64_C(14695981039346656037);
+    for (size_t i=0;i<n;i++)
+        hash=(hash^(unsigned char)name[i])*UINT64_C(1099511628211);
+    size_t mask=2*s->capacity-1;
+    size_t index=hash&mask;
+    while (s->buckets[index]) {
+        struct slot *p=s->slots+s->buckets[index]-1;
+        if (p->length==n && !memcmp(p->name,name,n)) break;
+        index=(index+1)&mask;
+    }
+    return &s->buckets[index];
 }
 
 static struct slot *find(struct scope *s, const char *name, size_t n) {
-    uint64_t hash = UINT64_C(14695981039346656037);
-    for (size_t i = 0; i < n; ++i)
-        hash = (hash ^ (unsigned char)name[i]) * UINT64_C(1099511628211);
-    size_t index = hash & (s->capacity - 1);
-    for (;;) {
-        struct slot *p = s->slots + index;
-        if (!p->length || (p->length == n && !memcmp(p->name, name, n))) return p;
-        index = (index + 1) & (s->capacity - 1);
-    }
+    if (!s->used) return NULL;
+    uint32_t id=*bucket(s,name,n);
+    return id ? &s->slots[id-1] : NULL;
 }
 
 int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
-    if (!s || !name || !n || n > NAME_LIMIT || value == UINT64_MAX) return -1;
-    if (s->capacity && find(s, name, n)->length) return 0;
-    if (s->used == MAX_ITEMS) return -1;
-    if (2*s->used == s->capacity) {
-        size_t old_count = s->capacity;
-        struct slot *old = s->slots;
-        size_t count = old_count ? 2*old_count : 8;
-        struct slot *slots = calloc(count, sizeof(*slots));
-        if (!slots) return -1;
-        s->slots = slots;
-        s->capacity = count;
-        for (size_t i = 0; i < old_count; ++i)
-            if (old[i].length) *find(s, old[i].name, old[i].length) = old[i];
-        free(old);
+    if (!s || !name || !n || n>NAME_LIMIT || value==UINT64_MAX) return -1;
+    if (find(s,name,n)) return 0;
+    if (s->used==MAX_ITEMS) return -1;
+    if (s->used==s->capacity) {
+        size_t cap=grown(s->capacity,s->used+1);
+        uint32_t *index=table_new(2*cap,sizeof(*index));
+        if (!index) return -1;
+        struct slot *slots=table_grow(s->slots,s->capacity,cap,sizeof(*slots));
+        if (!slots) { temp_release(index,2*cap*sizeof(*index)); return -1; }
+        temp_release(s->buckets,2*s->capacity*sizeof(*index));
+        s->capacity=cap;
+        s->slots=slots;
+        s->buckets=index;
+        for (size_t i=0;i<s->used;i++)
+            *bucket(s,slots[i].name,slots[i].length)=(uint32_t)i+1;
     }
-    struct slot *p = find(s, name, n);
-    memcpy(p->name, name, n);
-    p->length = n;
-    p->value = value;
-    ++s->used;
+    uint32_t *entry=bucket(s,name,n);
+    struct slot *p=&s->slots[s->used];
+    memcpy(p->name,name,n);
+    p->length=n;
+    p->value=value;
+    *entry=(uint32_t)++s->used;
     return 1;
 }
 
 uint64_t scope_get(struct scope *s, const char *name, size_t n) {
-    if (!s || !s->used || !name || !n || n > NAME_LIMIT) return UINT64_MAX;
-    struct slot *p = find(s, name, n);
-    return p->length ? p->value : UINT64_MAX;
+    if (!s || !name || !n || n>NAME_LIMIT) return UINT64_MAX;
+    struct slot *p=find(s,name,n);
+    return p ? p->value : UINT64_MAX;
 }
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
@@ -78,8 +135,8 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     for (size_t i = 0; i < m; ++i) if (edges[i] >= n) return -1;
     for (size_t i = 0; i < count; ++i) if (roots[i] >= n) return -1;
 
-    unsigned char *colors = calloc(n, 1);
-    struct frame *stack = calloc(n, sizeof(*stack));
+    unsigned char *colors = table_new(n, 1);
+    struct frame *stack = table_new(n, sizeof(*stack));
     int result = -2;
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
@@ -125,8 +182,8 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         stack[depth++] = (struct frame){node, offsets[node]};
     }
 done:
-    free(stack);
-    free(colors);
+    temp_release(stack,n*sizeof(*stack));
+    temp_release(colors,n*sizeof(*colors));
     return result;
 }
 
@@ -152,27 +209,21 @@ struct records {
 };
 
 void *records_new(void) {
-    struct records *r = calloc(1, sizeof(*r));
+    struct records *r = table_new(1, sizeof(*r));
     if (!r) return NULL;
     r->ids = scope_new();
-    if (!r->ids) { free(r); return NULL; }
+    if (!r->ids) { temp_release(r,sizeof(*r)); return NULL; }
     return r;
 }
 
 void records_free(struct records *r) {
     if (!r) return;
+    temp_release(r->items,r->capacity*sizeof(*r->items));
+    temp_release(r->params,r->params_capacity*sizeof(*r->params));
+    temp_release(r->offsets,(r->ids->used+1)*sizeof(*r->offsets));
     scope_free(r->ids);
-    free(r->items);
-    free(r->params);
-    free(r->offsets);
-    free(r->edges);
-    free(r);
-}
-
-static size_t grown(size_t capacity, size_t need) {
-    size_t n = capacity ? capacity : 8;
-    while (n < need) n *= 2;
-    return n;
+    temp_release(r->edges,r->edge_capacity*sizeof(*r->edges));
+    temp_release(r,sizeof(*r));
 }
 
 int records_put(struct records *r, const char *name, size_t len, uint64_t result,
@@ -186,14 +237,14 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     if (n == MAX_ITEMS) return -1;
     if (n == r->capacity) {
         size_t cap = grown(n, n + 1);
-        struct signature *p = realloc(r->items, cap * sizeof(*p));
+        struct signature *p = table_grow(r->items,r->capacity,cap,sizeof(*p));
         if (!p) return -1;
         r->items = p;
         r->capacity = cap;
     }
     if (r->params_used + count > r->params_capacity) {
         size_t cap = grown(r->params_capacity, r->params_used + count);
-        struct parameter *p = realloc(r->params, cap * sizeof(*p));
+        struct parameter *p = table_grow(r->params,r->params_capacity,cap,sizeof(*p));
         if (!p) return -1;
         r->params = p;
         r->params_capacity = cap;
@@ -221,7 +272,7 @@ int records_get(struct records *r, const char *name, size_t len, uint64_t *resul
 static int advance_row(struct records *r, size_t row) {
     if (row < r->row || row > r->ids->used) return -1;
     if (!r->sealed) {
-        r->offsets = calloc(r->ids->used + 1, sizeof(*r->offsets));
+        r->offsets = table_new(r->ids->used + 1, sizeof(*r->offsets));
         if (!r->offsets) return -2;
         r->sealed = 1;
     }
@@ -233,7 +284,7 @@ static int append_edges(struct records *r, size_t from, const uint32_t *ids, siz
     if (from >= r->ids->used || n > MAX_ITEMS - r->edge_count) return -1;
     if (r->edge_count + n > r->edge_capacity) {
         size_t cap = grown(r->edge_capacity, r->edge_count + n);
-        uint32_t *p = realloc(r->edges, cap * sizeof(*p));
+        uint32_t *p = table_grow(r->edges,r->edge_capacity,cap,sizeof(*p));
         if (!p) return -2;
         r->edges = p;
         r->edge_capacity = cap;
@@ -261,12 +312,12 @@ int records_walk(struct records *r, const char *const *names, const size_t *leng
     int status = advance_row(r, n);
     if (status) return status;
     if (!names) count = n;
-    uint32_t *roots = count ? malloc(count * sizeof(*roots)) : NULL;
+    uint32_t *roots = count ? table_new(count,sizeof(*roots)) : NULL;
     if (count && !roots) return -2;
     for (size_t i = 0; i < count; ++i)
         roots[i] = names ? scope_get(r->ids, names[i], lengths[i]) : i;
     status = graph_walk(n, r->offsets, r->edge_count, r->edges, count, roots);
-    free(roots);
+    temp_release(roots,count*sizeof(*roots));
     return status;
 }
 
@@ -278,7 +329,15 @@ struct token_row {
     struct input_token *tokens;
     uint32_t count, next;
 };
+/* Rows keep stable addresses while the row index grows. Share pages
+   between small rows instead of mapping each token line separately. */
+struct token_chunk {
+    struct token_chunk *previous;
+    size_t used, capacity;
+    struct input_token data[];
+};
 struct layout {
+    struct token_chunk *chunks;
     struct token_row *rows;
     struct input_token *events;
     size_t event_capacity;
@@ -286,14 +345,18 @@ struct layout {
     int open, validated;
 };
 
-void *layout_new(void) { return calloc(1, sizeof(struct layout)); }
+void *layout_new(void) { return table_new(1, sizeof(struct layout)); }
 
 void layout_free(struct layout *l) {
     if (!l) return;
-    for (size_t i = 0; i < l->used; ++i) free(l->rows[i].tokens);
-    free(l->events);
-    free(l->rows);
-    free(l);
+    while (l->chunks) {
+        struct token_chunk *chunk=l->chunks;
+        l->chunks=chunk->previous;
+        temp_release(chunk,sizeof(*chunk)+chunk->capacity);
+    }
+    temp_release(l->events,l->event_capacity*sizeof(*l->events));
+    temp_release(l->rows,l->capacity*sizeof(*l->rows));
+    temp_release(l,sizeof(*l));
 }
 
 static int keyword(const struct input_token *t, const char *word) {
@@ -310,13 +373,26 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
     }
     if (l->used == l->capacity) {
         size_t cap = grown(l->capacity, l->used + 1);
-        struct token_row *p = realloc(l->rows, cap * sizeof(*p));
+        struct token_row *p = table_grow(l->rows,l->capacity,cap,sizeof(*p));
         if (!p) return -2;
         l->rows = p;
         l->capacity = cap;
     }
-    struct input_token *copy = malloc(count * sizeof(*copy) + bytes);
-    if (!copy) return -2;
+    size_t extent=count*sizeof(*tokens)+bytes;
+    size_t align=_Alignof(struct input_token);
+    extent=(extent+align-1)/align*align;
+    struct token_chunk *chunk=l->chunks;
+    if (!chunk || extent>chunk->capacity-chunk->used) {
+        size_t capacity=65536-sizeof(*chunk);
+        if (capacity<extent) capacity=extent;
+        chunk=table_new(1,sizeof(*chunk)+capacity);
+        if (!chunk) return -2;
+        chunk->capacity=capacity;
+        chunk->previous=l->chunks;
+        l->chunks=chunk;
+    }
+    struct input_token *copy=(struct input_token *)((char *)chunk->data+chunk->used);
+    chunk->used+=extent;
     char *cursor = (char *)(copy + count);
     for (size_t i = 0; i < count; ++i) {
         copy[i] = tokens[i];
@@ -356,7 +432,6 @@ static uint32_t read_word(const unsigned char *p) {
            (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
 
 static int decode_rows(struct layout *l, const unsigned char *source, uint32_t size,
                        const unsigned char *record, uint32_t count, struct input_token *name) {
@@ -376,7 +451,7 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
         }
         if (used == capacity) {
             size_t cap = grown(capacity, used + 1);
-            struct input_token *p = realloc(row, cap * sizeof(*p));
+            struct input_token *p = table_grow(row,capacity,cap,sizeof(*p));
             if (!p) { status = -2; break; }
             row = p;
             capacity = cap;
@@ -402,7 +477,7 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
         ++lines;
         used = 0;
     }
-    free(row);
+    temp_release(row,capacity*sizeof(*row));
     return status == 1 && lines < 3 ? 0 : status;
 }
 
@@ -455,7 +530,7 @@ int layout_events(struct layout *l, size_t start, struct token_row *body,
     size_t last = returns ? stop : stop - 1;
     const struct token_row *term = &l->rows[stop - 1];
     if (count > l->event_capacity) {
-        struct input_token *p = realloc(l->events, count * sizeof(*p));
+        struct input_token *p = table_grow(l->events,l->event_capacity,count,sizeof(*p));
         if (!p) return -2;
         l->events = p;
         l->event_capacity = count;
@@ -572,7 +647,7 @@ int layout_declare(const struct layout *l, size_t row, struct records *table, in
             if (!previous || used >= MAX_ITEMS - table->params_used) goto done;
             if (used == capacity) {
                 size_t cap = grown(capacity, used + 1);
-                struct parameter *p = realloc(params, cap * sizeof(*p));
+                struct parameter *p = table_grow(params,capacity,cap,sizeof(*p));
                 if (!p) { status = -2; goto done; }
                 params = p;
                 capacity = cap;
@@ -587,7 +662,7 @@ int layout_declare(const struct layout *l, size_t row, struct records *table, in
         status = records_put(table, name->text, name->length,
                              block ? table->ids->used + 1 : state, params, used);
 done:
-    free(params);
+    temp_release(params,capacity*sizeof(*params));
     return status;
 }
 
@@ -688,7 +763,7 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
                 reference = functions->items[callee].result;
                 if (calls->count == calls->capacity) {
                     size_t cap = grown(calls->capacity, calls->count + 1);
-                    uint32_t *p = realloc(calls->ids, cap * sizeof(*p));
+                    uint32_t *p = table_grow(calls->ids,calls->capacity,cap,sizeof(*p));
                     if (!p) return -2;
                     calls->ids = p;
                     calls->capacity = cap;
@@ -789,7 +864,7 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
     result = records_walk(targets, roots, lengths, 1);
     if (!result && calls.count) result = append_edges(functions, id, calls.ids, calls.count);
 done:
-    free(calls.ids);
+    temp_release(calls.ids,calls.capacity*sizeof(*calls.ids));
     records_free(targets);
     return result;
 }

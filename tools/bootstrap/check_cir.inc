@@ -345,7 +345,7 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         if (action == 2) entry += entry->span;
         if (strlen(key) != 64 || !c->signatures->used) return 0;
         struct slot *slot = find(c->signatures,key,64);
-        if (!slot->length) return 0;
+        if (!slot) return 0;
         /* Node indexes fit in 32 bits. Mark referenced function descriptors. */
         node type = c->root + (uint32_t)slot->value;
         if (!(slot->value >> 32)) { ++used; slot->value |= UINT64_C(1) << 32; }

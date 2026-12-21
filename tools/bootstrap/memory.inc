@@ -441,7 +441,7 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 #include "records.inc"
 
 static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
-    struct m4 *m=calloc(1,sizeof(*m));
+    struct m4 *m=table_new(1,sizeof(*m));
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output_buffer(output);
@@ -493,7 +493,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 done:
     discard_json(&canonical);
     temp_release(copy,copy_size);
-    free(m);
+    temp_release(m,sizeof(*m));
     return rc;
 }
 

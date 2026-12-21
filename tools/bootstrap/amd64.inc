@@ -145,7 +145,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     const char *entry = str_field(body,"entry_block");
     struct records *functions = check->functions;
     struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
-                            .base=calloc(blocks->count,sizeof(unsigned))};
+                            .base=table_new(blocks->count,sizeof(unsigned))};
     if (!f.names || !f.base) { out->error = -2; goto done; }
     snprintf(f.symbol,sizeof(f.symbol),".L%s_%u",component,id);
     unsigned offset = 0, i = 0;
@@ -186,7 +186,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     if (exported) emit(out,".size %s,.-%s\n",exported,exported);
 done:
     scope_free(f.names);
-    free(f.base);
+    temp_release(f.base,blocks->count*sizeof(*f.base));
 }
 
 static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {

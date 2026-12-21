@@ -146,3 +146,7 @@ A ação 255 dimensiona as saídas do runtime Linux. Uma região por saída e um
 ## 2026-12-21 — M10-A, temporários Linux
 
 Dimensionar regiões privadas de até 128 MiB por meio da ação 263. Ao redimensionar, preservar o mapeamento antigo em caso de erro. Manter separados os temporários nativos, as saídas emprestadas e as saídas dinâmicas dos adaptadores. Ler dois intervalos no cálculo de identidade em vez de concatená-los em memória.
+
+## 2026-12-21 — M10-A, escopos e registros
+
+Separar o índice de 32 bits dos dados dos símbolos para manter cada região abaixo de 128 MiB. Reservar o novo índice antes de expandir os dados. Agrupar linhas de tokens em blocos estáveis de 64 KiB para limitar o número de mapeamentos.

@@ -7,22 +7,6 @@
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
 struct json_buf { char *data; size_t len, cap; int error, borrowed, heap_output; };
 
-/* Only temporary objects use the mapping ABI. Portable and ctypes clients
-   retain the original heap ownership contract for published outputs. */
-#ifdef AILIG_NATIVE_TEMP
-extern void *ailig_temp_resize(void *,size_t,size_t);
-#else
-static void *ailig_temp_resize(void *p, size_t old, size_t size) {
-    (void)old;
-    if (!size) { free(p); return NULL; }
-    return realloc(p,size);
-}
-#endif
-
-static void temp_release(void *p, size_t size) {
-    if (p && ailig_temp_resize(p,size,0)) abort();
-}
-
 static void discard_json(struct json_buf *b) {
     if (b->borrowed) return;
     if (b->heap_output) free(b->data);
@@ -413,11 +397,11 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
                           struct json_buf *interface, struct json_buf *entries) {
     size_t n = 0;
     for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) ++n;
-    struct cir_type *signatures = calloc(n, sizeof(*signatures));
-    const struct cir_type **sorted = calloc(n + 3, sizeof(*sorted));
+    struct cir_type *signatures = table_new(n, sizeof(*signatures));
+    const struct cir_type **sorted = table_new(n + 3, sizeof(*sorted));
     if (!sorted || !signatures) {
-        free(signatures);
-        free(sorted);
+        temp_release(signatures,(n)*sizeof(*signatures));
+        temp_release(sorted,(n+3)*sizeof(*sorted));
         return -2;
     }
     for (size_t i = 0; i < 3; ++i) sorted[i] = types + i;
@@ -442,8 +426,8 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
     status = interface->error ? interface->error : entries->error;
 done:
     for (size_t i = 0; i < n; ++i) discard_json(&signatures[i].json);
-    free(signatures);
-    free(sorted);
+    temp_release(signatures,(n)*sizeof(*signatures));
+    temp_release(sorted,(n+3)*sizeof(*sorted));
     return status;
 }
 
@@ -453,7 +437,7 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
     tok name = h->tokens + 1 + keyword(h->tokens, "export");
     size_t n = 0;
     for (size_t i = start + 1; i < h->next; i = l->rows[i].next) ++n;
-    struct cir_block *blocks = calloc(n, sizeof(*blocks));
+    struct cir_block *blocks = table_new(n, sizeof(*blocks));
     if (!blocks) { body->error = -2; return; }
     size_t j = 0;
     for (size_t i = start + 1; i < h->next; i = l->rows[i].next)
@@ -464,7 +448,7 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
         if (i) emit(body, ",");
         emit_block(body, l, blocks[i].start, types);
     }
-    free(blocks);
+    temp_release(blocks,(n)*sizeof(*blocks));
     emit(body, "]");
     finish_body(body,DOC_SCALAR,name,interface);
 }

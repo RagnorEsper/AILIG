@@ -21,6 +21,28 @@ static int check_regions(void) {
     return 0;
 }
 
+struct scope;
+extern struct scope *scope_new(void);
+extern void scope_free(struct scope *);
+extern int scope_put(struct scope *,const char *,size_t,uint64_t);
+extern uint64_t scope_get(struct scope *,const char *,size_t);
+
+static int full_scope(void) {
+    const unsigned limit=1u<<20;
+    struct scope *s=scope_new();
+    if (!s) return 0;
+    int valid=0;
+    for (unsigned i=0;i<limit;i++)
+        if (scope_put(s,(const char *)&i,sizeof i,i)!=1) goto done;
+    if (scope_put(s,(const char *)&limit,sizeof limit,1)!=-1) goto done;
+    for (unsigned i=limit;i-- > 0;)
+        if (scope_get(s,(const char *)&i,sizeof i)!=i) goto done;
+    valid=1;
+done:
+    scope_free(s);
+    return valid;
+}
+
 extern int reader_main(int, char **);
 static int invoke(char *mode, char *path) {
     char *args[]={"reader",mode,path,NULL};
@@ -31,6 +53,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
+    if (!full_scope()) return 11;
     int sink=open("/dev/null",O_WRONLY), full=open("/dev/full",O_WRONLY);
     if (sink<0 || full<0 || dup2(sink,2)<0) return 3;
     for (int i=0;i<8;i++) {

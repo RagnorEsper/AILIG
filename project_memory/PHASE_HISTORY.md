@@ -741,3 +741,7 @@ Sobre e991c86, o plano M10 foi dividido em cinco etapas. A entrada Linux passou 
 ## 2026-12-21 — M10-A, temporários Linux
 
 Sobre b599d70, o leitor passou a usar regiões temporárias nativas e a verificar a identidade do CIR sem copiar o documento inteiro. Os cinco leitores foram idênticos. As 50 comparações com o leitor anterior preservaram as saídas. Foram conferidos 136 hashes dos dez documentos com hashlib. A ligação sem C ainda aponta três importações.
+
+## 2026-12-21 — M10-A, escopos e registros
+
+Sobre 7b23d66, o armazenamento das tabelas Linux passou ao runtime nativo. A tabela de escopo aceitou 1.048.576 chaves sob limite de endereço de 192 MiB. As 50 comparações com a versão anterior preservaram as saídas e os cinco leitores foram idênticos. A ligação sem o host C ainda tem três importações.

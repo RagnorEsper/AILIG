@@ -711,7 +711,23 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block temporaryop(action:u64,first:u64,second:u64)
     let code:u64 = 263
     let match:bool = u64.eq action code
-    branch match then temporaryplan(second,first) else classification(action,first,second)
+    branch match then temporaryplan(second,first) else tableop(action,first,second)
+  block tableop(action:u64,first:u64,second:u64)
+    let code:u64 = 271
+    let match:bool = u64.eq action code
+    branch match then tableplan(first,second) else classification(action,first,second)
+  block tableplan(capacity:u64,need:u64)
+    let limit:u64 = 1048576
+    let fits:bool = u64.le need limit
+    let more:bool = u64.lt capacity need
+    let valid:bool = call logicaland fits more
+    branch valid then tablestep(capacity,limit) else invalidframe()
+  block tablestep(capacity:u64,limit:u64)
+    let zero:u64 = 0
+    let initial:u64 = 8
+    let empty:bool = u64.eq capacity zero
+    let twice:u64 = u64.add.wrapping capacity capacity
+    branch empty then done(initial) else bounded(limit,twice)
   block temporaryplan(request:u64,used:u64)
     let limit:u64 = 134217728
     let bounded:bool = u64.le request limit

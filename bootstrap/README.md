@@ -1155,8 +1155,7 @@ apenas após o sucesso.
 São cobertos os buffers temporários JSON, o texto normalizado, as strings,
 os nós do parser CIR e os parâmetros de verificação. Os buffers de saída
 emprestados continuam separados. O adaptador portátil mantém realloc e free.
-As tabelas de símbolos, estruturas auxiliares e a formatação ainda dependem
-do host C. O custo mínimo de uma região nativa não vazia é uma página.
+O host C ainda implementa a busca de símbolos e a formatação. O custo mínimo de uma região nativa não vazia é uma página.
 O número de mapeamentos simultâneos também está sujeito aos limites do Linux.
 
 A verificação de identidade lê os dois intervalos canônicos em torno do
@@ -1166,3 +1165,31 @@ O teste de reentrada exercita crescimento, redução, preservação dos bytes,
 recusa por limite e falha do sistema sob restrição de espaço virtual.
 O teste de propriedade verifica separadamente o adaptador portátil e o
 runtime de mapeamentos, inclusive sob falhas simuladas.
+
+### Tabelas de escopos e registros
+
+A ação 271 recebe a capacidade e o número mínimo de itens solicitado. A
+primeira alocação reserva oito posições. Cada passo seguinte dobra a
+capacidade até atingir o pedido. Zero indica um pedido inválido ou acima
+de 1.048.576 itens. A ação 263 converte os tamanhos em páginas no Linux.
+
+A tabela de escopo armazena nomes e valores em posições consecutivas. Cada
+entrada do índice de busca guarda o número da posição mais um, deixando zero
+para indicar ausência. O índice mantém o dobro da capacidade da tabela.
+No limite do Linux x86-64, as posições ocupam 112 MiB e o índice ocupa 8 MiB.
+Esses 120 MiB descrevem os dois vetores em regime estável. O índice antigo
+ainda existe durante parte da expansão. O formato anterior usava 224 MiB
+para o vetor de posições no mesmo limite.
+
+A tabela só substitui o índice antigo após alocar o novo e expandir os dados.
+O [teste de falhas](../tools/bootstrap/test_output.c) força cada erro, consulta
+as entradas anteriores e repete a inserção. O [teste Linux](../tools/bootstrap/test_arena.c)
+preenche o limite, verifica a recusa da entrada excedente e consulta todas
+as chaves em ordem inversa com limite de endereço de 192 MiB.
+
+As linhas de tokens compartilham blocos de 64 KiB. Linhas maiores recebem
+um bloco próprio e os endereços das linhas existentes permanecem válidos.
+Os registros, parâmetros, arestas e estruturas de travessia também usam o
+runtime nativo quando AILIG_NATIVE_TEMP está ativo. O adaptador portátil
+preserva o caminho de alocação da biblioteca C. A escolha de posições,
+a resolução de colisões e as cópias de bytes ainda são código C.

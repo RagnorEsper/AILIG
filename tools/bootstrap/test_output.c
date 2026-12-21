@@ -52,6 +52,32 @@ void *__wrap_ailig_temp_resize(void *old,size_t used,size_t requested) {
 }
 #endif
 
+struct scope;
+extern struct scope *scope_new(void);
+extern void scope_free(struct scope *);
+extern int scope_put(struct scope *,const char *,size_t,uint64_t);
+extern uint64_t scope_get(struct scope *,const char *,size_t);
+
+/* Failure of either the new index or the dense array must leave the old
+   table usable, including a subsequent retry of the same insertion. */
+static void check_growth(void) {
+    for (size_t point=1;point<=2;point++) {
+        struct scope *s=scope_new();
+        if (!s) abort();
+        for (unsigned i=0;i<8;i++)
+            if (scope_put(s,(const char *)&i,sizeof i,i)!=1) abort();
+        calls=0;
+        fail_at=point;
+        if (scope_put(s,"retry",5,42)!=-1) abort();
+        fail_at=0;
+        for (unsigned i=0;i<8;i++)
+            if (scope_get(s,(const char *)&i,sizeof i)!=i) abort();
+        if (scope_put(s,"retry",5,42)!=1 || scope_get(s,"retry",5)!=42) abort();
+        scope_free(s);
+        if (live) abort();
+    }
+}
+
 static int attempt(const char *source, size_t size, int borrowed) {
     char a[65536], b[65536];
     struct layout_output cir={0}, assembly={0};
@@ -71,6 +97,7 @@ static int attempt(const char *source, size_t size, int borrowed) {
 }
 
 int main(int argc, char **argv) {
+    check_growth();
     char source[4096];
     FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;
     if (!file) return 2;
