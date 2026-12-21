@@ -520,7 +520,97 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block nesting(action:u64,first:u64,second:u64)
     let code:u64 = 159
     let match:bool = u64.eq action code
-    branch match then stack(first,second) else classification(action,first,second)
+    branch match then stack(first,second) else frames(action,first,second)
+  block frames(action:u64,first:u64,second:u64)
+    let code:u64 = 167
+    let match:bool = u64.eq action code
+    branch match then frame(first,second) else intervals(action,first,second)
+  block frame(c:u64,packed:u64)
+    let mask:u64 = 7
+    let flag:u64 = 8
+    let kind:u64 = u64.and packed flag
+    let state:u64 = u64.and packed mask
+    let bits:u32 = 8
+    let count:u64 = u64.shr packed bits
+    let event:u64 = call jsoncontrol c state
+    let key:u64 = 2
+    let name:bool = u64.eq event key
+    let next:u64 = 114
+    branch name then packframe(count,next) else member(count,event,kind)
+  block member(count:u64,event:u64,kind:u64)
+    let value:u64 = 3
+    let item:bool = u64.eq event value
+    branch item then increment(count,kind) else delimiter(count,event,kind)
+  block increment(count:u64,kind:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping count one
+    let max:u64 = 4294967295
+    let valid:bool = u64.le next max
+    branch valid then container(next,kind) else invalidframe()
+  block container(count:u64,kind:u64)
+    let flag:u64 = 8
+    let nested:bool = u64.eq kind flag
+    let object:u64 = 83
+    let array:u64 = 99
+    branch nested then packframe(count,object) else arrayframe(count,array)
+  block delimiter(count:u64,event:u64,kind:u64)
+    let comma:u64 = 4
+    let more:bool = u64.eq event comma
+    branch more then continuation(count,kind) else colonframe(count,event)
+  block continuation(count:u64,kind:u64)
+    let flag:u64 = 8
+    let object:bool = u64.eq kind flag
+    let key:u64 = 52
+    let item:u64 = 68
+    branch object then packframe(count,key) else arrayframe(count,item)
+  block colonframe(count:u64,event:u64)
+    let colon:u64 = 5
+    let pair:bool = u64.eq event colon
+    let next:u64 = 69
+    branch pair then packframe(count,next) else terminalframe(count,event)
+  block terminalframe(count:u64,event:u64)
+    let close:u64 = 1
+    let done:bool = u64.eq event close
+    branch done then packframe(count,close) else invalidframe()
+  block arrayframe(count:u64,transition:u64)
+    jump packframe(count,transition)
+  block packframe(count:u64,transition:u64)
+    let bits:u32 = 8
+    let high:u64 = u64.shl count bits
+    let result:u64 = u64.or high transition
+    return result
+  block invalidframe()
+    let zero:u64 = 0
+    return zero
+  block intervals(action:u64,first:u64,second:u64)
+    let code:u64 = 175
+    let match:bool = u64.eq action code
+    branch match then extent(second,first) else growth(action,first,second)
+  block extent(after:u64,begin:u64)
+    let length:u64 = u64.sub.wrapping after begin
+    let max:u64 = 4294967295
+    let fits:bool = u64.le length max
+    let positive:bool = u64.lt begin after
+    let valid:bool = call logicaland fits positive
+    branch valid then extentdone(length) else invalidframe()
+  block extentdone(length:u64)
+    return length
+  block growth(action:u64,first:u64,second:u64)
+    let code:u64 = 183
+    let match:bool = u64.eq action code
+    branch match then treecapacity(second,first) else classification(action,first,second)
+  block treecapacity(limit:u64,used:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq used zero
+    let initial:u64 = 128
+    let twice:u64 = u64.add.wrapping used used
+    branch empty then bounded(limit,initial) else bigger(limit,twice,used)
+  block bigger(limit:u64,twice:u64,used:u64)
+    let valid:bool = u64.lt used twice
+    branch valid then bounded(limit,twice) else invalidframe()
+  block bounded(limit:u64,size:u64)
+    let valid:bool = u64.le size limit
+    branch valid then extentdone(size) else invalidframe()
   block stack(depth:u64,event:u64)
     let zero:u64 = 0
     let pop:bool = u64.eq event zero

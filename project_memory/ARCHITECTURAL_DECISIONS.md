@@ -66,3 +66,7 @@ Os quadros guardam índices na árvore porque realloc pode mover os nós.
 A raiz ocupa o índice de profundidade 0. A ação 159 calcula a transição
 e o host verifica o índice antes de acessar os 33 quadros. A comparação
 incremental usa o terminador zero apenas no subconjunto ASCII sem escapes.
+
+A ação 167 preserva o tipo do contêiner separadamente do estado sintático.
+Assim, após o estado 4, o próximo fechamento depende do tipo correto.
+O host confere os limites de alocação antes de aplicar a capacidade da ação 183.

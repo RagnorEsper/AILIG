@@ -14,7 +14,35 @@ static int accepts(const char *s) {
     return ok;
 }
 
+static int metadata(void) {
+    const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
+    char strings[sizeof src];
+    memcpy(strings, src, sizeof src);
+    struct cj_parser p = {.src=src, .size=sizeof(src)-1, .strings=strings};
+    const unsigned expected[][4] = {
+        /* byte offset, length, subtree size, direct members */
+        {0,29,9,2}, {1,3,1,0}, {5,14,5,3}, {6,1,1,0},
+        {8,2,1,0}, {11,7,2,1}, {12,5,1,0}, {20,3,1,0}, {24,4,1,0}
+    };
+    int ok = cj_parse(&p,0) && p.pos == p.size && p.used == sizeof expected / sizeof *expected;
+    for (size_t i=0; ok && i<p.used; ++i) {
+        node v = p.nodes+i;
+        ok = v->raw == src+expected[i][0] && v->bytes == expected[i][1] &&
+             v->span == expected[i][2] && v->count == expected[i][3];
+    }
+    free(p.nodes);
+    return ok;
+}
+
 int main(void) {
+    if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }
+    if (ailig_module_main(167,'0',((uint64_t)UINT32_MAX << 8) | 2) ||
+        ailig_module_main(175,7,7) || ailig_module_main(175,8,7) ||
+        ailig_module_main(175,0,UINT64_C(4294967296)) ||
+        ailig_module_main(175,1,UINT64_C(4294967296)) != UINT32_MAX ||
+        ailig_module_main(183,0,128) != 128 || ailig_module_main(183,128,255) ||
+        ailig_module_main(183,128,256) != 256 || ailig_module_main(183,UINT64_MAX,UINT64_MAX))
+        return 1;
     const char *valid[] = {"{}", "[]", "{\"\":0,\"a\":[{},[],true,false,null]}",
                            "[[1],{\"a\":1,\"aa\":2}]", "12345678901234567890"};
     const char *bad[] = {"", "{", "[", "[}", "{]", "[1,]", "[,0]", "[1 2]",

@@ -38,8 +38,8 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     uint64_t kind = ailig_module_main(111, word, depth);
     if (!kind || kind > POSITIVE) return 0;
     if (p->used == p->capacity) {
-        if (p->used >= 4 * MAX_ITEMS) { p->limit = 1; return 0; }
-        size_t cap = p->used ? p->used * 2 : 128;
+        size_t cap = ailig_module_main(183, p->used, 4 * MAX_ITEMS);
+        if (cap <= p->used || cap > 4 * MAX_ITEMS) { p->limit = 1; return 0; }
         struct cj *next = realloc(p->nodes, cap * sizeof(*next));
         if (!next) { p->limit = 1; return 0; }
         p->nodes = next;
@@ -94,34 +94,38 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
     if (depth || !cj_start(p, 0, frames)) return 0;
     for (;;) {
         struct cj_frame *f = frames + depth;
-        if (f->kind) {
+        if (f->state) {
             enum { CLOSE = 1, KEY, VALUE, COMMA, COLON };
             if (p->pos == p->size) return 0;
             unsigned char c = p->src[p->pos];
-            uint64_t action = ailig_module_main(135, c, f->state);
+            /* Frame result: count in bits 8+, next state in 4..7, event in 0..3. */
+            struct cj *container = p->nodes + f->index;
+            uint64_t packed = ((uint64_t)container->count << 8) | (f->kind == 1 ? 8u : 0u) | f->state;
+            uint64_t step = ailig_module_main(167, c, packed);
+            unsigned action = step & 15;
+            if (!action || (step >> 8) > UINT32_MAX) return 0;
+            f->state = (step >> 4) & 15;
+            container->count = step >> 8;
             if (action == KEY || action == VALUE) {
                 uint64_t child = ailig_module_main(159, depth, 1);
                 if (child >= 33 || child != depth + 1) return 0;
-                if (action == KEY) f->state = 7;
-                else {
-                    ++p->nodes[f->index].count;
-                    f->state = f->kind + 4;
-                }
                 depth = (unsigned)child;
                 if (!cj_start(p, depth, frames + depth)) return 0;
                 continue;
             }
             if (action == COMMA || action == COLON) {
                 ++p->pos;
-                f->state = action == COLON ? 4 : f->kind + 2;
                 continue;
             }
             if (action != CLOSE) return 0;
             ++p->pos;
         }
         struct cj *v = p->nodes + f->index;
-        v->bytes = (p->src + p->pos) - v->raw;
-        v->span = p->used - f->index;
+        uint64_t bytes = ailig_module_main(175, v->raw - p->src, p->pos);
+        uint64_t span = ailig_module_main(175, f->index, p->used);
+        if (!bytes || bytes > p->pos || !span || span > p->used) return 0;
+        v->bytes = bytes;
+        v->span = span;
         uint64_t parent = ailig_module_main(159, depth, 0);
         if (!depth) return parent == UINT64_MAX;
         if (parent != depth - 1) return 0;

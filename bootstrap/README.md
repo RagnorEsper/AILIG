@@ -825,3 +825,16 @@ convergência, ciclo, inacessibilidade e índices inválidos. Os testes no
 host verificam crescimento, 128 comparações de travessia e uma cadeia de
 20.001 nós. A reprodução compara o hash da biblioteca de escopos em todas
 as passagens.
+
+### Quadros e árvore do CIR a partir de 972d290
+
+A ação 167 recebe o byte e um quadro. Os bits 0–2 indicam o estado da
+ação 135, o bit 3 indica objeto e os bits 8–39 contêm a contagem de valores
+diretos. O estado 4 exige um valor após dois-pontos ou vírgula de lista,
+por isso o tipo é necessário. A saída contém o evento nos bits 0–3, o
+estado seguinte nos bits 4–7 e a contagem atualizada nos bits 8–39.
+Zero rejeita. O evento de fechamento conserva a contagem.
+A ação 175 calcula o comprimento positivo em u32 entre início e fim
+exclusivo, tanto em bytes quanto em nós. A ação 183 inicia a capacidade
+em 128 ou dobra a anterior dentro do limite. Ambas devolvem zero em erro.
+O host C mantém a memória, os índices e a execução dos eventos.

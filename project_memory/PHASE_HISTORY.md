@@ -625,3 +625,15 @@ from_m9.sh confirmou CIR, assembly e binários idênticos nos estágios 1–3
 das duas séries no mesmo ambiente Linux. SHA-256 do leitor
 `c0d8b4dd9c18fd44ea57bad1670e7e835df501965332e3d95d6ebf18f22f4dd7`.
 M10 aberto. Reprodução externa pendente.
+
+## 2026-12-21 · Metadados da árvore CIR (base 972d290)
+
+As ações 167, 175 e 183 coordenam os quadros, os intervalos e a capacidade.
+O teste de nove nós detectou a ambiguidade do estado 4, corrigida com o
+bit de objeto. test_json.c passou com ASan e UBSan sem checar vazamentos.
+Comparação local com a base em 12.000 entradas geradas (semente 167,
+metade sujeita a mutação): 7.858 aceitas e 4.142 rejeitadas, sem diferença
+de aceitação, posição, bytes, tamanho da subárvore ou contagem nos nós aceitos.
+from_m9.sh confirmou os três estágios nas duas séries locais com o ZIP M9.
+SHA-256 do leitor: 2b8a242fe6a0dcb497166f7ba7371de0b1ed6060957bc14c1e9fcb124af53ec9.
+O M10 permanece aberto.
