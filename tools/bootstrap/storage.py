@@ -10,8 +10,9 @@ from tools.bootstrap.lower import lower
 
 def link(directory, output):
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-static",
-                    "-Wl,-z,noexecstack", "-Wl,--build-id=none", Path(__file__).with_suffix(".c"),
-                    directory / "bootstrap.o", "-o", output], check=True)
+                    "-Wl,-z,noexecstack", "-Wl,--build-id=none",
+                    Path(__file__).with_name("linux_host.S"),
+                    Path(__file__).with_name("scopes.c"), directory / "bootstrap.o", "-o", output], check=True)
 
 
 def lines(data):
@@ -47,6 +48,14 @@ def validate(reader, module, path):
 
 
 def parse(module, data, accepted=None):
+    layout = module.graph.make_layout()
+    if hasattr(layout, "decode"):
+        name = layout.decode(data)
+        if name is None:
+            return "invalid"
+        return module.validate_layout(name, layout, accepted=accepted)
+
+    # Trace collection keeps the independent Python decoder.
     rows = lines(data)
     if next(rows, None) != [(7, b"ailig 0.3")]:
         return "invalid"

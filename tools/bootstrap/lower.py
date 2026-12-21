@@ -6,6 +6,9 @@ from ailig.typed_module_0_3 import build_typed_module_interface_0_3
 
 
 def lower(module, bodies):
+    if hasattr(bodies, "lower"):
+        return bodies.lower(module)
+
     types = {}
 
     def register(node):
@@ -27,19 +30,19 @@ def lower(module, bodies):
 
     functions = []
     blocks = {}
-    for raw_name, lines in bodies.items():
-        name = raw_name.decode("ascii")
-        header, *content = [[raw.decode("ascii") for _, raw in line] for line in lines[:-1]]
+    def decode(row):
+        return [raw.decode("ascii") for _, raw in row]
+
+    for start, tokens in bodies.functions():
+        header = decode(tokens)
+        name = header[2 if header[0] == "export" else 1]
         sig = register(dict(kind="function", abi="ailig", effects=[], result=scalar(header[-1]),
                             parameters=[node for _, node in params(header)]))
         functions.append({"name": name, "type_sha256": sig, "export": header[0] == "export"})
-        groups = []
-        for line in content:
-            if line[0] == "block":
-                groups.append([])
-            groups[-1].append(line)
         blocks[name] = []
-        for head, *statements in groups:
+        for block_header, rows in bodies.blocks(start):
+            head = decode(block_header)
+            statements = [decode(bodies.row(i)) for i in rows]
             parameters = [(key, register(node)) for key, node in params(head)]
             outputs = {line[1]: register(scalar(line[3])) for line in statements[:-1]}
             blocks[name].append(block(head[1], parameters, outputs, statements))
@@ -67,8 +70,9 @@ def block(name, parameters, outputs, statements):
         _, key, _, kind, _, op, *args = line
         tag = outputs[key]
         operation = dict(id=key, effects=[], outputs=[dict(name="value", type_sha256=tag)])
-        if op.isdecimal():
-            inputs = [dict(name="literal", literal=int(op), type_sha256=tag)]
+        if op.isdecimal() or op in ("true", "false"):
+            literal = int(op) if op.isdecimal() else op == "true"
+            inputs = [dict(name="literal", literal=literal, type_sha256=tag)]
             op = "const." + kind
         else:
             if op == "call":

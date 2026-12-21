@@ -1,16 +1,42 @@
 ailig 0.3
 module bootstrap.value
 profile pure
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalnot(a:bool) -> bool
+  block entry(a:bool)
+    branch a then no() else yes()
+  block no()
+    let result:bool = false
+    return result
+  block yes()
+    let result:bool = true
+    return result
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
 export fn main(byte:u64,capacity:u64,kind:u64,state:u64) -> u64
   block entry(byte:u64,capacity:u64,kind:u64,state:u64)
     let eof:u64 = 256
     let badbyte:bool = u64.lt eof byte
     let two:u64 = 2
     let badkind:bool = u64.lt two kind
-    let invalid:bool = bool.or badbyte badkind
+    let invalid:bool = call logicalor badbyte badkind
     let limit:u64 = 281474976710655
     let overflow:bool = u64.lt limit state
-    let reject:bool = bool.or invalid overflow
+    let reject:bool = call logicalor invalid overflow
     branch reject then bad() else split(byte,capacity,kind,state)
   block split(b:u64,cap:u64,k:u64,s:u64)
     let shift:u32 = 8
@@ -32,7 +58,7 @@ export fn main(byte:u64,capacity:u64,kind:u64,state:u64) -> u64
     let scalar:bool = u64.eq k one
     let zero:u64 = 0
     let used:bool = u64.lt zero n
-    let extra:bool = bool.and scalar used
+    let extra:bool = call logicaland scalar used
     branch extra then bad() else unicode(b,cap,n,p)
   block unicode(b:u64,cap:u64,n:u64,p:u64)
     let next:u64 = call utf b p
@@ -46,7 +72,7 @@ export fn main(byte:u64,capacity:u64,kind:u64,state:u64) -> u64
     let shift:u32 = 8
     let length:u64 = u64.shr result shift
     let large:bool = u64.lt cap length
-    let reject:bool = bool.or failed large
+    let reject:bool = call logicalor failed large
     branch reject then bad() else done(result)
   block finish(cap:u64,k:u64,n:u64,p:u64)
     let zero:u64 = 0
@@ -56,18 +82,18 @@ export fn main(byte:u64,capacity:u64,kind:u64,state:u64) -> u64
     let three:u64 = 3
     let taila:bool = u64.eq p two
     let tailb:bool = u64.eq p three
-    let tail:bool = bool.or taila tailb
-    let canonical:bool = bool.and bytes tail
-    let valid:bool = bool.or complete canonical
+    let tail:bool = call logicalor taila tailb
+    let canonical:bool = call logicaland bytes tail
+    let valid:bool = call logicalor complete canonical
     let one:u64 = 1
     let scalar:bool = u64.eq k one
     let empty:bool = u64.eq n zero
-    let missing:bool = bool.and scalar empty
-    let present:bool = bool.not missing
-    let ok:bool = bool.and present valid
+    let missing:bool = call logicaland scalar empty
+    let present:bool = call logicalnot missing
+    let ok:bool = call logicaland present valid
     let over:bool = u64.lt cap n
-    let fits:bool = bool.not over
-    let accept:bool = bool.and ok fits
+    let fits:bool = call logicalnot over
+    let accept:bool = call logicaland ok fits
     branch accept then done(n) else bad()
   block done(value:u64)
     return value

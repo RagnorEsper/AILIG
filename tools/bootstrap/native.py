@@ -48,26 +48,32 @@ def assembly(name, linked):
     return "\n".join(lines) + "\n"
 
 
-def build(directory, previous=None, reader=None):
+def build(directory, reader=None):
     if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise RuntimeError("bootstrap requires Linux x86-64")
     inputs = {}
     parts = []
     cir = {}
+    asm = {}
     for name in COMPONENTS:
         path = ROOT / "bootstrap" / f"{name}.ailig"
-        if previous is None:
+        if reader is None:
             from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
             raw = path.read_bytes()
             linked = compile_g_structured_0_3(raw.decode())[2]
+            encoded = canonical_bytes(linked)
+            code = assembly(name, linked).encode()
         else:
-            raw, linked = storage.compile_file(reader, previous, path)
+            raw = path.read_bytes()
+            encoded = subprocess.check_output([reader, "--cir"], input=raw)
+            code = subprocess.check_output([reader, "--asm-cir"], input=encoded)
         inputs[name] = hashlib.sha256(raw).hexdigest()
-        cir[name] = hashlib.sha256(canonical_bytes(linked)).hexdigest()
-        parts.append(assembly(name, linked))
+        cir[name] = hashlib.sha256(encoded).hexdigest()
+        asm[name] = hashlib.sha256(code).hexdigest()
+        parts.append(code)
     lib = directory / "bootstrap.so"
     subprocess.run(["as", "--64", "-o", directory / "bootstrap.o", "-"],
-                   input="".join(parts).encode(), check=True)
+                   input=b"".join(parts), check=True)
     subprocess.run(["ld", "-shared", "--build-id=none", "-z", "noexecstack", "-z", "defs",
                     "-o", lib, directory / "bootstrap.o"], check=True)
     runtime = directory / "scopes.so"
@@ -75,7 +81,7 @@ def build(directory, previous=None, reader=None):
                     "-shared", "-Wl,-z,defs,-z,noexecstack,--build-id=none",
                     Path(__file__).with_name("scopes.c"), directory / "bootstrap.o",
                     "-o", runtime], check=True)
-    return lib, {"scopes": hashlib.sha256(runtime.read_bytes()).hexdigest(), "sources": inputs, "cir": cir, "sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
+    return lib, {"assembly": asm, "scopes": hashlib.sha256(runtime.read_bytes()).hexdigest(), "sources": inputs, "cir": cir, "sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
 
 
 def recognizer(lib, record=None):

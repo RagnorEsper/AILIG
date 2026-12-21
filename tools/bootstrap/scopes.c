@@ -83,19 +83,37 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
     result = -1;
-    while (depth || root < count) {
+    enum { NEXT_ROOT = 5, NEXT_EDGE, POP_FRAME, FINISH_WALK };
+    /* At most one request per root, edge and completed node, plus finish. */
+    size_t budget = count + m + n + 1;
+    for (;;) {
+        if (!budget--) goto done;
+        struct frame *top = depth ? &stack[depth-1] : NULL;
+        size_t index = top ? top->next : root;
+        size_t limit = top ? offsets[top->node+1] : count;
+        uint64_t request = ailig_graph_main(3, depth, index, limit);
         uint32_t node;
-        if (depth) {
-            struct frame *top = &stack[depth-1];
-            if (top->next == offsets[top->node+1]) {
-                if (ailig_graph_main(1, colors[top->node], n, seen) != 2) goto done;
-                colors[top->node] = 2;
-                --depth;
-                continue;
-            }
-            node = edges[top->next++];
-        } else {
+        switch (request) {
+        case NEXT_ROOT:
+            if (top || root >= count) goto done;
             node = roots[root++];
+            break;
+        case NEXT_EDGE:
+            if (!top || index >= limit) goto done;
+            node = edges[top->next++];
+            break;
+        case POP_FRAME:
+            if (!top || index != limit) goto done;
+            if (ailig_graph_main(1, colors[top->node], n, seen) != 2) goto done;
+            colors[top->node] = 2;
+            --depth;
+            continue;
+        case FINISH_WALK:
+            if (top || root != count) goto done;
+            result = (int)ailig_graph_main(2, 0, n, seen);
+            goto done;
+        default:
+            goto done;
         }
         uint64_t state = ailig_graph_main(0, colors[node], n, seen);
         if (state == 3) { result = 3; goto done; }
@@ -105,9 +123,745 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         ++seen;
         stack[depth++] = (struct frame){node, offsets[node]};
     }
-    result = (int)ailig_graph_main(2, 0, n, seen);
 done:
     free(stack);
     free(colors);
+    return result;
+}
+
+/* Declarations and edges arrive in source order. Store parameter and edge
+   slices by offset so realloc never invalidates a stored reference. */
+struct parameter {
+    uint64_t type;
+    uint32_t length;
+    char name[NAME_LIMIT];
+};
+struct signature {
+    uint64_t result;
+    uint32_t first, count;
+};
+struct records {
+    struct scope *ids;
+    struct signature *items;
+    struct parameter *params;
+    uint32_t *offsets, *edges;
+    size_t capacity, params_capacity, edge_capacity;
+    size_t params_used, edge_count, row;
+    int sealed;
+};
+
+void *records_new(void) {
+    struct records *r = calloc(1, sizeof(*r));
+    if (!r) return NULL;
+    r->ids = scope_new();
+    if (!r->ids) { free(r); return NULL; }
+    return r;
+}
+
+void records_free(struct records *r) {
+    if (!r) return;
+    scope_free(r->ids);
+    free(r->items);
+    free(r->params);
+    free(r->offsets);
+    free(r->edges);
+    free(r);
+}
+
+static size_t grown(size_t capacity, size_t need) {
+    size_t n = capacity ? capacity : 8;
+    while (n < need) n *= 2;
+    return n;
+}
+
+int records_put(struct records *r, const char *name, size_t len, uint64_t result,
+                const struct parameter *params, size_t count) {
+    if (!r || r->sealed || !name || !len || len > NAME_LIMIT ||
+        (count && !params) || count > MAX_ITEMS - r->params_used) return -1;
+    if (scope_get(r->ids, name, len) != UINT64_MAX) return 0;
+    for (size_t i = 0; i < count; ++i)
+        if (params[i].length > NAME_LIMIT) return -1;
+    size_t n = r->ids->used;
+    if (n == MAX_ITEMS) return -1;
+    if (n == r->capacity) {
+        size_t cap = grown(n, n + 1);
+        struct signature *p = realloc(r->items, cap * sizeof(*p));
+        if (!p) return -1;
+        r->items = p;
+        r->capacity = cap;
+    }
+    if (r->params_used + count > r->params_capacity) {
+        size_t cap = grown(r->params_capacity, r->params_used + count);
+        struct parameter *p = realloc(r->params, cap * sizeof(*p));
+        if (!p) return -1;
+        r->params = p;
+        r->params_capacity = cap;
+    }
+    if (scope_put(r->ids, name, len, n) != 1) return -1;
+    if (count) memcpy(r->params + r->params_used, params, count * sizeof(*params));
+    r->items[n] = (struct signature){result, r->params_used, count};
+    r->params_used += count;
+    return 1;
+}
+
+size_t records_count(struct records *r) { return r->ids->used; }
+
+int records_get(struct records *r, const char *name, size_t len, uint64_t *result,
+                const struct parameter **params) {
+    uint64_t id = scope_get(r->ids, name, len);
+    if (id == UINT64_MAX) return -1;
+    struct signature s = r->items[id];
+    *result = s.result;
+    *params = s.count ? r->params + s.first : NULL;
+    return (int)s.count;
+}
+
+/* Once all declarations are known, stream each row directly into CSR. */
+static int advance_row(struct records *r, size_t row) {
+    if (row < r->row || row > r->ids->used) return -1;
+    if (!r->sealed) {
+        r->offsets = calloc(r->ids->used + 1, sizeof(*r->offsets));
+        if (!r->offsets) return -2;
+        r->sealed = 1;
+    }
+    while (r->row < row) r->offsets[++r->row] = r->edge_count;
+    return 0;
+}
+
+static int append_edges(struct records *r, size_t from, const uint32_t *ids, size_t n) {
+    if (from >= r->ids->used || n > MAX_ITEMS - r->edge_count) return -1;
+    if (r->edge_count + n > r->edge_capacity) {
+        size_t cap = grown(r->edge_capacity, r->edge_count + n);
+        uint32_t *p = realloc(r->edges, cap * sizeof(*p));
+        if (!p) return -2;
+        r->edges = p;
+        r->edge_capacity = cap;
+    }
+    int status = advance_row(r, from);
+    if (status) return status;
+    memcpy(r->edges + r->edge_count, ids, n * sizeof(*ids));
+    r->edge_count += n;
+    return 0;
+}
+
+int records_edge(struct records *r, const char *src, size_t slen,
+                 const char *dst, size_t dlen) {
+    uint64_t from = scope_get(r->ids, src, slen), to = scope_get(r->ids, dst, dlen);
+    if (to == UINT64_MAX) return -1;
+    uint32_t id = to;
+    return append_edges(r, from, &id, 1);
+}
+
+/* NULL names means all functions. Otherwise resolve the requested roots. */
+int records_walk(struct records *r, const char *const *names, const size_t *lengths,
+                 size_t count) {
+    size_t n = r->ids->used;
+    if (!n || count > MAX_ITEMS || (names && !lengths)) return -1;
+    int status = advance_row(r, n);
+    if (status) return status;
+    if (!names) count = n;
+    uint32_t *roots = count ? malloc(count * sizeof(*roots)) : NULL;
+    if (count && !roots) return -2;
+    for (size_t i = 0; i < count; ++i)
+        roots[i] = names ? scope_get(r->ids, names[i], lengths[i]) : i;
+    status = graph_walk(n, r->offsets, r->edge_count, r->edges, count, roots);
+    free(roots);
+    return status;
+}
+
+/* Token rows are owned by the layout. Function headers link to their end
+   row, block headers to the following block or end. No interior pointers
+   survive growth of the row array. */
+struct input_token { uint32_t event, length; const char *text; };
+struct token_row {
+    struct input_token *tokens;
+    uint32_t count, next;
+};
+struct layout {
+    struct token_row *rows;
+    struct input_token *events;
+    size_t event_capacity;
+    size_t used, capacity, bytes, tokens, function, block;
+    int open, validated;
+};
+
+void *layout_new(void) { return calloc(1, sizeof(struct layout)); }
+
+void layout_free(struct layout *l) {
+    if (!l) return;
+    for (size_t i = 0; i < l->used; ++i) free(l->rows[i].tokens);
+    free(l->events);
+    free(l->rows);
+    free(l);
+}
+
+static int keyword(const struct input_token *t, const char *word) {
+    return t->event == 1 && t->length == strlen(word) && !memcmp(t->text, word, t->length);
+}
+
+int layout_add(struct layout *l, const struct input_token *tokens, size_t count) {
+    if (!l || !count || !tokens || count > MAX_ITEMS - l->tokens) return -1;
+    size_t bytes = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (!tokens[i].text || !tokens[i].length ||
+            tokens[i].length > MAX_ITEMS - l->bytes - bytes) return -1;
+        bytes += tokens[i].length;
+    }
+    if (l->used == l->capacity) {
+        size_t cap = grown(l->capacity, l->used + 1);
+        struct token_row *p = realloc(l->rows, cap * sizeof(*p));
+        if (!p) return -2;
+        l->rows = p;
+        l->capacity = cap;
+    }
+    struct input_token *copy = malloc(count * sizeof(*copy) + bytes);
+    if (!copy) return -2;
+    char *cursor = (char *)(copy + count);
+    for (size_t i = 0; i < count; ++i) {
+        copy[i] = tokens[i];
+        copy[i].text = cursor;
+        memcpy(cursor, tokens[i].text, tokens[i].length);
+        cursor += tokens[i].length;
+    }
+    l->validated = 0;
+    size_t row = l->used++;
+    l->rows[row] = (struct token_row){copy, count, 0};
+    l->bytes += bytes;
+    l->tokens += count;
+    if (!l->open) {
+        l->function = l->block = row;
+        l->open = 1;
+    } else if (count == 1 && keyword(copy, "end")) {
+        l->rows[l->function].next = row;
+        l->rows[l->block].next = row;
+        l->open = 0;
+    } else if (keyword(copy, "block")) {
+        if (l->block != l->function) l->rows[l->block].next = row;
+        l->block = row;
+    }
+    return 0;
+}
+
+int layout_size(const struct layout *l) { return l->open ? -1 : (int)l->used; }
+
+const struct token_row *layout_row(const struct layout *l, size_t i) {
+    return i < l->used ? l->rows + i : NULL;
+}
+
+/* AILTOK01 records follow a variable-length byte string, so their fields
+   may be unaligned. Decode little-endian words without casting pointers. */
+static uint32_t read_word(const unsigned char *p) {
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
+           (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+
+static int decode_rows(struct layout *l, const unsigned char *source, uint32_t size,
+                       const unsigned char *record, uint32_t count, struct input_token *name) {
+    struct input_token *row = NULL;
+    size_t capacity = 0, used = 0, lines = 0;
+    uint32_t previous = 0, end = 0;
+    int status = 1;
+    for (uint32_t i = 0; i < count; ++i, record += 16) {
+        uint32_t line = read_word(record), event = read_word(record + 4);
+        uint32_t offset = read_word(record + 8), n = read_word(record + 12);
+        uint64_t stop = ailig_module_main(39, ((uint64_t)n << 32) | offset, size);
+        if (stop > size || stop != (uint64_t)offset + n ||
+            !line || line < previous || offset < end || offset > size ||
+            !n || n > size - offset || !event || event == 5 || event > 7) {
+            status = -1;
+            break;
+        }
+        if (used == capacity) {
+            size_t cap = grown(capacity, used + 1);
+            struct input_token *p = realloc(row, cap * sizeof(*p));
+            if (!p) { status = -2; break; }
+            row = p;
+            capacity = cap;
+        }
+        row[used++] = (struct input_token){event, n, (const char *)source + offset};
+        previous = line;
+        end = (uint32_t)stop;
+        if (i + 1 < count && read_word(record + 16) == line) continue;
+
+        if (lines == 0) {
+            if (used != 1 || row[0].event != 7 || row[0].length != 9 ||
+                memcmp(row[0].text, "ailig 0.3", 9)) status = 0;
+        } else if (lines == 1) {
+            if (used != 2 || !keyword(row, "module") || row[1].event != 1) status = 0;
+            else *name = row[1];
+        } else if (lines == 2) {
+            if (used != 2 || !keyword(row, "profile") || !keyword(row + 1, "pure"))
+                status = 0;
+        } else if (status == 1) {
+            int rc = layout_add(l, row, used);
+            if (rc) { status = rc; break; }
+        }
+        ++lines;
+        used = 0;
+    }
+    free(row);
+    return status == 1 && lines < 3 ? 0 : status;
+}
+
+
+/* On success the module name borrows the input buffer. Body rows are owned
+   by the fresh layout. Discard the layout on any failure.
+   1 = valid framing, 0 = bad prologue, -1 = bad protocol, -2 = allocation. */
+int layout_decode(struct layout *l, const unsigned char *data, size_t length,
+                  struct input_token *name) {
+    if (!l || l->used || !name || !data || length < 16 ||
+        memcmp(data, "AILTOK01", 8)) return -1;
+    uint32_t size = read_word(data + 8), count = read_word(data + 12);
+    if (!count || count > size || size > MAX_ITEMS ||
+        length != 16 + size + 16 * count) return -1;
+
+    return decode_rows(l, data + 16, size, data + 16 + size, count, name);
+}
+
+static uint64_t token_word(const struct input_token *t);
+extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+
+/* Normalize a block for the AILIG body recognizer. The flow recognizer
+   consumes jump/branch separately after local bindings have been checked.
+   Both outputs borrow layout storage until the next call or layout_free. */
+int layout_events(struct layout *l, size_t start, struct token_row *body,
+                  struct token_row *edge) {
+    if (!l || !body || !edge || start >= l->used) return 0;
+    const struct token_row *header = &l->rows[start];
+    size_t stop = header->next;
+    if (stop <= start + 1 || stop >= l->used) return 0;
+    size_t index = 0, count = 0, total = stop - start;
+    int returns;
+    for (;;) {
+        const struct token_row *row = &l->rows[start + index];
+        if (!row->count || row->tokens->event != 1 ||
+            memchr(row->tokens->text, 0, row->tokens->length)) return 0;
+        uint64_t next = ailig_declaration_body(32, index, total, row->count,
+                                               token_word(row->tokens));
+        if (next == UINT64_MAX) return 0;
+        if (!next || next == UINT64_MAX - 1) {
+            if (index + 1 != total) return 0;
+            returns = !next;
+            if (returns) count += row->count + 2; /* separator and end */
+            break;
+        }
+        if (next != index + 1 || next >= total) return 0;
+        count += row->count + 1;
+        index = next;
+    }
+    size_t last = returns ? stop : stop - 1;
+    const struct token_row *term = &l->rows[stop - 1];
+    if (count > l->event_capacity) {
+        struct input_token *p = realloc(l->events, count * sizeof(*p));
+        if (!p) return -2;
+        l->events = p;
+        l->event_capacity = count;
+    }
+    struct input_token *out = l->events;
+    for (size_t i = start; i < last; ++i) {
+        const struct token_row *row = &l->rows[i];
+        memcpy(out, row->tokens, row->count * sizeof(*out));
+        out += row->count;
+        *out++ = (struct input_token){10, 0, ""};
+    }
+    l->events[1] = (struct input_token){1, 5, "entry"};
+    if (returns) *out = (struct input_token){1, 3, "end"};
+    *body = (struct token_row){l->events, count, 0};
+    *edge = returns ? (struct token_row){0} : *term;
+    return 1;
+}
+
+
+static uint64_t token_word(const struct input_token *t) {
+    uint64_t word = 0;
+    if (t->length <= 8)
+        for (size_t i = 0; i < t->length; ++i)
+            word |= (uint64_t)(unsigned char)t->text[i] << (8 * i);
+    return word;
+}
+
+extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
+
+/* Resolve operands against the current block scope. Only commit destinations
+   after the AILIG recognizer accepts the entire terminator, including EOF. */
+int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
+                struct records *targets) {
+    if (!l || !symbols || !targets || start >= l->used) return 0;
+    const struct token_row *header = &l->rows[start];
+    if (header->count < 4 || !keyword(header->tokens, "block") ||
+        header->next <= start + 1 || header->next >= l->used) return 0;
+    const struct input_token *src = header->tokens + 1;
+    uint64_t from = scope_get(targets->ids, src->text, src->length);
+    if (from == UINT64_MAX) return 0;
+    const struct token_row *term = &l->rows[header->next - 1];
+    uint32_t destinations[2], count = 0, next = 0, end = 0;
+    uint64_t state = 0, expected = UINT64_MAX;
+    for (size_t i = 0; i < term->count; ++i) {
+        const struct input_token *t = &term->tokens[i];
+        uint64_t plan = ailig_flow_main(32, t->event, state, 0);
+        if (plan > 3) return 0;
+        uint64_t reference = expected, word = token_word(t);
+        if (plan == 1) {
+            reference = scope_get(symbols, t->text, t->length);
+        } else if (plan == 2) {
+            uint64_t id = scope_get(targets->ids, t->text, t->length);
+            if (id == UINT64_MAX || count == 2) return 0;
+            destinations[count++] = id;
+            struct signature sig = targets->items[id];
+            reference = sig.result;
+            next = sig.first;
+            end = next + sig.count;
+            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+        } else if (plan == 3) {
+            word = scope_get(symbols, t->text, t->length);
+            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+        }
+        state = ailig_flow_main(t->event, reference, state, word);
+        if (state == UINT64_MAX) return 0;
+    }
+    if (!count || ailig_flow_main(5, UINT64_MAX, state, 0) != 0) return 0;
+    int status = append_edges(targets, from, destinations, count);
+    return status ? status : 1;
+}
+
+extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
+
+/* Feed a function or block header to declaration.signature. A block uses
+   the same parameter grammar with a synthetic fn prefix and bool result.
+   Publish the record only after the recognizer accepts the final event. */
+int layout_declare(const struct layout *l, size_t row, struct records *table, int block) {
+    if (!l || row >= l->used || !table || table->sealed) return 0;
+    const struct token_row *h = &l->rows[row];
+    if (h->count < 4 || (block && !keyword(h->tokens, "block"))) return 0;
+    const struct input_token *name = &h->tokens[keyword(h->tokens, "export") ? 2 : 1];
+    if (name->event != 1 || name->length > NAME_LIMIT) return 0;
+    const struct input_token fn = {1, 2, "fn"}, suffix[] = {{4, 2, "->"}, {1, 4, "bool"}};
+    const struct input_token *previous = NULL;
+    struct parameter *params = NULL;
+    size_t used = 0, capacity = 0;
+    uint64_t state = 0;
+    int status = 0;
+    for (size_t i = 0; i < h->count + (block ? 2 : 0); ++i) {
+        const struct input_token *t;
+        if (block && !i) t = &fn;
+        else if (i >= h->count) t = &suffix[i - h->count];
+        else t = &h->tokens[i];
+        uint64_t phase = state & 15;
+        if (t->event == 1 && (phase == 4 || phase == 5)) {
+            if (t->length > NAME_LIMIT) goto done;
+            if (previous) {
+                for (size_t j = 0; j < previous->length || j < t->length; ++j) {
+                    unsigned a = j < previous->length ? (unsigned char)previous->text[j] : 0;
+                    unsigned b = j < t->length ? (unsigned char)t->text[j] : 0;
+                    state = ailig_declaration_signature(9, state, a * 256 + b);
+                    if (state == UINT64_MAX) goto done;
+                }
+            }
+            previous = t;
+        }
+        /* Decimal capacities arrive one digit per transition. */
+        size_t steps = t->event == 2 ? t->length : 1;
+        for (size_t j = 0; j < steps; ++j) {
+            uint64_t word = t->event == 2 ? (unsigned char)t->text[j] : token_word(t);
+            state = ailig_declaration_signature(j ? 8 : t->event, state, word);
+            if (state == UINT64_MAX) goto done;
+            if ((state & 15) != 8) continue;
+            if (!previous || used >= MAX_ITEMS - table->params_used) goto done;
+            if (used == capacity) {
+                size_t cap = grown(capacity, used + 1);
+                struct parameter *p = realloc(params, cap * sizeof(*p));
+                if (!p) { status = -2; goto done; }
+                params = p;
+                capacity = cap;
+            }
+            struct parameter *p = &params[used++];
+            *p = (struct parameter){.type = state >> 8, .length = previous->length};
+            memcpy(p->name, previous->text, previous->length);
+        }
+    }
+    state = ailig_declaration_signature(5, state, 0);
+    if (state != UINT64_MAX)
+        status = records_put(table, name->text, name->length,
+                             block ? table->ids->used + 1 : state, params, used);
+done:
+    free(params);
+    return status;
+}
+
+extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
+
+struct type_cursor {
+    const struct records *table;
+    uint32_t next, end;
+};
+
+static struct type_cursor parameter_types(const struct records *table, size_t id) {
+    struct signature s = table->items[id];
+    return (struct type_cursor){table, s.first, s.first + s.count};
+}
+
+static uint64_t next_type(struct type_cursor *cursor) {
+    if (cursor->next == cursor->end) return UINT64_MAX;
+    return cursor->table->params[cursor->next++].type;
+}
+
+static int valid_payload(uint64_t tag, const struct input_token *payload) {
+    uint64_t kind = tag & 15, capacity = tag >> 4, state = 0;
+    if (kind >= 3) return !payload;
+    if (!payload || payload->length < 2) return 0;
+    for (size_t i = 1; i + 1 < payload->length; ++i) {
+        state = ailig_value_main((unsigned char)payload->text[i], capacity, kind, state);
+        if (state == UINT64_MAX) return 0;
+    }
+    return ailig_value_main(256, capacity, kind, state) != UINT64_MAX;
+}
+
+/* Dotted operation names use events 11..13. The final component may
+   occupy two extra bytes in the reference argument (e.g. saturating). */
+static uint64_t operation_steps(const struct input_token *t, uint64_t output, uint64_t state) {
+    uint64_t stage = 11, low = 0, high = 0;
+    size_t index = 0;
+    for (size_t i = 0; i <= t->length; ++i) {
+        uint64_t byte = i == t->length ? 256 : (unsigned char)t->text[i];
+        uint64_t action = ailig_declaration_body(34, byte, index, stage, 0);
+        if (action == 1 && index < 8) {
+            low |= byte << (8 * index++);
+        } else if (action == 2 && index >= 8 && index < 10) {
+            high |= byte << (8 * (index++ - 8));
+        } else if (action == stage && stage <= 13) {
+            state = ailig_declaration_body(action, high, output, state, low);
+            if (state == UINT64_MAX) return state;
+            ++stage;
+            index = low = high = 0;
+        } else return UINT64_MAX;
+    }
+    return state;
+}
+
+struct pending_calls {
+    uint32_t *ids;
+    size_t count, capacity;
+};
+
+static int validate_block(struct layout *l, size_t start, struct scope *symbols,
+                          struct records *targets, struct records *functions,
+                          size_t function, struct pending_calls *calls) {
+    struct token_row body, edge;
+    int status = layout_events(l, start, &body, &edge);
+    if (status != 1) return status;
+    const struct input_token *name = l->rows[start].tokens + 1;
+    uint64_t id = scope_get(targets->ids, name->text, name->length);
+    if (id == UINT64_MAX) return 0;
+    struct type_cursor expected = keyword(name, "entry") ?
+        parameter_types(functions, function) : parameter_types(targets, id);
+    struct type_cursor arguments = {0};
+    uint64_t current = next_type(&expected), output = functions->items[function].result;
+    uint64_t state = 0;
+    const struct input_token *previous = NULL, *local = NULL, *payload = NULL;
+    for (size_t i = 0; i < body.count; ++i) {
+        const struct input_token *t = &body.tokens[i];
+        enum { PLAIN, LOOKUP, LOCAL, PAYLOAD, PAYLOAD_LOOKUP, PARAMETER,
+               OPERATION, CALLEE, ARGUMENT, SKIP, END_LOCAL, END_CALLEE, END_ARGS };
+        int dotted = t->event == 1 && memchr(t->text, '.', t->length);
+        uint64_t plan = ailig_declaration_body(33, t->event, dotted, state, 0);
+        if (plan > END_ARGS) return 0;
+        if (plan == SKIP) continue;
+        if (plan >= END_LOCAL) {
+            uint64_t arg = plan == END_ARGS ? next_type(&arguments) : UINT64_MAX;
+            state = ailig_declaration_body(10, arg, output, state, 0);
+            if (state == UINT64_MAX || !local ||
+                (plan == END_LOCAL && !valid_payload(state >> 4, payload))) return 0;
+            status = scope_put(symbols, local->text, local->length, state >> 4);
+            if (status != 1) return status < 0 ? -2 : 0;
+            local = payload = NULL;
+            continue;
+        }
+        if (plan == CALLEE || plan == ARGUMENT) {
+            uint64_t reference, word = 0;
+            if (plan == CALLEE) {
+                uint64_t callee = scope_get(functions->ids, t->text, t->length);
+                if (callee == UINT64_MAX) return 0;
+                arguments = parameter_types(functions, callee);
+                reference = functions->items[callee].result;
+                if (calls->count == calls->capacity) {
+                    size_t cap = grown(calls->capacity, calls->count + 1);
+                    uint32_t *p = realloc(calls->ids, cap * sizeof(*p));
+                    if (!p) return -2;
+                    calls->ids = p;
+                    calls->capacity = cap;
+                }
+                calls->ids[calls->count++] = callee;
+            } else {
+                reference = next_type(&arguments);
+                word = scope_get(symbols, t->text, t->length);
+            }
+            state = ailig_declaration_body(t->event, reference, output, state, word);
+            if (state == UINT64_MAX) return 0;
+            continue;
+        }
+        if (plan == LOCAL) local = t;
+        if (plan == PAYLOAD || plan == PAYLOAD_LOOKUP) payload = t;
+        if (plan == PARAMETER) {
+            if (previous) {
+                for (size_t j = 0; j < previous->length || j < t->length; ++j) {
+                    unsigned a = j < previous->length ? (unsigned char)previous->text[j] : 0;
+                    unsigned b = j < t->length ? (unsigned char)t->text[j] : 0;
+                    state = ailig_declaration_body(9, current, output, state, a * 256 + b);
+                    if (state == UINT64_MAX) return 0;
+                }
+            }
+            previous = t;
+        }
+        if (plan == OPERATION) {
+            state = operation_steps(t, output, state);
+            if (state == UINT64_MAX) return 0;
+            continue;
+        }
+        uint64_t reference = plan == LOOKUP || plan == LOCAL || plan == PAYLOAD_LOOKUP ?
+            scope_get(symbols, t->text, t->length) : current;
+        size_t steps = t->event == 2 ? t->length : 1;
+        for (size_t j = 0; j < steps; ++j) {
+            uint64_t word = t->event == 2 ? (unsigned char)t->text[j] : token_word(t);
+            state = ailig_declaration_body(j ? 8 : t->event, reference, output, state, word);
+            if (state == UINT64_MAX) return 0;
+            if ((state & 15) == 8) {
+                if (!previous) return 0;
+                status = scope_put(symbols, previous->text, previous->length, state >> 8);
+                if (status != 1) return status < 0 ? -2 : 0;
+                current = next_type(&expected);
+            }
+        }
+    }
+    if (!edge.count) return ailig_declaration_body(5, current, output, state, 0) == 0;
+    if ((state & 15) != 9 || current != UINT64_MAX) return 0;
+    return layout_flow(l, start, symbols, targets);
+}
+
+/* Shared AILIG cursor. The required declaration is an export for a
+   module and the entry block for a function. */
+enum pass_request { DECLARE = 2, DECLARE_SEEN, CHECK_BODY, CHECK_GRAPH };
+
+/* Validate each function against the complete signature table. Calls become
+   visible to the module graph only after the entire function succeeds. */
+int layout_function(struct layout *l, size_t start, struct records *functions) {
+    if (!l || !functions || start >= l->used) return -1;
+    const struct token_row *header = &l->rows[start];
+    size_t stop = header->next;
+    if (header->count < 4 || stop < start + 3 || stop >= l->used) return -1;
+    const struct input_token *name = header->tokens + (keyword(header->tokens, "export") ? 2 : 1);
+    uint64_t id = scope_get(functions->ids, name->text, name->length);
+    if (id == UINT64_MAX) return -1;
+    struct records *targets = records_new();
+    if (!targets) return -2;
+    struct pending_calls calls = {0};
+    int result = -1;
+    const char *roots[] = {"entry"};
+    size_t lengths[] = {5};
+    /* Use function-relative rows, excluding the fn and end lines.
+       Each block spans at least its header and a terminator. */
+    size_t base = start + 1, count = stop - base, budget = count;
+    uint64_t state = DECLARE;
+    while (state != CHECK_GRAPH) {
+        size_t offset = state >> 3;
+        unsigned phase = state & 7;
+        if (!budget-- || offset >= count) goto done;
+        size_t i = base + offset;
+        const struct token_row *block = l->rows + i;
+        if (block->next <= i + 1 || block->next > stop) goto done;
+        if (phase == DECLARE || phase == DECLARE_SEEN) {
+            int rc = layout_declare(l, i, targets, 1);
+            if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+        } else if (phase == CHECK_BODY) {
+            struct scope *symbols = scope_new();
+            if (!symbols) { result = -2; goto done; }
+            int rc = validate_block(l, i, symbols, targets, functions, id, &calls);
+            scope_free(symbols);
+            if (rc != 1) { result = rc == -2 ? -2 : -1; goto done; }
+        } else goto done;
+        uint64_t last = block->next - base - 1;
+        uint64_t event = (last << 1) | keyword(block->tokens + 1, roots[0]);
+        state = ailig_module_main(state, event, count);
+        if (state == UINT64_MAX) goto done;
+    }
+    result = records_walk(targets, roots, lengths, 1);
+    if (!result && calls.count) result = append_edges(functions, id, calls.ids, calls.count);
+done:
+    free(calls.ids);
+    records_free(targets);
+    return result;
+}
+
+static int ordered_names(const struct input_token *prev, const struct input_token *name) {
+    size_t n = prev ? prev->length : 0;
+    for (size_t i = 0; i < n || i < name->length; ++i) {
+        unsigned a = i < n ? (unsigned char)prev->text[i] : 0;
+        unsigned b = i < name->length ? (unsigned char)name->text[i] : 0;
+        uint64_t result = ailig_module_main(0, a, b);
+        if (result) return result == 1;
+    }
+    return 0;
+}
+
+int layout_module(struct layout *l) {
+    if (!l || l->open || !l->used) return -1;
+    l->validated = 0;
+    struct records *functions = records_new();
+    if (!functions) return -2;
+    const struct input_token *prev = NULL;
+    uint64_t state = DECLARE;
+    int result = -1;
+    /* A well-formed module visits each header twice, at most once per row
+       on average because every function has a separate end row. */
+    size_t budget = l->used;
+    while (state != CHECK_GRAPH) {
+        size_t i = state >> 3;
+        unsigned phase = state & 7;
+        if (!budget-- || i >= l->used) goto done;
+        const struct token_row *header = l->rows + i;
+        int exported = keyword(header->tokens, "export");
+        if (phase == DECLARE || phase == DECLARE_SEEN) {
+            int rc = layout_declare(l, i, functions, 0);
+            if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
+            const struct input_token *name = header->tokens + (exported ? 2 : 1);
+            if (!ordered_names(prev, name)) goto done;
+            prev = name;
+        } else if (phase == CHECK_BODY) {
+            int rc = layout_function(l, i, functions);
+            if (rc) { result = rc; goto done; }
+        } else goto done;
+        uint64_t event = ((uint64_t)header->next << 1) | exported;
+        state = ailig_module_main(state, event, l->used);
+        if (state == UINT64_MAX) goto done;
+    }
+    result = records_walk(functions, NULL, NULL, 0);
+    l->validated = result == 0;
+done:
+    records_free(functions);
+    return result;
+}
+
+#include "cir.inc"
+#include "check_cir.inc"
+
+/* The static reader already owns both arrays. Avoid serializing a second
+   copy of the source and token records for an in-process validation. */
+int layout_validate_tokens(const unsigned char *source, uint32_t size,
+                           const unsigned char *records, uint32_t count, char **cir) {
+    if (!source || !records || !count || count > size || size > MAX_ITEMS) return -2;
+    struct layout *l = layout_new();
+    if (!l) return -2;
+    struct input_token name;
+    int rc = decode_rows(l, source, size, records, count, &name);
+    int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
+    if (!result && cir) {
+        result = layout_cir(l, name.text, name.length, cir);
+        if (!result) {
+            result = layout_check_cir(*cir, strlen(*cir));
+            if (result) { free(*cir); *cir = NULL; }
+        }
+    }
+    layout_free(l);
     return result;
 }

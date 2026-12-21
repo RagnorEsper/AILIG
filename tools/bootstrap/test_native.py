@@ -1,5 +1,6 @@
 """Run the same functional cases against native recognizers."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,14 +12,53 @@ from tools.bootstrap.replay import replay
 
 class NativeTests(unittest.TestCase):
     def test_rebuild(self):
-        # Only the initial pass of each build may use the reference parser.
+        # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
         with patch.object(reference, "compile_g_structured_0_3",
                           wraps=reference.compile_g_structured_0_3) as parser:
-            report = replay()
+            with patch.object(native, "assembly", wraps=native.assembly) as emitter:
+                report = replay()
+        self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS))
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
+
+    def test_rebuild_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,-z,noexecstack", "tools/bootstrap/test_json.c",
+                            root / "bootstrap.o", "-o", root / "test-json"],
+                           cwd=native.ROOT, check=True)
+            subprocess.run([root / "test-json"], check=True, timeout=15)
+            seed = root / "stage1"
+            native.storage.link(root, seed)
+            from tools.bootstrap.probe_inputs import prepare
+            fixtures = root / "probes"
+            prepare(fixtures)
+            out = root / "clean builds"
+            command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
+            subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
+            subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
+                            out / "run1/stage2/bootstrap.o", seed, root / "raw"],
+                           cwd=native.ROOT, check=True, timeout=30)
+            expected = (out / "run1/stage2/reader").read_bytes()
+            self.assertTrue(expected.startswith(b"\x7fELF"))
+            for run in ("run1", "run2"):
+                for stage in ("stage2", "stage3"):
+                    directory = out / run / stage
+                    self.assertEqual((directory / "reader").read_bytes(), expected)
+                    subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
+                                   check=True, stdout=subprocess.DEVNULL)
+                    for script in ("probe", "test_memory", "test_records", "test_buffers", "test_diagnostics", "test_amd64"):
+                        subprocess.run(["sh", f"tools/bootstrap/{script}.sh", directory / "reader",
+                                        fixtures, directory / script], cwd=native.ROOT,
+                                       check=True, timeout=30)
+            # An existing directory must never be reused as a clean run.
+            self.assertNotEqual(subprocess.run(command, cwd=native.ROOT,
+                                               capture_output=True).returncode, 0)
 
     def test_native_cases(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -35,6 +75,8 @@ class NativeTests(unittest.TestCase):
                         test = case(method)
                         # Inject the native callbacks instead of compiling the two oracles.
                         vars(test).update(vars(component))
+                        if case is test_body.BodyTests:
+                            test.validate_module = module.validate
                         test.setUp()
                         getattr(test, method)()
 
