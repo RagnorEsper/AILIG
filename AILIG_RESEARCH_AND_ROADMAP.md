@@ -422,24 +422,34 @@ permanecem na trilha de autonomia, com as dependências descritas abaixo.
 
 ### M10 — Compilador em AILIG e bootstrap reproduzível — em desenvolvimento
 
-A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
-reproduz os seis reconhecedores em [Linux sem Python ou Rust](bootstrap/README.md#reconstrução-sem-python-e-rust). O controlador usa C e o compilador completo ainda depende de Python. O [diagnóstico de memória indexada](bootstrap/README.md#diagnóstico-da-memória-indexada) documenta os limites do M9 para referências externas e vetores locais. O [backend de desenvolvimento](bootstrap/README.md#vetores-no-backend-de-desenvolvimento) já emite os três exemplos em x86-64. Os [leitores reconstruídos](bootstrap/README.md#vetores-no-leitor-nativo) reproduzem esses exemplos com apoio do host C.
+O primeiro alvo é Linux x86-64. Preservar a distribuição M9 verificada como
+semente, com origem, versão, dependências e hash. A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
+abrange seis componentes escalares e duas funções de memória. A reprodução
+deste subconjunto ainda usa um host C. O compilador completo depende de Python.
 
-Depende da distribuição validada no M9 para o primeiro alvo Linux x86-64.
-Preservar o compilador inicial e registrar sua origem, versão, dependências e hash.
+| Etapa | Entrega e critério de saída |
+| --- | --- |
+| M10-A · Runtime e memória nativa | Controlar alocação, crescimento, limites, cópia, propriedade e liberação de buffers e strings. Testar erros e chamadas Linux. Eliminar a dependência da entrada em layout_output_release. |
+| M10-B · Biblioteca básica | Implementar em AILIG texto, conversão numérica, ordenação, JSON, construção de documentos e SHA-256. Comparar os bytes e os hashes com vetores de referência. |
+| M10-C · Frontend | Migrar análise léxica e sintática, tipos, diagnósticos e geração de CIR. Retirar layout_validate_tokens e layout_freestanding_source mantendo a aceitação e a rejeição de entradas. |
+| M10-D · Backend | Validar CIR, gerar AMD64 e retirar layout_process_cir. Verificar o comportamento dos programas, limites e diagnósticos nos dois caminhos de entrada. |
+| M10-E · Bootstrap autônomo | Recompilar o compilador completo com suas próprias fontes em ambiente Linux limpo, auditar a ligação e publicar evidência reproduzível. |
 
-1. Portar para AILIG o parser, o verificador de tipos, o validador de CIR e os diagnósticos.
-2. Portar a geração de código e a interface de compilação. Comparar diagnósticos,
-   artefatos e comportamento com os testes de conformidade e as implementações de referência.
-3. Compilar as fontes com a ferramenta inicial (estágio 1). Recompilar as mesmas
-   fontes com o estágio 1 e repetir com o estágio 2, fixando alvo, opções e ambiente.
-4. Distribuir a ferramenta resultante e reproduzir a compilação em ambiente limpo
-   sem Python ou Rust instalados. Manter os oráculos externos para auditoria opcional.
+**Etapa ativa** — M10-A. As saídas Linux já usam regiões emprestadas
+controladas pelo runtime. Faltam a gestão dos temporários e as primitivas
+de cópia e manipulação de strings. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+mede o que falta na ligação. A redução de símbolos isoladamente não comprova
+independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
+o ponto de entrada e as ferramentas usadas durante a reconstrução.
 
-**Saída** — Publicar as entradas, comandos, hashes e resultados da suíte por estágio.
-Exigir igualdade byte a byte dos binários dos estágios 2 e 3, inclusive em uma
-segunda construção limpa. Divergências bloqueiam o aceite. Registrar separadamente
-a confiança no compilador inicial e as ferramentas externas ainda necessárias.
+**Aceite** — Compilar o estágio 1 com a semente registrada. Usar cada estágio
+para produzir o seguinte, repetindo a cadeia em duas construções limpas.
+Exigir igualdade byte a byte dos estágios 2 e 3 nas duas séries. Publicar
+fontes, comandos, hashes e resultados de conformidade. A reconstrução após a
+semente deve dispensar C, libc, Python e Rust. Manter implementações externas
+como oráculos opcionais. Registrar uma reprodução independente por terceiros
+antes do aceite final. Montador e linker externos declarados e versionados
+podem permanecer até o M11.
 
 ### M11 — Infraestrutura autossuficiente — planejado
 

@@ -198,7 +198,8 @@ reader_write:
 # Private ABI: r13 source, r15 length, r12 mode, r14 token arena,
 # rbx token count. Main retains only the mapping (r13, rbp) after return.
 .Lcontroller:
-    sub $152,%rsp
+    sub $184,%rsp
+    movq $0,168(%rsp)  # mapping length, also zero on early exits
     mov %rcx,%r14
     xor %ebx,%ebx
     mov %r12,%rsi
@@ -212,9 +213,41 @@ reader_write:
     test %rax,%rax
     jnz .Lbad
 #else
-    # Owned outputs at 112 (CIR) and 128 (assembly), each {data, length}.
-    movq $0,112(%rsp)
+    # Action 255 gives byte capacities for CIR (low) and assembly (high).
+    # A single anonymous mapping is released on every controller exit.
+    mov %eax,104(%rsp)
+    mov $255,%edi
+    mov %r12,%rsi
+    xor %edx,%edx
+    call ailig_module_main
+    mov %eax,%esi
+    shr $32,%rax
+    cmp $67108865,%rsi
+    ja .Lbad
+    cmp $67108865,%rax
+    ja .Lbad
+    mov %rsi,128(%rsp)
+    mov %rax,152(%rsp)
+    add %rax,%rsi
+    jz .LdispatchInput
+    mov $9,%eax
+    xor %edi,%edi
+    mov $3,%edx
+    mov $34,%r10d
+    mov $-1,%r8
+    xor %r9d,%r9d
+    syscall
+    test %rax,%rax
+    jle .Lbad
+    mov %rax,160(%rsp)
+    mov %rsi,168(%rsp)
+    mov %rax,112(%rsp)
     movq $0,120(%rsp)
+    add 128(%rsp),%rax
+    mov %rax,136(%rsp)
+    movq $0,144(%rsp)
+.LdispatchInput:
+    mov 104(%rsp),%eax
     cmp $3,%eax
     je .LinputCir
     cmp $5,%eax
@@ -416,7 +449,7 @@ reader_write:
     shl $4,%rdx
     call reader_write
     jmp .LexitController
-# The remaining bridge returns allocated, NUL-terminated output on success.
+# The bridge writes into borrowed regions at 112 (CIR) and 136 (assembly).
 #ifndef TOKEN_ONLY
 .Lvalidate:
     mov %r13,%rdi
@@ -467,20 +500,14 @@ reader_write:
     mov %eax,%esi
     jmp .Lreport
 .Lassemble:
-    movq $0,128(%rsp)
-    movq $0,136(%rsp)
-    lea 128(%rsp),%rdx
+    lea 136(%rsp),%rdx
     call layout_process_cir
-    mov %eax,104(%rsp)
-    lea 112(%rsp),%rdi
-    call layout_output_release
-    mov 104(%rsp),%eax
     cmp $-2,%eax
     je .Lbad
     mov $5,%esi
     test %eax,%eax
     jnz .Lreport
-    lea 128(%rsp),%rbx
+    lea 136(%rsp),%rbx
     mov (%rbx),%rsi
     test %rsi,%rsi
     jz .Lbad
@@ -488,10 +515,6 @@ reader_write:
 .Lprint:
     mov $1,%edi
     call reader_write
-    mov %eax,104(%rsp)
-    mov %rbx,%rdi
-    call layout_output_release
-    mov 104(%rsp),%eax
     jmp .LexitController
 #endif
 .Ldiagnostic:
@@ -560,7 +583,20 @@ reader_write:
 .Lbad:
     mov $2,%eax
 .LexitController:
-    add $152,%rsp
+#ifndef TOKEN_ONLY
+    mov 168(%rsp),%rsi
+    test %rsi,%rsi
+    jz .LcontrollerDone
+    mov %eax,%ebx
+    mov 160(%rsp),%rdi
+    mov $11,%eax
+    syscall
+    test %rax,%rax
+    mov $2,%eax
+    cmovz %ebx,%eax
+.LcontrollerDone:
+#endif
+    add $184,%rsp
     ret
 
 #ifdef TOKEN_ONLY

@@ -31,6 +31,25 @@ class NativeTests(unittest.TestCase):
                     subprocess.run([root / "ownership", native.ROOT / fixture],
                                    check=True, timeout=15)
 
+    @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64",
+                         "Linux AMD64 output mappings")
+    def test_output_arena(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            entry = root / "entry.o"
+            subprocess.run(["cc", "-Dmain=reader_main", "-c", "tools/bootstrap/linux_host.S",
+                            "-o", entry], check=True, cwd=native.ROOT)
+            imports = subprocess.check_output(["nm", "-u", entry], text=True)
+            self.assertNotIn("layout_output_release", imports)
+            self.assertNotIn(" free", imports)
+            subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,-z,noexecstack", "tools/bootstrap/test_arena.c",
+                            "tools/bootstrap/scopes.c", entry, root / "bootstrap.o",
+                            "-o", root / "arena"], check=True, cwd=native.ROOT)
+            subprocess.run([root / "arena", native.ROOT / "bootstrap/storage/slot_write.ailig"],
+                           check=True, timeout=20)
+
     def test_rebuild(self):
         # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference

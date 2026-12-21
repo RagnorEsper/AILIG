@@ -210,7 +210,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         ++required;
     }
     if (!required) return -1;
-    struct json_buf out = {0};
+    struct json_buf out = output_buffer(assembly);
     emit(&out,".text\n");
     unsigned id = 0;
     for (node b = bodies + 1; !out.error && b < bodies + bodies->span; b += b->span, ++id) {
@@ -223,7 +223,6 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         }
         function_amd64(&out,c,b,component,id,*symbol ? symbol : NULL);
     }
-    if (out.error) free(out.data);
-    else *assembly = (struct layout_output){out.data, out.len};
+    output_finish(assembly,&out,out.error);
     return out.error;
 }

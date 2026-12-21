@@ -3,12 +3,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Pass NULL for validation only, or a zero-initialized output. Success
-   transfers one allocation to the caller. Length excludes the trailing NUL.
-   Release before reuse. A failed call never transfers ownership. */
-struct layout_output { char *data; size_t length; };
+/* NULL requests validation only. A zeroed descriptor receives a heap
+   allocation. Nonzero capacity lends a writable region (including the NUL)
+   owned by the caller. Its contents are unspecified on failure. Never alias
+   the input. Only success publishes a nonzero payload length. */
+struct layout_output { char *data; size_t length, capacity; };
 #if defined(__x86_64__)
-_Static_assert(sizeof(struct layout_output)==16 &&
+_Static_assert(sizeof(struct layout_output)==24 && offsetof(struct layout_output,capacity)==16 &&
                offsetof(struct layout_output,length)==8, "linux_host.S output ABI");
 #endif
 

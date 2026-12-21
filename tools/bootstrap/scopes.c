@@ -850,7 +850,7 @@ done:
    copy of the source and token records for an in-process validation. */
 int layout_validate_tokens(const unsigned char *source, uint32_t size,
                            const unsigned char *records, uint32_t count, struct layout_output *cir) {
-    if (cir && (cir->data || cir->length)) return -1;
+    if (!output_ready(cir)) return -1;
     if (!source || !records || !count || count > size || size > MAX_ITEMS) return -2;
     struct layout *l = layout_new();
     if (!l) return -2;
@@ -861,7 +861,10 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
         result = layout_cir(l, name.text, name.length, cir);
         if (!result) {
             result = layout_check_cir(cir->data, cir->length);
-            if (result) layout_output_release(cir);
+            if (result) {
+                if (cir->capacity) cir->length=0;
+                else layout_output_release(cir);
+            }
         }
     }
     layout_free(l);

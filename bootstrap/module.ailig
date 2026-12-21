@@ -703,7 +703,30 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block typeop(action:u64,first:u64,second:u64)
     let code:u64 = 247
     let match:bool = u64.eq action code
-    branch match then typeaction(first,second) else classification(action,first,second)
+    branch match then typeaction(first,second) else arenaop(action,first,second)
+  block arenaop(action:u64,first:u64,second:u64)
+    let code:u64 = 255
+    let match:bool = u64.eq action code
+    branch match then arenaplan(first) else classification(action,first,second)
+  block arenaplan(mode:u64)
+    let two:u64 = 2
+    let cir:bool = u64.eq mode two
+    let capacity:u64 = 67108865
+    branch cir then done(capacity) else arenaassembly(mode)
+  block arenaassembly(mode:u64)
+    let four:u64 = 4
+    let five:u64 = 5
+    let source:bool = u64.eq mode four
+    let input:bool = u64.eq mode five
+    let pair:u64 = 288230380513787905
+    branch source then done(pair) else arenacir(input,mode)
+  block arenacir(input:bool,mode:u64)
+    let assembly:u64 = 288230380446679040
+    let limit:u64 = 5
+    let valid:bool = u64.le mode limit
+    branch input then done(assembly) else arenacheck(valid)
+  block arenacheck(valid:bool)
+    branch valid then invalidframe() else bad()
   block typeaction(length:u64,order:u64)
     let zero:u64 = 0
     let limit:u64 = 67108864

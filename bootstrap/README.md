@@ -464,7 +464,7 @@ O primeiro teste [inclui main](native-output-host.txt) e retorna 1. As ações 9
 host em assembly executa a varredura, agrupa tokens e encaminha resultados.
 A construção Linux dispensa storage.c. Para a validação e a emissão ainda
 são necessárias layout_validate_tokens, layout_freestanding_source e
-layout_process_cir e layout_output_release.
+layout_process_cir.
 O segundo reproduz a [recusa do emissor original do M9](native-flow.txt).
 
 ### Leitor de tokens independente
@@ -1045,23 +1045,47 @@ saída com comprimento e propriedade definidos.
 
 ### Saídas de tamanho variável
 
-O [contrato interno](../tools/bootstrap/output.h) do leitor Linux, do adaptador
-portátil e de ctypes usa um ponteiro e um comprimento em bytes. Recompile os
-adaptadores junto com o leitor. A interface de linha de comando permanece igual.
+O [contrato interno](../tools/bootstrap/output.h) contém ponteiro, comprimento
+e capacidade em bytes. Recompile os adaptadores junto com o leitor. A linha de
+comando e o formato do CIR permanecem iguais. NULL pede validação sem saída.
 
-O chamador entrega uma estrutura zerada ou NULL para validação sem emissão nas
-três entradas do leitor. Cada emissão bem-sucedida transfere uma alocação.
-O terminador NUL fica fora do comprimento. Uma estrutura ocupada é rejeitada
-sem alterar a saída anterior. Use layout_output_release antes de reutilizá-la.
-A rotina libera e zera os dois campos. A entrada Linux mantém estruturas
-separadas para o CIR e o assembly, inclusive quando a segunda etapa falha.
+- Capacidade zero com ponteiro nulo solicita uma alocação ao host. O adaptador
+  portátil e ctypes usam esse modo e liberam a saída com layout_output_release.
+- Capacidade positiva indica memória emprestada, gravável e separada da entrada.
+  O produtor não pode realocar nem liberar a região. Se faltar espaço, retorna
+  -2 e não publica o comprimento. Descarte os bytes em caso de erro.
+- O comprimento inicial deve ser zero. A capacidade inclui o terminador NUL,
+  o comprimento útil o exclui. A rotina de liberação zera o descritor e só
+  libera memória do host quando a capacidade é zero.
 
-A [auditoria de ligação](native-output-host.txt) mostra quatro importações
-layout. A entrada em assembly deixou de chamar strlen e free diretamente.
-O host C ainda gerencia a alocação. O [teste de falhas](../tools/bootstrap/test_output.c)
-usa GNU ld para interceptar as alocações do caminho fonte → CIR → assembly de
-slot_write, slot_read, m4_stack_u64 e m9_record_copy.
-Cada execução força uma falha e verifica que o saldo de alocações volta a zero.
+### M10-A — Memória das saídas no Linux x86-64
+
+A ação 255 de [module.ailig](module.ailig) devolve as capacidades do CIR e do
+assembly nos 32 bits baixos e altos, respectivamente. Cada região recebe
+64 MiB mais o terminador. A entrada Linux reserva as regiões em um único
+mapeamento anônimo gravável sem execução, com páginas sob demanda.
+
+| Modo | Regiões |
+| --- | --- |
+| Tokens, --validate, --check-cir | Nenhuma |
+| --cir | CIR |
+| --asm | CIR e assembly |
+| --asm-cir | Assembly |
+
+O controlador conserva a base e o tamanho do mapeamento fora dos descritores.
+Um caminho comum usa munmap ao terminar, inclusive em erro de escrita ou
+validação. Uma falha de mapeamento retorna 2. O modo --asm precisa reservar
+128 MiB mais dois bytes de espaço virtual para as saídas, além das entradas
+e dos temporários. Limites de endereço baixos podem impedir a execução mesmo
+quando o programa é pequeno.
+
+A [auditoria](native-output-host.txt) registra três símbolos externos no objeto
+combinado. A saída Linux deixou de depender de layout_output_release. A ligação
+completa ainda usa C para estruturas intermediárias e processamento de documentos.
+O [teste de reentrada](../tools/bootstrap/test_arena.c) repete sucesso, CIR
+inválido e falha em /dev/full sob limite de endereço e força falha de mmap.
+O [teste de alocação](../tools/bootstrap/test_output.c) percorre as falhas
+das quatro entradas nos modos dinâmico e emprestado usando GNU ld.
 
 ### Crescimento dos buffers e finalização do CIR
 
@@ -1087,7 +1111,7 @@ um código por byte a partir do menos significativo.
 Os códigos 1 e 4 abrem os campos de entradas e interface. O código 5
 copia a interface. O último código seleciona o esquema e o campo de
 integridade. O host C ainda aloca e move bytes, formata o texto, calcula
-SHA-256 e constrói os corpos e as interfaces. As quatro importações de
+SHA-256 e constrói os corpos e as interfaces. As três importações de
 [ligação](native-output-host.txt) continuam necessárias.
 
 ### Interfaces e corpos do CIR

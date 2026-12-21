@@ -1,4 +1,4 @@
-2026-12-21 | Linux x86-64 | base 197ac4f
+2026-12-21 | Linux x86-64 | base e991c86
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
@@ -6,21 +6,20 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 000000000001adf6 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 000000000001dafd T ailig_module_main
-0000000000022c7f T ailig_slot_read
-0000000000022cdc T ailig_slot_write
+0000000000022eb8 T ailig_slot_read
+0000000000022f15 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
-                 U layout_output_release
                  U layout_process_cir
                  U layout_validate_tokens
-(.text+0x298): undefined reference to `layout_freestanding_source'
-/usr/bin/ld: (.text+0x589): undefined reference to `layout_validate_tokens'
-/usr/bin/ld: (.text+0x5df): undefined reference to `layout_process_cir'
-/usr/bin/ld: (.text+0x621): undefined reference to `layout_process_cir'
-/usr/bin/ld: (.text+0x62f): undefined reference to `layout_output_release'
-/usr/bin/ld: (.text+0x673): undefined reference to `layout_output_release'
+(.text+0x33e): undefined reference to `layout_freestanding_source'
+/usr/bin/ld: (.text+0x62f): undefined reference to `layout_validate_tokens'
+/usr/bin/ld: (.text+0x682): undefined reference to `layout_process_cir'
+/usr/bin/ld: (.text+0x6a6): undefined reference to `layout_process_cir'
 HOST_EXIT=1
-slot_write	Output ownership: 65 allocation failures checked
-slot_read	Output ownership: 63 allocation failures checked
-m4_stack_u64	Output ownership: 60 allocation failures checked
-m9_record_copy	Output ownership: 80 allocation failures checked
+slot_write	Output owned: 65 allocation failures checked	Output borrowed: 58 allocation failures checked
+slot_read	Output owned: 63 allocation failures checked	Output borrowed: 56 allocation failures checked
+m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
+m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
+test_arena.c: 8 cycles, /dev/full, invalid CIR, address limit and validation passed
+Portable vs Linux: 10 sources x 5 modes identical

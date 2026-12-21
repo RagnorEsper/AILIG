@@ -8,7 +8,7 @@ from tools.bootstrap.driver import BAD, Layout, descriptor
 
 
 class LayoutOutput(c.Structure):
-    _fields_ = [("data", c.c_void_p), ("length", c.c_size_t)]
+    _fields_ = [("data", c.c_void_p), ("length", c.c_size_t), ("capacity", c.c_size_t)]
 
 
 class Scope:

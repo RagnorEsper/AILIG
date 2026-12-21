@@ -38,12 +38,17 @@ void __wrap_free(void *p) {
     __real_free(p);
 }
 
-static int attempt(const char *source, size_t size) {
+static int attempt(const char *source, size_t size, int borrowed) {
+    char a[65536], b[65536];
     struct layout_output cir={0}, assembly={0};
+    if (borrowed) {
+        cir=(struct layout_output){a,0,sizeof a};
+        assembly=(struct layout_output){b,0,sizeof b};
+    }
     int status=layout_freestanding_source(source,size,&cir);
-    if (status && (cir.data || cir.length)) abort();
+    if (status && (cir.data!=(borrowed ? a : NULL) || cir.length)) abort();
     if (!status) status=layout_process_cir(cir.data,cir.length,&assembly);
-    if (status && (assembly.data || assembly.length)) abort();
+    if (status && (assembly.data!=(borrowed ? b : NULL) || assembly.length)) abort();
     if (!status && (!assembly.data || !assembly.length)) abort();
     layout_output_release(&cir);
     layout_output_release(&assembly);
@@ -58,12 +63,15 @@ int main(int argc, char **argv) {
     size_t size=fread(source,1,sizeof source,file);
     if (!size || !feof(file) || ferror(file)) return 2;
     fclose(file);
-    if (attempt(source,size) || !calls) return 1;
-    size_t total=calls;
-    for (fail_at=1;fail_at<=total;fail_at++) {
-        calls=0;
-        if (!attempt(source,size)) return 1;
+    for (int borrowed=0;borrowed<=1;borrowed++) {
+        calls=fail_at=0;
+        if (attempt(source,size,borrowed) || !calls) return 1;
+        size_t total=calls;
+        for (fail_at=1;fail_at<=total;fail_at++) {
+            calls=0;
+            if (!attempt(source,size,borrowed)) return 1;
+        }
+        printf("Output %s: %zu allocation failures checked\n",borrowed ? "borrowed" : "owned",total);
     }
-    printf("Output ownership: %zu allocation failures checked\n",total);
     return 0;
 }

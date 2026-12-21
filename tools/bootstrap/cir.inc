@@ -5,7 +5,24 @@
 #include "sha256.h"
 
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
-struct json_buf { char *data; size_t len, cap; int error; };
+struct json_buf { char *data; size_t len, cap; int error, borrowed; };
+
+static int output_ready(const struct layout_output *out) {
+    return !out || (!out->length && out->capacity<=CIR_LIMIT+1 &&
+                    (!!out->data == !!out->capacity));
+}
+
+static struct json_buf output_buffer(const struct layout_output *out) {
+    if (!out || !out->capacity) return (struct json_buf){0};
+    return (struct json_buf){.data=out->data,.cap=out->capacity,.borrowed=1};
+}
+
+static void output_finish(struct layout_output *out, struct json_buf *buf, int status) {
+    if (!status) {
+        out->data=buf->data;
+        out->length=buf->len;
+    } else if (!buf->borrowed) free(buf->data);
+}
 
 /* Action 215 returns the committed length and a growth flag. The capacity
    includes the terminator, while the length counts only payload bytes. */
@@ -17,6 +34,7 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
     if (step==UINT64_MAX) { b->error=-2; return 0; }
     *next=(uint32_t)step;
     if (step>>32) {
+        if (b->borrowed) { b->error=-2; return 0; }
         uint64_t plan = ailig_module_main(23, b->len, more);
         if (plan < *next || plan > CIR_LIMIT) { b->error = -2; return 0; }
         size_t cap = (size_t)plan + 1; /* trailing NUL outside payload */
@@ -442,14 +460,14 @@ static int safe_text(tok t) {
 
 int layout_cir(const struct layout *l, const char *name, size_t length, struct layout_output *output) {
     if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !output ||
-        output->data || output->length) return -1;
+        !output_ready(output)) return -1;
     struct input_token module = {1, length, name};
     if (!safe_text(&module)) return -1;
     for (size_t i = 0; i < l->used; ++i)
         for (size_t j = 0; j < l->rows[i].count; ++j)
             if (!safe_text(l->rows[i].tokens + j)) return -1;
     struct cir_type types[3] = {0};
-    struct json_buf interface = {0}, entries = {0}, linked = {0};
+    struct json_buf interface = {0}, entries = {0}, linked = output_buffer(output);
     int status = collect_scalars(l, types);
     if (!status) status = emit_interface(l, &module, types, &interface, &entries);
     if (status) goto done;
@@ -463,9 +481,8 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
     }
     finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;
-    if (!status) *output = (struct layout_output){linked.data, linked.len};
 done:
-    if (status) free(linked.data);
+    output_finish(output,&linked,status);
     for (size_t i = 0; i < 3; ++i) free(types[i].json.data);
     free(interface.data);
     free(entries.data);
@@ -474,7 +491,7 @@ done:
 
 void layout_output_release(struct layout_output *output) {
     if (!output) return;
-    free(output->data);
+    if (!output->capacity) free(output->data);
     *output = (struct layout_output){0};
 }
 #undef TEXT

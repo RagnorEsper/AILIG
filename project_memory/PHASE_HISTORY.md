@@ -733,3 +733,7 @@ Sobre 5173242, os cinco leitores foram idênticos. Os leitores anterior e atual 
 ## 2026-12-21 — M10, interfaces e corpos do CIR
 
 Sobre 197ac4f, os três formatos passaram a compartilhar a finalização de interfaces e corpos. Os cinco leitores foram idênticos. As 50 comparações com a versão anterior preservaram as saídas. Quatro entradas cobriram 268 falhas individuais de alocação. A ligação sem C ainda exige quatro símbolos layout.
+
+## 2026-12-21 — M10-A, memória das saídas
+
+Sobre e991c86, o plano M10 foi dividido em cinco etapas. A entrada Linux passou de quatro para três importações layout. As cinco reconstruções do leitor coincidiram. Foram simuladas 268 falhas de alocação no modo dinâmico e 241 no modo emprestado. A ligação sem C ainda falha.

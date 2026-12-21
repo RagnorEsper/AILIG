@@ -138,3 +138,7 @@ Separar o comprimento útil da capacidade com terminador. A ação 215 indica qu
 ## 2026-12-21 — M10, interfaces e corpos do CIR
 
 Usar o byte baixo da ação 239 para perfil e nome da função e o bit 8 para o esquema do corpo. Ordenar descritores uma vez no host e consultar a ação 247 para omissão, inclusão e separação de itens. Comparar com o último tipo emitido para evitar vírgulas após posições vazias ou repetidas.
+
+## 2026-12-21 — M10-A, memória das saídas
+
+A ação 255 dimensiona as saídas do runtime Linux. Uma região por saída e um único mmap por invocação impedem alias entre CIR e assembly. O controlador libera o mapeamento na saída. O limite por região é 64 MiB mais NUL. Adaptadores externos podem continuar solicitando alocação dinâmica. Registrar o custo de espaço virtual e auditar separadamente a dependência de C dos temporários.

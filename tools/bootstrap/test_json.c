@@ -259,6 +259,20 @@ static int output_contract(const char *path) {
     int ok=0;
     if (!complete || !n || layout_freestanding_source(source,n,&cir) ||
         !cir.data || !cir.length || cir.length!=strlen(cir.data)) goto done;
+    const uint64_t cap=CIR_LIMIT+1, plans[]={0,0,cap,0,cap+(cap<<32),cap<<32,UINT64_MAX};
+    for (unsigned i=0;i<7;i++) if (ailig_module_main(255,i,0)!=plans[i]) goto done;
+    char bytes[65536];
+    if (cir.length+2>sizeof bytes) goto done;
+    struct layout_output loan={bytes,0,cir.length};
+    bytes[cir.length]=42;
+    if (layout_freestanding_source(source,n,&loan)!=-2 || loan.length ||
+        loan.data!=bytes || bytes[cir.length]!=42) goto done;
+    loan.capacity++;
+    bytes[loan.capacity]=43;
+    if (layout_freestanding_source(source,n,&loan) || loan.length!=cir.length ||
+        memcmp(bytes,cir.data,cir.length+1) || bytes[loan.capacity]!=43) goto done;
+    layout_output_release(&loan);
+    if (loan.capacity || loan.data || loan.length) goto done;
     char *owned=cir.data;
     size_t length=cir.length;
     if (layout_freestanding_source(source,n,&cir)!=-1 ||
