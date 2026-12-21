@@ -341,11 +341,19 @@ indica ordem inversa. O controlador rejeita nomes iguais. A ação 1 recebe
 o número de exportações e o total de funções, exigindo pelo menos uma
 exportação e no máximo o total.
 
-A busca em profundidade usa todas as funções como raízes, preservando
-as cores entre buscas. Uma função privada sem uso é válida, mas ciclos
-de chamadas em qualquer componente são rejeitados. Esta etapa experimental
-ainda usa Python para dividir seções, armazenar tabelas e controlar a busca.
-Não cobre chamadas indiretas por tabela nem substitui o compilador.
+O cursor compartilhado começa em 2 e codifica a linha vezes oito mais
+a fase. As fases 2 e 3 coletam assinaturas antes e depois de encontrar
+a declaração obrigatória. O segundo argumento codifica a última linha
+inclusiva vezes dois mais o bit que identifica essa declaração. O terceiro
+é o total de linhas (até 1.048.576). Cada intervalo ocupa pelo menos duas
+linhas e deve caber no total. A fase 4 reinicia na linha zero e valida
+os corpos. O resultado 5 solicita a análise do grafo.
+
+No módulo, a declaração obrigatória é uma exportação e o grafo inclui
+todas as funções. Em cada função, as linhas são relativas ao primeiro
+bloco, excluindo o cabeçalho da função e o marcador final. A declaração
+obrigatória é o bloco entry, que pode aparecer em qualquer posição.
+A travessia parte de entry para detectar ciclos e blocos inacessíveis.
 
 ## Reconstrução parcial em Linux x86-64
 
@@ -361,7 +369,7 @@ python -m tools.bootstrap.replay --isolated
 
 A primeira linha valida arquivos no subconjunto experimental e devolve
 JSON com os resultados. O código de saída é 1 se algum arquivo for
-rejeitado. Somente os seis componentes locais fixos são compilados para
+rejeitado. Somente os componentes locais fixos são compilados para
 execução. Os arquivos fornecidos como argumentos são tratados como dados.
 
 O [controlador](../tools/bootstrap/driver.py) é independente de unittest.
@@ -373,13 +381,13 @@ iniciada pelo commit 99f5b7b, com as extensões do emissor identificadas por
 hash no [registro local](hosted-linux.json). A confiança na ferramenta
 inicial e nas ferramentas externas permanece uma premissa.
 
-Nas passagens 2 e 3, a biblioteca anterior lê os tokens, verifica os
-tipos e os grafos com o controlador Python. A [conversão](../tools/bootstrap/lower.py)
-aceita apenas o subconjunto escalar usado pelos componentes. Os construtores
-de CIR e o emissor continuam em Python. A [reprodução](../tools/bootstrap/replay.py)
-compara hashes do CIR canônico e bytes das bibliotecas e dos executáveis
-de teste nas seis passagens de duas construções em diretórios novos no
-mesmo host. Cada passagem também verifica os seis arquivos de origem.
+Nas passagens 2 e 3, o executável anterior lê as seis fontes e
+[gera a CIR em C](../tools/bootstrap/cir.inc). O [validador nativo](../tools/bootstrap/check_cir.inc)
+verifica os bytes antes da [emissão de assembly](../tools/bootstrap/amd64.inc).
+A [reprodução](../tools/bootstrap/replay.py) compara os hashes da CIR e do
+assembly por componente, além dos artefatos ELF nas seis passagens de duas
+construções em diretórios novos. O parser e o emissor Python de referência
+atuam apenas na primeira passagem de cada construção.
 
 O [teste estático](../tools/bootstrap/static.py) repete as transições
 distintas observadas na primeira passagem, com os resultados dessa
@@ -389,28 +397,193 @@ dinâmico, Python ou Rust. A suíte funcional separada reutiliza os casos
 dos testes dos dois runtimes. A CI executa a reprodução comum.
 
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
-As interfaces atuais recebem apenas escalares e não oferecem ao compilador
+As interfaces dos seis reconhecedores recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
-Ainda é preciso portar os registros de tipos, a validação de CIR, os diagnósticos, a emissão e
-a CLI, e repetir a construção completa em ambiente sem Python e Rust.
-A igualdade das bibliotecas parciais não comprova a do compilador completo.
+O bootstrap atual cobre seis reconhecedores e usa um controlador C.
+Ainda é preciso ampliar a cobertura da linguagem e dos diagnósticos,
+portar o controlador para AILIG e verificar o compilador completo.
+
+## Reconstrução sem Python e Rust
+
+A partir da raiz, com um executável inicial confiável e um diretório de
+saída inexistente, execute em Linux x86-64 com shell POSIX, GCC, libc
+estática, GNU binutils, sha256sum, uname, mkdir, cat, head e cmp.
+
+```sh
+sh tools/bootstrap/rebuild.sh ./stage1 ./build-m10
+```
+
+O [script](../tools/bootstrap/rebuild.sh) inicia duas séries em diretórios
+separados. Em cada série, o estágio 1 gera CIR e assembly dos seis fontes.
+O montador cria o objeto e o GCC compila e liga o controlador C. O estágio 2
+repete o processo para gerar o estágio 3. Cada leitor aceita os seis módulos,
+rejeita uma chamada recursiva e, após a reconstrução, verifica a CIR e compara
+a emissão direta com a emissão via CIR. O script compara os quatro executáveis
+byte a byte e confere os manifestos de CIR, assembly, objeto e ELF. Qualquer
+divergência impede o aceite. Consulte `inputs.txt` e `run*/stage*/SHA256SUMS`.
+
+O [registro da execução](native-linux.txt) foi obtido em uma VM QEMU x86-64
+sem rede, Python ou Rust, com kernel Linux 6.12.115, BusyBox, GCC 12.2 e
+binutils 2.40 do Debian. A preparação usa Python fora da VM com o ZIP Linux
+do [M9](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738).
+O script verifica o SHA-256 antes da extração. Usa o parser, o CIR e o
+emissor do pacote com adaptação dos símbolos e rótulos. Os auxiliares
+lógicos e a conversão limitada a quatro bits evitam operações que o
+emissor original não implementa. O pacote M9 não é redistribuído aqui.
+
+```sh
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip m9inputs
+cmp bootstrap/m9-inputs.sha256 m9inputs/SHA256SUMS
+sh tools/bootstrap/from_m9.sh m9inputs ./build-m10
+sh tools/bootstrap/test_amd64.sh ./build-m10/stage1/reader probes ./exec-amd64
+```
+
+Com entradas confiáveis, a VM monta os seis componentes escalares. O [leitor temporário](#tabela-de-tipos-em-ailig) acrescenta duas funções de memória antes da ligação do estágio 1.
+As duas séries comparam CIR, assembly, objeto e executáveis dos estágios
+1 a 3. A igualdade vale para o subconjunto de bootstrap com a mesma
+cadeia GNU. O evento 37 de declaration verifica operações de bool, u32 e
+u64 e seleciona sequências para o emissor. A ação 87 de module calcula
+o quadro de pilha e a localização dos argumentos System V.
+
+### Host Linux e autonomia
+
+O [host Linux](../tools/bootstrap/linux_host.S) implementa main após a
+inicialização pelo CRT. Usa open, read, close, write, mmap e munmap.
+Ações 7, 15, 23 e 31 de module reconhecem comandos e calculam capacidades.
+A entrada aceita 1 MiB de fonte ou 64 MiB de CIR e lê um byte extra para
+detectar excesso. A tabela de tokens ocupa até 16 MiB virtuais na mesma
+região da fonte. A compilação portátil mantém a via stdio.
+
+```sh
+sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
+python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
+```
+
+O primeiro teste [inclui main](native-output-host.txt) e retorna 1. As ações 95 e
+103 do módulo AILIG selecionam limites, modo e prefixos de entrada. O
+host em assembly executa a varredura, agrupa tokens e encaminha resultados.
+A construção Linux dispensa storage.c. Para a validação e a emissão ainda
+são necessárias layout_validate_tokens, layout_freestanding_source e
+layout_process_cir.
+O segundo reproduz a [recusa do emissor original do M9](native-flow.txt).
+
+### Leitor de tokens independente
+
+```sh
+sh tools/bootstrap/test_tokens.sh ./build-m10/stage1/bootstrap.o ./build-m10/stage1/reader ./isolado
+./isolado/tokens bootstrap/module.ailig > module.tokens
+```
+
+TOKEN_ONLY usa entrada própria e chamadas de sistema do Linux x86-64.
+O executável não importa símbolos e emite somente AILTOK01. O teste
+compara bytes, diagnósticos e status dos seis componentes e de quatro
+entradas de borda. A opção de validação deve retornar 2. A execução
+registrada também comparou com o leitor do commit da46009.
+
+### Leitura do CIR canônico
+
+A ação 111 classifica o início de um valor pelos cinco primeiros bytes e
+pela profundidade (até 32). As ações 119 e 127 decidem se o leitor deve
+avançar, encerrar ou rejeitar uma string ASCII sem escapes (até 128 bytes)
+ou um inteiro sem sinal (até 20 dígitos). A verificação semântica dos
+valores permanece separada. A ação 135 decide se o próximo byte
+fecha o contêiner, inicia uma chave ou valor, separa elementos ou delimita
+o valor de uma chave. O estado distingue o primeiro membro do membro
+obrigatório após uma vírgula. A ação 143 valida os bytes dos identificadores
+de até 96 bytes. A ação 151 recebe um byte de cada chave e retorna 0 para
+rejeitar, 1 para aceitar a ordem ou 2 para continuar em prefixo comum.
+Zero termina a chave. A ação 159 recebe profundidade e direção (1 entra,
+0 retorna). UINT64_MAX marca saída da raiz ou excesso na descida.
+O host check_cir.inc mantém 33 quadros indexados de 0 a 32, avança os
+bytes e armazena a árvore sem recursão. Os índices sobrevivem a realloc. O escopo é
+o CIR do bootstrap.
+
+Para verificar a sintaxe sem depender da rejeição posterior do esquema,
+execute após a construção a partir do M9
+
+```sh
+cc -static -std=c11 -Wall -Wextra -Werror -Wl,-z,noexecstack tools/bootstrap/test_json.c ./build-m10/stage1/bootstrap.o -o test-json
+./test-json
+```
+
+### Flow 0.5 para x86-64
+
+O novo emissor usa o validador Flow do projeto, expande até 128 operações
+e verifica limites de memória e overflow. Para reproduzir em Linux, use
+
+```sh
+python -m ailig.backends.flow_x86_64_0_5 ailig/examples/m7_base.flow > base.s
+python -m ailig.backends.flow_x86_64_0_5 ailig/examples/m7_hosted.flow --bindings bootstrap/flow-bindings.json --receipt bootstrap/flow-receipt.json > hosted.s
+python -m unittest tools.bootstrap.test_flow_amd64
+```
+
+A [ABI](../tools/bootstrap/flow_abi.h) aceita importações read e clock.
+O chamador confiável deve verificar o digest aprovado e o índice da
+importação, aplicar permissões, registrar e validar cada efeito. Sem
+callback a execução para no primeiro efeito. O replay usa apenas valores
+do recibo validado antes da emissão. Essa verificação de consistência
+não autentica a origem do recibo.
+
+O [recibo](flow-receipt.json) veio da CLI Linux M9 com quota 4, arquivo
+input.txt de cinco bytes (hello) e relógio monotônico, seguindo o teste
+test_native_dispatch_denial_and_recovery do projeto. O host M9 executou
+os efeitos. O [teste Linux](flow-linux.txt) reproduziu 10 com o novo
+assembly e testou os dois braços com um callback simulado. O emissor
+Flow ainda usa Python na preparação e não integra o leitor pure.
 
 ## Leitor estático Linux x86-64
 
 ```sh
 python -m tools.bootstrap.storage ./ailig-read
 ./ailig-read bootstrap/module.ailig > module.tokens
+./ailig-read --validate bootstrap/module.ailig
+./ailig-read --cir bootstrap/module.ailig > module.cir.json
+./ailig-read --check-cir module.cir.json
+./ailig-read --asm bootstrap/module.ailig > module.s
+./ailig-read --asm-cir module.cir.json > from-cir.s
+cmp module.s from-cir.s
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_storage
 ```
 
-O [adaptador C](../tools/bootstrap/storage.c) lê um arquivo ou a entrada
-padrão, mantém a fonte em memória e amplia a tabela de tokens conforme a
-demanda. A função `scan` compilada de AILIG classifica os bytes. O leitor
+O leitor Linux lê um arquivo ou a entrada padrão. O [adaptador C](../tools/bootstrap/storage.c)
+permanece como referência portátil para testes diferenciais. A função `scan` compilada de AILIG classifica os bytes. O leitor
 aceita até 1 MiB de fonte e reserva até 16 MiB para índices. O retorno 1
 indica entrada vazia ou erro léxico. O retorno 2 indica erro operacional,
-limite excedido ou falha no protocolo. A validação semântica ocorre depois.
+limite excedido ou falha no protocolo. Sem opções, o leitor emite tokens.
 
-A saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
+Com `--validate`, o mesmo executável valida um módulo experimental do
+perfil `pure` a partir de arquivo ou da entrada padrão, sem invocar Python
+ou Rust. O resultado `ok` corresponde ao código 0. Os diagnósticos
+`invalid`, `cycle` e `unreachable` correspondem ao código 1. Falhas léxicas
+podem encerrar a leitura antes da emissão do diagnóstico de módulo.
+O modo de validação usa memória adicional para escopos e grafos.
+
+Com `--cir`, o leitor valida a fonte e escreve o JSON canônico da CIR
+estruturada 0.3 sem quebra de linha final. O subconjunto de bootstrap usa
+`bool`, `u32` e `u64`. A saída inclui descritores ordenados, interface,
+corpos, pontos de entrada e os hashes SHA-256 dos objetos sem o próprio
+campo de hash. Cada buffer de JSON tem limite de 64 MiB. O leitor só
+escreve a saída após a validação independente. O teste compara os bytes
+dos seis componentes com os do compilador de referência.
+
+Com `--check-cir`, o leitor verifica a CIR canônica de um arquivo ou da
+entrada padrão sem consultar a fonte. Confere os hashes, a interface e os
+tipos, as operações, as referências, os retornos, os desvios e as chamadas.
+A travessia detecta ciclos e blocos inacessíveis. O resultado é `ok` (0),
+`invalid` (1) ou erro operacional (2). A entrada deve usar o formato exato
+de `--cir`, sem espaços extras ou quebra de linha final. Este subconjunto
+aceita apenas strings ASCII sem escapes e números inteiros sem sinal.
+O leitor limita a entrada a 64 MiB, a profundidade a 32 e a quantidade
+de elementos JSON a 4.194.304, incluindo as chaves.
+
+As opções `--asm` e `--asm-cir` recebem respectivamente fonte e CIR canônica.
+Produzem assembly GNU as para Linux x86-64 com a ABI System V. O emissor
+aceita apenas os seis módulos do bootstrap e exige os tipos e as aridades
+das entradas públicas usadas pelo controlador. Uma operação sem suporte
+ou ABI incompatível encerra a execução com código 1 sem assembly parcial.
+A montagem e a ligação ainda dependem de ferramentas externas.
+
+Sem opções, a saída binária começa com `AILTOK01`, tamanho da fonte e número de tokens.
 Seguem os bytes originais e registros de linha, evento, deslocamento e
 comprimento. Os números são u32 little-endian. A primeira linha é 1 e o
 primeiro byte é 0. Linhas vazias e comentários de linha ficam na fonte
@@ -429,12 +602,219 @@ para associar nomes locais a descritores e nomes de funções e destinos a
 Colisões são resolvidas comparando o nome inteiro. A tabela rejeita uma
 segunda definição e cresce até 1.048.576 entradas.
 
-O controlador entrega os deslocamentos, destinos e raízes ao código C.
-A busca iterativa mantém cores e uma pilha com no máximo um quadro por
-nó ativo. As transições são decididas por [graph.ailig](graph.ailig).
-O modo de coleta das transições conserva a travessia Python de referência.
-Os registros das assinaturas, a construção das listas de adjacência e a
-coordenação da compilação ainda usam Python.
+As tabelas guardam os nomes e tipos dos parâmetros de funções, o retorno e
+os tipos ordenados dos argumentos de bloco. O adaptador copia uma assinatura
+por vez. O código C resolve os destinos e acumula as arestas em ordem de
+declaração, em dois vetores de deslocamentos e destinos. A primeira aresta
+fecha as declarações. Linhas vazias são preservadas e uma linha encerrada
+não pode receber novas arestas. Cada tabela aceita até 1.048.576 parâmetros
+e 1.048.576 arestas.
+
+A travessia parte de `entry` nos blocos e de todas as funções no grafo de
+chamadas, incluindo as privadas. A busca iterativa mantém cores e uma pilha
+com no máximo um quadro por nó ativo. As transições são decididas por
+[graph.ailig](graph.ailig). A ação 3 recebe profundidade, índice atual e
+limite exclusivo. Na profundidade zero o índice percorre as raízes. Nos
+demais níveis percorre as arestas do nó ativo. Os resultados 5, 6, 7 e 8
+solicitam, respectivamente, outra raiz, uma aresta, a remoção do quadro
+ou o encerramento. O C protege os acessos e limita as solicitações à soma
+de raízes, arestas e nós, mais uma para encerrar. A coleta de transições mantém o percurso de
+referência em Python.
+
+## Instruções de um bloco
+
+O evento 32 de declaration.body recebe o índice da linha no bloco, o
+total de linhas, a quantidade de tokens na linha e a primeira palavra
+em little-endian. O cabeçalho block e as linhas let devolvem o próximo
+índice. Na última linha, zero indica return com um operando e o máximo
+de u64 menos um encaminha jump ou branch ao validador de fluxo. O máximo
+de u64 indica erro. C prepara os tokens e verifica os limites de acesso.
+Os eventos 11 a 13 continuam reservados aos componentes das operações.
+
+O evento 33 de declaration.body recebe o tipo de token, um indicador de
+ponto no identificador, o estado do corpo e zero. A resposta orienta o C
+antes de consumir o token. Os códigos 0 e 1 usam o tipo esperado ou
+consultam o escopo. O código 2 registra o nome local para a declaração e
+consulta o escopo. Os códigos 3 e 4 guardam o literal sem ou com consulta.
+O código 5 compara parâmetros, 6 separa uma operação, 7 resolve a função
+e 8 lê um argumento. O código 9 ignora o separador. Os códigos 10 a 12
+finalizam a linha conforme o estado da chamada. C mantém as tabelas e
+ainda percorre os bytes de literais e nomes.
+
+O evento 34 de declaration.body recebe byte (256 para fim), posição no
+componente e etapa 11, 12 ou 13. AILIG decide se o byte cabe na palavra
+baixa ou alta, fecha o componente ou rejeita o nome. Somente o terceiro
+componente admite dez bytes. C empacota os bytes e aplica a transição.
+O evento 32 de flow.main escolhe a consulta de condição, destino ou
+argumento. A ação 7 de module.main reconhece as cinco opções do leitor
+em duas palavras little-endian. O host ainda abre arquivos e mantém os
+buffers.
+
+## Buffers do controlador
+
+As ações 15, 23 e 31 de module.main recebem o tamanho usado e a quantidade
+adicional. A capacidade cresce até o maior entre 256, o dobro do uso e o
+total necessário, limitada a 1 MiB para fonte, 64 MiB para CIR e assembly,
+ou 1.048.576 entradas para tokens. Os operandos são verificados antes da
+soma. O máximo de u64 indica rejeição. A terminação NUL de saída fica
+fora da carga útil. No limite de leitura o host consulta um byte adicional
+para distinguir fim de arquivo de excesso.
+
+A ação 39 recebe o deslocamento nos 32 bits baixos e o comprimento nos
+altos, seguidos do tamanho da fonte. Retorna o fim exclusivo de um token
+não vazio ou rejeita. O C mantém os ponteiros e verifica os limites físicos
+antes de acessar a memória. O teste de limites usa a entrada padrão.
+
+    sh tools/bootstrap/test_buffers.sh ./reader
+
+## Linhas físicas de pure 0.3
+
+A ação 55 recebe um byte (256 para fim da entrada) e o estado anterior.
+Os estados 0 a 4 distinguem início, primeiro byte, comentário, conteúdo
+e espaço após conteúdo. Os resultados 5 e 6 descartam ou enviam a linha
+ao reconhecedor léxico e reiniciam a leitura no estado zero. Apenas LF
+incrementa a numeração física entre linhas. Espaços internos permanecem
+no intervalo original. O caractere # inicia comentário somente quando é
+o primeiro byte não branco. Os caminhos freestanding continuam separados.
+
+### Cursor léxico
+
+A ação 63 de module.main recebe a saída de lexeme.scan e o comprimento da
+linha sem os espaços externos. A posição é relativa ao início desse trecho.
+Para uma transição comum, o resultado é oito vezes a próxima posição mais
+um código. Zero mantém o início do token, 1 reinicia o intervalo e 2 emite
+o token. Os eventos 3, 4 e 6 consomem o byte atual ao emitir. Os demais
+eventos de emissão deixam esse byte para a próxima transição.
+
+Os resultados isolados 3 e 4 indicam fim de linha ou diagnóstico léxico.
+O máximo de u64 rejeita uma resposta inválida. O host limita o número de
+passos, confere os intervalos antes de acessar os bytes e materializa os
+tokens com posições absolutas. A suíte compara todos os pares de estado e
+evento de oito bits no último byte e no fim de uma linha de quatro bytes.
+
+### Mensagens do leitor
+
+A ação 71 de module.main recebe um descritor e um índice a partir de zero.
+Cada resposta traz até oito bytes ASCII em ordem little-endian. O leitor
+descarta os zeros de preenchimento no fim da palavra. Uma palavra zero
+encerra a mensagem. O host acumula no máximo 64 bytes e exige LF final
+antes de escrever no canal selecionado.
+
+Os descritores 0 a 6 representam, em ordem, sucesso, entrada inválida,
+fonte acima do limite, ciclo, bloco inacessível, CIR ou ABI sem suporte e
+fonte freestanding inválida. Os blocos de fixed usam a chave formada pelo
+descritor multiplicado por nove mais o índice. Os textos esperados estão
+em test_native_diagnostics, em tools/bootstrap/test_scopes.py.
+
+Para o diagnóstico léxico, o byte baixo vale 7. Os bits 8 a 28 codificam
+a linha (a partir de um), os bits 29 a 49 a posição absoluta em bytes
+(a partir de zero) e os bits 50 a 57 o estado do scanner. A função
+location usa decimal e prepend para montar os números em até sete dígitos.
+O sistema operacional continua fornecendo o texto de falhas ao abrir
+arquivos. A ação 79 escolhe canal e código de saída dos diagnósticos. O host trata falhas de sistema e alocação.
+
+Execute o teste a partir da raiz, usando um diretório de saída novo.
+
+    sh tools/bootstrap/test_diagnostics.sh ./reader probes ./exec-diagnostics
+
+## Limite verificado do bootstrap M10
+
+O [registro de reconstrução](native-linux.txt) cobre os seis reconhecedores
+e o host C. A comparação de binários não comprova a compilação geral.
+O [teste de cobertura](native-probes.txt) usa duas fontes do projeto,
+m4_stack_u64 e m9_record_copy. Para recriar as entradas em diretório novo
+com a implementação de referência, na raiz do projeto, execute
+
+    python -m tools.bootstrap.probe_inputs probes
+
+Em Linux x86-64 com GNU as, execute para o leitor de cada estágio, usando
+um diretório novo por execução
+
+    sh tools/bootstrap/probe.sh ./reader probes ./resultados
+
+O teste monta os dois arquivos de referência antes de verificar o suporte
+do leitor. A saída 1 registra uma lacuna e a saída 2 indica erro operacional.
+A saída 0 cobre apenas estes testes, sem certificar conformidade completa.
+
+Os três estágios derivados do M9 aceitam ambos os exemplos e seus CIR. O teste de cobertura
+verifica a montagem e a aceitação. Para comparar os bytes do CIR e do
+assembly e executar os resultados de um leitor confiável em Linux, use
+
+    sh tools/bootstrap/test_memory.sh ./reader probes ./exec-m4
+    sh tools/bootstrap/test_records.sh ./reader probes ./exec-m9
+
+### Recortes freestanding 0.4
+
+O leitor aceita as formas canônicas destes exemplos com LF ou CRLF.
+Ambas usam uma função main exportada e um único bloco entry. A entrada
+CIR é verificada por reconstrução completa, inclusive hashes, portas e tipos.
+A CLI oferece --validate, --cir, --check-cir, --asm e --asm-cir. A saída
+binária de tokens sem opção continua específica da gramática pure 0.3.
+
+- Memória local. Dois argumentos u64 em ordem de nome, retorno u64,
+  aliases ref, u64 e unit, até 256 operações. O evento 35 de declaration.body
+  verifica alocação, escrita, leitura, liberação e retorno. A tabela do host
+  registra referências liberadas e contabiliza as vivas. O teste executa
+  três chamadas, incluindo zero e o valor máximo de u64.
+- Registros planos. Um a oito campos em ordem de nome, com tipos u8, u16,
+  u32 e u64. Cada campo de entrada é extraído em ordem por record.get.
+  record.make escolhe os valores do resultado. O evento 36 confere larguras
+  e calcula deslocamentos alinhados. A ABI exige buffers distintos e
+  alinhados, com preenchimento de entrada zerado. A execução confere os
+  campos, o preenchimento, a preservação da entrada e uma sentinela.
+
+O bootstrap ainda depende de C para interpretar essas duas formas de fonte,
+manter tabelas, serializar e conferir CIR e emitir assembly. Os sete pontos
+de entrada do próprio compilador continuam escalares e pure 0.3. O suporte
+a buffers fixos nos programas gerados não oferece ao compilador acesso a
+arquivos ou memória dinâmica. Registros aninhados, referências emprestadas e outras formas de 0.4 ficam
+fora destes recortes. O M10 permanece aberto.
+
+## Índice nativo de funções e blocos
+
+Na CLI e nas reconstruções, a biblioteca de escopos recebe diretamente
+o fluxo `AILTOK01`. O decodificador em C verifica o tamanho, a ordem das
+linhas, os eventos, os limites dos tokens e o cabeçalho do módulo. Um
+registro malformado gera erro de protocolo. Um cabeçalho de módulo
+incompatível produz o resultado `invalid`. A coleta de transições conserva
+o decodificador Python para comparação.
+
+O índice copia as linhas dos corpos e associa cada cabeçalho de função
+ao seu `end` e cada cabeçalho de bloco ao próximo bloco ou ao fim da função.
+Somente um identificador `end` isolado fecha a função. A validação e a
+geração de CIR percorrem os mesmos intervalos. O limite por índice é de
+1.048.576 tokens e 1 MiB de texto acumulado.
+
+O índice gera os eventos de cada bloco em um buffer reutilizável. O
+cabeçalho recebe o nome `entry` na sequência de eventos, preservando o nome
+original no índice. O evento 10 separa as linhas. Um retorno encerra o corpo
+com `end`. Saltos e desvios seguem separadamente para a validação de fluxo
+depois que os símbolos locais estão disponíveis.
+
+Para `jump` e `branch`, o controlador C lê o terminador diretamente do
+índice, resolve as referências locais e consulta as assinaturas dos destinos.
+O reconhecedor [flow.ailig](flow.ailig) verifica as transições. O controlador
+só grava as arestas depois de validar o terminador inteiro, na ordem da fonte.
+O modo de coleta de transições mantém o controlador Python de referência.
+
+Para as assinaturas, o controlador C lê os cabeçalhos do índice e envia
+os eventos a `signature` em [declaration.ailig](declaration.ailig). O mesmo
+reconhecedor verifica os parâmetros de blocos com um cabeçalho sintético
+de função. Só após o aceite completo o controlador registra parâmetros,
+tipos e retorno ou identificador do bloco na tabela nativa.
+
+Na validação de módulos, o controlador C percorre os blocos da função e
+abre um escopo por bloco. As transições de `body` em `declaration.ailig`
+verificam os parâmetros, as declarações locais, operações, chamadas e
+retornos. O reconhecedor `value.ailig` valida os literais de texto, bytes e
+caracteres. As chamadas entram no grafo do módulo somente após a validação
+de todos os blocos e da travessia a partir de `entry`.
+
+Na CLI estática, module.ailig controla as duas passagens e solicita
+a análise do grafo de chamadas. O código C mantém as tabelas em memória,
+valida cada corpo e executa a travessia. A coleta de transições para
+a reconstrução hospedada ainda usa Python.
+O relatório `hosted-linux.json` da PR #66 é anterior a esta etapa.
 
 ```sh
 AILIG_ISOLATED=1 python -m unittest tools.bootstrap.test_scopes
@@ -445,3 +825,371 @@ convergência, ciclo, inacessibilidade e índices inválidos. Os testes no
 host verificam crescimento, 128 comparações de travessia e uma cadeia de
 20.001 nós. A reprodução compara o hash da biblioteca de escopos em todas
 as passagens.
+
+### Quadros e árvore do CIR a partir de 972d290
+
+A ação 167 recebe o byte e um quadro. Os bits 0–2 indicam o estado da
+ação 135, o bit 3 indica objeto e os bits 8–39 contêm a contagem de valores
+diretos. O estado 4 exige um valor após dois-pontos ou vírgula de lista,
+por isso o tipo é necessário. A saída contém o evento nos bits 0–3, o
+estado seguinte nos bits 4–7 e a contagem atualizada nos bits 8–39.
+Zero rejeita. O evento de fechamento conserva a contagem.
+A ação 175 calcula o comprimento positivo em u32 entre início e fim
+exclusivo, tanto em bytes quanto em nós. A ação 183 inicia a capacidade
+em 128 ou dobra a anterior dentro do limite. Ambas devolvem zero em erro.
+O host C mantém a memória, os índices e a execução dos eventos.
+
+### Campos do esquema CIR
+
+A ação 191 compara o byte atual da chave com o da lista de nomes do
+esquema. A ação 199 procura um nome exato nas chaves já ordenadas pelo
+parser. Em ambas, 0 interrompe sem sucesso, 1 indica igualdade até o fim
+e 2 avança um byte. O retorno 3 consome o espaço entre nomes no modo
+191 ou pula uma chave menor no modo 199. A ação 207 recebe o tamanho
+da subárvore do valor e o número de nós restantes a partir da chave.
+Retorna o deslocamento até a próxima chave, ou zero para intervalo
+inválido. O host C percorre os ponteiros e fornece os nomes do esquema.
+
+### Tipos escalares do CIR
+
+O evento 38 de declaration.body recebe os oito primeiros bytes de kind
+em ordem little-endian, o nono byte, zero e o nome empacotado. O host
+exige nove bytes em kind e até oito no nome. O evento exige primitive e
+reutiliza declaration.primitive para mapear bool, u32 e u64 em 1, 2 e 3.
+Zero rejeita os demais tipos.
+
+O evento 39 de declaration.body compara dois trechos de oito bytes do
+identificador textual, com cursor e indicador de presença. O cursor começa
+em 8 e vale 8 × tipo + índice do trecho (0 a 7). O evento avança, passa
+ao próximo candidato ou retorna 0 a 3. O host verifica o comprimento de
+64 bytes, fornece os trechos da tabela validada por identity e confere o
+avanço antes de ler novamente. A verificação de identidade permanece em C.
+
+### Validação e emissão após bbaae6b
+
+Os eventos de `declaration.body` recebem quatro palavras após o seletor.
+Os nomes ASCII são empacotados em ordem little-endian. O host lê os
+campos, verifica a identidade dos descritores e mantém as tabelas.
+
+| Eventos | Decisões em AILIG |
+|---|---|
+| 40–42 | ABI da função, efeitos, resultado, admissão de portas, limite cumulativo de parâmetros |
+| 43–45 | Visibilidade, avanço das entradas, aridade, tipo de retorno e resolução local ou por parâmetro |
+| 46–49 | Despacho de operações e terminadores, aceitação de dígitos, limites u32/u64 e acumulação decimal |
+| 50 | Registro de primitivos ou encaminhamento de assinatura após verificação da ordem e do perfil |
+| 51 | Seleção de 35 instruções escalares. Os sete bytes baixos carregam o mnemônico e o byte alto seleciona um dos 16 formatos de operandos |
+| 52–54 | Largura de campos de registro, operações de memória e deslocamentos da movimentação na pilha |
+
+A validação e a emissão consultam as mesmas decisões para constantes,
+referências, chamadas e terminadores. O código C ainda mantém os formatos
+de operandos, a serialização, a árvore, a tabela de símbolos e o controle
+dos percursos. O emissor Flow ainda usa Python.
+
+### Diagnóstico da memória indexada
+
+Após `from_m9.sh`, execute na raiz com o pacote Linux original e um
+diretório inexistente para a auditoria de ligação.
+
+```sh
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip ./build-m10
+sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit-host
+```
+
+A primeira auditoria verifica o pacote antes de importá-lo, compila os
+quatro exemplos em CIR, tenta emitir e montar assembly e consulta os cinco
+leitores em quatro modos. O código 0 significa suporte nas rotas testadas,
+1 indica capacidade ausente e 2 indica falha de infraestrutura ou do
+controle. Nenhum código gerado por esses exemplos é executado.
+Veja [o registro da execução](native-buffer-audit.txt).
+
+O controle M4 usa dois escalares e uma célula local. Os casos
+[borrowed_cell](../tools/bootstrap/fixtures/borrowed_cell.ailig) e
+[indexed_buffer](../tools/bootstrap/fixtures/indexed_buffer.ailig)
+exigem uma referência de entrada. O caso
+[local_buffer](../tools/bootstrap/fixtures/local_buffer.ailig) preserva a
+assinatura escalar, aloca um vetor local de 32 u64 e seleciona um elemento
+com índice dinâmico. O frontend do M9 aceita os três casos. O backend
+distribuído restringe a entrada a dois u64 com resultado u64 e a alocação
+local a uma célula u64. Separar o provedor também não resolve o caso,
+pois o backend exclui módulos de memória da compilação particionada.
+
+O resultado acima documenta a revisão histórica. Os leitores atuais são
+verificados separadamente na seção de integração nativa abaixo.
+
+### Vetores no backend de desenvolvimento
+
+A partir da base `8454f9d`, o emissor de desenvolvimento
+`ailig/backends/x86_64_scalar_0_1.py` aceita os três programas da auditoria
+em Linux x86-64. O pacote M9 original continua no caminho anterior. A auditoria histórica usa o ZIP e não mede o emissor
+deste checkout. Para executar os testes do novo caminho, use
+
+```sh
+python -m unittest -v tools.bootstrap.test_native.BufferTests
+```
+
+O subconjunto aceita uma função freestanding com um bloco, retorno u64,
+efeito memory e dois argumentos. O primeiro é u64 ou referência única a
+u64 ou vetor fixo de u64. O segundo é u64. O programa pode alocar vetores
+locais inicializados por literal, indexar, ler, gravar e liberar. A liberação
+invalida as referências derivadas. A compilação rejeita uma alocação local
+sem liberação. O quadro completo, incluindo temporários, é limitado a
+4096 bytes nesta implementação. A inicialização de laboratório aceita
+somente entradas escalares.
+
+Para o primeiro argumento por referência, o chamador fornece em RDI uma
+região exclusiva, viva, acessível e alinhada a oito bytes, com pelo menos
+o tamanho declarado no tipo. RSI contém o segundo argumento e RAX devolve
+o resultado. O emissor exige `--terminal-traps`. Ponteiro nulo, desalinhamento,
+estouro do intervalo de endereços e índice fora dos limites desviam para
+`ud2`. O código não consegue verificar o tamanho real da alocação externa,
+se a memória está mapeada ou se outro ponteiro a compartilha.
+
+### Vetores no leitor nativo
+
+O leitor agora reconhece as três formas canônicas em
+`tools/bootstrap/fixtures`. A ação 53 reconhece também `ref.index`.
+As ações 55–57 de `declaration.body` validam índice e referência, calculam
+o quadro arredondando o vetor em pares de u64 e conferem a propriedade
+antes da liberação. O host C analisa, armazena e reconstitui a entrada
+canônica antes da emissão. A liberação encerra as referências derivadas.
+
+O recorte nativo usa uma função main e um bloco entry, até 256 operações
+e no máximo um vetor local inicializado por literal. Os nomes e a ordem
+dos aliases seguem os exemplos. O comprimento externo deve estar entre
+1 e 2147483647. O quadro local inteiro cabe em 4096 bytes. A escrita
+indexada usa ref.index e ref.store. O chamador mantém as garantias de
+memória descritas acima.
+
+Após preparar o pacote e executar from_m9.sh, rode
+
+```sh
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
+python -m unittest tools.bootstrap.test_native.NativeTests.test_rebuild_script
+```
+
+A opção --readers-only ainda verifica o ZIP e usa seu frontend para obter
+o CIR. Somente a falta de emissão do M9 fica fora do código de saída.
+Sem essa opção, o diagnóstico agregado continua retornando 1 porque o
+emissor histórico rejeita os três casos. O [registro atual](native-buffer-readers.txt)
+separa os dois resultados. A suíte executa o assembly gerado pelos cinco
+leitores, compara bytes com o backend de desenvolvimento e verifica
+interrupções e entradas inválidas. A integração ainda usa memory.inc.
+O próximo passo é mover o tratamento de referências e o planejamento de
+acessos para AILIG, mantendo a comparação com o backend de desenvolvimento.
+
+## Tabela de tipos em AILIG
+
+O ZIP M9 aceita o CIR das funções de memória, mas seu emissor não cobre
+referências emprestadas. Por isso, `from_m9.sh` liga os seis componentes
+escalares com `AILIG_SEED_STORAGE` apenas para criar um leitor temporário.
+Ele traduz [slot_read](storage/slot_read.ailig) e [slot_write](storage/slot_write.ailig).
+O [script](../tools/bootstrap/compile_storage.sh) compara o assembly obtido
+da fonte e do CIR antes de renomear as entradas. A partir do estágio 1,
+os oito componentes são ligados sem essa opção. Cada leitor seguinte recompila
+as duas funções. O [registro](native-buffer-readers.txt) inclui os hashes dos cinco leitores.
+
+O host reserva 258 posições de 64 bits. Com dois parâmetros cabem até 256
+operações. Com três parâmetros cabem 255. A assinatura adicional aceita uma
+referência única ao vetor e dois u64. AILIG lê e grava por índice.
+O evento 58 invalida os tipos de referência e vetor durante a liberação do único
+vetor local. O evento 59 valida a ordem dos operandos e devolve deslocamentos
+em bytes em três campos de 16 bits, do menos ao mais significativo (referência,
+segundo operando e destino). C percorre as posições e escreve as instruções. A igualdade das reconstruções não demonstra autonomia
+do host nem suporte a vários proprietários.
+
+### Resolução de referências
+
+O evento 60 recebe os seis bytes iniciais e finais em ordem little-endian,
+o comprimento e a quantidade de operações anteriores. Devolve o intervalo
+semiaberto de candidatos em dois campos de 16 bits (início alto, fim baixo).
+`param:nome` consulta apenas [0, 2) e `nome:value` consulta [2, 2 + quantidade).
+O evento 63 usa [0, 3) e [3, 3 + quantidade) para a assinatura de três parâmetros.
+Zero indica erro. O nome deve ocupar de 1 a 63 bytes. O host segue os índices devolvidos pelo evento 64
+e envia blocos de até oito bytes e os comprimentos totais ao evento
+61. O mesmo comparador identifica operações duplicadas.
+
+O evento 62 transforma índices de 0 a 257 em deslocamentos de 0 a 2056
+bytes. O host verifica o sentinela, o alinhamento e os limites antes da chamada
+e confere o valor devolvido. Em AMD64 System V, `slot_write` recebe a base
+em RDI, o índice em RSI e o valor em RDX. A própria função executa
+`ref.index`, `ref.store` e `ref.load`. A validação de índice no código gerado
+também protege chamadas diretas. Índices inválidos disparam a instrução UD2.
+O leitor temporário ainda precisa de uma implementação C para iniciar a tradução.
+
+### Busca e emissão de operações de vetor
+
+O evento 64 recebe o índice atual, o fim exclusivo e o resultado da comparação.
+Em caso de acerto devolve o índice com o bit 16 ligado. Em caso de erro ou
+esgotamento devolve UINT64_MAX. Caso contrário devolve o próximo índice.
+A resolução de parâmetros, a busca de resultados anteriores e a detecção
+de identificadores duplicados compartilham essa regra. C acessa as strings e
+exige que o índice avance dentro do intervalo.
+
+O evento 65 seleciona uma sequência de até oito instruções, um código por
+byte, começando pelo menos significativo. A sequência zero é inválida.
+O evento 59 continua responsável pelos deslocamentos. Os códigos são internos
+ao bootstrap e não fazem parte do formato CIR.
+
+| Operação | Códigos na ordem de execução |
+| --- | --- |
+| Alocar | 9 inicializa literais, 10 calcula a base, 6 salva o resultado |
+| Gravar | 1 lê o ponteiro, 2 lê o escalar, 7 grava |
+| Ler | 1 lê o ponteiro, 8 carrega a célula, 6 salva o resultado |
+| Liberar | 11 indica que só há validação |
+| Indexar | 1 e 2 leem operandos, 3 compara o limite, 4 desvia em erro, 5 calcula o endereço, 6 salva o resultado |
+
+O host ainda formata as instruções AMD64, expande a inicialização dos
+literais e escreve o prólogo e o retorno. A ligação sem o host exige que
+o leitor possa manipular documentos de tamanho variável e devolver uma
+saída com comprimento e propriedade definidos.
+
+### Saídas de tamanho variável
+
+O [contrato interno](../tools/bootstrap/output.h) contém ponteiro, comprimento
+e capacidade em bytes. Recompile os adaptadores junto com o leitor. A linha de
+comando e o formato do CIR permanecem iguais. NULL pede validação sem saída.
+
+- Capacidade zero com ponteiro nulo solicita uma alocação ao host. O adaptador
+  portátil e ctypes usam esse modo e liberam a saída com layout_output_release.
+- Capacidade positiva indica memória emprestada, gravável e separada da entrada.
+  O produtor não pode realocar nem liberar a região. Se faltar espaço, retorna
+  -2 e não publica o comprimento. Descarte os bytes em caso de erro.
+- O comprimento inicial deve ser zero. A capacidade inclui o terminador NUL,
+  o comprimento útil o exclui. A rotina de liberação zera o descritor e só
+  libera memória do host quando a capacidade é zero.
+
+### M10-A — Memória das saídas no Linux x86-64
+
+A ação 255 de [module.ailig](module.ailig) devolve as capacidades do CIR e do
+assembly nos 32 bits baixos e altos, respectivamente. Cada região recebe
+64 MiB mais o terminador. A entrada Linux reserva as regiões em um único
+mapeamento anônimo gravável sem execução, com páginas sob demanda.
+
+| Modo | Regiões |
+| --- | --- |
+| Tokens, --validate, --check-cir | Nenhuma |
+| --cir | CIR |
+| --asm | CIR e assembly |
+| --asm-cir | Assembly |
+
+O controlador conserva a base e o tamanho do mapeamento fora dos descritores.
+Um caminho comum usa munmap ao terminar, inclusive em erro de escrita ou
+validação. Uma falha de mapeamento retorna 2. O modo --asm precisa reservar
+128 MiB mais dois bytes de espaço virtual para as saídas, além das entradas
+e dos temporários. Limites de endereço baixos podem impedir a execução mesmo
+quando o programa é pequeno.
+
+A [auditoria](native-output-host.txt) registra três símbolos externos no objeto
+combinado. A saída Linux deixou de depender de layout_output_release. A ligação
+completa ainda usa C para estruturas intermediárias e processamento de documentos.
+O [teste de reentrada](../tools/bootstrap/test_arena.c) repete sucesso, CIR
+inválido e falha em /dev/full sob limite de endereço e força falha de mmap.
+O [teste de alocação](../tools/bootstrap/test_output.c) percorre as falhas
+das quatro entradas nos modos dinâmico e emprestado usando GNU ld.
+
+### Crescimento dos buffers e finalização do CIR
+
+A ação 215 de [module.ailig](module.ailig) recebe a capacidade nos 32 bits
+altos, o comprimento nos 32 baixos e, em outro argumento, o número de bytes
+a acrescentar. A capacidade inclui o NUL e o comprimento exclui esse byte.
+O par inicial é (0, 0). O resultado informa o novo comprimento, com o bit
+32 ligado quando é preciso crescer. UINT64_MAX indica estado inválido ou
+conteúdo acima de 64 MiB. A ação 23 calcula a capacidade de crescimento.
+O host só atualiza o comprimento depois de produzir os bytes esperados.
+
+A ação 223 valida a posição de inserção do campo de integridade e calcula
+quantos bytes deslocar, incluindo o NUL. Zero indica posição inválida.
+A ação 231 ordena os campos posteriores à lista de corpos. O host consome
+um código por byte a partir do menos significativo.
+
+| Documento | Códigos | Entradas | Campo final de integridade |
+| --- | --- | --- | --- |
+| Escalar | 1, 2, 4, 5, 6 | Lista do módulo | linked_sha256 |
+| Registro | 1, 3, 4, 5, 6 | main | linked_sha256 |
+| Memória | 1, 3, 4, 5, 7 | main | memory_module_sha256 |
+
+Os códigos 1 e 4 abrem os campos de entradas e interface. O código 5
+copia a interface. O último código seleciona o esquema e o campo de
+integridade. O host C ainda aloca e move bytes, formata o texto, calcula
+SHA-256 e constrói os corpos e as interfaces. As três importações de
+[ligação](native-output-host.txt) continuam necessárias.
+
+### Interfaces e corpos do CIR
+
+A ação 239 escolhe o perfil, a origem do nome da função e o esquema do corpo.
+Os três caminhos usam a mesma finalização de interface e de corpo em
+[cir.inc](../tools/bootstrap/cir.inc).
+
+| Entrada | Resultado | Perfil | Nome da função | Esquema do corpo |
+| --- | --- | --- | --- | --- |
+| 1, escalar | 1 | pure | declaração | structured-function-body/0.3 |
+| 2, registro | 2 | freestanding | main | structured-function-body/0.3 |
+| 3, memória | 258 | freestanding | main | structured-memory-function-body/0.4 |
+
+O byte baixo distingue o perfil e a origem do nome. O bit 8 seleciona o
+esquema de memória. Zero indica uma entrada desconhecida.
+
+O host ordena os descritores pelo hash e compara cada candidato com o
+último tipo emitido. A ação 247 recebe o comprimento e o resultado dessa
+comparação. Ela ignora posições vazias e repetições, identifica o primeiro
+item e indica quando inserir uma vírgula. Ordem decrescente em item não
+vazio ou comprimento acima de 64 MiB interrompe a emissão. Uma falha ao
+montar um descritor freestanding interrompe o processamento antes de ordenar
+a lista. A construção das operações, a ordenação, a formatação dos bytes
+e o cálculo dos hashes continuam no host C.
+
+### Regiões temporárias no Linux x86-64
+
+O leitor reconstruído usa AILIG_NATIVE_TEMP. A ação 263 recebe os tamanhos
+lógicos anterior e solicitado, cada um limitado a 128 MiB por região. Ela
+arredonda ambos para páginas de 4096 bytes. O valor anterior fica na metade
+baixa da resposta e o novo na alta. UINT64_MAX indica pedido inválido.
+
+A rotina ailig_temp_resize em linux_host.S executa mmap para criar uma
+região privada, mremap para redimensioná-la e munmap para liberá-la. Um
+pedido dentro da mesma página mantém o endereço. Após expansão bem-sucedida
+o endereço pode mudar. Se a expansão falhar, a região anterior permanece
+válida. O chamador deve informar a extensão anterior e atualizar o ponteiro
+apenas após o sucesso.
+
+São cobertos os buffers temporários JSON, o texto normalizado, as strings,
+os nós do parser CIR e os parâmetros de verificação. Os buffers de saída
+emprestados continuam separados. O adaptador portátil mantém realloc e free.
+O host C ainda implementa a busca de símbolos e a formatação. O custo mínimo de uma região nativa não vazia é uma página.
+O número de mapeamentos simultâneos também está sujeito aos limites do Linux.
+
+A verificação de identidade lê os dois intervalos canônicos em torno do
+campo de integridade. Isso elimina uma alocação temporária do comprimento do
+CIR escalar, até 64 MiB. O algoritmo SHA-256 ainda está implementado em C.
+O teste de reentrada exercita crescimento, redução, preservação dos bytes,
+recusa por limite e falha do sistema sob restrição de espaço virtual.
+O teste de propriedade verifica separadamente o adaptador portátil e o
+runtime de mapeamentos, inclusive sob falhas simuladas.
+
+### Tabelas de escopos e registros
+
+A ação 271 recebe a capacidade e o número mínimo de itens solicitado. A
+primeira alocação reserva oito posições. Cada passo seguinte dobra a
+capacidade até atingir o pedido. Zero indica um pedido inválido ou acima
+de 1.048.576 itens. A ação 263 converte os tamanhos em páginas no Linux.
+
+A tabela de escopo armazena nomes e valores em posições consecutivas. Cada
+entrada do índice de busca guarda o número da posição mais um, deixando zero
+para indicar ausência. O índice mantém o dobro da capacidade da tabela.
+No limite do Linux x86-64, as posições ocupam 112 MiB e o índice ocupa 8 MiB.
+Esses 120 MiB descrevem os dois vetores em regime estável. O índice antigo
+ainda existe durante parte da expansão. O formato anterior usava 224 MiB
+para o vetor de posições no mesmo limite.
+
+A tabela só substitui o índice antigo após alocar o novo e expandir os dados.
+O [teste de falhas](../tools/bootstrap/test_output.c) força cada erro, consulta
+as entradas anteriores e repete a inserção. O [teste Linux](../tools/bootstrap/test_arena.c)
+preenche o limite, verifica a recusa da entrada excedente e consulta todas
+as chaves em ordem inversa com limite de endereço de 192 MiB.
+
+As linhas de tokens compartilham blocos de 64 KiB. Linhas maiores recebem
+um bloco próprio e os endereços das linhas existentes permanecem válidos.
+Os registros, parâmetros, arestas e estruturas de travessia também usam o
+runtime nativo quando AILIG_NATIVE_TEMP está ativo. O adaptador portátil
+preserva o caminho de alocação da biblioteca C. A escolha de posições,
+a resolução de colisões e as cópias de bytes ainda são código C.

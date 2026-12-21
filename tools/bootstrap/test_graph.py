@@ -58,6 +58,17 @@ class GraphTests(unittest.TestCase, driver.Graph):
                 self.assertEqual(accepted, expected == "ok")
                 self.assertEqual(self.validate(source.encode()), expected)
 
+    def test_walk_cursor(self):
+        for depth, index, limit, expected in (
+            (0, 0, 0, 8), (0, 0, 1, 5), (0, 1, 1, 8),
+            (1, 0, 0, 7), (2, 5, 6, 6), (2, 6, 6, 7),
+            (1048576, 1048575, 1048576, 6),
+            (0, 2, 1, BAD), (1, 1, 0, BAD),
+            (1048577, 0, 0, BAD), (0, 0, 1048577, BAD),
+        ):
+            with self.subTest(depth=depth, index=index, limit=limit):
+                self.assertEqual(self.step(3, depth, index, limit), expected)
+
     def test_topology(self):
         nodes = [b"entry"] + [str(i).encode() for i in range(70)]
         graph = {name: nodes[i+1:i+2] for i, name in enumerate(nodes)}

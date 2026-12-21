@@ -74,7 +74,132 @@ def _stack_layout(blocks):
     return slots, frame_bytes
 
 
-def _memory_assembly(module, entry_symbol, *, terminal_traps):
+def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+    """Straight-line memory 0.4. Keep pointer origins separate from scalar slots."""
+    u64 = memory_operations_0_4.U64
+    params = signature["parameters"]
+    if (len(params) not in (2, 3) or any(t != u64 for t in params[1:])
+            or (len(params) == 3 and (params[0]["kind"] != "reference"
+                or params[0]["target"]["kind"] != "array"))
+            or signature["result"] != u64
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("buffer lowering requires one memory block and two arguments or a buffer and two u64s")
+    if not terminal_traps:
+        raise ValueError("buffer checks require terminal traps")
+    block = body["blocks"][0]
+    if block["terminator"]["kind"] != "return":
+        raise ValueError("expected a straight-line buffer return")
+    slots, frame = _stack_layout({block["name"]: block})
+    slots = slots[block["name"]]
+    if frame > 4096:
+        raise ValueError("buffer frame exceeds 4096 bytes")
+    lines = []
+    scalars, refs, owned = {}, {}, set()
+    trap = f"{symbol}_invalid_buffer"
+
+    def reference(node):
+        if node["kind"] != "reference" or node["access"] != "unique":
+            raise ValueError("expected unique reference")
+        target = node["target"]
+        if target == u64:
+            return None
+        if (target["kind"] == "array" and target["element"] == u64
+                and 1 <= target["length"] <= 0x7fffffff):
+            return target["length"]
+        raise ValueError("expected u64 or fixed nonempty u64 array")
+
+    def scalar(port):
+        if types[port["type_sha256"]] != u64:
+            raise ValueError("expected u64 scalar")
+        if "literal" in port:
+            lines.append(f'    movabsq ${port["literal"]:#x}, %rax')
+        elif port.get("source") in scalars:
+            lines.append(f'    movq {scalars[port["source"]]}, %rax')
+        else:
+            raise ValueError("unknown scalar")
+
+    def address(port):
+        name = port.get("source")
+        if name not in refs:
+            raise ValueError("unknown or expired buffer reference")
+        origin, length = refs[name]
+        lines.append(f"    movq {slots[name]}, %rcx")
+        return origin, length
+
+    for index, param in enumerate(block["parameters"]):
+        key = "param:" + param["name"]
+        reg = ARGUMENT_REGISTERS[index]
+        if params[index] == u64:
+            scalars[key] = slots[key]
+        else:
+            if laboratory_startup:
+                raise ValueError("laboratory startup cannot supply a borrowed reference")
+            length = reference(params[index])
+            refs[key] = (key, length)
+            lines.extend((f"    testq {reg}, {reg}", f"    jz {trap}",
+                          f"    testq $7, {reg}", f"    jnz {trap}",
+                          f"    movabsq ${(length or 1)*8-1}, %rax",
+                          f"    addq {reg}, %rax", f"    jc {trap}"))
+        lines.append(f"    movq {reg}, {slots[key]}")
+
+    for op in block["operations"]:
+        code = op["op"]
+        key = op["id"] + ":value"
+        slot = slots[key]
+        ports = {p["name"]: p for p in op["inputs"]}
+        if code == "mem.alloc":
+            length = reference(types[op["outputs"][0]["type_sha256"]])
+            values = ports["value"].get("literal")
+            if (op["storage"] != "stack" or op["representation"] != "native"
+                    or length is None or not isinstance(values, list) or len(values) != length):
+                raise ValueError("expected a literal stack array")
+            start = frame
+            frame += ((length + 1) // 2) * 16
+            if frame > 4096:
+                raise ValueError("buffer frame exceeds 4096 bytes")
+            for i, value in enumerate(values):
+                lines.extend((f"    movabsq ${value:#x}, %rax",
+                              f"    movq %rax, {start+8*i}(%rsp)"))
+            lines.extend((f"    leaq {start}(%rsp), %rax", f"    movq %rax, {slot}"))
+            refs[key] = (key, length)
+            owned.add(key)
+        elif code == "ref.index":
+            origin, length = address(ports["reference"])
+            if length is None:
+                raise ValueError("expected array reference")
+            scalar(ports["index"])
+            lines.extend((f"    cmpq ${length}, %rax", f"    jae {trap}",
+                          "    leaq (%rcx,%rax,8), %rax", f"    movq %rax, {slot}"))
+            refs[key] = (origin, None)
+        elif code in ("ref.load", "ref.store"):
+            _, length = address(ports["reference"])
+            if length is not None:
+                raise ValueError("index the array before scalar access")
+            if code == "ref.store":
+                scalar(ports["value"])
+                lines.append("    movq %rax, (%rcx)")
+            else:
+                lines.extend(("    movq (%rcx), %rax", f"    movq %rax, {slot}"))
+                scalars[key] = slot
+        elif code == "mem.free":
+            root = ports["value"].get("source")
+            if root not in owned:
+                raise ValueError("cannot free a borrowed or expired buffer")
+            owned.remove(root)
+            refs = {k: v for k, v in refs.items() if v[0] != root}
+        else:
+            raise ValueError(f"unsupported buffer operation: {code}")
+    if owned:
+        raise ValueError("unreleased local buffer")
+    scalar(block["terminator"]["value"])
+    prefix = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function",
+              f"{symbol}:", f"    subq ${frame}, %rsp"]
+    suffix = [f"    addq ${frame}, %rsp", "    ret", f"{trap}:", "    ud2",
+              f".size {symbol},.-{symbol}", '.section .note.GNU-stack,"",@progbits']
+    return ("\n".join(prefix + lines + suffix) + "\n").encode("ascii")
+
+
+def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup=False):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
     if interface["profile"] != "freestanding" or len(module["entrypoints"]) != 1 or module["statics"]:
@@ -86,6 +211,14 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps):
     symbols[entry] = entry_symbol
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
     bodies = {body["function"]: body for body in module["bodies"]}
+    params = signatures[entry]["parameters"]
+    indexed = any(op["op"] == "ref.index" for block in bodies[entry]["blocks"]
+                  for op in block["operations"])
+    if indexed or (params and params[0]["kind"] == "reference"):
+        if len(bodies) != 1:
+            raise ValueError("buffer entry cannot link additional functions")
+        return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                terminal_traps, laboratory_startup)
     calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]
                     if op["op"] == "call.memory"} for name, body in bodies.items()}
     # Prove each callee's return origin before substituting its actual arguments.
@@ -877,7 +1010,8 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")
-        return _memory_assembly(cir, entry_symbol, terminal_traps=terminal_traps), None
+        return _memory_assembly(cir, entry_symbol, terminal_traps=terminal_traps,
+                                laboratory_startup=laboratory_startup), None
     linked = validate_structured_linked_module_0_3(cir)
     interface = linked["interface"]
     if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:

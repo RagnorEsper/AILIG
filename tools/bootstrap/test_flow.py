@@ -34,6 +34,14 @@ class FlowTests(unittest.TestCase, driver.Flow):
         self.assertEqual(out["status"], "succeeded")
         return out["receipt"]["result"]["value"]
 
+    def test_operand_dispatch(self):
+        for event, phase, expected in (
+            (1, 0, 0), (1, 1, 1), (1, 2, 0), (1, 3, 2), (1, 4, 2),
+            (1, 5, 2), (1, 6, 0), (1, 7, 3), (1, 8, 3), (3, 8, 0), (1, 9, 0),
+        ):
+            with self.subTest(event=event, phase=phase):
+                self.assertEqual(self.step(32, event, 0x100 | phase, 0), expected)
+
     def test_edges(self):
         params = "a:u8,b:bool,c:i8"
         symbols = self.signature(params)

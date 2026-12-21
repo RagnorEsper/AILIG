@@ -1,0 +1,15 @@
+ailig memory 0.4
+module bootstrap.slotwrite
+profile freestanding
+type buf = {"access":"unique","kind":"reference","region":"local","target":{"element":{"kind":"primitive","name":"u64"},"kind":"array","length":258}}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["buf","u64","u64"],"result":"u64"}
+block entry = [{"name":"buffer","type":"buf"},{"name":"index","type":"u64"},{"name":"value","type":"u64"}]
+let cell:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"param:index","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"}]}
+return {"value":{"source":"answer:value","type":"u64"}}
+endblock
+end

@@ -1,11 +1,1256 @@
 ailig 0.3
 module bootstrap.module
 profile pure
+fn decimal(n:u64) -> u64
+  block entry(n:u64)
+    let zero:u64 = 0
+    jump digit1(zero,n)
+  block digit1(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit2(result,next)
+  block digit2(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit3(result,next)
+  block digit3(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit4(result,next)
+  block digit4(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit5(result,next)
+  block digit5(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit6(result,next)
+  block digit6(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else digit7(result,next)
+  block digit7(acc:u64,n:u64)
+    let ten:u64 = 10
+    let zero:u64 = 0
+    let next:u64 = u64.div.checked n ten
+    let result:u64 = call prepend acc n
+    let final:bool = u64.eq next zero
+    branch final then done(result) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn fixed(index:u64,kind:u64) -> u64
+  block entry(index:u64,kind:u64)
+    let seven:u64 = 7
+    let eight:u64 = 8
+    let known:bool = u64.lt kind seven
+    let bounded:bool = u64.le index eight
+    let valid:bool = call logicaland known bounded
+    let nine:u64 = 9
+    let base:u64 = u64.mul.wrapping kind nine
+    let key:u64 = u64.add.wrapping base index
+    branch valid then success0(key) else bad()
+  block success0(key:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq key id
+    let text:u64 = 682863
+    branch match then done(text) else invalid0(key)
+  block invalid0(key:u64)
+    let id:u64 = 9
+    let match:bool = u64.eq key id
+    let text:u64 = 748839352262880873
+    branch match then done(text) else overflow0(key)
+  block overflow0(key:u64)
+    let id:u64 = 18
+    let match:bool = u64.eq key id
+    let text:u64 = 7286935674881929075
+    branch match then done(text) else overflow1(key)
+  block overflow1(key:u64)
+    let id:u64 = 19
+    let match:bool = u64.eq key id
+    let text:u64 = 3539956182148277112
+    branch match then done(text) else overflow2(key)
+  block overflow2(key:u64)
+    let id:u64 = 20
+    let match:bool = u64.eq key id
+    let text:u64 = 44063870240
+    branch match then done(text) else cycle0(key)
+  block cycle0(key:u64)
+    let id:u64 = 27
+    let match:bool = u64.eq key id
+    let text:u64 = 11430726433123
+    branch match then done(text) else unreachable0(key)
+  block unreachable0(key:u64)
+    let id:u64 = 36
+    let match:bool = u64.eq key id
+    let text:u64 = 7018969289221893749
+    branch match then done(text) else unreachable1(key)
+  block unreachable1(key:u64)
+    let id:u64 = 37
+    let match:bool = u64.eq key id
+    let text:u64 = 174419042
+    branch match then done(text) else unsupported0(key)
+  block unsupported0(key:u64)
+    let id:u64 = 45
+    let match:bool = u64.eq key id
+    let text:u64 = 2334106421097295465
+    branch match then done(text) else unsupported1(key)
+  block unsupported1(key:u64)
+    let id:u64 = 46
+    let match:bool = u64.eq key id
+    let text:u64 = 8439871523301509443
+    branch match then done(text) else unsupported2(key)
+  block unsupported2(key:u64)
+    let id:u64 = 47
+    let match:bool = u64.eq key id
+    let text:u64 = 8390891584458421102
+    branch match then done(text) else unsupported3(key)
+  block unsupported3(key:u64)
+    let id:u64 = 48
+    let match:bool = u64.eq key id
+    let text:u64 = 8319396935838491749
+    branch match then done(text) else unsupported4(key)
+  block unsupported4(key:u64)
+    let id:u64 = 49
+    let match:bool = u64.eq key id
+    let text:u64 = 5278853320811836020
+    branch match then done(text) else unsupported5(key)
+  block unsupported5(key:u64)
+    let id:u64 = 50
+    let match:bool = u64.eq key id
+    let text:u64 = 7598805615236902703
+    branch match then done(text) else unsupported6(key)
+  block unsupported6(key:u64)
+    let id:u64 = 51
+    let match:bool = u64.eq key id
+    let text:u64 = 683631
+    branch match then done(text) else freestanding0(key)
+  block freestanding0(key:u64)
+    let id:u64 = 54
+    let match:bool = u64.eq key id
+    let text:u64 = 2334106421097295465
+    branch match then done(text) else freestanding1(key)
+  block freestanding1(key:u64)
+    let id:u64 = 55
+    let match:bool = u64.eq key id
+    let text:u64 = 7953766455884214886
+    branch match then done(text) else freestanding2(key)
+  block freestanding2(key:u64)
+    let id:u64 = 56
+    let match:bool = u64.eq key id
+    let text:u64 = 8462108807863888228
+    branch match then done(text) else freestanding3(key)
+  block freestanding3(key:u64)
+    let id:u64 = 57
+    let match:bool = u64.eq key id
+    let text:u64 = 174416754
+    branch match then done(text) else stop()
+  block done(value:u64)
+    return value
+  block stop()
+    let zero:u64 = 0
+    return zero
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn jsoncontrol(c:u64,state:u64) -> u64
+  block entry(c:u64,state:u64)
+    let one:u64 = 1
+    let object:bool = u64.eq state one
+    branch object then firstkey(c) else array(c,state)
+  block firstkey(c:u64)
+    let close:u64 = 125
+    let empty:bool = u64.eq c close
+    branch empty then finish() else key(c)
+  block array(c:u64,state:u64)
+    let two:u64 = 2
+    let array:bool = u64.eq state two
+    branch array then firstitem(c) else required(c,state)
+  block firstitem(c:u64)
+    let close:u64 = 93
+    let empty:bool = u64.eq c close
+    branch empty then finish() else item(c)
+  block required(c:u64,state:u64)
+    let three:u64 = 3
+    let name:bool = u64.eq state three
+    branch name then key(c) else value(c,state)
+  block key(c:u64)
+    let quote:u64 = 34
+    let valid:bool = u64.eq c quote
+    let two:u64 = 2
+    branch valid then done(two) else reject()
+  block value(c:u64,state:u64)
+    let four:u64 = 4
+    let required:bool = u64.eq state four
+    branch required then item(c) else nextkey(c,state)
+  block item(c:u64)
+    let eof:u64 = 256
+    let present:bool = u64.lt c eof
+    let three:u64 = 3
+    branch present then done(three) else reject()
+  block nextkey(c:u64,state:u64)
+    let five:u64 = 5
+    let object:bool = u64.eq state five
+    let close:u64 = 125
+    branch object then separator(c,close) else nextitem(c,state)
+  block nextitem(c:u64,state:u64)
+    let six:u64 = 6
+    let array:bool = u64.eq state six
+    let close:u64 = 93
+    branch array then separator(c,close) else colon(c,state)
+  block separator(c:u64,close:u64)
+    let stop:bool = u64.eq c close
+    branch stop then finish() else comma(c)
+  block comma(c:u64)
+    let comma:u64 = 44
+    let valid:bool = u64.eq c comma
+    let four:u64 = 4
+    branch valid then done(four) else reject()
+  block colon(c:u64,state:u64)
+    let seven:u64 = 7
+    let colon:u64 = 58
+    let known:bool = u64.eq state seven
+    let match:bool = u64.eq c colon
+    let valid:bool = call logicaland known match
+    let five:u64 = 5
+    branch valid then done(five) else reject()
+  block finish()
+    let one:u64 = 1
+    return one
+  block reject()
+    let zero:u64 = 0
+    return zero
+  block done(code:u64)
+    return code
+end
+fn jsonhead(a:u64,depth:u64) -> u64
+  block entry(a:u64,depth:u64)
+    let max:u64 = 32
+    let valid:bool = u64.le depth max
+    let mask:u64 = 255
+    let byte:u64 = u64.and a mask
+    branch valid then object(a,byte) else reject()
+  block object(a:u64,c:u64)
+    let open:u64 = 123
+    let match:bool = u64.eq c open
+    let one:u64 = 1
+    branch match then done(one) else array(a,c)
+  block array(a:u64,c:u64)
+    let open:u64 = 91
+    let match:bool = u64.eq c open
+    let two:u64 = 2
+    branch match then done(two) else string(a,c)
+  block string(a:u64,c:u64)
+    let quote:u64 = 34
+    let match:bool = u64.eq c quote
+    let three:u64 = 3
+    branch match then done(three) else digits(a,c)
+  block digits(a:u64,c:u64)
+    let low:u64 = 48
+    let high:u64 = 57
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let digit:bool = call logicaland left right
+    branch digit then number(c) else literal(a)
+  block number(c:u64)
+    let low:u64 = 48
+    let zero:bool = u64.eq c low
+    let seven:u64 = 7
+    branch zero then done(seven) else positive()
+  block positive()
+    let eight:u64 = 8
+    return eight
+  block literal(a:u64)
+    let mask:u64 = 4294967295
+    let four:u64 = 4
+    let prefix:u64 = u64.and a mask
+    let nil:u64 = 1819047278
+    let match:bool = u64.eq prefix nil
+    branch match then done(four) else truth(a,prefix)
+  block truth(a:u64,prefix:u64)
+    let yes:u64 = 1702195828
+    let five:u64 = 5
+    let match:bool = u64.eq prefix yes
+    branch match then done(five) else negative(a)
+  block negative(a:u64)
+    let no:u64 = 435728179558
+    let mask:u64 = 1099511627775
+    let five:u64 = u64.and a mask
+    let six:u64 = 6
+    let match:bool = u64.eq five no
+    branch match then done(six) else reject()
+  block reject()
+    let zero:u64 = 0
+    return zero
+  block done(value:u64)
+    return value
+end
+fn jsonname(c:u64,index:u64) -> u64
+  block entry(c:u64,index:u64)
+    let limit:u64 = 96
+    let fits:bool = u64.lt index limit
+    branch fits then letter(c,index) else reject()
+  block letter(c:u64,index:u64)
+    let low:u64 = 97
+    let high:u64 = 122
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let valid:bool = call logicaland left right
+    branch valid then accept() else suffix(c,index)
+  block suffix(c:u64,index:u64)
+    let zero:u64 = 0
+    let first:bool = u64.eq index zero
+    branch first then reject() else digit(c)
+  block digit(c:u64)
+    let low:u64 = 48
+    let high:u64 = 57
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let valid:bool = call logicaland left right
+    branch valid then accept() else mark(c)
+  block mark(c:u64)
+    let dot:u64 = 46
+    let dash:u64 = 45
+    let under:u64 = 95
+    let a:bool = u64.eq c dot
+    let b:bool = u64.eq c dash
+    let d:bool = u64.eq c under
+    let ab:bool = call logicalor a b
+    let valid:bool = call logicalor ab d
+    branch valid then accept() else reject()
+  block accept()
+    let one:u64 = 1
+    return one
+  block reject()
+    let zero:u64 = 0
+    return zero
+end
+fn jsonstep(c:u64,mode:u64,n:u64) -> u64
+  block entry(c:u64,mode:u64,n:u64)
+    let text:u64 = 119
+    let string:bool = u64.eq mode text
+    branch string then quoted(c,n) else decimal(c,n)
+  block quoted(c:u64,n:u64)
+    let quote:u64 = 34
+    let endquote:bool = u64.eq c quote
+    let max:u64 = 128
+    let valid:bool = u64.le n max
+    let stop:bool = call logicaland endquote valid
+    branch stop then finish() else printable(c,n)
+  block printable(c:u64,n:u64)
+    let low:u64 = 32
+    let high:u64 = 126
+    let slash:u64 = 92
+    let max:u64 = 128
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let valid:bool = u64.lt n max
+    let escape:bool = u64.eq c slash
+    branch escape then reject() else range(left,right,valid)
+  block range(left:bool,right:bool,valid:bool)
+    let ascii:bool = call logicaland left right
+    let take:bool = call logicaland ascii valid
+    branch take then advance() else reject()
+  block decimal(c:u64,n:u64)
+    let low:u64 = 48
+    let high:u64 = 57
+    let left:bool = u64.le low c
+    let right:bool = u64.le c high
+    let digit:bool = call logicaland left right
+    branch digit then width(n) else finish()
+  block width(n:u64)
+    let max:u64 = 20
+    let valid:bool = u64.lt n max
+    branch valid then advance() else reject()
+  block finish()
+    let zero:u64 = 0
+    return zero
+  block advance()
+    let one:u64 = 1
+    return one
+  block reject()
+    let bad:u64 = 18446744073709551615
+    return bad
+end
+fn location(data:u64,index:u64) -> u64
+  block entry(data:u64,index:u64)
+    let limit:u64 = 288230376151711744
+    let bounded:bool = u64.lt data limit
+    branch bounded then line(data,index) else bad()
+  block line(data:u64,index:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq index id
+    let text:u64 = 139140688236
+    branch match then done(text) else number(data,index)
+  block number(data:u64,index:u64)
+    let id:u64 = 1
+    let match:bool = u64.eq index id
+    let bits:u32 = 8
+    let mask:u64 = 2097151
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else label(data,index)
+  block label(data:u64,index:u64)
+    let id:u64 = 2
+    let match:bool = u64.eq index id
+    let text:u64 = 35620117897760
+    branch match then done(text) else position(data,index)
+  block position(data:u64,index:u64)
+    let id:u64 = 3
+    let match:bool = u64.eq index id
+    let bits:u32 = 29
+    let mask:u64 = 2097151
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else scanner(data,index)
+  block scanner(data:u64,index:u64)
+    let id:u64 = 4
+    let match:bool = u64.eq index id
+    let text:u64 = 8243116113330926368
+    branch match then done(text) else space(data,index)
+  block space(data:u64,index:u64)
+    let id:u64 = 5
+    let match:bool = u64.eq index id
+    let text:u64 = 32
+    branch match then done(text) else state(data,index)
+  block state(data:u64,index:u64)
+    let id:u64 = 6
+    let match:bool = u64.eq index id
+    let bits:u32 = 50
+    let mask:u64 = 255
+    let high:u64 = u64.shr data bits
+    let field:u64 = u64.and high mask
+    branch match then numbertext(field) else newline(data,index)
+  block newline(data:u64,index:u64)
+    let id:u64 = 7
+    let match:bool = u64.eq index id
+    let text:u64 = 10
+    branch match then done(text) else stop()
+  block numbertext(field:u64)
+    let text:u64 = call decimal field
+    return text
+  block done(value:u64)
+    return value
+  block stop()
+    let zero:u64 = 0
+    return zero
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
+    let mask:u64 = 7
+    let tag:u64 = u64.and action mask
+    let reserved:bool = u64.eq tag mask
+    let other:bool = u64.lt mask action
+    let buffer:bool = call logicaland reserved other
+    branch buffer then buffers(action,first,second) else command(action,first,second)
+  block buffers(action:u64,first:u64,second:u64)
+    let structure:u64 = 135
+    let control:bool = u64.eq action structure
+    branch control then punctuation(first,second) else names(action,first,second)
+  block punctuation(c:u64,state:u64)
+    let result:u64 = call jsoncontrol c state
+    return result
+  block names(action:u64,first:u64,second:u64)
+    let name:u64 = 143
+    let identifier:bool = u64.eq action name
+    branch identifier then namebyte(first,second) else ordering(action,first,second)
+  block ordering(action:u64,first:u64,second:u64)
+    let code:u64 = 151
+    let match:bool = u64.eq action code
+    branch match then comparekeys(first,second) else nesting(action,first,second)
+  block comparekeys(a:u64,b:u64)
+    let less:bool = u64.lt a b
+    branch less then ordered() else prefix(a,b)
+  block ordered()
+    let accept:u64 = 1
+    return accept
+  block prefix(a:u64,b:u64)
+    let zero:u64 = 0
+    let equal:bool = u64.eq a b
+    let more:bool = u64.lt zero a
+    let next:bool = call logicaland equal more
+    branch next then advancekey() else invalidkey()
+  block advancekey()
+    let step:u64 = 2
+    return step
+  block invalidkey()
+    let reject:u64 = 0
+    return reject
+  block nesting(action:u64,first:u64,second:u64)
+    let code:u64 = 159
+    let match:bool = u64.eq action code
+    branch match then stack(first,second) else frames(action,first,second)
+  block frames(action:u64,first:u64,second:u64)
+    let code:u64 = 167
+    let match:bool = u64.eq action code
+    branch match then frame(first,second) else intervals(action,first,second)
+  block frame(c:u64,packed:u64)
+    let mask:u64 = 7
+    let flag:u64 = 8
+    let kind:u64 = u64.and packed flag
+    let state:u64 = u64.and packed mask
+    let bits:u32 = 8
+    let count:u64 = u64.shr packed bits
+    let event:u64 = call jsoncontrol c state
+    let key:u64 = 2
+    let name:bool = u64.eq event key
+    let next:u64 = 114
+    branch name then packframe(count,next) else member(count,event,kind)
+  block member(count:u64,event:u64,kind:u64)
+    let value:u64 = 3
+    let item:bool = u64.eq event value
+    branch item then increment(count,kind) else delimiter(count,event,kind)
+  block increment(count:u64,kind:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping count one
+    let max:u64 = 4294967295
+    let valid:bool = u64.le next max
+    branch valid then container(next,kind) else invalidframe()
+  block container(count:u64,kind:u64)
+    let flag:u64 = 8
+    let nested:bool = u64.eq kind flag
+    let object:u64 = 83
+    let array:u64 = 99
+    branch nested then packframe(count,object) else arrayframe(count,array)
+  block delimiter(count:u64,event:u64,kind:u64)
+    let comma:u64 = 4
+    let more:bool = u64.eq event comma
+    branch more then continuation(count,kind) else colonframe(count,event)
+  block continuation(count:u64,kind:u64)
+    let flag:u64 = 8
+    let object:bool = u64.eq kind flag
+    let key:u64 = 52
+    let item:u64 = 68
+    branch object then packframe(count,key) else arrayframe(count,item)
+  block colonframe(count:u64,event:u64)
+    let colon:u64 = 5
+    let pair:bool = u64.eq event colon
+    let next:u64 = 69
+    branch pair then packframe(count,next) else terminalframe(count,event)
+  block terminalframe(count:u64,event:u64)
+    let close:u64 = 1
+    let done:bool = u64.eq event close
+    branch done then packframe(count,close) else invalidframe()
+  block arrayframe(count:u64,transition:u64)
+    jump packframe(count,transition)
+  block packframe(count:u64,transition:u64)
+    let bits:u32 = 8
+    let high:u64 = u64.shl count bits
+    let result:u64 = u64.or high transition
+    return result
+  block invalidframe()
+    let zero:u64 = 0
+    return zero
+  block intervals(action:u64,first:u64,second:u64)
+    let code:u64 = 175
+    let match:bool = u64.eq action code
+    branch match then extent(second,first) else growth(action,first,second)
+  block extent(after:u64,begin:u64)
+    let length:u64 = u64.sub.wrapping after begin
+    let max:u64 = 4294967295
+    let fits:bool = u64.le length max
+    let positive:bool = u64.lt begin after
+    let valid:bool = call logicaland fits positive
+    branch valid then extentdone(length) else invalidframe()
+  block extentdone(length:u64)
+    return length
+  block growth(action:u64,first:u64,second:u64)
+    let code:u64 = 183
+    let match:bool = u64.eq action code
+    branch match then treecapacity(second,first) else schemafield(action,first,second)
+  block schemafield(action:u64,first:u64,second:u64)
+    let code:u64 = 191
+    let match:bool = u64.eq action code
+    branch match then fieldbyte(first,second) else lookupfield(action,first,second)
+  block fieldbyte(actual:u64,expected:u64)
+    let space:u64 = 32
+    let boundary:bool = u64.eq expected space
+    branch boundary then fieldend(actual) else exactbyte(actual,expected)
+  block fieldend(actual:u64)
+    let zero:u64 = 0
+    let endkey:bool = u64.eq actual zero
+    let more:u64 = 3
+    branch endkey then extentdone(more) else invalidframe()
+  block lookupfield(action:u64,first:u64,second:u64)
+    let code:u64 = 199
+    let match:bool = u64.eq action code
+    branch match then lookupbyte(first,second) else fieldstride(action,first,second)
+  block lookupbyte(actual:u64,expected:u64)
+    let earlier:bool = u64.lt actual expected
+    let skip:u64 = 3
+    branch earlier then extentdone(skip) else exactbyte(actual,expected)
+  block exactbyte(actual:u64,expected:u64)
+    let equal:bool = u64.eq actual expected
+    branch equal then matchedbyte(actual) else invalidframe()
+  block matchedbyte(bytevalue:u64)
+    let zero:u64 = 0
+    let finished:bool = u64.eq bytevalue zero
+    let found:u64 = 1
+    branch finished then extentdone(found) else advancekey()
+  block fieldstride(action:u64,first:u64,second:u64)
+    let code:u64 = 207
+    let match:bool = u64.eq action code
+    branch match then stride(second,first) else appendop(action,first,second)
+  block appendop(action:u64,first:u64,second:u64)
+    let code:u64 = 215
+    let match:bool = u64.eq action code
+    branch match then appendplan(second,first) else insertop(action,first,second)
+  block appendplan(more:u64,packed:u64)
+    let bits:u32 = 32
+    let mask:u64 = 4294967295
+    let cap:u64 = u64.shr packed bits
+    let used:u64 = u64.and packed mask
+    let limit:u64 = 67108864
+    let maximum:u64 = 67108865
+    let bounded:bool = u64.le cap maximum
+    let small:bool = u64.le more limit
+    let valid:bool = call logicaland bounded small
+    branch valid then appendstate(cap,more,used) else bad()
+  block appendstate(cap:u64,more:u64,used:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq cap zero
+    let fresh:bool = u64.eq used zero
+    let initial:bool = call logicaland empty fresh
+    let inside:bool = u64.lt used cap
+    let ready:bool = call logicalor initial inside
+    let total:u64 = u64.add.wrapping used more
+    let limit:u64 = 67108864
+    let fits:bool = u64.le total limit
+    let valid:bool = call logicaland ready fits
+    branch valid then appendresult(cap,total) else bad()
+  block appendresult(cap:u64,total:u64)
+    let space:bool = u64.lt total cap
+    let flag:u64 = 4294967296
+    let grow:u64 = u64.or flag total
+    branch space then extentdone(total) else done(grow)
+  block insertop(action:u64,first:u64,second:u64)
+    let code:u64 = 223
+    let match:bool = u64.eq action code
+    branch match then inserttail(first,second) else documentop(action,first,second)
+  block inserttail(length:u64,pos:u64)
+    let limit:u64 = 67108864
+    let fits:bool = u64.le length limit
+    let inside:bool = u64.le pos length
+    let valid:bool = call logicaland fits inside
+    let remaining:u64 = u64.sub.wrapping length pos
+    let one:u64 = 1
+    let tail:u64 = u64.add.wrapping remaining one
+    branch valid then done(tail) else invalidframe()
+  block documentop(action:u64,first:u64,second:u64)
+    let code:u64 = 231
+    let match:bool = u64.eq action code
+    branch match then documentplan(first) else profileop(action,first,second)
+  block profileop(action:u64,first:u64,second:u64)
+    let code:u64 = 239
+    let match:bool = u64.eq action code
+    branch match then profileplan(first) else typeop(action,first,second)
+  block profileplan(kind:u64)
+    let scalar:u64 = 1
+    let pure:bool = u64.eq kind scalar
+    let plan:u64 = 1
+    branch pure then done(plan) else mainprofile(kind)
+  block mainprofile(kind:u64)
+    let record:u64 = 2
+    let projection:bool = u64.eq kind record
+    let plan:u64 = 2
+    branch projection then done(plan) else memoryprofile(kind)
+  block memoryprofile(kind:u64)
+    let memory:u64 = 3
+    let buffer:bool = u64.eq kind memory
+    let plan:u64 = 258
+    branch buffer then done(plan) else invalidframe()
+  block typeop(action:u64,first:u64,second:u64)
+    let code:u64 = 247
+    let match:bool = u64.eq action code
+    branch match then typeaction(first,second) else arenaop(action,first,second)
+  block arenaop(action:u64,first:u64,second:u64)
+    let code:u64 = 255
+    let match:bool = u64.eq action code
+    branch match then arenaplan(first) else temporaryop(action,first,second)
+  block temporaryop(action:u64,first:u64,second:u64)
+    let code:u64 = 263
+    let match:bool = u64.eq action code
+    branch match then temporaryplan(second,first) else tableop(action,first,second)
+  block tableop(action:u64,first:u64,second:u64)
+    let code:u64 = 271
+    let match:bool = u64.eq action code
+    branch match then tableplan(first,second) else classification(action,first,second)
+  block tableplan(capacity:u64,need:u64)
+    let limit:u64 = 1048576
+    let fits:bool = u64.le need limit
+    let more:bool = u64.lt capacity need
+    let valid:bool = call logicaland fits more
+    branch valid then tablestep(capacity,limit) else invalidframe()
+  block tablestep(capacity:u64,limit:u64)
+    let zero:u64 = 0
+    let initial:u64 = 8
+    let empty:bool = u64.eq capacity zero
+    let twice:u64 = u64.add.wrapping capacity capacity
+    branch empty then done(initial) else bounded(limit,twice)
+  block temporaryplan(request:u64,used:u64)
+    let limit:u64 = 134217728
+    let bounded:bool = u64.le request limit
+    let known:bool = u64.le used limit
+    let valid:bool = call logicaland bounded known
+    branch valid then temporarypages(request,used) else bad()
+  block temporarypages(request:u64,used:u64)
+    let extra:u64 = 4095
+    let mask:u64 = 4294963200
+    let shift:u32 = 32
+    let a:u64 = u64.add.wrapping used extra
+    let b:u64 = u64.add.wrapping request extra
+    let previous:u64 = u64.and a mask
+    let size:u64 = u64.and b mask
+    let high:u64 = u64.shl size shift
+    let plan:u64 = u64.or previous high
+    return plan
+  block arenaplan(mode:u64)
+    let two:u64 = 2
+    let cir:bool = u64.eq mode two
+    let capacity:u64 = 67108865
+    branch cir then done(capacity) else arenaassembly(mode)
+  block arenaassembly(mode:u64)
+    let four:u64 = 4
+    let five:u64 = 5
+    let source:bool = u64.eq mode four
+    let input:bool = u64.eq mode five
+    let pair:u64 = 288230380513787905
+    branch source then done(pair) else arenacir(input,mode)
+  block arenacir(input:bool,mode:u64)
+    let assembly:u64 = 288230380446679040
+    let limit:u64 = 5
+    let valid:bool = u64.le mode limit
+    branch input then done(assembly) else arenacheck(valid)
+  block arenacheck(valid:bool)
+    branch valid then invalidframe() else bad()
+  block typeaction(length:u64,order:u64)
+    let zero:u64 = 0
+    let limit:u64 = 67108864
+    let sized:bool = u64.le length limit
+    let empty:bool = u64.eq length zero
+    branch sized then typepresent(empty,order) else bad()
+  block typepresent(empty:bool,order:u64)
+    let zero:u64 = 0
+    let equal:bool = u64.eq order zero
+    let skip:bool = call logicalor empty equal
+    branch skip then invalidframe() else typeorder(order)
+  block typeorder(order:u64)
+    let first:u64 = 1
+    let later:u64 = 2
+    let initial:bool = u64.eq order first
+    let ascending:bool = u64.eq order later
+    let valid:bool = call logicalor initial ascending
+    branch valid then done(order) else bad()
+  block documentplan(kind:u64)
+    let scalar:u64 = 1
+    let linked:bool = u64.eq kind scalar
+    let steps:u64 = 25853952513
+    branch linked then done(steps) else singleentry(kind)
+  block singleentry(kind:u64)
+    let record:u64 = 2
+    let memory:u64 = 3
+    let projection:bool = u64.eq kind record
+    let buffer:bool = u64.eq kind memory
+    let steps:u64 = 25853952769
+    branch projection then done(steps) else memoryentry(buffer)
+  block memoryentry(buffer:bool)
+    let steps:u64 = 30148920065
+    branch buffer then done(steps) else invalidframe()
+  block stride(remaining:u64,span:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let present:bool = u64.lt zero span
+    let fits:bool = u64.lt span remaining
+    let valid:bool = call logicaland present fits
+    let step:u64 = u64.add.wrapping span one
+    branch valid then extentdone(step) else invalidframe()
+  block treecapacity(limit:u64,used:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq used zero
+    let initial:u64 = 128
+    let twice:u64 = u64.add.wrapping used used
+    branch empty then bounded(limit,initial) else bigger(limit,twice,used)
+  block bigger(limit:u64,twice:u64,used:u64)
+    let valid:bool = u64.lt used twice
+    branch valid then bounded(limit,twice) else invalidframe()
+  block bounded(limit:u64,size:u64)
+    let valid:bool = u64.le size limit
+    branch valid then extentdone(size) else invalidframe()
+  block stack(depth:u64,event:u64)
+    let zero:u64 = 0
+    let pop:bool = u64.eq event zero
+    branch pop then ascend(depth) else descend(depth)
+  block ascend(depth:u64)
+    let one:u64 = 1
+    let parent:u64 = u64.sub.wrapping depth one
+    return parent
+  block descend(depth:u64)
+    let max:u64 = 32
+    let room:bool = u64.lt depth max
+    branch room then pushframe(depth) else ascendzero()
+  block ascendzero()
+    let sentinel:u64 = 18446744073709551615
+    return sentinel
+  block pushframe(depth:u64)
+    let one:u64 = 1
+    let child:u64 = u64.add.wrapping depth one
+    return child
+  block namebyte(c:u64,index:u64)
+    let result:u64 = call jsonname c index
+    return result
+  block classification(action:u64,first:u64,second:u64)
+    let head:u64 = 111
+    let parse:bool = u64.eq action head
+    branch parse then json(first,second) else scalar(action,first,second)
+  block json(a:u64,depth:u64)
+    let kind:u64 = call jsonhead a depth
+    return kind
+  block scalar(action:u64,first:u64,second:u64)
+    let text:u64 = 119
+    let number:u64 = 127
+    let string:bool = u64.eq action text
+    let decimal:bool = u64.eq action number
+    let parse:bool = call logicalor string decimal
+    branch parse then jsonbyte(action,first,second) else dispatchmode(action,first,second)
+  block jsonbyte(action:u64,c:u64,n:u64)
+    let step:u64 = call jsonstep c action n
+    return step
+  block dispatchmode(action:u64,first:u64,second:u64)
+    let dispatch:u64 = 95
+    let match:bool = u64.eq action dispatch
+    branch match then inputmode(first,second) else dialect(action,first,second)
+  block inputmode(mode:u64,n:u64)
+    let five:u64 = 5
+    let valid:bool = u64.le mode five
+    branch valid then inputlimit(mode,n) else bad()
+  block inputlimit(mode:u64,n:u64)
+    let three:u64 = 3
+    let five:u64 = 5
+    let check:bool = u64.eq mode three
+    let emit:bool = u64.eq mode five
+    let cir:bool = call logicalor check emit
+    branch cir then cirlimit(mode,n) else sourcelimit(mode,n)
+  block cirlimit(mode:u64,n:u64)
+    let max:u64 = 67108864
+    let fits:bool = u64.le n max
+    branch fits then done(mode) else bad()
+  block sourcelimit(mode:u64,n:u64)
+    let max:u64 = 1048576
+    let fits:bool = u64.le n max
+    let overflow:u64 = 7
+    branch fits then prefixcheck(mode,n) else done(overflow)
+  block prefixcheck(mode:u64,n:u64)
+    let zero:u64 = 0
+    let nine:u64 = 9
+    let raw:bool = u64.eq mode zero
+    let short:bool = u64.lt n nine
+    let pure:bool = call logicalor raw short
+    let inspect:u64 = 6
+    branch pure then done(mode) else selected(inspect)
+  block selected(code:u64)
+    return code
+  block dialect(action:u64,first:u64,second:u64)
+    let prefix:u64 = 103
+    let match:bool = u64.eq action prefix
+    branch match then magic(first,second) else stackdispatch(action,first,second)
+  block magic(a:u64,b:u64)
+    let memlo:u64 = 7308533398814615905
+    let memhi:u64 = 3759995654935572333
+    let rec:u64 = 3328195753149229409
+    let mask:u64 = 255
+    let digit:u64 = 52
+    let last:u64 = u64.and b mask
+    let left:bool = u64.eq a memlo
+    let right:bool = u64.eq b memhi
+    let memory:bool = call logicaland left right
+    let start:bool = u64.eq a rec
+    let finish:bool = u64.eq last digit
+    let record:bool = call logicaland start finish
+    let special:bool = call logicalor memory record
+    let zero:u64 = 0
+    let one:u64 = 1
+    branch special then selected(one) else done(zero)
+  block stackdispatch(action:u64,first:u64,second:u64)
+    let stack:u64 = 87
+    let layout:bool = u64.eq action stack
+    branch layout then stackplan(first,second) else routing(action,first,second)
+  block stackplan(kind:u64,n:u64)
+    let max:u64 = 33554432
+    let valid:bool = u64.le n max
+    branch valid then stackkind(kind,n) else bad()
+  block stackkind(kind:u64,n:u64)
+    let zero:u64 = 0
+    let frame:bool = u64.eq kind zero
+    branch frame then framebytes(n) else callplan(kind,n)
+  block framebytes(n:u64)
+    let seven:u64 = 7
+    let eight:u64 = 8
+    let low:u64 = u64.and n seven
+    let zero:u64 = 0
+    let aligned:bool = u64.eq low zero
+    let mask:u64 = 15
+    let inverse:u64 = u64.not mask
+    let rounded:u64 = u64.add.wrapping n seven
+    let base:u64 = u64.and rounded inverse
+    let size:u64 = u64.add.wrapping base eight
+    branch aligned then done(size) else bad()
+  block callplan(kind:u64,n:u64)
+    let max:u64 = 1048576
+    let valid:bool = u64.le n max
+    branch valid then callkind(kind,n) else bad()
+  block callkind(kind:u64,n:u64)
+    let one:u64 = 1
+    let outgoing:bool = u64.eq kind one
+    branch outgoing then callbytes(n) else argumentslot(kind,n)
+  block callbytes(n:u64)
+    let six:u64 = 6
+    let registers:bool = u64.le n six
+    let zero:u64 = 0
+    branch registers then done(zero) else stackbytes(n)
+  block stackbytes(n:u64)
+    let five:u64 = 5
+    let one:u32 = 1
+    let sixteen:u64 = 16
+    let excess:u64 = u64.sub.wrapping n five
+    let pairs:u64 = u64.shr excess one
+    let bytes:u64 = u64.mul.wrapping pairs sixteen
+    return bytes
+  block argumentslot(kind:u64,n:u64)
+    let two:u64 = 2
+    let valid:bool = u64.eq kind two
+    branch valid then arglocation(n) else bad()
+  block arglocation(n:u64)
+    let six:u64 = 6
+    let register:bool = u64.lt n six
+    let five:u64 = 5
+    let eight:u64 = 8
+    let slot:u64 = u64.sub.wrapping n five
+    let offset:u64 = u64.mul.wrapping slot eight
+    branch register then done(n) else stackarg(offset)
+  block stackarg(offset:u64)
+    return offset
+  block routing(action:u64,first:u64,second:u64)
+    let route:u64 = 79
+    let report:bool = u64.eq action route
+    branch report then channel(first,second) else formatting(action,first,second)
+  block channel(kind:u64,mode:u64)
+    let seven:u64 = 7
+    let five:u64 = 5
+    let known:bool = u64.le kind seven
+    let command:bool = u64.le mode five
+    let valid:bool = call logicaland known command
+    branch valid then verdict(kind,mode) else bad()
+  block verdict(kind:u64,mode:u64)
+    let zero:u64 = 0
+    let success:bool = u64.eq kind zero
+    branch success then done(zero) else failure(kind,mode)
+  block failure(kind:u64,mode:u64)
+    let two:u64 = 2
+    let six:u64 = 6
+    let limit:bool = u64.eq kind two
+    branch limit then done(six) else outputmode(kind,mode)
+  block outputmode(kind:u64,mode:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let four:u64 = 4
+    let five:u64 = 5
+    let validate:bool = u64.eq mode one
+    let check:bool = u64.eq mode three
+    let checking:bool = call logicalor validate check
+    let verdict:bool = u64.le kind four
+    let normal:bool = call logicaland checking verdict
+    branch normal then done(one) else errorcode(five)
+  block errorcode(value:u64)
+    return value
+  block formatting(action:u64,first:u64,second:u64)
+    let format:u64 = 71
+    let diagnostic:bool = u64.eq action format
+    branch diagnostic then message(first,second) else scannerplan(action,first,second)
+  block message(data:u64,index:u64)
+    let mask:u64 = 255
+    let kind:u64 = u64.and data mask
+    let seven:u64 = 7
+    let located:bool = u64.eq kind seven
+    branch located then scannertext(data,index) else fixedtext(data,index)
+  block scannertext(data:u64,index:u64)
+    let word:u64 = call location data index
+    return word
+  block fixedtext(data:u64,index:u64)
+    let word:u64 = call fixed index data
+    return word
+  block scannerplan(action:u64,first:u64,second:u64)
+    let scanner:u64 = 63
+    let token:bool = u64.eq action scanner
+    branch token then lexical(first,second) else physical(action,first,second)
+  block lexical(out:u64,size:u64)
+    let offsetbits:u32 = 16
+    let pos:u64 = u64.shr out offsetbits
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le size limit
+    let inside:bool = u64.le pos size
+    let valid:bool = call logicaland inside bounded
+    branch valid then unpack(out,pos,size) else bad()
+  block unpack(out:u64,pos:u64,size:u64)
+    let mask:u64 = 255
+    let shift:u32 = 8
+    let state:u64 = u64.and out mask
+    let upper:u64 = u64.shr out shift
+    let event:u64 = u64.and upper mask
+    let normal:u64 = 98
+    let leading:u64 = 104
+    let base:bool = u64.le state normal
+    let single:bool = u64.eq state leading
+    let plain:bool = call logicalor base single
+    let literal:u64 = 110
+    let header:u64 = 120
+    let text:u64 = u64.sub.wrapping state literal
+    let version:u64 = u64.sub.wrapping state header
+    let six:u64 = 6
+    let ten:u64 = 10
+    let quoted:bool = u64.lt text six
+    let prefix:bool = u64.lt version ten
+    let special:bool = call logicalor quoted prefix
+    let accepted:bool = call logicalor plain special
+    let error:u64 = 4
+    branch accepted then lexevent(event,pos,size,state) else done(error)
+  block lexevent(event:u64,pos:u64,size:u64,state:u64)
+    let five:u64 = 5
+    let eof:bool = u64.eq event five
+    let complete:u64 = 3
+    branch eof then done(complete) else lexstep(event,pos,size,state)
+  block lexstep(event:u64,pos:u64,size:u64,state:u64)
+    let zero:u64 = 0
+    let pending:bool = u64.eq event zero
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping pos one
+    branch pending then pendingbyte(next,size,state) else emitbyte(event,next,pos,size)
+  block pendingbyte(next:u64,size:u64,state:u64)
+    let zero:u64 = 0
+    let reset:bool = u64.eq state zero
+    let one:u64 = 1
+    branch reset then packstep(one,next,size) else keep(next,size,zero)
+  block keep(next:u64,size:u64,zero:u64)
+    jump packstep(zero,next,size)
+  block emitbyte(event:u64,next:u64,pos:u64,size:u64)
+    let three:u64 = 3
+    let four:u64 = 4
+    let six:u64 = 6
+    let a:bool = u64.eq event three
+    let b:bool = u64.eq event four
+    let c:bool = u64.eq event six
+    let pair:bool = call logicalor a b
+    let consume:bool = call logicalor pair c
+    let two:u64 = 2
+    branch consume then packstep(two,next,size) else reprocess(event,pos,size,two)
+  block reprocess(event:u64,pos:u64,size:u64,two:u64)
+    let seven:u64 = 7
+    let valid:bool = u64.le event seven
+    branch valid then packstep(two,pos,size) else bad()
+  block packstep(code:u64,next:u64,size:u64)
+    let fits:bool = u64.le next size
+    let eight:u64 = 8
+    let offset:u64 = u64.mul.wrapping next eight
+    let result:u64 = u64.or offset code
+    branch fits then done(result) else bad()
+  block physical(action:u64,first:u64,second:u64)
+    let lines:u64 = 55
+    let line:bool = u64.eq action lines
+    branch line then scanline(first,second) else bufferplan(action,first,second)
+  block scanline(byte:u64,prior:u64)
+    let eof:u64 = 256
+    let last:u64 = 4
+    let known:bool = u64.le prior last
+    let bounded:bool = u64.le byte eof
+    let valid:bool = call logicaland known bounded
+    branch valid then linebyte(byte,prior) else bad()
+  block linebyte(byte:u64,prior:u64)
+    let lf:u64 = 10
+    let eof:u64 = 256
+    let newline:bool = u64.eq byte lf
+    let final:bool = u64.eq byte eof
+    let stop:bool = call logicalor newline final
+    let zero:u64 = 0
+    let two:u64 = 2
+    let empty:bool = u64.eq prior zero
+    let comment:bool = u64.eq prior two
+    let ignored:bool = call logicalor empty comment
+    branch stop then lineend(ignored) else inlinebyte(byte,comment,empty)
+  block lineend(ignored:bool)
+    let skip:u64 = 5
+    let send:u64 = 6
+    branch ignored then done(skip) else linecode(send)
+  block inlinebyte(byte:u64,comment:bool,empty:bool)
+    let two:u64 = 2
+    branch comment then done(two) else whitespace(byte,empty)
+  block whitespace(byte:u64,empty:bool)
+    let tab:u64 = 9
+    let cr:u64 = 13
+    let space:u64 = 32
+    let low:bool = u64.le tab byte
+    let high:bool = u64.le byte cr
+    let control:bool = call logicaland low high
+    let blank:bool = u64.eq byte space
+    let trim:bool = call logicalor control blank
+    branch empty then leading(byte,trim) else content(trim)
+  block leading(byte:u64,trim:bool)
+    let zero:u64 = 0
+    branch trim then done(zero) else firstbyte(byte)
+  block firstbyte(byte:u64)
+    let hash:u64 = 35
+    let comment:bool = u64.eq byte hash
+    let one:u64 = 1
+    let two:u64 = 2
+    branch comment then done(two) else linecode(one)
+  block content(trim:bool)
+    let three:u64 = 3
+    let four:u64 = 4
+    branch trim then done(four) else linecode(three)
+  block linecode(value:u64)
+    return value
+  block bufferplan(action:u64,first:u64,second:u64)
+    let slice:u64 = 39
+    let read:bool = u64.eq action slice
+    branch read then spancheck(first,second) else capacity(action,second,first)
+  block spancheck(pair:u64,size:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let offset:u64 = u64.and pair mask
+    let length:u64 = u64.shr pair shift
+    let endpos:u64 = u64.add.wrapping offset length
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le size limit
+    let fits:bool = u64.le endpos size
+    let nonempty:bool = u64.lt offset endpos
+    let inside:bool = call logicaland fits nonempty
+    let valid:bool = call logicaland inside bounded
+    branch valid then done(endpos) else bad()
+  block capacity(action:u64,more:u64,used:u64)
+    let source:u64 = 15
+    let tokens:u64 = 31
+    let file:bool = u64.eq action source
+    let table:bool = u64.eq action tokens
+    let small:bool = call logicalor file table
+    let limit:u64 = 1048576
+    branch small then bound(limit,more,used) else large(action,more,used)
+  block large(action:u64,more:u64,used:u64)
+    let cir:u64 = 23
+    let valid:bool = u64.eq action cir
+    let limit:u64 = 67108864
+    branch valid then bound(limit,more,used) else bad()
+  block bound(limit:u64,more:u64,used:u64)
+    let left:bool = u64.le used limit
+    let right:bool = u64.le more limit
+    let safe:bool = call logicaland left right
+    branch safe then need(limit,more,used) else bad()
+  block need(limit:u64,more:u64,used:u64)
+    let total:u64 = u64.add.wrapping used more
+    let fits:bool = u64.le total limit
+    let twice:u64 = u64.add.wrapping used used
+    branch fits then grow(limit,total,twice) else bad()
+  block grow(limit:u64,total:u64,twice:u64)
+    let bigger:bool = u64.lt twice total
+    branch bigger then minimum(total) else clamp(limit,twice)
+  block clamp(limit:u64,twice:u64)
+    let over:bool = u64.lt limit twice
+    branch over then done(limit) else minimum(twice)
+  block minimum(value:u64)
+    let floor:u64 = 256
+    let tiny:bool = u64.lt value floor
+    branch tiny then smallest(floor) else done(value)
+  block smallest(value:u64)
+    return value
+  block command(action:u64,first:u64,second:u64)
+    let seven:u64 = 7
+    let cli:bool = u64.eq action seven
+    branch cli then option1(first,second) else normal(action,first,second)
+  block option1(a:u64,b:u64)
+    let low:u64 = 7017850033562594605
+    let high:u64 = 25972
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = call logicaland prefix suffix
+    let code:u64 = 1
+    branch match then done(code) else option2(a,b)
+  block option2(a:u64,b:u64)
+    let low:u64 = 491394379053
+    let high:u64 = 0
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = call logicaland prefix suffix
+    let code:u64 = 2
+    branch match then done(code) else option3(a,b)
+  block option3(a:u64,b:u64)
+    let low:u64 = 3272818841408974125
+    let high:u64 = 7498083
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = call logicaland prefix suffix
+    let code:u64 = 3
+    branch match then done(code) else option4(a,b)
+  block option4(a:u64,b:u64)
+    let low:u64 = 470087183661
+    let high:u64 = 0
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = call logicaland prefix suffix
+    let code:u64 = 4
+    branch match then done(code) else option5(a,b)
+  block option5(a:u64,b:u64)
+    let low:u64 = 7593963344787221805
+    let high:u64 = 114
+    let prefix:bool = u64.eq a low
+    let suffix:bool = u64.eq b high
+    let match:bool = call logicaland prefix suffix
+    let code:u64 = 5
+    branch match then done(code) else filename()
+  block filename()
+    let zero:u64 = 0
+    return zero
+  block normal(action:u64,first:u64,second:u64)
     let zero:u64 = 0
     let compare:bool = u64.eq action zero
-    branch compare then order(first,second) else finish(action,first,second)
+    branch compare then order(first,second) else dispatch(action,first,second)
   block order(a:u64,b:u64)
     let equal:bool = u64.eq a b
     let more:u64 = 0
@@ -14,17 +1259,80 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let sorted:bool = u64.lt a b
     let ok:u64 = 1
     branch sorted then done(ok) else bad()
+  block dispatch(a:u64,b:u64,n:u64)
+    let one:u64 = 1
+    let summary:bool = u64.eq a one
+    branch summary then finish(a,b,n) else cursor(a,b,n)
+  block cursor(a:u64,b:u64,n:u64)
+    let mask:u64 = 7
+    let phase:u64 = u64.and a mask
+    let bits:u32 = 3
+    let row:u64 = u64.shr a bits
+    let shift:u32 = 1
+    let last:u64 = u64.shr b shift
+    let limit:u64 = 1048576
+    let bounded:bool = u64.le n limit
+    let forward:bool = u64.lt row last
+    let inside:bool = u64.lt last n
+    let span:bool = call logicaland forward inside
+    let valid:bool = call logicaland bounded span
+    branch valid then advance(b,last,n,phase) else bad()
+  block advance(b:u64,last:u64,n:u64,phase:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping last one
+    let more:bool = u64.lt next n
+    let eight:u64 = 8
+    let base:u64 = u64.mul.wrapping next eight
+    let four:u64 = 4
+    let body:bool = u64.eq phase four
+    branch body then bodies(base,more) else declarations(b,base,more,phase)
+  block declarations(b:u64,base:u64,more:bool,phase:u64)
+    let two:u64 = 2
+    let three:u64 = 3
+    let unmarked:bool = u64.eq phase two
+    let marked:bool = u64.eq phase three
+    let valid:bool = call logicalor unmarked marked
+    let one:u64 = 1
+    let flag:u64 = u64.and b one
+    let seen:u64 = u64.or phase flag
+    branch valid then declared(base,more,seen) else bad()
+  block declared(base:u64,more:bool,seen:u64)
+    let next:u64 = u64.or base seen
+    branch more then done(next) else begin(seen)
+  block begin(seen:u64)
+    let three:u64 = 3
+    let present:bool = u64.eq seen three
+    let bodies:u64 = 4
+    branch present then done(bodies) else bad()
+  block bodies(base:u64,more:bool)
+    let four:u64 = 4
+    let next:u64 = u64.or base four
+    branch more then done(next) else graph()
+  block graph()
+    let complete:u64 = 5
+    return complete
   block finish(action:u64,exports:u64,total:u64)
     let one:u64 = 1
     let valid:bool = u64.eq action one
     let nonempty:bool = u64.le one exports
     let fits:bool = u64.le exports total
-    let counts:bool = bool.and nonempty fits
-    let accept:bool = bool.and valid counts
+    let counts:bool = call logicaland nonempty fits
+    let accept:bool = call logicaland valid counts
     branch accept then done(one) else bad()
   block done(result:u64)
     return result
   block bad()
     let error:u64 = 18446744073709551615
     return error
+end
+fn prepend(acc:u64,n:u64) -> u64
+  block entry(acc:u64,n:u64)
+    let ten:u64 = 10
+    let ascii:u64 = 48
+    let bits:u32 = 8
+    let digit:u64 = u64.rem n ten
+    let byte:u64 = u64.add.wrapping digit ascii
+    let rest:u64 = u64.shl acc bits
+    let result:u64 = u64.or rest byte
+    return result
 end

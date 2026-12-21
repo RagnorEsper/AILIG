@@ -37,8 +37,9 @@ class BodyTests(unittest.TestCase, driver.Body):
         self.assertEqual(outcome["status"], "succeeded")
         return outcome["receipt"]["result"]["value"]
 
-    def check_function(self, header, body, expected):
-        source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+    validate_module = None
+
+    def check_source(self, source, expected):
         try:
             compile_g_structured_0_3(source)
         except (ValueError, BoundedSyntaxError):
@@ -46,7 +47,74 @@ class BodyTests(unittest.TestCase, driver.Body):
         else:
             accepted = True
         self.assertEqual(accepted, expected)
+        if self.validate_module is not None:
+            self.assertEqual(self.validate_module(source.encode()), "ok" if expected else "invalid")
+
+    def check_function(self, header, body, expected):
+        source = f"ailig 0.3\nmodule test\nprofile pure\n{header}\n{body}\n"
+        self.check_source(source, expected)
         self.assertEqual(self.validate(header.encode(), body.encode()), expected)
+
+    def test_record_offsets(self):
+        for width, expected, position, offset in (
+            (1, 1, 3, 3), (2, 2, 3, 4), (4, 4, 5, 8), (8, 8, 8, 8),
+            (8, 8, 63, 64), (0, 0, 0, BAD), (3, 3, 6, BAD), (1, 2, 1, BAD),
+            (8, 8, 65, BAD), (16, 16, 0, BAD),
+        ):
+            with self.subTest(width=width, position=position):
+                self.assertEqual(self.step(36, width, expected, position, 0), offset)
+
+    def test_memory_lifetime(self):
+        for op, first, second, live, result in (
+            (1, 1, 0, 0, 2), (2, 2, 1, 1, 3), (3, 2, 0, 1, 1),
+            (4, 2, 0, 1, 3), (5, 1, 0, 0, 1), (5, 1, 0, 1, BAD),
+            (2, 2, 2, 1, BAD), (3, 4, 0, 1, BAD), (4, 4, 0, 1, BAD),
+            (3, 2, 0, 0, BAD), (1, 2, 0, 1, BAD), (5, 2, 0, 1, BAD),
+        ):
+            with self.subTest(op=op, first=first, second=second, live=live):
+                self.assertEqual(self.step(35, op, first, second, live), result)
+
+    def test_operation_components(self):
+        for byte, offset, stage, expected in (
+            (97, 0, 11, 1), (46, 0, 11, BAD), (46, 3, 11, 11),
+            (256, 3, 12, 12), (97, 7, 12, 1), (97, 8, 12, BAD),
+            (97, 8, 13, 2), (97, 9, 13, 2), (97, 10, 13, BAD),
+            (46, 8, 13, BAD), (256, 10, 13, 13), (256, 0, 13, BAD),
+            (256, 11, 13, BAD), (256, 8, 14, BAD), (257, 3, 11, BAD),
+        ):
+            with self.subTest(byte=byte, offset=offset, stage=stage):
+                self.assertEqual(self.step(34, byte, offset, stage, 0), expected)
+
+    def test_token_dispatch(self):
+        operand = (1 << 44) | 2
+        callee = (1 << 48) | 2
+        arguments = (2 << 48) | 2
+        invalid = (3 << 48) | 2
+        for event, dotted, state, expected in (
+            (1, 0, 0, 0), (1, 0, 13, 1), (1, 0, 18, 2),
+            (6, 0, 2, 3), (6, 0, operand, 4),
+            (1, 0, 4, 5), (1, 0, 5, 5), (2, 0, 5, 0),
+            (1, 1, 178, 6), (1, 0, 178, 0), (1, 1, (1 << 20) | 178, 0),
+            (1, 0, operand, 1), (1, 1, callee, 7), (1, 0, arguments, 8),
+            (10, 0, 9, 9), (10, 0, 2, 10), (10, 0, callee, 11),
+            (10, 0, arguments, 12), (1, 0, invalid, BAD), (10, 0, invalid, BAD),
+        ):
+            with self.subTest(event=event, dotted=dotted, state=state):
+                self.assertEqual(self.step(33, event, dotted, state, 0), expected)
+
+    def test_instruction_cursor(self):
+        for index, total, width, keyword, expected in (
+            (0, 2, 4, b"block", 1), (0, 2, 3, b"block", BAD),
+            (0, 1, 4, b"block", BAD), (0, 2, 4, b"let", BAD),
+            (1, 3, 6, b"let", 2), (1, 3, 2, b"return", BAD),
+            (1, 3, 4, b"jump", BAD), (1, 2, 6, b"let", BAD),
+            (1, 2, 2, b"return", 0), (1, 2, 3, b"return", BAD),
+            (2, 3, 4, b"jump", BAD - 1), (2, 3, 10, b"branch", BAD - 1),
+            (2, 2, 2, b"return", BAD), (0, 1048577, 4, b"block", BAD),
+        ):
+            with self.subTest(index=index, total=total, width=width, keyword=keyword):
+                word = int.from_bytes(keyword, "little")
+                self.assertEqual(self.step(32, index, total, width, word), expected)
 
     def test_functions(self):
         cases = [
@@ -245,11 +313,5 @@ class BodyTests(unittest.TestCase, driver.Body):
             with self.subTest(body=body):
                 source = "\n".join(["ailig 0.3", "module test", "profile pure",
                                     *sources, header, body, ""])
-                try:
-                    compile_g_structured_0_3(source)
-                except (ValueError, BoundedSyntaxError):
-                    accepted = False
-                else:
-                    accepted = True
-                self.assertEqual(accepted, expected)
+                self.check_source(source, expected)
                 self.assertEqual(self.validate(header.encode(), body.encode(), functions), expected)

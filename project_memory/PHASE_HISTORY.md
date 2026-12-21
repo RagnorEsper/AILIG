@@ -385,3 +385,363 @@ O [leitor estático](../tools/bootstrap/storage.c) usa C e AILIG para ler e inde
 ## 2026-12-20 · Escopos e grafos nativos
 
 O [controlador nativo de escopos](../tools/bootstrap/scopes.c) indexa símbolos, funções e destinos e mantém a pilha de travessia com transições em AILIG. Testes com 4.096 símbolos, 20.001 nós e execução estática isolada.
+
+## 2026-12-20 · Registros e adjacências nativos
+
+A partir de 528c5af, o controlador envia as declarações e arestas ao código C
+na ordem da fonte. O teste independente cobre cópia dos parâmetros, linhas
+vazias, rejeição de arestas fora de ordem e ciclos em componentes privados.
+Teste local no Windows com adaptação de ABI e ELF estático sob emulação.
+A reprodução isolada em Linux e a atualização do relatório continuam pendentes.
+
+## 2026-12-20 · Índice nativo de funções e blocos
+
+A partir de dd5bb5e, a validação e a geração de CIR compartilham os limites
+calculados em C. Comparação local com o controlador anterior em 1.000 casos
+e com o compilador de referência nos seis componentes. ELF estático testado
+sob emulação. A execução isolada em Linux e a CI permanecem pendentes.
+
+## 2026-12-20 · Entrada direta de AILTOK01 no índice
+
+A partir de 3940973, a biblioteca de escopos decodifica o fluxo do leitor.
+Os seis componentes produziram CIR idêntica pelos dois caminhos no Windows
+com adaptação de ABI. O teste estático passou sob emulação de ELF x86-64.
+A reprodução isolada em Linux e a CI seguem pendentes.
+
+## 2026-12-20 · Eventos de blocos no índice nativo
+
+A partir de 86f1c53, a biblioteca de escopos prepara os eventos de corpo
+e separa os terminadores de fluxo. As sequências dos 557 blocos dos seis
+componentes coincidiram com a referência Python no Windows com adaptação
+de ABI. O teste estático passou sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação nativa de jump e branch
+
+A partir de c7dfad8, o controlador C consulta os símbolos e assinaturas,
+executa flow.ailig e registra os destinos somente após o aceite completo.
+Os 310 casos de fluxo coincidiram com a referência Python no Windows com
+adaptação de ABI. ELF estático aprovado sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Assinaturas de funções e blocos
+
+A partir de 68b46cf, o controlador C consulta os cabeçalhos indexados e
+grava as assinaturas aceitas por declaration.ailig. Os 180 casos de teste
+coincidiram com a referência Python no Windows com adaptação de ABI.
+ELF estático aprovado sob emulação. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Corpos de funções no controlador nativo
+
+A partir de cd8f27a, o controlador C valida os blocos, os escopos locais,
+os literais, as operações, as chamadas e os retornos dos módulos. Os 102
+casos de corpos de funções foram exercitados também pelo caminho de módulos
+no Windows com adaptação de ABI. ELF estático aprovado sob emulação.
+Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação de módulos no leitor estático
+
+A partir de 285f2ab, o leitor aceita --validate e usa module.ailig para
+validar a ordem e as exportações. Onze casos de módulos coincidiram com
+a referência no Windows com adaptação de ABI. O ELF estático validou os
+seis componentes sob emulação x86-64. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Geração nativa de CIR escalar
+
+A partir de 94101fd, o leitor com --cir e a biblioteca nativa geram CIR
+estruturada 0.3 para bool, u32 e u64. Os seis componentes produziram os
+mesmos bytes do compilador de referência no Windows com adaptação de ABI
+e no ELF estático sob emulação x86-64. A validação independente da CIR e a
+emissão de assembly ainda usam Python. Linux isolado e CI pendentes.
+
+## 2026-12-20 · Validação independente da CIR escalar
+
+A partir de 511412b, --check-cir verifica a CIR de entrada e --cir valida
+o resultado antes de escrevê-lo. As seis CIR de referência foram aceitas
+pelo ELF sob emulação. Onze alterações de identidade ou semântica foram
+rejeitadas pelos validadores nativo e Python no Windows com adaptação de ABI.
+Linux isolado e CI pendentes.
+
+## 2026-12-20 · Assembly nativo do bootstrap x86-64
+
+A partir de 93611d9, o executável anterior gera a CIR e o assembly das
+passagens 2 e 3. Na verificação local, duas séries de três passagens
+produziram leitores ELF estáticos idênticos, com SHA-256
+`60e769d0ff17902a43b3de9ec9eb0140dd9c527fb3795042b20ebe26153618a1`.
+Foi usada compilação cruzada com Zig 0.13.0 para x86_64-linux-musl
+(-O2 -g0 -static), com execução sob Unicorn e coordenação em Python.
+A reprodução GNU em Linux isolado e a CI permanecem pendentes.
+
+## 2026-12-20 · Reconstrução do subconjunto M10 em Linux isolado
+
+A partir de 6315015, duas séries de reconstrução com GCC e GNU binutils
+produziram quatro executáveis idênticos nos estágios 2 e 3. Na VM Linux
+x86-64 sem rede, Python ou Rust, o estágio 1 e os quatro resultados passaram
+pelos seis módulos e rejeitaram uma chamada recursiva. O [registro](../bootstrap/native-linux.txt)
+inclui os hashes dos fontes e dos artefatos. O controlador ainda usa C
+e a cobertura se limita ao subconjunto escalar experimental. CI pendente.
+
+## 2026-12-20 · Coordenação do módulo em AILIG
+
+A partir de 448b4c1, o cursor em AILIG controla a coleta de assinaturas
+e a validação dos corpos. Em duas séries na VM Linux sem Python ou Rust,
+os quatro leitores dos estágios 2 e 3 foram idênticos e cada um aceitou
+seis módulos e rejeitou um ciclo. Evidência em bootstrap/native-linux.txt.
+CI remota pendente.
+
+## 2026-12-20 · Coordenação dos blocos em AILIG
+
+A partir de 59cd611, o cursor de módulo também coordena as declarações
+e os corpos dos blocos, exige entry e solicita a análise do grafo.
+C mantém as tabelas e executa a travessia. Os 23 testes locais passaram,
+incluindo 1.000 casos diferenciais. Os quatro leitores reconstruídos na VM
+Linux sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
+CI remota pendente.
+
+## 2026-12-20 · Travessia em AILIG
+
+A partir de 54bdd0e, bootstrap.graph escolhe raiz, aresta, remoção do
+quadro ou término. C mantém a pilha, as cores e os limites de acesso.
+Os 24 testes locais passaram, incluindo 1.024 comparações com a referência
+para todos os grafos dirigidos de três nós em dois modos de travessia.
+Os quatro leitores reconstruídos em Linux sem Python ou Rust foram
+idênticos (bootstrap/native-linux.txt). CI remota pendente.
+
+## 2026-12-20 · Instruções de bloco em AILIG
+
+A partir de f5df69c, o evento 32 de declaration.body determina o avanço
+por bloco e a escolha entre retorno e transferência de controle. C ainda
+prepara os tokens e coordena o despacho individual. Os 24 testes locais
+passaram, incluindo 14 casos novos para o cursor. Os quatro leitores
+reconstruídos em Linux sem Python ou Rust foram idênticos
+(bootstrap/native-linux.txt). CI remota pendente.
+
+## 2026-12-20 · Despacho de tokens em AILIG
+
+A partir de cf4914b, o evento 33 de declaration.body escolhe a ação por
+token. C ainda acessa as tabelas e separa componentes de operações.
+Os 24 testes locais passaram, incluindo 20 casos de despacho. Uma
+verificação local adicional comparou 67.584 combinações com a lógica
+anterior sem divergência. Os quatro leitores reconstruídos em Linux
+sem Python ou Rust foram idênticos (bootstrap/native-linux.txt).
+CI remota pendente.
+
+## 2026-12-20 · Controle de operações, desvios e CLI do M10
+
+Base 2431189. AILIG passa a separar componentes de operações, selecionar
+consultas de desvios e reconhecer opções da CLI. As 24 verificações locais
+incluem 35 casos novos. Foram verificadas também 15.592 combinações de
+bytes, posições, etapas e desvios. Duas séries na VM Linux sem Python ou
+Rust produziram quatro leitores idênticos. O teste de cobertura separado
+falhou nos cinco leitores para ambas as fontes e CIR de memória e registros.
+O montador aceitou o assembly de referência. Ver bootstrap/native-linux.txt
+e bootstrap/native-probes.txt. M10 aberto, CI remota pendente.
+
+## 2026-12-20 · Memória de pilha e registros planos no M10
+
+Base d0770bb. Eventos 35 e 36 de declaration.body validam transições
+de memória e alinhamento de campos. O host C interpreta as formas
+canônicas e reconstrói o CIR e a saída AMD64. Os quatro leitores das
+duas séries foram idênticos e executaram os exemplos M4 e M9 na VM
+sem Python ou Rust. O estágio inicial original ainda os rejeita.
+Comparações locais cobriram as 64 combinações de larguras dos três
+campos de m9_record_copy. Ver bootstrap/native-linux.txt e
+bootstrap/native-probes.txt. M10 aberto, CI remota pendente.
+
+## 2026-12-20 · Buffers do controlador
+
+Base 2f55e7b. AILIG decide capacidades e intervalos. Os quatro leitores
+reconstruídos na VM passaram nos limites de fonte e CIR, inclusive com um
+byte excedente, e nos exemplos de memória e registros. Conferidas também
+20.000 combinações de capacidade e intervalo. CI remota pendente.
+
+## 2026-12-20 · Leitura de linhas em AILIG
+
+Base baf94f9. A ação 55 separa linhas, comentários e espaços de pure 0.3.
+Foram verificadas 1.285 transições e 120 entradas contra o leitor anterior,
+incluindo bytes, posições e diagnósticos. Os 30 testes locais passaram.
+Na VM Linux o primeiro boot falhou no temporizador virtual. O boot com
+noapic completou as duas séries com quatro binários idênticos e testes
+de limites, memória e registros aprovados. CI remota pendente.
+
+## 2026-12-20 · Cursor léxico em AILIG
+
+Base 821c167. A ação 63 de module.main decide o avanço e a emissão após
+lexeme.scan. O host C mantém os limites de acesso e imprime diagnósticos.
+Os 32 testes locais passaram. Foram verificados 131.072 pares de evento e
+estado em duas posições e 120 entradas contra o leitor anterior. Para os
+seis componentes atuais os dois leitores produziram os mesmos tokens, CIR
+e assembly. As duas séries Linux com noapic produziram quatro leitores
+idênticos, com testes de memória, registros e buffers aprovados.
+M10 aberto e CI remota pendente.
+
+## 2026-12-20 · Diagnósticos do leitor em AILIG
+
+Base 9d446bb. A ação 71 de module.main monta sete mensagens fixas e os
+diagnósticos léxicos. Os 33 testes locais passaram. Em 170 comparações
+com o leitor anterior, as saídas, canais e códigos de retorno coincidiram.
+Outros 10.000 descritores coincidiram com a formatação de referência.
+A VM Linux sem Python ou Rust reconstruiu quatro leitores idênticos. Cada
+um passou nos oito casos de diagnóstico e nos testes de memória, registros
+e limites. Ver bootstrap/native-probes.txt. M10 aberto e CI remota pendente.
+
+## 2026-12-20 · M10 a partir do M9 (base 3d12a00)
+
+O M9 Linux verificado produziu os seis módulos com adaptação de símbolos.
+A preparação usa Python fora da VM. Duas preparações deram o mesmo manifesto.
+Ações 79 e 87 e evento 37 transferem decisões de diagnóstico, pilha e
+instruções escalares para AILIG. Foram comparadas 170 entradas com o
+leitor anterior. Ver bootstrap/native-linux.txt e bootstrap/native-probes.txt.
+
+O M10 permanece aberto. A ligação sem controlador falha por ausência de
+main e o emissor M9 rejeita Flow 0.5 hosted. Os testes negativos estão em
+bootstrap/native-host.txt e bootstrap/native-flow.txt. A próxima etapa
+requer suporte nativo a entrada de processo e E/S com buffers limitados,
+além da migração dos trechos de CIR e emissão que ainda usam C.
+
+## 2026-12-20 · Host Linux e Flow nativo (base e153cb2)
+
+O host Linux x86-64 fornece main, E/S e reserva de fonte, CIR de entrada e tokens. O emissor experimental Flow 0.5 gera assembly com callbacks read e clock e replay de recibos verificados. A geração de Flow usa Python. A ponte reader_process, a validação de CIR e parte da emissão ainda usam C. M10 aberto. Ver bootstrap/native-host.txt e bootstrap/flow-linux.txt.
+
+## 2026-12-20 · Controle da leitura (base 5a5d654)
+
+O leitor Linux usa as ações 95 e 103 de AILIG e coordenação em assembly. O executável de tokens dispensa C e libc. O leitor completo ainda depende de layout_validate_tokens, layout_freestanding_source, layout_process_cir, free e strlen. Ver bootstrap/native-host.txt para as duas comparações de tokens e a auditoria. M10 aberto.
+
+## 2026-12-20 · Leitura do CIR (base e5089d5)
+
+A classificação dos valores JSON do CIR e os limites de profundidade, strings e números passaram para AILIG (ações 111, 119 e 127). A árvore e os separadores ainda são tratados em C. Comparação de layout_check_cir com a versão anterior em 1.488 entradas, incluindo os oito módulos válidos, cortes, mutações e bytes pseudoaleatórios. Nenhuma diferença de status. Ver bootstrap/native-linux.txt e bootstrap/native-probes.txt.
+
+## 2026-12-20 · Estrutura do CIR (base da46009)
+
+As ações 135 e 143 decidem a pontuação de objetos e listas e validam identificadores. A pilha de análise, a árvore e a comparação de chaves permanecem em C. O teste isolado tools/bootstrap/test_json.c verificou a sintaxe antes do esquema. Foram comparadas 1.488 entradas com a base sem divergência de status. Ver bootstrap/native-linux.txt e bootstrap/native-host.txt. M10 aberto.
+
+## 2026-12-21 · Parser iterativo do CIR (base 7bdff26)
+
+Ações 151 e 159 em bootstrap/module.ailig. Removida a recursão de cj_parse.
+O teste test_json.c cobre ordem, prefixos, chaves vazias, escopos aninhados e
+realocação. Passou com ASan e UBSan (detecção de vazamentos indisponível).
+Em 20.000 comparações locais com a base, a aceitação coincidiu para um
+objeto aninhado sob 0 a 35 listas e mutações de um byte, com repetições.
+O ZIP Linux M9 do artefato 17181427249 passou na verificação de prepare_m9.py.
+from_m9.sh confirmou CIR, assembly e binários idênticos nos estágios 1–3
+das duas séries no mesmo ambiente Linux. SHA-256 do leitor
+`c0d8b4dd9c18fd44ea57bad1670e7e835df501965332e3d95d6ebf18f22f4dd7`.
+M10 aberto. Reprodução externa pendente.
+
+## 2026-12-21 · Metadados da árvore CIR (base 972d290)
+
+As ações 167, 175 e 183 coordenam os quadros, os intervalos e a capacidade.
+O teste de nove nós detectou a ambiguidade do estado 4, corrigida com o
+bit de objeto. test_json.c passou com ASan e UBSan sem checar vazamentos.
+Comparação local com a base em 12.000 entradas geradas (semente 167,
+metade sujeita a mutação): 7.858 aceitas e 4.142 rejeitadas, sem diferença
+de aceitação, posição, bytes, tamanho da subárvore ou contagem nos nós aceitos.
+from_m9.sh confirmou os três estágios nas duas séries locais com o ZIP M9.
+SHA-256 do leitor: 2b8a242fe6a0dcb497166f7ba7371de0b1ed6060957bc14c1e9fcb124af53ec9.
+O M10 permanece aberto.
+
+## 2026-12-21 · Campos do esquema CIR (base 2c7ade3)
+
+Ações 191, 199 e 207 para nomes, busca ordenada e deslocamento entre campos.
+Em 12.000 consultas locais com semente 191, a forma e o índice retornado
+coincidiram com a base (6.000 formas exatas e 4.866 buscas com resultado).
+Os dois leitores aceitaram os seis componentes completos e rejeitaram
+36 variantes com um campo da raiz removido. test_json.c passou com ASan
+e UBSan sem detecção de vazamentos. O ZIP M9 verificado reproduziu os
+estágios 1 a 3 nas duas séries locais. SHA-256 do leitor
+`dfdb55840ed0ff2d645df8979b16bddad3d705a0a3628408efa1849cc4d01121`.
+M10 aberto. A validação semântica continua parcialmente em C.
+
+## 2026-12-21 · Tipos escalares e portas (base 4469a9f)
+
+Eventos 38 e 39 de declaration.body. test_json.c passou na base e na
+revisão, incluindo 192 alterações de um caractere nos identificadores
+dos três tipos. A revisão passou com ASan e UBSan sem detecção de vazamentos.
+O leitor da base reproduziu o assembly dos seis componentes novos.
+Uma execução preliminar com alterações simultâneas de fontes foi descartada.
+Duas preparações limpas com o ZIP M9 verificado e quatro séries locais
+reproduziram os estágios 1 a 3. SHA-256 do leitor
+`d7aedc4e88ff1b7a0f6c7a63f1a7937555753484dfc34ce49afb3bc23a2f8f42`.
+M10 aberto. Registro de tipos e validação de assinaturas ainda usam C.
+
+## 2026-12-21 · Tipos, emissão escalar e memória (base bbaae6b)
+
+Os eventos 40–54 de declaration.body passam decisões de validação e
+emissão para AILIG. O assembly dos seis componentes coincidiu com o
+emitido pela base para o novo CIR. Dois ciclos de reconstrução com o ZIP
+M9 reproduziram os estágios 1, 2 e 3. SHA-256 do leitor
+`3842a1008c0da5c02714564958936ada66e416c567d9e1fec09d706ba84362eb`.
+Os 25 testes de test_scopes, test_native e test_flow_amd64 passaram.
+test_json.c passou com ASan e UBSan sem detecção de vazamentos.
+Nos 37 exemplos .ailig, os três modos --validate, --cir e --asm coincidiram
+com a base em código de saída e canais de texto. Em cada modo 2 foram
+aceitos e 35 rejeitados. Isso mede regressão e evidencia cobertura parcial.
+
+O [teste de memória](../bootstrap/native-buffer-audit.txt) registrou a
+rejeição de referências de entrada e de vetor local. Os cinco leitores
+aceitaram o controle de célula local. A ligação sem a ponte C falhou nas
+três rotinas layout_*. M10 aberto, sem reprodução independente nesta etapa.
+
+## 2026-12-21 · Vetores no backend de desenvolvimento (base 8454f9d)
+
+O emissor x86-64 do checkout gerou objetos ELF idênticos por fonte e por
+CIR para borrowed_cell, indexed_buffer e local_buffer. Testes executaram
+índices 0 a 31, escrita em célula e vetor, vetor local de três elementos e
+nove casos de interrupção por SIGILL. Foram verificadas rejeições de uso
+após liberação, alocação sem liberação, quadro excessivo, falta de traps e
+entrada de laboratório incompatível. Passaram 30 testes de bootstrap e
+Flow, 41 testes do emissor M4 e o teste de links de continuidade.
+O M9 distribuído permanece intacto. A reconstrução preservou o leitor
+anterior. O suporte aos três exemplos no leitor nativo ainda está pendente.
+
+## 2026-12-21 · Memória indexada nos leitores (base 3a1dc42)
+
+As ações 53 e 55–57 de declaration.body e o host memory.inc integram
+células emprestadas e vetores externos e locais. Os cinco leitores
+reproduziram fonte para CIR e assembly por ambas as rotas em cinco
+programas, com escrita indexada e vetor curto. O assembly foi executado
+com nove interrupções previstas por leitor. A auditoria dos leitores
+passou e a auditoria conjunta retornou 1 pela limitação do emissor M9.
+Os 30 testes de bootstrap e Flow passaram, assim como matriz normativa,
+inventário e links. Os três estágios coincidiram em duas séries. Ver
+[hashes e resultados](../bootstrap/native-buffer-readers.txt). O teste
+de ligação sem C ainda exige layout_freestanding_source, layout_process_cir
+e layout_validate_tokens. M10 aberto.
+
+## 2026-12-21 — M10, tabela de tipos
+
+A leitura e a escrita da tabela de tipos e o cálculo dos deslocamentos passaram a AILIG. Sobre a base 365bbf2, 44 testes passaram, os cinco leitores foram idênticos e a compilação de desenvolvimento reproduziu o objeto e o leitor do estágio 1. A ligação sem o host ainda falha.
+
+## 2026-12-21 — M10, origens de referências
+
+Sobre 7d89176, os eventos 60 a 62 passaram a resolver intervalos de referências, comparar nomes e calcular a posição de escrita. Duas reconstruções limpas reproduziram o estágio 1 nos estágios 2 e 3. A auditoria dos leitores passou. A ligação sem host continua pendente.
+
+## 2026-12-21 — M10, escrita indexada
+
+Sobre dca113a, slot_write passou a indexar e gravar o vetor em AILIG. Os cinco leitores reproduziram o mesmo executável e aceitaram 255 operações com três parâmetros. Rejeitaram 256 pela fonte e pelo CIR. O ZIP M9 permaneceu inalterado.
+
+## 2026-12-21 — M10, busca e emissão de vetores
+
+Sobre 6ffd3ca, os eventos 64 e 65 passaram a controlar a busca e a seleção das instruções de vetor. Os cinco leitores e a compilação de desenvolvimento foram idênticos. A auditoria dos leitores passou. A ligação sem o host ainda falha nas três entradas layout, free e strlen.
+
+## 2026-12-21 — M10, propriedade das saídas
+
+Sobre 29ec7b7, os leitores passaram a transportar o comprimento do CIR e do assembly. Cinco leitores idênticos, 45 testes, 40 comparações com o adaptador portátil e 63 falhas de alocação simuladas. ASan e UBSan passaram com detect_leaks=0. O LeakSanitizer não funcionou sob ptrace. A ligação sem o host ainda falha em quatro símbolos layout.
+
+## 2026-12-21 — M10, buffers e fechamento do CIR
+
+Sobre 5173242, os cinco leitores foram idênticos. Os leitores anterior e atual produziram as mesmas saídas em 50 combinações de dez fontes e cinco modos. O teste de propriedade simulou 63 falhas de alocação. A ligação sem o host continua bloqueada pelas quatro importações layout.
+
+## 2026-12-21 — M10, interfaces e corpos do CIR
+
+Sobre 197ac4f, os três formatos passaram a compartilhar a finalização de interfaces e corpos. Os cinco leitores foram idênticos. As 50 comparações com a versão anterior preservaram as saídas. Quatro entradas cobriram 268 falhas individuais de alocação. A ligação sem C ainda exige quatro símbolos layout.
+
+## 2026-12-21 — M10-A, memória das saídas
+
+Sobre e991c86, o plano M10 foi dividido em cinco etapas. A entrada Linux passou de quatro para três importações layout. As cinco reconstruções do leitor coincidiram. Foram simuladas 268 falhas de alocação no modo dinâmico e 241 no modo emprestado. A ligação sem C ainda falha.
+
+## 2026-12-21 — M10-A, temporários Linux
+
+Sobre b599d70, o leitor passou a usar regiões temporárias nativas e a verificar a identidade do CIR sem copiar o documento inteiro. Os cinco leitores foram idênticos. As 50 comparações com o leitor anterior preservaram as saídas. Foram conferidos 136 hashes dos dez documentos com hashlib. A ligação sem C ainda aponta três importações.
+
+## 2026-12-21 — M10-A, escopos e registros
+
+Sobre 7b23d66, o armazenamento das tabelas Linux passou ao runtime nativo. A tabela de escopo aceitou 1.048.576 chaves sob limite de endereço de 192 MiB. As 50 comparações com a versão anterior preservaram as saídas e os cinco leitores foram idênticos. A ligação sem o host C ainda tem três importações.

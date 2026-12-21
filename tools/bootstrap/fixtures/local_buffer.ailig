@@ -1,0 +1,17 @@
+ailig memory 0.4
+module bootstrap.local
+profile freestanding
+type array = {"element":{"kind":"primitive","name":"u64"},"kind":"array","length":32}
+type unit = {"kind":"primitive","name":"unit"}
+type buf = {"access":"unique","kind":"reference","region":"local","target":{"element":{"kind":"primitive","name":"u64"},"kind":"array","length":32}}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["u64","u64"],"result":"u64"}
+block entry = [{"name":"dummy","type":"u64"},{"name":"index","type":"u64"}]
+let buffer:buf = mem.alloc {"capability":null,"effects":["memory"],"inputs":[{"literal":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],"name":"value","type":"array"}],"region":"local","representation":"native","storage":"stack"}
+let cell:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"param:index","type":"u64"},{"name":"reference","source":"buffer:value","type":"buf"}]}
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"}]}
+let released:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"buffer:value","type":"buf"}]}
+return {"value":{"source":"answer:value","type":"u64"}}
+endblock
+end

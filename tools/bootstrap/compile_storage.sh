@@ -1,0 +1,14 @@
+#!/bin/sh
+# Append the memory functions in fixed order after the six pure components.
+set -eu
+reader=$1
+dir=$2
+for name in slot_read slot_write; do
+    src=bootstrap/storage/$name.ailig
+    "$reader" --cir "$src" > "$dir/$name.json"
+    "$reader" --asm-cir "$dir/$name.json" > "$dir/$name.s"
+    "$reader" --asm "$src" > "$dir/tmp/$name.s"
+    cmp "$dir/tmp/$name.s" "$dir/$name.s"
+    # The freestanding emitter uses the same external symbol for every unit.
+    sed "s/ailig_entry/ailig_$name/g" "$dir/$name.s" >> "$dir/bootstrap.s"
+done

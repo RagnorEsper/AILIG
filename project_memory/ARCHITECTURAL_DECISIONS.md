@@ -59,3 +59,94 @@ Decisão — Separar a conformidade contínua da comparação de desempenho. A v
 A referência de comparação usa a árvore Git de `ailig/` e o commit que passou na CI. Os programas e o medidor do piloto ficam fora dessa árvore. Toda medição inclui a validação funcional. As respostas de modelos e a telemetria informada são avaliadas separadamente dos controles determinísticos.
 
 O ensaio exploratório preserva em commits distintos o compromisso dos enunciados e as primeiras respostas. Correções posteriores têm contagem própria. Manter separadas a contagem local sobre texto canônico e a telemetria de uso informada pelo provedor.
+
+## M10 · Quadros do CIR
+
+Os quadros guardam índices na árvore porque realloc pode mover os nós.
+A raiz ocupa o índice de profundidade 0. A ação 159 calcula a transição
+e o host verifica o índice antes de acessar os 33 quadros. A comparação
+incremental usa o terminador zero apenas no subconjunto ASCII sem escapes.
+
+A ação 167 preserva o tipo do contêiner separadamente do estado sintático.
+Assim, após o estado 4, o próximo fechamento depende do tipo correto.
+O host confere os limites de alocação antes de aplicar a capacidade da ação 183.
+
+A busca por nome pode encerrar na primeira chave maior porque o parser
+rejeita duplicatas e ordem não crescente antes de iniciar a consulta.
+A comparação da lista do esquema exige a sequência completa de campos.
+
+O evento 38 reutiliza declaration.primitive e restringe seu resultado ao
+subconjunto escalar do CIR. O evento 39 percorre identificadores de tipos
+já validados. O host conserva a tabela e verifica limites e avanço do cursor.
+
+## M10 · Decisões compartilhadas e limite do compilador inicial
+
+A seleção das instruções escalares fornece mnemônicos e formatos de
+operandos separados. O host conserva os formatos fixos e nunca interpreta
+o mnemônico como string de formatação. Validador e emissor usam o mesmo
+classificador de referências, operações, literais e terminadores.
+
+O ZIP M9 verificado é a base histórica. A extensão de memória precisa de uma
+revisão identificada separadamente. A aceitação pelo frontend não garante
+emissão nativa. Comparar o controle escalar, a célula emprestada, a referência
+a vetor e o vetor local. Registrar quais rotas de compilação foram testadas.
+
+## M10 · Referências e vetores no emissor de desenvolvimento
+
+O caminho experimental de memória 0.4 exige interrupções terminais,
+um único bloco e comprimento estático para vetores de u64. O código testa
+o índice sem sinal antes de calcular o endereço. O chamador garante tamanho,
+validade e exclusividade da região externa. O compilador acompanha as origens
+das referências, rejeita liberação de memória emprestada e invalida referências
+derivadas de uma alocação liberada. A limitação de 4096 bytes do quadro é
+local ao emissor. O caminho escalar existente e o ZIP M9 ficam preservados.
+
+## M10 · Integração de vetores no leitor nativo
+
+A representação de memória M4 é usada tanto para a fonte quanto para o
+CIR. Reconstituir o documento canônico e comparar todos os bytes antes
+de emitir assembly. O host mantém slots separados para ponteiros e
+escalares, uma alocação local de vetor e referências derivadas. AILIG
+valida o par índice/referência e o quadro de pilha e autoriza a liberação
+somente pelo proprietário ativo. A opção --readers-only mantém o controle
+histórico visível e permite testar o avanço dos leitores separadamente.
+
+## 2026-12-21 — M10, tabela de tipos
+
+Preservar o ZIP M9. Limitar os acessos diretos em C à tabela de tipos ao leitor temporário com AILIG_SEED_STORAGE. Os estágios 1 a 3 ligam as duas funções de memória compiladas e comparam fonte e CIR. O host ainda fornece o endereço da célula de escrita.
+
+## 2026-12-21 — M10, origens de referências
+
+Separar parâmetros e resultados anteriores em intervalos semiabertos. Comparar nomes por comprimento e blocos de até oito bytes, sem depender de hashes. C mantém a base do vetor, valida o deslocamento retornado por AILIG e rejeita gravações divergentes.
+
+## 2026-12-21 — M10, escrita indexada
+
+Manter 258 posições no leitor nativo. O evento 63 reserva três posições para vetor, índice e valor. A assinatura de dois parâmetros mantém o evento 60. A escrita verifica o índice no código gerado mesmo quando o chamador já validou a posição.
+
+## 2026-12-21 — M10, busca e emissão de vetores
+
+Usar um cursor crescente para nomes e resultados anteriores. O evento 65 ordena instruções em bytes internos ao bootstrap. O host rejeita códigos desconhecidos e continua responsável pelo texto AMD64. A interface CIR permanece intacta.
+
+## 2026-12-21 — M10, propriedade das saídas
+
+Transferir a saída com ponteiro e comprimento, sem o NUL final. O chamador mantém CIR e assembly separados e libera cada saída por layout_output_release. A ABI interna requer recompilação coordenada dos adaptadores. O host C ainda aloca e libera os buffers.
+
+## 2026-12-21 — M10, buffers e fechamento do CIR
+
+Separar o comprimento útil da capacidade com terminador. A ação 215 indica quando crescer, a 23 calcula o tamanho e a 223 valida inserções. A ação 231 seleciona uma sequência interna comum aos três tipos de documento. O host só confirma o comprimento após escrever os bytes esperados.
+
+## 2026-12-21 — M10, interfaces e corpos do CIR
+
+Usar o byte baixo da ação 239 para perfil e nome da função e o bit 8 para o esquema do corpo. Ordenar descritores uma vez no host e consultar a ação 247 para omissão, inclusão e separação de itens. Comparar com o último tipo emitido para evitar vírgulas após posições vazias ou repetidas.
+
+## 2026-12-21 — M10-A, memória das saídas
+
+A ação 255 dimensiona as saídas do runtime Linux. Uma região por saída e um único mmap por invocação impedem alias entre CIR e assembly. O controlador libera o mapeamento na saída. O limite por região é 64 MiB mais NUL. Adaptadores externos podem continuar solicitando alocação dinâmica. Registrar o custo de espaço virtual e auditar separadamente a dependência de C dos temporários.
+
+## 2026-12-21 — M10-A, temporários Linux
+
+Dimensionar regiões privadas de até 128 MiB por meio da ação 263. Ao redimensionar, preservar o mapeamento antigo em caso de erro. Manter separados os temporários nativos, as saídas emprestadas e as saídas dinâmicas dos adaptadores. Ler dois intervalos no cálculo de identidade em vez de concatená-los em memória.
+
+## 2026-12-21 — M10-A, escopos e registros
+
+Separar o índice de 32 bits dos dados dos símbolos para manter cada região abaixo de 128 MiB. Reservar o novo índice antes de expandir os dados. Agrupar linhas de tokens em blocos estáveis de 64 KiB para limitar o número de mapeamentos.

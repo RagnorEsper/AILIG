@@ -1,0 +1,375 @@
+/* Exercise syntax before schema validation can mask parser errors. */
+#include "scopes.c"
+#include <stdio.h>
+
+static int accepts(const char *s) {
+    size_t n = strlen(s);
+    struct cj_parser p = {.src=s, .size=n, .strings=malloc(n+1)};
+    if (!p.strings) exit(2);
+    memcpy(p.strings,s,n+1);
+    int ok = cj_parse(&p,0) && p.pos == n && p.nodes[0].span == p.used &&
+             p.nodes[0].bytes == n;
+    free(p.nodes);
+    free(p.strings);
+    return ok;
+}
+
+static int metadata(void) {
+    const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
+    char strings[sizeof src];
+    memcpy(strings, src, sizeof src);
+    struct cj_parser p = {.src=src, .size=sizeof(src)-1, .strings=strings};
+    const unsigned expected[][4] = {
+        /* byte offset, length, subtree size, direct members */
+        {0,29,9,2}, {1,3,1,0}, {5,14,5,3}, {6,1,1,0},
+        {8,2,1,0}, {11,7,2,1}, {12,5,1,0}, {20,3,1,0}, {24,4,1,0}
+    };
+    int ok = cj_parse(&p,0) && p.pos == p.size && p.used == sizeof expected / sizeof *expected;
+    for (size_t i=0; ok && i<p.used; ++i) {
+        node v = p.nodes+i;
+        ok = v->raw == src+expected[i][0] && v->bytes == expected[i][1] &&
+             v->span == expected[i][2] && v->count == expected[i][3];
+    }
+    free(p.nodes);
+    return ok;
+}
+
+static int fields(void) {
+    const char src[] = "{\"a\":{\"ab\":0},\"aa\":[{},1],\"ab\":\"found\",\"z\":{}}";
+    char strings[sizeof src];
+    memcpy(strings, src, sizeof src);
+    struct cj_parser p = {.src=src, .size=sizeof(src)-1, .strings=strings};
+    int ok = cj_parse(&p,0) && p.pos == p.size;
+    node root = p.nodes;
+    ok = ok && shape(root,"a aa ab z") && !shape(root,"a aa ab") &&
+         !shape(root,"a ab aa z") && !shape(root,"a aa ab z zz") &&
+         !shape(root,"a aa abc z") && !shape(root,"a aa a z") &&
+         !shape(root,"a  aa ab z") && !shape(root,"") &&
+         shape(member(root,"a"),"ab") && shape(member(root,"z"),"") &&
+         !shape(member(root,"aa"),"") && !member(root,"") &&
+         !member(root,"aaa") && !member(root,"zz") && !member(root,"b") &&
+         !strcmp(str_field(root,"ab"),"found") && !member(member(root,"aa"),"ab");
+    free(p.nodes);
+    return ok;
+}
+
+static int descriptor(const struct cir_check *c, const char *src, unsigned expected) {
+    size_t length = strlen(src);
+    struct cj_parser p = {.src=src, .size=length, .strings=malloc(length+1)};
+    if (!p.strings) exit(2);
+    memcpy(p.strings,src,length+1);
+    int ok = cj_parse(&p,0) && p.pos == length &&
+        (c ? port_type(c,p.nodes) : primitive_type(p.nodes)) == expected;
+    free(p.nodes);
+    free(p.strings);
+    return ok;
+}
+
+static int types(void) {
+    char src[160], hashes[3][65];
+    struct cir_check c = {0};
+    const char *names[] = {"bool","u32","u64","u8","i32","u128","boolx","u32extra9",""};
+    for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
+        snprintf(src,sizeof src,"{\"kind\":\"primitive\",\"name\":\"%s\"}",names[i]);
+        if (!descriptor(NULL,src,i<3 ? i+1 : 0)) return 0;
+    }
+    if (!descriptor(NULL,"{\"kind\":\"primitivX\",\"name\":\"bool\"}",0) ||
+        !descriptor(NULL,"{\"kind\":\"primitive\",\"name\":false}",0)) return 0;
+    for (unsigned i=0; i<3; ++i) {
+        memset(hashes[i],'a',64);
+        hashes[i][63] = 'b'+i;
+        hashes[i][64] = 0;
+        c.hash[i+1] = hashes[i];
+    }
+    for (unsigned i=0; i<3; ++i) {
+        snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s\"}",hashes[i]);
+        if (!descriptor(&c,src,i+1)) return 0;
+        for (unsigned j=0; j<64; ++j) {
+            char *byte = strchr(src,':')+2+j;
+            *byte = 'f';
+            if (!descriptor(&c,src,0)) return 0;
+            *byte = hashes[i][j];
+        }
+        if (i == 2) {
+            snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s0\"}",hashes[i]);
+            if (!descriptor(&c,src,0)) return 0;
+            snprintf(src,sizeof src,"{\"type_sha256\":\"%.64s\"}",hashes[i]);
+        }
+        c.hash[i+1] = NULL;
+        if (!descriptor(&c,src,0)) return 0;
+        c.hash[i+1] = hashes[i];
+    }
+    return descriptor(&c,"{}",0) && descriptor(&c,"{\"type_sha256\":\"abc\"}",0);
+}
+
+static int policy(void) {
+    static const struct {
+        const char *raw;
+        unsigned type;
+        int accepted;
+        uint64_t value;
+    } cases[] = {
+        {"true",T_BOOL,1,1}, {"false",T_BOOL,1,0}, {"0",T_BOOL,0,0},
+        {"4294967295",T_U32,1,UINT32_MAX}, {"4294967296",T_U32,0,0},
+        {"18446744073709551615",T_U64,1,UINT64_MAX},
+        {"18446744073709551616",T_U64,0,0}, {"true",T_U64,0,0}
+    };
+    for (size_t i=0; i<sizeof cases/sizeof *cases; ++i) {
+        struct cj v = {.raw=cases[i].raw, .bytes=strlen(cases[i].raw)};
+        uint64_t value = 0;
+        if (cir_literal(&v,cases[i].type,&value) != cases[i].accepted ||
+            (cases[i].accepted && value != cases[i].value)) return 0;
+    }
+    if (cir_operation("call.pure") != 1 || cir_operation("call.purex") ||
+        cir_operation("const.u64") != 2 || cir_operation("const") ||
+        cir_terminator("jump") != 2 || cir_terminator("branch") != 3 ||
+        cir_terminator("return") != 1 || cir_terminator("returns")) return 0;
+    for (unsigned i=2; i<=36; ++i) {
+        uint64_t plan = ailig_declaration_body(51,i,0,0,0);
+        if (!(plan & 255) || !(plan >> 56) || (plan >> 56)>16) return 0;
+    }
+    return ailig_declaration_body(40,cir_label("ailig"),cir_label("function"),1,3)==1 &&
+           !ailig_declaration_body(40,cir_label("ailig"),cir_label("function"),0,3) &&
+           !ailig_declaration_body(41,3,0,1,1) &&
+           ailig_declaration_body(42,MAX_ITEMS-1,1,0,0)==1 &&
+           !ailig_declaration_body(42,MAX_ITEMS,1,0,0) &&
+           !ailig_declaration_body(42,MAX_ITEMS+1,0,0,0) &&
+           ailig_declaration_body(43,'t',1,1,0)==2 &&
+           !ailig_declaration_body(43,'f',1,1,0) &&
+           !ailig_declaration_body(44,2,2,1,3) &&
+           ailig_declaration_body(44,2,2,0,3)==1 &&
+           ailig_declaration_body(45,cir_label(":value"),cir_label("param:"),11,0)==3 &&
+           !ailig_declaration_body(50,1,0,1,0) &&
+           !ailig_declaration_body(51,37,0,0,0) &&
+           !ailig_declaration_body(52,cir_label("i32"),0,0,0) &&
+           !ailig_declaration_body(53,cir_label("ref.load"),'x',0,0) &&
+           ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
+}
+
+static int interface_decisions(void) {
+    const uint64_t plans[]={0,1,2,258,0};
+    for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
+        if (ailig_module_main(239,i,0)!=plans[i]) return 0;
+    if (ailig_module_main(247,0,1) || ailig_module_main(247,20,0) ||
+        ailig_module_main(247,20,1)!=1 || ailig_module_main(247,20,2)!=2 ||
+        ailig_module_main(247,20,3)!=UINT64_MAX ||
+        ailig_module_main(247,CIR_LIMIT+1,1)!=UINT64_MAX) return 0;
+    struct cir_type types[4]={0};
+    const struct cir_type *sorted[]={types,types+1,types+2,types+3};
+    const char *keys[]={"b","a","a"};
+    for (unsigned i=0;i<3;i++) {
+        strcpy(types[i].hash,keys[i]);
+        emit(&types[i].json,"\"%s\"",keys[i]);
+    }
+    struct json_buf api={0};
+    emit(&api,"{\"module\":\"test\"");
+    finish_interface(&api,DOC_RECORD,sorted,4);
+    int valid=!api.error && api.data && strstr(api.data,"\"types\":[\"a\",\"b\"]}")!=NULL;
+    free(api.data);
+    for (unsigned i=0;i<4;i++) free(types[i].json.data);
+    return valid;
+}
+
+static int split_digest(void) {
+    char data[130], left[130], right[130], expected[65], actual[65];
+    for (size_t i=0;i<sizeof data;i++) data[i]=(char)i;
+    for (size_t n=0;n<=sizeof data;n++) {
+        sha256_hex(data,n,expected);
+        for (size_t i=0;i<=n;i++) {
+            memcpy(left,data,i);
+            memcpy(right,data+i,n-i);
+            sha256_parts(left,i,right,n-i,actual);
+            if (strcmp(actual,expected)) return 0;
+        }
+    }
+    return 1;
+}
+
+static int document_decisions(void) {
+    const uint64_t grow=UINT64_C(1)<<32;
+    const uint64_t full=(CIR_LIMIT+1)*grow+CIR_LIMIT;
+    if (ailig_module_main(215,0,0)!=grow ||
+        ailig_module_main(215,0,CIR_LIMIT)!=grow+CIR_LIMIT ||
+        ailig_module_main(215,0,UINT64_MAX)!=UINT64_MAX ||
+        ailig_module_main(215,8*grow+3,4)!=7 ||
+        ailig_module_main(215,8*grow+3,5)!=grow+8 ||
+        ailig_module_main(215,8*grow+8,0)!=UINT64_MAX ||
+        ailig_module_main(215,full,0)!=CIR_LIMIT ||
+        ailig_module_main(215,full,1)!=UINT64_MAX ||
+        ailig_module_main(215,full+grow,0)!=UINT64_MAX ||
+        ailig_module_main(223,8,0)!=9 || ailig_module_main(223,8,8)!=1 ||
+        ailig_module_main(223,8,9) || ailig_module_main(223,CIR_LIMIT+1,0) ||
+        ailig_module_main(231,0,0) || ailig_module_main(231,4,0)) return 0;
+    struct json_buf b={0}, empty={0};
+    append_json(&b,&empty);
+    emit(&b,"{}");
+    char hex[65];
+    seal(&b,3,"invalid",hex);
+    int ok=b.error==-2 && b.len==2 && !strcmp(b.data,"{}");
+    free(b.data);
+    return ok;
+}
+
+static int memory_decisions(void) {
+    for (unsigned end=1;end<=258;end++) {
+        for (unsigned i=0;i<end;i++) {
+            uint64_t next=i+1<end ? i+1 : UINT64_MAX;
+            if (ailig_declaration_body(64,i,end,0,0)!=next ||
+                ailig_declaration_body(64,i,end,1,0)!=(65536u|i)) return 0;
+        }
+    }
+    if (ailig_declaration_body(64,0,0,1,0)!=UINT64_MAX ||
+        ailig_declaration_body(64,0,259,1,0)!=UINT64_MAX ||
+        ailig_declaration_body(64,0,2,2,0)!=UINT64_MAX) return 0;
+    const uint64_t plans[]={0,0x060a09,0x070201,0x060801,11,UINT64_C(0x060504030201),0};
+    for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
+        if (ailig_declaration_body(65,i,0,0,0)!=plans[i]) return 0;
+    return 1;
+}
+
+static int slot_access(void) {
+    uint64_t slots[M4_MAX+2]={0};
+    for (unsigned i=0;i<M4_MAX+2;i++) {
+        uint64_t value=UINT64_MAX-i;
+        if (!slot_store(slots,i,value)) return 0;
+        if (slots[i]!=value) return 0;
+    }
+    for (unsigned i=0;i<M4_MAX+2;i++)
+        if (ailig_slot_read(slots,i)!=UINT64_MAX-i) return 0;
+    if (slot_store(slots,M4_MAX+2,1) || slot_store(slots,UINT32_MAX,1)) return 0;
+    struct m4 m={.param={"a","abcdefghZ"}};
+    strcpy(m.ops[0].id,"a");
+    strcpy(m.ops[1].id,"abcdefghY");
+    memset(m.ops[255].id,'x',63);
+    char longest[80];
+    snprintf(longest,sizeof longest,"%s:value",m.ops[255].id);
+    if (m4_find(&m,"param:a",0)!=0 || m4_find(&m,"param:abcdefghZ",0)!=1 ||
+        m4_find(&m,"a:value",1)!=2 || m4_find(&m,"abcdefghY:value",2)!=3 ||
+        m4_find(&m,longest,256)!=257 || m4_find(&m,longest,255)!=258 ||
+        m4_find(&m,"abcdefghY:value",1)!=258) return 0;
+    const char *invalid[]={"","param:","a","a:values","a:value:value","param:a:value",
+                           "param:abcdefghY","abcdefghZ:value","abcdefg:value","paramx:a"};
+    for (size_t i=0;i<sizeof invalid/sizeof *invalid;i++)
+        if (m4_find(&m,invalid[i],2)!=258) return 0;
+    const unsigned expired[]={0,1,4,3,4,4};
+    for (unsigned i=0;i<sizeof expired/sizeof *expired;i++)
+        if (ailig_declaration_body(58,i,0,0,0)!=expired[i]) return 0;
+    /* Index takes the pointer second, store takes it first. */
+    return ailig_declaration_body(59,M4_INDEX,1,0,0)==((UINT64_C(16)<<32)|(8<<16)) &&
+           ailig_declaration_body(59,2,1,0,0)==((UINT64_C(16)<<32)|8) &&
+           ailig_declaration_body(59,3,256,255,258)==((UINT64_C(2056)<<32)|2048) &&
+           !ailig_declaration_body(59,3,257,255,0) &&
+           !ailig_declaration_body(59,2,0,0,2) &&
+           !ailig_declaration_body(59,1,0,256,0);
+}
+
+static int output_contract(const char *path) {
+    char source[4096];
+    FILE *file=fopen(path,"rb");
+    if (!file) return 0;
+    size_t n=fread(source,1,sizeof source,file);
+    int complete=feof(file) && !ferror(file);
+    fclose(file);
+    struct layout_output cir={0}, assembly={0};
+    int ok=0;
+    if (!complete || !n || layout_freestanding_source(source,n,&cir) ||
+        !cir.data || !cir.length || cir.length!=strlen(cir.data)) goto done;
+    const uint64_t cap=CIR_LIMIT+1, plans[]={0,0,cap,0,cap+(cap<<32),cap<<32,UINT64_MAX};
+    for (unsigned i=0;i<7;i++) if (ailig_module_main(255,i,0)!=plans[i]) goto done;
+    char bytes[65536];
+    if (cir.length+2>sizeof bytes) goto done;
+    struct layout_output loan={bytes,0,cir.length};
+    bytes[cir.length]=42;
+    if (layout_freestanding_source(source,n,&loan)!=-2 || loan.length ||
+        loan.data!=bytes || bytes[cir.length]!=42) goto done;
+    loan.capacity++;
+    bytes[loan.capacity]=43;
+    if (layout_freestanding_source(source,n,&loan) || loan.length!=cir.length ||
+        memcmp(bytes,cir.data,cir.length+1) || bytes[loan.capacity]!=43) goto done;
+    layout_output_release(&loan);
+    if (loan.capacity || loan.data || loan.length) goto done;
+    char *owned=cir.data;
+    size_t length=cir.length;
+    if (layout_freestanding_source(source,n,&cir)!=-1 ||
+        layout_process_cir(owned,length,&cir)!=-1 ||
+        cir.data!=owned || cir.length!=length) goto done;
+    if (!layout_process_cir(owned,length-1,&assembly) ||
+        assembly.data || assembly.length) goto done;
+    if (layout_process_cir(owned,length,&assembly)) goto done;
+    layout_output_release(&cir);
+    layout_output_release(&cir);
+    if (cir.data || cir.length || !assembly.data || !assembly.length ||
+        assembly.length!=strlen(assembly.data)) goto done;
+    if (layout_freestanding_source(source,n,&cir) || cir.length!=length) goto done;
+    ok=1;
+done:
+    layout_output_release(&cir);
+    layout_output_release(&assembly);
+    return ok && !assembly.data && !assembly.length;
+}
+
+int main(int argc, char **argv) {
+    if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
+    if (!interface_decisions()) { fputs("invalid interface plan\n",stderr); return 1; }
+    if (!split_digest()) return 1;
+    if (!document_decisions()) { fputs("invalid document plan\n",stderr); return 1; }
+    if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
+    if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
+    if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
+    if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
+    if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }
+    if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
+        ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
+        return 1;
+    if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }
+    if (ailig_module_main(167,'0',((uint64_t)UINT32_MAX << 8) | 2) ||
+        ailig_module_main(175,7,7) || ailig_module_main(175,8,7) ||
+        ailig_module_main(175,0,UINT64_C(4294967296)) ||
+        ailig_module_main(175,1,UINT64_C(4294967296)) != UINT32_MAX ||
+        ailig_module_main(183,0,128) != 128 || ailig_module_main(183,128,255) ||
+        ailig_module_main(183,128,256) != 256 || ailig_module_main(183,UINT64_MAX,UINT64_MAX))
+        return 1;
+    const char *valid[] = {"{}", "[]", "{\"\":0,\"a\":[{},[],true,false,null]}",
+                           "[[1],{\"a\":1,\"aa\":2}]", "12345678901234567890"};
+    const char *bad[] = {"", "{", "[", "[}", "{]", "[1,]", "[,0]", "[1 2]",
+                         "{\"a\":0,}", "{\"a\":1,\"a\":2}", "{\"b\":0,\"a\":0}",
+                         "{\"a\"0}", "{\"a\":}", "{0:1}", "{\"a\":1]", "[]0",
+                         "0,", "00", "true ", "123456789012345678901", "\"\\n\""};
+    for (size_t i=0; i<sizeof(valid)/sizeof(*valid); ++i)
+        if (!accepts(valid[i])) { fprintf(stderr,"rejected %s\n",valid[i]); return 1; }
+    for (size_t i=0; i<sizeof(bad)/sizeof(*bad); ++i)
+        if (accepts(bad[i])) { fprintf(stderr,"accepted %s\n",bad[i]); return 1; }
+    if (!accepts("{\"a\":{\"z\":0},\"aa\":1}") ||
+        accepts("{\"aa\":0,\"a\":1}") || accepts("{\"\":0,\"\":1}") ||
+        accepts("{\"z\":{\"a\":0},\"b\":1}")) return 1;
+    /* Force repeated reallocations while an outer key is live. */
+    char wide[1024];
+    strcpy(wide, "{\"a\":[");
+    for (int i=0; i<300; ++i) strcat(wide, "0,");
+    strcat(wide, "0],\"b\":{}}");
+    if (!accepts(wide)) return 1;
+    wide[strlen(wide)-6] = 'a';
+    if (accepts(wide)) return 1;
+    char buf[140];
+    for (size_t n=32; n<=33; ++n) {
+        memset(buf,'[',n);
+        buf[n]='0';
+        memset(buf+n+1,']',n);
+        buf[2*n+1]=0;
+        if (accepts(buf) != (n==32)) return 1;
+    }
+    for (size_t n=128; n<=129; ++n) {
+        buf[0]='"';
+        memset(buf+1,'x',n);
+        buf[n+1]='"';
+        buf[n+2]=0;
+        if (accepts(buf) != (n==128)) return 1;
+    }
+    memset(buf,'a',97);
+    buf[97]=0;
+    if (identifier(buf)) return 1;
+    buf[96]=0;
+    if (!identifier(buf) || !identifier("a.b_c-9") || identifier("9a")) return 1;
+    puts("CIR syntax: containers, order, scalar limits and identifiers passed");
+    return 0;
+}

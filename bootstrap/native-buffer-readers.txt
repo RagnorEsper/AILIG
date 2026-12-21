@@ -1,0 +1,42 @@
+2026-12-21 | Linux x86-64 | base 7b23d66
+audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
+m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
+M9 assembled 508
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+borrowed_cell M9 CIR 6d63103c76b4a6a99aaf9ad52cf3d60000f65a79a82a988c4aac76f9748fb37d
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+indexed_buffer M9 CIR 1b1655d00067f21199409788651911039f445fe1d94049b8f4232ead60a31761
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+local_buffer M9 CIR 45591a24e9d352202bee3a882b7b597b27cdd7c221613242e092a3842dfd289e
+M9 emitter rejected: native memory requires an owned stack u64
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+M9 emission: incomplete
+Native readers: passed
+exit 0
+fe547423fc5e27329916874b5c79e448f053acec54c24f6bdf67915a5e1170cd  stage1/reader
+fe547423fc5e27329916874b5c79e448f053acec54c24f6bdf67915a5e1170cd  build/run1/stage2/reader
+fe547423fc5e27329916874b5c79e448f053acec54c24f6bdf67915a5e1170cd  build/run1/stage3/reader
+fe547423fc5e27329916874b5c79e448f053acec54c24f6bdf67915a5e1170cd  build/run2/stage2/reader
+fe547423fc5e27329916874b5c79e448f053acec54c24f6bdf67915a5e1170cd  build/run2/stage3/reader
+10476c4d7f1392f61dbb23a95c6988c40d278230ee6a92208729b1b9a181d85c  stage1/slot_read.s
+69902ea5ab9c7b0f9f98777d4a85584eeee445ec1b8601239e848c3a80f834df  stage1/slot_write.s
+bf85ad4fe54953f3e60f096796549803983849922ac47eb13ddc2766a3aa8697  stage1/slot_read.json
+05a82ccca1acb46b6a012a5e5f6414b07487e99c9c375ed8fd3990d0cd254859  stage1/slot_write.json

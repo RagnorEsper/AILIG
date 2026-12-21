@@ -1,24 +1,115 @@
 """Run the same functional cases against native recognizers."""
 from pathlib import Path
+import platform
+import signal
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from ailig import g_memory_0_4
+from ailig.backends.x86_64_scalar_0_1 import _assembly, canonical_bytes
 from tools.bootstrap import native, test_body, test_flow, test_graph, test_module, test_scan, test_signature
 from tools.bootstrap.lower import compile_tokens
 from tools.bootstrap.replay import replay
 
 
 class NativeTests(unittest.TestCase):
+    @unittest.skipUnless(platform.system() == "Linux", "uses GNU ld allocation wrappers")
+    def test_output_allocations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            configs = [("portable", [])]
+            if platform.machine() == "x86_64":
+                entry = root / "entry.o"
+                subprocess.run(["cc", "-Dmain=reader_main", "-c", "tools/bootstrap/linux_host.S",
+                                "-o", entry], check=True, cwd=native.ROOT)
+                configs.append(("native", ["-DAILIG_NATIVE_TEMP", entry,
+                                           "-Wl,--wrap=ailig_temp_resize"]))
+            for backend, flags in configs:
+                subprocess.run(["cc", *flags, "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                                "tools/bootstrap/test_output.c", "tools/bootstrap/scopes.c",
+                                root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
+                                "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
+                               cwd=native.ROOT, check=True)
+                for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
+                                "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
+                    with self.subTest(backend=backend, fixture=fixture):
+                        subprocess.run([root / "ownership", native.ROOT / fixture],
+                                       check=True, timeout=15)
+
+    @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64",
+                         "Linux AMD64 output mappings")
+    def test_output_arena(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            entry = root / "entry.o"
+            subprocess.run(["cc", "-Dmain=reader_main", "-c", "tools/bootstrap/linux_host.S",
+                            "-o", entry], check=True, cwd=native.ROOT)
+            imports = subprocess.check_output(["nm", "-u", entry], text=True)
+            self.assertNotIn("layout_output_release", imports)
+            self.assertNotIn(" free", imports)
+            subprocess.run(["cc", "-DAILIG_NATIVE_TEMP", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,-z,noexecstack", "tools/bootstrap/test_arena.c",
+                            "tools/bootstrap/scopes.c", entry, root / "bootstrap.o",
+                            "-o", root / "arena"], check=True, cwd=native.ROOT)
+            subprocess.run([root / "arena", native.ROOT / "bootstrap/storage/slot_write.ailig"],
+                           check=True, timeout=20)
+
     def test_rebuild(self):
-        # Only the initial pass of each build may use the reference parser.
+        # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
         with patch.object(reference, "compile_g_structured_0_3",
                           wraps=reference.compile_g_structured_0_3) as parser:
-            report = replay()
+            with patch.object(native, "assembly", wraps=native.assembly) as emitter:
+                report = replay()
+        self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write"})
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
+
+    def test_rebuild_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-Wl,-z,noexecstack", "tools/bootstrap/test_json.c",
+                            root / "bootstrap.o", "-o", root / "test-json"],
+                           cwd=native.ROOT, check=True)
+            subprocess.run([root / "test-json", native.ROOT / "bootstrap/storage/slot_write.ailig"],
+                           check=True, timeout=15)
+            seed = root / "stage1"
+            native.storage.link(root, seed)
+            check_slot_capacity(self, seed)
+            from tools.bootstrap.probe_inputs import prepare
+            fixtures = root / "probes"
+            prepare(fixtures)
+            out = root / "clean builds"
+            command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
+            subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
+            subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
+                            out / "run1/stage2/bootstrap.o", seed, root / "raw"],
+                           cwd=native.ROOT, check=True, timeout=30)
+            check_reader_buffers(self, seed, root / "buffers-stage1")
+            expected = (out / "run1/stage2/reader").read_bytes()
+            self.assertTrue(expected.startswith(b"\x7fELF"))
+            for run in ("run1", "run2"):
+                for stage in ("stage2", "stage3"):
+                    directory = out / run / stage
+                    self.assertEqual((directory / "reader").read_bytes(), expected)
+                    check_reader_buffers(self, directory / "reader", directory / "buffers")
+                    subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=directory,
+                                   check=True, stdout=subprocess.DEVNULL)
+                    for script in ("probe", "test_memory", "test_records", "test_buffers", "test_diagnostics", "test_amd64"):
+                        subprocess.run(["sh", f"tools/bootstrap/{script}.sh", directory / "reader",
+                                        fixtures, directory / script], cwd=native.ROOT,
+                                       check=True, timeout=30)
+            # An existing directory must never be reused as a clean run.
+            self.assertNotEqual(subprocess.run(command, cwd=native.ROOT,
+                                               capture_output=True).returncode, 0)
 
     def test_native_cases(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -35,6 +126,8 @@ class NativeTests(unittest.TestCase):
                         test = case(method)
                         # Inject the native callbacks instead of compiling the two oracles.
                         vars(test).update(vars(component))
+                        if case is test_body.BodyTests:
+                            test.validate_module = module.validate
                         test.setUp()
                         getattr(test, method)()
 
@@ -58,3 +151,206 @@ end
                 compile_tokens(module, source.replace(b"return n", b"return unknown"))
             with self.assertRaises(ValueError):
                 compile_tokens(module, source.replace(b"u64", b"u8"))
+
+
+# Shared backend and native reader probes. The pinned M9 is audited separately.
+FIXTURES = Path(__file__).with_name("fixtures")
+
+
+def source(name):
+    return (FIXTURES / (name + ".ailig")).read_text(encoding="utf-8")
+
+
+def compile_source(text, symbol="ailig_entry", traps=True, startup=False):
+    raw = canonical_bytes(g_memory_0_4.compile(text))
+    return _assembly(raw, terminal_traps=traps, entry_symbol=symbol,
+                     split_function=None, partition=None, provider_raw=None,
+                     export_provider=False, laboratory_startup=startup)[0]
+
+
+HARNESS = r"""
+#include <stdint.h>
+#include <sys/resource.h>
+extern uint64_t ailig_cell(uint64_t *,uint64_t);
+extern uint64_t ailig_index(uint64_t *,uint64_t);
+extern uint64_t ailig_local(uint64_t,uint64_t);
+extern uint64_t ailig_short(uint64_t,uint64_t);
+extern uint64_t ailig_put(uint64_t *,uint64_t,uint64_t);
+extern uint64_t ailig_write(uint64_t *,uint64_t);
+int main(int argc, char **argv) {
+    struct rlimit core = {0,0};
+    if (setrlimit(RLIMIT_CORE,&core)) return 99;
+    uint64_t values[32];
+    for (unsigned i=0; i<32; ++i) values[i]=UINT64_MAX-i;
+    if (argc == 2) {
+        switch (argv[1][0]) {
+            case 'a': ailig_index(values,32); break;
+            case 'b': ailig_index(values,UINT64_MAX); break;
+            case 'c': ailig_local(0,32); break;
+            case 'd': ailig_local(0,UINT64_MAX); break;
+            case 'e': ailig_cell(0,7); break;
+            case 'f': ailig_index((uint64_t *)((char *)values+1),0); break;
+            case 'g': ailig_index((uint64_t *)(UINTPTR_MAX-7),0); break;
+            case 'h': ailig_short(0,3); break;
+            case 'j': ailig_put(values,32,7); break;
+            case 'k': ailig_put(values,UINT64_MAX,7); break;
+            case 'l': ailig_put(0,0,7); break;
+            case 'i': ailig_write(values,32); break;
+        }
+        return 90;
+    }
+    for (unsigned i=0; i<32; ++i) {
+        if (ailig_index(values,i)!=UINT64_MAX-i || ailig_local(99,i)!=i) return 1;
+    }
+    if (ailig_cell(&values[0],42)!=42 || values[0]!=42) return 2;
+    if (ailig_write(values,31)!=31 || values[31]!=31 || values[30]!=UINT64_MAX-30) return 3;
+    if (ailig_put(values,31,UINT64_MAX)!=UINT64_MAX || values[31]!=UINT64_MAX ||
+        values[30]!=UINT64_MAX-30 || ailig_put(values,0,77)!=77 || values[0]!=77) return 5;
+    if (ailig_short(0,0)!=UINT64_MAX || ailig_short(0,2)!=17) return 4;
+    return 0;
+}
+"""
+
+
+def shortened(n, values):
+    return source("local_buffer").replace('"length":32', f'"length":{n}').replace(
+        "[" + ",".join(map(str, range(32))) + "]", "[" + ",".join(map(str, values)) + "]")
+
+
+def buffer_programs():
+    write = source("indexed_buffer").replace(
+        "fn main =", 'type unit = {"kind":"primitive","name":"unit"}\nfn main =').replace(
+        "let answer:", 'let stored:unit = ref.store {"effects":["memory"],"inputs":'
+        '[{"name":"reference","source":"cell:value","type":"ref"},'
+        '{"name":"value","source":"param:index","type":"u64"}]}\nlet answer:')
+    return {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
+                "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
+                "put": (native.ROOT / "bootstrap/storage/slot_write.ailig").read_text().replace(
+                    '"length":258', '"length":32'), "write": write}
+
+
+def build_harness(root, assembly):
+    (root / "probe.c").write_text(HARNESS)
+    (root / "probe.s").write_bytes(b"".join(assembly))
+    subprocess.run(["cc","-Wall","-Wextra","-Werror","-Wl,-z,noexecstack",
+                    "probe.c","probe.s","-o","probe"], cwd=root, check=True)
+
+
+def check_slot_capacity(test, reader):
+    source = buffer_programs()["put"]
+    load = next(line for line in source.splitlines() if line.startswith("let answer:"))
+    for count in (255, 256):
+        extra = [load.replace("answer:", f"v{i}:") for i in range(count-3)]
+        text = source.replace(load, "\n".join(extra + [load]))
+        raw = canonical_bytes(g_memory_0_4.compile(text))
+        expected = (0, compile_source(text)) if count == 255 else (1, b"")
+        for mode, data in (("--asm", text.encode()), ("--asm-cir", raw)):
+            run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=10)
+            test.assertEqual((run.returncode, run.stdout), expected, (mode, count))
+
+
+def check_reader_buffers(test, reader, directory):
+    assembly = []
+    for name, text in buffer_programs().items():
+        raw = canonical_bytes(g_memory_0_4.compile(text))
+        expected = compile_source(text)
+        for mode, data, output in (("--validate", text.encode(), b"ok\n"),
+                                   ("--cir", text.encode(), raw),
+                                   ("--check-cir", raw, b"ok\n"),
+                                   ("--asm", text.encode(), expected),
+                                   ("--asm-cir", raw, expected)):
+            run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=5)
+            test.assertEqual((run.returncode, run.stdout, run.stderr), (0, output, b""), (name,mode))
+            if mode == "--asm-cir":
+                assembly.append(run.stdout.replace(b"ailig_entry", ("ailig_"+name).encode()))
+        corrupted = raw.replace(b'"read_only":true', b'"read_only":false', 1)
+        test.assertNotEqual(raw, corrupted)
+        for mode in ("--check-cir", "--asm-cir"):
+            run = subprocess.run([reader, mode], input=corrupted, capture_output=True, timeout=5)
+            test.assertEqual(run.returncode, 1)
+            if mode == "--asm-cir":
+                test.assertFalse(run.stdout)
+    lines = source("local_buffer").splitlines()
+    i = next(i for i,line in enumerate(lines) if line.startswith("let released"))
+    lines[i-1], lines[i] = lines[i], lines[i-1]
+    invalid = ["\n".join(lines)+"\n", "\n".join(lines[:i-1]+lines[i:])+"\n",
+               shortened(512,range(512)), source("indexed_buffer").replace("param:index","param:buffer"),
+               source("local_buffer").replace("[0,1,2,", "[18446744073709551616,1,2,")]
+    free = 'let released:unit = mem.free {"effects":["memory"],"inputs":[{"name":"value","source":"param:cell","type":"ref"}]}'
+    invalid.append(source("borrowed_cell").replace("return {",free+"\nreturn {"))
+    invalid.append(source("local_buffer").replace("buffer:value","cell:value",1))
+    invalid.append(source("indexed_buffer").replace('"length":32','"length":0'))
+    put = buffer_programs()["put"]
+    invalid.extend([put.replace("param:value", "param:buffer"),
+                    put.replace('"name":"value","type":"u64"', '"name":"index","type":"u64"'),
+                    put.replace('"buf","u64","u64"', '"buf","u64"')])
+    for text in invalid:
+        run = subprocess.run([reader, "--asm"], input=text.encode(), capture_output=True, timeout=5)
+        test.assertEqual((run.returncode,run.stdout), (1,b""))
+    directory.mkdir()
+    build_harness(directory, assembly)
+    subprocess.run([directory/"probe"], check=True, timeout=5)
+    for mode in "abcdefghijkl":
+        run = subprocess.run([directory/"probe",mode], timeout=5)
+        test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
+
+
+@unittest.skipUnless((platform.system(), platform.machine()) == ("Linux", "x86_64"),
+                     "requires Linux x86-64 and GNU cc")
+class BufferTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        cls.binary = root / "probe"
+        build_harness(root, [compile_source(text, "ailig_"+name)
+                             for name, text in buffer_programs().items()])
+
+    def test_values(self):
+        subprocess.run([self.binary], check=True, timeout=5)
+
+    def test_traps(self):
+        for mode in "abcdefghijkl":
+            with self.subTest(mode=mode):
+                result = subprocess.run([self.binary,mode], timeout=5)
+                self.assertEqual(result.returncode,-signal.SIGILL)
+
+    def test_contract(self):
+        for name in ("indexed_buffer","borrowed_cell","local_buffer"):
+            with self.assertRaisesRegex(ValueError, "terminal traps"):
+                compile_source(source(name),traps=False)
+        with self.assertRaisesRegex(ValueError, "laboratory startup"):
+            compile_source(source("borrowed_cell"),startup=True)
+        with self.assertRaisesRegex(ValueError, "4096"):
+            compile_source(shortened(512,range(512)))
+
+    def test_lifetime(self):
+        lines = source("local_buffer").splitlines()
+        i = next(i for i,line in enumerate(lines) if line.startswith("let released"))
+        lines[i-1], lines[i] = lines[i], lines[i-1]
+        with self.assertRaisesRegex(ValueError, "expired"):
+            compile_source("\n".join(lines)+"\n")
+        with self.assertRaisesRegex(ValueError, "unreleased"):
+            compile_source("\n".join(lines[:i-1]+lines[i:])+"\n")
+
+    def test_public_emitter_matches_source_and_cir(self):
+        from hashlib import sha256
+        import shutil
+        from ailig.backends.x86_64_scalar_0_1 import emit
+
+        target = FIXTURES.parents[2] / "docs/fixtures/ailig_m3_target_abi_0_1.json"
+        assembler = Path(shutil.which("as")).resolve()
+        pin = sha256(assembler.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("borrowed_cell", "indexed_buffer", "local_buffer"):
+                with self.subTest(name=name):
+                    src = FIXTURES / (name + ".ailig")
+                    cir = root / "module.json"
+                    cir.write_bytes(canonical_bytes(g_memory_0_4.compile(source(name))))
+                    a, b = root / "source.o", root / "cir.o"
+                    emit(src, target, assembler, pin, a, source=True, terminal_traps=True)
+                    emit(cir, target, assembler, pin, b, terminal_traps=True)
+                    self.assertEqual(a.read_bytes(), b.read_bytes())
+                    self.assertEqual(a.read_bytes()[:4], b"\x7fELF")
