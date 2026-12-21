@@ -1137,3 +1137,32 @@ vazio ou comprimento acima de 64 MiB interrompe a emissão. Uma falha ao
 montar um descritor freestanding interrompe o processamento antes de ordenar
 a lista. A construção das operações, a ordenação, a formatação dos bytes
 e o cálculo dos hashes continuam no host C.
+
+### Regiões temporárias no Linux x86-64
+
+O leitor reconstruído usa AILIG_NATIVE_TEMP. A ação 263 recebe os tamanhos
+lógicos anterior e solicitado, cada um limitado a 128 MiB por região. Ela
+arredonda ambos para páginas de 4096 bytes. O valor anterior fica na metade
+baixa da resposta e o novo na alta. UINT64_MAX indica pedido inválido.
+
+A rotina ailig_temp_resize em linux_host.S executa mmap para criar uma
+região privada, mremap para redimensioná-la e munmap para liberá-la. Um
+pedido dentro da mesma página mantém o endereço. Após expansão bem-sucedida
+o endereço pode mudar. Se a expansão falhar, a região anterior permanece
+válida. O chamador deve informar a extensão anterior e atualizar o ponteiro
+apenas após o sucesso.
+
+São cobertos os buffers temporários JSON, o texto normalizado, as strings,
+os nós do parser CIR e os parâmetros de verificação. Os buffers de saída
+emprestados continuam separados. O adaptador portátil mantém realloc e free.
+As tabelas de símbolos, estruturas auxiliares e a formatação ainda dependem
+do host C. O custo mínimo de uma região nativa não vazia é uma página.
+O número de mapeamentos simultâneos também está sujeito aos limites do Linux.
+
+A verificação de identidade lê os dois intervalos canônicos em torno do
+campo de integridade. Isso elimina uma alocação temporária do comprimento do
+CIR escalar, até 64 MiB. O algoritmo SHA-256 ainda está implementado em C.
+O teste de reentrada exercita crescimento, redução, preservação dos bytes,
+recusa por limite e falha do sistema sob restrição de espaço virtual.
+O teste de propriedade verifica separadamente o adaptador portátil e o
+runtime de mapeamentos, inclusive sob falhas simuladas.

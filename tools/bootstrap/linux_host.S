@@ -599,6 +599,65 @@ reader_write:
     add $184,%rsp
     ret
 
+# Private temporary regions. The caller supplies the previous logical size.
+# Action 263 rounds both extents. A failed resize leaves the old mapping live.
+#ifndef TOKEN_ONLY
+.globl ailig_temp_resize
+.hidden ailig_temp_resize
+.type ailig_temp_resize,@function
+ailig_temp_resize:
+    push %rdi
+    mov $263,%edi
+    call ailig_module_main
+    pop %rdi
+    cmp $-1,%rax
+    je .LtempFail
+    mov %eax,%esi
+    shr $32,%rax
+    mov %rax,%rdx
+    test %rdi,%rdi
+    jnz .LtempExisting
+    test %rsi,%rsi
+    jnz .LtempFail
+    test %rdx,%rdx
+    jz .LtempFail
+    mov %rdx,%rsi
+    mov $3,%edx
+    mov $34,%r10d
+    mov $-1,%r8
+    xor %r9d,%r9d
+    mov $9,%eax
+    jmp .LtempCall
+.LtempExisting:
+    test %rsi,%rsi
+    jz .LtempFail
+    mov %rdi,%rax
+    cmp %rsi,%rdx
+    je .LtempReturn
+    test %rdx,%rdx
+    jz .LtempRelease
+    mov $1,%r10d  # MREMAP_MAYMOVE
+    mov $25,%eax
+.LtempCall:
+    syscall
+    test %rax,%rax
+    js .LtempFail
+.LtempReturn:
+    ret
+.LtempRelease:
+    mov $11,%eax
+    syscall
+    test %rax,%rax
+    jz .LtempReturn
+    # A non-null result signals a violated ownership contract on release.
+    mov %rdi,%rax
+    ret
+.LtempFail:
+    xor %eax,%eax
+    ret
+.size ailig_temp_resize,.-ailig_temp_resize
+#endif
+
 #ifdef TOKEN_ONLY
 .globl _start
 _start:

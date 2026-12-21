@@ -1,7 +1,25 @@
 /* Re-enter the Linux reader without process teardown masking lost mappings. */
 #include <fcntl.h>
+#include <stdint.h>
 #include <sys/resource.h>
 #include <unistd.h>
+
+extern void *ailig_temp_resize(void *,size_t,size_t);
+
+static int check_regions(void) {
+    if (ailig_temp_resize(NULL,0,0) || ailig_temp_resize(NULL,1,2) ||
+        ailig_temp_resize(NULL,0,SIZE_MAX)) return 1;
+    unsigned char *p=ailig_temp_resize(NULL,0,1);
+    if (!p || *p || ailig_temp_resize(p,1,4096)!=p) return 2;
+    p[0]=37;
+    p[4095]=42;
+    p=ailig_temp_resize(p,4096,8193);
+    if (!p || p[0]!=37 || p[4095]!=42 || p[8192]) return 3;
+    if (ailig_temp_resize(p,8193,134217729) || p[4095]!=42) return 4;
+    p=ailig_temp_resize(p,8193,4096);
+    if (!p || p[4095]!=42 || ailig_temp_resize(p,4096,0)) return 5;
+    return 0;
+}
 
 extern int reader_main(int, char **);
 static int invoke(char *mode, char *path) {
@@ -10,7 +28,7 @@ static int invoke(char *mode, char *path) {
 }
 
 int main(int argc, char **argv) {
-    if (argc!=2) return 1;
+    if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
     int sink=open("/dev/null",O_WRONLY), full=open("/dev/full",O_WRONLY);
@@ -23,6 +41,11 @@ int main(int argc, char **argv) {
     /* The source and token arena fits, but the two output regions do not. */
     limit.rlim_cur=64UL<<20;
     if (setrlimit(RLIMIT_AS,&limit) || dup2(sink,1)<0) return 7;
+    unsigned char *small=ailig_temp_resize(NULL,0,4096);
+    if (!small) return 9;
+    *small=99;
+    if (ailig_temp_resize(small,4096,96UL<<20) || *small!=99 ||
+        ailig_temp_resize(small,4096,0)) return 10;
     if (invoke("--asm",argv[1])!=2 || invoke("--validate",argv[1])) return 8;
     return 0;
 }

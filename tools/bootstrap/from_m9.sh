@@ -22,11 +22,11 @@ done
 # reader from the verified scalar components to translate the two helpers.
 mkdir "$root/stage1/tmp"
 as --64 -o "$root/tmp/seed.o" - < "$root/stage1/bootstrap.s"
-cc -DAILIG_SEED_STORAGE -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+cc -DAILIG_SEED_STORAGE -DAILIG_NATIVE_TEMP -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
    "$host/linux_host.S" "$host/scopes.c" "$root/tmp/seed.o" -o "$root/tmp/seed"
 sh "$host/compile_storage.sh" "$root/tmp/seed" "$root/stage1"
 as --64 -o "$root/stage1/bootstrap.o" - < "$root/stage1/bootstrap.s"
-cc -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+cc -DAILIG_NATIVE_TEMP -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
    "$host/linux_host.S" "$host/scopes.c" "$root/stage1/bootstrap.o" -o "$root/stage1/reader"
 sha256sum "$root/stage1/reader"
 sh "$host/rebuild.sh" "$root/stage1/reader" "$root/build"

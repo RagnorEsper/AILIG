@@ -64,7 +64,7 @@ for run in 1 2; do
         done
         sh "$host/compile_storage.sh" "$previous" "$dir"
         as --64 -o "$dir/bootstrap.o" - < "$dir/bootstrap.s"
-        cc -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+        cc -DAILIG_NATIVE_TEMP -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
             "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
         check_reader "$dir/reader"
         for name in $components; do

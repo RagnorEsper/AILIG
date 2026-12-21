@@ -737,3 +737,7 @@ Sobre 197ac4f, os três formatos passaram a compartilhar a finalização de inte
 ## 2026-12-21 — M10-A, memória das saídas
 
 Sobre e991c86, o plano M10 foi dividido em cinco etapas. A entrada Linux passou de quatro para três importações layout. As cinco reconstruções do leitor coincidiram. Foram simuladas 268 falhas de alocação no modo dinâmico e 241 no modo emprestado. A ligação sem C ainda falha.
+
+## 2026-12-21 — M10-A, temporários Linux
+
+Sobre b599d70, o leitor passou a usar regiões temporárias nativas e a verificar a identidade do CIR sem copiar o documento inteiro. Os cinco leitores foram idênticos. As 50 comparações com o leitor anterior preservaram as saídas. Foram conferidos 136 hashes dos dez documentos com hashlib. A ligação sem C ainda aponta três importações.

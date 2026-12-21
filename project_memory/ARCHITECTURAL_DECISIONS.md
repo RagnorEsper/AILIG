@@ -142,3 +142,7 @@ Usar o byte baixo da ação 239 para perfil e nome da função e o bit 8 para o 
 ## 2026-12-21 — M10-A, memória das saídas
 
 A ação 255 dimensiona as saídas do runtime Linux. Uma região por saída e um único mmap por invocação impedem alias entre CIR e assembly. O controlador libera o mapeamento na saída. O limite por região é 64 MiB mais NUL. Adaptadores externos podem continuar solicitando alocação dinâmica. Registrar o custo de espaço virtual e auditar separadamente a dependência de C dos temporários.
+
+## 2026-12-21 — M10-A, temporários Linux
+
+Dimensionar regiões privadas de até 128 MiB por meio da ação 263. Ao redimensionar, preservar o mapeamento antigo em caso de erro. Manter separados os temporários nativos, as saídas emprestadas e as saídas dinâmicas dos adaptadores. Ler dois intervalos no cálculo de identidade em vez de concatená-los em memória.

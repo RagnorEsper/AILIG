@@ -40,7 +40,7 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     if (p->used == p->capacity) {
         size_t cap = ailig_module_main(183, p->used, 4 * MAX_ITEMS);
         if (cap <= p->used || cap > 4 * MAX_ITEMS) { p->limit = 1; return 0; }
-        struct cj *next = realloc(p->nodes, cap * sizeof(*next));
+        struct cj *next = ailig_temp_resize(p->nodes,p->capacity*sizeof(*next),cap*sizeof(*next));
         if (!next) { p->limit = 1; return 0; }
         p->nodes = next;
         p->capacity = cap;
@@ -194,7 +194,7 @@ static int identifier(const char *s) {
     return 1;
 }
 
-static int identity(node v, const char *field, const char *schema, char *scratch) {
+static int identity(node v, const char *field, const char *schema) {
     node hash = member(v, field), ro = member(v, "read_only");
     if (!hash || !hash->text || hash->bytes != 66 || !ro || *ro->raw != 't' ||
         strcmp(str_field(v, "schema"), schema) || hash == v + 2) return 0;
@@ -202,16 +202,14 @@ static int identity(node v, const char *field, const char *schema, char *scratch
     size_t prefix = (size_t)((hash - 1)->raw - v->raw) - 1;
     const char *tail = hash->raw + hash->bytes;
     size_t suffix = (size_t)(v->raw + v->bytes - tail);
-    memcpy(scratch, v->raw, prefix);
-    memcpy(scratch + prefix, tail, suffix);
     char digest[65];
-    sha256_hex(scratch, prefix + suffix, digest);
+    sha256_parts(v->raw,prefix,tail,suffix,digest);
     return !strcmp(digest, hash->text);
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
 struct cir_check {
-    char *scratch;
+    size_t params_capacity;
     const char *hash[4];
     struct scope *signatures;
     struct records *functions, *blocks;
@@ -278,7 +276,7 @@ static int check_types(struct cir_check *c, node types) {
     const char *prev = "";
     for (node t = types + 1; t < types + types->span; t += t->span) {
         if (!shape(t,"profile read_only schema type type_sha256") ||
-            !identity(t,"type_sha256","ailig.language-type-descriptor/0.3",c->scratch)) return 0;
+            !identity(t,"type_sha256","ailig.language-type-descriptor/0.3")) return 0;
         const char *hash = str_field(t,"type_sha256");
         node type = member(t,"type");
         uint64_t kind = ailig_declaration_body(50,primitive_type(type),cj_before(prev,hash),
@@ -302,10 +300,12 @@ static int check_types(struct cir_check *c, node types) {
 static int declare_ports(struct cir_check *c, struct records *table, const char *name,
                          node args, unsigned result, int signature) {
     if (!array_node(args) || !ailig_declaration_body(42,table->params_used,args->count,0,0)) return 0;
-    if (args->count) {
-        struct parameter *p = realloc(c->params, args->count * sizeof(*p));
+    if (args->count>c->params_capacity) {
+        struct parameter *p = ailig_temp_resize(c->params,c->params_capacity*sizeof(*p),
+                                                args->count*sizeof(*p));
         if (!p) { c->limit = 1; return 0; }
         c->params = p;
+        c->params_capacity=args->count;
     }
     const char *prev = "";
     size_t i = 0;
@@ -325,7 +325,7 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
 
 static int check_interface(struct cir_check *c, node api, node entries) {
     if (!shape(api,"functions module module_sha256 profile read_only schema types") ||
-        !identity(api,"module_sha256","ailig.typed-module-interface/0.3",c->scratch) ||
+        !identity(api,"module_sha256","ailig.typed-module-interface/0.3") ||
         !identifier(str_field(api,"module")) || strcmp(str_field(api,"profile"),"pure") ||
         !check_types(c,member(api,"types")) || !array_node(entries) || !entries->count) return 0;
     node functions = member(api,"functions");
@@ -487,7 +487,7 @@ static int check_block(struct cir_check *c, node v, const char *fn, unsigned res
 
 static int check_body(struct cir_check *c, node body, node api, size_t index) {
     if (!shape(body,"blocks body_sha256 entry_block function interface read_only schema") ||
-        !identity(body,"body_sha256","ailig.structured-function-body/0.3",c->scratch)) return 0;
+        !identity(body,"body_sha256","ailig.structured-function-body/0.3")) return 0;
     node copy = member(body,"interface"), blocks = member(body,"blocks");
     const char *fn = str_field(body,"function"), *entry = str_field(body,"entry_block");
     if (copy->bytes != api->bytes || memcmp(copy->raw,api->raw,api->bytes) ||
@@ -524,7 +524,7 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
 static int check_linked(struct cir_check *c) {
     node root = c->root;
     if (!shape(root,"bodies entrypoints interface linked_sha256 read_only schema") ||
-        !identity(root,"linked_sha256","ailig.structured-linked-module/0.3",c->scratch)) return 0;
+        !identity(root,"linked_sha256","ailig.structured-linked-module/0.3")) return 0;
     node api = member(root,"interface"), bodies = member(root,"bodies");
     if (!check_interface(c,api,member(root,"entrypoints")) || !array_node(bodies) ||
         bodies->count != records_count(c->functions)) return 0;
@@ -549,7 +549,7 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
     if (!output_ready(assembly)) return -1;
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
-    struct cj_parser p = {.src=data, .size=length, .strings=malloc(length)};
+    struct cj_parser p = {.src=data, .size=length, .strings=ailig_temp_resize(NULL,0,length)};
     if (!p.strings) return -2;
     memcpy(p.strings,data,length);
     int status = -1;
@@ -563,19 +563,18 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
             goto finished;
         }
         if (p.has_null) goto finished;
-        struct cir_check c = {.root=p.nodes, .scratch=malloc(length),
+        struct cir_check c = {.root=p.nodes,
                               .signatures=scope_new(), .functions=records_new()};
-        if (!c.scratch || !c.signatures || !c.functions) c.limit = 1;
+        if (!c.signatures || !c.functions) c.limit = 1;
         if (!c.limit && check_linked(&c)) status = assembly ? assembly_amd64(&c,assembly) : 0;
         if (c.limit) status = -2;
-        free(c.scratch);
-        free(c.params);
+        temp_release(c.params,c.params_capacity*sizeof(*c.params));
         scope_free(c.signatures);
         records_free(c.functions);
     }
 finished:
-    free(p.nodes);
-    free(p.strings);
+    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    temp_release(p.strings,length);
     return p.limit ? -2 : status;
 }
 

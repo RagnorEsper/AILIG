@@ -170,6 +170,21 @@ static int interface_decisions(void) {
     return valid;
 }
 
+static int split_digest(void) {
+    char data[130], left[130], right[130], expected[65], actual[65];
+    for (size_t i=0;i<sizeof data;i++) data[i]=(char)i;
+    for (size_t n=0;n<=sizeof data;n++) {
+        sha256_hex(data,n,expected);
+        for (size_t i=0;i<=n;i++) {
+            memcpy(left,data,i);
+            memcpy(right,data+i,n-i);
+            sha256_parts(left,i,right,n-i,actual);
+            if (strcmp(actual,expected)) return 0;
+        }
+    }
+    return 1;
+}
+
 static int document_decisions(void) {
     const uint64_t grow=UINT64_C(1)<<32;
     const uint64_t full=(CIR_LIMIT+1)*grow+CIR_LIMIT;
@@ -296,6 +311,7 @@ done:
 int main(int argc, char **argv) {
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
     if (!interface_decisions()) { fputs("invalid interface plan\n",stderr); return 1; }
+    if (!split_digest()) return 1;
     if (!document_decisions()) { fputs("invalid document plan\n",stderr); return 1; }
     if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }

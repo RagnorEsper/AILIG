@@ -289,7 +289,7 @@ static void freestanding_api(struct json_buf *api, enum document_kind kind,
          "\"module\":\"%s\"",hashes[0],module);
     finish_interface(api,kind,sorted,count);
 done:
-    for (unsigned i=0;i<count;i++) free(types[i].json.data);
+    for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
 }
 
 static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
@@ -365,8 +365,8 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     emit(out,"{\"bodies\":[");
     append_json(out,&body);
     finish_document(out,DOC_MEMORY,NULL,&api);
-    free(body.data);
-    free(api.data);
+    discard_json(&body);
+    discard_json(&api);
 }
 
 /* Keep the checked addresses in their own slots. Values never become pointers. */
@@ -446,13 +446,15 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output_buffer(output);
     char *copy=NULL;
+    size_t copy_size=0;
     int rc=-1;
     if (!m) return -2;
     if (root) {
         if (!(record ? r_decode(&projection,root) : m4_decode(m,root))) goto done;
     } else {
         if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
-        copy=malloc(length+2);
+        copy_size=length+2;
+        copy=ailig_temp_resize(NULL,0,copy_size);
         if (!copy) { rc=-2; goto done; }
         size_t n=0;
         for (size_t i=0;i<length;i++) {
@@ -489,8 +491,8 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         output_finish(output,&result,rc);
     }
 done:
-    free(canonical.data);
-    free(copy);
+    discard_json(&canonical);
+    temp_release(copy,copy_size);
     free(m);
     return rc;
 }

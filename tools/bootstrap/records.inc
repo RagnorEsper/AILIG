@@ -198,9 +198,9 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
     append_json(out,&body);
     finish_document(out,DOC_RECORD,NULL,&api);
 done:
-    for (unsigned i=0;i<7;i++) free(types[i].data);
-    free(api.data);
-    free(body.data);
+    for (unsigned i=0;i<7;i++) discard_json(&types[i]);
+    discard_json(&api);
+    discard_json(&body);
 }
 
 static void r_assembly(struct json_buf *out, const struct projection *p) {

@@ -38,6 +38,20 @@ void __wrap_free(void *p) {
     __real_free(p);
 }
 
+#ifdef AILIG_NATIVE_TEMP
+void *__real_ailig_temp_resize(void *,size_t,size_t);
+void *__wrap_ailig_temp_resize(void *old,size_t used,size_t requested) {
+    if (requested && ++calls==fail_at) return NULL;
+    void *p=__real_ailig_temp_resize(old,used,requested);
+    if (!old && p) ++live;
+    if (old && !requested) {
+        if (!live || p) abort();
+        --live;
+    }
+    return p;
+}
+#endif
+
 static int attempt(const char *source, size_t size, int borrowed) {
     char a[65536], b[65536];
     struct layout_output cir={0}, assembly={0};

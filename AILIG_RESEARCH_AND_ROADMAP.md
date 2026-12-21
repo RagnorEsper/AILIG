@@ -436,8 +436,8 @@ deste subconjunto ainda usa um host C. O compilador completo depende de Python.
 | M10-E · Bootstrap autônomo | Recompilar o compilador completo com suas próprias fontes em ambiente Linux limpo, auditar a ligação e publicar evidência reproduzível. |
 
 **Etapa ativa** — M10-A. As saídas Linux já usam regiões emprestadas
-controladas pelo runtime. Faltam a gestão dos temporários e as primitivas
-de cópia e manipulação de strings. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+controladas pelo runtime. A ação 263 dimensiona os [temporários do leitor](bootstrap/README.md#regiões-temporárias-no-linux-x86-64).
+Faltam as tabelas de escopos e símbolos, estruturas auxiliares, cópia e strings. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

@@ -20,16 +20,24 @@ class NativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             native.build(root)
-            subprocess.run(["cc", "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                            "tools/bootstrap/test_output.c", "tools/bootstrap/scopes.c",
-                            root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
-                            "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
-                           cwd=native.ROOT, check=True)
-            for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
-                            "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
-                with self.subTest(fixture=fixture):
-                    subprocess.run([root / "ownership", native.ROOT / fixture],
-                                   check=True, timeout=15)
+            configs = [("portable", [])]
+            if platform.machine() == "x86_64":
+                entry = root / "entry.o"
+                subprocess.run(["cc", "-Dmain=reader_main", "-c", "tools/bootstrap/linux_host.S",
+                                "-o", entry], check=True, cwd=native.ROOT)
+                configs.append(("native", ["-DAILIG_NATIVE_TEMP", entry,
+                                           "-Wl,--wrap=ailig_temp_resize"]))
+            for backend, flags in configs:
+                subprocess.run(["cc", *flags, "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                                "tools/bootstrap/test_output.c", "tools/bootstrap/scopes.c",
+                                root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
+                                "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
+                               cwd=native.ROOT, check=True)
+                for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
+                                "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
+                    with self.subTest(backend=backend, fixture=fixture):
+                        subprocess.run([root / "ownership", native.ROOT / fixture],
+                                       check=True, timeout=15)
 
     @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64",
                          "Linux AMD64 output mappings")
@@ -43,7 +51,7 @@ class NativeTests(unittest.TestCase):
             imports = subprocess.check_output(["nm", "-u", entry], text=True)
             self.assertNotIn("layout_output_release", imports)
             self.assertNotIn(" free", imports)
-            subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            subprocess.run(["cc", "-DAILIG_NATIVE_TEMP", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-Wl,-z,noexecstack", "tools/bootstrap/test_arena.c",
                             "tools/bootstrap/scopes.c", entry, root / "bootstrap.o",
                             "-o", root / "arena"], check=True, cwd=native.ROOT)

@@ -5,7 +5,29 @@
 #include "sha256.h"
 
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
-struct json_buf { char *data; size_t len, cap; int error, borrowed; };
+struct json_buf { char *data; size_t len, cap; int error, borrowed, heap_output; };
+
+/* Only temporary objects use the mapping ABI. Portable and ctypes clients
+   retain the original heap ownership contract for published outputs. */
+#ifdef AILIG_NATIVE_TEMP
+extern void *ailig_temp_resize(void *,size_t,size_t);
+#else
+static void *ailig_temp_resize(void *p, size_t old, size_t size) {
+    (void)old;
+    if (!size) { free(p); return NULL; }
+    return realloc(p,size);
+}
+#endif
+
+static void temp_release(void *p, size_t size) {
+    if (p && ailig_temp_resize(p,size,0)) abort();
+}
+
+static void discard_json(struct json_buf *b) {
+    if (b->borrowed) return;
+    if (b->heap_output) free(b->data);
+    else temp_release(b->data,b->cap);
+}
 
 static int output_ready(const struct layout_output *out) {
     return !out || (!out->length && out->capacity<=CIR_LIMIT+1 &&
@@ -13,7 +35,7 @@ static int output_ready(const struct layout_output *out) {
 }
 
 static struct json_buf output_buffer(const struct layout_output *out) {
-    if (!out || !out->capacity) return (struct json_buf){0};
+    if (!out || !out->capacity) return (struct json_buf){.heap_output=1};
     return (struct json_buf){.data=out->data,.cap=out->capacity,.borrowed=1};
 }
 
@@ -21,7 +43,7 @@ static void output_finish(struct layout_output *out, struct json_buf *buf, int s
     if (!status) {
         out->data=buf->data;
         out->length=buf->len;
-    } else if (!buf->borrowed) free(buf->data);
+    } else discard_json(buf);
 }
 
 /* Action 215 returns the committed length and a growth flag. The capacity
@@ -38,7 +60,7 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
         uint64_t plan = ailig_module_main(23, b->len, more);
         if (plan < *next || plan > CIR_LIMIT) { b->error = -2; return 0; }
         size_t cap = (size_t)plan + 1; /* trailing NUL outside payload */
-        char *p = realloc(b->data, cap);
+        char *p = b->heap_output ? realloc(b->data,cap) : ailig_temp_resize(b->data,b->cap,cap);
         if (!p) { b->error = -2; return 0; }
         b->data = p;
         b->cap = cap;
@@ -338,7 +360,7 @@ static void emit_block(struct json_buf *b, const struct layout *l, size_t start,
     emit(b, "],\"terminator\":");
     if (!b->error) emit_term(b, &w, &l->rows[term]);
     emit(b, "}");
-    free(params.data);
+    discard_json(&params);
     scope_free(w.ids);
 }
 
@@ -419,7 +441,7 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
     finish_interface(interface,DOC_SCALAR,sorted,pos);
     status = interface->error ? interface->error : entries->error;
 done:
-    for (size_t i = 0; i < n; ++i) free(signatures[i].json.data);
+    for (size_t i = 0; i < n; ++i) discard_json(&signatures[i].json);
     free(signatures);
     free(sorted);
     return status;
@@ -477,15 +499,15 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
         emit_body(&body, l, i, types, &interface);
         if (i) emit(&linked, ",");
         append_json(&linked, &body);
-        free(body.data);
+        discard_json(&body);
     }
     finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;
 done:
     output_finish(output,&linked,status);
-    for (size_t i = 0; i < 3; ++i) free(types[i].json.data);
-    free(interface.data);
-    free(entries.data);
+    for (size_t i = 0; i < 3; ++i) discard_json(&types[i].json);
+    discard_json(&interface);
+    discard_json(&entries);
     return status;
 }
 
