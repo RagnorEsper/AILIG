@@ -1,22 +1,22 @@
 HOST_START
-a2fca5201a53bb933374dd911129a8d52109b332bb8d5daa36303a25f0e2b11a  /prior
+12938f15dfd58f27da0b9336e0f8a7d5285c9ed9e36582f58e0d6bd58782470a  /prior
 058c39be1240aa3730debfeb1186070354d398e62b066a4ac436c410d1d1f353  tools/bootstrap/test_tokens.sh
-e78560b6f076d8c21d726332a39f21fa9d66bccdb54570ef4d959aca28050b23  /tokens/tokens
+e11091a21f42088c4888dccbcdcc84e71486978d26e41adc04b67c528d53e4c9  /tokens/tokens
 Tokens: 10 matching streams and statuses, no imports
 TOKENS_EXIT=0
-e78560b6f076d8c21d726332a39f21fa9d66bccdb54570ef4d959aca28050b23  /tokens2/tokens
+e11091a21f42088c4888dccbcdcc84e71486978d26e41adc04b67c528d53e4c9  /tokens2/tokens
 Tokens: 10 matching streams and statuses, no imports
 FULL_EXIT=0
 c7c1015b38dccf8fd1005c34f9639c72db3823febdfde4f70d6a4097bb0ef34b  tools/bootstrap/prepare_m9.py
 83cc68eb44d9c6c942fca30f8adbd34261256fcb3ef91a7cff0b0729bfed7e96  tools/bootstrap/from_m9.sh
 028457603c77844f9d53415dd3a4cf0438b43d89236f622f8eb7249ce31b7af9  tools/bootstrap/audit_host.sh
-802c9fbd54526706d307cdf54a40843b69936b52fd1f8b2948d9af3fd86643c8  m9inputs/SHA256SUMS
+2f6e4087d57914216d90aeb1875809c58696818a29a8167b5b57a8af19825e63  m9inputs/SHA256SUMS
 0000000000004d0a T ailig_declaration_body
 000000000000ec7f T ailig_declaration_signature
 00000000000146ab T ailig_flow_main
 0000000000015b21 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
-000000000001772d T ailig_module_main
+0000000000017f8d T ailig_module_main
 000000000001004f T ailig_value_main
                  U free
                  U layout_freestanding_source

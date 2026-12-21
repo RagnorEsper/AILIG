@@ -22,7 +22,15 @@ static int cj_take(struct cj_parser *p, char c) {
 /* Only unsigned integers, booleans, unescaped printable ASCII strings,
    sorted objects and arrays occur in the canonical bootstrap subset. */
 static int cj_parse(struct cj_parser *p, unsigned depth) {
-    if (depth > 32 || p->pos == p->size) return 0;
+    if (p->pos == p->size) return 0;
+    /* Zero padding cannot complete a truncated literal. */
+    size_t left = p->size - p->pos;
+    uint64_t word = 0;
+    for (size_t i = 0; i < 5 && i < left; ++i)
+        word |= (uint64_t)(unsigned char)p->src[p->pos+i] << (8*i);
+    enum { OBJECT = 1, ARRAY, STRING, NIL, TRUE_WORD, FALSE_WORD, ZERO, POSITIVE };
+    uint64_t kind = ailig_module_main(111, word, depth);
+    if (!kind || kind > POSITIVE) return 0;
     if (p->used == p->capacity) {
         if (p->used >= 4 * MAX_ITEMS) { p->limit = 1; return 0; }
         size_t cap = p->used ? p->used * 2 : 128;
@@ -32,16 +40,15 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
         p->capacity = cap;
     }
     size_t index = p->used++, begin = p->pos;
-    char c = p->src[begin];
     uint32_t count = 0;
     const char *text = NULL;
-    if (c == '{' || c == '[') {
-        char close = c == '{' ? '}' : ']';
+    if (kind == OBJECT || kind == ARRAY) {
+        char close = kind == OBJECT ? '}' : ']';
         ++p->pos;
         const char *prev = NULL;
         if (!cj_take(p, close)) {
             do {
-                if (c == '{') {
+                if (kind == OBJECT) {
                     size_t key = p->used;
                     if (p->pos == p->size || p->src[p->pos] != '"' ||
                         !cj_parse(p, depth + 1) || !cj_take(p, ':')) return 0;
@@ -54,28 +61,27 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
             } while (cj_take(p, ','));
             if (!cj_take(p, close)) return 0;
         }
-    } else if (cj_take(p, '"')) {
-        text = p->strings + p->pos;
-        while (p->pos < p->size && p->src[p->pos] != '"') {
-            unsigned char ch = p->src[p->pos++];
-            if (ch < 32 || ch > 126 || ch == '\\' || p->pos - begin > 129) return 0;
-        }
-        if (!cj_take(p, '"')) return 0;
-        p->strings[p->pos-1] = 0;
-    } else if (c == 'n') {
-        if (p->size - begin < 4 || memcmp(p->src + begin,"null",4)) return 0;
-        p->has_null = 1;
-        p->pos += 4;
-    } else if (c == 't' || c == 'f') {
-        size_t n = c == 't' ? 4 : 5;
-        if (n > p->size - begin || memcmp(p->src + begin, c == 't' ? "true" : "false", n)) return 0;
-        p->pos += n;
-    } else if (c >= '0' && c <= '9') {
+    } else if (kind == STRING || kind == POSITIVE) {
+        int quoted = kind == STRING;
         ++p->pos;
-        if (c != '0') while (p->pos < p->size && p->src[p->pos] >= '0' &&
-                             p->src[p->pos] <= '9') ++p->pos;
-        if (p->pos - begin > 20) return 0;
-    } else return 0;
+        if (quoted) text = p->strings + p->pos;
+        while (p->pos < p->size) {
+            uint64_t step = ailig_module_main(quoted ? 119 : 127,
+                (unsigned char)p->src[p->pos], p->pos - begin - quoted);
+            if (!step) break;
+            if (step != 1) return 0;
+            ++p->pos;
+        }
+        if (quoted) {
+            if (!cj_take(p, '"')) return 0;
+            p->strings[p->pos-1] = 0;
+        }
+    } else {
+        size_t width = kind == ZERO ? 1 : kind == FALSE_WORD ? 5 : 4;
+        if (width > left) return 0;
+        if (kind == NIL) p->has_null = 1;
+        p->pos += width;
+    }
     p->nodes[index] = (struct cj){p->src + begin, text, p->pos - begin, p->used - index, count};
     return 1;
 }

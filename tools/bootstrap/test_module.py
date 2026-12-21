@@ -27,6 +27,23 @@ class ModuleTests(unittest.TestCase, driver.Module):
         self.assertEqual(result["status"], "succeeded")
         return result["receipt"]["result"]["value"]
 
+    def test_json_scalars(self):
+        for prefix, kind in (
+            (b"{", 1), (b"[", 2), (b'"', 3), (b"null,", 4),
+            (b"true]", 5), (b"false", 6), (b"0", 7), (b"9", 8),
+            (b"fals", 0), (b"Null", 0), (b"tru", 0), (b"-1", 0),
+        ):
+            self.assertEqual(self.step(111, int.from_bytes(prefix, "little"), 32), kind)
+        self.assertEqual(self.step(111, 123, 33), 0)
+        for byte, length, expected in (
+            (31, 0, driver.BAD), (32, 0, 1), (92, 0, driver.BAD),
+            (126, 127, 1), (127, 0, driver.BAD), (34, 128, 0), (65, 128, driver.BAD),
+        ):
+            self.assertEqual(self.step(119, byte, length), expected)
+        self.assertEqual(self.step(127, 48, 19), 1)
+        self.assertEqual(self.step(127, 57, 20), driver.BAD)
+        self.assertEqual(self.step(127, 44, 20), 0)
+
     def test_input_dispatch(self):
         for mode, size, expected in (
             (0, 1048576, 0), (0, 1048577, 7), (1, 8, 1), (1, 9, 6),

@@ -228,7 +228,10 @@ end
             self.assertEqual((result.returncode, result.stdout), (1, b"invalid\n"))
 
         for data in (b"", raw[:-1], raw + b" ", raw.replace(b'"literal":7', b'"literal":8'),
-                     b'{"a":1,"a":2}', b"[" * 40 + b"]" * 40, b"{}", b"null"):
+                     b'{"a":1,"a":2}', b"[" * 40 + b"]" * 40, b"{}", b"null",
+                     b'{"a":01}', b'{"a":fals}', b'{"a":tru}', b'{"a":nul}',
+                     b'{"a":123456789012345678901}', b'{"a":"' + b"x"*129 + b'"}',
+                     b'{"a":"bad\x00"}', b'{"a":"bad\\escape"}'):
             reject(data)
 
         def sign(obj, key):

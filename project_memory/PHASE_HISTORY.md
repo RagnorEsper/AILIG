@@ -604,3 +604,7 @@ O host Linux x86-64 fornece main, E/S e reserva de fonte, CIR de entrada e token
 ## 2026-12-20 · Controle da leitura (base 5a5d654)
 
 O leitor Linux usa as ações 95 e 103 de AILIG e coordenação em assembly. O executável de tokens dispensa C e libc. O leitor completo ainda depende de layout_validate_tokens, layout_freestanding_source, layout_process_cir, free e strlen. Ver bootstrap/native-host.txt para as duas comparações de tokens e a auditoria. M10 aberto.
+
+## 2026-12-20 · Leitura do CIR (base e5089d5)
+
+A classificação dos valores JSON do CIR e os limites de profundidade, strings e números passaram para AILIG (ações 111, 119 e 127). A árvore e os separadores ainda são tratados em C. Comparação de layout_check_cir com a versão anterior em 1.488 entradas, incluindo os oito módulos válidos, cortes, mutações e bytes pseudoaleatórios. Nenhuma diferença de status. Ver bootstrap/native-linux.txt e bootstrap/native-probes.txt.
