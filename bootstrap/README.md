@@ -490,8 +490,12 @@ valores permanece separada. A ação 135 decide se o próximo byte
 fecha o contêiner, inicia uma chave ou valor, separa elementos ou delimita
 o valor de uma chave. O estado distingue o primeiro membro do membro
 obrigatório após uma vírgula. A ação 143 valida os bytes dos identificadores
-de até 96 bytes. O código em check_cir.inc mantém a árvore e a pilha de
-chamadas, compara a ordem das chaves e aplica as transições. O escopo é
+de até 96 bytes. A ação 151 recebe um byte de cada chave e retorna 0 para
+rejeitar, 1 para aceitar a ordem ou 2 para continuar em prefixo comum.
+Zero termina a chave. A ação 159 recebe profundidade e direção (1 entra,
+0 retorna). UINT64_MAX marca saída da raiz ou excesso na descida.
+O host check_cir.inc mantém 33 quadros indexados de 0 a 32, avança os
+bytes e armazena a árvore sem recursão. Os índices sobrevivem a realloc. O escopo é
 o CIR do bootstrap.
 
 Para verificar a sintaxe sem depender da rejeição posterior do esquema,

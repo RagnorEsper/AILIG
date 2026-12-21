@@ -78,3 +78,8 @@ Para reconstruir o subconjunto sem o controlador Python, consulte a
 [execução em Linux isolado](../bootstrap/README.md#reconstrução-sem-python-e-rust).
 Use o ELF inicial identificado em bootstrap/native-linux.txt e um diretório
 novo. Preserve a distinção entre este resultado e o aceite do compilador completo.
+
+Para a revisão com ações 151 e 159, use o ZIP Linux interno do artefato
+17181427249 da execução 50195304738 e prepare_m9.py conforme bootstrap/README.md.
+O ELF histórico anterior não implementa essas ações. Verifique o manifesto,
+execute from_m9.sh e test_json.c. Retome pelos estados e metadados da árvore.

@@ -59,3 +59,10 @@ Decisão — Separar a conformidade contínua da comparação de desempenho. A v
 A referência de comparação usa a árvore Git de `ailig/` e o commit que passou na CI. Os programas e o medidor do piloto ficam fora dessa árvore. Toda medição inclui a validação funcional. As respostas de modelos e a telemetria informada são avaliadas separadamente dos controles determinísticos.
 
 O ensaio exploratório preserva em commits distintos o compromisso dos enunciados e as primeiras respostas. Correções posteriores têm contagem própria. Manter separadas a contagem local sobre texto canônico e a telemetria de uso informada pelo provedor.
+
+## M10 · Quadros do CIR
+
+Os quadros guardam índices na árvore porque realloc pode mover os nós.
+A raiz ocupa o índice de profundidade 0. A ação 159 calcula a transição
+e o host verifica o índice antes de acessar os 33 quadros. A comparação
+incremental usa o terminador zero apenas no subconjunto ASCII sem escapes.

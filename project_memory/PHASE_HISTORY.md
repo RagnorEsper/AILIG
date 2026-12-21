@@ -612,3 +612,16 @@ A classificação dos valores JSON do CIR e os limites de profundidade, strings 
 ## 2026-12-20 · Estrutura do CIR (base da46009)
 
 As ações 135 e 143 decidem a pontuação de objetos e listas e validam identificadores. A pilha de análise, a árvore e a comparação de chaves permanecem em C. O teste isolado tools/bootstrap/test_json.c verificou a sintaxe antes do esquema. Foram comparadas 1.488 entradas com a base sem divergência de status. Ver bootstrap/native-linux.txt e bootstrap/native-host.txt. M10 aberto.
+
+## 2026-12-21 · Parser iterativo do CIR (base 7bdff26)
+
+Ações 151 e 159 em bootstrap/module.ailig. Removida a recursão de cj_parse.
+O teste test_json.c cobre ordem, prefixos, chaves vazias, escopos aninhados e
+realocação. Passou com ASan e UBSan (detecção de vazamentos indisponível).
+Em 20.000 comparações locais com a base, a aceitação coincidiu para um
+objeto aninhado sob 0 a 35 listas e mutações de um byte, com repetições.
+O ZIP Linux M9 do artefato 17181427249 passou na verificação de prepare_m9.py.
+from_m9.sh confirmou CIR, assembly e binários idênticos nos estágios 1–3
+das duas séries no mesmo ambiente Linux. SHA-256 do leitor
+`c0d8b4dd9c18fd44ea57bad1670e7e835df501965332e3d95d6ebf18f22f4dd7`.
+M10 aberto. Reprodução externa pendente.

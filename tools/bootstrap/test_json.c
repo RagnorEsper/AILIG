@@ -25,6 +25,17 @@ int main(void) {
         if (!accepts(valid[i])) { fprintf(stderr,"rejected %s\n",valid[i]); return 1; }
     for (size_t i=0; i<sizeof(bad)/sizeof(*bad); ++i)
         if (accepts(bad[i])) { fprintf(stderr,"accepted %s\n",bad[i]); return 1; }
+    if (!accepts("{\"a\":{\"z\":0},\"aa\":1}") ||
+        accepts("{\"aa\":0,\"a\":1}") || accepts("{\"\":0,\"\":1}") ||
+        accepts("{\"z\":{\"a\":0},\"b\":1}")) return 1;
+    /* Force repeated reallocations while an outer key is live. */
+    char wide[1024];
+    strcpy(wide, "{\"a\":[");
+    for (int i=0; i<300; ++i) strcat(wide, "0,");
+    strcat(wide, "0],\"b\":{}}");
+    if (!accepts(wide)) return 1;
+    wide[strlen(wide)-6] = 'a';
+    if (accepts(wide)) return 1;
     char buf[140];
     for (size_t n=32; n<=33; ++n) {
         memset(buf,'[',n);

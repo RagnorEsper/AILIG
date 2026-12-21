@@ -21,7 +21,13 @@ static int cj_take(struct cj_parser *p, char c) {
 
 /* Only unsigned integers, booleans, unescaped printable ASCII strings,
    sorted objects and arrays occur in the canonical bootstrap subset. */
-static int cj_parse(struct cj_parser *p, unsigned depth) {
+struct cj_frame {
+    size_t index;
+    const char *prev;
+    unsigned kind, state;
+};
+
+static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     if (p->pos == p->size) return 0;
     /* Zero padding cannot complete a truncated literal. */
     size_t left = p->size - p->pos;
@@ -40,39 +46,12 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
         p->capacity = cap;
     }
     size_t index = p->used++, begin = p->pos;
-    uint32_t count = 0;
+    *f = (struct cj_frame){.index=index};
+    p->nodes[index] = (struct cj){.raw=p->src + begin};
     const char *text = NULL;
     if (kind == OBJECT || kind == ARRAY) {
-        /* States 1/2 start an object/array, 3/4 require a key/value,
-           5/6 follow a value and 7 follows a key. Never consume EOF. */
-        enum { CLOSE = 1, KEY, VALUE, COMMA, COLON };
-        unsigned state = (unsigned)kind;
-        const char *prev = NULL;
+        f->kind = f->state = (unsigned)kind;
         ++p->pos;
-        for (;;) {
-            if (p->pos == p->size) return 0;
-            unsigned char c = p->src[p->pos];
-            uint64_t action = ailig_module_main(135, c, state);
-            if (action == CLOSE) {
-                ++p->pos;
-                break;
-            }
-            if (action == KEY) {
-                size_t key = p->used;
-                if (!cj_parse(p, depth + 1)) return 0;
-                const char *name = p->nodes[key].text;
-                if (!name || (prev && strcmp(prev, name) >= 0)) return 0;
-                prev = name;
-                state = 7;
-            } else if (action == VALUE) {
-                if (!cj_parse(p, depth + 1)) return 0;
-                ++count;
-                state = (unsigned)kind + 4;
-            } else if (action == COMMA || action == COLON) {
-                ++p->pos;
-                state = action == COLON ? 4 : (unsigned)kind + 2;
-            } else return 0;
-        }
     } else if (kind == STRING || kind == POSITIVE) {
         int quoted = kind == STRING;
         ++p->pos;
@@ -94,8 +73,65 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
         if (kind == NIL) p->has_null = 1;
         p->pos += width;
     }
-    p->nodes[index] = (struct cj){p->src + begin, text, p->pos - begin, p->used - index, count};
+    p->nodes[index].text = text;
     return 1;
+}
+
+/* Zero terminates both printable-ASCII keys. Only equal nonzero bytes
+   permit another read. */
+static int cj_before(const char *a, const char *b) {
+    for (;;) {
+        uint64_t order = ailig_module_main(151, (unsigned char)*a, (unsigned char)*b);
+        if (order != 2) return order == 1;
+        ++a;
+        ++b;
+    }
+}
+
+static int cj_parse(struct cj_parser *p, unsigned depth) {
+    /* Keep indices, never pointers into the reallocatable node array. */
+    struct cj_frame frames[33];
+    if (depth || !cj_start(p, 0, frames)) return 0;
+    for (;;) {
+        struct cj_frame *f = frames + depth;
+        if (f->kind) {
+            enum { CLOSE = 1, KEY, VALUE, COMMA, COLON };
+            if (p->pos == p->size) return 0;
+            unsigned char c = p->src[p->pos];
+            uint64_t action = ailig_module_main(135, c, f->state);
+            if (action == KEY || action == VALUE) {
+                uint64_t child = ailig_module_main(159, depth, 1);
+                if (child >= 33 || child != depth + 1) return 0;
+                if (action == KEY) f->state = 7;
+                else {
+                    ++p->nodes[f->index].count;
+                    f->state = f->kind + 4;
+                }
+                depth = (unsigned)child;
+                if (!cj_start(p, depth, frames + depth)) return 0;
+                continue;
+            }
+            if (action == COMMA || action == COLON) {
+                ++p->pos;
+                f->state = action == COLON ? 4 : f->kind + 2;
+                continue;
+            }
+            if (action != CLOSE) return 0;
+            ++p->pos;
+        }
+        struct cj *v = p->nodes + f->index;
+        v->bytes = (p->src + p->pos) - v->raw;
+        v->span = p->used - f->index;
+        uint64_t parent = ailig_module_main(159, depth, 0);
+        if (!depth) return parent == UINT64_MAX;
+        if (parent != depth - 1) return 0;
+        depth = (unsigned)parent;
+        struct cj_frame *outer = frames + depth;
+        if (outer->state == 7) {
+            if (!v->text || (outer->prev && !cj_before(outer->prev, v->text))) return 0;
+            outer->prev = v->text;
+        }
+    }
 }
 
 static int shape(node v, const char *keys) {

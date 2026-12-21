@@ -494,7 +494,52 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block names(action:u64,first:u64,second:u64)
     let name:u64 = 143
     let identifier:bool = u64.eq action name
-    branch identifier then namebyte(first,second) else classification(action,first,second)
+    branch identifier then namebyte(first,second) else ordering(action,first,second)
+  block ordering(action:u64,first:u64,second:u64)
+    let code:u64 = 151
+    let match:bool = u64.eq action code
+    branch match then comparekeys(first,second) else nesting(action,first,second)
+  block comparekeys(a:u64,b:u64)
+    let less:bool = u64.lt a b
+    branch less then ordered() else prefix(a,b)
+  block ordered()
+    let accept:u64 = 1
+    return accept
+  block prefix(a:u64,b:u64)
+    let zero:u64 = 0
+    let equal:bool = u64.eq a b
+    let more:bool = u64.lt zero a
+    let next:bool = call logicaland equal more
+    branch next then advancekey() else invalidkey()
+  block advancekey()
+    let step:u64 = 2
+    return step
+  block invalidkey()
+    let reject:u64 = 0
+    return reject
+  block nesting(action:u64,first:u64,second:u64)
+    let code:u64 = 159
+    let match:bool = u64.eq action code
+    branch match then stack(first,second) else classification(action,first,second)
+  block stack(depth:u64,event:u64)
+    let zero:u64 = 0
+    let pop:bool = u64.eq event zero
+    branch pop then ascend(depth) else descend(depth)
+  block ascend(depth:u64)
+    let one:u64 = 1
+    let parent:u64 = u64.sub.wrapping depth one
+    return parent
+  block descend(depth:u64)
+    let max:u64 = 32
+    let room:bool = u64.lt depth max
+    branch room then pushframe(depth) else ascendzero()
+  block ascendzero()
+    let sentinel:u64 = 18446744073709551615
+    return sentinel
+  block pushframe(depth:u64)
+    let one:u64 = 1
+    let child:u64 = u64.add.wrapping depth one
+    return child
   block namebyte(c:u64,index:u64)
     let result:u64 = call jsonname c index
     return result
