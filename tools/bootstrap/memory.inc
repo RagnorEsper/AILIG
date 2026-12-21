@@ -163,13 +163,28 @@ static int m4_valid_name(const char *s) {
     return identifier(s) && !strpbrk(s,".-");
 }
 
-static int m4_check(struct m4 *m, unsigned *types) {
+/* Stage zero alone needs these two direct accesses to compile their
+   replacements. All subsequent stages require the generated definitions. */
+_Static_assert(M4_MAX+2 == 258, "slot_read.ailig array extent");
+#ifdef AILIG_SEED_STORAGE
+static uint64_t ailig_slot_read(uint64_t *slots, uint64_t index) { return slots[index]; }
+static uint64_t ailig_slot_write(uint64_t *cell, uint64_t value) { return *cell=value; }
+#else
+extern uint64_t ailig_slot_read(uint64_t *, uint64_t);
+extern uint64_t ailig_slot_write(uint64_t *, uint64_t);
+#endif
+
+static void slot_store(uint64_t *slots, unsigned index, uint64_t type) {
+    ailig_slot_write(slots+index,type);
+}
+
+static int m4_check(struct m4 *m, uint64_t *types) {
     if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
         !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
     if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
     if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
-    types[0]=m->parameter;
-    types[1]=M4_NUM;
+    slot_store(types,0,m->parameter);
+    slot_store(types,1,M4_NUM);
     unsigned live=0, allocation=0;
     m->base=(unsigned)ailig_module_main(87,0,(m->count+2)*8);
     m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
@@ -185,17 +200,17 @@ static int m4_check(struct m4 *m, unsigned *types) {
         if (m->array && v->kind==1) {
             if (allocation || !m->length || m->length>512) return 0;
             allocation=i+2;
-            types[allocation]=M4_BUF;
+            slot_store(types,allocation,M4_BUF);
             live=1;
             continue;
         }
         v->first=m4_find(m,v->x,i);
         v->second=m4_find(m,v->y,i);
         if (!v->kind || v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
-        unsigned second=*v->y ? types[v->second] : 0;
+        unsigned second=*v->y ? ailig_slot_read(types,v->second) : 0;
         if (v->kind==M4_INDEX) {
-            if (ailig_declaration_body(55,types[v->first],second,0,0)!=M4_REF) return 0;
-            types[i+2]=M4_REF;
+            if (ailig_declaration_body(55,ailig_slot_read(types,v->first),second,0,0)!=M4_REF) return 0;
+            slot_store(types,i+2,M4_REF);
             continue;
         }
         if ((v->kind==2 || v->kind==4) && !m->unit) return 0;
@@ -204,22 +219,22 @@ static int m4_check(struct m4 *m, unsigned *types) {
             if (v->kind==4) {
                 if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
                 for (unsigned j=allocation;j<i+2;j++)
-                    if (types[j]==M4_REF || types[j]==M4_BUF) types[j]=M4_RELEASED;
-                types[i+2]=M4_UNIT;
+                    slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0));
+                slot_store(types,i+2,M4_UNIT);
                 live=0;
                 continue;
             }
         }
-        uint64_t result=ailig_declaration_body(35,v->kind,types[v->first],second,
+        uint64_t result=ailig_declaration_body(35,v->kind,ailig_slot_read(types,v->first),second,
                                               m->parameter==M4_NUM ? live : 1);
         if (result<1 || result>3) return 0;
-        types[i+2]=(unsigned)result;
+        slot_store(types,i+2,(unsigned)result);
         if (result==M4_REF) live++;
-        if (v->kind==4) { types[v->first]=M4_RELEASED; live--; }
+        if (v->kind==4) { slot_store(types,v->first,M4_RELEASED); live--; }
     }
     if (m->array && !allocation) return 0;
     m->ret=m4_find(m,m->result,m->count);
-    return m->ret<m->count+2 && ailig_declaration_body(35,5,types[m->ret],0,live)==1;
+    return m->ret<m->count+2 && ailig_declaration_body(35,5,ailig_slot_read(types,m->ret),0,live)==1;
 }
 
 /* Hash and sort the distinct descriptors for a single exported main. */
@@ -348,7 +363,11 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     emit(out,"    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n");
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        unsigned dst=(i+2)*8;
+        if (v->kind==4) continue; /* Release affects validation only. */
+        uint64_t plan=ailig_declaration_body(59,v->kind,v->first,i,v->second);
+        unsigned pointer=plan & 65535, scalar=(plan>>16) & 65535, dst=plan>>32;
+        if (!dst || dst>=m->base || pointer>=dst || scalar>=dst ||
+            ((pointer|scalar|dst)&7)) { out->error=-1; return; }
         switch (v->kind) {
         case 1:
             for (unsigned j=0;j<m->length;j++)
@@ -360,17 +379,16 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
             emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
                  "    cmpq $%u, %%rax\n    jae ailig_entry_invalid_buffer\n"
                  "    leaq (%%rcx,%%rax,8), %%rax\n    movq %%rax, %u(%%rsp)\n",
-                 8*v->second,8*v->first,m->length,dst);
+                 pointer,scalar,m->length,dst);
             break;
         case 2:
             emit(out,"    movq %u(%%rsp), %%rcx\n    movq %u(%%rsp), %%rax\n"
-                 "    movq %%rax, (%%rcx)\n",8*v->first,8*v->second);
+                 "    movq %%rax, (%%rcx)\n",pointer,scalar);
             break;
         case 3:
             emit(out,"    movq %u(%%rsp), %%rcx\n    movq (%%rcx), %%rax\n"
-                 "    movq %%rax, %u(%%rsp)\n",8*v->first,dst);
+                 "    movq %%rax, %u(%%rsp)\n",pointer,dst);
             break;
-        case 4: break; /* Stack lifetime was checked before emission. */
         default: out->error=-1; return;
         }
     }
@@ -405,7 +423,7 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 static int freestanding_process(int record, const char *data, size_t length, node root, char **output) {
     struct m4 *m=calloc(1,sizeof(*m));
     struct projection projection={0};
-    unsigned types[M4_MAX+2]={0};
+    uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result={0};
     char *copy=NULL;
     int rc=-1;

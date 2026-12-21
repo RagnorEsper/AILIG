@@ -18,6 +18,13 @@ export TMPDIR=$root/tmp
 for name in $components; do
     cat "$inputs/$name.s" >> "$root/stage1/bootstrap.s"
 done
+# The pinned M9 cannot emit an external reference. Build a temporary
+# reader from the verified scalar components to translate the two helpers.
+mkdir "$root/stage1/tmp"
+as --64 -o "$root/tmp/seed.o" - < "$root/stage1/bootstrap.s"
+cc -DAILIG_SEED_STORAGE -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+   "$host/linux_host.S" "$host/scopes.c" "$root/tmp/seed.o" -o "$root/tmp/seed"
+sh "$host/compile_storage.sh" "$root/tmp/seed" "$root/stage1"
 as --64 -o "$root/stage1/bootstrap.o" - < "$root/stage1/bootstrap.s"
 cc -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
    "$host/linux_host.S" "$host/scopes.c" "$root/stage1/bootstrap.o" -o "$root/stage1/reader"
@@ -30,7 +37,7 @@ for run in run1 run2; do
             cmp "$inputs/$name.json" "$dir/$name.json"
             cmp "$inputs/$name.s" "$dir/$name.s"
         done
-        for item in bootstrap.s bootstrap.o reader; do
+        for item in slot_read.json slot_write.json slot_read.s slot_write.s bootstrap.s bootstrap.o reader; do
             cmp "$root/stage1/$item" "$dir/$item"
         done
     done

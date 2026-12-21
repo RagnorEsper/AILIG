@@ -146,7 +146,29 @@ static int policy(void) {
            ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
 }
 
+static int slot_access(void) {
+    uint64_t slots[M4_MAX+2]={0};
+    for (unsigned i=0;i<M4_MAX+2;i++) {
+        uint64_t value=UINT64_MAX-i;
+        slot_store(slots,i,value);
+        if (slots[i]!=value) return 0;
+    }
+    for (unsigned i=0;i<M4_MAX+2;i++)
+        if (ailig_slot_read(slots,i)!=UINT64_MAX-i) return 0;
+    const unsigned expired[]={0,1,4,3,4,4};
+    for (unsigned i=0;i<sizeof expired/sizeof *expired;i++)
+        if (ailig_declaration_body(58,i,0,0,0)!=expired[i]) return 0;
+    /* Index takes the pointer second, store takes it first. */
+    return ailig_declaration_body(59,M4_INDEX,1,0,0)==((UINT64_C(16)<<32)|(8<<16)) &&
+           ailig_declaration_body(59,2,1,0,0)==((UINT64_C(16)<<32)|8) &&
+           ailig_declaration_body(59,3,256,255,258)==((UINT64_C(2056)<<32)|2048) &&
+           !ailig_declaration_body(59,3,257,255,0) &&
+           !ailig_declaration_body(59,2,0,0,2) &&
+           !ailig_declaration_body(59,1,0,256,0);
+}
+
 int main(void) {
+    if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
     if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
     if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }

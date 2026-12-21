@@ -453,7 +453,65 @@ export fn body(event:u64,expected:u64,output:u64,state:u64,word:u64) -> u64
   block bufferlife(event:u64,expected:u64,output:u64,state:u64,word:u64)
     let code:u64 = 57
     let match:bool = u64.eq event code
-    branch match then releasebuffer(expected,output,state,word) else dataop(event,expected,output,state,word)
+    branch match then releasebuffer(expected,output,state,word) else expirestorage(event,expected,output,state,word)
+  block expirestorage(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 58
+    let match:bool = u64.eq event code
+    branch match then expireslot(expected) else slotplan(event,expected,output,state,word)
+  block slotplan(event:u64,expected:u64,output:u64,state:u64,word:u64)
+    let code:u64 = 59
+    let match:bool = u64.eq event code
+    branch match then accessplan(expected,output,state,word) else dataop(event,expected,output,state,word)
+  block accessplan(code:u64,first:u64,index:u64,second:u64)
+    let limit:u64 = 256
+    let inside:bool = u64.lt index limit
+    let two:u64 = 2
+    let dest:u64 = u64.add.wrapping index two
+    branch inside then bufferop(code,dest,first,second) else cirinvalid()
+  block bufferop(code:u64,dest:u64,first:u64,second:u64)
+    let one:u64 = 1
+    let alloc:bool = u64.eq code one
+    let zero:u64 = 0
+    branch alloc then packaccess(dest,zero,zero) else bufferinput(code,dest,first,second)
+  block bufferinput(code:u64,dest:u64,first:u64,second:u64)
+    let known:bool = u64.lt first dest
+    let load:u64 = 3
+    let read:bool = u64.eq code load
+    branch known then bufferread(code,dest,first,read,second) else cirinvalid()
+  block bufferread(code:u64,dest:u64,first:u64,read:bool,second:u64)
+    let zero:u64 = 0
+    branch read then packaccess(dest,first,zero) else bufferpair(code,dest,first,second)
+  block bufferpair(code:u64,dest:u64,first:u64,second:u64)
+    let known:bool = u64.lt second dest
+    branch known then bufferorder(code,dest,first,second) else cirinvalid()
+  block bufferorder(code:u64,dest:u64,first:u64,second:u64)
+    let store:u64 = 2
+    let write:bool = u64.eq code store
+    branch write then packaccess(dest,first,second) else bufferindex(code,dest,first,second)
+  block bufferindex(code:u64,dest:u64,first:u64,second:u64)
+    let index:u64 = 5
+    let indexed:bool = u64.eq code index
+    branch indexed then packaccess(dest,second,first) else cirinvalid()
+  block packaccess(dest:u64,pointer:u64,scalar:u64)
+    let scale:u32 = 3
+    let middle:u32 = 19
+    let high:u32 = 35
+    let a:u64 = u64.shl pointer scale
+    let b:u64 = u64.shl scalar middle
+    let c:u64 = u64.shl dest high
+    let inputs:u64 = u64.or a b
+    let plan:u64 = u64.or inputs c
+    return plan
+  block expireslot(tag:u64)
+    let cell:u64 = 2
+    let buffer:u64 = 5
+    let released:u64 = 4
+    let a:bool = u64.eq tag cell
+    let b:bool = u64.eq tag buffer
+    let revoke:bool = call logicalor a b
+    branch revoke then done(released) else keepslot(tag)
+  block keepslot(tag:u64)
+    return tag
   block releasebuffer(active:u64,allocation:u64,extra:u64,source:u64)
     let zero:u64 = 0
     let one:u64 = 1

@@ -110,3 +110,7 @@ escalares, uma alocação local de vetor e referências derivadas. AILIG
 valida o par índice/referência e o quadro de pilha e autoriza a liberação
 somente pelo proprietário ativo. A opção --readers-only mantém o controle
 histórico visível e permite testar o avanço dos leitores separadamente.
+
+## 2026-12-21 — M10, tabela de tipos
+
+Preservar o ZIP M9. Limitar os acessos diretos em C à tabela de tipos ao leitor temporário com AILIG_SEED_STORAGE. Os estágios 1 a 3 ligam as duas funções de memória compiladas e comparam fonte e CIR. O host ainda fornece o endereço da célula de escrita.

@@ -71,6 +71,24 @@ def build(directory, reader=None):
         cir[name] = hashlib.sha256(encoded).hexdigest()
         asm[name] = hashlib.sha256(code).hexdigest()
         parts.append(code)
+    # Independent development seed. Later passes must compile both memory
+    # functions with the previous reader, just like the shell rebuild.
+    for name in ("slot_read", "slot_write"):
+        raw = (ROOT / "bootstrap/storage" / f"{name}.ailig").read_bytes()
+        if reader is None:
+            from ailig import g_memory_0_4
+            from ailig.backends.x86_64_scalar_0_1 import _assembly
+            encoded = canonical_bytes(g_memory_0_4.compile(raw.decode()))
+            code = _assembly(encoded, terminal_traps=True, entry_symbol="ailig_entry",
+                             split_function=None, partition=None, provider_raw=None,
+                             export_provider=False)[0]
+        else:
+            encoded = subprocess.check_output([reader, "--cir"], input=raw)
+            code = subprocess.check_output([reader, "--asm-cir"], input=encoded)
+        inputs[name] = hashlib.sha256(raw).hexdigest()
+        cir[name] = hashlib.sha256(encoded).hexdigest()
+        asm[name] = hashlib.sha256(code).hexdigest()
+        parts.append(code.replace(b"ailig_entry", f"ailig_{name}".encode()))
     lib = directory / "bootstrap.so"
     subprocess.run(["as", "--64", "-o", directory / "bootstrap.o", "-"],
                    input=b"".join(parts), check=True)

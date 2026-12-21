@@ -369,7 +369,7 @@ python -m tools.bootstrap.replay --isolated
 
 A primeira linha valida arquivos no subconjunto experimental e devolve
 JSON com os resultados. O código de saída é 1 se algum arquivo for
-rejeitado. Somente os seis componentes locais fixos são compilados para
+rejeitado. Somente os componentes locais fixos são compilados para
 execução. Os arquivos fornecidos como argumentos são tratados como dados.
 
 O [controlador](../tools/bootstrap/driver.py) é independente de unittest.
@@ -438,7 +438,7 @@ sh tools/bootstrap/from_m9.sh m9inputs ./build-m10
 sh tools/bootstrap/test_amd64.sh ./build-m10/stage1/reader probes ./exec-amd64
 ```
 
-Com entradas confiáveis, a VM monta os seis componentes e liga o host Linux e a ponte C.
+Com entradas confiáveis, a VM monta os seis componentes escalares. O [leitor temporário](#tabela-de-tipos-em-ailig) acrescenta duas funções de memória antes da ligação do estágio 1.
 As duas séries comparam CIR, assembly, objeto e executáveis dos estágios
 1 a 3. A igualdade vale para o subconjunto de bootstrap com a mesma
 cadeia GNU. O evento 37 de declaration verifica operações de bool, u32 e
@@ -976,3 +976,23 @@ leitores, compara bytes com o backend de desenvolvimento e verifica
 interrupções e entradas inválidas. A integração ainda usa memory.inc.
 O próximo passo é mover o tratamento de referências e o planejamento de
 acessos para AILIG, mantendo a comparação com o backend de desenvolvimento.
+
+## Tabela de tipos em AILIG
+
+O ZIP M9 aceita o CIR das funções de memória, mas seu emissor não cobre
+referências emprestadas. Por isso, `from_m9.sh` liga os seis componentes
+escalares com `AILIG_SEED_STORAGE` apenas para criar um leitor temporário.
+Ele traduz [slot_read](storage/slot_read.ailig) e [slot_write](storage/slot_write.ailig).
+O [script](../tools/bootstrap/compile_storage.sh) compara o assembly obtido
+da fonte e do CIR antes de renomear as entradas. A partir do estágio 1,
+os oito componentes são ligados sem essa opção. Cada leitor seguinte recompila
+as duas funções. O [registro](native-buffer-readers.txt) inclui os hashes dos cinco leitores.
+
+O host reserva 258 posições de 64 bits para dois parâmetros e até 256 operações.
+AILIG lê por índice e grava pela referência à célula selecionada pelo host.
+O evento 58 invalida os tipos de referência e vetor durante a liberação do único
+vetor local. O evento 59 valida a ordem dos operandos e devolve deslocamentos
+em bytes em três campos de 16 bits, do menos ao mais significativo (referência,
+segundo operando e destino). C ainda resolve nomes, percorre as posições e
+escreve as instruções. A igualdade das reconstruções não demonstra autonomia
+do host nem suporte a vários proprietários.
