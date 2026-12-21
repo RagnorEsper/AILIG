@@ -198,7 +198,7 @@ reader_write:
 # Private ABI: r13 source, r15 length, r12 mode, r14 token arena,
 # rbx token count. Main retains only the mapping (r13, rbp) after return.
 .Lcontroller:
-    sub $136,%rsp
+    sub $152,%rsp
     mov %rcx,%r14
     xor %ebx,%ebx
     mov %r12,%rsi
@@ -212,7 +212,9 @@ reader_write:
     test %rax,%rax
     jnz .Lbad
 #else
+    # Owned outputs at 112 (CIR) and 128 (assembly), each {data, length}.
     movq $0,112(%rsp)
+    movq $0,120(%rsp)
     cmp $3,%eax
     je .LinputCir
     cmp $5,%eax
@@ -437,13 +439,11 @@ reader_write:
     test %eax,%eax
     jnz .Lchecked
 .Lemit:
-    mov 112(%rsp),%rbx
-    test %rbx,%rbx
+    lea 112(%rsp),%rbx
+    mov (%rbx),%rdi
+    test %rdi,%rdi
     jz .Lbad
-    mov %rbx,%rdi
-    call strlen
-    mov %rax,%rsi
-    mov %rbx,%rdi
+    mov 8(%rbx),%rsi
     cmp $4,%r12d
     je .Lassemble
     mov %rsi,%rdx
@@ -467,31 +467,30 @@ reader_write:
     mov %eax,%esi
     jmp .Lreport
 .Lassemble:
-    movq $0,120(%rsp)
-    lea 120(%rsp),%rdx
+    movq $0,128(%rsp)
+    movq $0,136(%rsp)
+    lea 128(%rsp),%rdx
     call layout_process_cir
     mov %eax,104(%rsp)
-    mov 112(%rsp),%rdi
-    call free
+    lea 112(%rsp),%rdi
+    call layout_output_release
     mov 104(%rsp),%eax
     cmp $-2,%eax
     je .Lbad
     mov $5,%esi
     test %eax,%eax
     jnz .Lreport
-    mov 120(%rsp),%rbx
-    test %rbx,%rbx
+    lea 128(%rsp),%rbx
+    mov (%rbx),%rsi
+    test %rsi,%rsi
     jz .Lbad
-    mov %rbx,%rdi
-    call strlen
-    mov %rax,%rdx
-    mov %rbx,%rsi
+    mov 8(%rbx),%rdx
 .Lprint:
     mov $1,%edi
     call reader_write
     mov %eax,104(%rsp)
     mov %rbx,%rdi
-    call free
+    call layout_output_release
     mov 104(%rsp),%eax
     jmp .LexitController
 #endif
@@ -561,7 +560,7 @@ reader_write:
 .Lbad:
     mov $2,%eax
 .LexitController:
-    add $136,%rsp
+    add $152,%rsp
     ret
 
 #ifdef TOKEN_ONLY

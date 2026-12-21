@@ -458,7 +458,7 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 
 #include "records.inc"
 
-static int freestanding_process(int record, const char *data, size_t length, node root, char **output) {
+static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
     struct m4 *m=calloc(1,sizeof(*m));
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
@@ -504,7 +504,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         } else if (root) m4_assembly(&result,m);
         else m4_encode(&result,m,0);
         if (result.error) { free(result.data); rc=-2; }
-        else *output=result.data;
+        else *output=(struct layout_output){result.data,result.len};
     }
 done:
     free(canonical.data);
@@ -513,6 +513,7 @@ done:
     return rc;
 }
 
-int layout_freestanding_source(const char *data, size_t length, char **cir) {
+int layout_freestanding_source(const char *data, size_t length, struct layout_output *cir) {
+    if (!data || !length || (cir && (cir->data || cir->length))) return -1;
     return freestanding_process(length>=9 && !memcmp(data,"ailig 0.4",9),data,length,NULL,cir);
 }

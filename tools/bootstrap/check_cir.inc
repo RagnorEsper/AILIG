@@ -545,7 +545,8 @@ static int check_linked(struct cir_check *c) {
 #include "memory.inc"
 
 /* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
-int layout_process_cir(const char *data, size_t length, char **assembly) {
+int layout_process_cir(const char *data, size_t length, struct layout_output *assembly) {
+    if (assembly && (assembly->data || assembly->length)) return -1;
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
     struct cj_parser p = {.src=data, .size=length, .strings=malloc(length)};

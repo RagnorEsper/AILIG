@@ -1,0 +1,23 @@
+2026-12-21 | Linux x86-64 | base 29ec7b7
+sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
+0000000000004d0a T ailig_declaration_body
+0000000000013f54 T ailig_declaration_signature
+0000000000019980 T ailig_flow_main
+000000000001adf6 T ailig_graph_main
+0000000000001c6c T ailig_lexeme_scan
+000000000001dafd T ailig_module_main
+00000000000221c5 T ailig_slot_read
+0000000000022222 T ailig_slot_write
+0000000000015324 T ailig_value_main
+                 U layout_freestanding_source
+                 U layout_output_release
+                 U layout_process_cir
+                 U layout_validate_tokens
+(.text+0x298): undefined reference to `layout_freestanding_source'
+/usr/bin/ld: (.text+0x589): undefined reference to `layout_validate_tokens'
+/usr/bin/ld: (.text+0x5df): undefined reference to `layout_process_cir'
+/usr/bin/ld: (.text+0x621): undefined reference to `layout_process_cir'
+/usr/bin/ld: (.text+0x62f): undefined reference to `layout_output_release'
+/usr/bin/ld: (.text+0x673): undefined reference to `layout_output_release'
+HOST_EXIT=1
+Output ownership: 63 allocation failures checked

@@ -1,5 +1,6 @@
 /* Native tables and DFS workspace for the pure bootstrap. */
 #include <stdint.h>
+#include "output.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -848,7 +849,8 @@ done:
 /* The static reader already owns both arrays. Avoid serializing a second
    copy of the source and token records for an in-process validation. */
 int layout_validate_tokens(const unsigned char *source, uint32_t size,
-                           const unsigned char *records, uint32_t count, char **cir) {
+                           const unsigned char *records, uint32_t count, struct layout_output *cir) {
+    if (cir && (cir->data || cir->length)) return -1;
     if (!source || !records || !count || count > size || size > MAX_ITEMS) return -2;
     struct layout *l = layout_new();
     if (!l) return -2;
@@ -858,8 +860,8 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
     if (!result && cir) {
         result = layout_cir(l, name.text, name.length, cir);
         if (!result) {
-            result = layout_check_cir(*cir, strlen(*cir));
-            if (result) { free(*cir); *cir = NULL; }
+            result = layout_check_cir(cir->data, cir->length);
+            if (result) layout_output_release(cir);
         }
     }
     layout_free(l);

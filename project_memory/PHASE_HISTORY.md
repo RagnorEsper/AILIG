@@ -721,3 +721,7 @@ Sobre dca113a, slot_write passou a indexar e gravar o vetor em AILIG. Os cinco l
 ## 2026-12-21 — M10, busca e emissão de vetores
 
 Sobre 6ffd3ca, os eventos 64 e 65 passaram a controlar a busca e a seleção das instruções de vetor. Os cinco leitores e a compilação de desenvolvimento foram idênticos. A auditoria dos leitores passou. A ligação sem o host ainda falha nas três entradas layout, free e strlen.
+
+## 2026-12-21 — M10, propriedade das saídas
+
+Sobre 29ec7b7, os leitores passaram a transportar o comprimento do CIR e do assembly. Cinco leitores idênticos, 45 testes, 40 comparações com o adaptador portátil e 63 falhas de alocação simuladas. ASan e UBSan passaram com detect_leaks=0. O LeakSanitizer não funcionou sob ptrace. A ligação sem o host ainda falha em quatro símbolos layout.

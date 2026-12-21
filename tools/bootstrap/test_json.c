@@ -199,7 +199,39 @@ static int slot_access(void) {
            !ailig_declaration_body(59,1,0,256,0);
 }
 
-int main(void) {
+static int output_contract(const char *path) {
+    char source[4096];
+    FILE *file=fopen(path,"rb");
+    if (!file) return 0;
+    size_t n=fread(source,1,sizeof source,file);
+    int complete=feof(file) && !ferror(file);
+    fclose(file);
+    struct layout_output cir={0}, assembly={0};
+    int ok=0;
+    if (!complete || !n || layout_freestanding_source(source,n,&cir) ||
+        !cir.data || !cir.length || cir.length!=strlen(cir.data)) goto done;
+    char *owned=cir.data;
+    size_t length=cir.length;
+    if (layout_freestanding_source(source,n,&cir)!=-1 ||
+        layout_process_cir(owned,length,&cir)!=-1 ||
+        cir.data!=owned || cir.length!=length) goto done;
+    if (!layout_process_cir(owned,length-1,&assembly) ||
+        assembly.data || assembly.length) goto done;
+    if (layout_process_cir(owned,length,&assembly)) goto done;
+    layout_output_release(&cir);
+    layout_output_release(&cir);
+    if (cir.data || cir.length || !assembly.data || !assembly.length ||
+        assembly.length!=strlen(assembly.data)) goto done;
+    if (layout_freestanding_source(source,n,&cir) || cir.length!=length) goto done;
+    ok=1;
+done:
+    layout_output_release(&cir);
+    layout_output_release(&assembly);
+    return ok && !assembly.data && !assembly.length;
+}
+
+int main(int argc, char **argv) {
+    if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
     if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }

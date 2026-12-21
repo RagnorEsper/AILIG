@@ -1,0 +1,69 @@
+/* GNU ld wraps only the reader's allocations, not libc's internal I/O. */
+#include "output.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static size_t calls, fail_at, live;
+void *__real_malloc(size_t);
+void *__real_calloc(size_t, size_t);
+void *__real_realloc(void *, size_t);
+void __real_free(void *);
+
+void *__wrap_malloc(size_t n) {
+    if (++calls==fail_at) return NULL;
+    void *p=__real_malloc(n);
+    live+=p!=NULL;
+    return p;
+}
+
+void *__wrap_calloc(size_t n, size_t width) {
+    if (++calls==fail_at) return NULL;
+    void *p=__real_calloc(n,width);
+    live+=p!=NULL;
+    return p;
+}
+
+void *__wrap_realloc(void *old, size_t n) {
+    if (!n) abort();
+    if (++calls==fail_at) return NULL;
+    int fresh=old==NULL;
+    void *p=__real_realloc(old,n);
+    live+=fresh && p!=NULL;
+    return p;
+}
+
+void __wrap_free(void *p) {
+    if (p && !live) abort();
+    if (p) --live;
+    __real_free(p);
+}
+
+static int attempt(const char *source, size_t size) {
+    struct layout_output cir={0}, assembly={0};
+    int status=layout_freestanding_source(source,size,&cir);
+    if (status && (cir.data || cir.length)) abort();
+    if (!status) status=layout_process_cir(cir.data,cir.length,&assembly);
+    if (status && (assembly.data || assembly.length)) abort();
+    if (!status && (!assembly.data || !assembly.length)) abort();
+    layout_output_release(&cir);
+    layout_output_release(&assembly);
+    if (live) abort();
+    return status;
+}
+
+int main(int argc, char **argv) {
+    char source[4096];
+    FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;
+    if (!file) return 2;
+    size_t size=fread(source,1,sizeof source,file);
+    if (!size || !feof(file) || ferror(file)) return 2;
+    fclose(file);
+    if (attempt(source,size) || !calls) return 1;
+    size_t total=calls;
+    for (fail_at=1;fail_at<=total;fail_at++) {
+        calls=0;
+        if (!attempt(source,size)) return 1;
+    }
+    printf("Output ownership: %zu allocation failures checked\n",total);
+    return 0;
+}

@@ -351,8 +351,9 @@ static int safe_text(tok t) {
     return 1;
 }
 
-int layout_cir(const struct layout *l, const char *name, size_t length, char **output) {
-    if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !output) return -1;
+int layout_cir(const struct layout *l, const char *name, size_t length, struct layout_output *output) {
+    if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !output ||
+        output->data || output->length) return -1;
     struct input_token module = {1, length, name};
     if (!safe_text(&module)) return -1;
     for (size_t i = 0; i < l->used; ++i)
@@ -380,7 +381,7 @@ int layout_cir(const struct layout *l, const char *name, size_t length, char **o
     char digest[65];
     seal(&linked, insert, "linked_sha256", digest);
     status = linked.error;
-    if (!status) *output = linked.data;
+    if (!status) *output = (struct layout_output){linked.data, linked.len};
 done:
     if (status) free(linked.data);
     for (size_t i = 0; i < 3; ++i) free(types[i].json.data);
@@ -389,5 +390,9 @@ done:
     return status;
 }
 
-void layout_cir_free(char *json) { free(json); }
+void layout_output_release(struct layout_output *output) {
+    if (!output) return;
+    free(output->data);
+    *output = (struct layout_output){0};
+}
 #undef TEXT

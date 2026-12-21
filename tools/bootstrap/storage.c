@@ -1,5 +1,6 @@
 /* Portable reference adapter for differential tests. Linux builds use linux_host.S. No input is executed. */
 #include <stdint.h>
+#include "output.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -157,18 +158,13 @@ static int source_lines(struct arena *a, size_t size) {
     return 0;
 }
 
-extern int layout_validate_tokens(const unsigned char *, uint32_t,
-                                  const unsigned char *, uint32_t, char **);
-extern void layout_cir_free(char *);
-extern int layout_process_cir(const char *, size_t, char **);
-
 static int write_assembly(const char *data, size_t length) {
-    char *text = NULL;
+    struct layout_output text = {0};
     int rc = layout_process_cir(data, length, &text);
     if (rc == -2) return 2;
     if (rc) return report(UNSUPPORTED, 5);
-    int failed = reader_write(1, text, strlen(text));
-    free(text);
+    int failed = reader_write(1, text.data, text.length);
+    layout_output_release(&text);
     return failed ? 2 : 0;
 }
 
@@ -183,7 +179,7 @@ static int process_cir(const unsigned char *data, size_t used, int assembly) {
 }
 
 static int validate(const struct arena *a, uint32_t size, int emit_cir) {
-    char *cir = NULL;
+    struct layout_output cir = {0};
     int result = layout_validate_tokens(a->source, size, (const unsigned char *)a->tokens,
                                         a->used, emit_cir ? &cir : NULL);
     if (result == -2) return 2;
@@ -191,9 +187,9 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
                            result == 4 ? UNREACHABLE : INVALID;
     if (emit_cir) {
         if (result) return report(message, emit_cir);
-        int rc = emit_cir == 4 ? write_assembly(cir, strlen(cir)) :
-                 (reader_write(1, cir, strlen(cir)) ? 2 : 0);
-        layout_cir_free(cir);
+        int rc = emit_cir == 4 ? write_assembly(cir.data, cir.length) :
+                 (reader_write(1, cir.data, cir.length) ? 2 : 0);
+        layout_output_release(&cir);
         return rc;
     }
     return report(message, 1);
@@ -202,15 +198,14 @@ static int validate(const struct arena *a, uint32_t size, int emit_cir) {
 static int process(struct arena *a, size_t n, int check) {
     if (check && ((n >= 16 && !memcmp(a->source,"ailig memory 0.4",16)) ||
                   (n >= 9 && !memcmp(a->source,"ailig 0.4",9)))) {
-        extern int layout_freestanding_source(const char *, size_t, char **);
-        char *cir = NULL;
+        struct layout_output cir = {0};
         int status = layout_freestanding_source((const char *)a->source,n,check==1 ? NULL : &cir);
         if (status == -2) return 2;
         if (check == 1) return report(status ? INVALID : OK, check);
         if (status) return report(FREESTANDING, check);
-        int result = check==4 ? write_assembly(cir,strlen(cir)) :
-                     (reader_write(1, cir, strlen(cir)) ? 2 : 0);
-        free(cir);
+        int result = check==4 ? write_assembly(cir.data,cir.length) :
+                     (reader_write(1, cir.data, cir.length) ? 2 : 0);
+        layout_output_release(&cir);
         return result;
     }
     int result = source_lines(a, n);

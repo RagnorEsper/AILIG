@@ -124,7 +124,7 @@ def replay(isolated=False):
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
         *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
         ROOT / "tools/bootstrap/compile_storage.sh", ROOT / "tools/bootstrap/linux_host.S", ROOT / "tools/bootstrap/scopes.c",
-        ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h",
+        ROOT / "tools/bootstrap/output.h", ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/sha256.h",
         ROOT / "tools/bootstrap/amd64.inc", ROOT / "tools/bootstrap/memory.inc", ROOT / "tools/bootstrap/records.inc"
     ]}
     return {"scopes_sha256": baseline[1]["scopes"], "reader_sha256": baseline[1]["reader"], "host_sources": host, "scope": "hosted recognizers only", "python": platform.python_version(),

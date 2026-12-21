@@ -15,6 +15,19 @@ from tools.bootstrap.replay import replay
 
 
 class NativeTests(unittest.TestCase):
+    @unittest.skipUnless(platform.system() == "Linux", "uses GNU ld allocation wrappers")
+    def test_output_allocations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            subprocess.run(["cc", "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                            "tools/bootstrap/test_output.c", "tools/bootstrap/scopes.c",
+                            root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
+                            "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
+                           cwd=native.ROOT, check=True)
+            subprocess.run([root / "ownership", native.ROOT / "bootstrap/storage/slot_write.ailig"],
+                           check=True, timeout=15)
+
     def test_rebuild(self):
         # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
@@ -36,7 +49,8 @@ class NativeTests(unittest.TestCase):
                             "-Wl,-z,noexecstack", "tools/bootstrap/test_json.c",
                             root / "bootstrap.o", "-o", root / "test-json"],
                            cwd=native.ROOT, check=True)
-            subprocess.run([root / "test-json"], check=True, timeout=15)
+            subprocess.run([root / "test-json", native.ROOT / "bootstrap/storage/slot_write.ailig"],
+                           check=True, timeout=15)
             seed = root / "stage1"
             native.storage.link(root, seed)
             check_slot_capacity(self, seed)

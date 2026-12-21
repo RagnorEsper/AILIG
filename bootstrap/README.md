@@ -459,12 +459,12 @@ sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
 python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
 ```
 
-O primeiro teste [inclui main](native-host.txt) e retorna 1. As ações 95 e
+O primeiro teste [inclui main](native-output-host.txt) e retorna 1. As ações 95 e
 103 do módulo AILIG selecionam limites, modo e prefixos de entrada. O
 host em assembly executa a varredura, agrupa tokens e encaminha resultados.
 A construção Linux dispensa storage.c. Para a validação e a emissão ainda
 são necessárias layout_validate_tokens, layout_freestanding_source e
-layout_process_cir, além de free e strlen da libc.
+layout_process_cir e layout_output_release.
 O segundo reproduz a [recusa do emissor original do M9](native-flow.txt).
 
 ### Leitor de tokens independente
@@ -1042,3 +1042,22 @@ O host ainda formata as instruções AMD64, expande a inicialização dos
 literais e escreve o prólogo e o retorno. A ligação sem o host exige que
 o leitor possa manipular documentos de tamanho variável e devolver uma
 saída com comprimento e propriedade definidos.
+
+### Saídas de tamanho variável
+
+O [contrato interno](../tools/bootstrap/output.h) do leitor Linux, do adaptador
+portátil e de ctypes usa um ponteiro e um comprimento em bytes. Recompile os
+adaptadores junto com o leitor. A interface de linha de comando permanece igual.
+
+O chamador entrega uma estrutura zerada ou NULL para validação sem emissão nas
+três entradas do leitor. Cada emissão bem-sucedida transfere uma alocação.
+O terminador NUL fica fora do comprimento. Uma estrutura ocupada é rejeitada
+sem alterar a saída anterior. Use layout_output_release antes de reutilizá-la.
+A rotina libera e zera os dois campos. A entrada Linux mantém estruturas
+separadas para o CIR e o assembly, inclusive quando a segunda etapa falha.
+
+A [auditoria de ligação](native-output-host.txt) mostra quatro importações
+layout. A entrada em assembly deixou de chamar strlen e free diretamente.
+O host C ainda gerencia a alocação. O [teste de falhas](../tools/bootstrap/test_output.c)
+intercepta as alocações do caminho fonte → CIR → assembly de slot_write com GNU ld.
+Cada execução força uma falha e verifica que o saldo de alocações volta a zero.

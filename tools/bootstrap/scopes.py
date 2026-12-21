@@ -7,6 +7,10 @@ import json
 from tools.bootstrap.driver import BAD, Layout, descriptor
 
 
+class LayoutOutput(c.Structure):
+    _fields_ = [("data", c.c_void_p), ("length", c.c_size_t)]
+
+
 class Scope:
     def __init__(self, lib):
         self.lib = lib
@@ -200,14 +204,14 @@ class NativeLayout(Layout):
         return status == 1
 
     def lower(self, name):
-        output = c.c_void_p()
+        output = LayoutOutput()
         status = self.lib.layout_cir(self.ptr, name, len(name), c.byref(output))
         if status == -2:
             raise MemoryError("native CIR size or allocation limit")
         if status:
             raise ValueError("unsupported bootstrap CIR")
         try:
-            data = c.string_at(output)
+            data = c.string_at(output.data, output.length)
             status = self.lib.layout_check_cir(data, len(data))
             if status == -2:
                 raise MemoryError("native CIR validation limit")
@@ -215,7 +219,7 @@ class NativeLayout(Layout):
                 raise ValueError("native CIR validation failed")
             return json.loads(data)
         finally:
-            self.lib.layout_cir_free(output)
+            self.lib.layout_output_release(c.byref(output))
 
     def check_module(self):
         return verdict(self.lib.layout_module(self.ptr))
@@ -234,9 +238,9 @@ def attach(module, lib):
     lib.layout_decode.argtypes = [ptr, key, size, c.POINTER(Token)]
     lib.layout_declare.argtypes = [ptr, size, ptr, c.c_int]
     lib.layout_check_cir.argtypes = [key, size]
-    lib.layout_cir.argtypes = [ptr, key, size, c.POINTER(ptr)]
-    lib.layout_cir_free.argtypes = [ptr]
-    lib.layout_cir_free.restype = None
+    lib.layout_cir.argtypes = [ptr, key, size, c.POINTER(LayoutOutput)]
+    lib.layout_output_release.argtypes = [c.POINTER(LayoutOutput)]
+    lib.layout_output_release.restype = None
     lib.layout_module.argtypes = [ptr]
     module.check_module = NativeLayout.check_module
     lib.layout_flow.argtypes = [ptr, size, ptr, ptr]

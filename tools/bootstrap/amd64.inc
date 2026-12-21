@@ -189,7 +189,7 @@ done:
     free(f.base);
 }
 
-static int assembly_amd64(struct cir_check *c, char **assembly) {
+static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
     node root = c->root, entries = member(root,"entrypoints"), bodies = member(root,"bodies");
     const char *module = str_field(member(root,"interface"),"module");
     if (strncmp(module,"bootstrap.",10)) return -1;
@@ -224,6 +224,6 @@ static int assembly_amd64(struct cir_check *c, char **assembly) {
         function_amd64(&out,c,b,component,id,*symbol ? symbol : NULL);
     }
     if (out.error) free(out.data);
-    else *assembly = out.data;
+    else *assembly = (struct layout_output){out.data, out.len};
     return out.error;
 }
