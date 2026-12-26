@@ -150,3 +150,7 @@ Dimensionar regiões privadas de até 128 MiB por meio da ação 263. Ao redimen
 ## 2026-12-21 — M10-A, escopos e registros
 
 Separar o índice de 32 bits dos dados dos símbolos para manter cada região abaixo de 128 MiB. Reservar o novo índice antes de expandir os dados. Agrupar linhas de tokens em blocos estáveis de 64 KiB para limitar o número de mapeamentos.
+
+## 2026-12-26 — M10-A, busca de símbolos e operações de bytes
+
+Manter a política de índices em module.main e os acessos por ponteiro no runtime Linux x86-64. O caminho portátil conserva a busca em C como referência. Conferir os offsets da tabela na compilação.

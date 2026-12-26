@@ -745,3 +745,7 @@ Sobre b599d70, o leitor passou a usar regiões temporárias nativas e a verifica
 ## 2026-12-21 — M10-A, escopos e registros
 
 Sobre 7b23d66, o armazenamento das tabelas Linux passou ao runtime nativo. A tabela de escopo aceitou 1.048.576 chaves sob limite de endereço de 192 MiB. As 50 comparações com a versão anterior preservaram as saídas e os cinco leitores foram idênticos. A ligação sem o host C ainda tem três importações.
+
+## 2026-12-26 — M10-A, busca de símbolos e operações de bytes
+
+Migramos o cálculo FNV-1a, o índice e as colisões para AILIG. O runtime Linux assumiu a busca nos baldes e 11 primitivas de bytes. Cinco leitores idênticos e 50 comparações iguais à base 2b98e07. A ligação ainda exige as três funções layout_*.

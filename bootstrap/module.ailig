@@ -478,6 +478,46 @@ fn logicalor(a:bool,b:bool) -> bool
 end
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
+    let code:u64 = 279
+    let byte:bool = u64.eq action code
+    branch byte then hashbyte(second,first) else symbolop(action,first,second)
+  block hashbyte(byte:u64,hash:u64)
+    let prime:u64 = 1099511628211
+    let both:u64 = u64.and hash byte
+    let either:u64 = u64.or hash byte
+    let mixed:u64 = u64.sub.wrapping either both
+    let value:u64 = u64.mul.wrapping mixed prime
+    return value
+  block symbolop(action:u64,first:u64,second:u64)
+    let code:u64 = 287
+    let start:bool = u64.eq action code
+    branch start then symbolindex(second,first) else collisionop(action,first,second)
+  block collisionop(action:u64,first:u64,second:u64)
+    let code:u64 = 295
+    let next:bool = u64.eq action code
+    branch next then collision(second,first) else dispatchkey(action,first,second)
+  block collision(capacity:u64,index:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping index one
+    let count:u64 = u64.add.wrapping capacity capacity
+    let valid:bool = u64.lt index count
+    branch valid then symbolindex(capacity,next) else bad()
+  block symbolindex(capacity:u64,hash:u64)
+    let one:u64 = 1
+    let zero:u64 = 0
+    let limit:u64 = 1048576
+    let bits:u64 = u64.sub.wrapping capacity one
+    let lower:u64 = u64.and bits capacity
+    let power:bool = u64.eq lower zero
+    let positive:bool = u64.lt zero capacity
+    let small:bool = u64.le capacity limit
+    let range:bool = call logicaland positive small
+    let valid:bool = call logicaland range power
+    let count:u64 = u64.add.wrapping capacity capacity
+    let mask:u64 = u64.sub.wrapping count one
+    let index:u64 = u64.and hash mask
+    branch valid then done(index) else bad()
+  block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
     let tag:u64 = u64.and action mask
     let reserved:bool = u64.eq tag mask

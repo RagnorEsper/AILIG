@@ -1155,7 +1155,7 @@ apenas após o sucesso.
 São cobertos os buffers temporários JSON, o texto normalizado, as strings,
 os nós do parser CIR e os parâmetros de verificação. Os buffers de saída
 emprestados continuam separados. O adaptador portátil mantém realloc e free.
-O host C ainda implementa a busca de símbolos e a formatação. O custo mínimo de uma região nativa não vazia é uma página.
+O adaptador portátil mantém a busca em C. A formatação ainda usa C. O custo mínimo de uma região nativa não vazia é uma página.
 O número de mapeamentos simultâneos também está sujeito aos limites do Linux.
 
 A verificação de identidade lê os dois intervalos canônicos em torno do
@@ -1191,5 +1191,23 @@ As linhas de tokens compartilham blocos de 64 KiB. Linhas maiores recebem
 um bloco próprio e os endereços das linhas existentes permanecem válidos.
 Os registros, parâmetros, arestas e estruturas de travessia também usam o
 runtime nativo quando AILIG_NATIVE_TEMP está ativo. O adaptador portátil
-preserva o caminho de alocação da biblioteca C. A escolha de posições,
-a resolução de colisões e as cópias de bytes ainda são código C.
+preserva o caminho de alocação da biblioteca C.
+
+### Busca de símbolos no Linux x86-64
+
+A ação 279 de module.main aplica um passo FNV-1a por byte sem sinal.
+A ação 287 calcula a posição inicial. A ação 295 avança uma posição
+e volta ao início depois do último balde. A capacidade de registros
+deve ser uma potência de dois de 1 a 1.048.576. A tabela tem o dobro
+de baldes e sempre há espaço para interromper uma busca sem sucesso.
+As ações de índice rejeitam capacidades inválidas com UINT64_MAX.
+
+ailig_bucket percorre nomes de 1 a 96 bytes, inclusive com zeros internos.
+O contrato de offsets é conferido na compilação de scopes.c. O runtime
+interrompe a execução se receber um índice interno impossível. O adaptador
+C ainda valida entradas, insere registros e reconstrói o índice ao crescer.
+
+Com AILIG_NATIVE_TEMP, o leitor usa operações próprias para memcpy, memmove,
+memset, memcmp, memchr, strlen, strcmp, strncmp, strchr, strpbrk e strstr.
+test_arena.c compara com a libc e força colisões no último balde.
+A auditoria de ligação mede separadamente as dependências do objeto C.

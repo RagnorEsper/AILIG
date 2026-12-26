@@ -3,6 +3,32 @@
 #include "output.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
+
+#ifdef AILIG_NATIVE_TEMP
+extern __typeof__(memcpy) ailig_memcpy;
+#define memcpy ailig_memcpy
+extern __typeof__(memmove) ailig_memmove;
+#define memmove ailig_memmove
+extern __typeof__(memset) ailig_memset;
+#define memset ailig_memset
+extern __typeof__(memcmp) ailig_memcmp;
+#define memcmp ailig_memcmp
+extern __typeof__(memchr) ailig_memchr;
+#define memchr ailig_memchr
+extern __typeof__(strlen) ailig_strlen;
+#define strlen ailig_strlen
+extern __typeof__(strcmp) ailig_strcmp;
+#define strcmp ailig_strcmp
+extern __typeof__(strncmp) ailig_strncmp;
+#define strncmp ailig_strncmp
+extern __typeof__(strchr) ailig_strchr;
+#define strchr ailig_strchr
+extern __typeof__(strpbrk) ailig_strpbrk;
+#define strpbrk ailig_strpbrk
+extern __typeof__(strstr) ailig_strstr;
+#define strstr ailig_strstr
+#endif
 
 enum { MAX_ITEMS = 1048576, NAME_LIMIT = 96 };
 struct slot {
@@ -69,6 +95,14 @@ void scope_free(struct scope *s) {
     temp_release(s,sizeof(*s));
 }
 
+#ifdef AILIG_NATIVE_TEMP
+_Static_assert(sizeof(struct slot)==112 && offsetof(struct slot,length)==8 &&
+    offsetof(struct slot,name)==9 && offsetof(struct scope,capacity)==8 &&
+    offsetof(struct scope,slots)==16 && offsetof(struct scope,buckets)==24,
+    "Linux symbol lookup ABI");
+extern uint32_t *ailig_bucket(struct scope *,const char *,size_t);
+#define bucket ailig_bucket
+#else
 static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
     uint64_t hash = UINT64_C(14695981039346656037);
     for (size_t i=0;i<n;i++)
@@ -82,6 +116,8 @@ static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
     }
     return &s->buckets[index];
 }
+
+#endif
 
 static struct slot *find(struct scope *s, const char *name, size_t n) {
     if (!s->used) return NULL;

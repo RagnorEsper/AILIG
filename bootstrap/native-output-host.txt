@@ -1,4 +1,4 @@
-2026-12-21 | Linux x86-64 | base 7b23d66
+2026-12-26 | Linux x86-64 | base 2b98e07
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
@@ -6,8 +6,8 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 000000000001adf6 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 000000000001dafd T ailig_module_main
-0000000000023299 T ailig_slot_read
-00000000000232f6 T ailig_slot_write
+00000000000236d4 T ailig_slot_read
+0000000000023731 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -27,3 +27,32 @@ native m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed
 native m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
 Previous vs current: 10 sources x 5 modes identical
 Native scope: 1048576 inserts and reverse lookups, overflow refused, RLIMIT_AS=192 MiB
+nm -u scopes.o (-O2 -std=c11 -DAILIG_NATIVE_TEMP)
+                 U __isoc99_sscanf
+                 U abort
+                 U ailig_bucket
+                 U ailig_declaration_body
+                 U ailig_declaration_signature
+                 U ailig_flow_main
+                 U ailig_graph_main
+                 U ailig_memchr
+                 U ailig_memcmp
+                 U ailig_memcpy
+                 U ailig_memmove
+                 U ailig_memset
+                 U ailig_module_main
+                 U ailig_slot_read
+                 U ailig_slot_write
+                 U ailig_strchr
+                 U ailig_strcmp
+                 U ailig_strlen
+                 U ailig_strncmp
+                 U ailig_strpbrk
+                 U ailig_strstr
+                 U ailig_temp_resize
+                 U ailig_value_main
+                 U free
+                 U qsort
+                 U realloc
+                 U snprintf
+                 U vsnprintf

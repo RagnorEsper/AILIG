@@ -599,6 +599,202 @@ reader_write:
     add $184,%rsp
     ret
 
+#ifndef TOKEN_ONLY
+# SysV byte primitives. Keep DF clear on every return.
+.macro bytefn name
+.globl ailig_\name
+.hidden ailig_\name
+.type ailig_\name,@function
+ailig_\name:
+.endm
+
+bytefn memmove
+    mov %rdi,%rax
+    sub %rsi,%rax
+    cmp %rdx,%rax
+    jae ailig_memcpy
+    mov %rdi,%rax
+    lea -1(%rdi,%rdx),%rdi
+    lea -1(%rsi,%rdx),%rsi
+    mov %rdx,%rcx
+    std
+    rep movsb
+    cld
+    ret
+
+bytefn memcpy
+    mov %rdi,%rax
+    mov %rdx,%rcx
+    rep movsb
+    ret
+
+bytefn memset
+    mov %rdi,%r8
+    mov %esi,%eax
+    mov %rdx,%rcx
+    rep stosb
+    mov %r8,%rax
+    ret
+
+bytefn memcmp
+    xor %eax,%eax
+    mov %rdx,%rcx
+    repe cmpsb
+    je .LbyteReturn
+    movzbl -1(%rdi),%eax
+    movzbl -1(%rsi),%ecx
+    sub %ecx,%eax
+.LbyteReturn:
+    ret
+
+bytefn memchr
+    test %rdx,%rdx
+    jz .LbyteNull
+    mov %esi,%eax
+    mov %rdx,%rcx
+    repne scasb
+    jne .LbyteNull
+    lea -1(%rdi),%rax
+    ret
+
+bytefn strlen
+    xor %eax,%eax
+    mov $-1,%rcx
+    repne scasb
+    not %rcx
+    lea -1(%rcx),%rax
+    ret
+
+bytefn strcmp
+    mov $-1,%rdx
+bytefn strncmp
+    xor %eax,%eax
+.LbyteCompare:
+    test %rdx,%rdx
+    jz .LbyteReturn
+    movzbl (%rdi),%eax
+    movzbl (%rsi),%ecx
+    sub %ecx,%eax
+    jne .LbyteReturn
+    test %ecx,%ecx
+    jz .LbyteReturn
+    inc %rdi
+    inc %rsi
+    dec %rdx
+    jmp .LbyteCompare
+
+bytefn strchr
+    cmp %sil,(%rdi)
+    je .LbyteFound
+    cmpb $0,(%rdi)
+    je .LbyteNull
+    inc %rdi
+    jmp ailig_strchr
+
+bytefn strpbrk
+    mov (%rdi),%al
+    test %al,%al
+    jz .LbyteNull
+    mov %rsi,%rcx
+.LbyteSet:
+    cmpb $0,(%rcx)
+    je .LbyteAdvance
+    cmp (%rcx),%al
+    je .LbyteFound
+    inc %rcx
+    jmp .LbyteSet
+.LbyteAdvance:
+    inc %rdi
+    jmp ailig_strpbrk
+
+bytefn strstr
+    xor %ecx,%ecx
+.LbyteMatch:
+    mov (%rsi,%rcx),%al
+    test %al,%al
+    jz .LbyteFound
+    cmpb $0,(%rdi,%rcx)
+    je .LbyteNull
+    cmp (%rdi,%rcx),%al
+    jne .LbyteRestart
+    inc %rcx
+    jmp .LbyteMatch
+.LbyteRestart:
+    inc %rdi
+    jmp ailig_strstr
+.LbyteFound:
+    mov %rdi,%rax
+    ret
+.LbyteNull:
+    xor %eax,%eax
+    ret
+
+# Dense scope lookup. module.main owns hash, initial index and wraparound.
+bytefn bucket
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    mov %rdi,%r12
+    mov %rsi,%r13
+    mov %rdx,%r14
+    movabs $14695981039346656037,%r15
+    xor %ebx,%ebx
+.LhashByte:
+    mov $279,%edi
+    mov %r15,%rsi
+    movzbl (%r13,%rbx),%edx
+    call ailig_module_main
+    mov %rax,%r15
+    inc %rbx
+    cmp %r14,%rbx
+    jb .LhashByte
+    mov $287,%edi
+    mov %r15,%rsi
+.LsymbolProbe:
+    mov 8(%r12),%rdx
+    call ailig_module_main
+    mov %rax,%r15
+    mov 8(%r12),%rcx
+    add %rcx,%rcx
+    cmp %rcx,%rax
+    jae .LinvalidScope
+    mov 24(%r12),%rbx
+    lea (%rbx,%rax,4),%rbx
+    mov (%rbx),%eax
+    test %eax,%eax
+    jz .LbucketDone
+    dec %eax
+    cmp (%r12),%rax
+    jae .LinvalidScope
+    imul $112,%rax,%rdi
+    add 16(%r12),%rdi
+    cmp %r14b,8(%rdi)
+    jne .Lcollision
+    add $9,%rdi
+    mov %r13,%rsi
+    mov %r14,%rdx
+    call ailig_memcmp
+    test %eax,%eax
+    je .LbucketDone
+.Lcollision:
+    mov $295,%edi
+    mov %r15,%rsi
+    jmp .LsymbolProbe
+.LbucketDone:
+    mov %rbx,%rax
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+.LinvalidScope:
+    ud2
+.purgem bytefn
+#endif
+
 # Private temporary regions. The caller supplies the previous logical size.
 # Action 263 rounds both extents. A failed resize leaves the old mapping live.
 #ifndef TOKEN_ONLY

@@ -1,6 +1,7 @@
 /* Re-enter the Linux reader without process teardown masking lost mappings. */
 #include <fcntl.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -26,6 +27,68 @@ extern struct scope *scope_new(void);
 extern void scope_free(struct scope *);
 extern int scope_put(struct scope *,const char *,size_t,uint64_t);
 extern uint64_t scope_get(struct scope *,const char *,size_t);
+
+extern __typeof__(memcpy) ailig_memcpy;
+extern __typeof__(memmove) ailig_memmove;
+extern __typeof__(memset) ailig_memset;
+extern __typeof__(memcmp) ailig_memcmp;
+extern __typeof__(memchr) ailig_memchr;
+extern __typeof__(strlen) ailig_strlen;
+extern __typeof__(strcmp) ailig_strcmp;
+extern __typeof__(strncmp) ailig_strncmp;
+extern __typeof__(strchr) ailig_strchr;
+extern __typeof__(strpbrk) ailig_strpbrk;
+extern __typeof__(strstr) ailig_strstr;
+
+static int sign(int x) { return (x>0)-(x<0); }
+
+extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
+static int check_hash(void) {
+    uint64_t hash=UINT64_C(14695981039346656037);
+    for (unsigned i=0;i<256;i++) {
+        uint64_t next=ailig_module_main(279,hash,i);
+        hash=(hash^i)*UINT64_C(1099511628211);
+        if (next!=hash) return 0;
+    }
+    for (unsigned cap=1;cap<=1048576;cap*=2) {
+        unsigned mask=2*cap-1;
+        if (ailig_module_main(287,hash,cap)!=(hash&mask) ||
+            ailig_module_main(295,mask,cap)!=0 ||
+            ailig_module_main(295,mask+1,cap)!=UINT64_MAX) return 0;
+    }
+    return ailig_module_main(287,hash,0)==UINT64_MAX &&
+           ailig_module_main(287,hash,3)==UINT64_MAX &&
+           ailig_module_main(287,hash,2097152)==UINT64_MAX;
+}
+
+static int check_bytes(void) {
+    char a[128], b[128];
+    const char *samples[]={"","a","aaaaab","aaab","ab","ba","\377a","a\200","a\0b"};
+    for (size_t n=0;n<=96;n++) {
+        memset(a,255,sizeof a);
+        if (ailig_memset(b,255,sizeof b)!=b) return 0;
+        for (size_t i=0;i<n;i++) a[i]=(char)i;
+        if (ailig_memcpy(b,a,n)!=b || memcmp(a,b,sizeof a)) return 0;
+        for (int i=0;i<2;i++) {
+            int d=i?0:3, src=3-d;
+            memmove(a+d,a+src,n);
+            if (ailig_memmove(b+d,b+src,n)!=b+d || memcmp(a,b,sizeof a)) return 0;
+        }
+        if (ailig_memchr(a,255,n)!=memchr(a,255,n) || ailig_memcmp(a,b,n)) return 0;
+        b[0]=127;
+        if (sign(ailig_memcmp(a,b,n))!=sign(memcmp(a,b,n))) return 0;
+    }
+    for (size_t i=0;i<sizeof samples/sizeof *samples;i++)
+        for (size_t j=0;j<sizeof samples/sizeof *samples;j++) {
+            const char *x=samples[i], *y=samples[j];
+            if (ailig_strlen(x)!=strlen(x) || ailig_strchr(x,*y)!=strchr(x,*y) ||
+                ailig_strpbrk(x,y)!=strpbrk(x,y) || ailig_strstr(x,y)!=strstr(x,y) ||
+                sign(ailig_strcmp(x,y))!=sign(strcmp(x,y))) return 0;
+            for (size_t k=0;k<8;k++)
+                if (sign(ailig_strncmp(x,y,k))!=sign(strncmp(x,y,k))) return 0;
+        }
+    return 1;
+}
 
 static int full_scope(void) {
     const unsigned limit=1u<<20;
@@ -53,6 +116,16 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
+    if (!check_hash() || !check_bytes()) return 12;
+    /* Same low hash bits, starting at the last bucket for capacity 8. */
+    struct scope *s=scope_new();
+    char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};
+    for (int i=0;i<8;i++)
+        if (scope_put(s,keys+i,1,i)!=1) return 13;
+    if (scope_get(s,keys+8,1)!=UINT64_MAX) return 14;
+    for (unsigned i=0;i<8;i++)
+        if (scope_get(s,keys+i,1)!=i || scope_put(s,keys+i,1,42)!=0) return 15;
+    scope_free(s);
     if (!full_scope()) return 11;
     int sink=open("/dev/null",O_WRONLY), full=open("/dev/full",O_WRONLY);
     if (sink<0 || full<0 || dup2(sink,2)<0) return 3;
