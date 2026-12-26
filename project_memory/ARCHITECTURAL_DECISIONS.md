@@ -158,3 +158,7 @@ Manter a política de índices em module.main e os acessos por ponteiro no runti
 ## 2026-12-26 — Leitor Linux sem libc
 
 Usar _start e -nostdlib na semente e nos leitores Linux. A saída emprestada é obrigatória no executável. Preservar o heap para clientes hospedados. Auditar o ELF completo e repetir a ligação sem scopes.c para distinguir autonomia da libc e autonomia do compilador C.
+
+## 2026-12-26 — M10-B, ordenação e grupos de dígitos
+
+Usar grupos ASCII little-endian de oito bytes no Linux. O conversor da ação 335 atende à emissão numérica e à saída hexadecimal de resumos. O cursor da ação 327 separa o controle do heap das operações em ponteiros.

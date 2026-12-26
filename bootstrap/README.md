@@ -1244,3 +1244,22 @@ sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit-sem-c
 O primeiro comando deve produzir saída vazia. O último exclui scopes.c
 e ainda retorna 1 pelas três funções layout_*. O leitor completo incorpora
 o código dessas funções e requer um compilador C durante a reconstrução.
+
+### M10-B — Controle da ordenação e conversão numérica
+
+A interface de module.main recebe a ação e duas palavras u64. O caminho
+Linux usa as operações abaixo em native_text.inc e sha256.h.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 327 | Tamanho do heap em u32 e cursor | Tamanho ativo nos 32 bits altos e índice do pai nos baixos. UINT64_MAX inicia o cursor. A redução do tamanho exige trocar a raiz com o primeiro elemento retirado. Zero encerra. |
+| 335 | Valor e modo composto por base mais 256 vezes a largura mínima | Até oito dígitos menos significativos em ASCII little-endian. Bases 10 e 16, largura de 0 a 8. O grupo mais alto usa zeros de preenchimento apenas até a largura solicitada. |
+| 343 | Valor e base | Quociente após retirar oito dígitos. O leitor precisa de até três grupos para um u64. |
+| 351 | Byte e modo | Um aceita o byte e zero encerra o campo. Os modos 0, 1 e 2 aceitam palavra sem espaço, nome e tipo. O modo 256 mais o delimitador para antes dele. NUL sempre encerra. |
+
+As ações 327, 335 e 343 devolvem UINT64_MAX para argumentos inválidos.
+O adaptador C mantém os ponteiros, os comparadores, a troca de elementos,
+a seleção do maior filho, a leitura dos formatos e a cópia dos grupos.
+A conversão hexadecimal de cada palavra do resumo usa a ação 335 com
+largura oito. O cálculo do resumo ainda está em C. O teste de arena cobre
+o vetor abc, zeros internos entre grupos, limites de u64 e truncamento.

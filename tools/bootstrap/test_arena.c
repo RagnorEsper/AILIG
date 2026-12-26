@@ -47,6 +47,7 @@ static int sign(int x) { return (x>0)-(x<0); }
 
 extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
 #include "native_text.inc"
+#include "sha256.h"
 
 static int cmp_unsigned(const void *a,const void *b) {
     unsigned x=*(const unsigned *)a,y=*(const unsigned *)b;
@@ -62,6 +63,21 @@ static int check_text(void) {
         if (memcmp(a,b,n*sizeof(*a))) return 0;
     }
     char x[96],y[96];
+    sha256_hex("abc",3,x);
+    if (strcmp(x,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) return 0;
+    const unsigned long long values[]={0,1,9,10,15,16,99999999,100000000,100000001,
+        UINT32_MAX,UINT64_C(4294967296),UINT64_C(10000000000000000),UINT64_MAX};
+    for (size_t i=0;i<sizeof values/sizeof *values;i++) {
+        unsigned long long v=values[i];
+        const char *numbers="%llu/%llx/%08u/%04u";
+        if (render(x,sizeof x,numbers,v,v,(unsigned)v,(unsigned)v)!=
+            snprintf(y,sizeof y,numbers,v,v,(unsigned)v,(unsigned)v) || strcmp(x,y)) return 0;
+    }
+    if (ailig_module_main(327,0,UINT64_MAX) || ailig_module_main(327,1,0) ||
+        ailig_module_main(327,5,3)!=UINT64_MAX ||
+        ailig_module_main(327,UINT64_C(4294967296),0)!=UINT64_MAX ||
+        ailig_module_main(335,5,16|(9u<<8))!=UINT64_MAX ||
+        ailig_module_main(343,5,0)!=UINT64_MAX) return 0;
     const char slice[]={'a','b','c'};
     const char *fmt="%%:%.*s:%s:%04u:%08u:%llu:%llx";
     for (size_t cap=0;cap<=sizeof x;cap++) {
@@ -79,7 +95,10 @@ static int check_text(void) {
         scan_fields(":", "%3[^:]",x)!=0) return 0;
     for (unsigned c=0;c<256;c++) {
         int digit=c>='0' && c<='9';
-        if (ailig_module_main(319,c,0)!=(c==' ' || (c>=9 && c<=13)) ||
+        if (ailig_module_main(351,c,0)!=(c && c!=' ' && (c<9 || c>13)) ||
+            ailig_module_main(351,c,256+':')!=(c && c!=':') ||
+            ailig_module_main(351,c,255) ||
+            ailig_module_main(319,c,0)!=(c==' ' || (c>=9 && c<=13)) ||
             ailig_module_main(319,c,1)!=(digit || (c>='a' && c<='z') || c=='_') ||
             ailig_module_main(319,c,2)!=(digit || c=='u')) return 0;
     }

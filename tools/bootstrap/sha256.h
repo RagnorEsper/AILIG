@@ -43,8 +43,16 @@ static void sha256_parts(const char *data, size_t first, const char *tail, size_
         }
         h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=d; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=z;
     }
+#ifdef AILIG_NATIVE_TEMP
+    /* The eight fixed-width hexadecimal words use the reader's formatter. */
+    for (size_t i=0;i<8;i++) {
+        uint64_t word=ailig_module_main(335,h[i],16|(8u<<8));
+        memcpy(out+8*i,&word,8);
+    }
+#else
     for (size_t i = 0; i < 64; ++i)
         out[i] = "0123456789abcdef"[(h[i/8] >> (28-4*(i%8))) & 15];
+#endif
     out[64] = 0;
 }
 

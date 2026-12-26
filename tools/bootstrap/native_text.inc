@@ -24,11 +24,17 @@ static void sift(char *base,size_t count,size_t width,size_t parent,cir_compare 
 /* In-place max heap, bounded stack even on reverse-sorted names. */
 static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) {
     char *base=items;
-    for (size_t i=count/2;i;i--) sift(base,count,width,i-1,compare);
-    while (count>1) {
-        count--;
-        exchange_bytes(base,base+count*width,width);
-        sift(base,count,width,0,compare);
+    /* The high word is the live heap size. A decrease extracts the root. */
+    uint64_t cursor=UINT64_MAX;
+    for (;;) {
+        uint64_t step=ailig_module_main(327,count,cursor);
+        if (!step) return;
+        if (step==UINT64_MAX) __builtin_trap();
+        size_t live=step>>32;
+        cursor=(uint32_t)step;
+        if (live<count) exchange_bytes(base,base+live*width,width);
+        sift(base,live,width,cursor,compare);
+        count=live;
     }
 }
 
@@ -75,13 +81,22 @@ static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
         if (*fmt!='u' && *fmt!='x') return -1;
         unsigned base=*fmt++=='x'?16:10;
         uint64_t n=wide?va_arg(args,unsigned long long):va_arg(args,unsigned);
-        char buf[20];
-        size_t used=0;
+        /* At most three little-endian groups for an unsigned 64-bit value.
+           AILIG pads every non-leading group to eight digits. */
+        uint64_t groups[3];
+        size_t first=3;
         do {
-            buf[sizeof buf-1-used++]=(char)ailig_module_main(311,n,base);
-            n/=base;
-        } while (n || used<width);
-        if (!write_part(dst,cap,&len,buf+sizeof buf-used,used)) return -1;
+            uint64_t mode=base|((uint64_t)width<<8);
+            groups[--first]=ailig_module_main(335,n,mode);
+            n=ailig_module_main(343,n,base);
+            width=0;
+        } while (n && first);
+        if (n) return -1;
+        for (size_t i=first;i<3;i++) {
+            const char *part=(const char *)&groups[i];
+            const char *end=memchr(part,0,8);
+            if (!write_part(dst,cap,&len,part,end?(size_t)(end-part):8)) return -1;
+        }
     }
     if (cap) dst[len<cap?len:cap-1]=0;
     return (int)len;
@@ -139,13 +154,9 @@ static int scan_fields(const char *s,const char *fmt,...) {
             delimiter=fmt[2];
             fmt+=4;
         } else break;
+        unsigned mode=delimiter ? 256u+(unsigned char)delimiter : (unsigned)kind;
         size_t n=0;
-        while (n<width && s[n]) {
-            unsigned char c=(unsigned char)s[n];
-            if (kind ? !ailig_module_main(319,c,kind) :
-                delimiter ? c==(unsigned char)delimiter : scan_space(c)) break;
-            n++;
-        }
+        while (n<width && ailig_module_main(351,(unsigned char)s[n],mode)) n++;
         if (!n) break;
         if (!discard) {
             char *out=va_arg(args,char *);

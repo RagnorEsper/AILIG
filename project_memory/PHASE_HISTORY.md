@@ -753,3 +753,7 @@ Migramos o cálculo FNV-1a, o índice e as colisões para AILIG. O runtime Linux
 ## 2026-12-26 — Leitor Linux sem libc
 
 M10-A concluído para o runtime Linux x86-64. M10-B iniciado pelas ações 303, 311 e 319. Cinco leitores idênticos sem libc ou CRT. Nas 380 comparações com ed22b5b, saída, diagnóstico e status coincidiram. O objeto C continua necessário para as três funções layout_*.
+
+## 2026-12-26 — M10-B, ordenação e grupos de dígitos
+
+M10-B em andamento. Ações 327 a 351 para heap, dígitos e campos. Cinco leitores idênticos, 380 comparações com db3f5fd e 33 casos cruzados entre Python e Rust do pacote M9. As três funções layout_* continuam em C.
