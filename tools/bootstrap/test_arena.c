@@ -85,6 +85,49 @@ static int check_plans(void) {
            snprintf(expected,sizeof expected,fmt,15ULL,42ULL,16u) && !strcmp(actual,expected);
 }
 
+/* Fixed digests independently calculated from bytes i mod 256. */
+static int check_sha(void) {
+    unsigned char data[4096];
+    char hex[65];
+    for (size_t i=0;i<sizeof data;i++) data[i]=(unsigned char)i;
+    static const struct { size_t n; const char *hex; } vectors[]={
+        {0,"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        {1,"6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"},
+        {55,"463eb28e72f82e0a96c0a4cc53690c571281131f672aa229e0d45ae59b598b59"},
+        {56,"da2ae4d6b36748f2a318f23e7ab1dfdf45acdc9d049bd80e59de82a60895f562"},
+        {57,"2fe741af801cc238602ac0ec6a7b0c3a8a87c7fc7d7f02a3fe03d1c12eac4d8f"},
+        {63,"29af2686fd53374a36b0846694cc342177e428d1647515f078784d69cdb9e488"},
+        {64,"fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"},
+        {65,"4bfd2c8b6f1eec7a2afeb48b934ee4b2694182027e6d0fc075074f2fabb31781"},
+        {119,"da18797ed7c3a777f0847f429724a2d8cd5138e6ed2895c3fa1a6d39d18f7ec6"},
+        {120,"f52b23db1fbb6ded89ef42a23ce0c8922c45f25c50b568a93bf1c075420bbb7c"},
+        {127,"92ca0fa6651ee2f97b884b7246a562fa71250fedefe5ebf270d31c546bfea976"},
+        {128,"471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5"},
+        {129,"5099c6a56203f9687f7d33f4bfdf576d31dc91f6b695ecea38b2770c87631135"},
+        {255,"3f8591112c6bbe5c963965954e293108b7208ed2af893e500d859368c654eabe"},
+        {256,"40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"},
+        {1024,"785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9"},
+        {4096,"c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"},
+    };
+    for (size_t i=0;i<sizeof vectors/sizeof *vectors;i++) {
+        size_t n=vectors[i].n;
+        sha256_hex((const char *)data,n,hex);
+        if (strcmp(hex,vectors[i].hex)) return 0;
+        for (size_t split=0;split<=n;split+=n>256?127:1) {
+            sha256_parts((const char *)data,split,(const char *)data+split,n-split,hex);
+            if (strcmp(hex,vectors[i].hex)) return 0;
+        }
+    }
+    char million[1000];
+    memset(million,'a',sizeof million);
+    /* A larger vector also exercises repeated blocks. */
+    sha256_hex(million,sizeof million,hex);
+    return !strcmp(hex,"41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3") &&
+        ailig_module_main(439,55,0)==64 &&
+        ailig_module_main(439,56,0)==128 &&
+        ailig_module_main(439,67108865,0)==UINT64_MAX;
+}
+
 static int check_text(void) {
     unsigned a[257], b[257];
     for (size_t n=0;n<=257;n++) {
@@ -210,7 +253,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
+    if (!check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

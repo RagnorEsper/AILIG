@@ -1,7 +1,14 @@
 /* SHA-256 for the canonical CIR descriptors. Input is bounded by CIR_LIMIT. */
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t sha_pair(uint32_t lo,uint32_t hi) {
+    return lo | ((uint64_t)hi<<32);
+}
+#else
 static uint32_t rotr32(uint32_t x, unsigned n) {
     return (x >> n) | (x << (32 - n));
 }
+
+#endif
 
 /* Read two consecutive spans without allocating a concatenation buffer. */
 static void sha256_parts(const char *data, size_t first, const char *tail, size_t second,
@@ -19,7 +26,12 @@ static void sha256_parts(const char *data, size_t first, const char *tail, size_
     };
     uint32_t h[] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
                     0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+#ifdef AILIG_NATIVE_TEMP
+    size_t total=ailig_module_main(439,size,0);
+    if (total==UINT64_MAX) __builtin_trap(); /* internal CIR bound */
+#else
     size_t total = (size + 72) & ~(size_t)63;
+#endif
     for (size_t pos = 0; pos < total; pos += 64) {
         uint32_t w[64] = {0};
         for (size_t i = 0; i < 64; ++i) {
@@ -30,18 +42,39 @@ static void sha256_parts(const char *data, size_t first, const char *tail, size_
             w[i/4] = (w[i/4] << 8) | byte;
         }
         for (size_t i = 16; i < 64; ++i) {
+#ifdef AILIG_NATIVE_TEMP
+            w[i]=(uint32_t)ailig_module_main(399,sha_pair(w[i-15],w[i-2]),
+                                             sha_pair(w[i-16],w[i-7]));
+#else
             uint32_t x = w[i-15], y = w[i-2];
             w[i] = w[i-16] + (rotr32(x,7)^rotr32(x,18)^(x>>3)) +
                    w[i-7] + (rotr32(y,17)^rotr32(y,19)^(y>>10));
+#endif
         }
         uint32_t a=h[0], b=h[1], c=h[2], d=h[3], e=h[4], f=h[5], g=h[6], z=h[7];
         for (size_t i = 0; i < 64; ++i) {
+#ifdef AILIG_NATIVE_TEMP
+            uint32_t partial=(uint32_t)ailig_module_main(407,sha_pair(e,f),sha_pair(g,z));
+            uint32_t u=(uint32_t)ailig_module_main(415,sha_pair(a,b),c);
+            uint64_t update=ailig_module_main(423,sha_pair(partial,k[i]),sha_pair(w[i],d));
+            uint32_t next=(uint32_t)ailig_module_main(431,(uint32_t)update,u);
+            z=g; g=f; f=e; e=update>>32; d=c; c=b; b=a; a=next;
+#else
             uint32_t t = z + (rotr32(e,6)^rotr32(e,11)^rotr32(e,25)) +
                          ((e&f)^(~e&g)) + k[i] + w[i];
             uint32_t u = (rotr32(a,2)^rotr32(a,13)^rotr32(a,22)) + ((a&b)^(a&c)^(b&c));
             z=g; g=f; f=e; e=d+t; d=c; c=b; b=a; a=t+u;
+#endif
         }
+#ifdef AILIG_NATIVE_TEMP
+        const uint32_t state[]={a,b,c,d,e,f,g,z};
+        for (size_t i=0;i<8;i+=2) {
+            uint64_t sum=ailig_module_main(431,sha_pair(h[i],h[i+1]),sha_pair(state[i],state[i+1]));
+            h[i]=(uint32_t)sum; h[i+1]=sum>>32;
+        }
+#else
         h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=d; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=z;
+#endif
     }
 #ifdef AILIG_NATIVE_TEMP
     /* The eight fixed-width hexadecimal words use the reader's formatter. */

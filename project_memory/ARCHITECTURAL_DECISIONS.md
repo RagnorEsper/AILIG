@@ -166,3 +166,7 @@ Usar grupos ASCII little-endian de oito bytes no Linux. O conversor da ação 33
 ## 2026-12-26 — M10-B, formatos e campos da CIR
 
 AILIG devolve planos de formato para os argumentos variáveis do leitor Linux. O adaptador portátil mantém a libc e os nomes literais de campos para comparação. As larguras de leitura com atribuição vão de 1 a 359 conforme os buffers existentes.
+
+## 2026-12-26 — M10-B, SHA-256 e documentos
+
+Representar duas palavras SHA-256 por u64, com operações módulo 2^32 em AILIG e acesso às regiões no adaptador. Manter o oráculo C para verificar resumos. Registrar a perda de desempenho observada e otimizar o despacho posteriormente.

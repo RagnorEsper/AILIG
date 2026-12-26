@@ -319,6 +319,502 @@ fn fixed(index:u64,kind:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+fn fragment(field:u64,index:u64) -> u64
+  block entry(field:u64,index:u64)
+    let count:u64 = 15
+    let stride:u64 = 16
+    let known:bool = u64.lt field count
+    let bounded:bool = u64.lt index stride
+    let valid:bool = call logicaland known bounded
+    let base:u64 = u64.mul.wrapping field stride
+    let key:u64 = u64.add.wrapping base index
+    branch valid then chunk0(key) else bad()
+  block chunk0(key:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq key id
+    let text:u64 = 8751185043426258013
+    branch match then done(text) else chunk1(key)
+  block chunk1(key:u64)
+    let id:u64 = 1
+    let match:bool = u64.eq key id
+    let text:u64 = 4189037547313786736
+    branch match then done(text) else chunk2(key)
+  block chunk2(key:u64)
+    let id:u64 = 2
+    let match:bool = u64.eq key id
+    let text:u64 = 91
+    branch match then done(text) else chunk3(key)
+  block chunk3(key:u64)
+    let id:u64 = 16
+    let match:bool = u64.eq key id
+    let text:u64 = 37857609739554
+    branch match then done(text) else chunk4(key)
+  block chunk4(key:u64)
+    let id:u64 = 32
+    let match:bool = u64.eq key id
+    let text:u64 = 8243122710530632797
+    branch match then done(text) else chunk5(key)
+  block chunk5(key:u64)
+    let id:u64 = 33
+    let match:bool = u64.eq key id
+    let text:u64 = 63919404310886
+    branch match then done(text) else chunk6(key)
+  block chunk6(key:u64)
+    let id:u64 = 48
+    let match:bool = u64.eq key id
+    let text:u64 = 8025243430474097196
+    branch match then done(text) else chunk7(key)
+  block chunk7(key:u64)
+    let id:u64 = 49
+    let match:bool = u64.eq key id
+    let text:u64 = 8462954442817891438
+    branch match then done(text) else chunk8(key)
+  block chunk8(key:u64)
+    let id:u64 = 50
+    let match:bool = u64.eq key id
+    let text:u64 = 7882821499124591717
+    branch match then done(text) else chunk9(key)
+  block chunk9(key:u64)
+    let id:u64 = 51
+    let match:bool = u64.eq key id
+    let text:u64 = 7596562537374163553
+    branch match then done(text) else chunk10(key)
+  block chunk10(key:u64)
+    let id:u64 = 52
+    let match:bool = u64.eq key id
+    let text:u64 = 8386676065534422631
+    branch match then done(text) else chunk11(key)
+  block chunk11(key:u64)
+    let id:u64 = 53
+    let match:bool = u64.eq key id
+    let text:u64 = 7956009158940390005
+    branch match then done(text) else chunk12(key)
+  block chunk12(key:u64)
+    let id:u64 = 54
+    let match:bool = u64.eq key id
+    let text:u64 = 8459008514812306795
+    branch match then done(text) else chunk13(key)
+  block chunk13(key:u64)
+    let id:u64 = 55
+    let match:bool = u64.eq key id
+    let text:u64 = 9016825677419079020
+    branch match then done(text) else chunk14(key)
+  block chunk14(key:u64)
+    let id:u64 = 64
+    let match:bool = u64.eq key id
+    let text:u64 = 8025243430474097196
+    branch match then done(text) else chunk15(key)
+  block chunk15(key:u64)
+    let id:u64 = 65
+    let match:bool = u64.eq key id
+    let text:u64 = 8462954442817891438
+    branch match then done(text) else chunk16(key)
+  block chunk16(key:u64)
+    let id:u64 = 66
+    let match:bool = u64.eq key id
+    let text:u64 = 7882821499124591717
+    branch match then done(text) else chunk17(key)
+  block chunk17(key:u64)
+    let id:u64 = 67
+    let match:bool = u64.eq key id
+    let text:u64 = 7596562537374163553
+    branch match then done(text) else chunk18(key)
+  block chunk18(key:u64)
+    let id:u64 = 68
+    let match:bool = u64.eq key id
+    let text:u64 = 8386676065534422631
+    branch match then done(text) else chunk19(key)
+  block chunk19(key:u64)
+    let id:u64 = 69
+    let match:bool = u64.eq key id
+    let text:u64 = 7882826764507247221
+    branch match then done(text) else chunk20(key)
+  block chunk20(key:u64)
+    let id:u64 = 70
+    let match:bool = u64.eq key id
+    let text:u64 = 8459008514813686383
+    branch match then done(text) else chunk21(key)
+  block chunk21(key:u64)
+    let id:u64 = 71
+    let match:bool = u64.eq key id
+    let text:u64 = 3180161659858543980
+    branch match then done(text) else chunk22(key)
+  block chunk22(key:u64)
+    let id:u64 = 72
+    let match:bool = u64.eq key id
+    let text:u64 = 8314605285628212002
+    branch match then done(text) else chunk23(key)
+  block chunk23(key:u64)
+    let id:u64 = 73
+    let match:bool = u64.eq key id
+    let text:u64 = 538437171746
+    branch match then done(text) else chunk24(key)
+  block chunk24(key:u64)
+    let id:u64 = 80
+    let match:bool = u64.eq key id
+    let text:u64 = 7811887657498190459
+    branch match then done(text) else chunk25(key)
+  block chunk25(key:u64)
+    let id:u64 = 81
+    let match:bool = u64.eq key id
+    let text:u64 = 7310034269646758501
+    branch match then done(text) else chunk26(key)
+  block chunk26(key:u64)
+    let id:u64 = 82
+    let match:bool = u64.eq key id
+    let text:u64 = 6873726019608652834
+    branch match then done(text) else chunk27(key)
+  block chunk27(key:u64)
+    let id:u64 = 83
+    let match:bool = u64.eq key id
+    let text:u64 = 8247280737362669167
+    branch match then done(text) else chunk28(key)
+  block chunk28(key:u64)
+    let id:u64 = 84
+    let match:bool = u64.eq key id
+    let text:u64 = 7307199741554353525
+    branch match then done(text) else chunk29(key)
+  block chunk29(key:u64)
+    let id:u64 = 85
+    let match:bool = u64.eq key id
+    let text:u64 = 7811881828282949997
+    branch match then done(text) else chunk30(key)
+  block chunk30(key:u64)
+    let id:u64 = 86
+    let match:bool = u64.eq key id
+    let text:u64 = 8459851789744629609
+    branch match then done(text) else chunk31(key)
+  block chunk31(key:u64)
+    let id:u64 = 87
+    let match:bool = u64.eq key id
+    let text:u64 = 7309475735107102561
+    branch match then done(text) else chunk32(key)
+  block chunk32(key:u64)
+    let id:u64 = 88
+    let match:bool = u64.eq key id
+    let text:u64 = 8100131176265901101
+    branch match then done(text) else chunk33(key)
+  block chunk33(key:u64)
+    let id:u64 = 89
+    let match:bool = u64.eq key id
+    let text:u64 = 2464364205591129972
+    branch match then done(text) else chunk34(key)
+  block chunk34(key:u64)
+    let id:u64 = 90
+    let match:bool = u64.eq key id
+    let text:u64 = 4189022137156379180
+    branch match then done(text) else chunk35(key)
+  block chunk35(key:u64)
+    let id:u64 = 96
+    let match:bool = u64.eq key id
+    let text:u64 = 7811887657498190459
+    branch match then done(text) else chunk36(key)
+  block chunk36(key:u64)
+    let id:u64 = 97
+    let match:bool = u64.eq key id
+    let text:u64 = 7306371753464963685
+    branch match then done(text) else chunk37(key)
+  block chunk37(key:u64)
+    let id:u64 = 98
+    let match:bool = u64.eq key id
+    let text:u64 = 7453010313414276211
+    branch match then done(text) else chunk38(key)
+  block chunk38(key:u64)
+    let id:u64 = 99
+    let match:bool = u64.eq key id
+    let text:u64 = 6873726019608652834
+    branch match then done(text) else chunk39(key)
+  block chunk39(key:u64)
+    let id:u64 = 100
+    let match:bool = u64.eq key id
+    let text:u64 = 8247280737362669167
+    branch match then done(text) else chunk40(key)
+  block chunk40(key:u64)
+    let id:u64 = 101
+    let match:bool = u64.eq key id
+    let text:u64 = 7307199741554353525
+    branch match then done(text) else chunk41(key)
+  block chunk41(key:u64)
+    let id:u64 = 102
+    let match:bool = u64.eq key id
+    let text:u64 = 7811881828282949997
+    branch match then done(text) else chunk42(key)
+  block chunk42(key:u64)
+    let id:u64 = 103
+    let match:bool = u64.eq key id
+    let text:u64 = 8459851789744629609
+    branch match then done(text) else chunk43(key)
+  block chunk43(key:u64)
+    let id:u64 = 104
+    let match:bool = u64.eq key id
+    let text:u64 = 7309475735107102561
+    branch match then done(text) else chunk44(key)
+  block chunk44(key:u64)
+    let id:u64 = 105
+    let match:bool = u64.eq key id
+    let text:u64 = 8100131176265901101
+    branch match then done(text) else chunk45(key)
+  block chunk45(key:u64)
+    let id:u64 = 106
+    let match:bool = u64.eq key id
+    let text:u64 = 2464364205591129972
+    branch match then done(text) else chunk46(key)
+  block chunk46(key:u64)
+    let id:u64 = 107
+    let match:bool = u64.eq key id
+    let text:u64 = 4189022137156379180
+    branch match then done(text) else chunk47(key)
+  block chunk47(key:u64)
+    let id:u64 = 112
+    let match:bool = u64.eq key id
+    let text:u64 = 7811887657498190380
+    branch match then done(text) else chunk48(key)
+  block chunk48(key:u64)
+    let id:u64 = 113
+    let match:bool = u64.eq key id
+    let text:u64 = 7310034269646758501
+    branch match then done(text) else chunk49(key)
+  block chunk49(key:u64)
+    let id:u64 = 114
+    let match:bool = u64.eq key id
+    let text:u64 = 6873726019608652834
+    branch match then done(text) else chunk50(key)
+  block chunk50(key:u64)
+    let id:u64 = 115
+    let match:bool = u64.eq key id
+    let text:u64 = 8247280737362669167
+    branch match then done(text) else chunk51(key)
+  block chunk51(key:u64)
+    let id:u64 = 116
+    let match:bool = u64.eq key id
+    let text:u64 = 7307199741554353525
+    branch match then done(text) else chunk52(key)
+  block chunk52(key:u64)
+    let id:u64 = 117
+    let match:bool = u64.eq key id
+    let text:u64 = 7811881828282949997
+    branch match then done(text) else chunk53(key)
+  block chunk53(key:u64)
+    let id:u64 = 118
+    let match:bool = u64.eq key id
+    let text:u64 = 7234312043383121769
+    branch match then done(text) else chunk54(key)
+  block chunk54(key:u64)
+    let id:u64 = 119
+    let match:bool = u64.eq key id
+    let text:u64 = 3271139955806530861
+    branch match then done(text) else chunk55(key)
+  block chunk55(key:u64)
+    let id:u64 = 120
+    let match:bool = u64.eq key id
+    let text:u64 = 7161117524010233449
+    branch match then done(text) else chunk56(key)
+  block chunk56(key:u64)
+    let id:u64 = 121
+    let match:bool = u64.eq key id
+    let text:u64 = 2462380699478404965
+    branch match then done(text) else chunk57(key)
+  block chunk57(key:u64)
+    let id:u64 = 122
+    let match:bool = u64.eq key id
+    let text:u64 = 6573604485119113588
+    branch match then done(text) else chunk58(key)
+  block chunk58(key:u64)
+    let id:u64 = 128
+    let match:bool = u64.eq key id
+    let text:u64 = 7811887657498190380
+    branch match then done(text) else chunk59(key)
+  block chunk59(key:u64)
+    let id:u64 = 129
+    let match:bool = u64.eq key id
+    let text:u64 = 7306371753464963685
+    branch match then done(text) else chunk60(key)
+  block chunk60(key:u64)
+    let id:u64 = 130
+    let match:bool = u64.eq key id
+    let text:u64 = 7453010313414276211
+    branch match then done(text) else chunk61(key)
+  block chunk61(key:u64)
+    let id:u64 = 131
+    let match:bool = u64.eq key id
+    let text:u64 = 6873726019608652834
+    branch match then done(text) else chunk62(key)
+  block chunk62(key:u64)
+    let id:u64 = 132
+    let match:bool = u64.eq key id
+    let text:u64 = 8247280737362669167
+    branch match then done(text) else chunk63(key)
+  block chunk63(key:u64)
+    let id:u64 = 133
+    let match:bool = u64.eq key id
+    let text:u64 = 7307199741554353525
+    branch match then done(text) else chunk64(key)
+  block chunk64(key:u64)
+    let id:u64 = 134
+    let match:bool = u64.eq key id
+    let text:u64 = 7811881828282949997
+    branch match then done(text) else chunk65(key)
+  block chunk65(key:u64)
+    let id:u64 = 135
+    let match:bool = u64.eq key id
+    let text:u64 = 7234312043383121769
+    branch match then done(text) else chunk66(key)
+  block chunk66(key:u64)
+    let id:u64 = 136
+    let match:bool = u64.eq key id
+    let text:u64 = 3271139955806530861
+    branch match then done(text) else chunk67(key)
+  block chunk67(key:u64)
+    let id:u64 = 137
+    let match:bool = u64.eq key id
+    let text:u64 = 7161117524010233449
+    branch match then done(text) else chunk68(key)
+  block chunk68(key:u64)
+    let id:u64 = 138
+    let match:bool = u64.eq key id
+    let text:u64 = 2462380699478404965
+    branch match then done(text) else chunk69(key)
+  block chunk69(key:u64)
+    let id:u64 = 139
+    let match:bool = u64.eq key id
+    let text:u64 = 6573604485119113588
+    branch match then done(text) else chunk70(key)
+  block chunk70(key:u64)
+    let id:u64 = 144
+    let match:bool = u64.eq key id
+    let text:u64 = 32093
+    branch match then done(text) else chunk71(key)
+  block chunk71(key:u64)
+    let id:u64 = 160
+    let match:bool = u64.eq key id
+    let text:u64 = 6879655750179037740
+    branch match then done(text) else chunk72(key)
+  block chunk72(key:u64)
+    let id:u64 = 161
+    let match:bool = u64.eq key id
+    let text:u64 = 2466321590563859554
+    branch match then done(text) else chunk73(key)
+  block chunk73(key:u64)
+    let id:u64 = 162
+    let match:bool = u64.eq key id
+    let text:u64 = 2462381001271438949
+    branch match then done(text) else chunk74(key)
+  block chunk74(key:u64)
+    let id:u64 = 163
+    let match:bool = u64.eq key id
+    let text:u64 = 7957695015192261990
+    branch match then done(text) else chunk75(key)
+  block chunk75(key:u64)
+    let id:u64 = 164
+    let match:bool = u64.eq key id
+    let text:u64 = 2243106
+    branch match then done(text) else chunk76(key)
+  block chunk76(key:u64)
+    let id:u64 = 176
+    let match:bool = u64.eq key id
+    let text:u64 = 1852399981
+    branch match then done(text) else chunk77(key)
+  block chunk77(key:u64)
+    let id:u64 = 192
+    let match:bool = u64.eq key id
+    let text:u64 = 8243122710530632738
+    branch match then done(text) else chunk78(key)
+  block chunk78(key:u64)
+    let id:u64 = 193
+    let match:bool = u64.eq key id
+    let text:u64 = 63919404310886
+    branch match then done(text) else chunk79(key)
+  block chunk79(key:u64)
+    let id:u64 = 208
+    let match:bool = u64.eq key id
+    let text:u64 = 8025243430474097196
+    branch match then done(text) else chunk80(key)
+  block chunk80(key:u64)
+    let id:u64 = 209
+    let match:bool = u64.eq key id
+    let text:u64 = 8462954442817891438
+    branch match then done(text) else chunk81(key)
+  block chunk81(key:u64)
+    let id:u64 = 210
+    let match:bool = u64.eq key id
+    let text:u64 = 7882821499124591717
+    branch match then done(text) else chunk82(key)
+  block chunk82(key:u64)
+    let id:u64 = 211
+    let match:bool = u64.eq key id
+    let text:u64 = 7596562537374163553
+    branch match then done(text) else chunk83(key)
+  block chunk83(key:u64)
+    let id:u64 = 212
+    let match:bool = u64.eq key id
+    let text:u64 = 8386676065534422631
+    branch match then done(text) else chunk84(key)
+  block chunk84(key:u64)
+    let id:u64 = 213
+    let match:bool = u64.eq key id
+    let text:u64 = 7882826764507247221
+    branch match then done(text) else chunk85(key)
+  block chunk85(key:u64)
+    let id:u64 = 214
+    let match:bool = u64.eq key id
+    let text:u64 = 7164793138903085679
+    branch match then done(text) else chunk86(key)
+  block chunk86(key:u64)
+    let id:u64 = 215
+    let match:bool = u64.eq key id
+    let text:u64 = 7237111073473522036
+    branch match then done(text) else chunk87(key)
+  block chunk87(key:u64)
+    let id:u64 = 216
+    let match:bool = u64.eq key id
+    let text:u64 = 35221979597385593
+    branch match then done(text) else chunk88(key)
+  block chunk88(key:u64)
+    let id:u64 = 224
+    let match:bool = u64.eq key id
+    let text:u64 = 8025243430474097196
+    branch match then done(text) else chunk89(key)
+  block chunk89(key:u64)
+    let id:u64 = 225
+    let match:bool = u64.eq key id
+    let text:u64 = 8462954442817891438
+    branch match then done(text) else chunk90(key)
+  block chunk90(key:u64)
+    let id:u64 = 226
+    let match:bool = u64.eq key id
+    let text:u64 = 7882821499124591717
+    branch match then done(text) else chunk91(key)
+  block chunk91(key:u64)
+    let id:u64 = 227
+    let match:bool = u64.eq key id
+    let text:u64 = 7596562537374163553
+    branch match then done(text) else chunk92(key)
+  block chunk92(key:u64)
+    let id:u64 = 228
+    let match:bool = u64.eq key id
+    let text:u64 = 8386676065534422631
+    branch match then done(text) else chunk93(key)
+  block chunk93(key:u64)
+    let id:u64 = 229
+    let match:bool = u64.eq key id
+    let text:u64 = 7959380261591151221
+    branch match then done(text) else chunk94(key)
+  block chunk94(key:u64)
+    let id:u64 = 230
+    let match:bool = u64.eq key id
+    let text:u64 = 8026027438266479715
+    branch match then done(text) else chunk95(key)
+  block chunk95(key:u64)
+    let id:u64 = 231
+    let match:bool = u64.eq key id
+    let text:u64 = 9016825677419084132
+    branch match then done(text) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
 fn glyph(base:u64,n:u64) -> u64
   block entry(base:u64,n:u64)
     let d:u64 = u64.rem n base
@@ -899,9 +1395,58 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block membertextop(action:u64,first:u64,second:u64)
     let code:u64 = 391
     let match:bool = u64.eq action code
-    branch match then membertextrun(first,second) else dispatchkey(action,first,second)
+    branch match then membertextrun(first,second) else shaop(action,first,second)
   block membertextrun(first:u64,second:u64)
     let value:u64 = call membertext first second
+    return value
+  block shaop(action:u64,first:u64,second:u64)
+    let code:u64 = 399
+    let match:bool = u64.eq action code
+    branch match then shaschedulerun(first,second) else shachoiceop(action,first,second)
+  block shaschedulerun(first:u64,second:u64)
+    let value:u64 = call shaschedule first second
+    return value
+  block shachoiceop(action:u64,first:u64,second:u64)
+    let code:u64 = 407
+    let match:bool = u64.eq action code
+    branch match then shachoicerun(first,second) else shamajorityop(action,first,second)
+  block shachoicerun(first:u64,second:u64)
+    let value:u64 = call shachoice first second
+    return value
+  block shamajorityop(action:u64,first:u64,second:u64)
+    let code:u64 = 415
+    let match:bool = u64.eq action code
+    branch match then shamajorityrun(first,second) else shaupdateop(action,first,second)
+  block shamajorityrun(first:u64,second:u64)
+    let value:u64 = call shamajority first second
+    return value
+  block shaupdateop(action:u64,first:u64,second:u64)
+    let code:u64 = 423
+    let match:bool = u64.eq action code
+    branch match then shaupdaterun(first,second) else shafeedop(action,first,second)
+  block shaupdaterun(first:u64,second:u64)
+    let value:u64 = call shaupdate first second
+    return value
+  block shafeedop(action:u64,first:u64,second:u64)
+    let code:u64 = 431
+    let match:bool = u64.eq action code
+    branch match then shafeedrun(first,second) else shapaddingop(action,first,second)
+  block shafeedrun(first:u64,second:u64)
+    let value:u64 = call shafeed first second
+    return value
+  block shapaddingop(action:u64,first:u64,second:u64)
+    let code:u64 = 439
+    let match:bool = u64.eq action code
+    branch match then shapaddingrun(first,second) else fragmentop(action,first,second)
+  block shapaddingrun(first:u64,second:u64)
+    let value:u64 = call shapadding first second
+    return value
+  block fragmentop(action:u64,first:u64,second:u64)
+    let code:u64 = 447
+    let match:bool = u64.eq action code
+    branch match then fragmentrun(first,second) else dispatchkey(action,first,second)
+  block fragmentrun(first:u64,second:u64)
+    let value:u64 = call fragment first second
     return value
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -1961,6 +2506,204 @@ fn prepend(acc:u64,n:u64) -> u64
     let rest:u64 = u64.shl acc bits
     let result:u64 = u64.or rest byte
     return result
+end
+fn shabig0(a:u64) -> u64
+  block entry(a:u64)
+    let mask:u64 = 4294967295
+    let r0:u32 = 2
+    let l0:u32 = 30
+    let low0:u64 = u64.shr a r0
+    let high0:u64 = u64.shl a l0
+    let both0:u64 = u64.or low0 high0
+    let v0:u64 = u64.and both0 mask
+    let r1:u32 = 13
+    let l1:u32 = 19
+    let low1:u64 = u64.shr a r1
+    let high1:u64 = u64.shl a l1
+    let both1:u64 = u64.or low1 high1
+    let v1:u64 = u64.and both1 mask
+    let r2:u32 = 22
+    let l2:u32 = 10
+    let low2:u64 = u64.shr a r2
+    let high2:u64 = u64.shl a l2
+    let both2:u64 = u64.or low2 high2
+    let v2:u64 = u64.and both2 mask
+    let pair:u64 = call shaxor v0 v1
+    let value:u64 = call shaxor pair v2
+    return value
+end
+fn shabig1(a:u64) -> u64
+  block entry(a:u64)
+    let mask:u64 = 4294967295
+    let r0:u32 = 6
+    let l0:u32 = 26
+    let low0:u64 = u64.shr a r0
+    let high0:u64 = u64.shl a l0
+    let both0:u64 = u64.or low0 high0
+    let v0:u64 = u64.and both0 mask
+    let r1:u32 = 11
+    let l1:u32 = 21
+    let low1:u64 = u64.shr a r1
+    let high1:u64 = u64.shl a l1
+    let both1:u64 = u64.or low1 high1
+    let v1:u64 = u64.and both1 mask
+    let r2:u32 = 25
+    let l2:u32 = 7
+    let low2:u64 = u64.shr a r2
+    let high2:u64 = u64.shl a l2
+    let both2:u64 = u64.or low2 high2
+    let v2:u64 = u64.and both2 mask
+    let pair:u64 = call shaxor v0 v1
+    let value:u64 = call shaxor pair v2
+    return value
+end
+fn shachoice(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let a:u64 = u64.and first mask
+    let b:u64 = u64.shr first shift
+    let c:u64 = u64.and second mask
+    let d:u64 = u64.shr second shift
+    let sigma:u64 = call shabig1 a
+    let yes:u64 = u64.and a b
+    let not_a:u64 = u64.sub.wrapping mask a
+    let no:u64 = u64.and not_a c
+    let select:u64 = u64.or yes no
+    let partial:u64 = u64.add.wrapping sigma select
+    let full:u64 = u64.add.wrapping partial d
+    let value:u64 = u64.and full mask
+    return value
+end
+fn shafeed(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let a:u64 = u64.and first mask
+    let b:u64 = u64.shr first shift
+    let c:u64 = u64.and second mask
+    let d:u64 = u64.shr second shift
+    let low:u64 = u64.add.wrapping a c
+    let high:u64 = u64.add.wrapping b d
+    let lo:u64 = u64.and low mask
+    let hi:u64 = u64.shl high shift
+    let value:u64 = u64.or lo hi
+    return value
+end
+fn shamajority(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let a:u64 = u64.and first mask
+    let b:u64 = u64.shr first shift
+    let c:u64 = u64.and second mask
+    let d:u64 = u64.shr second shift
+    let sigma:u64 = call shabig0 a
+    let ab:u64 = u64.and a b
+    let ac:u64 = u64.and a c
+    let bc:u64 = u64.and b c
+    let pair:u64 = u64.or ab ac
+    let major:u64 = u64.or pair bc
+    let full:u64 = u64.add.wrapping sigma major
+    let value:u64 = u64.and full mask
+    return value
+end
+fn shapadding(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let max:u64 = 67108864
+    let valid:bool = u64.le first max
+    let add:u64 = 72
+    let mask:u64 = 18446744073709551552
+    let n:u64 = u64.add.wrapping first add
+    let total:u64 = u64.and n mask
+    branch valid then done(total) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+fn shaschedule(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let a:u64 = u64.and first mask
+    let b:u64 = u64.shr first shift
+    let c:u64 = u64.and second mask
+    let d:u64 = u64.shr second shift
+    let x:u64 = call shasigma0 a
+    let y:u64 = call shasigma1 b
+    let sum:u64 = u64.add.wrapping x y
+    let old:u64 = u64.add.wrapping c d
+    let full:u64 = u64.add.wrapping sum old
+    let value:u64 = u64.and full mask
+    return value
+end
+fn shasigma0(a:u64) -> u64
+  block entry(a:u64)
+    let mask:u64 = 4294967295
+    let r0:u32 = 7
+    let l0:u32 = 25
+    let low0:u64 = u64.shr a r0
+    let high0:u64 = u64.shl a l0
+    let both0:u64 = u64.or low0 high0
+    let v0:u64 = u64.and both0 mask
+    let r1:u32 = 18
+    let l1:u32 = 14
+    let low1:u64 = u64.shr a r1
+    let high1:u64 = u64.shl a l1
+    let both1:u64 = u64.or low1 high1
+    let v1:u64 = u64.and both1 mask
+    let shift:u32 = 3
+    let v2:u64 = u64.shr a shift
+    let pair:u64 = call shaxor v0 v1
+    let value:u64 = call shaxor pair v2
+    return value
+end
+fn shasigma1(a:u64) -> u64
+  block entry(a:u64)
+    let mask:u64 = 4294967295
+    let r0:u32 = 17
+    let l0:u32 = 15
+    let low0:u64 = u64.shr a r0
+    let high0:u64 = u64.shl a l0
+    let both0:u64 = u64.or low0 high0
+    let v0:u64 = u64.and both0 mask
+    let r1:u32 = 19
+    let l1:u32 = 13
+    let low1:u64 = u64.shr a r1
+    let high1:u64 = u64.shl a l1
+    let both1:u64 = u64.or low1 high1
+    let v1:u64 = u64.and both1 mask
+    let shift:u32 = 10
+    let v2:u64 = u64.shr a shift
+    let pair:u64 = call shaxor v0 v1
+    let value:u64 = call shaxor pair v2
+    return value
+end
+fn shaupdate(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let a:u64 = u64.and first mask
+    let b:u64 = u64.shr first shift
+    let c:u64 = u64.and second mask
+    let d:u64 = u64.shr second shift
+    let sum:u64 = u64.add.wrapping a b
+    let full:u64 = u64.add.wrapping sum c
+    let t:u64 = u64.and full mask
+    let ewide:u64 = u64.add.wrapping d t
+    let e:u64 = u64.and ewide mask
+    let high:u64 = u64.shl e shift
+    let value:u64 = u64.or high t
+    return value
+end
+fn shaxor(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let both:u64 = u64.and a b
+    let either:u64 = u64.or a b
+    let value:u64 = u64.sub.wrapping either both
+    return value
 end
 fn sift(child:u64,flags:u64) -> u64
   block entry(child:u64,flags:u64)

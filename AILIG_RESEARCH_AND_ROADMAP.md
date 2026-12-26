@@ -446,8 +446,12 @@ bytes. As ações 327 a 351 controlam construção e extração do heap,
 grupos de até oito dígitos e aceitação de bytes em campos. A saída
 hexadecimal de SHA-256 já usa o mesmo conversor. As ações 359 a 391
 selecionam filhos no heap, interpretam formatos internos e fornecem os
-prefixos dos cinco campos de resumo da CIR. Migrar os fragmentos de
-esquema, a composição de documentos e o cálculo de SHA-256. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+prefixos dos cinco campos de resumo da CIR. As ações 399 a 439 calculam a expansão, as rodadas, a soma de
+estado e o tamanho preenchido do SHA-256. A ação 447 fornece os 15
+fragmentos canônicos dos descritores, interfaces, corpos e módulos.
+Restam o estado e a leitura dos blocos SHA-256, suas constantes, a
+serialização dos nós e a composição via ponteiros. Otimizar também
+o custo das chamadas por rodada. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

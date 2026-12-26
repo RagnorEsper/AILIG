@@ -141,6 +141,50 @@ static void seal(struct json_buf *b, size_t pos, enum hash_member field, char he
 
 enum document_kind { DOC_SCALAR=1, DOC_RECORD, DOC_MEMORY };
 
+/* Shared canonical fragments. Hosted builds preserve literal reference bytes. */
+static void emit_fragment(struct json_buf *b,unsigned id) {
+#ifdef AILIG_NATIVE_TEMP
+    char text[128];
+    size_t n=0;
+    for (unsigned i=0;i<16;i++) {
+        uint64_t word=ailig_module_main(447,id,i);
+        if (!word) break;
+        const char *bytes=(const char *)&word;
+        const char *zero=memchr(bytes,0,8);
+        size_t take=zero?(size_t)(zero-bytes):8;
+        memcpy(text+n,bytes,take);
+        n+=take;
+        if (zero) break;
+    }
+    if (!n) { b->error=-2; return; }
+    size_t next;
+    if (!reserve_json(b,n,&next)) return;
+    memcpy(b->data+b->len,text,n);
+    b->len=next;
+    b->data[next]=0;
+#else
+    static const char *const fragments[]={
+        "],\"entrypoints\":[",
+        "\"main\"",
+        "],\"interface\":",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}",
+        "{\"profile\":\"pure\",\"read_only\":true,\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",
+        "{\"profile\":\"freestanding\",\"read_only\":true,\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",
+        ",\"profile\":\"pure\",\"read_only\":true,\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",
+        ",\"profile\":\"freestanding\",\"read_only\":true,\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",
+        "]}",
+        ",\"entry_block\":\"entry\",\"function\":\"",
+        "main",
+        "\",\"interface\":",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-memory-function-body/0.4\"}",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}",
+    };
+    if (id>=sizeof fragments/sizeof *fragments) { b->error=-2; return; }
+    emit(b,"%s",fragments[id]);
+#endif
+}
+
 /* The bodies are streamed before this suffix. Action 231 determines the
    entrypoint source, field order and schema for each document kind. */
 static void finish_document(struct json_buf *out, enum document_kind kind,
@@ -150,22 +194,22 @@ static void finish_document(struct json_buf *out, enum document_kind kind,
     char digest[65];
     for (;steps && !out->error;steps>>=8) {
         switch (steps&255) {
-        case 1: emit(out,"],\"entrypoints\":["); break;
+        case 1: emit_fragment(out,0); break;
         case 2:
             if (!entries) { out->error=-2; return; }
             append_json(out,entries);
             break;
-        case 3: emit(out,"\"main\""); break;
-        case 4: emit(out,"],\"interface\":"); break;
+        case 3: emit_fragment(out,1); break;
+        case 4: emit_fragment(out,2); break;
         case 5: append_json(out,api); break;
         case 6:
         case 7: {
             size_t pos=out->len;
             if (steps==6) {
-                emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}");
+                emit_fragment(out,3);
                 seal(out,pos,HASH_LINKED,digest);
             } else if (steps==7) {
-                emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}");
+                emit_fragment(out,4);
                 seal(out,pos,HASH_MEMORY_MODULE,digest);
             } else out->error=-2;
             return;
@@ -216,8 +260,7 @@ static const char *document_profile(enum document_kind kind) {
 static void type_begin(struct json_buf *b, enum document_kind kind) {
     const char *profile=document_profile(kind);
     if (!profile) { b->error=-2; return; }
-    emit(b, "{\"profile\":\"%s\",\"read_only\":true,"
-            "\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",profile);
+    emit_fragment(b,kind==DOC_SCALAR?5:6);
 }
 
 static void type_end(struct cir_type *type) {
@@ -399,8 +442,7 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
     const char *profile=document_profile(kind);
     if (!profile) { api->error=-2; return; }
     size_t insert=api->len;
-    emit(api,",\"profile\":\"%s\",\"read_only\":true,"
-             "\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",profile);
+    emit_fragment(api,kind==DOC_SCALAR?7:8);
     cir_sort(types,count,sizeof(*types),by_hash);
     const char *previous=NULL;
     for (size_t i=0;i<count && !api->error;i++) {
@@ -415,7 +457,7 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
         append_json(api,&type->json);
         previous=type->hash;
     }
-    emit(api,"]}");
+    emit_fragment(api,9);
     char digest[65];
     seal(api,insert,HASH_MODULE,digest);
 }
@@ -424,16 +466,16 @@ static void finish_body(struct json_buf *body, enum document_kind kind,
                         tok name, const struct json_buf *api) {
     uint64_t plan=ailig_module_main(239,kind,0);
     size_t insert=body->len;
-    emit(body,",\"entry_block\":\"entry\",\"function\":\"");
+    emit_fragment(body,10);
     if ((plan&255)==1 && name) emit(body,"%.*s",TEXT(name));
-    else if ((plan&255)==2 && !name) emit(body,"main");
+    else if ((plan&255)==2 && !name) emit_fragment(body,11);
     else { body->error=-2; return; }
-    emit(body,"\",\"interface\":");
+    emit_fragment(body,12);
     append_json(body,api);
     if (plan>>8==1)
-        emit(body,",\"read_only\":true,\"schema\":\"ailig.structured-memory-function-body/0.4\"}");
+        emit_fragment(body,13);
     else if (!(plan>>8))
-        emit(body,",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}");
+        emit_fragment(body,14);
     else { body->error=-2; return; }
     char digest[65];
     seal(body,insert,HASH_BODY,digest);

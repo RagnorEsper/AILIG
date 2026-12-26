@@ -1135,8 +1135,9 @@ comparação. Ela ignora posições vazias e repetições, identifica o primeiro
 item e indica quando inserir uma vírgula. Ordem decrescente em item não
 vazio ou comprimento acima de 64 MiB interrompe a emissão. Uma falha ao
 montar um descritor freestanding interrompe o processamento antes de ordenar
-a lista. A construção das operações, os laços de ordenação e formatação
-e o cálculo dos hashes ainda usam C.
+a lista. A construção das operações ainda usa C. No leitor Linux,
+AILIG controla a ordenação, a interpretação de formatos e a aritmética
+dos hashes.
 
 ### Regiões temporárias no Linux x86-64
 
@@ -1155,12 +1156,12 @@ apenas após o sucesso.
 São cobertos os buffers temporários JSON, o texto normalizado, as strings,
 os nós do parser CIR e os parâmetros de verificação. Os buffers de saída
 emprestados continuam separados. O adaptador portátil mantém realloc e free.
-O adaptador portátil mantém a busca em C. A formatação ainda usa C. O custo mínimo de uma região nativa não vazia é uma página.
+O adaptador portátil mantém a busca e a formatação em C. O custo mínimo de uma região nativa não vazia é uma página.
 O número de mapeamentos simultâneos também está sujeito aos limites do Linux.
 
 A verificação de identidade lê os dois intervalos canônicos em torno do
 campo de integridade. Isso elimina uma alocação temporária do comprimento do
-CIR escalar, até 64 MiB. O algoritmo SHA-256 ainda está implementado em C.
+CIR escalar, até 64 MiB. O SHA-256 usa aritmética em AILIG, com estado e acesso aos blocos em C.
 O teste de reentrada exercita crescimento, redução, preservação dos bytes,
 recusa por limite e falha do sistema sob restrição de espaço virtual.
 O teste de propriedade verifica separadamente o adaptador portátil e o
@@ -1261,7 +1262,7 @@ As ações 327, 335 e 343 devolvem UINT64_MAX para argumentos inválidos.
 O adaptador C mantém os ponteiros, os comparadores, a troca de elementos,
 o acesso aos argumentos variáveis e a cópia dos grupos.
 A conversão hexadecimal de cada palavra do resumo usa a ação 335 com
-largura oito. O cálculo do resumo ainda está em C. O teste de arena cobre
+largura oito. O cálculo do resumo usa as ações 399 a 439 no leitor Linux. O teste de arena cobre
 o vetor abc, zeros internos entre grupos, limites de u64 e truncamento.
 
 ### M10-B — Seleção no heap, formatos e campos de resumo
@@ -1291,3 +1292,37 @@ Repete a comparação com truncamentos e substituições de bytes em exemplos
 de memória e registros. O corpus atual gera 50 comparações válidas e 330
 alteradas. A comparação é de equivalência e não pressupõe que toda alteração
 torne a entrada inválida.
+
+### M10-B — Aritmética SHA-256 e composição de documentos
+
+As palavras de 32 bits são empacotadas em pares u64, primeira palavra nos
+bits baixos. O código AILIG implementa rotações, as funções sigma,
+escolha, maioria, redução módulo 2^32 e soma do estado.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 399 | (w[i-15], w[i-2]), (w[i-16], w[i-7]) | Palavra da expansão SHA-256 |
+| 407 | (e,f), (g,h) | Parcela de T1 sem K e W |
+| 415 | (a,b), c | T2 |
+| 423 | (parcela de T1,K), (W,d) | (T1, novo e) |
+| 431 | Dois pares de palavras | Soma módulo 2^32 em cada metade |
+| 439 | Tamanho em bytes, reservado | Comprimento com padding e comprimento da mensagem, até 64 MiB de entrada |
+| 447 | Identificador do fragmento de 0 a 14, índice de grupo de 0 a 15 | Até oito bytes ASCII little-endian. Zero encerra ou rejeita. |
+
+sha256.h mantém o acesso aos dois segmentos, o preenchimento dos blocos,
+os oito registradores de estado, as constantes K e a escolha de palavra
+por índice. O caminho portátil preserva a implementação C de referência.
+Os vetores de test_arena.c foram calculados com hashlib e incluem
+os limites de 55/56, 63/64 e 119/120 bytes, todos os cortes em dois
+segmentos até 256 bytes, além de mensagens maiores.
+
+A ação 447 fornece a pontuação e os nomes de esquemas de emissão em
+cir.inc. A função emit_fragment reserva espaço e copia os grupos. Os
+fragmentos literais continuam no caminho portátil. As operações de
+construção de nós individuais permanecem em C.
+
+O ensaio local de 1 MiB com bytes de 0 a 255 repetidos produziu o mesmo
+resumo em AILIG, C e Python. O tempo de CPU foi 0,184 s e 0,014 s
+respectivamente nos caminhos AILIG e C. Trata-se de uma observação local,
+que indica custo de chamadas ainda relevante. Não estabelece uma meta
+de desempenho nem uma garantia para outras máquinas.

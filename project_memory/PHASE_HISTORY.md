@@ -761,3 +761,7 @@ M10-B em andamento. Ações 327 a 351 para heap, dígitos e campos. Cinco leitor
 ## 2026-12-26 — M10-B, formatos e campos da CIR
 
 Ações 359 a 391 para seleção no heap, formatos e prefixos dos cinco campos de resumo. Cinco leitores idênticos. As 380 comparações com a2f04bb e as 380 com o adaptador portátil coincidiram. Passaram 38 casos cruzados de Python e Rust do M9. As três funções layout_* continuam em C.
+
+## 2026-12-26 — M10-B, SHA-256 e documentos
+
+Ações 399 a 447 para SHA-256 e 15 fragmentos canônicos. O leitor mantém as três dependências layout_* e não usa libc. Vetores independentes de SHA-256 e comparações de leitores verificam a migração. O estado, as constantes e a leitura dos blocos ainda usam C.
