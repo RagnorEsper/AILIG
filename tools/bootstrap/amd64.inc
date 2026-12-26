@@ -147,7 +147,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
                             .base=table_new(blocks->count,sizeof(unsigned))};
     if (!f.names || !f.base) { out->error = -2; goto done; }
-    snprintf(f.symbol,sizeof(f.symbol),".L%s_%u",component,id);
+    render(f.symbol,sizeof(f.symbol),".L%s_%u",component,id);
     unsigned offset = 0, i = 0;
     for (node b = blocks + 1; b < blocks + blocks->span; b += b->span, ++i) {
         const char *name = str_field(b,"name");
@@ -219,7 +219,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         for (size_t j = 0; j < sizeof(exports_amd64)/sizeof(exports_amd64[0]); ++j) {
             const struct bootstrap_export *e = &exports_amd64[j];
             if (!strcmp(component,e->component) && !strcmp(name,e->entry))
-                snprintf(symbol,sizeof(symbol),"ailig_%s_%s",e->component,e->entry);
+                render(symbol,sizeof(symbol),"ailig_%s_%s",e->component,e->entry);
         }
         function_amd64(&out,c,b,component,id,*symbol ? symbol : NULL);
     }

@@ -154,3 +154,7 @@ Separar o índice de 32 bits dos dados dos símbolos para manter cada região ab
 ## 2026-12-26 — M10-A, busca de símbolos e operações de bytes
 
 Manter a política de índices em module.main e os acessos por ponteiro no runtime Linux x86-64. O caminho portátil conserva a busca em C como referência. Conferir os offsets da tabela na compilação.
+
+## 2026-12-26 — Leitor Linux sem libc
+
+Usar _start e -nostdlib na semente e nos leitores Linux. A saída emprestada é obrigatória no executável. Preservar o heap para clientes hospedados. Auditar o ELF completo e repetir a ligação sem scopes.c para distinguir autonomia da libc e autonomia do compilador C.

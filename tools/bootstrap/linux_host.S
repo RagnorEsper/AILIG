@@ -1,4 +1,4 @@
-# Linux x86-64. CRT calls main. No process-global buffers or file handles.
+# Linux x86-64. Standalone readers enter through _start. No process-global buffers or file handles.
 .text
 .globl main
 main:
@@ -854,7 +854,7 @@ ailig_temp_resize:
 .size ailig_temp_resize,.-ailig_temp_resize
 #endif
 
-#ifdef TOKEN_ONLY
+#if defined(TOKEN_ONLY) || defined(AILIG_STANDALONE)
 .globl _start
 _start:
     mov (%rsp),%rdi

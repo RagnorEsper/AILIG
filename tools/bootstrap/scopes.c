@@ -49,7 +49,13 @@ static void *ailig_temp_resize(void *p, size_t old, size_t size) {
 #endif
 
 static void temp_release(void *p, size_t size) {
-    if (p && ailig_temp_resize(p,size,0)) abort();
+    if (p && ailig_temp_resize(p,size,0)) {
+#ifdef AILIG_STANDALONE
+        __builtin_trap();
+#else
+        abort();
+#endif
+    }
 }
 
 

@@ -19,7 +19,7 @@ static int r_parse(struct r_layout *r, const char *s) {
     while (*s) {
         if (r->count==R_FIELDS) return 0;
         struct r_field *f=&r->fields[r->count++];
-        if (sscanf(s,"%31[a-z0-9_]:%7[u0-9]",f->name,f->type)!=2) return 0;
+        if (scan_fields(s,"%31[a-z0-9_]:%7[u0-9]",f->name,f->type)!=2) return 0;
         s+=strlen(f->name)+1+strlen(f->type);
         if (!*s) return 1;
         if (*s++!=',') return 0;
@@ -33,20 +33,20 @@ static int r_extract(struct projection *p, char *text) {
     for (unsigned i=0;line;i++) {
         char *next=strchr(line,'\n');
         if (next) *next++=0;
-        if (i==1 && sscanf(line,"module %63s",p->module)!=1) return 0;
-        if (i==3 && (sscanf(line,"export fn main(%31[^:]:record<%359[^>]>) -> record<%359[^>]>",
+        if (i==1 && scan_fields(line,"module %63s",p->module)!=1) return 0;
+        if (i==3 && (scan_fields(line,"export fn main(%31[^:]:record<%359[^>]>) -> record<%359[^>]>",
                             p->param,input,output)!=3 || !r_parse(&p->in,input) || !r_parse(&p->out,output))) return 0;
         if (i>=5 && i<5+p->in.count) {
-            if (sscanf(line," let %31[^:]",p->in.fields[i-5].value)!=1) return 0;
+            if (scan_fields(line," let %31[^:]",p->in.fields[i-5].value)!=1) return 0;
         } else if (i==5+p->in.count) {
-            if (sscanf(line," let %31[^:]",p->result)!=1) return 0;
+            if (scan_fields(line," let %31[^:]",p->result)!=1) return 0;
             const char *args=strstr(line," = record.make ");
             if (!args) return 0;
             args+=15;
             for (unsigned j=0;j<p->out.count;j++) {
                 if (j && *args++!=' ') return 0;
                 char *v=p->out.fields[j].value;
-                if (sscanf(args,"%31[a-z0-9_]",v)!=1) return 0;
+                if (scan_fields(args,"%31[a-z0-9_]",v)!=1) return 0;
                 args+=strlen(v);
             }
             return 1;
@@ -86,7 +86,7 @@ static int r_decode(struct projection *p, node root) {
     if (!m4_copy(p->result,32,str_field(make,"id"))) return 0;
     for (unsigned i=0;i<p->out.count;i++) {
         const char *s=str_field(m4_item(member(make,"inputs"),i),"source");
-        if (sscanf(s,"%31[a-z0-9_]",p->out.fields[i].value)!=1) return 0;
+        if (scan_fields(s,"%31[a-z0-9_]",p->out.fields[i].value)!=1) return 0;
     }
     return 1;
 }

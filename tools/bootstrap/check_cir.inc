@@ -417,7 +417,7 @@ static int check_args(struct cir_check *c, node args, struct records *table,
     for (node a = args + 1; a < args + args->span; a += a->span, ++i) {
         if (result) {
             char port[32];
-            snprintf(port,sizeof(port),"arg%04u",(unsigned)i);
+            render(port,sizeof(port),"arg%04u",(unsigned)i);
             if (strcmp(str_field(a,"name"),port)) return 0;
         }
         if (source_type(c,a,result != 0) != table->params[sig.first + i].type) return 0;

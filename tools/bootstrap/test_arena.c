@@ -1,6 +1,9 @@
 /* Re-enter the Linux reader without process teardown masking lost mappings. */
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
 #include <string.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -43,6 +46,47 @@ extern __typeof__(strstr) ailig_strstr;
 static int sign(int x) { return (x>0)-(x<0); }
 
 extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
+#include "native_text.inc"
+
+static int cmp_unsigned(const void *a,const void *b) {
+    unsigned x=*(const unsigned *)a,y=*(const unsigned *)b;
+    return (x>y)-(x<y);
+}
+
+static int check_text(void) {
+    unsigned a[257], b[257];
+    for (size_t n=0;n<=257;n++) {
+        for (size_t i=0;i<n;i++) a[i]=b[i]=(unsigned)((n-i)%23);
+        cir_sort(a,n,sizeof(*a),cmp_unsigned);
+        qsort(b,n,sizeof(*b),cmp_unsigned);
+        if (memcmp(a,b,n*sizeof(*a))) return 0;
+    }
+    char x[96],y[96];
+    const char slice[]={'a','b','c'};
+    const char *fmt="%%:%.*s:%s:%04u:%08u:%llu:%llx";
+    for (size_t cap=0;cap<=sizeof x;cap++) {
+        memset(x,33,sizeof x);
+        memset(y,33,sizeof y);
+        unsigned long long max=UINT64_MAX;
+        int len=render(x,cap,fmt,3,slice,"test",0u,42u,max,max);
+        if (len!=snprintf(y,cap,fmt,3,slice,"test",0u,42u,max,max) ||
+            memcmp(x,y,sizeof x)) return 0;
+    }
+    if (scan_fields("  let abc:u64 = add"," let %3[^:]:%*s = %3s",x,y)!=2 ||
+        strcmp(x,"abc") || strcmp(y,"add") ||
+        scan_fields("a9_:u64","%3[a-z0-9_]:%7[u0-9]",x,y)!=2 ||
+        strcmp(x,"a9_") || strcmp(y,"u64") ||
+        scan_fields(":", "%3[^:]",x)!=0) return 0;
+    for (unsigned c=0;c<256;c++) {
+        int digit=c>='0' && c<='9';
+        if (ailig_module_main(319,c,0)!=(c==' ' || (c>=9 && c<=13)) ||
+            ailig_module_main(319,c,1)!=(digit || (c>='a' && c<='z') || c=='_') ||
+            ailig_module_main(319,c,2)!=(digit || c=='u')) return 0;
+    }
+    return ailig_module_main(311,10,0)==UINT64_MAX &&
+           ailig_module_main(303,UINT64_MAX,1)==UINT64_MAX;
+}
+
 static int check_hash(void) {
     uint64_t hash=UINT64_C(14695981039346656037);
     for (unsigned i=0;i<256;i++) {
@@ -116,7 +160,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_hash() || !check_bytes()) return 12;
+    if (!check_text() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

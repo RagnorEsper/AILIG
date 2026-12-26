@@ -108,7 +108,7 @@ static int m4_extract(struct m4 *m, char *data) {
     for (unsigned row=0;line;row++) {
         char *next=strchr(line,'\n');
         if (next) *next++=0;
-        if (row==1 && sscanf(line,"module %63s",m->module)!=1) return 0;
+        if (row==1 && scan_fields(line,"module %63s",m->module)!=1) return 0;
         if (!strncmp(line,"type array = ",13)) m->array=1;
         if (!strncmp(line,"type unit = ",12)) m->unit=1;
         if (!strncmp(line,"type buf = ",11)) {
@@ -121,17 +121,17 @@ static int m4_extract(struct m4 *m, char *data) {
         }
         if (!strncmp(line,"block entry = ",14)) {
             char type[8];
-            int fields=sscanf(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"u64\"},{\"name\":\"%63[^\"]",
+            int fields=scan_fields(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"u64\"},{\"name\":\"%63[^\"]",
                        m->param[0],type,m->param[1],m->param[2]);
             if (fields<3) return 0;
             m->third=fields==4;
             m->parameter=!strcmp(type,"ref") ? M4_REF : !strcmp(type,"buf") ? M4_BUF : M4_NUM;
         } else if (m->parameter) {
             if (!strncmp(line,"return ",7))
-                return sscanf(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
+                return scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
             if (m->count==M4_MAX) return 0;
             struct m4_op *v=&m->ops[m->count++];
-            if (sscanf(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+            if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
             if (m->array && !strcmp(v->opcode,"mem.alloc")) {
                 const char *at=strstr(line,"\"literal\":");
                 if (!at || !m4_literals(m,at+10)) return 0;
@@ -139,9 +139,9 @@ static int m4_extract(struct m4 *m, char *data) {
                 continue;
             }
             const char *x=strstr(line,"\"source\":\"");
-            if (!x || sscanf(x+10,"%79[^\"]",v->x)!=1) return 0;
+            if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
             const char *y=strstr(x+10,"\"source\":\"");
-            if (y && sscanf(y+10,"%79[^\"]",v->y)!=1) return 0;
+            if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
         }
         line=next;
     }
@@ -297,10 +297,10 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     struct json_buf api={0}, body={0};
     const char *key=source ? "type" : "type_sha256";
     char array[128], buf[256], fn[512];
-    snprintf(array,sizeof array,"{\"element\":" M4_U ",\"kind\":\"array\",\"length\":%u}",m->length);
-    snprintf(buf,sizeof buf,"{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}",array);
+    render(array,sizeof array,"{\"element\":" M4_U ",\"kind\":\"array\",\"length\":%u}",m->length);
+    render(buf,sizeof buf,"{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}",array);
     const char *arg=m->parameter==M4_BUF ? buf : m->parameter==M4_REF ? M4_R : M4_U;
-    snprintf(fn,sizeof fn,"{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,"
+    render(fn,sizeof fn,"{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,"
              M4_U "%s],\"result\":" M4_U "}",arg,m->third ? "," M4_U : "");
     if (source) {
         emit(&body,"ailig memory 0.4\nmodule %s\nprofile freestanding\n",m->module);

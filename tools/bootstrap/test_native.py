@@ -95,6 +95,13 @@ class NativeTests(unittest.TestCase):
                            cwd=native.ROOT, check=True, timeout=30)
             check_reader_buffers(self, seed, root / "buffers-stage1")
             expected = (out / "run1/stage2/reader").read_bytes()
+            reader = out / "run1/stage2/reader"
+            self.assertEqual(subprocess.check_output(["nm", "-u", reader]), b"")
+            symbols = subprocess.check_output(["nm", reader], text=True).splitlines()
+            names = {line.split()[-1] for line in symbols}
+            self.assertIn("_start", names)
+            self.assertFalse(names & {"__libc_start_main", "qsort", "snprintf", "vsnprintf",
+                                      "__isoc99_sscanf", "free", "realloc", "abort"})
             self.assertTrue(expected.startswith(b"\x7fELF"))
             for run in ("run1", "run2"):
                 for stage in ("stage2", "stage3"):

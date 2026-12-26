@@ -749,3 +749,7 @@ Sobre 7b23d66, o armazenamento das tabelas Linux passou ao runtime nativo. A tab
 ## 2026-12-26 — M10-A, busca de símbolos e operações de bytes
 
 Migramos o cálculo FNV-1a, o índice e as colisões para AILIG. O runtime Linux assumiu a busca nos baldes e 11 primitivas de bytes. Cinco leitores idênticos e 50 comparações iguais à base 2b98e07. A ligação ainda exige as três funções layout_*.
+
+## 2026-12-26 — Leitor Linux sem libc
+
+M10-A concluído para o runtime Linux x86-64. M10-B iniciado pelas ações 303, 311 e 319. Cinco leitores idênticos sem libc ou CRT. Nas 380 comparações com ed22b5b, saída, diagnóstico e status coincidiram. O objeto C continua necessário para as três funções layout_*.

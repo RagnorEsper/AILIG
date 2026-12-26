@@ -17,7 +17,7 @@ components="lexeme declaration value flow graph module"
 {
     sha256sum "$seed" "$host/compile_storage.sh" bootstrap/storage/slot_read.ailig bootstrap/storage/slot_write.ailig
     sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/scopes.c "$host"/sha256.h \
-        "$host"/output.h "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
+        "$host"/output.h "$host"/native_text.inc "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
     for name in $components; do sha256sum "bootstrap/$name.ailig"; done
     for tool in cc as ld; do
         sha256sum "$(command -v "$tool")"
@@ -64,7 +64,7 @@ for run in 1 2; do
         done
         sh "$host/compile_storage.sh" "$previous" "$dir"
         as --64 -o "$dir/bootstrap.o" - < "$dir/bootstrap.s"
-        cc -DAILIG_NATIVE_TEMP -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+        cc -DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -nostdlib -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
             "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
         check_reader "$dir/reader"
         for name in $components; do

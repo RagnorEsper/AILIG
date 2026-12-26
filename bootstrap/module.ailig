@@ -495,7 +495,86 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block collisionop(action:u64,first:u64,second:u64)
     let code:u64 = 295
     let next:bool = u64.eq action code
-    branch next then collision(second,first) else dispatchkey(action,first,second)
+    branch next then collision(second,first) else sortop(action,first,second)
+  block sortop(action:u64,first:u64,second:u64)
+    let code:u64 = 303
+    let match:bool = u64.eq action code
+    branch match then heapchild(second,first) else digitop(action,first,second)
+  block heapchild(count:u64,index:u64)
+    let one:u64 = 1
+    let shift:u32 = 1
+    let parents:u64 = u64.shr count shift
+    let inside:bool = u64.lt index parents
+    let twice:u64 = u64.add.wrapping index index
+    let child:u64 = u64.add.wrapping twice one
+    branch inside then done(child) else bad()
+  block digitop(action:u64,first:u64,second:u64)
+    let code:u64 = 311
+    let match:bool = u64.eq action code
+    branch match then radix(second,first) else scanop(action,first,second)
+  block radix(base:u64,n:u64)
+    let ten:u64 = 10
+    let hex:u64 = 16
+    let dec:bool = u64.eq base ten
+    let wide:bool = u64.eq base hex
+    let valid:bool = call logicalor dec wide
+    branch valid then lastdigit(base,n) else bad()
+  block lastdigit(base:u64,n:u64)
+    let q:u64 = u64.div.checked n base
+    let product:u64 = u64.mul.wrapping q base
+    let d:u64 = u64.sub.wrapping n product
+    let ten:u64 = 10
+    let small:bool = u64.lt d ten
+    let ascii:u64 = 48
+    let letter:u64 = 87
+    let number:u64 = u64.add.wrapping d ascii
+    let alpha:u64 = u64.add.wrapping d letter
+    branch small then done(number) else hexdigit(alpha)
+  block hexdigit(value:u64)
+    return value
+  block scanop(action:u64,first:u64,second:u64)
+    let code:u64 = 319
+    let match:bool = u64.eq action code
+    branch match then scanfield(first,second) else dispatchkey(action,first,second)
+  block scanfield(c:u64,kind:u64)
+    let zero:u64 = 0
+    let space:bool = u64.eq kind zero
+    branch space then scanspace(c) else fieldname(c,kind)
+  block scanspace(c:u64)
+    let tab:u64 = 9
+    let cr:u64 = 13
+    let blank:u64 = 32
+    let lower:bool = u64.le tab c
+    let upper:bool = u64.le c cr
+    let range:bool = call logicaland lower upper
+    let space:bool = u64.eq c blank
+    let valid:bool = call logicalor range space
+    branch valid then ordered() else invalidkey()
+  block fieldname(c:u64,kind:u64)
+    let start:u64 = 48
+    let stop:u64 = 57
+    let lower:bool = u64.le start c
+    let upper:bool = u64.le c stop
+    let number:bool = call logicaland lower upper
+    let one:u64 = 1
+    let name:bool = u64.eq kind one
+    branch name then identifierbyte(c,number) else typebyte(c,number)
+  block typebyte(c:u64,number:bool)
+    let u:u64 = 117
+    let prefix:bool = u64.eq c u
+    let valid:bool = call logicalor prefix number
+    branch valid then ordered() else invalidkey()
+  block identifierbyte(c:u64,number:bool)
+    let a:u64 = 97
+    let z:u64 = 122
+    let mark:u64 = 95
+    let lower:bool = u64.le a c
+    let upper:bool = u64.le c z
+    let range:bool = call logicaland lower upper
+    let underscore:bool = u64.eq c mark
+    let other:bool = call logicalor number underscore
+    let valid:bool = call logicalor range other
+    branch valid then ordered() else invalidkey()
   block collision(capacity:u64,index:u64)
     let one:u64 = 1
     let next:u64 = u64.add.wrapping index one

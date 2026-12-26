@@ -1,4 +1,4 @@
-2026-12-26 | Linux x86-64 | base 2b98e07
+2026-12-26 | Linux x86-64 | base ed22b5b
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
@@ -6,8 +6,8 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 000000000001adf6 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 000000000001dafd T ailig_module_main
-00000000000236d4 T ailig_slot_read
-0000000000023731 T ailig_slot_write
+0000000000023ed4 T ailig_slot_read
+0000000000023f31 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -25,11 +25,11 @@ native slot_write	Output owned: 65 allocation failures checked	Output borrowed: 
 native slot_read	Output owned: 63 allocation failures checked	Output borrowed: 56 allocation failures checked
 native m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
 native m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
-Previous vs current: 10 sources x 5 modes identical
-Native scope: 1048576 inserts and reverse lookups, overflow refused, RLIMIT_AS=192 MiB
-nm -u scopes.o (-O2 -std=c11 -DAILIG_NATIVE_TEMP)
-                 U __isoc99_sscanf
-                 U abort
+50 valid comparisons passed
+380 total comparisons passed
+10 valid sources x 5 modes, 330 truncation or mutation cases. stdout, stderr and status compared.
+10 M9 Rust and Python cases passed
+nm -u scopes.o (-DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -O2 -std=c11)
                  U ailig_bucket
                  U ailig_declaration_body
                  U ailig_declaration_signature
@@ -51,8 +51,12 @@ nm -u scopes.o (-O2 -std=c11 -DAILIG_NATIVE_TEMP)
                  U ailig_strstr
                  U ailig_temp_resize
                  U ailig_value_main
-                 U free
-                 U qsort
-                 U realloc
-                 U snprintf
-                 U vsnprintf
+Full reader, linked with -static -nostdlib
+Undefined symbols: 0
+  Entry point address:               0x401a16
+0000000000401a16 T _start
+00000000004102a0 T layout_freestanding_source
+0000000000410350 T layout_process_cir
+0000000000414220 T layout_validate_tokens
+Previous bytes: 1126792
+Current bytes: 255464

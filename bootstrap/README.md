@@ -406,8 +406,8 @@ portar o controlador para AILIG e verificar o compilador completo.
 ## Reconstrução sem Python e Rust
 
 A partir da raiz, com um executável inicial confiável e um diretório de
-saída inexistente, execute em Linux x86-64 com shell POSIX, GCC, libc
-estática, GNU binutils, sha256sum, uname, mkdir, cat, head e cmp.
+saída inexistente, execute em Linux x86-64 com shell POSIX, GCC, cabeçalhos C,
+GNU binutils, sha256sum, uname, mkdir, cat, head e cmp.
 
 ```sh
 sh tools/bootstrap/rebuild.sh ./stage1 ./build-m10
@@ -447,8 +447,8 @@ o quadro de pilha e a localização dos argumentos System V.
 
 ### Host Linux e autonomia
 
-O [host Linux](../tools/bootstrap/linux_host.S) implementa main após a
-inicialização pelo CRT. Usa open, read, close, write, mmap e munmap.
+O [host Linux](../tools/bootstrap/linux_host.S) entra por _start e chama main
+sem CRT no executável completo. Usa open, read, close, write, mmap e munmap.
 Ações 7, 15, 23 e 31 de module reconhecem comandos e calculam capacidades.
 A entrada aceita 1 MiB de fonte ou 64 MiB de CIR e lê um byte extra para
 detectar excesso. A tabela de tokens ocupa até 16 MiB virtuais na mesma
@@ -459,7 +459,7 @@ sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit
 python -I -S tools/bootstrap/audit_flow.py PACKAGE.zip
 ```
 
-O primeiro teste [inclui main](native-output-host.txt) e retorna 1. As ações 95 e
+O primeiro teste [inclui _start e main](native-output-host.txt) e retorna 1. As ações 95 e
 103 do módulo AILIG selecionam limites, modo e prefixos de entrada. O
 host em assembly executa a varredura, agrupa tokens e encaminha resultados.
 A construção Linux dispensa storage.c. Para a validação e a emissão ainda
@@ -592,7 +592,7 @@ sem gerar tokens.
 A CLI de validação e as passagens 2 e 3 usam o executável nativo. A
 reprodução compara também os hashes dos leitores. O teste isolado coloca
 apenas o leitor em uma raiz temporária e envia cada fonte pela entrada
-padrão. A construção do leitor requer Python, cc, libc estática e binutils.
+padrão. A construção via storage.py usa Python, cc, cabeçalhos C e binutils.
 
 ## Escopos e travessia nativa
 
@@ -1135,8 +1135,8 @@ comparação. Ela ignora posições vazias e repetições, identifica o primeiro
 item e indica quando inserir uma vírgula. Ordem decrescente em item não
 vazio ou comprimento acima de 64 MiB interrompe a emissão. Uma falha ao
 montar um descritor freestanding interrompe o processamento antes de ordenar
-a lista. A construção das operações, a ordenação, a formatação dos bytes
-e o cálculo dos hashes continuam no host C.
+a lista. A construção das operações, os laços de ordenação e formatação
+e o cálculo dos hashes ainda usam C.
 
 ### Regiões temporárias no Linux x86-64
 
@@ -1211,3 +1211,36 @@ Com AILIG_NATIVE_TEMP, o leitor usa operações próprias para memcpy, memmove,
 memset, memcmp, memchr, strlen, strcmp, strncmp, strchr, strpbrk e strstr.
 test_arena.c compara com a libc e força colisões no último balde.
 A auditoria de ligação mede separadamente as dependências do objeto C.
+
+### Leitor Linux sem libc
+
+O executável completo e a semente temporária usam AILIG_STANDALONE e
+AILIG_NATIVE_TEMP. O link estático com -nostdlib dispensa CRT, libc e
+bibliotecas auxiliares do compilador. A entrada _start recebe argc e argv
+da pilha, chama main e termina via syscall. As saídas publicadas exigem
+buffers emprestados. Os clientes hospedados preservam a opção de receber
+saídas alocadas no heap e liberá-las com layout_output_release.
+
+A ação 303 recebe índice e tamanho do heap e devolve o filho esquerdo
+ou UINT64_MAX para folhas. A ação 311 recebe valor e base (10 ou 16) e
+devolve o último dígito ASCII. A ação 319 classifica um byte como espaço
+ASCII (0), caractere de nome de registro (1) ou de tipo sem sinal (2).
+
+[native_text.inc](../tools/bootstrap/native_text.inc) contém heapsort
+iterativo e as rotinas restritas aos formatos constantes usados pelos
+emissores e pelos leitores M4 e M9. O adaptador portátil conserva qsort,
+snprintf, vsnprintf e sscanf. test_arena.c verifica truncamento, fatias
+sem terminador, valores extremos, classes de bytes e chaves duplicadas.
+
+Para auditar o artefato após from_m9.sh, execute na raiz do projeto.
+
+```sh
+nm -u ./build-m10/stage1/reader
+readelf -hW ./build-m10/stage1/reader
+nm ./build-m10/stage1/reader | grep -E ' (_start|layout_(validate_tokens|process_cir|freestanding_source))$'
+sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit-sem-c
+```
+
+O primeiro comando deve produzir saída vazia. O último exclui scopes.c
+e ainda retorna 1 pelas três funções layout_*. O leitor completo incorpora
+o código dessas funções e requer um compilador C durante a reconstrução.

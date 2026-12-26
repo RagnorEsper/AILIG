@@ -4,22 +4,40 @@
 #include <stdarg.h>
 #include "sha256.h"
 
+#ifdef AILIG_NATIVE_TEMP
+#include "native_text.inc"
+#else
+#define render_args vsnprintf
+#define render snprintf
+#define scan_fields sscanf
+#define cir_sort qsort
+#endif
+
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
 struct json_buf { char *data; size_t len, cap; int error, borrowed, heap_output; };
 
 static void discard_json(struct json_buf *b) {
     if (b->borrowed) return;
-    if (b->heap_output) free(b->data);
-    else temp_release(b->data,b->cap);
+#ifndef AILIG_STANDALONE
+    if (b->heap_output) { free(b->data); return; }
+#endif
+    temp_release(b->data,b->cap);
 }
 
 static int output_ready(const struct layout_output *out) {
+#ifdef AILIG_STANDALONE
+    if (out && !out->capacity) return 0;
+#endif
     return !out || (!out->length && out->capacity<=CIR_LIMIT+1 &&
                     (!!out->data == !!out->capacity));
 }
 
 static struct json_buf output_buffer(const struct layout_output *out) {
+#ifdef AILIG_STANDALONE
+    if (!out || !out->capacity) return (struct json_buf){.error=-2};
+#else
     if (!out || !out->capacity) return (struct json_buf){.heap_output=1};
+#endif
     return (struct json_buf){.data=out->data,.cap=out->capacity,.borrowed=1};
 }
 
@@ -44,7 +62,12 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
         uint64_t plan = ailig_module_main(23, b->len, more);
         if (plan < *next || plan > CIR_LIMIT) { b->error = -2; return 0; }
         size_t cap = (size_t)plan + 1; /* trailing NUL outside payload */
-        char *p = b->heap_output ? realloc(b->data,cap) : ailig_temp_resize(b->data,b->cap,cap);
+        char *p;
+#ifndef AILIG_STANDALONE
+        if (b->heap_output) p=realloc(b->data,cap);
+        else
+#endif
+            p=ailig_temp_resize(b->data,b->cap,cap);
         if (!p) { b->error = -2; return 0; }
         b->data = p;
         b->cap = cap;
@@ -56,13 +79,13 @@ static void emit(struct json_buf *b, const char *fmt, ...) {
     if (b->error) return;
     va_list args;
     va_start(args, fmt);
-    int n = vsnprintf(NULL, 0, fmt, args);
+    int n = render_args(NULL, 0, fmt, args);
     va_end(args);
     if (n < 0) { b->error = -2; return; }
     size_t next;
     if (!reserve_json(b, n, &next)) return;
     va_start(args, fmt);
-    int written=vsnprintf(b->data + b->len, (size_t)n + 1, fmt, args);
+    int written=render_args(b->data + b->len, (size_t)n + 1, fmt, args);
     va_end(args);
     if (written!=n) { b->error=-2; return; }
     b->len = next;
@@ -84,7 +107,7 @@ static void seal(struct json_buf *b, size_t pos, const char *field, char hex[65]
     if (!tail || !b->data) { b->error=-2; return; }
     sha256_hex(b->data, b->len, hex);
     char member[96];
-    int n = snprintf(member, sizeof(member), ",\"%s\":\"%s\"", field, hex);
+    int n = render(member, sizeof(member), ",\"%s\":\"%s\"", field, hex);
     if (n < 0 || (size_t)n >= sizeof(member)) { b->error = -2; return; }
     size_t next;
     if (!reserve_json(b, n, &next)) return;
@@ -263,7 +286,7 @@ static void emit_op(struct json_buf *b, struct wires *w, const struct token_row 
         for (size_t j = 0; j < n; ++j) {
             char port[32];
             if (j) emit(b, ",");
-            if (call) snprintf(port, sizeof(port), "arg%04u", (unsigned)j);
+            if (call) render(port, sizeof(port), "arg%04u", (unsigned)j);
             emit_ref(b, w, t + first + j, call ? port : n == 1 ? "value" : j ? "right" : "left");
         }
         if (call) emit(b, "],\"op\":\"call.pure\"");
@@ -355,7 +378,7 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
     size_t insert=api->len;
     emit(api,",\"profile\":\"%s\",\"read_only\":true,"
              "\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",profile);
-    qsort(types,count,sizeof(*types),by_hash);
+    cir_sort(types,count,sizeof(*types),by_hash);
     const char *previous=NULL;
     for (size_t i=0;i<count && !api->error;i++) {
         const struct cir_type *type=types[i];
@@ -442,7 +465,7 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
     size_t j = 0;
     for (size_t i = start + 1; i < h->next; i = l->rows[i].next)
         blocks[j++] = (struct cir_block){l->rows[i].tokens + 1, i};
-    qsort(blocks, n, sizeof(*blocks), by_name);
+    cir_sort(blocks, n, sizeof(*blocks), by_name);
     emit(body, "{\"blocks\":[");
     for (size_t i = 0; i < n && !body->error; ++i) {
         if (i) emit(body, ",");
@@ -497,7 +520,9 @@ done:
 
 void layout_output_release(struct layout_output *output) {
     if (!output) return;
+#ifndef AILIG_STANDALONE
     if (!output->capacity) free(output->data);
+#endif
     *output = (struct layout_output){0};
 }
 #undef TEXT
