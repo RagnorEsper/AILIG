@@ -1259,7 +1259,35 @@ Linux usa as operações abaixo em native_text.inc e sha256.h.
 
 As ações 327, 335 e 343 devolvem UINT64_MAX para argumentos inválidos.
 O adaptador C mantém os ponteiros, os comparadores, a troca de elementos,
-a seleção do maior filho, a leitura dos formatos e a cópia dos grupos.
+o acesso aos argumentos variáveis e a cópia dos grupos.
 A conversão hexadecimal de cada palavra do resumo usa a ação 335 com
 largura oito. O cálculo do resumo ainda está em C. O teste de arena cobre
 o vetor abc, zeros internos entre grupos, limites de u64 e truncamento.
+
+### M10-B — Seleção no heap, formatos e campos de resumo
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 359 | Índice esquerdo e três bits de comparação | Os bits 0, 1 e 2 indicam respectivamente esquerdo maior que pai, direito maior que pai e direito maior que esquerdo. Devolve o filho escolhido, com preferência pelo esquerdo em empate, ou UINT64_MAX para parar. |
+| 367 | Prefixo após o sinal de porcentagem | Bytes do resultado em ordem crescente de peso indicam comprimento consumido, tipo, base e largura. Tipos 1 a 5 significam porcentagem, string, fatia, unsigned e unsigned long long. |
+| 375 | Classe de leitura após a largura | Comprimento no byte baixo e modo da ação 351 acima dele. Aceita palavra, nome, tipo e exclusão de dois-pontos, maior que ou aspas. |
+| 383 | Byte decimal e largura parcial | Nova largura até 359 ou UINT64_MAX. O chamador rejeita largura final zero e só permite descarte sem largura para palavras. |
+| 391 | Campo de 0 a 4 e grupo de 0 a 3 | Até oito bytes little-endian do prefixo JSON, incluindo a vírgula e a aspa inicial do valor. Ordem dos campos em hash_member — linked, memory_module, type, module e body. |
+
+As ações 367 e 375 recebem os oito primeiros bytes em ordem little-endian
+e o nono byte separado. Zero rejeita o formato. Os formatos são constantes
+internas dos emissores e leitores. O adaptador percorre os bytes e usa
+va_arg conforme o plano. O caminho portátil usa a libc e as chaves literais
+para servir de referência.
+
+Para comparar dois leitores confiáveis, execute na raiz do projeto.
+
+```sh
+python -I -S tools/bootstrap/compare_readers.py ./anterior/stage1/reader ./atual/stage1/reader
+```
+
+O script verifica saída, diagnóstico e código de retorno em cinco modos.
+Repete a comparação com truncamentos e substituições de bytes em exemplos
+de memória e registros. O corpus atual gera 50 comparações válidas e 330
+alteradas. A comparação é de equivalência e não pressupõe que toda alteração
+torne a entrada inválida.

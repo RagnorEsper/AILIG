@@ -204,7 +204,7 @@ static int document_decisions(void) {
     append_json(&b,&empty);
     emit(&b,"{}");
     char hex[65];
-    seal(&b,3,"invalid",hex);
+    seal(&b,3,HASH_BODY,hex);
     int ok=b.error==-2 && b.len==2 && !strcmp(b.data,"{}");
     free(b.data);
     return ok;

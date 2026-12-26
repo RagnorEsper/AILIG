@@ -162,3 +162,7 @@ Usar _start e -nostdlib na semente e nos leitores Linux. A saída emprestada é 
 ## 2026-12-26 — M10-B, ordenação e grupos de dígitos
 
 Usar grupos ASCII little-endian de oito bytes no Linux. O conversor da ação 335 atende à emissão numérica e à saída hexadecimal de resumos. O cursor da ação 327 separa o controle do heap das operações em ponteiros.
+
+## 2026-12-26 — M10-B, formatos e campos da CIR
+
+AILIG devolve planos de formato para os argumentos variáveis do leitor Linux. O adaptador portátil mantém a libc e os nomes literais de campos para comparação. As larguras de leitura com atribuição vão de 1 a 359 conforme os buffers existentes.

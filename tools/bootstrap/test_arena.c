@@ -54,6 +54,37 @@ static int cmp_unsigned(const void *a,const void *b) {
     return (x>y)-(x<y);
 }
 
+static int check_plans(void) {
+    /* Equal children must preserve the left child. */
+    if (ailig_module_main(359,3,3)!=3 || ailig_module_main(359,3,6)!=4 ||
+        ailig_module_main(359,3,0)!=UINT64_MAX ||
+        ailig_module_main(359,3,8)!=UINT64_MAX) return 0;
+    const char *keys[]={"linked","memory_module","type","module","body"};
+    char expected[40], actual[40];
+    for (size_t f=0;f<5;f++) {
+        snprintf(expected,sizeof expected,",\"%s_sha256\":\"",keys[f]);
+        memset(actual,0,sizeof actual);
+        for (size_t i=0;i<4;i++) {
+            uint64_t word=ailig_module_main(391,f,i);
+            memcpy(actual+8*i,&word,8);
+        }
+        if (strcmp(actual,expected)) return 0;
+    }
+    if (ailig_module_main(391,5,0) || ailig_module_main(391,0,4)) return 0;
+    char field[360], input[361];
+    memset(input,'a',360);
+    input[360]=0;
+    if (scan_fields(input,"%359[^>]",field)!=1 || strlen(field)!=359 ||
+        scan_fields(input,"%360s",field) || scan_fields(input,"%0s",field) ||
+        scan_fields(input,"%7[a-z0-9_",field) || scan_fields(input,"%7[^]",field) ||
+        render(actual,sizeof actual,"%")!=-1 ||
+        render(actual,sizeof actual,"%ll")!=-1 ||
+        render(actual,sizeof actual,"%09u",1u)!=-1) return 0;
+    const char *fmt="%04llx/%08llu/%x";
+    return render(actual,sizeof actual,fmt,15ULL,42ULL,16u)==
+           snprintf(expected,sizeof expected,fmt,15ULL,42ULL,16u) && !strcmp(actual,expected);
+}
+
 static int check_text(void) {
     unsigned a[257], b[257];
     for (size_t n=0;n<=257;n++) {
@@ -179,7 +210,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_text() || !check_hash() || !check_bytes()) return 12;
+    if (!check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

@@ -444,9 +444,10 @@ _start, chamadas de sistema e ligação com -nostdlib. As ações 303, 311 e
 319 iniciam o M10-B com cálculo de filhos do heap, dígitos e classes de
 bytes. As ações 327 a 351 controlam construção e extração do heap,
 grupos de até oito dígitos e aceitação de bytes em campos. A saída
-hexadecimal de SHA-256 já usa o mesmo conversor. Migrar a seleção de
-filhos no sift, os formatos e a construção de documentos, depois o cálculo
-de SHA-256. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+hexadecimal de SHA-256 já usa o mesmo conversor. As ações 359 a 391
+selecionam filhos no heap, interpretam formatos internos e fornecem os
+prefixos dos cinco campos de resumo da CIR. Migrar os fragmentos de
+esquema, a composição de documentos e o cálculo de SHA-256. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

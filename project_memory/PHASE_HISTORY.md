@@ -757,3 +757,7 @@ M10-A concluído para o runtime Linux x86-64. M10-B iniciado pelas ações 303, 
 ## 2026-12-26 — M10-B, ordenação e grupos de dígitos
 
 M10-B em andamento. Ações 327 a 351 para heap, dígitos e campos. Cinco leitores idênticos, 380 comparações com db3f5fd e 33 casos cruzados entre Python e Rust do pacote M9. As três funções layout_* continuam em C.
+
+## 2026-12-26 — M10-B, formatos e campos da CIR
+
+Ações 359 a 391 para seleção no heap, formatos e prefixos dos cinco campos de resumo. Cinco leitores idênticos. As 380 comparações com a2f04bb e as 380 com o adaptador portátil coincidiram. Passaram 38 casos cruzados de Python e Rust do M9. As três funções layout_* continuam em C.

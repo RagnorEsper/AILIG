@@ -14,8 +14,15 @@ static void sift(char *base,size_t count,size_t width,size_t parent,cir_compare 
     for (;;) {
         size_t child=ailig_module_main(303,parent,count);
         if (child>=count) return;
-        if (child+1<count && compare(base+child*width,base+(child+1)*width)<0) child++;
-        if (compare(base+parent*width,base+child*width)>=0) return;
+        char *root=base+parent*width, *left=base+child*width;
+        unsigned flags=compare(left,root)>0;
+        if (child+1<count) {
+            char *right=left+width;
+            flags|=(unsigned)(compare(right,root)>0)<<1;
+            flags|=(unsigned)(compare(right,left)>0)<<2;
+        }
+        child=ailig_module_main(359,child,flags);
+        if (child>=count) return;
         exchange_bytes(base+parent*width,base+child*width,width);
         parent=child;
     }
@@ -48,6 +55,15 @@ static int write_part(char *dst,size_t cap,size_t *len,const char *s,size_t n) {
     return 1;
 }
 
+/* Read at most nine bytes, stopping at the template terminator. The low
+   byte of each plan is the number of bytes consumed after the percent. */
+static uint64_t format_plan(const char *fmt,unsigned action) {
+    uint64_t key=0;
+    size_t i=0;
+    for (;i<8 && fmt[i];i++) key|=(uint64_t)(unsigned char)fmt[i]<<(8*i);
+    return ailig_module_main(action,key,i==8?(unsigned char)fmt[8]:0);
+}
+
 static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
     size_t len=0;
     while (*fmt) {
@@ -56,31 +72,26 @@ static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
         if (!write_part(dst,cap,&len,start,(size_t)(fmt-start))) return -1;
         if (!*fmt) break;
         fmt++;
-        if (*fmt=='%') {
-            if (!write_part(dst,cap,&len,fmt++,1)) return -1;
+        uint64_t plan=format_plan(fmt,367);
+        if (!plan) return -1;
+        unsigned kind=(plan>>8)&255;
+        fmt+=plan&255;
+        if (kind==1) {
+            if (!write_part(dst,cap,&len,"%",1)) return -1;
             continue;
         }
-        if (*fmt=='s' || !strncmp(fmt,".*s",3)) {
-            int limit=-1;
-            if (*fmt=='.') { limit=va_arg(args,int); fmt+=2; }
+        if (kind==2 || kind==3) {
+            int limit=kind==3?va_arg(args,int):-1;
             const char *s=va_arg(args,const char *);
             size_t n=0;
             if (limit<0) n=strlen(s);
             else while (n<(size_t)limit && s[n]) n++;
             if (!write_part(dst,cap,&len,s,n)) return -1;
-            fmt++;
             continue;
         }
-        unsigned width=0;
-        if (*fmt=='0' && (fmt[1]=='4' || fmt[1]=='8')) {
-            width=(unsigned)(fmt[1]-'0');
-            fmt+=2;
-        }
-        int wide=!strncmp(fmt,"ll",2);
-        if (wide) fmt+=2;
-        if (*fmt!='u' && *fmt!='x') return -1;
-        unsigned base=*fmt++=='x'?16:10;
-        uint64_t n=wide?va_arg(args,unsigned long long):va_arg(args,unsigned);
+        if (kind!=4 && kind!=5) return -1;
+        unsigned base=(plan>>16)&255, width=plan>>24;
+        uint64_t n=kind==5?va_arg(args,unsigned long long):va_arg(args,unsigned);
         /* At most three little-endian groups for an unsigned 64-bit value.
            AILIG pads every non-leading group to eight digits. */
         uint64_t groups[3];
@@ -136,25 +147,20 @@ static int scan_fields(const char *s,const char *fmt,...) {
         int discard=*fmt=='*';
         if (discard) fmt++;
         size_t width=0;
-        while (*fmt>='0' && *fmt<='9') width=width*10+(*fmt++-'0');
-        if (discard) width=SIZE_MAX;
+        while (*fmt>='0' && *fmt<='9') {
+            width=ailig_module_main(383,(unsigned char)*fmt++,width);
+            if (width==UINT64_MAX) goto finished;
+        }
+        uint64_t plan=format_plan(fmt,375);
+        if (!plan) break;
+        fmt+=plan&255;
+        unsigned mode=plan>>8;
+        if (discard) {
+            if (mode || width) break;
+            width=SIZE_MAX;
+        }
         if (!width) break;
-        int kind=0;
-        char delimiter=0;
-        if (*fmt=='s') {
-            fmt++;
-            while (scan_space((unsigned char)*s)) s++;
-        } else if (!strncmp(fmt,"[a-z0-9_]",9)) {
-            kind=1;
-            fmt+=9;
-        } else if (!strncmp(fmt,"[u0-9]",6)) {
-            kind=2;
-            fmt+=6;
-        } else if (!strncmp(fmt,"[^",2) && fmt[2] && fmt[3]==']') {
-            delimiter=fmt[2];
-            fmt+=4;
-        } else break;
-        unsigned mode=delimiter ? 256u+(unsigned char)delimiter : (unsigned)kind;
+        if (!mode) while (scan_space((unsigned char)*s)) s++;
         size_t n=0;
         while (n<width && ailig_module_main(351,(unsigned char)s[n],mode)) n++;
         if (!n) break;
@@ -166,6 +172,7 @@ static int scan_fields(const char *s,const char *fmt,...) {
         }
         s+=n;
     }
+finished:
     va_end(args);
     return assigned;
 }

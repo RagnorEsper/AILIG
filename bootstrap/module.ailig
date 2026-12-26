@@ -334,6 +334,60 @@ fn glyph(base:u64,n:u64) -> u64
   block alphahex(value:u64)
     return value
 end
+fn inputfmt(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    jump test0(a,b)
+  block test0(a:u64,b:u64)
+    let mask:u64 = 255
+    let key:u64 = 115
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 1
+    branch match then done(result) else test1(a,b)
+  block test1(a:u64,b:u64)
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 6861565193507135835
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let last:u64 = 93
+    let endbyte:bool = u64.eq b last
+    let both:bool = call logicaland match endbyte
+    let result:u64 = 265
+    branch both then done(result) else test2(a,b)
+  block test2(a:u64,b:u64)
+    let mask:u64 = 281474976710655
+    let key:u64 = 102500152669531
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 518
+    branch match then done(result) else test3(a,b)
+  block test3(a:u64,b:u64)
+    let mask:u64 = 4294967295
+    let key:u64 = 1564106331
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 80388
+    branch match then done(result) else test4(a,b)
+  block test4(a:u64,b:u64)
+    let mask:u64 = 4294967295
+    let key:u64 = 1564368475
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 81412
+    branch match then done(result) else test5(a,b)
+  block test5(a:u64,b:u64)
+    let mask:u64 = 4294967295
+    let key:u64 = 1562533467
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 74244
+    branch match then done(result) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
 fn jsoncontrol(c:u64,state:u64) -> u64
   block entry(c:u64,state:u64)
     let one:u64 = 1
@@ -783,7 +837,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block spanop(action:u64,first:u64,second:u64)
     let code:u64 = 351
     let match:bool = u64.eq action code
-    branch match then spanbyte(first,second) else dispatchkey(action,first,second)
+    branch match then spanbyte(first,second) else siftop(action,first,second)
   block spanbyte(c:u64,mode:u64)
     let zero:u64 = 0
     let max:u64 = 255
@@ -814,6 +868,41 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     branch valid then spanstop(stop) else invalidkey()
   block spanstop(stop:bool)
     branch stop then invalidkey() else ordered()
+  block siftop(action:u64,first:u64,second:u64)
+    let code:u64 = 359
+    let match:bool = u64.eq action code
+    branch match then siftrun(first,second) else outputfmtop(action,first,second)
+  block siftrun(first:u64,second:u64)
+    let value:u64 = call sift first second
+    return value
+  block outputfmtop(action:u64,first:u64,second:u64)
+    let code:u64 = 367
+    let match:bool = u64.eq action code
+    branch match then outputfmtrun(first,second) else inputfmtop(action,first,second)
+  block outputfmtrun(first:u64,second:u64)
+    let value:u64 = call outputfmt first second
+    return value
+  block inputfmtop(action:u64,first:u64,second:u64)
+    let code:u64 = 375
+    let match:bool = u64.eq action code
+    branch match then inputfmtrun(first,second) else widthstepop(action,first,second)
+  block inputfmtrun(first:u64,second:u64)
+    let value:u64 = call inputfmt first second
+    return value
+  block widthstepop(action:u64,first:u64,second:u64)
+    let code:u64 = 383
+    let match:bool = u64.eq action code
+    branch match then widthsteprun(first,second) else membertextop(action,first,second)
+  block widthsteprun(first:u64,second:u64)
+    let value:u64 = call widthstep first second
+    return value
+  block membertextop(action:u64,first:u64,second:u64)
+    let code:u64 = 391
+    let match:bool = u64.eq action code
+    branch match then membertextrun(first,second) else dispatchkey(action,first,second)
+  block membertextrun(first:u64,second:u64)
+    let value:u64 = call membertext first second
+    return value
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
     let tag:u64 = u64.and action mask
@@ -1662,6 +1751,206 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+fn membertext(field:u64,index:u64) -> u64
+  block entry(field:u64,index:u64)
+    let four:u64 = 4
+    let five:u64 = 5
+    let bounded:bool = u64.lt index four
+    let known:bool = u64.lt field five
+    let valid:bool = call logicaland bounded known
+    let base:u64 = u64.mul.wrapping field four
+    let key:u64 = u64.add.wrapping base index
+    branch valid then chunk0(key) else bad()
+  block chunk0(key:u64)
+    let id:u64 = 0
+    let match:bool = u64.eq key id
+    let text:u64 = 7234306498399838764
+    branch match then done(text) else chunk1(key)
+  block chunk1(key:u64)
+    let id:u64 = 1
+    let match:bool = u64.eq key id
+    let text:u64 = 2465216336530797407
+    branch match then done(text) else chunk2(key)
+  block chunk2(key:u64)
+    let id:u64 = 2
+    let match:bool = u64.eq key id
+    let text:u64 = 8762
+    branch match then done(text) else chunk3(key)
+  block chunk3(key:u64)
+    let id:u64 = 4
+    let match:bool = u64.eq key id
+    let text:u64 = 8751179541578064428
+    branch match then done(text) else chunk4(key)
+  block chunk4(key:u64)
+    let id:u64 = 5
+    let match:bool = u64.eq key id
+    let text:u64 = 6874019657702927711
+    branch match then done(text) else chunk5(key)
+  block chunk5(key:u64)
+    let id:u64 = 6
+    let match:bool = u64.eq key id
+    let text:u64 = 4188970205514393715
+    branch match then done(text) else chunk6(key)
+  block chunk6(key:u64)
+    let id:u64 = 7
+    let match:bool = u64.eq key id
+    let text:u64 = 34
+    branch match then done(text) else chunk7(key)
+  block chunk7(key:u64)
+    let id:u64 = 8
+    let match:bool = u64.eq key id
+    let text:u64 = 8313474970897621548
+    branch match then done(text) else chunk8(key)
+  block chunk8(key:u64)
+    let id:u64 = 9
+    let match:bool = u64.eq key id
+    let text:u64 = 2466321362154840424
+    branch match then done(text) else chunk9(key)
+  block chunk9(key:u64)
+    let id:u64 = 12
+    let match:bool = u64.eq key id
+    let text:u64 = 7308345369542074924
+    branch match then done(text) else chunk10(key)
+  block chunk10(key:u64)
+    let id:u64 = 13
+    let match:bool = u64.eq key id
+    let text:u64 = 2465216336530797407
+    branch match then done(text) else chunk11(key)
+  block chunk11(key:u64)
+    let id:u64 = 14
+    let match:bool = u64.eq key id
+    let text:u64 = 8762
+    branch match then done(text) else chunk12(key)
+  block chunk12(key:u64)
+    let id:u64 = 16
+    let match:bool = u64.eq key id
+    let text:u64 = 8313496909421617708
+    branch match then done(text) else chunk13(key)
+  block chunk13(key:u64)
+    let id:u64 = 17
+    let match:bool = u64.eq key id
+    let text:u64 = 2466321362154840424
+    branch match then done(text) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+fn outputfmt(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    jump test0(a,b)
+  block test0(a:u64,b:u64)
+    let mask:u64 = 255
+    let key:u64 = 37
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 257
+    branch match then done(result) else test1(a,b)
+  block test1(a:u64,b:u64)
+    let mask:u64 = 255
+    let key:u64 = 115
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 513
+    branch match then done(result) else test2(a,b)
+  block test2(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7547438
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 771
+    branch match then done(result) else test3(a,b)
+  block test3(a:u64,b:u64)
+    let mask:u64 = 255
+    let key:u64 = 117
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 656385
+    branch match then done(result) else test4(a,b)
+  block test4(a:u64,b:u64)
+    let mask:u64 = 255
+    let key:u64 = 120
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 1049601
+    branch match then done(result) else test5(a,b)
+  block test5(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7695468
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 656643
+    branch match then done(result) else test6(a,b)
+  block test6(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7892076
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 1049859
+    branch match then done(result) else test7(a,b)
+  block test7(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7681072
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 67765251
+    branch match then done(result) else test8(a,b)
+  block test8(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7877680
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 68158467
+    branch match then done(result) else test9(a,b)
+  block test9(a:u64,b:u64)
+    let mask:u64 = 1099511627775
+    let key:u64 = 504330204208
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 67765509
+    branch match then done(result) else test10(a,b)
+  block test10(a:u64,b:u64)
+    let mask:u64 = 1099511627775
+    let key:u64 = 517215106096
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 68158725
+    branch match then done(result) else test11(a,b)
+  block test11(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7682096
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 134874115
+    branch match then done(result) else test12(a,b)
+  block test12(a:u64,b:u64)
+    let mask:u64 = 16777215
+    let key:u64 = 7878704
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 135267331
+    branch match then done(result) else test13(a,b)
+  block test13(a:u64,b:u64)
+    let mask:u64 = 1099511627775
+    let key:u64 = 504330205232
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 134874373
+    branch match then done(result) else test14(a,b)
+  block test14(a:u64,b:u64)
+    let mask:u64 = 1099511627775
+    let key:u64 = 517215107120
+    let word:u64 = u64.and a mask
+    let match:bool = u64.eq word key
+    let result:u64 = 135267589
+    branch match then done(result) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
 fn prepend(acc:u64,n:u64) -> u64
   block entry(acc:u64,n:u64)
     let ten:u64 = 10
@@ -1672,4 +1961,50 @@ fn prepend(acc:u64,n:u64) -> u64
     let rest:u64 = u64.shl acc bits
     let result:u64 = u64.or rest byte
     return result
+end
+fn sift(child:u64,flags:u64) -> u64
+  block entry(child:u64,flags:u64)
+    let seven:u64 = 7
+    let max:u64 = 4294967294
+    let valid:bool = u64.le flags seven
+    let small:bool = u64.le child max
+    let ok:bool = call logicaland valid small
+    branch ok then choose(child,flags) else stop()
+  block choose(child:u64,flags:u64)
+    let right:u64 = 6
+    let bits:u64 = u64.and flags right
+    let larger:bool = u64.eq bits right
+    let one:u64 = 1
+    let sibling:u64 = u64.add.wrapping child one
+    branch larger then done(sibling) else leftchild(child,flags)
+  block leftchild(child:u64,flags:u64)
+    let one:u64 = 1
+    let larger:u64 = u64.and flags one
+    let move:bool = u64.eq larger one
+    branch move then done(child) else stop()
+  block done(value:u64)
+    return value
+  block stop()
+    let none:u64 = 18446744073709551615
+    return none
+end
+fn widthstep(byte:u64,width:u64) -> u64
+  block entry(byte:u64,width:u64)
+    let ascii:u64 = 48
+    let ten:u64 = 10
+    let max:u64 = 359
+    let digit:u64 = u64.sub.wrapping byte ascii
+    let number:bool = u64.lt digit ten
+    let bounded:bool = u64.le width max
+    let safe:bool = call logicaland number bounded
+    let scale:u64 = u64.mul.wrapping width ten
+    let next:u64 = u64.add.wrapping scale digit
+    let inside:bool = u64.le next max
+    let valid:bool = call logicaland safe inside
+    branch valid then done(next) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
 end

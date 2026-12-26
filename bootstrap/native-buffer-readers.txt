@@ -1,4 +1,4 @@
-2026-12-26 | Linux x86-64 | base db3f5fd
+2026-12-26 | Linux x86-64 | base a2f04bb
 audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
 m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
 M9 assembled 508
@@ -31,11 +31,11 @@ M9 emitter rejected: native memory requires an owned stack u64
 M9 emission: incomplete
 Native readers: passed
 exit 0
-dd848192cd0864fe7d27ac5a9e76c0f10fe2d510abe19b2e1b4f809d345a3a06  stage1/reader
-dd848192cd0864fe7d27ac5a9e76c0f10fe2d510abe19b2e1b4f809d345a3a06  build/run1/stage2/reader
-dd848192cd0864fe7d27ac5a9e76c0f10fe2d510abe19b2e1b4f809d345a3a06  build/run1/stage3/reader
-dd848192cd0864fe7d27ac5a9e76c0f10fe2d510abe19b2e1b4f809d345a3a06  build/run2/stage2/reader
-dd848192cd0864fe7d27ac5a9e76c0f10fe2d510abe19b2e1b4f809d345a3a06  build/run2/stage3/reader
+4155c87ab883e229f27e3646241a91f91a6a46f3bb8989e3f55d9f0e1deee8a9  stage1/reader
+4155c87ab883e229f27e3646241a91f91a6a46f3bb8989e3f55d9f0e1deee8a9  build/run1/stage2/reader
+4155c87ab883e229f27e3646241a91f91a6a46f3bb8989e3f55d9f0e1deee8a9  build/run1/stage3/reader
+4155c87ab883e229f27e3646241a91f91a6a46f3bb8989e3f55d9f0e1deee8a9  build/run2/stage2/reader
+4155c87ab883e229f27e3646241a91f91a6a46f3bb8989e3f55d9f0e1deee8a9  build/run2/stage3/reader
 10476c4d7f1392f61dbb23a95c6988c40d278230ee6a92208729b1b9a181d85c  stage1/slot_read.s
 69902ea5ab9c7b0f9f98777d4a85584eeee445ec1b8601239e848c3a80f834df  stage1/slot_write.s
 bf85ad4fe54953f3e60f096796549803983849922ac47eb13ddc2766a3aa8697  stage1/slot_read.json

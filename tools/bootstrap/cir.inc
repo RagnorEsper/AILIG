@@ -101,14 +101,37 @@ static void append_json(struct json_buf *b, const struct json_buf *item) {
 }
 
 /* Hash the unsigned object, then insert the field at its sorted position. */
-static void seal(struct json_buf *b, size_t pos, const char *field, char hex[65]) {
+enum hash_member { HASH_LINKED, HASH_MEMORY_MODULE, HASH_TYPE, HASH_MODULE, HASH_BODY };
+
+static void seal(struct json_buf *b, size_t pos, enum hash_member field, char hex[65]) {
     if (b->error) return;
     uint64_t tail=ailig_module_main(223,b->len,pos);
     if (!tail || !b->data) { b->error=-2; return; }
     sha256_hex(b->data, b->len, hex);
     char member[96];
-    int n = render(member, sizeof(member), ",\"%s\":\"%s\"", field, hex);
+#ifdef AILIG_NATIVE_TEMP
+    size_t n=0;
+    for (unsigned i=0;i<4;i++) {
+        uint64_t chunk=ailig_module_main(391,field,i);
+        if (!chunk) break;
+        const char *bytes=(const char *)&chunk;
+        const char *zero=memchr(bytes,0,8);
+        size_t take=zero?(size_t)(zero-bytes):8;
+        memcpy(member+n,bytes,take);
+        n+=take;
+        if (zero) break;
+    }
+    if (!n || n>sizeof(member)-65) { b->error=-2; return; }
+    memcpy(member+n,hex,64);
+    n+=64;
+    member[n++]='"';
+#else
+    static const char *const keys[]={"linked_sha256","memory_module_sha256",
+                                     "type_sha256","module_sha256","body_sha256"};
+    if ((unsigned)field>=sizeof keys/sizeof *keys) { b->error=-2; return; }
+    int n = render(member, sizeof(member), ",\"%s\":\"%s\"", keys[field], hex);
     if (n < 0 || (size_t)n >= sizeof(member)) { b->error = -2; return; }
+#endif
     size_t next;
     if (!reserve_json(b, n, &next)) return;
     memmove(b->data + pos + n, b->data + pos, (size_t)tail);
@@ -140,10 +163,10 @@ static void finish_document(struct json_buf *out, enum document_kind kind,
             size_t pos=out->len;
             if (steps==6) {
                 emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}");
-                seal(out,pos,"linked_sha256",digest);
+                seal(out,pos,HASH_LINKED,digest);
             } else if (steps==7) {
                 emit(out,",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}");
-                seal(out,pos,"memory_module_sha256",digest);
+                seal(out,pos,HASH_MEMORY_MODULE,digest);
             } else out->error=-2;
             return;
         }
@@ -200,7 +223,7 @@ static void type_begin(struct json_buf *b, enum document_kind kind) {
 static void type_end(struct cir_type *type) {
     emit(&type->json, "}");
     if (!type->json.error)
-        seal(&type->json, type->json.len - 1, "type_sha256", type->hash);
+        seal(&type->json, type->json.len - 1, HASH_TYPE, type->hash);
 }
 
 /* Collect every scalar in declarations before emitting the sorted interface. */
@@ -394,7 +417,7 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
     }
     emit(api,"]}");
     char digest[65];
-    seal(api,insert,"module_sha256",digest);
+    seal(api,insert,HASH_MODULE,digest);
 }
 
 static void finish_body(struct json_buf *body, enum document_kind kind,
@@ -413,7 +436,7 @@ static void finish_body(struct json_buf *body, enum document_kind kind,
         emit(body,",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}");
     else { body->error=-2; return; }
     char digest[65];
-    seal(body,insert,"body_sha256",digest);
+    seal(body,insert,HASH_BODY,digest);
 }
 
 static int emit_interface(const struct layout *l, tok module, struct cir_type *types,
