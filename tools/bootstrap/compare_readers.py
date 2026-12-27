@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def compare(readers, mode, data, case, valid=True, added_sha_exports=False, added_permute=False, reject=False):
     results = []
     for reader in readers:
-        run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=15)
+        # Large bootstrap modules can exceed 15 s under concurrent clean rebuilds.
+        # Still fail on timeout; keep the tighter limit for small negative cases.
+        run = subprocess.run([reader, mode], input=data, capture_output=True,
+                             timeout=120 if len(data)>65536 else 15)
         if run.returncode < 0 or (valid and run.returncode != 0) or (reject and run.returncode != 1):
             raise SystemExit(f"{reader} {case} {mode} exited {run.returncode}: {run.stderr[:200]!r}")
         results.append((run.stdout, run.stderr, run.returncode))
@@ -149,6 +152,7 @@ def main():
     if readers[0].samefile(readers[1]):
         parser.error("supply two distinct reader files")
     fixtures = [ROOT / "tools/bootstrap/fixtures/aggregate_serialization.ailig",
+                ROOT / "tools/bootstrap/fixtures/record_padding.ailig",
                 ROOT / "ailig/examples/m9_record_copy.ailig",
                 ROOT / "ailig/examples/m4_stack_u64.ailig",
                 *sorted((ROOT / "bootstrap/storage").glob("*.ailig"))]
@@ -174,6 +178,21 @@ def main():
             compare(readers, "--validate", data[:i], f"{path} truncated at {i}", False)
             compare(readers, "--cir", data[:i] + b"@" + data[i+1:], f"{path} byte {i}", False)
             count += 2
+    # Freestanding reconstruction normalizes CRLF and a missing final LF,
+    # but never an embedded NUL. Check all public source modes.
+    normalized = [ROOT / "tools/bootstrap/fixtures/record_padding.ailig",
+                  ROOT / "ailig/examples/m4_stack_u64.ailig"]
+    if not args.legacy_storage:
+        normalized.append(ROOT / "bootstrap/storage/cell8_write.ailig")
+    for path in normalized:
+        raw = path.read_bytes()
+        for data in (raw.replace(b"\n", b"\r\n"), raw.rstrip(b"\n")):
+            for mode in ("--validate", "--cir", "--asm"):
+                compare(readers, mode, data, f"{path} normalized")
+                count += 1
+        for mode in ("--validate", "--cir", "--asm"):
+            compare(readers, mode, raw[:10]+b"\x00"+raw[10:], f"{path} NUL", False, reject=True)
+            count += 1
     print(count, "total comparisons passed")
     if args.cir_mutations:
         if args.legacy_storage:

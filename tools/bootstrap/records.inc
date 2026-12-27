@@ -109,11 +109,11 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
             if (!strcmp(f->value,p->result)) return 0;
             for (unsigned j=0;j<i;j++) if (!strcmp(f->value,r->fields[j].value)) return 0;
         }
-        uint64_t offset=ailig_declaration_body(36,f->bytes,width,r->size,0);
-        if (offset>64-f->bytes) return 0;
-        f->offset=(unsigned)offset;
-        r->size=f->offset+f->bytes;
-        if (r->align<f->bytes) r->align=f->bytes;
+        uint64_t plan=ailig_module_main(887,(width<<8)|f->bytes,(r->align<<8)|r->size);
+        if (plan==UINT64_MAX) return 0;
+        f->offset=plan&255;
+        r->size=(plan>>8)&255;
+        r->align=(plan>>16)&255;
     }
     uint64_t size=ailig_declaration_body(36,r->align,r->align,r->size,0);
     if (!size || size>64) return 0;
@@ -207,11 +207,11 @@ static void r_assembly(struct json_buf *out, const struct projection *p) {
         if (align>1) emit_fnode(out,5,align-1,reg);
     }
     emit_fnode(out,4,p->in.size,p->out.size);
-    unsigned char used[64]={0};
+    uint64_t used=0;
     for (unsigned i=0;i<p->in.count;i++)
-        memset(used+p->in.fields[i].offset,1,p->in.fields[i].bytes);
+        used=ailig_module_main(895,(p->in.fields[i].bytes<<8)|p->in.fields[i].offset,used);
     for (unsigned i=0;i<p->in.size;i++)
-        if (!used[i]) emit_fnode(out,3,i);
+        if (!(used&(UINT64_C(1)<<i))) emit_fnode(out,3,i);
     for (unsigned i=0;i<p->out.size;i++) emit_fnode(out,2,i);
     for (unsigned i=0;i<p->out.count;i++) {
         const struct r_field *f=&p->out.fields[i];

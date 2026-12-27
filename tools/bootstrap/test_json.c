@@ -93,6 +93,74 @@ static uint64_t recipe_word(const unsigned char *bytes,size_t n) {
     return word;
 }
 
+/* Independent freestanding control and layout oracles, including
+   invalid inputs and coverage at the highest bit of a 64-byte record. */
+static int freestanding_plans(void) {
+    for (unsigned flags=0;flags<8;flags++) {
+        int record=flags&1, root=flags&2, output=flags&4;
+        unsigned char stages[]={record?(root?3:4):(root?1:2),record?6:5,
+            record?(root?10:9):(root?8:7),11,record?(root?15:14):(root?13:12)};
+        if (ailig_module_main(863,flags,0)!=recipe_word(stages,output?5:4) ||
+            ailig_module_main(863,flags,1)!=UINT64_MAX) return 0;
+    }
+    if (ailig_module_main(863,8,0)!=UINT64_MAX) return 0;
+    const unsigned counts[]={0,1,255,256,257}, lengths[]={0,1,512,2147483647};
+    for (unsigned c=0;c<sizeof counts/sizeof *counts;c++)
+      for (unsigned l=0;l<sizeof lengths/sizeof *lengths;l++)
+       for (unsigned flags=0;flags<8;flags++) for (unsigned w=0;w<=9;w++)
+        for (unsigned p=1;p<=5;p++) {
+            unsigned count=counts[c],length=lengths[l],third=flags&1,array=flags&2,unit=flags&4;
+            int ok=count && count<=256 && (p==1 || p==2 || p==5) &&
+                (!third || (p==5 && count<256)) &&
+                (w==8 || ((w==1 || w==4) && p==2 && !third && !array && !length)) &&
+                (!array || (p==1 && unit)) && (!!length==(!!array || p==5));
+            uint64_t want=ok ? ((uint64_t)(count+2+third)<<8)|(2+third) : UINT64_MAX;
+            if (ailig_module_main(871,((uint64_t)count<<12)|(flags<<8)|(p<<4)|w,length)!=want) return 0;
+        }
+    for (unsigned k=0;k<=6;k++) for (unsigned p=1;p<=5;p++)
+      for (unsigned w=1;w<=8;w*=2) for (unsigned flags=0;flags<4;flags++) {
+        int array=flags&1, unit=flags&2;
+        uint64_t want=0;
+        if (!k || k>5 || (w!=8 && k!=2 && k!=3)) want=UINT64_MAX;
+        else if (array && k==1) want=1;
+        else if (k==5) want=2;
+        else if ((k==2 || k==4) && !unit) want=UINT64_MAX;
+        else if (array || p!=1) {
+            if (k==1) want=UINT64_MAX;
+            else if (k==4) want=3;
+        }
+        if (ailig_module_main(879,k,w|(p<<4)|(flags<<8))!=want) return 0;
+    }
+    for (unsigned size=0;size<=65;size++) for (unsigned align=0;align<=9;align++)
+      for (unsigned w=0;w<=9;w++) for (unsigned src=0;src<=9;src++) {
+        uint64_t want=UINT64_MAX;
+        if (w && w<=8 && !(w&(w-1)) && w==src && size<=64 && align<=8) {
+            unsigned offset=(size+w-1)&~(w-1);
+            if (offset+w<=64) want=offset|((offset+w)<<8)|((align>w?align:w)<<16);
+        }
+        if (ailig_module_main(887,w|(src<<8),size|(align<<8))!=want) return 0;
+    }
+    const uint64_t priors[]={0,UINT64_C(0xaaaaaaaaaaaaaaaa),UINT64_MAX};
+    for (unsigned offset=0;offset<=65;offset++) for (unsigned w=0;w<=9;w++)
+      for (unsigned j=0;j<sizeof priors/sizeof *priors;j++) {
+        uint64_t want=priors[j];
+        if (w && w<=8 && offset+w<=64)
+            for (unsigned bit=offset;bit<offset+w;bit++) want|=UINT64_C(1)<<bit;
+        if (ailig_module_main(895,offset|(w<<8),priors[j])!=want) return 0;
+    }
+    const unsigned offsets[]={0,1,7,8,16,24,32,2048,65535,65536};
+    for (unsigned a=0;a<sizeof offsets/sizeof *offsets;a++)
+      for (unsigned b=0;b<sizeof offsets/sizeof *offsets;b++)
+       for (unsigned d=0;d<sizeof offsets/sizeof *offsets;d++)
+        for (unsigned e=0;e<sizeof offsets/sizeof *offsets;e++) {
+            uint64_t plan=((uint64_t)offsets[d]<<32)|((uint64_t)(offsets[b]&65535)<<16)|(offsets[a]&65535);
+            unsigned pointer=plan&65535,scalar=(plan>>16)&65535,dest=plan>>32,base=offsets[e];
+            unsigned ok=dest && dest<base && pointer<dest && scalar<dest && !((pointer|scalar|dest)&7);
+            if (ailig_module_main(903,plan,base)!=ok) return 0;
+        }
+    return 1;
+}
+
 static int serialization_plans(void) {
     static const unsigned char scalar[]={5,12,64,16,17,65};
     static const unsigned char call[]={5,11,12,64,15,17,65};
@@ -651,6 +719,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
     if (!validator_plans()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }

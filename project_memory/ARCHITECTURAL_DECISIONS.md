@@ -306,3 +306,12 @@ precedência das rotas freestanding. O host conserva os ponteiros,
 escopos e a execução dos programas. Validar casos incorretos
 com hashes recalculados para atingir a semântica, mantendo
 o oráculo hosted separado. As três importações layout_* permanecem.
+
+## 2026-12-27 — Coordenação de M4/M9
+
+**Decisão:** AILIG seleciona o programa completo de reconstrução de
+fonte/CIR, com validação e comparação canônica antes da publicação.
+Usar planos de cabeçalho, rota de memória, alinhamento de registros,
+máscara u64 de bytes ocupados e offsets AMD64. Preservar os contratos
+de memória e a semântica fail-closed. C continua sendo o executor de
+serviços; a migração não reduz por si só a contagem de importações.

@@ -208,17 +208,17 @@ static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
 static int m4_check(struct m4 *m, uint64_t *types) {
     if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
         !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
-    if (m->third && (m->parameter!=M4_BUF || m->count>=M4_MAX ||
-        !m4_valid_name(m->param[2]) || !cj_before(m->param[1],m->param[2]) ||
-        !slot_store(types,2,M4_NUM))) return 0;
-    unsigned arity=2+m->third;
-    if (!m->width || (m->width!=8 && (m->parameter!=M4_REF || m->third || m->array || m->length))) return 0;
-    if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
-    if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
+    unsigned flags=m->third | (m->array<<1) | (m->unit<<2);
+    uint64_t header=ailig_module_main(871,((uint64_t)m->count<<12)|(flags<<8)|
+                                      (m->parameter<<4)|m->width,m->length);
+    if (header==UINT64_MAX) return 0;
+    unsigned arity=header&255;
+    if (m->third && (!m4_valid_name(m->param[2]) ||
+        !cj_before(m->param[1],m->param[2]) || !slot_store(types,2,M4_NUM))) return 0;
     if (!slot_store(types,0,m->parameter)) return 0;
     if (!slot_store(types,1,M4_NUM)) return 0;
     unsigned live=0, allocation=0;
-    m->base=(unsigned)ailig_module_main(87,0,(m->count+arity)*8);
+    m->base=(unsigned)ailig_module_main(87,0,(header>>8)*8);
     m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
     if (!m->frame || m->frame>4096) return 0;
     for (unsigned i=0;i<m->count;i++) {
@@ -229,8 +229,10 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
             (unsigned char)v->opcode[8],0,0);
-        if (m->width!=8 && v->kind!=2 && v->kind!=3) return 0;
-        if (m->array && v->kind==1) {
+        uint64_t route=ailig_module_main(879,v->kind,
+            m->width|(m->parameter<<4)|(m->array<<8)|(m->unit<<9));
+        if (route==UINT64_MAX) return 0;
+        if (route==1) {
             if (allocation || !m->length || m->length>512) return 0;
             allocation=i+arity;
             if (!slot_store(types,allocation,M4_BUF)) return 0;
@@ -239,24 +241,20 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         }
         v->first=m4_find(m,v->x,i);
         v->second=m4_find(m,v->y,i);
-        if (!v->kind || v->first>=i+arity || (*v->y && v->second>=i+arity)) return 0;
+        if (v->first>=i+arity || (*v->y && v->second>=i+arity)) return 0;
         unsigned second=*v->y ? ailig_slot_read(types,v->second) : 0;
-        if (v->kind==M4_INDEX) {
+        if (route==2) {
             if (ailig_declaration_body(55,ailig_slot_read(types,v->first),second,0,0)!=M4_REF) return 0;
             if (!slot_store(types,i+arity,M4_REF)) return 0;
             continue;
         }
-        if ((v->kind==2 || v->kind==4) && !m->unit) return 0;
-        if (m->array || m->parameter!=M4_NUM) {
-            if (v->kind==1) return 0;
-            if (v->kind==4) {
-                if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
-                for (unsigned j=allocation;j<i+arity;j++)
-                    if (!slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0))) return 0;
-                if (!slot_store(types,i+arity,M4_UNIT)) return 0;
-                live=0;
-                continue;
-            }
+        if (route==3) {
+            if (ailig_declaration_body(57,live,allocation,second,v->first)!=M4_UNIT) return 0;
+            for (unsigned j=allocation;j<i+arity;j++)
+                if (!slot_store(types,j,ailig_declaration_body(58,ailig_slot_read(types,j),0,0,0))) return 0;
+            if (!slot_store(types,i+arity,M4_UNIT)) return 0;
+            live=0;
+            continue;
         }
         uint64_t result=ailig_declaration_body(35,v->kind,ailig_slot_read(types,v->first),second,
                                               m->parameter==M4_NUM ? live : 1);
@@ -400,8 +398,7 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
         if (program==11) continue; /* Release affects validation only. */
         uint64_t plan=ailig_declaration_body(59,v->kind,v->first,i+m->third,v->second);
         unsigned pointer=plan & 65535, scalar=(plan>>16) & 65535, dst=plan>>32;
-        if (!dst || dst>=m->base || pointer>=dst || scalar>=dst ||
-            ((pointer|scalar|dst)&7)) { out->error=-1; return; }
+        if (!ailig_module_main(903,plan,m->base)) { out->error=-1; return; }
         for (;program;program>>=8) {
             switch (program&255) {
             case 1: emit_fnode(out,45,pointer); break;
@@ -453,44 +450,54 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     size_t copy_size=0;
     int rc=-1;
     if (!m) return -2;
-    if (root) {
-        if (!(record ? r_decode(&projection,root) : m4_decode(m,root))) goto done;
-    } else {
-        if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
-        copy_size=length+2;
-        copy=ailig_temp_resize(NULL,0,copy_size);
-        if (!copy) { rc=-2; goto done; }
-        size_t n=0;
-        for (size_t i=0;i<length;i++) {
-            if (data[i]=='\r' && i+1<length && data[i+1]=='\n') continue;
-            copy[n++]=data[i];
+    uint64_t program=ailig_module_main(863,(unsigned)!!record |
+                                       (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
+    if (program==UINT64_MAX) goto done;
+    for (;program;program>>=8) {
+        switch (program&255) {
+        case 1: if (!m4_decode(m,root)) goto done; break;
+        case 3: if (!r_decode(&projection,root)) goto done; break;
+        case 2: case 4: {
+            if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
+            copy_size=length+2;
+            copy=ailig_temp_resize(NULL,0,copy_size);
+            if (!copy) { rc=-2; goto done; }
+            size_t n=0;
+            for (size_t i=0;i<length;i++) {
+                if (data[i]=='\r' && i+1<length && data[i+1]=='\n') continue;
+                copy[n++]=data[i];
+            }
+            if (!n || copy[n-1]!='\n') copy[n++]='\n';
+            copy[n]=0;
+            if (!((program&255)==4 ? r_extract(&projection,copy) : m4_extract(m,copy))) goto done;
+            for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
+            data=copy;
+            length=n;
+            break;
         }
-        if (!n || copy[n-1]!='\n') copy[n++]='\n';
-        copy[n]=0;
-        if (!(record ? r_extract(&projection,copy) : m4_extract(m,copy))) goto done;
-        for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
-        data=copy;
-        length=n;
+        case 5: if (!m4_check(m,types)) goto done; break;
+        case 6:
+            if (!identifier(projection.module) || !m4_valid_name(projection.param) ||
+                !m4_valid_name(projection.result) || !r_layout_check(&projection.in,&projection,0) ||
+                !r_layout_check(&projection.out,&projection,1)) goto done;
+            break;
+        case 7: m4_encode(&canonical,m,1); break;
+        case 8: m4_encode(&canonical,m,0); break;
+        case 9: r_source(&canonical,&projection); break;
+        case 10: r_cir(&canonical,&projection); break;
+        case 11:
+            if (canonical.error) { rc=-2; goto done; }
+            if (canonical.len!=length || memcmp(canonical.data,data,length)) goto done;
+            rc=0;
+            break;
+        case 12: m4_encode(&result,m,0); break;
+        case 13: m4_assembly(&result,m); break;
+        case 14: r_cir(&result,&projection); break;
+        case 15: r_assembly(&result,&projection); break;
+        default: rc=-1; goto done;
+        }
     }
-    if (record) {
-        if (!identifier(projection.module) || !m4_valid_name(projection.param) ||
-            !m4_valid_name(projection.result) || !r_layout_check(&projection.in,&projection,0) ||
-            !r_layout_check(&projection.out,&projection,1)) goto done;
-        if (root) r_cir(&canonical,&projection);
-        else r_source(&canonical,&projection);
-    } else {
-        if (!m4_check(m,types)) goto done;
-        m4_encode(&canonical,m,!root);
-    }
-    if (canonical.error) { rc=-2; goto done; }
-    if (canonical.len!=length || memcmp(canonical.data,data,length)) goto done;
-    rc=0;
-    if (output) {
-        if (record) {
-            if (root) r_assembly(&result,&projection);
-            else r_cir(&result,&projection);
-        } else if (root) m4_assembly(&result,m);
-        else m4_encode(&result,m,0);
+    if (output && rc==0) {
         if (result.error) rc=-2;
         output_finish(output,&result,rc);
     }

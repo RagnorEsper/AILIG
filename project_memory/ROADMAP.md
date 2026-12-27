@@ -233,3 +233,18 @@ freestanding M4/M9. M10.1 continua reservado à otimização profunda.
 
 Execute from_m9.sh, test_json.c e compare_readers.py --cir-mutations;
 este último inclui 32 rejeições com hashes recalculados.
+
+## 2026-12-27 — M10-B, coordenação freestanding M4/M9
+
+Base d46be76. Ações 863–903: programa de reconstrução canônica,
+validação de cabeçalho M4 e aridade, rota de operações de memória,
+layout dos campos de registros, máscara u64 de padding e limites
+de deslocamentos AMD64. C materializa os dados, resolve vínculos,
+percorre, aloca e executa os serviços; as três importações layout_*
+permanecem. Próximo passo: reduzir a extração, a resolução e a
+materialização residuais; não encerrar M10 antes da autonomia.
+M10.1 fica reservado à otimização profunda após M10.
+
+Execute from_m9.sh, test_json.c, test_memory.sh, test_records.sh e
+compare_readers.py --cir-mutations, incluindo a fixture record_padding
+e as variantes CRLF, LF final ausente e NUL.

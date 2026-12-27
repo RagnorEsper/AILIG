@@ -1,23 +1,23 @@
-2026-12-27 | Linux x86-64 | base 2f752c3
+2026-12-27 | Linux x86-64 | base d46be76
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
-0000000000054583 T ailig_cell32_read
-00000000000545c6 T ailig_cell32_write
-00000000000544ea T ailig_cell8_read
-0000000000054531 T ailig_cell8_write
-000000000005445a T ailig_cell_read
-000000000005449c T ailig_cell_write
+0000000000057678 T ailig_cell32_read
+00000000000576bb T ailig_cell32_write
+00000000000575df T ailig_cell8_read
+0000000000057626 T ailig_cell8_write
+000000000005754f T ailig_cell_read
+0000000000057591 T ailig_cell_write
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
 0000000000019980 T ailig_flow_main
 000000000001bcae T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
-000000000003c8ff T ailig_module_main
-000000000004d670 T ailig_module_shafeed
-000000000004e29e T ailig_module_shapermute
-000000000004e442 T ailig_module_sharound
-000000000004e593 T ailig_module_shaschedule
-000000000005438e T ailig_slot_read
-00000000000543eb T ailig_slot_write
+000000000003cd10 T ailig_module_main
+0000000000050765 T ailig_module_shafeed
+0000000000051393 T ailig_module_shapermute
+0000000000051537 T ailig_module_sharound
+0000000000051688 T ailig_module_shaschedule
+0000000000057483 T ailig_slot_read
+00000000000574e0 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -43,7 +43,6 @@ Host source object using native temp/freestanding/standalone:
                  U ailig_memcmp
                  U ailig_memcpy
                  U ailig_memmove
-                 U ailig_memset
                  U ailig_module_main
                  U ailig_module_shafeed
                  U ailig_module_shapermute
@@ -63,16 +62,16 @@ Full reader, linked with -static -nostdlib
 Undefined symbols: 0
   Entry point address:               0x401a2a
 0000000000401a2a T _start
-0000000000412440 T layout_freestanding_source
-00000000004124f0 T layout_process_cir
-0000000000416130 T layout_validate_tokens
-Previous bytes: 437736
-Current bytes: 458328
+0000000000412660 T layout_freestanding_source
+0000000000412710 T layout_process_cir
+0000000000416350 T layout_validate_tokens
+Previous bytes: 458328
+Current bytes: 470616
 compare_readers.py PREVIOUS CURRENT
-85 valid comparisons passed
-1003 total comparisons passed
+90 valid comparisons passed
+1121 total comparisons passed
 640 deterministic malformed CIR differential cases passed
 32 re-signed semantic CIR rejections passed
 compare_readers.py PORTABLE CURRENT
-85 valid comparisons passed
-1003 total comparisons passed
+90 valid comparisons passed
+1121 total comparisons passed

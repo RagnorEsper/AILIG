@@ -475,7 +475,9 @@ vínculos, limites de linhas, programas de blocos e listas e colisões de nomes.
 Ações 727–783 transferem os formatos, manifesto de exportações, planos
 de pilha, argumentos e programas de emissão AMD64. Ações 791–855 migram schemas, programas de operações e terminadores,
 identidade, tipos, portas, despacho e opcodes do validador escalar CIR.
-Continuar pela coordenação de validação/serialização/emissão freestanding. O desempenho do SHA-256 será
+Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, cabeçalhos,
+rotas de memória, layout de registros, máscara de padding e limites de offsets.
+Continuar pela extração, resolução e materialização residuais. O desempenho do SHA-256 será
 tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,
 reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)

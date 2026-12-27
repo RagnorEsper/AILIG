@@ -24,6 +24,7 @@ fn allocplan(count:u64,width:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64advance(base:u64,count:u64) -> u64
   block entry(base:u64,count:u64)
     let max:u64 = 33554432
@@ -50,6 +51,7 @@ fn amd64advance(base:u64,count:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64call(a_outgoing:u64,b_index:u64) -> u64
   block entry(a_outgoing:u64,b_index:u64)
     let max:u64 = 8388608
@@ -90,6 +92,7 @@ fn amd64call(a_outgoing:u64,b_index:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64export(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
     let count:u64 = 11
@@ -206,6 +209,7 @@ fn amd64exportgroup0(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64exportgroup1(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -275,6 +279,7 @@ fn amd64exportgroup1(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64exportgroup2(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -339,6 +344,7 @@ fn amd64exportgroup2(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64incoming(a_frame:u64,b_index:u64) -> u64
   block entry(a_frame:u64,b_index:u64)
     let max:u64 = 33554440
@@ -371,6 +377,7 @@ fn amd64incoming(a_frame:u64,b_index:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64operation(a_action:u64,b_arity:u64) -> u64
   block entry(a_action:u64,b_arity:u64)
     let limit:u64 = 1048576
@@ -406,6 +413,7 @@ fn amd64operation(a_action:u64,b_arity:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64suffix(flags:u64,reserved:u64) -> u64
   block entry(flags:u64,reserved:u64)
     let zero:u64 = 0
@@ -438,6 +446,7 @@ fn amd64suffix(flags:u64,reserved:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64term(action:u64,reserved:u64) -> u64
   block entry(action:u64,reserved:u64)
     let zero:u64 = 0
@@ -464,6 +473,7 @@ fn amd64term(action:u64,reserved:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn amd64text(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
     let count:u64 = 45
@@ -516,6 +526,7 @@ fn amd64text(field:u64,index:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup0(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -675,6 +686,7 @@ fn amd64textgroup0(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup1(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -804,6 +816,7 @@ fn amd64textgroup1(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup2(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -943,6 +956,7 @@ fn amd64textgroup2(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup3(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -1117,6 +1131,7 @@ fn amd64textgroup3(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup4(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -1226,6 +1241,7 @@ fn amd64textgroup4(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn amd64textgroup5(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -1260,6 +1276,7 @@ fn amd64textgroup5(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn blockprogram(a_span:u64,b_reserved:u64) -> u64
   block entry(a_span:u64,b_reserved:u64)
     let two:u64 = 2
@@ -1278,6 +1295,7 @@ fn blockprogram(a_span:u64,b_reserved:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn chunkplan(extent:u64,state:u64) -> u64
   block entry(extent:u64,state:u64)
     let bits:u32 = 32
@@ -1319,6 +1337,7 @@ fn chunkplan(extent:u64,state:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn decimal(n:u64) -> u64
   block entry(n:u64)
     let zero:u64 = 0
@@ -1378,6 +1397,7 @@ fn decimal(n:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn digits(base:u64,n:u64,width:u64) -> u64
   block entry(base:u64,n:u64,width:u64)
     let zero:u64 = 0
@@ -1475,6 +1495,7 @@ fn digits(base:u64,n:u64,width:u64) -> u64
   block done(value:u64)
     return value
 end
+
 fn emitargplan(index:u64,span:u64) -> u64
   block entry(index:u64,span:u64)
     let max:u64 = 1048576
@@ -1504,6 +1525,7 @@ fn emitargplan(index:u64,span:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn emitarms(close:u64,count:u64) -> u64
   block entry(close:u64,count:u64)
     let five:u64 = 5
@@ -1534,6 +1556,7 @@ fn emitarms(close:u64,count:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn emitopplan(count:u64,kind:u64) -> u64
   block entry(count:u64,kind:u64)
     let plan:u64 = call opplan count kind
@@ -1561,6 +1584,7 @@ fn emitopplan(count:u64,kind:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn emittermplan(count:u64,word:u64) -> u64
   block entry(count:u64,word:u64)
     let max:u64 = 1048576
@@ -1600,6 +1624,7 @@ fn emittermplan(count:u64,word:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn fieldclass(c:u64,kind:u64) -> u64
   block entry(c:u64,kind:u64)
     let zero:u64 = 0
@@ -1647,6 +1672,7 @@ fn fieldclass(c:u64,kind:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn fixed(index:u64,kind:u64) -> u64
   block entry(index:u64,kind:u64)
     let seven:u64 = 7
@@ -1762,6 +1788,7 @@ fn fixed(index:u64,kind:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn fnodegroup0(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -5506,6 +5533,62 @@ fn fragment(field:u64,index:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
+fn freestandingprogram(flags:u64,reserved:u64) -> u64
+  block entry(flags:u64,reserved:u64)
+    let zero:u64 = 0
+    let limit:u64 = 8
+    let valid:bool = u64.eq reserved zero
+    let bounded:bool = u64.lt flags limit
+    let ok:bool = call logicaland valid bounded
+    branch ok then case0(flags) else bad()
+  block case0(flags:u64)
+    let key:u64 = 0
+    let equal:bool = u64.eq flags key
+    let program:u64 = 185009410
+    branch equal then done(program) else case1(flags)
+  block case1(flags:u64)
+    let key:u64 = 1
+    let equal:bool = u64.eq flags key
+    let program:u64 = 185140740
+    branch equal then done(program) else case2(flags)
+  block case2(flags:u64)
+    let key:u64 = 2
+    let equal:bool = u64.eq flags key
+    let program:u64 = 185074945
+    branch equal then done(program) else case3(flags)
+  block case3(flags:u64)
+    let key:u64 = 3
+    let equal:bool = u64.eq flags key
+    let program:u64 = 185206275
+    branch equal then done(program) else case4(flags)
+  block case4(flags:u64)
+    let key:u64 = 4
+    let equal:bool = u64.eq flags key
+    let program:u64 = 51724616962
+    branch equal then done(program) else case5(flags)
+  block case5(flags:u64)
+    let key:u64 = 5
+    let equal:bool = u64.eq flags key
+    let program:u64 = 60314682884
+    branch equal then done(program) else case6(flags)
+  block case6(flags:u64)
+    let key:u64 = 6
+    let equal:bool = u64.eq flags key
+    let program:u64 = 56019649793
+    branch equal then done(program) else case7(flags)
+  block case7(flags:u64)
+    let key:u64 = 7
+    let equal:bool = u64.eq flags key
+    let program:u64 = 64609715715
+    branch equal then done(program) else bad()
+  block done(program:u64)
+    return program
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
 fn glyph(base:u64,n:u64) -> u64
   block entry(base:u64,n:u64)
     let d:u64 = u64.rem n base
@@ -5521,6 +5604,7 @@ fn glyph(base:u64,n:u64) -> u64
   block alphahex(value:u64)
     return value
 end
+
 fn headerplan(a_count:u64,b_mode:u64) -> u64
   block entry(a_count:u64,b_mode:u64)
     let max:u64 = 1048576
@@ -5566,6 +5650,7 @@ fn headerplan(a_count:u64,b_mode:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn headertoken(a_word:u64,b_meta:u64) -> u64
   block entry(a_word:u64,b_meta:u64)
     jump test0(a_word,b_meta)
@@ -5615,6 +5700,7 @@ fn headertoken(a_word:u64,b_meta:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn inputfmt(a:u64,b:u64) -> u64
   block entry(a:u64,b:u64)
     jump test0(a,b)
@@ -5669,6 +5755,7 @@ fn inputfmt(a:u64,b:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn jsoncontrol(c:u64,state:u64) -> u64
   block entry(c:u64,state:u64)
     let one:u64 = 1
@@ -5739,6 +5826,7 @@ fn jsoncontrol(c:u64,state:u64) -> u64
   block done(code:u64)
     return code
 end
+
 fn jsonframeadvance(c:u64,control:u64) -> u64
   block entry(c:u64,control:u64)
     let bits:u32 = 8
@@ -5781,6 +5869,7 @@ fn jsonframeadvance(c:u64,control:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn jsonhead(a:u64,depth:u64) -> u64
   block entry(a:u64,depth:u64)
     let max:u64 = 32
@@ -5843,6 +5932,7 @@ fn jsonhead(a:u64,depth:u64) -> u64
   block done(value:u64)
     return value
 end
+
 fn jsonname(c:u64,index:u64) -> u64
   block entry(c:u64,index:u64)
     let limit:u64 = 96
@@ -5883,6 +5973,7 @@ fn jsonname(c:u64,index:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn jsonstep(c:u64,mode:u64,n:u64) -> u64
   block entry(c:u64,mode:u64,n:u64)
     let text:u64 = 119
@@ -5930,6 +6021,7 @@ fn jsonstep(c:u64,mode:u64,n:u64) -> u64
     let bad:u64 = 18446744073709551615
     return bad
 end
+
 fn jsontransition(c:u64,packed:u64) -> u64
   block entry(c:u64,packed:u64)
     let mask:u64 = 7
@@ -5989,6 +6081,7 @@ fn jsontransition(c:u64,packed:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn listprogram(a_kind:u64,b_index:u64) -> u64
   block entry(a_kind:u64,b_index:u64)
     let max:u64 = 1048576
@@ -6039,6 +6132,7 @@ fn listprogram(a_kind:u64,b_index:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn literaltrim(byte:u64,remaining:u64) -> u64
   block entry(byte:u64,remaining:u64)
     let one:u64 = 1
@@ -6054,6 +6148,7 @@ fn literaltrim(byte:u64,remaining:u64) -> u64
     let result:u64 = 0
     return result
 end
+
 fn location(data:u64,index:u64) -> u64
   block entry(data:u64,index:u64)
     let limit:u64 = 288230376151711744
@@ -6120,6 +6215,7 @@ fn location(data:u64,index:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn logicaland(a:bool,b:bool) -> bool
   block entry(a:bool,b:bool)
     branch a then yes(b) else no(a)
@@ -6128,6 +6224,7 @@ fn logicaland(a:bool,b:bool) -> bool
   block no(value:bool)
     return value
 end
+
 fn logicalor(a:bool,b:bool) -> bool
   block entry(a:bool,b:bool)
     branch a then yes(a) else no(b)
@@ -6136,6 +6233,7 @@ fn logicalor(a:bool,b:bool) -> bool
   block no(value:bool)
     return value
 end
+
 export fn main(action:u64,first:u64,second:u64) -> u64
   block entry(action:u64,first:u64,second:u64)
     let code:u64 = 279
@@ -6752,9 +6850,51 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block validationnameop(action:u64,first:u64,second:u64)
     let code:u64 = 855
     let match:bool = u64.eq action code
-    branch match then validationnamerun(first,second) else dispatchkey(action,first,second)
+    branch match then validationnamerun(first,second) else freestandingprogramop(action,first,second)
   block validationnamerun(first:u64,second:u64)
     let result:u64 = call validationname first second
+    return result
+  block freestandingprogramop(action:u64,first:u64,second:u64)
+    let code:u64 = 863
+    let match:bool = u64.eq action code
+    branch match then freestandingprogramrun(first,second) else memoryheaderop(action,first,second)
+  block freestandingprogramrun(first:u64,second:u64)
+    let result:u64 = call freestandingprogram first second
+    return result
+  block memoryheaderop(action:u64,first:u64,second:u64)
+    let code:u64 = 871
+    let match:bool = u64.eq action code
+    branch match then memoryheaderrun(first,second) else memoryrouteop(action,first,second)
+  block memoryheaderrun(first:u64,second:u64)
+    let result:u64 = call memoryheader second first
+    return result
+  block memoryrouteop(action:u64,first:u64,second:u64)
+    let code:u64 = 879
+    let match:bool = u64.eq action code
+    branch match then memoryrouterun(first,second) else recordlayoutop(action,first,second)
+  block memoryrouterun(first:u64,second:u64)
+    let result:u64 = call memoryroute first second
+    return result
+  block recordlayoutop(action:u64,first:u64,second:u64)
+    let code:u64 = 887
+    let match:bool = u64.eq action code
+    branch match then recordlayoutrun(first,second) else recordcoverageop(action,first,second)
+  block recordlayoutrun(first:u64,second:u64)
+    let result:u64 = call recordlayout first second
+    return result
+  block recordcoverageop(action:u64,first:u64,second:u64)
+    let code:u64 = 895
+    let match:bool = u64.eq action code
+    branch match then recordcoveragerun(first,second) else memoryoffsetsop(action,first,second)
+  block recordcoveragerun(first:u64,second:u64)
+    let result:u64 = call recordcoverage first second
+    return result
+  block memoryoffsetsop(action:u64,first:u64,second:u64)
+    let code:u64 = 903
+    let match:bool = u64.eq action code
+    branch match then memoryoffsetsrun(first,second) else dispatchkey(action,first,second)
+  block memoryoffsetsrun(first:u64,second:u64)
+    let result:u64 = call memoryoffsets second first
     return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -7553,6 +7693,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn membertext(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
     let four:u64 = 4
@@ -7639,6 +7780,7 @@ fn membertext(field:u64,index:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn memnodeplan(op:u64,vector:u64) -> u64
   block entry(op:u64,vector:u64)
     let two:u64 = 2
@@ -7704,6 +7846,225 @@ fn memnodeplan(op:u64,vector:u64) -> u64
     branch match then done(plan) else bad()
   block done(plan:u64)
     return plan
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
+fn memoryheader(length:u64,meta:u64) -> u64
+  block entry(length:u64,meta:u64)
+    let bound:u64 = 2097152
+    let valid:bool = u64.lt meta bound
+    let nine:u32 = 12
+    let count:u64 = u64.shr meta nine
+    let max:u64 = 256
+    let zero:u64 = 0
+    let pos:bool = u64.lt zero count
+    let small:bool = u64.le count max
+    let extent:bool = call logicaland pos small
+    let ok:bool = call logicaland valid extent
+    branch ok then shape(count,length,meta) else bad()
+  block shape(count:u64,length:u64,meta:u64)
+    let byte:u64 = 15
+    let shift:u32 = 4
+    let width:u64 = u64.and meta byte
+    let rest:u64 = u64.shr meta shift
+    let parameter:u64 = u64.and rest byte
+    let flagshift:u32 = 8
+    let flagsall:u64 = u64.shr meta flagshift
+    let flagmask:u64 = 15
+    let flags:u64 = u64.and flagsall flagmask
+    let three:u64 = 8
+    let valid:bool = u64.lt flags three
+    branch valid then param(count,flags,length,parameter,width) else bad()
+  block param(count:u64,flags:u64,length:u64,parameter:u64,width:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let five:u64 = 5
+    let num:bool = u64.eq parameter one
+    let ref:bool = u64.eq parameter two
+    let buf:bool = u64.eq parameter five
+    let nr:bool = call logicalor num ref
+    let ok:bool = call logicalor nr buf
+    branch ok then third(count,flags,length,parameter,width) else bad()
+  block third(count:u64,flags:u64,length:u64,parameter:u64,width:u64)
+    let one:u64 = 1
+    let bit:u64 = u64.and flags one
+    let has:bool = u64.eq bit one
+    branch has then thirdcheck(count,flags,length,parameter,width) else wide(count,flags,length,parameter,width)
+  block thirdcheck(count:u64,flags:u64,length:u64,parameter:u64,width:u64)
+    let five:u64 = 5
+    let max:u64 = 256
+    let buf:bool = u64.eq parameter five
+    let small:bool = u64.lt count max
+    let valid:bool = call logicaland buf small
+    branch valid then wide(count,flags,length,parameter,width) else bad()
+  block wide(count:u64,flags:u64,length:u64,parameter:u64,width:u64)
+    let eight:u64 = 8
+    let normal:bool = u64.eq width eight
+    branch normal then array(count,flags,length,parameter) else narrow(count,flags,length,parameter,width)
+  block narrow(count:u64,flags:u64,length:u64,parameter:u64,width:u64)
+    let one:u64 = 1
+    let four:u64 = 4
+    let two:u64 = 2
+    let zero:u64 = 0
+    let a:bool = u64.eq width one
+    let b:bool = u64.eq width four
+    let w:bool = call logicalor a b
+    let ref:bool = u64.eq parameter two
+    let low:u64 = u64.and flags two
+    let noarray:bool = u64.eq low zero
+    let empty:bool = u64.eq length zero
+    let p:bool = call logicaland w ref
+    let q:bool = call logicaland noarray empty
+    let ok:bool = call logicaland p q
+    branch ok then array(count,flags,length,parameter) else bad()
+  block array(count:u64,flags:u64,length:u64,parameter:u64)
+    let two:u64 = 2
+    let bit:u64 = u64.and flags two
+    let has:bool = u64.eq bit two
+    branch has then arraycheck(count,flags,length,parameter) else lengths(count,flags,length,parameter)
+  block arraycheck(count:u64,flags:u64,length:u64,parameter:u64)
+    let one:u64 = 1
+    let four:u64 = 4
+    let num:bool = u64.eq parameter one
+    let bit:u64 = u64.and flags four
+    let unit:bool = u64.eq bit four
+    let ok:bool = call logicaland num unit
+    branch ok then lengths(count,flags,length,parameter) else bad()
+  block lengths(count:u64,flags:u64,length:u64,parameter:u64)
+    let two:u64 = 2
+    let five:u64 = 5
+    let zero:u64 = 0
+    let bit:u64 = u64.and flags two
+    let array:bool = u64.eq bit two
+    let buf:bool = u64.eq parameter five
+    let needs:bool = call logicalor array buf
+    let actual:bool = u64.lt zero length
+    branch needs then required(actual,count,flags) else optional(actual,count,flags)
+  block required(actual:bool,count:u64,flags:u64)
+    branch actual then done(count,flags) else bad()
+  block optional(actual:bool,count:u64,flags:u64)
+    branch actual then bad() else done(count,flags)
+  block done(count:u64,flags:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let extra:u64 = u64.and flags one
+    let arity:u64 = u64.add.wrapping two extra
+    let slots:u64 = u64.add.wrapping count arity
+    let shift:u32 = 8
+    let high:u64 = u64.shl slots shift
+    let result:u64 = u64.or high arity
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
+fn memoryoffsets(base:u64,plan:u64) -> u64
+  block entry(base:u64,plan:u64)
+    let mask:u64 = 65535
+    let sixteen:u32 = 16
+    let thirtytwo:u32 = 32
+    let pointer:u64 = u64.and plan mask
+    let mid:u64 = u64.shr plan sixteen
+    let scalar:u64 = u64.and mid mask
+    let dest:u64 = u64.shr plan thirtytwo
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero dest
+    let bounded:bool = u64.lt dest base
+    let p:bool = u64.lt pointer dest
+    let s:bool = u64.lt scalar dest
+    let both:bool = call logicaland p s
+    let range:bool = call logicaland positive bounded
+    let valid:bool = call logicaland both range
+    let a:u64 = u64.or pointer scalar
+    let b:u64 = u64.or a dest
+    let seven:u64 = 7
+    let bits:u64 = u64.and b seven
+    let aligned:bool = u64.eq bits zero
+    let ok:bool = call logicaland valid aligned
+    branch ok then done() else bad()
+  block done()
+    let one:u64 = 1
+    return one
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
+fn memoryroute(kind:u64,meta:u64) -> u64
+  block entry(kind:u64,meta:u64)
+    let mask:u64 = 15
+    let shift:u32 = 4
+    let width:u64 = u64.and meta mask
+    let rest:u64 = u64.shr meta shift
+    let parameter:u64 = u64.and rest mask
+    let flags:u64 = u64.shr rest shift
+    let one:u64 = 1
+    let five:u64 = 5
+    let four:u64 = 4
+    let positive:bool = u64.le one kind
+    let bounded:bool = u64.le kind five
+    let flagok:bool = u64.lt flags four
+    let range:bool = call logicaland positive bounded
+    let ok:bool = call logicaland flagok range
+    branch ok then narrow(flags,kind,parameter,width) else bad()
+  block narrow(flags:u64,kind:u64,parameter:u64,width:u64)
+    let eight:u64 = 8
+    let wide:bool = u64.eq width eight
+    let two:u64 = 2
+    let three:u64 = 3
+    let store:bool = u64.eq kind two
+    let load:bool = u64.eq kind three
+    let access:bool = call logicalor store load
+    let ok:bool = call logicalor wide access
+    branch ok then allocation(flags,kind,parameter) else bad()
+  block allocation(flags:u64,kind:u64,parameter:u64)
+    let one:u64 = 1
+    let bit:u64 = u64.and flags one
+    let array:bool = u64.eq bit one
+    let alloc:bool = u64.eq kind one
+    let local:bool = call logicaland array alloc
+    branch local then special(one) else index(flags,kind,parameter)
+  block index(flags:u64,kind:u64,parameter:u64)
+    let five:u64 = 5
+    let indexed:bool = u64.eq kind five
+    let two:u64 = 2
+    branch indexed then special(two) else unit(flags,kind,parameter)
+  block unit(flags:u64,kind:u64,parameter:u64)
+    let two:u64 = 2
+    let four:u64 = 4
+    let store:bool = u64.eq kind two
+    let release:bool = u64.eq kind four
+    let needs:bool = call logicalor store release
+    let bit:u64 = u64.and flags two
+    let unit:bool = u64.eq bit two
+    branch needs then unitcheck(flags,kind,parameter,unit) else mode(flags,kind,parameter)
+  block unitcheck(flags:u64,kind:u64,parameter:u64,unit:bool)
+    branch unit then mode(flags,kind,parameter) else bad()
+  block mode(flags:u64,kind:u64,parameter:u64)
+    let one:u64 = 1
+    let num:bool = u64.eq parameter one
+    let bit:u64 = u64.and flags one
+    let zero:u64 = 0
+    let noarray:bool = u64.eq bit zero
+    let scalar:bool = call logicaland num noarray
+    branch scalar then special(zero) else nonscalar(kind)
+  block nonscalar(kind:u64)
+    let one:u64 = 1
+    let alloc:bool = u64.eq kind one
+    branch alloc then bad() else release(kind)
+  block release(kind:u64)
+    let four:u64 = 4
+    let free:bool = u64.eq kind four
+    let zero:u64 = 0
+    let three:u64 = 3
+    branch free then special(three) else normal(zero)
+  block normal(code:u64)
+    jump special(code)
+  block special(code:u64)
+    return code
   block bad()
     let invalid:u64 = 18446744073709551615
     return invalid
@@ -7888,6 +8249,7 @@ fn nodegroup0(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn nodegroup1(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -8102,6 +8464,7 @@ fn nodegroup1(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn nodegroup2(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -8286,6 +8649,7 @@ fn nodegroup2(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn nodegroup3(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -8330,6 +8694,7 @@ fn nodegroup3(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn nodeoffset(index:u64,limit:u64) -> u64
   block entry(index:u64,limit:u64)
     let maximum:u64 = 4194304
@@ -8405,6 +8770,7 @@ fn nodetext(field:u64,index:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn opplan(count:u64,kind:u64) -> u64
   block entry(count:u64,kind:u64)
     let two:u64 = 2
@@ -8448,6 +8814,7 @@ fn opplan(count:u64,kind:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn outputfmt(a:u64,b:u64) -> u64
   block entry(a:u64,b:u64)
     jump test0(a,b)
@@ -8562,6 +8929,7 @@ fn outputfmt(a:u64,b:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn parameterplan(a_index:u64,b_flags:u64) -> u64
   block entry(a_index:u64,b_flags:u64)
     let limit:u64 = 262144
@@ -8605,6 +8973,7 @@ fn parameterplan(a_index:u64,b_flags:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn portplan(count:u64,index:u64) -> u64
   block entry(count:u64,index:u64)
     let one:u64 = 1
@@ -8628,6 +8997,7 @@ fn portplan(count:u64,index:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn prepend(acc:u64,n:u64) -> u64
   block entry(acc:u64,n:u64)
     let ten:u64 = 10
@@ -8639,6 +9009,185 @@ fn prepend(acc:u64,n:u64) -> u64
     let result:u64 = u64.or rest byte
     return result
 end
+
+fn recordcoverage(meta:u64,prior:u64) -> u64
+  block entry(meta:u64,prior:u64)
+    let byte:u64 = 255
+    let eight:u32 = 8
+    let offset:u64 = u64.and meta byte
+    let width:u64 = u64.shr meta eight
+    let zero:u64 = 0
+    let max:u64 = 8
+    let cap:u64 = 64
+    let positive:bool = u64.lt zero width
+    let small:bool = u64.le width max
+    let bounded:bool = u64.lt offset cap
+    let end:u64 = u64.add.wrapping width offset
+    let fits:bool = u64.le end cap
+    let range:bool = call logicaland positive small
+    let extent:bool = call logicaland bounded fits
+    let valid:bool = call logicaland range extent
+    branch valid then width1(offset,prior,width) else bad(prior)
+  block width1(offset:u64,prior:u64,width:u64)
+    let key:u64 = 1
+    let equal:bool = u64.eq width key
+    let bits:u64 = 1
+    branch equal then move0(bits,offset,prior) else width2(offset,prior,width)
+  block width2(offset:u64,prior:u64,width:u64)
+    let key:u64 = 2
+    let equal:bool = u64.eq width key
+    let bits:u64 = 3
+    branch equal then move0(bits,offset,prior) else width3(offset,prior,width)
+  block width3(offset:u64,prior:u64,width:u64)
+    let key:u64 = 3
+    let equal:bool = u64.eq width key
+    let bits:u64 = 7
+    branch equal then move0(bits,offset,prior) else width4(offset,prior,width)
+  block width4(offset:u64,prior:u64,width:u64)
+    let key:u64 = 4
+    let equal:bool = u64.eq width key
+    let bits:u64 = 15
+    branch equal then move0(bits,offset,prior) else width5(offset,prior,width)
+  block width5(offset:u64,prior:u64,width:u64)
+    let key:u64 = 5
+    let equal:bool = u64.eq width key
+    let bits:u64 = 31
+    branch equal then move0(bits,offset,prior) else width6(offset,prior,width)
+  block width6(offset:u64,prior:u64,width:u64)
+    let key:u64 = 6
+    let equal:bool = u64.eq width key
+    let bits:u64 = 63
+    branch equal then move0(bits,offset,prior) else width7(offset,prior,width)
+  block width7(offset:u64,prior:u64,width:u64)
+    let key:u64 = 7
+    let equal:bool = u64.eq width key
+    let bits:u64 = 127
+    branch equal then move0(bits,offset,prior) else width8(offset,prior,width)
+  block width8(offset:u64,prior:u64,width:u64)
+    let key:u64 = 8
+    let equal:bool = u64.eq width key
+    let bits:u64 = 255
+    branch equal then move0(bits,offset,prior) else bad(prior)
+  block move0(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 1
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 1
+    let next:u64 = u64.shl bits shift
+    branch clear then skip0(bits,offset,prior) else move1(next,offset,prior)
+  block move1(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 2
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 2
+    let next:u64 = u64.shl bits shift
+    branch clear then skip1(bits,offset,prior) else move2(next,offset,prior)
+  block move2(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 4
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 4
+    let next:u64 = u64.shl bits shift
+    branch clear then skip2(bits,offset,prior) else move3(next,offset,prior)
+  block move3(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 8
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 8
+    let next:u64 = u64.shl bits shift
+    branch clear then skip3(bits,offset,prior) else move4(next,offset,prior)
+  block move4(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 16
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 16
+    let next:u64 = u64.shl bits shift
+    branch clear then skip4(bits,offset,prior) else move5(next,offset,prior)
+  block move5(bits:u64,offset:u64,prior:u64)
+    let flag:u64 = 32
+    let zero:u64 = 0
+    let bit:u64 = u64.and offset flag
+    let clear:bool = u64.eq bit zero
+    let shift:u32 = 32
+    let next:u64 = u64.shl bits shift
+    branch clear then skip5(bits,prior) else finish(next,prior)
+  block skip0(bits:u64,offset:u64,prior:u64)
+    jump move1(bits,offset,prior)
+  block skip1(bits:u64,offset:u64,prior:u64)
+    jump move2(bits,offset,prior)
+  block skip2(bits:u64,offset:u64,prior:u64)
+    jump move3(bits,offset,prior)
+  block skip3(bits:u64,offset:u64,prior:u64)
+    jump move4(bits,offset,prior)
+  block skip4(bits:u64,offset:u64,prior:u64)
+    jump move5(bits,offset,prior)
+  block skip5(bits:u64,prior:u64)
+    jump finish(bits,prior)
+  block finish(bits:u64,prior:u64)
+    let result:u64 = u64.or prior bits
+    return result
+  block bad(prior:u64)
+    return prior
+end
+
+fn recordlayout(meta:u64,prior:u64) -> u64
+  block entry(meta:u64,prior:u64)
+    let byte:u64 = 255
+    let shift:u32 = 8
+    let width:u64 = u64.and meta byte
+    let source:u64 = u64.shr meta shift
+    let size:u64 = u64.and prior byte
+    let align:u64 = u64.shr prior shift
+    let equal:bool = u64.eq width source
+    let zero:u64 = 0
+    let eight:u64 = 8
+    let cap:u64 = 64
+    let positive:bool = u64.lt zero width
+    let small:bool = u64.le width eight
+    let valid:bool = call logicaland positive small
+    let bounded:bool = u64.le size cap
+    let aligned:bool = u64.le align eight
+    let extent:bool = call logicaland bounded aligned
+    let ok:bool = call logicaland valid equal
+    let both:bool = call logicaland extent ok
+    branch both then round(align,size,width) else bad()
+  block round(align:u64,size:u64,width:u64)
+    let one:u64 = 1
+    let zero:u64 = 0
+    let mask:u64 = u64.sub.wrapping width one
+    let power:u64 = u64.and width mask
+    let valid:bool = u64.eq power zero
+    let inverse:u64 = u64.not mask
+    let sum:u64 = u64.add.wrapping size mask
+    let offset:u64 = u64.and sum inverse
+    let end:u64 = u64.add.wrapping offset width
+    let cap:u64 = 64
+    let bounded:bool = u64.le end cap
+    let ok:bool = call logicaland valid bounded
+    branch ok then maximum(align,end,offset,width) else bad()
+  block maximum(align:u64,end:u64,offset:u64,width:u64)
+    let bigger:bool = u64.lt align width
+    branch bigger then pack(width,end,offset) else keep(align,end,offset)
+  block keep(align:u64,end:u64,offset:u64)
+    jump pack(align,end,offset)
+  block pack(align:u64,end:u64,offset:u64)
+    let eight:u32 = 8
+    let sixteen:u32 = 16
+    let size:u64 = u64.shl end eight
+    let high:u64 = u64.shl align sixteen
+    let low:u64 = u64.or offset size
+    let result:u64 = u64.or high low
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
 fn renameplan(a_state:u64,b_tag:u64) -> u64
   block entry(a_state:u64,b_tag:u64)
     let two:u64 = 2
@@ -8673,6 +9222,7 @@ fn renameplan(a_state:u64,b_tag:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn rowextent(bytes:u64,count:u64) -> u64
   block entry(bytes:u64,count:u64)
     let limit:u64 = 1048576
@@ -8696,6 +9246,7 @@ fn rowextent(bytes:u64,count:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn rowlinkplan(flags:u64,open:u64) -> u64
   block entry(flags:u64,open:u64)
     let max:u64 = 3
@@ -8733,6 +9284,7 @@ fn rowlinkplan(flags:u64,open:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn safetext(byte:u64,event:u64) -> u64
   block entry(byte:u64,event:u64)
     let min:u64 = 33
@@ -8766,6 +9318,7 @@ fn safetext(byte:u64,event:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn serialrow(a_pair:u64,b_bound:u64) -> u64
   block entry(a_pair:u64,b_bound:u64)
     let mask:u64 = 4294967295
@@ -8797,6 +9350,7 @@ fn serialrow(a_pair:u64,b_bound:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn serialtoken(meta:u64,word:u64) -> u64
   block entry(meta:u64,word:u64)
     jump test0(meta,word)
@@ -8854,6 +9408,7 @@ fn serialtoken(meta:u64,word:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn shabig0(a:u64) -> u64
   block entry(a:u64)
     let mask:u64 = 4294967295
@@ -8879,6 +9434,7 @@ fn shabig0(a:u64) -> u64
     let value:u64 = call shaxor pair v2
     return value
 end
+
 fn shabig1(a:u64) -> u64
   block entry(a:u64)
     let mask:u64 = 4294967295
@@ -8904,6 +9460,7 @@ fn shabig1(a:u64) -> u64
     let value:u64 = call shaxor pair v2
     return value
 end
+
 fn shachoice(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
@@ -8922,6 +9479,7 @@ fn shachoice(first:u64,second:u64) -> u64
     let value:u64 = u64.and full mask
     return value
 end
+
 fn shaconstant(index:u64,unused:u64) -> u64
   block entry(index:u64,unused:u64)
     jump word0(index)
@@ -9111,6 +9669,7 @@ fn shaconstant(index:u64,unused:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 export fn shafeed(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
@@ -9126,6 +9685,7 @@ export fn shafeed(first:u64,second:u64) -> u64
     let value:u64 = u64.or lo hi
     return value
 end
+
 fn shamajority(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
@@ -9144,6 +9704,7 @@ fn shamajority(first:u64,second:u64) -> u64
     let value:u64 = u64.and full mask
     return value
 end
+
 fn shapadbyte(position:u64,size:u64) -> u64
   block entry(position:u64,size:u64)
     let zero:u64 = 0
@@ -9260,6 +9821,7 @@ fn shapadbyte(position:u64,size:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn shapadding(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let max:u64 = 67108864
@@ -9275,6 +9837,7 @@ fn shapadding(first:u64,second:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 export fn shapermute(first:u64,mode:u64,second:u64) -> u64
   block entry(first:u64,mode:u64,second:u64)
     let zero:u64 = 0
@@ -9299,6 +9862,7 @@ export fn shapermute(first:u64,mode:u64,second:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 export fn sharound(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64) -> u64
   block entry(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64)
     let mask:u64 = 4294967295
@@ -9318,6 +9882,7 @@ export fn sharound(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64) -> u64
     let result:u64 = u64.or high a
     return result
 end
+
 export fn shaschedule(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
@@ -9334,6 +9899,7 @@ export fn shaschedule(first:u64,second:u64) -> u64
     let value:u64 = u64.and full mask
     return value
 end
+
 fn shasigma0(a:u64) -> u64
   block entry(a:u64)
     let mask:u64 = 4294967295
@@ -9355,6 +9921,7 @@ fn shasigma0(a:u64) -> u64
     let value:u64 = call shaxor pair v2
     return value
 end
+
 fn shasigma1(a:u64) -> u64
   block entry(a:u64)
     let mask:u64 = 4294967295
@@ -9376,6 +9943,7 @@ fn shasigma1(a:u64) -> u64
     let value:u64 = call shaxor pair v2
     return value
 end
+
 fn shaupdate(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
@@ -9393,6 +9961,7 @@ fn shaupdate(first:u64,second:u64) -> u64
     let value:u64 = u64.or high t
     return value
 end
+
 fn shaxor(a:u64,b:u64) -> u64
   block entry(a:u64,b:u64)
     let both:u64 = u64.and a b
@@ -9400,6 +9969,7 @@ fn shaxor(a:u64,b:u64) -> u64
     let value:u64 = u64.sub.wrapping either both
     return value
 end
+
 fn sift(child:u64,flags:u64) -> u64
   block entry(child:u64,flags:u64)
     let seven:u64 = 7
@@ -9426,6 +9996,7 @@ fn sift(child:u64,flags:u64) -> u64
     let none:u64 = 18446744073709551615
     return none
 end
+
 fn sigspanplan(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let maximum:u64 = 1048576
@@ -9445,6 +10016,7 @@ fn sigspanplan(first:u64,second:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn streamplan(count:u64,size:u64) -> u64
   block entry(count:u64,size:u64)
     let limit:u64 = 1048576
@@ -9465,6 +10037,7 @@ fn streamplan(count:u64,size:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn tokenmeta(interval:u64,meta:u64) -> u64
   block entry(interval:u64,meta:u64)
     let bits:u32 = 32
@@ -9498,6 +10071,7 @@ fn tokenmeta(interval:u64,meta:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn tokenorder(current:u64,previous:u64) -> u64
   block entry(current:u64,previous:u64)
     let bits:u32 = 32
@@ -9520,6 +10094,7 @@ fn tokenorder(current:u64,previous:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup0(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -9659,6 +10234,7 @@ fn validationgroup0(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup1(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -9768,6 +10344,7 @@ fn validationgroup1(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup2(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -9972,6 +10549,7 @@ fn validationgroup2(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup3(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -10091,6 +10669,7 @@ fn validationgroup3(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup4(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -10130,6 +10709,7 @@ fn validationgroup4(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationgroup5(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -10149,6 +10729,7 @@ fn validationgroup5(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationidentity(a_object:u64,b_value:u64) -> u64
   block entry(a_object:u64,b_value:u64)
     let mask:u64 = 4294967295
@@ -10184,6 +10765,7 @@ fn validationidentity(a_object:u64,b_value:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationmark(marked:u64,span:u64) -> u64
   block entry(marked:u64,span:u64)
     let mask:u64 = 4294967295
@@ -10208,6 +10790,7 @@ fn validationmark(marked:u64,span:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationname(a_state:u64,b_byte:u64) -> u64
   block entry(a_state:u64,b_byte:u64)
     let mask:u64 = 255
@@ -10266,6 +10849,7 @@ fn validationname(a_state:u64,b_byte:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationop(action:u64,arity:u64) -> u64
   block entry(action:u64,arity:u64)
     let limit:u64 = 1048576
@@ -10304,6 +10888,7 @@ fn validationop(action:u64,arity:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationport(a_form:u64,b_index:u64) -> u64
   block entry(a_form:u64,b_index:u64)
     let one:u64 = 1
@@ -10342,6 +10927,7 @@ fn validationport(a_form:u64,b_index:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationroute(flags:u64,reserved:u64) -> u64
   block entry(flags:u64,reserved:u64)
     let seven:u64 = 7
@@ -10373,6 +10959,7 @@ fn validationroute(flags:u64,reserved:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn validationterm(action:u64,result:u64) -> u64
   block entry(action:u64,result:u64)
     let one:u64 = 1
@@ -10402,6 +10989,7 @@ fn validationterm(action:u64,result:u64) -> u64
     let invalid:u64 = 18446744073709551615
     return invalid
 end
+
 fn validationtext(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
     let count:u64 = 32
@@ -10471,6 +11059,7 @@ fn validationtype(actual:u64,expected:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+
 fn widthstep(byte:u64,width:u64) -> u64
   block entry(byte:u64,width:u64)
     let ascii:u64 = 48
@@ -10491,6 +11080,7 @@ fn widthstep(byte:u64,width:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn wireplan(code:u64,rename:u64) -> u64
   block entry(code:u64,rename:u64)
     let mask:u64 = 3
@@ -10528,6 +11118,7 @@ fn wireplan(code:u64,rename:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+
 fn writepartplan(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295

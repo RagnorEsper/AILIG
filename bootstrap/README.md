@@ -1713,3 +1713,35 @@ tipos, portas, chamadas e destinos de saltos não é mascarada
 por um hash desatualizado. Os três serviços layout_* ainda
 dependem de C. O próximo recorte é a coordenação de M4/M9;
 M10.1 mantém a otimização profunda.
+
+### M10-B — Coordenação freestanding M4/M9
+
+O fluxo de reconstrução canônica usa um programa AILIG de cinco
+estágios (quatro quando não há saída). O host materializa os dados,
+executa serviços e compara os bytes canônicos antes de publicar.
+A validação e a emissão conservam as interfaces e os estados de erro
+anteriores, inclusive normalização CRLF e LF final.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 863 | flags 1 registro/2 CIR/4 saída, reservado zero | programa de extração/validação/reconstrução/comparação/emissão |
+| 871 | contagem acima do bit 12, flags third/array/unit nos bits 8–10, parâmetro no nibble 4, largura baixa; comprimento | slots altos a partir do bit 8, aridade baixa |
+| 879 | operação, largura baixa/parâmetro no nibble 4/array e unit nos bits 8–9 | 0 fluxo comum, 1 alocação local, 2 índice, 3 release especial |
+| 887 | largura de origem alta/largura baixa, alinhamento alto/tamanho baixo | alinhamento no byte 2, tamanho no byte 1, offset no byte 0 |
+| 895 | largura alta/offset baixo, máscara de bytes ocupados | máscara atualizada de 64 bits (intervalo inválido preserva a máscara) |
+| 903 | deslocamentos destino/escala/ponteiro empacotados, base | 1 se alinhados e dentro do quadro, 0 caso contrário |
+
+863, 871, 879 e 887 retornam UINT64_MAX para entradas inválidas
+do contrato. 863 mantém a comparação canônica antes de qualquer
+emissão, tanto para M4 quanto para M9. A ação 871 calcula a aridade
+e os slots antes de reservar o quadro; 879 escolhe a rota de vida
+útil sem resolver referências; 887 calcula o avanço e o maior
+alinhamento sem materializar campos. 895 elimina a tabela local de
+64 bytes de padding ao representar os bytes ocupados em um u64.
+903 verifica os offsets antes de imprimir instruções AMD64.
+A fixture record_padding.ailig cobre oito campos e quatro larguras.
+
+O C ainda extrai campos, normaliza bytes, resolve nomes, faz
+alocações, percorre objetos, aplica os programas e emite formatos.
+Os três serviços layout_* permanecem. Esta etapa não mede desempenho
+nem comprova autonomia; M10.1 continua após M10.

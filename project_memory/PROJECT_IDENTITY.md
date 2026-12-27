@@ -20,3 +20,5 @@ Assinaturas, parâmetros e agregados escalares usam planos AILIG; o host C ainda
 A emissão escalar AMD64 usa bancos e programas AILIG, mas ainda precisa do host C para materialização e coordenação.
 
 O validador CIR escalar usa schemas e programas AILIG; a materialização e a coordenação freestanding ainda dependem de C.
+
+A coordenação freestanding M4/M9, os cabeçalhos de memória e os planos de layout de registros usam AILIG; os serviços de materialização ainda dependem de C.

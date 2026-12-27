@@ -926,3 +926,23 @@ workflows aprovados e um cancelado (bootstrap). As três importações
 layout_* permanecem; o ELF ligado não tem símbolos indefinidos.
 Próxima etapa: coordenação freestanding M4/M9. M10 segue aberto;
 M10.1 mantém a otimização profunda.
+
+## 2026-12-27 — M10-B, coordenação freestanding M4/M9
+
+Base d46be76. Ações 863–903 migram o programa de reconstrução,
+cabeçalho M4, rota de operações de memória, alinhamento e máscara
+de padding de registros e verificação de deslocamentos AMD64.
+Duas reconstruções limpas com pacote M9 verificado: cinco leitores
+idênticos (sha256 e018569e12529a8df99bd8e9a21896a67bcd1a0e5fe9cb661c59d3bcd32ddacf).
+1.121 comparações com leitor anterior, 1.121 com host portátil,
+640 mutações e 32 rejeições semânticas re-assinadas (mais dois
+controles positivos) passaram. Teste direto de seis planos,
+provas reais M4/M9 (incluindo 48 bytes da projeção de oito campos),
+auditoria dos oito buffers em cinco leitores e inventários passaram.
+O timeout de 15 s para módulos grandes foi excedido em execução
+concorrente; o reteste com limite de 120 s para entradas maiores que
+64 KiB concluiu com sucesso, sem aceitar timeout como rejeição.
+O leitor cresce de 458.328 para 470.616 bytes; desempenho não medido.
+As três importações layout_* permanecem; o ELF ligado não tem
+símbolos indefinidos. M10 aberto; próxima etapa: extração, resolução
+e materialização residuais, otimização profunda no M10.1.
