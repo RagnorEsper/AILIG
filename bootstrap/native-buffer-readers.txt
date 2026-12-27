@@ -1,4 +1,4 @@
-2026-12-26 | Linux x86-64 | base a00d3eb
+2026-12-26 | Linux x86-64 | base 9ef3814
 audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
 m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
 M9 assembled 508
@@ -28,19 +28,58 @@ M9 emitter rejected: native memory requires an owned stack u64
 --check-cir 5/5
 --asm 5/5
 --asm-cir 5/5
+cell8_read M9 CIR 58ed4e99b902b81727f0b2ac5cdad425e219d33bad075e0934878b19aa21d6be
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell8_write M9 CIR 62fd4dd8c3bfaf87ae843a6406f6af71e53c1f395244bcfbe41ef5885f1bd34c
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_read M9 CIR 492bf59d258cf4c1995e94f7b9facb1f591c525cc5ca9e6fb138f161e3630176
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_write M9 CIR 82d8b44ee4fc2a6b5366350fe75c85874bf56f6012f922f83ba4558844af8f2f
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
 M9 emission: incomplete
 Native readers: passed
 exit 0
-d52195ec4afa75cbc893c9b77825efb5447c09245749484249e3003a3b596b1d  stage1/reader
-d52195ec4afa75cbc893c9b77825efb5447c09245749484249e3003a3b596b1d  build/run1/stage2/reader
-d52195ec4afa75cbc893c9b77825efb5447c09245749484249e3003a3b596b1d  build/run1/stage3/reader
-d52195ec4afa75cbc893c9b77825efb5447c09245749484249e3003a3b596b1d  build/run2/stage2/reader
-d52195ec4afa75cbc893c9b77825efb5447c09245749484249e3003a3b596b1d  build/run2/stage3/reader
+8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb  stage1/reader
+8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb  build/run1/stage2/reader
+8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb  build/run1/stage3/reader
+8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb  build/run2/stage2/reader
+8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb  build/run2/stage3/reader
 10476c4d7f1392f61dbb23a95c6988c40d278230ee6a92208729b1b9a181d85c  stage1/slot_read.s
 69902ea5ab9c7b0f9f98777d4a85584eeee445ec1b8601239e848c3a80f834df  stage1/slot_write.s
 bf85ad4fe54953f3e60f096796549803983849922ac47eb13ddc2766a3aa8697  stage1/slot_read.json
 05a82ccca1acb46b6a012a5e5f6414b07487e99c9c375ed8fd3990d0cd254859  stage1/slot_write.json
+a9b6ddf526a8368f6715f66d9881d24af31e377f14c81690c4eb43196a6af8da  stage1/cell32_read.s
+c49062e687ccbf02a441c717b7697074300356ea620c65042290aa700f5daa68  stage1/cell32_write.s
+23749d96e3cfab879e06b243250ccd61df342aa6221c482df39c4490340dc7dc  stage1/cell8_read.s
+09632fc6b74777b0dba820fc6d74083fa4e91d11082c3ee6c4fce778ac9a0d6a  stage1/cell8_write.s
 b51a13fc9e07d3c113a6230eacab785606fe8af370c426d59a6a951f32760391  stage1/cell_read.s
 a3f1eb1a38a7187a099345fd5f29069e00306c77e1e49e7aad7472d331ef9c15  stage1/cell_write.s
+492bf59d258cf4c1995e94f7b9facb1f591c525cc5ca9e6fb138f161e3630176  stage1/cell32_read.json
+82d8b44ee4fc2a6b5366350fe75c85874bf56f6012f922f83ba4558844af8f2f  stage1/cell32_write.json
+58ed4e99b902b81727f0b2ac5cdad425e219d33bad075e0934878b19aa21d6be  stage1/cell8_read.json
+62fd4dd8c3bfaf87ae843a6406f6af71e53c1f395244bcfbe41ef5885f1bd34c  stage1/cell8_write.json
 fb0b01d723a7b644e26d1c371ab07fc04f7893d9c4013f53b718c65838271df4  stage1/cell_read.json
 7245beb883fe334d0d52cc2502f5ec9ba6b1f63069b3a1b76e5ccf21a5c0909d  stage1/cell_write.json
+from_m9.sh: PASS, two clean runs and stages 1, 2, 3 byte-identical
+test_native BufferTests: 5 tests passed
+Focused native/storage/scopes/Flow suite: 41 tests passed

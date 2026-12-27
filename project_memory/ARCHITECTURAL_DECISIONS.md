@@ -210,3 +210,16 @@ compactar cores em palavras u64 e quadros em pares u32 dentro de u64;
 graph.main 11–15 planeja as operações e cell_read/cell_write acessa
 as palavras. A ação 527 separa comprimento lógico do formatador e
 quantidade física de cópia. C mantém os endereços, alocação e percurso.
+
+
+## 2026-12-26 — M10-B, células estreitas
+
+Base 9ef3814. O recorte M4 aceita referências únicas a u8 e u32 com
+carga/escrita e retorno escalar de mesma largura. Quatro auxiliares
+gerados transferem acessos a CSR, baldes de escopo, comprimento de
+nomes e bytes SHA-256. A ação 511 fornece 91 formatos; a semente
+temporária mantém fallback C e os estágios seguintes ligam oito
+auxiliares. Os três layout_* ainda dependem de C. M10.1 permanece
+reservado à otimização profunda.
+
+Não reinterpretar campos estreitos como u64; usar alinhamento natural e normalização ABI.

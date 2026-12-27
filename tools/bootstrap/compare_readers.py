@@ -42,6 +42,8 @@ def main():
                         help="allow exactly three new SHA-256 export aliases in module assembly")
     parser.add_argument("--added-permute", action="store_true",
                         help="allow only the new shapermute export alias in module assembly")
+    parser.add_argument("--legacy-storage", action="store_true",
+                        help="exclude the four new narrow helpers for a pre-narrow reader")
     args = parser.parse_args()
     readers = (args.reference.resolve(strict=True), args.candidate.resolve(strict=True))
     if readers[0].samefile(readers[1]):
@@ -49,6 +51,9 @@ def main():
     fixtures = [ROOT / "ailig/examples/m9_record_copy.ailig",
                 ROOT / "ailig/examples/m4_stack_u64.ailig",
                 *sorted((ROOT / "bootstrap/storage").glob("*.ailig"))]
+    if args.legacy_storage:
+        fixtures = [p for p in fixtures if p.stem not in
+                    {"cell8_read", "cell8_write", "cell32_read", "cell32_write"}]
     components = ("lexeme", "declaration", "module", "value", "graph", "flow")
     sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
     for path in sources:

@@ -1,19 +1,23 @@
-2026-12-26 | Linux x86-64 | base a00d3eb
+2026-12-26 | Linux x86-64 | base 9ef3814
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
-0000000000042038 T ailig_cell_read
-000000000004207a T ailig_cell_write
+0000000000044a81 T ailig_cell32_read
+0000000000044ac4 T ailig_cell32_write
+00000000000449e8 T ailig_cell8_read
+0000000000044a2f T ailig_cell8_write
+0000000000044958 T ailig_cell_read
+000000000004499a T ailig_cell_write
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
 0000000000019980 T ailig_flow_main
 000000000001bcae T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
-0000000000031dbe T ailig_module_main
-0000000000040187 T ailig_module_shafeed
-0000000000040db5 T ailig_module_shapermute
-0000000000040f59 T ailig_module_sharound
-00000000000410aa T ailig_module_shaschedule
-0000000000041f6c T ailig_slot_read
-0000000000041fc9 T ailig_slot_write
+00000000000346de T ailig_module_main
+0000000000042aa7 T ailig_module_shafeed
+00000000000436d5 T ailig_module_shapermute
+0000000000043879 T ailig_module_sharound
+00000000000439ca T ailig_module_shaschedule
+000000000004488c T ailig_slot_read
+00000000000448e9 T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -23,22 +27,18 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 /usr/bin/ld: (.text+0x682): undefined reference to `layout_process_cir'
 /usr/bin/ld: (.text+0x6a6): undefined reference to `layout_process_cir'
 HOST_EXIT=1
-portable slot_write	Output owned: 65 allocation failures checked	Output borrowed: 58 allocation failures checked
-portable slot_read	Output owned: 63 allocation failures checked	Output borrowed: 56 allocation failures checked
-portable m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
-portable m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
-native slot_write	Output owned: 65 allocation failures checked	Output borrowed: 58 allocation failures checked
-native slot_read	Output owned: 63 allocation failures checked	Output borrowed: 56 allocation failures checked
-native m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
-native m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
-compare_readers.py PREVIOUS CURRENT
+compare_readers.py PREVIOUS CURRENT --legacy-storage
 60 valid comparisons passed
 556 total comparisons passed
 compare_readers.py HOSTED CURRENT
-60 valid comparisons passed
-556 total comparisons passed
+80 valid comparisons passed
+910 total comparisons passed
 nm -u scopes.o (-DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -O2 -std=c11)
                  U ailig_bucket
+                 U ailig_cell32_read
+                 U ailig_cell32_write
+                 U ailig_cell8_read
+                 U ailig_cell8_write
                  U ailig_cell_read
                  U ailig_cell_write
                  U ailig_declaration_body
@@ -69,8 +69,8 @@ Full reader, linked with -static -nostdlib
 Undefined symbols: 0
   Entry point address:               0x401a1a
 0000000000401a1a T _start
-0000000000410300 T layout_freestanding_source
-00000000004103b0 T layout_process_cir
-00000000004143a0 T layout_validate_tokens
-Previous bytes: 366808
-Current bytes: 375184
+00000000004108c0 T layout_freestanding_source
+0000000000410970 T layout_process_cir
+0000000000414930 T layout_validate_tokens
+Previous bytes: 375184
+Current bytes: 387872

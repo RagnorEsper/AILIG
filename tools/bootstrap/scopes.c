@@ -128,7 +128,7 @@ static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
 
 static struct slot *find(struct scope *s, const char *name, size_t n) {
     if (!s->used) return NULL;
-    uint32_t id=*bucket(s,name,n);
+    uint32_t id=ailig_cell32_read(bucket(s,name,n),0);
     return id ? &s->slots[id-1] : NULL;
 }
 
@@ -147,14 +147,14 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
         s->slots=slots;
         s->buckets=index;
         for (size_t i=0;i<s->used;i++)
-            *bucket(s,slots[i].name,slots[i].length)=(uint32_t)i+1;
+            ailig_cell32_write(bucket(s,slots[i].name,ailig_cell8_read(&slots[i].length,0)),(uint32_t)i+1);
     }
     uint32_t *entry=bucket(s,name,n);
     struct slot *p=&s->slots[s->used];
     memcpy(p->name,name,n);
-    p->length=n;
+    ailig_cell8_write(&p->length,(uint8_t)n);
     ailig_cell_write(&p->value,value);
-    *entry=(uint32_t)++s->used;
+    ailig_cell32_write(entry,(uint32_t)++s->used);
     return 1;
 }
 
@@ -187,11 +187,11 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
                size_t count, const uint32_t *roots) {
     if (!n || n > MAX_ITEMS || m > MAX_ITEMS || count > MAX_ITEMS ||
         !offsets || (m && !edges) || (count && !roots) ||
-        offsets[0] || offsets[n] != m) return -1;
+        ailig_cell32_read(offsets+(0),0) || ailig_cell32_read(offsets+(n),0) != m) return -1;
     for (size_t i = 0; i < n; ++i)
-        if (offsets[i] > offsets[i+1]) return -1;
-    for (size_t i = 0; i < m; ++i) if (edges[i] >= n) return -1;
-    for (size_t i = 0; i < count; ++i) if (roots[i] >= n) return -1;
+        if (ailig_cell32_read(offsets+(i),0) > ailig_cell32_read(offsets+(i+1),0)) return -1;
+    for (size_t i = 0; i < m; ++i) if (ailig_cell32_read(edges+(i),0) >= n) return -1;
+    for (size_t i = 0; i < count; ++i) if (ailig_cell32_read(roots+(i),0) >= n) return -1;
 
     size_t color_words=(n+31)/32;
     uint64_t *colors=table_new(color_words,sizeof(*colors));
@@ -210,17 +210,17 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         uint32_t parent=(uint32_t)frame;
         if (top && parent>=n) goto done;
         size_t index=top ? frame>>32 : root;
-        size_t limit=top ? offsets[parent+1] : count;
+        size_t limit=top ? ailig_cell32_read(offsets+(parent+1),0) : count;
         uint64_t request = ailig_graph_main(3, depth, index, limit);
         uint32_t node;
         switch (request) {
         case NEXT_ROOT:
             if (top || root >= count) goto done;
-            node = roots[root++];
+            node = ailig_cell32_read(roots+(root++),0);
             break;
         case NEXT_EDGE:
             if (!top || index >= limit) goto done;
-            node=edges[index];
+            node=ailig_cell32_read(edges+(index),0);
             uint64_t next=ailig_graph_main(15,frame,limit,n);
             if (next==UINT64_MAX) goto done;
             ailig_cell_write(top,next);
@@ -243,7 +243,7 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         if (state == 2) continue;
         if (state != 1 || depth >= n) goto done;
         if (!graph_set_color(colors,n,node,1)) goto done;
-        uint64_t packed=ailig_graph_main(14,node,offsets[node],n);
+        uint64_t packed=ailig_graph_main(14,node,ailig_cell32_read(offsets+(node),0),n);
         if (packed==UINT64_MAX) goto done;
         ++seen;
         ailig_cell_write(stack+depth++,packed);
@@ -353,7 +353,7 @@ static int advance_row(struct records *r, size_t row) {
         if (!r->offsets) return -2;
         r->sealed = 1;
     }
-    while (r->row < row) r->offsets[++r->row] = r->edge_count;
+    while (r->row < row) ailig_cell32_write(r->offsets+(++r->row),(uint32_t)r->edge_count);
     return 0;
 }
 
@@ -392,7 +392,7 @@ int records_walk(struct records *r, const char *const *names, const size_t *leng
     uint32_t *roots = count ? table_new(count,sizeof(*roots)) : NULL;
     if (count && !roots) return -2;
     for (size_t i = 0; i < count; ++i)
-        roots[i] = names ? scope_get(r->ids, names[i], lengths[i]) : i;
+        ailig_cell32_write(roots+i,names ? scope_get(r->ids, names[i], lengths[i]) : i);
     status = graph_walk(n, r->offsets, r->edge_count, r->edges, count, roots);
     temp_release(roots,count*sizeof(*roots));
     return status;

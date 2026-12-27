@@ -1,0 +1,11 @@
+ailig memory 0.4
+module bootstrap.cell8read
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u8"}}
+type u8 = {"kind":"primitive","name":"u8"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u8"],"result":"u8"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u8"}]
+let answer:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"answer:value","type":"u8"}}
+endblock
+end

@@ -29,7 +29,9 @@ def audit(package, build, tmp, readers_only=False):
     control = tmp / "examples/m4_stack_u64.ailig"
     native_missing = m9_missing = False
     for src in [control, *(fixtures / (name + ".ailig") for name in
-                            ("borrowed_cell", "indexed_buffer", "local_buffer"))]:
+                            ("borrowed_cell", "indexed_buffer", "local_buffer")),
+                *(fixtures.parents[2] / "bootstrap/storage" / (name + ".ailig") for name in
+                  ("cell8_read", "cell8_write", "cell32_read", "cell32_write"))]:
         source = src.read_bytes()
         raw = canonical_bytes(g_memory_0_4.compile(source.decode("utf-8")))
         print(src.stem, "M9 CIR", hashlib.sha256(raw).hexdigest())

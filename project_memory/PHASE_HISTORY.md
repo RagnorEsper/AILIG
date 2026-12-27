@@ -805,3 +805,18 @@ cores de dois bits e quadros u64. Ação 527 planeja tamanho e cópia do
 formatador nativo. A interface CSR u32 e a semântica do leitor permanecem.
 Ver bootstrap/native-output-host.txt. Três símbolos layout_* permanecem;
 próximo passo: acesso CSR, endereçamento e percurso dos nós e bytes.
+
+
+## 2026-12-26 — M10-B, células estreitas
+
+Base 9ef3814. O recorte M4 aceita referências únicas a u8 e u32 com
+carga/escrita e retorno escalar de mesma largura. Quatro auxiliares
+gerados transferem acessos a CSR, baldes de escopo, comprimento de
+nomes e bytes SHA-256. A ação 511 fornece 91 formatos; a semente
+temporária mantém fallback C e os estágios seguintes ligam oito
+auxiliares. Os três layout_* ainda dependem de C. M10.1 permanece
+reservado à otimização profunda.
+Reconstrução M9: duas séries limpas, cinco leitores idênticos
+(8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb).
+A auditoria dos recortes passou nos cinco leitores; 910 comparações
+com o host portátil e 41 testes focados passaram.

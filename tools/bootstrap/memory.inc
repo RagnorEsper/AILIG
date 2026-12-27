@@ -11,7 +11,7 @@ struct m4 {
     char module[64], param[3][64], result[80];
     struct m4_op ops[M4_MAX];
     unsigned count, ret;
-    unsigned third, parameter, length, frame, base, unit, array;
+    unsigned third, parameter, length, frame, base, unit, array, width;
     uint64_t literal[512];
 };
 static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "array"};
@@ -56,6 +56,10 @@ static int m4_literals(struct m4 *m, const char *s) {
 
 /* Extract just the variable fields. Canonical re-encoding is mandatory
    before any result is returned to the caller. */
+static unsigned m4_width(const char *name) {
+    return !strcmp(name,"u64") ? 8 : !strcmp(name,"u32") ? 4 : !strcmp(name,"u8") ? 1 : 0;
+}
+
 static int m4_decode(struct m4 *m, node root) {
     node body = m4_item(member(root,"bodies"),0);
     node block = m4_item(member(body,"blocks"),0);
@@ -67,6 +71,7 @@ static int m4_decode(struct m4 *m, node root) {
         const char *kind=str_field(t,"kind");
         if (!strcmp(kind,"function")) {
             node first=m4_item(member(t,"parameters"),0);
+            m->width=m4_width(str_field(member(t,"result"),"name"));
             m->parameter=!strcmp(str_field(first,"kind"),"reference") ?
                 (!strcmp(str_field(member(first,"target"),"kind"),"array") ? M4_BUF : M4_REF) : M4_NUM;
         } else if (!strcmp(kind,"array")) m->array=1;
@@ -120,11 +125,12 @@ static int m4_extract(struct m4 *m, char *data) {
             m->length=(unsigned)length;
         }
         if (!strncmp(line,"block entry = ",14)) {
-            char type[8];
-            int fields=scan_fields(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"u64\"},{\"name\":\"%63[^\"]",
-                       m->param[0],type,m->param[1],m->param[2]);
-            if (fields<3) return 0;
-            m->third=fields==4;
+            char type[8], scalar[8];
+            int fields=scan_fields(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]",
+                       m->param[0],type,m->param[1],scalar,m->param[2]);
+            if (fields<4) return 0;
+            m->third=fields==5;
+            m->width=m4_width(scalar);
             m->parameter=!strcmp(type,"ref") ? M4_REF : !strcmp(type,"buf") ? M4_BUF : M4_NUM;
         } else if (m->parameter) {
             if (!strncmp(line,"return ",7))
@@ -205,6 +211,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         !m4_valid_name(m->param[2]) || !cj_before(m->param[1],m->param[2]) ||
         !slot_store(types,2,M4_NUM))) return 0;
     unsigned arity=2+m->third;
+    if (!m->width || (m->width!=8 && (m->parameter!=M4_REF || m->third || m->array || m->length))) return 0;
     if (m->array && (m->parameter!=M4_NUM || !m->unit)) return 0;
     if (!!m->length != (m->array || m->parameter==M4_BUF)) return 0;
     if (!slot_store(types,0,m->parameter)) return 0;
@@ -221,6 +228,7 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
             (unsigned char)v->opcode[8],0,0);
+        if (m->width!=8 && v->kind!=2 && v->kind!=3) return 0;
         if (m->array && v->kind==1) {
             if (allocation || !m->length || m->length>512) return 0;
             allocation=i+arity;
@@ -286,32 +294,44 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     char hashes[7][65]={{0}};
     struct json_buf api={0}, body={0};
     const char *key=source ? "type" : "type_sha256";
-    char array[128], buf[256], fn[512];
+    char array[128], buf[256], fn[512], primitive[64], reference[128];
+    const char *scalar=m->width==8 ? "u64" : m->width==4 ? "u32" : "u8";
     int na=render_fnode(array,sizeof array,76,m->length);
     if (na<0 || (size_t)na>=sizeof array) { out->error=-2; return; }
     int nb=render_fnode(buf,sizeof buf,75,array);
     if (nb<0 || (size_t)nb>=sizeof buf) { out->error=-2; return; }
+    int np=render_fnode(primitive,sizeof primitive,14,scalar);
+    if (np<0 || (size_t)np>=sizeof primitive) { out->error=-2; return; }
+    int nr=render_fnode(reference,sizeof reference,75,primitive);
+    if (nr<0 || (size_t)nr>=sizeof reference) { out->error=-2; return; }
     const char *arg=m->parameter==M4_BUF ? buf : m->parameter==M4_REF ? M4_R : M4_U;
-    int nf=render_fnode(fn,sizeof fn,74,arg,m->third ? "," M4_U : "");
+    int nf=m->width==8 ? render_fnode(fn,sizeof fn,74,arg,m->third ? "," M4_U : "") :
+        render_fnode(fn,sizeof fn,79,reference,primitive,primitive);
     if (nf<0 || (size_t)nf>=sizeof fn) { out->error=-2; return; }
     if (source) {
         emit_fnode(&body,73,m->module);
         if (m->array) emit_fnode(&body,72,array);
         if (m->length) emit_fnode(&body,71,buf);
-        emit_fnode(&body,70);
+        if (m->width==8) emit_fnode(&body,70);
+        else emit_fnode(&body,80,reference,scalar,primitive);
         if (m->unit && !m->array) emit_fnode(&body,69);
-        emit_fnode(&body,68,m4_types[m->parameter],m->third ? ",\"u64\"" : "");
-        emit_fnode(&body,67,m->param[0],m4_types[m->parameter],m->param[1]);
+        if (m->width==8) {
+            emit_fnode(&body,68,m4_types[m->parameter],m->third ? ",\"u64\"" : "");
+            emit_fnode(&body,67,m->param[0],m4_types[m->parameter],m->param[1]);
+        } else {
+            emit_fnode(&body,81,scalar,scalar);
+            emit_fnode(&body,82,m->param[0],m->param[1],scalar);
+        }
         if (m->third) emit_fnode(&body,66,m->param[2]);
         emit_fnode(&body,65);
     } else {
         /* Duplicate descriptors are collapsed by freestanding_api. */
-        const char *descriptors[]={fn,M4_U,M4_R,m->unit ? M4_V : M4_U,M4_U,
-                                   m->length ? buf : M4_U,m->array ? array : M4_U};
+        const char *descriptors[]={fn,primitive,reference,m->unit ? M4_V : primitive,primitive,
+                                   m->length ? buf : primitive,m->array ? array : primitive};
         freestanding_api(&api,DOC_MEMORY,m->module,hashes,descriptors,7);
         emit_fnode(&body,13);
     }
-    const char *num=source ? "u64" : hashes[M4_NUM];
+    const char *num=source ? scalar : hashes[M4_NUM];
     const char *ref=source ? "ref" : hashes[M4_REF];
     const char *buffer=source ? "buf" : hashes[M4_BUF];
     for (unsigned i=0;i<m->count;i++) {
@@ -323,7 +343,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         unsigned flags=(plan>>40)&255;
         static const char *const ports[]={"value","reference","index"};
         const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
-        if (source) emit_fnode(&body,64,v->id,m4_types[result],v->opcode);
+        if (source) emit_fnode(&body,64,v->id,result==M4_NUM ? scalar : m4_types[result],v->opcode);
         else if (i) emit_fnode(&body,29);
         emit_fnode(&body,63,flags&2 ? M4_ALLOC : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
         if (!source) emit_fnode(&body,62,v->id);
@@ -342,7 +362,8 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         emit_fnode(&body,54,flags&2 ? M4_STACK : "",source ? "\n" : "");
     }
     if (source) {
-        emit_fnode(&body,53,m->result);
+        if (m->width==8) emit_fnode(&body,53,m->result);
+        else emit_fnode(&body,83,m->result,scalar);
         *out=body;
         return;
     }
@@ -364,8 +385,10 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     emit_fnode(out,49,m->frame);
     if (m->parameter!=M4_NUM) {
         unsigned long long last=8ULL*(m->length ? m->length : 1)-1;
-        emit_fnode(out,48,last);
+        if (m->width==8) emit_fnode(out,48,last);
+        else emit_fnode(out,84,m->width-1,(unsigned long long)m->width-1);
     }
+    if (m->width<8) emit_fnode(out,m->width==4 ? 89 : 90);
     emit_fnode(out,47);
     if (m->third) emit_fnode(out,46);
     for (unsigned i=0;i<m->count;i++) {
@@ -386,8 +409,8 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
             case 4: emit_fnode(out,42); break;
             case 5: emit_fnode(out,41); break;
             case 6: emit_fnode(out,40,dst); break;
-            case 7: emit_fnode(out,39); break;
-            case 8: emit_fnode(out,38); break;
+            case 7: emit_fnode(out,m->width==8 ? 39 : m->width==4 ? 85 : 86); break;
+            case 8: emit_fnode(out,m->width==8 ? 38 : m->width==4 ? 87 : 88); break;
             case 9:
                 for (unsigned j=0;j<m->length;j++)
                     emit_fnode(out,37,

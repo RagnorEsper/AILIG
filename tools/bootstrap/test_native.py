@@ -66,7 +66,7 @@ class NativeTests(unittest.TestCase):
             with patch.object(native, "assembly", wraps=native.assembly) as emitter:
                 report = replay()
         self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
-        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write"})
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write"})
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
@@ -184,6 +184,10 @@ extern uint64_t ailig_local(uint64_t,uint64_t);
 extern uint64_t ailig_short(uint64_t,uint64_t);
 extern uint64_t ailig_put(uint64_t *,uint64_t,uint64_t);
 extern uint64_t ailig_write(uint64_t *,uint64_t);
+extern uint8_t ailig_cell8_read(const uint8_t *,uint8_t);
+extern uint8_t ailig_cell8_write(uint8_t *,uint8_t);
+extern uint32_t ailig_cell32_read(const uint32_t *,uint32_t);
+extern uint32_t ailig_cell32_write(uint32_t *,uint32_t);
 int main(int argc, char **argv) {
     struct rlimit core = {0,0};
     if (setrlimit(RLIMIT_CORE,&core)) return 99;
@@ -203,6 +207,10 @@ int main(int argc, char **argv) {
             case 'k': ailig_put(values,UINT64_MAX,7); break;
             case 'l': ailig_put(0,0,7); break;
             case 'i': ailig_write(values,32); break;
+            case 'm': ailig_cell8_read(0,0); break;
+            case 'n': ailig_cell32_read((uint32_t *)((char *)values+1),0); break;
+            case 'o': ailig_cell32_write(0,1); break;
+            case 'p': ailig_cell8_write(0,1); break;
         }
         return 90;
     }
@@ -214,6 +222,15 @@ int main(int argc, char **argv) {
     if (ailig_put(values,31,UINT64_MAX)!=UINT64_MAX || values[31]!=UINT64_MAX ||
         values[30]!=UINT64_MAX-30 || ailig_put(values,0,77)!=77 || values[0]!=77) return 5;
     if (ailig_short(0,0)!=UINT64_MAX || ailig_short(0,2)!=17) return 4;
+    uint8_t bytes[]={19,0,43};
+    uint32_t words[]={0x12345678,0,0x87654321};
+    for (unsigned i=0;i<256;i++) {
+        uint32_t word=UINT32_MAX-i*0x1010101u;
+        if (ailig_cell8_write(bytes+1,(uint8_t)i)!=i || ailig_cell8_read(bytes+1,0)!=i ||
+            bytes[0]!=19 || bytes[2]!=43 ||
+            ailig_cell32_write(words+1,word)!=word || ailig_cell32_read(words+1,0)!=word ||
+            words[0]!=0x12345678 || words[2]!=0x87654321) return 6;
+    }
     return 0;
 }
 """
@@ -233,7 +250,9 @@ def buffer_programs():
     return {"cell": source("borrowed_cell"), "index": source("indexed_buffer"),
                 "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
                 "put": (native.ROOT / "bootstrap/storage/slot_write.ailig").read_text().replace(
-                    '"length":258', '"length":32'), "write": write}
+                    '"length":258', '"length":32'), "write": write,
+                **{name:(native.ROOT / "bootstrap/storage" / (name+".ailig")).read_text()
+                   for name in ("cell8_read","cell8_write","cell32_read","cell32_write")}}
 
 
 def build_harness(root, assembly):
@@ -291,13 +310,18 @@ def check_reader_buffers(test, reader, directory):
     invalid.extend([put.replace("param:value", "param:buffer"),
                     put.replace('"name":"value","type":"u64"', '"name":"index","type":"u64"'),
                     put.replace('"buf","u64","u64"', '"buf","u64"')])
+    narrow = buffer_programs()["cell8_write"]
+    invalid.extend([narrow.replace('"target":{"kind":"primitive","name":"u8"}',
+                                   '"target":{"kind":"primitive","name":"u32"}'),
+                    narrow.replace('"source":"param:value","type":"u8"',
+                                   '"source":"param:value","type":"u64"')])
     for text in invalid:
         run = subprocess.run([reader, "--asm"], input=text.encode(), capture_output=True, timeout=5)
         test.assertEqual((run.returncode,run.stdout), (1,b""))
     directory.mkdir()
     build_harness(directory, assembly)
     subprocess.run([directory/"probe"], check=True, timeout=5)
-    for mode in "abcdefghijkl":
+    for mode in "abcdefghijklmnop":
         run = subprocess.run([directory/"probe",mode], timeout=5)
         test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
 
@@ -318,7 +342,7 @@ class BufferTests(unittest.TestCase):
         subprocess.run([self.binary], check=True, timeout=5)
 
     def test_traps(self):
-        for mode in "abcdefghijkl":
+        for mode in "abcdefghijklmnop":
             with self.subTest(mode=mode):
                 result = subprocess.run([self.binary,mode], timeout=5)
                 self.assertEqual(result.returncode,-signal.SIGILL)

@@ -32,8 +32,8 @@ static void sha256_parts(const char *data,size_t first,const char *tail,size_t s
             uint32_t word=0;
             for (size_t k=0;k<4;k++) {
                 size_t j=pos+4*i+k;
-                uint32_t byte=j<first?(unsigned char)data[j]:
-                              j<size?(unsigned char)tail[j-first]:
+                uint32_t byte=j<first?ailig_cell8_read((const uint8_t *)data+j,0):
+                              j<size?ailig_cell8_read((const uint8_t *)tail+(j-first),0):
                               (uint32_t)ailig_module_main(463,size,j);
                 word=(word<<8)|byte;
             }

@@ -78,10 +78,14 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     """Straight-line memory 0.4. Keep pointer origins separate from scalar slots."""
     u64 = memory_operations_0_4.U64
     params = signature["parameters"]
-    if (len(params) not in (2, 3) or any(t != u64 for t in params[1:])
+    scalar_type = signature["result"]
+    width = {"u64": 8, "u32": 4, "u8": 1}.get(scalar_type.get("name"))
+    if width is None or (width != 8 and (len(params) != 2 or
+            params[0].get("kind") != "reference" or params[0].get("target") != scalar_type)):
+        raise ValueError("unsupported borrowed scalar width")
+    if (len(params) not in (2, 3) or any(t != scalar_type for t in params[1:])
             or (len(params) == 3 and (params[0]["kind"] != "reference"
                 or params[0]["target"]["kind"] != "array"))
-            or signature["result"] != u64
             or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
         raise ValueError("buffer lowering requires one memory block and two arguments or a buffer and two u64s")
     if not terminal_traps:
@@ -101,7 +105,7 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
         if node["kind"] != "reference" or node["access"] != "unique":
             raise ValueError("expected unique reference")
         target = node["target"]
-        if target == u64:
+        if target == scalar_type:
             return None
         if (target["kind"] == "array" and target["element"] == u64
                 and 1 <= target["length"] <= 0x7fffffff):
@@ -109,7 +113,7 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
         raise ValueError("expected u64 or fixed nonempty u64 array")
 
     def scalar(port):
-        if types[port["type_sha256"]] != u64:
+        if types[port["type_sha256"]] != scalar_type:
             raise ValueError("expected u64 scalar")
         if "literal" in port:
             lines.append(f'    movabsq ${port["literal"]:#x}, %rax')
@@ -129,7 +133,7 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     for index, param in enumerate(block["parameters"]):
         key = "param:" + param["name"]
         reg = ARGUMENT_REGISTERS[index]
-        if params[index] == u64:
+        if params[index] == scalar_type:
             scalars[key] = slots[key]
         else:
             if laboratory_startup:
@@ -137,9 +141,13 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
             length = reference(params[index])
             refs[key] = (key, length)
             lines.extend((f"    testq {reg}, {reg}", f"    jz {trap}",
-                          f"    testq $7, {reg}", f"    jnz {trap}",
-                          f"    movabsq ${(length or 1)*8-1}, %rax",
+                          f"    testq ${width-1}, {reg}", f"    jnz {trap}",
+                          f"    movabsq ${(length or 1)*width-1}, %rax",
                           f"    addq {reg}, %rax", f"    jc {trap}"))
+            if width == 4:
+                lines.append("    movl %esi, %esi")
+            elif width == 1:
+                lines.append("    movzbl %sil, %esi")
         lines.append(f"    movq {reg}, {slots[key]}")
 
     for op in block["operations"]:
@@ -147,6 +155,8 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
         key = op["id"] + ":value"
         slot = slots[key]
         ports = {p["name"]: p for p in op["inputs"]}
+        if width != 8 and code not in ("ref.load", "ref.store"):
+            raise ValueError("narrow borrowed scalar supports only load and store")
         if code == "mem.alloc":
             length = reference(types[op["outputs"][0]["type_sha256"]])
             values = ports["value"].get("literal")
@@ -177,9 +187,11 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
                 raise ValueError("index the array before scalar access")
             if code == "ref.store":
                 scalar(ports["value"])
-                lines.append("    movq %rax, (%rcx)")
+                lines.append({8: "    movq %rax, (%rcx)", 4: "    movl %eax, (%rcx)",
+                              1: "    movb %al, (%rcx)"}[width])
             else:
-                lines.extend(("    movq (%rcx), %rax", f"    movq %rax, {slot}"))
+                lines.extend(({8: "    movq (%rcx), %rax", 4: "    movl (%rcx), %eax",
+                               1: "    movzbq (%rcx), %rax"}[width], f"    movq %rax, {slot}"))
                 scalars[key] = slot
         elif code == "mem.free":
             root = ports["value"].get("source")

@@ -453,16 +453,17 @@ As ações 455 e 463 fornecem constantes, estado inicial e bytes de
 preenchimento. Entradas diretas controlam as operações SHA-256. As palavras das
 constantes, expansão e estado persistente usam slot_read/slot_write;
 shapermute controla a permutação dos pares. C mantém o percurso de
-regiões e rodadas, a leitura dos bytes e a coordenação do estado de trabalho. As ações 471 a 503 fornecem 39 formatos de nós escalares,
+regiões e rodadas e a coordenação do estado de trabalho. As ações 471 a 503 fornecem 39 formatos de nós escalares,
 planejam aridade e referências, selecionam portas e rejeitam bytes
-inseguros. A ação 511 fornece 79 formatos de fonte, CIR e assembly
+inseguros. A ação 511 fornece 91 formatos de fonte, CIR e assembly
 dos recortes de memória e registros M4/M9. A ação 519 planeja os
 resultados, portas, efeitos e alocação das operações de memória.
 A ação 527 transfere o planejamento de cópia e comprimento do formatador;
 a 535 empacota intervalos de assinatura. As ações 11 a 15 de graph.main
 controlam cores compactadas e quadros de travessia, acessados por células
-AILIG. Continuar o acesso à adjacência CSR, os endereços, a coordenação
-dos nós e a serialização. O desempenho do SHA-256 será
+AILIG. Células u8/u32 transferem acessos CSR, baldes de escopo,
+comprimentos de nomes e bytes de entrada SHA-256 para AILIG. Continuar
+endereçamento, coordenação dos nós, percurso e serialização. O desempenho do SHA-256 será
 tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,
 reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)

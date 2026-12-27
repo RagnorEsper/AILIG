@@ -79,4 +79,16 @@ static const char *const freestanding_formats[]={
         "{\"element\":{\"kind\":\"primitive\",\"name\":\"u64\"},\"kind\":\"array\",\"length\":%u}", /* 76 */
         "{\"functions\":[{\"export\":true,\"name\":\"main\",\"type_sha256\":\"%s\"}],\"module\":\"%s\"", /* 77 */
         "%s", /* 78 */
+        "{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,%s],\"result\":%s}", /* 79 */
+        "type ref = %s\ntype %s = %s\n", /* 80 */
+        "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"ref\",\"%s\"],\"result\":\"%s\"}\n", /* 81 */
+        "block entry = [{\"name\":\"%s\",\"type\":\"ref\"},{\"name\":\"%s\",\"type\":\"%s\"}", /* 82 */
+        "return {\"value\":{\"source\":\"%s\",\"type\":\"%s\"}}\nendblock\nend\n", /* 83 */
+        "    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n    testq $%u, %%rdi\n    jnz ailig_entry_invalid_buffer\n    movabsq $%llu, %%rax\n    addq %%rdi, %%rax\n    jc ailig_entry_invalid_buffer\n", /* 84 */
+        "    movl %%eax, (%%rcx)\n", /* 85 */
+        "    movb %%al, (%%rcx)\n", /* 86 */
+        "    movl (%%rcx), %%eax\n", /* 87 */
+        "    movzbq (%%rcx), %%rax\n", /* 88 */
+        "    movl %%esi, %%esi\n", /* 89 */
+        "    movzbl %%sil, %%esi\n", /* 90 */
     };

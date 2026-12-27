@@ -1497,3 +1497,23 @@ Testes exercitam todos os 32 campos de cor, limites de quadros, intervalos
 de assinatura e planos de buffer. A travessia de 70 nós cruza palavras
 de cor e verifica ciclo e nó inacessível. Nenhuma extensão à semântica
 pública; a otimização profunda continua no M10.1.
+
+### M10-B — Células de 8 e 32 bits
+
+O recorte de memória 0.4 do leitor passa a aceitar referências únicas a
+u8 e u32, com dois argumentos e resultado do mesmo tipo escalar.
+Apenas ref.load/ref.store são aceitos para essas larguras; vetores e
+alocações locais continuam no recorte u64. O leitor verifica a
+representação canônica da fonte e do CIR, nulo, alinhamento natural e
+extensão de endereço. A entrada escalar é normalizada à sua largura.
+As instruções x86-64 de carga e escrita não acessam bytes vizinhos.
+A ação 511 passa a fornecer 91 formatos, incluindo os 12 novos.
+
+Os quatro módulos cell8_read, cell8_write, cell32_read e cell32_write
+são compilados pelo leitor temporário; os estágios seguintes recompilam
+os oito auxiliares sem o fallback C do estágio zero. A interface CSR
+mantém u32: leitura das adjacências, raízes e offsets, escrita dos
+offsets e raízes, leitura/escrita dos baldes de escopo e comprimento
+de nomes passam pelos novos auxiliares. SHA-256 usa cell8_read nas
+duas regiões de entrada. Ainda há ponteiros, percurso, alocação,
+cópias e montagem de nós em C. M10 permanece aberto.

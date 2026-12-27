@@ -11,10 +11,18 @@ static inline uint64_t ailig_slot_read(uint64_t *slots,uint64_t index) { return 
 static inline uint64_t ailig_slot_write(uint64_t *slots,uint64_t index,uint64_t value) { return slots[index]=value; }
 static inline uint64_t ailig_cell_read(const uint64_t *cell,uint64_t unused) { (void)unused; return *cell; }
 static inline uint64_t ailig_cell_write(uint64_t *cell,uint64_t value) { return *cell=value; }
+static inline uint8_t ailig_cell8_read(const uint8_t *cell,uint8_t unused) { (void)unused; return *cell; }
+static inline uint8_t ailig_cell8_write(uint8_t *cell,uint8_t value) { return *cell=value; }
+static inline uint32_t ailig_cell32_read(const uint32_t *cell,uint32_t unused) { (void)unused; return *cell; }
+static inline uint32_t ailig_cell32_write(uint32_t *cell,uint32_t value) { return *cell=value; }
 #else
 extern uint64_t ailig_slot_read(uint64_t *,uint64_t);
 extern uint64_t ailig_slot_write(uint64_t *,uint64_t,uint64_t);
 extern uint64_t ailig_cell_read(const uint64_t *,uint64_t);
 extern uint64_t ailig_cell_write(uint64_t *,uint64_t);
+extern uint8_t ailig_cell8_read(const uint8_t *,uint8_t);
+extern uint8_t ailig_cell8_write(uint8_t *,uint8_t);
+extern uint32_t ailig_cell32_read(const uint32_t *,uint32_t);
+extern uint32_t ailig_cell32_write(uint32_t *,uint32_t);
 #endif
 #endif
