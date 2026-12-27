@@ -1,5 +1,7 @@
 """Compare two trusted Linux readers on the current bootstrap corpus."""
 import argparse
+import copy
+import hashlib
 import json
 import random
 from pathlib import Path
@@ -8,11 +10,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def compare(readers, mode, data, case, valid=True, added_sha_exports=False, added_permute=False):
+def compare(readers, mode, data, case, valid=True, added_sha_exports=False, added_permute=False, reject=False):
     results = []
     for reader in readers:
         run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=15)
-        if run.returncode < 0 or (valid and run.returncode != 0):
+        if run.returncode < 0 or (valid and run.returncode != 0) or (reject and run.returncode != 1):
             raise SystemExit(f"{reader} {case} {mode} exited {run.returncode}: {run.stderr[:200]!r}")
         results.append((run.stdout, run.stderr, run.returncode))
     if added_sha_exports or added_permute:
@@ -61,6 +63,75 @@ def compare_cir_mutations(readers):
     print(f"{count} deterministic malformed CIR differential cases passed")
 
 
+
+def semantic_mutations(readers):
+    """Re-sign invalid CIR so semantic checks cannot be masked by stale hashes."""
+    def encode(value):
+        return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+
+    def seal(value, name):
+        unsigned = {k: v for k, v in value.items() if k != name}
+        value[name] = hashlib.sha256(encode(unsigned)).hexdigest()
+
+    count = 0
+    for fixture, cases in (
+        ("aggregate_serialization", [
+            (("bodies", 0, "blocks", 0, "operations", 0, "inputs", 0, "literal"), -1),
+            (("bodies", 0, "blocks", 0, "operations", 0, "inputs", 0, "literal"), True),
+            (("bodies", 0, "blocks", 0, "operations", 0, "op"), "const.bool"),
+            (("bodies", 0, "blocks", 0, "operations", 0, "outputs"), []),
+            (("bodies", 0, "blocks", 0, "operations", 0, "effects"), ["memory"]),
+            (("bodies", 0, "blocks", 0, "operations", 0, "inputs", 0, "name"), "value"),
+            (("bodies", 0, "blocks", 0, "terminator", "value", "source"), "missing:value"),
+            (("bodies", 0, "entry_block"), "missing"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "op"), "u64.add.wrappingx"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "op"), "u64..wrapping"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "op"), "u64.add.wrapping.extra"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "inputs", 0, "name"), "right"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "inputs"), []),
+            (("bodies", 1, "blocks", 0, "operations", 0, "outputs", 0, "name"), "literal"),
+            (("bodies", 1, "blocks", 0, "terminator", "target"), "missing"),
+            (("bodies", 1, "blocks", 0, "terminator", "arguments"), []),
+            (("bodies", 1, "blocks", 1, "operations", 0, "callee"), "main"),
+            (("bodies", 1, "blocks", 1, "operations", 0, "callee"), "missing"),
+            (("bodies", 1, "schema"), "wrong"),
+            (("entrypoints",), []),
+            (("interface", "profile"), "systems"),
+            (("interface", "schema"), "wrong"),
+            (("interface", "functions", 0, "type_sha256"), "0"*64),
+            (("interface", "functions", 1, "export"), False),
+            (("schema",), "wrong"),
+        ]),
+        ("validation_branches", [
+            (("bodies", 0, "blocks", 0, "terminator", "false_target"), "yes"),
+            (("bodies", 0, "blocks", 0, "terminator", "true_target"), "missing"),
+            (("bodies", 0, "blocks", 0, "terminator", "true_arguments"), []),
+            (("bodies", 0, "blocks", 0, "terminator", "false_arguments"), []),
+            (("bodies", 0, "blocks", 0, "terminator", "condition", "source"), "param:a"),
+            (("bodies", 0, "blocks", 0, "terminator", "kind"), "unknown"),
+            (("bodies", 0, "blocks", 1, "terminator", "value", "source"), "param:missing"),
+        ]),
+    ):
+        raw = subprocess.check_output([readers[0], "--cir", ROOT / "tools/bootstrap/fixtures" / (fixture+".ailig")])
+        compare(readers, "--check-cir", raw, fixture+" positive control")
+        source = json.loads(raw)
+        for path, value in cases:
+            obj = copy.deepcopy(source)
+            parent = obj
+            for key in path[:-1]:
+                parent = parent[key]
+            parent[path[-1]] = value
+            if path[0] == "interface":
+                seal(obj["interface"], "module_sha256")
+                for body in obj["bodies"]:
+                    body["interface"] = copy.deepcopy(obj["interface"])
+            for body in obj["bodies"]:
+                seal(body, "body_sha256")
+            seal(obj, "linked_sha256")
+            compare(readers, "--check-cir", encode(obj), f"{fixture} {path}", False, reject=True)
+            count += 1
+    print(f"{count} re-signed semantic CIR rejections passed")
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
@@ -72,7 +143,7 @@ def main():
     parser.add_argument("--legacy-storage", action="store_true",
                         help="exclude the four new narrow helpers for a pre-narrow reader")
     parser.add_argument("--cir-mutations", action="store_true",
-                        help="also compare 640 deterministic CIR mutations")
+                        help="also compare 640 deterministic CIR mutations and re-signed semantic rejections")
     args = parser.parse_args()
     readers = (args.reference.resolve(strict=True), args.candidate.resolve(strict=True))
     if readers[0].samefile(readers[1]):
@@ -108,6 +179,7 @@ def main():
         if args.legacy_storage:
             parser.error("--cir-mutations requires narrow cell support")
         compare_cir_mutations(readers)
+        semantic_mutations(readers)
 
 
 if __name__ == "__main__":

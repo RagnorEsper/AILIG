@@ -1,23 +1,23 @@
-2026-12-27 | Linux x86-64 | base fc8aa30
+2026-12-27 | Linux x86-64 | base 2f752c3
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
-000000000004f472 T ailig_cell32_read
-000000000004f4b5 T ailig_cell32_write
-000000000004f3d9 T ailig_cell8_read
-000000000004f420 T ailig_cell8_write
-000000000004f349 T ailig_cell_read
-000000000004f38b T ailig_cell_write
+0000000000054583 T ailig_cell32_read
+00000000000545c6 T ailig_cell32_write
+00000000000544ea T ailig_cell8_read
+0000000000054531 T ailig_cell8_write
+000000000005445a T ailig_cell_read
+000000000005449c T ailig_cell_write
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
 0000000000019980 T ailig_flow_main
 000000000001bcae T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 000000000003c8ff T ailig_module_main
-000000000004cfd7 T ailig_module_shafeed
-000000000004dc05 T ailig_module_shapermute
-000000000004dda9 T ailig_module_sharound
-000000000004defa T ailig_module_shaschedule
-000000000004f27d T ailig_slot_read
-000000000004f2da T ailig_slot_write
+000000000004d670 T ailig_module_shafeed
+000000000004e29e T ailig_module_shapermute
+000000000004e442 T ailig_module_sharound
+000000000004e593 T ailig_module_shaschedule
+000000000005438e T ailig_slot_read
+00000000000543eb T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -63,15 +63,16 @@ Full reader, linked with -static -nostdlib
 Undefined symbols: 0
   Entry point address:               0x401a2a
 0000000000401a2a T _start
-0000000000412220 T layout_freestanding_source
-00000000004122d0 T layout_process_cir
-0000000000415df0 T layout_validate_tokens
-Previous bytes: 408936
-Current bytes: 437736
+0000000000412440 T layout_freestanding_source
+00000000004124f0 T layout_process_cir
+0000000000416130 T layout_validate_tokens
+Previous bytes: 437736
+Current bytes: 458328
 compare_readers.py PREVIOUS CURRENT
 85 valid comparisons passed
 1003 total comparisons passed
 640 deterministic malformed CIR differential cases passed
+32 re-signed semantic CIR rejections passed
 compare_readers.py PORTABLE CURRENT
 85 valid comparisons passed
 1003 total comparisons passed

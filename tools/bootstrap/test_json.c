@@ -141,6 +141,80 @@ static int serialization_plans(void) {
     return 1;
 }
 
+/* Independent schema words and arithmetic/recipe boundary oracles. */
+static int validator_plans(void) {
+    #include "cir_validation_text.h"
+    for (unsigned i=0;i<=VS_COUNT;i++) for (unsigned j=0;j<=16;j++) {
+        uint64_t expected=0;
+        if (i<VS_COUNT && j<16) {
+            size_t n=strlen(validation_text[i]);
+            for (unsigned k=0;k<8 && j*8+k<n;k++)
+                expected|=(uint64_t)(unsigned char)validation_text[i][j*8+k]<<(8*k);
+        }
+        if (ailig_module_main(791,i,j)!=expected) return 0;
+    }
+    const uint64_t counts[]={0,1,2,3,4,5,7,8,9,10,MAX_ITEMS,MAX_ITEMS+1,UINT64_MAX};
+    const uint8_t call[]={9,64,68}, lit[]={10,65,68}, unary[]={10,66,68},
+        binary[]={10,67,68}, ret[]={12,64}, jump[]={13,65}, branch[]={14,66,67,68};
+    for (unsigned action=0;action<5;action++) {
+        for (unsigned j=0;j<sizeof counts/sizeof *counts;j++) {
+            uint64_t n=counts[j],expected=UINT64_MAX;
+            if (action==1 && n<=MAX_ITEMS) expected=recipe_word(call,sizeof call);
+            if (action==2 && n==1) expected=recipe_word(lit,sizeof lit);
+            if (!action && n==1) expected=recipe_word(unary,sizeof unary);
+            if (!action && n==2) expected=recipe_word(binary,sizeof binary);
+            if (ailig_module_main(799,action,n)!=expected) return 0;
+            expected=UINT64_MAX;
+            if (n>=1 && n<=3) {
+                if (action==1) expected=recipe_word(ret,sizeof ret);
+                if (action==2) expected=recipe_word(jump,sizeof jump);
+                if (action==3) expected=recipe_word(branch,sizeof branch);
+            }
+            if (ailig_module_main(807,action,n)!=expected) return 0;
+            expected=UINT64_MAX;
+            if (action==1 && !n) expected=VS_VALUE;
+            if (action==2 && n<=1) expected=VS_LEFT+n;
+            if (action==4 && n>=1 && n<=3) expected=VS_BOOL+n-1;
+            if (ailig_module_main(839,action,n)!=expected) return 0;
+            expected=action>=1 && action<=3 && action==n?action:0;
+            if (ailig_module_main(831,action,n)!=expected) return 0;
+        }
+    }
+    const uint32_t nodes[]={0,1,2,7,CJ_MAX_NODES-1,CJ_MAX_NODES,CJ_MAX_NODES+1,UINT32_MAX};
+    for (unsigned i=0;i<sizeof nodes/sizeof *nodes;i++)
+      for (unsigned j=0;j<sizeof nodes/sizeof *nodes;j++) for (unsigned flag=0;flag<3;flag++) {
+        uint64_t index=nodes[i],span=nodes[j],expected=UINT64_MAX;
+        if (index && index<span && span<=CJ_MAX_NODES && flag<=1) expected=(UINT64_C(1)<<32)|index;
+        if (ailig_module_main(815,((uint64_t)flag<<32)|index,span)!=expected) return 0;
+      }
+    const uint32_t sizes[]={0,1,2,65,66,67,68,100,128,CIR_LIMIT,CIR_LIMIT+1,UINT32_MAX};
+    for (unsigned i=0;i<sizeof sizes/sizeof *sizes;i++)
+      for (unsigned j=0;j<sizeof sizes/sizeof *sizes;j++)
+        for (unsigned k=0;k<sizeof sizes/sizeof *sizes;k++)
+          for (unsigned l=0;l<sizeof sizes/sizeof *sizes;l++) {
+            uint64_t total=sizes[i],key=sizes[j],off=sizes[k],width=sizes[l],expected=UINT64_MAX;
+            if (total<=CIR_LIMIT && key && key<off && width==66 && off+width<total)
+                expected=((total-off-width)<<32)|(key-1);
+            if (ailig_module_main(823,(total<<32)|key,(off<<32)|width)!=expected) return 0;
+          }
+    for (unsigned flags=0;flags<10;flags++) for (unsigned r=0;r<2;r++) {
+        uint64_t expected=flags>7 || r?0:flags&1?2:flags&2?3:flags&4?0:1;
+        if (ailig_module_main(847,flags,r)!=expected) return 0;
+    }
+    for (unsigned part=0;part<4;part++) for (unsigned len=0;len<12;len++)
+      for (unsigned byte=0;byte<=256;byte++) {
+        uint64_t expected=UINT64_MAX;
+        if (part<=2 && len<=10 && byte>0 && byte<=255) {
+            if (byte=='.') {
+                if (len && part<2) expected=3|((uint64_t)(part+1)<<8);
+            } else if (len<8 || (part==2 && len<10))
+                expected=(len<8?1:2)|((uint64_t)part<<8)|((uint64_t)(len+1)<<16);
+        }
+        if (ailig_module_main(855,part|((uint64_t)len<<8),byte)!=expected) return 0;
+      }
+    return 1;
+}
+
 /* All scalar AMD64 formats, ABI entries and boundary recipes. The hosted
    strings are independently compared to the words in the AILIG object. */
 static int amd64_plans(void) {
@@ -577,6 +651,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!validator_plans()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }

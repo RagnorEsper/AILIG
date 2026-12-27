@@ -296,3 +296,13 @@ O host só aplica formatos internos e produz os bytes de saída,
 sem interpretar texto de entrada como formato. O ABI e o assembly
 canônico não devem mudar. Os serviços layout_* ainda dependem de C;
 a autonomia não está comprovada.
+
+## 2026-12-27 — Validador CIR escalar orientado por programas
+
+**Decisão:** AILIG fornece os schemas e programas de verificação
+de operações, terminadores, identidades, tipos e nomes. Preservar
+a validação independente do emissor, o contrato fail-closed e a
+precedência das rotas freestanding. O host conserva os ponteiros,
+escopos e a execução dos programas. Validar casos incorretos
+com hashes recalculados para atingir a semântica, mantendo
+o oráculo hosted separado. As três importações layout_* permanecem.

@@ -18,3 +18,5 @@ O leitor usa programas AILIG de emissão de operações e terminadores; a autono
 Assinaturas, parâmetros e agregados escalares usam planos AILIG; o host C ainda coordena a materialização e os serviços residuais.
 
 A emissão escalar AMD64 usa bancos e programas AILIG, mas ainda precisa do host C para materialização e coordenação.
+
+O validador CIR escalar usa schemas e programas AILIG; a materialização e a coordenação freestanding ainda dependem de C.

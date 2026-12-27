@@ -219,3 +219,17 @@ Próximo passo: validação CIR e coordenação de serialização/emissão
 freestanding M4/M9. M10.1 mantém a otimização profunda após M10.
 
 Execute from_m9.sh, test_json.c, test_amd64.sh e compare_readers.py.
+
+## 2026-12-27 — M10-B, programas do validador CIR
+
+Base 2f752c3. Ações 791–855 fornecem 32 textos de schemas,
+programas de operação/terminador, marcação de assinaturas,
+intervalos de identidade, verificação de tipos e nomes de portas,
+rota de documento e transição de componentes de opcode.
+O C mantém o percurso de nós, materialização, alocação, resolução
+de escopos e execução dos programas. As três importações layout_*
+permanecem. Próximo passo: coordenação de validação e reconstrução
+freestanding M4/M9. M10.1 continua reservado à otimização profunda.
+
+Execute from_m9.sh, test_json.c e compare_readers.py --cir-mutations;
+este último inclui 32 rejeições com hashes recalculados.

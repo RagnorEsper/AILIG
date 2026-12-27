@@ -1673,3 +1673,43 @@ O host C ainda mantém percurso de nós CIR, materialização de escopos,
 buffers, argumentos e programas, além de validação e coordenação
 freestanding. Os três layout_* permanecem; M10 não está concluído.
 M10.1 continua reservado à otimização profunda.
+
+### M10-B — Programas de validação semântica do CIR escalar
+
+O consumidor independente de CIR usa um banco AILIG de 32 textos
+de schemas, listas de campos, perfis e nomes de portas. Os textos
+em cir_validation_text.h são a referência hosted; o leitor nativo
+recebe os fragmentos do módulo AILIG. Os programas de validação
+mantêm a ordem canônica, o algoritmo SHA-256 e o contrato fail-closed.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 791 | identificador 0–31, índice 0–15 | fragmento de texto little-endian, zero no fim |
+| 799 | operação 0 escalar/1 call/2 const, aridade | programa da forma, validação de operandos e publicação |
+| 807 | terminador 1 return/2 jump/3 branch, tipo de resultado 1–3 | programa de forma e verificação de arestas |
+| 815 | índice/flag de assinatura, extensão da árvore | índice marcado ou UINT64_MAX |
+| 823 | tamanho alto/deslocamento da chave baixo, deslocamento do hash alto/tamanho baixo | sufixo alto/prefixo baixo para SHA-256 |
+| 831 | tipo resolvido, tipo esperado | tipo 1–3 se iguais, zero caso contrário |
+| 839 | forma e ordinal/tipo | identificador do nome de porta ou tipo no banco |
+| 847 | flags 1 schema memória/2 perfil freestanding/4 null, reservado zero | 1 escalar, 2 memória, 3 registros, 0 inválido |
+| 855 | comprimento alto/componente baixo, byte | ação baixa, componente no byte seguinte, comprimento alto |
+
+799/807 usam o primeiro byte como identificador de forma mais um,
+seguido das verificações e serviços de publicação. 815 delimita o
+índice antes de materializar o ponteiro de assinatura. 823 verifica
+os intervalos da identidade antes de excluir o membro de hash, sem
+copiar o documento. 855 controla a separação dos componentes do opcode,
+inclusive os dois bytes extras do sufixo. 799, 807, 815, 823, 839 e
+855 retornam UINT64_MAX em caso inválido.
+A ação 847 mantém a precedência dos esquemas freestanding sobre
+a rejeição de null no CIR puro. O C ainda percorre nós, aloca,
+resolve escopos, compara textos, aplica os programas e coordena
+a validação de módulos e a reconstrução freestanding.
+
+compare_readers.py --cir-mutations inclui 32 casos negativos com
+identidades de corpo, interface e módulo recalculadas conforme
+necessário, além de dois controles positivos. Assim a rejeição de
+tipos, portas, chamadas e destinos de saltos não é mascarada
+por um hash desatualizado. Os três serviços layout_* ainda
+dependem de C. O próximo recorte é a coordenação de M4/M9;
+M10.1 mantém a otimização profunda.

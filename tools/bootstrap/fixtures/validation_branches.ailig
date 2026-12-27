@@ -1,0 +1,12 @@
+ailig 0.3
+module bootstrap.module
+profile pure
+export fn main(a:u64,b:u64,c:u64) -> u64
+  block entry(a:u64,b:u64,c:u64)
+    let flag:bool = u64.lt a b
+    branch flag then yes(c) else no(a)
+  block no(value:u64)
+    return value
+  block yes(value:u64)
+    return value
+end

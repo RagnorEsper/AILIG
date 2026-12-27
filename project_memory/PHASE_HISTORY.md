@@ -910,3 +910,19 @@ As três importações layout_* permanecem no objeto de entrada; não
 há símbolos indefinidos no ELF completamente ligado. O M10 permanece
 aberto. Próxima etapa: validadores CIR e coordenação freestanding
 M4/M9 residual. A otimização profunda continua no M10.1.
+
+## 2026-12-27 — M10-B, validador CIR escalar
+
+Base 2f752c3. Ações 791–855 transferem 32 textos de validação,
+programas de operações e terminadores, marcação de assinaturas,
+intervalos de identidade, tipos, portas, roteamento e opcodes.
+Duas reconstruções M9 limpas reproduziram cinco ELF idênticos
+(sha256 26ba8ba020317138ecd09dcabb7173fb22d927722d8c7695aae88ec1a915e29e).
+1.003 comparações com o leitor anterior, 1.003 com host portátil,
+640 mutações CIR, 32 rejeições com hashes recalculados e dois
+controles positivos passaram. Teste direto de planos, prova AMD64
+de nove argumentos e auditoria de buffers passaram. A base teve 11
+workflows aprovados e um cancelado (bootstrap). As três importações
+layout_* permanecem; o ELF ligado não tem símbolos indefinidos.
+Próxima etapa: coordenação freestanding M4/M9. M10 segue aberto;
+M10.1 mantém a otimização profunda.
