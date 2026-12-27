@@ -141,6 +141,65 @@ static int serialization_plans(void) {
     return 1;
 }
 
+/* Independent shape, binding, recipe, and row interval oracles. */
+static int aggregate_serialization(void) {
+    const uint64_t bounds[]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
+                              262143,262144,MAX_ITEMS-1,MAX_ITEMS,MAX_ITEMS+1,UINT64_MAX};
+    const unsigned char block[]={29,64,30,65,31,66,1};
+    for (size_t i=0;i<sizeof bounds/sizeof *bounds;i++) {
+        uint64_t n=bounds[i];
+        for (unsigned mode=0;mode<5;mode++) {
+            uint64_t base=mode==0?4:5+mode, first=mode==2?4:3;
+            uint64_t expected=UINT64_MAX;
+            if (mode<=2 && n>=base && n<=MAX_ITEMS) {
+                uint64_t span=n-base;
+                if (!span || span%4==3) expected=first|(((span+1)/4)<<8);
+            }
+            if (ailig_module_main(671,n,mode)!=expected) return 0;
+            if (ailig_module_main(695,n,mode)!=(mode==0 && n>=2 && n<=MAX_ITEMS ?
+                recipe_word(block,sizeof block):UINT64_MAX)) return 0;
+            for (unsigned flags=0;flags<8;flags++) {
+                expected=UINT64_MAX;
+                if (n<262144 && flags<6) {
+                    uint64_t seq=flags>=3?27:28;
+                    seq|=UINT64_C(10)<<8;
+                    if (n) seq=(seq<<8)|3;
+                    expected=(seq<<32)|(4*(n+1)+flags%3);
+                }
+                if (ailig_module_main(679,n,flags)!=expected) return 0;
+            }
+            const unsigned codes[]={64,34,65,65};
+            expected=UINT64_MAX;
+            if (mode<4 && n<MAX_ITEMS) expected=n?((uint64_t)codes[mode]<<8)|3:codes[mode];
+            if (ailig_module_main(703,mode,n)!=expected) return 0;
+        }
+    }
+    const uint32_t edges[]={0,1,2,3,4,MAX_ITEMS-1,MAX_ITEMS,MAX_ITEMS+1,UINT32_MAX};
+    for (size_t i=0;i<sizeof edges/sizeof *edges;i++)
+      for (size_t j=0;j<sizeof edges/sizeof *edges;j++)
+        for (size_t k=0;k<sizeof edges/sizeof *edges;k++)
+          for (unsigned mode=0;mode<3;mode++) {
+            uint64_t cur=edges[i],stop=edges[j],limit=edges[k],expected=UINT64_MAX;
+            if (mode<=1 && limit<=MAX_ITEMS && cur+1<stop && stop+mode<=limit)
+                expected=stop+mode;
+            if (ailig_module_main(687,(stop<<32)|cur,((uint64_t)mode<<32)|limit)!=expected) return 0;
+          }
+    for (unsigned state=0;state<5;state++) for (unsigned tag=0;tag<6;tag++) {
+        uint64_t expected=state>2 || tag>3 ? UINT64_MAX :
+            state==0 && tag==2 ? 1 : state==1 && tag==3 ? 2 : state;
+        if (ailig_module_main(711,state,tag)!=expected) return 0;
+    }
+    const char *tokens[]={"export","value","param",":","->","exportx","valuex",""};
+    const unsigned events[]={1,1,1,3,4};
+    for (unsigned i=0;i<sizeof tokens/sizeof *tokens;i++)
+      for (unsigned event=0;event<8;event++) for (unsigned len=0;len<9;len++) {
+        unsigned expected=i<5 && event==events[i] && len==strlen(tokens[i])? i+1 : 0;
+        if (ailig_module_main(719,cir_word(tokens[i],strlen(tokens[i])),
+                              ((uint64_t)event<<32)|len)!=expected) return 0;
+      }
+    return 1;
+}
+
 static int metadata(void) {
     const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
     char strings[sizeof src];
@@ -448,6 +507,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }
     if (!token_allocation_plans()) { fputs("invalid token/allocation plans\n",stderr); return 1; }
     if (!frame_address_plans()) { fputs("invalid frame/address plan\n",stderr); return 1; }

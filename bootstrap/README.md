@@ -1600,3 +1600,38 @@ a ação 495 seleciona as portas escalares. C ainda localiza tokens,
 formata texto, resolve endereços e executa o despacho dos programas.
 A serialização de parâmetros, funções e blocos conserva coordenação
 C residual. M10.1 continua reservado à otimização profunda.
+
+### M10-B — Assinaturas, parâmetros e agregados escalares
+
+Sete ações deslocam a coordenação das declarações escalares para AILIG,
+sem mudar os formatos de CIR nem a ABI do leitor. Os planos abaixo só
+são usados depois da validação da fonte. Valores fora dos limites são
+recusados antes da aritmética de ponteiros.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 671 | tokens, modo 0 bloco/1 função/2 exportada | índice do primeiro parâmetro no byte baixo, quantidade acima |
+| 679 | ordinal, tipo 0–2 + 3 se renomeado | código de vínculo baixo, programa JSON alto |
+| 687 | fim alto/início baixo, modo alto/limite baixo | próxima linha, incluindo end no modo função |
+| 695 | extensão de bloco, reservado zero | programa de emissão do bloco |
+| 703 | lista 0 assinatura/1 interface/2 itens de bloco/3 corpos, ordinal | programa com separador opcional e item |
+| 711 | estado de colisão, categoria de token 0–3 | 0 normal, 1 encontrou value, 2 renomear |
+| 719 | palavra, evento alto/comprimento baixo | 1 export, 2 value, 3 param, 4 dois-pontos, 5 seta, 0 outros |
+
+Planos inválidos retornam UINT64_MAX, exceto a classificação 719 que
+retorna zero para tokens não reconhecidos. A ação 671 aceita listas
+vazias e não vazias, incluindo o separador ausente no último parâmetro.
+A ação 679 preserva o código de vínculo com tipo nos dois bits baixos
+e posição do parâmetro (base um) acima. A ação 695 ordena os campos
+nome/operações/parâmetros/terminador e seu fechamento. A ação 703
+controla separadores e publicação de itens; a 687 verifica avanço e
+limites dos cabeçalhos. O host continua resolvendo os endereços,
+percorrendo linhas, ordenando blocos, alocando buffers e executando as
+instruções de emissão. A fixture aggregate_serialization.ailig cobre
+uma função sem parâmetros, blocos sem operações, parâmetros múltiplos,
+colisão entre value/param, chamada direta e referências renomeadas.
+
+O próximo recorte é a emissão AMD64 e a validação/serialização CIR
+residual, incluindo a coordenação de estruturas freestanding (M4/M9).
+A auditoria de ligação ainda identifica os três serviços layout_*;
+M10.1 continua reservado à otimização profunda.

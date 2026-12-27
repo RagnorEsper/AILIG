@@ -77,7 +77,8 @@ def main():
     readers = (args.reference.resolve(strict=True), args.candidate.resolve(strict=True))
     if readers[0].samefile(readers[1]):
         parser.error("supply two distinct reader files")
-    fixtures = [ROOT / "ailig/examples/m9_record_copy.ailig",
+    fixtures = [ROOT / "tools/bootstrap/fixtures/aggregate_serialization.ailig",
+                ROOT / "ailig/examples/m9_record_copy.ailig",
                 ROOT / "ailig/examples/m4_stack_u64.ailig",
                 *sorted((ROOT / "bootstrap/storage").glob("*.ailig"))]
     if args.legacy_storage:

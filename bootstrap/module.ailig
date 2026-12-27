@@ -24,6 +24,24 @@ fn allocplan(count:u64,width:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+fn blockprogram(a_span:u64,b_reserved:u64) -> u64
+  block entry(a_span:u64,b_reserved:u64)
+    let two:u64 = 2
+    let max:u64 = 1048576
+    let zero:u64 = 0
+    let low:bool = u64.le two a_span
+    let high:bool = u64.le a_span max
+    let known:bool = u64.eq b_reserved zero
+    let range:bool = call logicaland low high
+    let valid:bool = call logicaland range known
+    branch valid then emit() else bad()
+  block emit()
+    let result:u64 = 354176980631581
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn chunkplan(extent:u64,state:u64) -> u64
   block entry(extent:u64,state:u64)
     let bits:u32 = 32
@@ -4267,6 +4285,100 @@ fn glyph(base:u64,n:u64) -> u64
   block alphahex(value:u64)
     return value
 end
+fn headerplan(a_count:u64,b_mode:u64) -> u64
+  block entry(a_count:u64,b_mode:u64)
+    let max:u64 = 1048576
+    let bounded:bool = u64.le a_count max
+    let two:u64 = 2
+    let known:bool = u64.le b_mode two
+    let valid:bool = call logicaland bounded known
+    branch valid then select(a_count,b_mode) else bad()
+  block select(a_count:u64,b_mode:u64)
+    let zero:u64 = 0
+    let three:u64 = 3
+    let four:u64 = 4
+    let blockhead:bool = u64.eq b_mode zero
+    branch blockhead then check(a_count,three,four) else function(a_count,b_mode)
+  block function(a_count:u64,b_mode:u64)
+    let two:u64 = 2
+    let five:u64 = 5
+    let first:u64 = u64.add.wrapping b_mode two
+    let base:u64 = u64.add.wrapping b_mode five
+    jump check(a_count,first,base)
+  block check(a_count:u64,b_first:u64,c_base:u64)
+    let enough:bool = u64.le c_base a_count
+    branch enough then shape(a_count,b_first,c_base) else bad()
+  block shape(a_count:u64,b_first:u64,c_base:u64)
+    let span:u64 = u64.sub.wrapping a_count c_base
+    let zero:u64 = 0
+    let empty:bool = u64.eq span zero
+    branch empty then pack(span,b_first) else nonempty(span,b_first)
+  block nonempty(a_span:u64,b_first:u64)
+    let one:u64 = 1
+    let fourspan:u64 = u64.add.wrapping a_span one
+    let mask:u64 = 3
+    let rem:u64 = u64.and fourspan mask
+    let zero:u64 = 0
+    let exact:bool = u64.eq rem zero
+    branch exact then pack(fourspan,b_first) else bad()
+  block pack(a_span:u64,b_first:u64)
+    let shift:u32 = 6
+    let high:u64 = u64.shl a_span shift
+    let result:u64 = u64.or high b_first
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn headertoken(a_word:u64,b_meta:u64) -> u64
+  block entry(a_word:u64,b_meta:u64)
+    jump test0(a_word,b_meta)
+  block test0(a_word:u64,b_meta:u64)
+    let key:u64 = 128034844735589
+    let expected:u64 = 4294967302
+    let a:bool = u64.eq a_word key
+    let b:bool = u64.eq b_meta expected
+    let valid:bool = call logicaland a b
+    let result:u64 = 1
+    branch valid then done(result) else test1(a_word,b_meta)
+  block test1(a_word:u64,b_meta:u64)
+    let key:u64 = 435761734006
+    let expected:u64 = 4294967301
+    let a:bool = u64.eq a_word key
+    let b:bool = u64.eq b_meta expected
+    let valid:bool = call logicaland a b
+    let result:u64 = 2
+    branch valid then done(result) else test2(a_word,b_meta)
+  block test2(a_word:u64,b_meta:u64)
+    let key:u64 = 469786321264
+    let expected:u64 = 4294967301
+    let a:bool = u64.eq a_word key
+    let b:bool = u64.eq b_meta expected
+    let valid:bool = call logicaland a b
+    let result:u64 = 3
+    branch valid then done(result) else test3(a_word,b_meta)
+  block test3(a_word:u64,b_meta:u64)
+    let key:u64 = 58
+    let expected:u64 = 12884901889
+    let a:bool = u64.eq a_word key
+    let b:bool = u64.eq b_meta expected
+    let valid:bool = call logicaland a b
+    let result:u64 = 4
+    branch valid then done(result) else test4(a_word,b_meta)
+  block test4(a_word:u64,b_meta:u64)
+    let key:u64 = 15917
+    let expected:u64 = 17179869186
+    let a:bool = u64.eq a_word key
+    let b:bool = u64.eq b_meta expected
+    let valid:bool = call logicaland a b
+    let result:u64 = 5
+    branch valid then done(result) else unknown()
+  block done(a_result:u64)
+    return a_result
+  block unknown()
+    let zero:u64 = 0
+    return zero
+end
 fn inputfmt(a:u64,b:u64) -> u64
   block entry(a:u64,b:u64)
     jump test0(a,b)
@@ -4640,6 +4752,56 @@ fn jsontransition(c:u64,packed:u64) -> u64
   block invalidframe()
     let zero:u64 = 0
     return zero
+end
+fn listprogram(a_kind:u64,b_index:u64) -> u64
+  block entry(a_kind:u64,b_index:u64)
+    let max:u64 = 1048576
+    let bounded:bool = u64.lt b_index max
+    branch bounded then select(a_kind,b_index) else bad()
+  block select(a_kind:u64,b_index:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let two:u64 = 2
+    let three:u64 = 3
+    let sig:bool = u64.eq a_kind zero
+    branch sig then primitive(b_index) else field(a_kind,b_index)
+  block primitive(a_index:u64)
+    let item:u64 = 64
+    jump prefix(item,a_index)
+  block field(a_kind:u64,b_index:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let three:u64 = 3
+    let interface:bool = u64.eq a_kind one
+    branch interface then declaration(b_index) else checkbody(a_kind,b_index)
+  block declaration(a_index:u64)
+    let item:u64 = 34
+    jump prefix(item,a_index)
+  block checkbody(a_kind:u64,b_index:u64)
+    let two:u64 = 2
+    let three:u64 = 3
+    let isblock:bool = u64.eq a_kind two
+    let body:bool = u64.eq a_kind three
+    let valid:bool = call logicalor isblock body
+    branch valid then element(b_index) else bad()
+  block element(a_index:u64)
+    let item:u64 = 65
+    jump prefix(item,a_index)
+  block prefix(a_item:u64,b_index:u64)
+    let zero:u64 = 0
+    let first:bool = u64.eq b_index zero
+    branch first then done(a_item) else comma(a_item)
+  block comma(a_item:u64)
+    let eight:u32 = 8
+    let three:u64 = 3
+    let high:u64 = u64.shl a_item eight
+    let result:u64 = u64.or high three
+    return result
+  block done(a_item:u64)
+    return a_item
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
 end
 fn literaltrim(byte:u64,remaining:u64) -> u64
   block entry(byte:u64,remaining:u64)
@@ -5186,9 +5348,58 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block serialtokenop(action:u64,first:u64,second:u64)
     let code:u64 = 663
     let match:bool = u64.eq action code
-    branch match then serialtokenrun(first,second) else dispatchkey(action,first,second)
+    branch match then serialtokenrun(first,second) else headerplanop(action,first,second)
   block serialtokenrun(first:u64,second:u64)
     let result:u64 = call serialtoken second first
+    return result
+  block headerplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 671
+    let match:bool = u64.eq action code
+    branch match then headerplanrun(first,second) else parameterplanop(action,first,second)
+  block headerplanrun(first:u64,second:u64)
+    let result:u64 = call headerplan first second
+    return result
+  block parameterplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 679
+    let match:bool = u64.eq action code
+    branch match then parameterplanrun(first,second) else serialrowop(action,first,second)
+  block parameterplanrun(first:u64,second:u64)
+    let result:u64 = call parameterplan first second
+    return result
+  block serialrowop(action:u64,first:u64,second:u64)
+    let code:u64 = 687
+    let match:bool = u64.eq action code
+    branch match then serialrowrun(first,second) else blockprogramop(action,first,second)
+  block serialrowrun(first:u64,second:u64)
+    let result:u64 = call serialrow first second
+    return result
+  block blockprogramop(action:u64,first:u64,second:u64)
+    let code:u64 = 695
+    let match:bool = u64.eq action code
+    branch match then blockprogramrun(first,second) else listprogramop(action,first,second)
+  block blockprogramrun(first:u64,second:u64)
+    let result:u64 = call blockprogram first second
+    return result
+  block listprogramop(action:u64,first:u64,second:u64)
+    let code:u64 = 703
+    let match:bool = u64.eq action code
+    branch match then listprogramrun(first,second) else renameplanop(action,first,second)
+  block listprogramrun(first:u64,second:u64)
+    let result:u64 = call listprogram first second
+    return result
+  block renameplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 711
+    let match:bool = u64.eq action code
+    branch match then renameplanrun(first,second) else headertokenop(action,first,second)
+  block renameplanrun(first:u64,second:u64)
+    let result:u64 = call renameplan first second
+    return result
+  block headertokenop(action:u64,first:u64,second:u64)
+    let code:u64 = 719
+    let match:bool = u64.eq action code
+    branch match then headertokenrun(first,second) else dispatchkey(action,first,second)
+  block headertokenrun(first:u64,second:u64)
+    let result:u64 = call headertoken first second
     return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -6996,6 +7207,49 @@ fn outputfmt(a:u64,b:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+fn parameterplan(a_index:u64,b_flags:u64) -> u64
+  block entry(a_index:u64,b_flags:u64)
+    let limit:u64 = 262144
+    let bounded:bool = u64.lt a_index limit
+    let max:u64 = 5
+    let known:bool = u64.le b_flags max
+    let valid:bool = call logicaland bounded known
+    branch valid then plan(a_index,b_flags) else bad()
+  block plan(a_index:u64,b_flags:u64)
+    let three:u64 = 3
+    let type:u64 = u64.rem b_flags three
+    let rename:bool = u64.le three b_flags
+    let one:u64 = 1
+    let four:u64 = 4
+    let pos:u64 = u64.add.wrapping a_index one
+    let base:u64 = u64.mul.wrapping pos four
+    let code:u64 = u64.add.wrapping base type
+    branch rename then named(a_index,code) else original(a_index,code)
+  block named(a_index:u64,b_code:u64)
+    let seq:u64 = 2587
+    jump prefix(a_index,b_code,seq)
+  block original(a_index:u64,b_code:u64)
+    let seq:u64 = 2588
+    jump prefix(a_index,b_code,seq)
+  block prefix(a_index:u64,b_code:u64,c_seq:u64)
+    let zero:u64 = 0
+    let first:bool = u64.eq a_index zero
+    branch first then pack(b_code,c_seq) else comma(b_code,c_seq)
+  block comma(a_code:u64,b_seq:u64)
+    let eight:u32 = 8
+    let three:u64 = 3
+    let rest:u64 = u64.shl b_seq eight
+    let program:u64 = u64.or rest three
+    jump pack(a_code,program)
+  block pack(a_code:u64,b_seq:u64)
+    let shift:u32 = 32
+    let high:u64 = u64.shl b_seq shift
+    let result:u64 = u64.or high a_code
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn portplan(count:u64,index:u64) -> u64
   block entry(count:u64,index:u64)
     let one:u64 = 1
@@ -7029,6 +7283,40 @@ fn prepend(acc:u64,n:u64) -> u64
     let rest:u64 = u64.shl acc bits
     let result:u64 = u64.or rest byte
     return result
+end
+fn renameplan(a_state:u64,b_tag:u64) -> u64
+  block entry(a_state:u64,b_tag:u64)
+    let two:u64 = 2
+    let three:u64 = 3
+    let valid:bool = u64.le a_state two
+    let known:bool = u64.le b_tag three
+    let allowed:bool = call logicaland valid known
+    branch allowed then check(a_state,b_tag) else bad()
+  block check(a_state:u64,b_tag:u64)
+    let zero:u64 = 0
+    let two:u64 = 2
+    let seen:bool = u64.eq a_state zero
+    let valuekey:bool = u64.eq b_tag two
+    let promote:bool = call logicaland seen valuekey
+    branch promote then one() else paramcheck(a_state,b_tag)
+  block paramcheck(a_state:u64,b_tag:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let value:bool = u64.eq a_state one
+    let param:bool = u64.eq b_tag three
+    let promote:bool = call logicaland value param
+    branch promote then two() else done(a_state)
+  block one()
+    let result:u64 = 1
+    return result
+  block two()
+    let result:u64 = 2
+    return result
+  block done(a_state:u64)
+    return a_state
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
 end
 fn rowextent(bytes:u64,count:u64) -> u64
   block entry(bytes:u64,count:u64)
@@ -7122,6 +7410,37 @@ fn safetext(byte:u64,event:u64) -> u64
   block no()
     let zero:u64 = 0
     return zero
+end
+fn serialrow(a_pair:u64,b_bound:u64) -> u64
+  block entry(a_pair:u64,b_bound:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let current:u64 = u64.and a_pair mask
+    let stop:u64 = u64.shr a_pair shift
+    let limit:u64 = u64.and b_bound mask
+    let mode:u64 = u64.shr b_bound shift
+    let max:u64 = 1048576
+    let one:u64 = 1
+    let bounded:bool = u64.le limit max
+    let known:bool = u64.le mode one
+    let valid:bool = call logicaland bounded known
+    branch valid then check(current,stop,limit,mode) else bad()
+  block check(a_current:u64,b_stop:u64,c_limit:u64,d_mode:u64)
+    let one:u64 = 1
+    let first:u64 = u64.add.wrapping a_current one
+    let nonempty:bool = u64.lt first b_stop
+    let inside:bool = u64.le b_stop c_limit
+    let valid:bool = call logicaland nonempty inside
+    branch valid then advance(b_stop,c_limit,d_mode) else bad()
+  block advance(a_stop:u64,b_limit:u64,c_mode:u64)
+    let next:u64 = u64.add.wrapping a_stop c_mode
+    let valid:bool = u64.le next b_limit
+    branch valid then done(next) else bad()
+  block done(a_next:u64)
+    return a_next
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
 end
 fn serialtoken(meta:u64,word:u64) -> u64
   block entry(meta:u64,word:u64)

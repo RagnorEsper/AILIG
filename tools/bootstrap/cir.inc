@@ -397,14 +397,41 @@ static void type_end(struct cir_type *type) {
         seal(&type->json, type->json.len - 1, HASH_TYPE, type->hash);
 }
 
+/* Bounded plans are computed in AILIG before any pointer arithmetic. */
+static unsigned header_token(tok t) {
+    return (unsigned)ailig_module_main(719,token_word(t),
+                    ((uint64_t)token_event(t)<<32)|token_length(t));
+}
+
+static uint64_t header_plan(const struct token_row *row, unsigned block) {
+    unsigned mode=block ? 0 : 1+(header_token(row->tokens)==1);
+    return ailig_module_main(671,row_count(row),mode);
+}
+
+static size_t serial_next(const struct layout *l,size_t current,size_t limit,unsigned function) {
+    if (current>=limit || limit>l->used) return SIZE_MAX;
+    uint64_t pair=((uint64_t)row_next(l->rows+current)<<32)|current;
+    uint64_t next=ailig_module_main(687,pair,((uint64_t)function<<32)|limit);
+    return next==UINT64_MAX ? SIZE_MAX : (size_t)next;
+}
+
+/* The list program chooses the separator and item action. The host
+   consumes the item opcode only after checking it matches the service. */
+static int list_item(struct json_buf *b,unsigned kind,size_t ordinal,unsigned item) {
+    uint64_t seq=ailig_module_main(703,kind,ordinal);
+    if ((seq&255)==3) { emit_node(b,3); seq>>=8; }
+    if (seq!=item) { b->error=-1; return 0; }
+    return !b->error;
+}
+
 /* Collect every scalar in declarations before emitting the sorted interface. */
 static int collect_scalars(const struct layout *l, struct cir_type *scalars) {
     for (size_t i = 0; i < l->used; ++i) {
         const struct token_row *row = &l->rows[i];
         for (size_t j = 1; j < row_count(row); ++j) {
             tok prev = row->tokens + j - 1, t = prev + 1;
-            if (!(token_event(prev) == 4 || (token_event(prev) == 3 && token_length(prev) == 1 &&
-                                      prev->text[0] == ':'))) continue;
+            unsigned tag=header_token(prev);
+            if (tag!=4 && tag!=5) continue;
             int id = scalar_id(t);
             if (id < 0) return -1;
             if (!scalars[id].json.len) {
@@ -420,15 +447,16 @@ static int collect_scalars(const struct layout *l, struct cir_type *scalars) {
 
 static int signature_type(const struct token_row *row, struct cir_type *sig) {
     tok t = row->tokens;
-    size_t first = keyword(t, "export") ? 4 : 3;
-    if (row_count(row) < first + 3 || scalar_id(t + row_count(row) - 1) < 0) return -1;
+    uint64_t plan=header_plan(row,0);
+    if (plan==UINT64_MAX || scalar_id(t+row_count(row)-1)<0) return -1;
+    size_t first=plan&255, count=plan>>8;
     struct json_buf *b = &sig->json;
     type_begin(b,DOC_SCALAR);
     emit_node(b,2);
-    for (size_t j = first; j < row_count(row) - 3; j += 4) {
-        if (j + 2 >= row_count(row) - 3 || scalar_id(t + j + 2) < 0) return -1;
-        if (j != first) emit_node(b,3);
-        primitive(b, t + j + 2);
+    for (size_t j=0;j<count && !b->error;j++) {
+        tok type=t+first+4*j+2;
+        if (scalar_id(type)<0) return -1;
+        if (list_item(b,0,j,64)) primitive(b,type);
     }
     emit_node(b,4);
     primitive(b, t + row_count(row) - 1);
@@ -577,39 +605,56 @@ static void emit_block(struct json_buf *b, const struct layout *l, size_t start,
                        const struct cir_type *types) {
     const struct token_row *h = l->rows + start;
     tok t = h->tokens;
-    size_t term = row_next(h) - 1;
+    size_t next=serial_next(l,start,l->used,0);
+    uint64_t shape=header_plan(h,1);
+    if (next==SIZE_MAX || shape==UINT64_MAX) { b->error=-1; return; }
+    size_t term=next-1, first=shape&255, count=shape>>8;
+    uint64_t program=ailig_module_main(695,next-start,0);
+    if (program==UINT64_MAX) { b->error=-1; return; }
     struct wires w = {scope_new(), types, 0};
     if (!w.ids) { b->error = -2; return; }
-    int value = 0;
-    for (size_t i = 3; i < row_count(h) - 1; i += 4)
-        if (keyword(t + i, "value")) value = 1;
-    for (size_t i = start + 1; value && i < term; ++i)
-        if (keyword(l->rows[i].tokens + 1, "param")) w.rename = 1;
-
-    struct json_buf params = {0};
-    for (size_t i = 3; i < row_count(h) - 1; i += 4) {
-        if (i + 2 >= row_count(h) - 1) { b->error = -1; break; }
-        int id = scalar_id(t + i + 2);
-        unsigned index = (unsigned)(i - 3) / 4;
-        if (id < 0 || scope_put(w.ids, t[i].text, token_length(t+i), 4 * (index + 1) + id) != 1) {
-            b->error = -1;
-            break;
+    uint64_t rename=0;
+    for (size_t j=0;j<count && !rename;j++) {
+        unsigned tag=header_token(t+first+4*j);
+        rename=ailig_module_main(711,rename,tag==2 ? tag : 0);
+    }
+    for (size_t i=start+1;rename==1 && i<term;i++) {
+        unsigned tag=header_token(l->rows[i].tokens+1);
+        rename=ailig_module_main(711,rename,tag==3 ? tag : 0);
+    }
+    w.rename=rename==2;
+    struct json_buf params={0};
+    for (size_t j=0;j<count && !b->error && !params.error;j++) {
+        tok name=t+first+4*j;
+        int id=scalar_id(name+2);
+        uint64_t plan=id<0 ? UINT64_MAX : ailig_module_main(679,j,(unsigned)id+3*w.rename);
+        if (plan==UINT64_MAX || scope_put(w.ids,name->text,token_length(name),(uint32_t)plan)!=1) {
+            b->error=-1; break;
         }
-        if (index) emit_node(&params,3);
-        if (w.rename) emit_node(&params,27, index);
-        else emit_node(&params,28, TEXT(t + i));
-        emit_node(&params,10, types[id].hash);
+        for (uint64_t seq=plan>>32;seq && !params.error;seq>>=8) {
+            switch (seq&255) {
+            case 3: emit_node(&params,3); break;
+            case 27: emit_node(&params,27,(unsigned)j); break;
+            case 28: emit_node(&params,28,TEXT(name)); break;
+            case 10: emit_node(&params,10,types[id].hash); break;
+            default: params.error=-1; break;
+            }
+        }
     }
-    emit_node(b,29, TEXT(t + 1));
-    for (size_t i = start + 1; !b->error && i < term; ++i) {
-        if (i > start + 1) emit_node(b,3);
-        emit_op(b, &w, &l->rows[i]);
+    for (;program && !b->error;program>>=8) {
+        switch (program&255) {
+        case 29: emit_node(b,29,TEXT(t+1)); break;
+        case 64:
+            for (size_t i=start+1;!b->error && i<term;i++) {
+                if (list_item(b,2,i-start-1,65)) emit_op(b,&w,&l->rows[i]);
+            }
+            break;
+        case 30: case 31: case 1: emit_node(b,(unsigned)(program&255)); break;
+        case 65: if (params.len || params.error) append_json(b,&params); break;
+        case 66: emit_term(b,&w,&l->rows[term]); break;
+        default: b->error=-1; break;
+        }
     }
-    emit_node(b,30);
-    if (params.len || params.error) append_json(b, &params);
-    emit_node(b,31);
-    if (!b->error) emit_term(b, &w, &l->rows[term]);
-    emit_node(b,1);
     discard_json(&params);
     scope_free(w.ids);
 }
@@ -661,7 +706,11 @@ static void finish_body(struct json_buf *body, enum document_kind kind,
 static int emit_interface(const struct layout *l, tok module, struct cir_type *types,
                           struct json_buf *interface, struct json_buf *entries) {
     size_t n = 0;
-    for (size_t i = 0; i < l->used; i = row_next(l->rows+(i)) + 1) ++n;
+    for (size_t i=0;i<l->used;) {
+        i=serial_next(l,i,l->used,1);
+        if (i==SIZE_MAX) return -1;
+        ++n;
+    }
     struct cir_type *signatures = table_new(n, sizeof(*signatures));
     const struct cir_type **sorted = table_new(n + 3, sizeof(*sorted));
     if (!sorted || !signatures) {
@@ -673,17 +722,16 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
     emit_node(interface,33);
     int status = 0;
     size_t pos = 3;
-    for (size_t i = 0; i < l->used; i = row_next(l->rows+(i)) + 1) {
+    for (size_t i=0;i<l->used;i=serial_next(l,i,l->used,1)) {
         const struct token_row *h = l->rows + i;
-        int exported = keyword(h->tokens, "export");
+        int exported = header_token(h->tokens)==1;
         tok name = h->tokens + 1 + exported;
         struct cir_type *sig = signatures + (pos - 3);
         sorted[pos++] = sig;
         status = signature_type(h, sig);
         if (status) goto done;
-        if (i) emit_node(interface,3);
-        emit_node(interface,34,
-             exported ? "true" : "false", TEXT(name), sig->hash);
+        if (list_item(interface,1,pos-4,34))
+            emit_node(interface,34,exported ? "true" : "false",TEXT(name),sig->hash);
         if (exported) emit_node(entries,35, entries->len ? "," : "", TEXT(name));
     }
     emit_node(interface,36, TEXT(module));
@@ -699,19 +747,24 @@ done:
 static void emit_body(struct json_buf *body, const struct layout *l, size_t start,
                       const struct cir_type *types, const struct json_buf *interface) {
     const struct token_row *h = l->rows + start;
-    tok name = h->tokens + 1 + keyword(h->tokens, "export");
-    size_t n = 0;
-    for (size_t i = start + 1; i < row_next(h); i = row_next(l->rows+(i))) ++n;
+    tok name=h->tokens+1+(header_token(h->tokens)==1);
+    size_t end=serial_next(l,start,l->used,1);
+    if (end==SIZE_MAX) { body->error=-1; return; }
+    size_t stop=end-1, n=0;
+    for (size_t i=start+1;i<stop;) {
+        i=serial_next(l,i,stop,0);
+        if (i==SIZE_MAX) { body->error=-1; return; }
+        ++n;
+    }
     struct cir_block *blocks = table_new(n, sizeof(*blocks));
     if (!blocks) { body->error = -2; return; }
     size_t j = 0;
-    for (size_t i = start + 1; i < row_next(h); i = row_next(l->rows+(i)))
+    for (size_t i=start+1;i<stop;i=serial_next(l,i,stop,0))
         blocks[j++] = (struct cir_block){l->rows[i].tokens + 1, i};
     cir_sort(blocks, n, sizeof(*blocks), by_name);
     emit_node(body,37);
     for (size_t i = 0; i < n && !body->error; ++i) {
-        if (i) emit_node(body,3);
-        emit_block(body, l, blocks[i].start, types);
+        if (list_item(body,2,i,65)) emit_block(body,l,blocks[i].start,types);
     }
     temp_release(blocks,(n)*sizeof(*blocks));
     emit_node(body,19);
@@ -747,12 +800,14 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
     if (!status) status = emit_interface(l, &module, types, &interface, &entries);
     if (status) goto done;
     emit_node(&linked,38);
-    for (size_t i = 0; i < l->used && !linked.error; i = row_next(l->rows+(i)) + 1) {
-        struct json_buf body = {0};
-        emit_body(&body, l, i, types, &interface);
-        if (i) emit_node(&linked,3);
-        append_json(&linked, &body);
+    for (size_t i=0,j=0;i<l->used && !linked.error;j++) {
+        size_t next=serial_next(l,i,l->used,1);
+        if (next==SIZE_MAX) { linked.error=-1; break; }
+        struct json_buf body={0};
+        emit_body(&body,l,i,types,&interface);
+        if (list_item(&linked,3,j,65)) append_json(&linked,&body);
         discard_json(&body);
+        i=next;
     }
     finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;

@@ -878,3 +878,19 @@ Reconstrução M9: duas séries limpas, cinco leitores idênticos
 910 comparações com leitor anterior, 910 com host portátil, 41 testes
 focados e auditoria dos recortes nos cinco leitores passaram.
 Os 12 workflows de aa691fe passaram antes desta mudança.
+
+## 2026-12-27 — M10-B, serialização de agregados escalares
+
+Base 5350a98. Ações 671, 679, 687, 695, 703, 711 e 719 transferem
+planos de assinatura, vínculos, intervalos, programas de emissão e
+colisões de nomes dos parâmetros. A fixture escalar independente e
+oráculos de fronteira cobrem listas vazias, múltiplas, tipos, limites,
+colisão value/param, visibilidade e avanço inválido.
+A reconstrução com o ZIP M9 fixado passou em duas execuções limpas;
+cinco leitores ELF idênticos (sha256
+2717f101a650493c9164d70665be805e2a3b9a3bdf5c6d5a62f479c4a4ae2cad).
+1.003 comparações do corpus com o leitor anterior e 640 mutações de
+CIR inválido passaram; audit_buffers.py aprovou os cinco leitores.
+As três importações layout_* permanecem, sem símbolos indefinidos no
+ELF completamente ligado. O M10 permanece aberto; a próxima etapa é
+emissão AMD64 e coordenação residual de validação/serialização.

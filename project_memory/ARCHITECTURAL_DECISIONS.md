@@ -274,3 +274,14 @@ otimização após a autonomia do M10.
 
 Os programas são sequências de códigos fixos, não formatos obtidos de
 entrada. Os índices de branch são verificados antes de formar ponteiros.
+
+## 2026-12-27 — Agregados escalares por planos delimitados
+
+**Decisão:** usar planos AILIG para as formas de assinaturas, os vínculos
+e programas de parâmetros, o avanço entre cabeçalhos e os programas
+de listas/blocos. O host materializa somente os índices já delimitados e
+presta os serviços de acesso, ordenação, alocação e formatação.
+A regra histórica de renomear parâmetros quando value e param colidem
+permanece inalterada. Preservar a representação canônica e testar contra
+o leitor anterior. Não confundir a migração com independência de C;
+os três serviços layout_* ainda são necessários.

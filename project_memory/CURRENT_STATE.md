@@ -75,3 +75,17 @@ executa os códigos. As três importações layout_* permanecem.
 Próximo passo: parâmetros, blocos e funções, validação/serialização
 residual e materialização de ponteiros. M10.1 permanece reservado à
 otimização após a autonomia do M10.
+
+## 2026-12-27 — M10-B, serialização de agregados
+
+Base 5350a98. Ações 671/679 dimensionam assinaturas e codificam vínculos
+e emissão de parâmetros; 687 valida avanço e limites entre linhas;
+695/703 fornecem os programas de blocos e listas; 711/719 classificam
+as colisões de nomes e os tokens de cabeçalhos. O CIR canônico e a ABI
+permanecem os mesmos. C ainda materializa ponteiros, percorre linhas,
+ordena blocos, aloca buffers, resolve vínculos e aplica os programas.
+As três importações layout_* permanecem. Continuar a migração pela
+emissão AMD64, pelos validadores e esquemas residuais M4/M9.
+M10.1 continua reservado à otimização profunda pós-M10.
+
+Execute from_m9.sh, test_json.c e compare_readers.py --cir-mutations.
