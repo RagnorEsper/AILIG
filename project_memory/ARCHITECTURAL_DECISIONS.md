@@ -188,3 +188,14 @@ de cada formato sem ser ligada ao executável nativo. A ação 519 controla
 os tipos, portas e efeitos da operação de memória. Argumentos variáveis,
 ponteiros, buffers e percurso continuam no controlador C. Nenhuma mudança
 na semântica ou no escopo aceito. M10.1 permanece posterior ao M10.
+
+
+## 2026-12-26 — M10-B, ABI de armazenamento e estado SHA-256
+
+Usar referências de extensão real: uma célula para valores u64 isolados
+e 258 palavras efetivamente reservadas para o SHA e as tabelas de tipos.
+Não expor um ponteiro de célula como um vetor maior. As quatro rotinas são
+compiladas pelo leitor e ligadas nos estágios posteriores à semente.
+A permutação usa shapermute com ABI escalar explícita. C conserva a
+coordenação, a reserva e o percurso; manter o SHA portátil como oráculo.
+M10.1 tratará o desempenho sem antecipar a campanha de otimização.

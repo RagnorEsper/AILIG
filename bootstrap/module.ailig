@@ -6592,6 +6592,30 @@ fn shapadding(first:u64,second:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+export fn shapermute(first:u64,mode:u64,second:u64) -> u64
+  block entry(first:u64,mode:u64,second:u64)
+    let zero:u64 = 0
+    let low:bool = u64.eq mode zero
+    branch low then pack(first,second) else choose(first,mode,second)
+  block choose(first:u64,mode:u64,second:u64)
+    let one:u64 = 1
+    let high:bool = u64.eq mode one
+    branch high then upper(first,second) else bad()
+  block upper(first:u64,second:u64)
+    let shift:u32 = 32
+    let value:u64 = u64.shr first shift
+    jump pack(value,second)
+  block pack(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let low:u64 = u64.and first mask
+    let high:u64 = u64.shl second shift
+    let value:u64 = u64.or low high
+    return value
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 export fn sharound(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64) -> u64
   block entry(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64)
     let mask:u64 = 4294967295

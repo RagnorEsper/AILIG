@@ -450,15 +450,17 @@ prefixos dos cinco campos de resumo da CIR. As ações 399 a 439 calculam a expa
 estado e o tamanho preenchido do SHA-256. A ação 447 fornece os 15
 fragmentos canônicos dos descritores, interfaces, corpos e módulos.
 As ações 455 e 463 fornecem constantes, estado inicial e bytes de
-preenchimento. Três entradas diretas reduzem o custo do SHA-256. C
-mantém o percurso das regiões, os arrays de palavras e a permutação
-do estado. As ações 471 a 503 fornecem 39 formatos de nós escalares,
+preenchimento. Entradas diretas controlam as operações SHA-256. As palavras das
+constantes, expansão e estado persistente usam slot_read/slot_write;
+shapermute controla a permutação dos pares. C mantém o percurso de
+regiões e rodadas, a leitura dos bytes e a coordenação do estado de trabalho. As ações 471 a 503 fornecem 39 formatos de nós escalares,
 planejam aridade e referências, selecionam portas e rejeitam bytes
 inseguros. A ação 511 fornece 79 formatos de fonte, CIR e assembly
 dos recortes de memória e registros M4/M9. A ação 519 planeja os
 resultados, portas, efeitos e alocação das operações de memória.
 Continuar a coordenação dos nós, a serialização e o acesso às tabelas. O desempenho do SHA-256 será
-tratado no M10.1. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+tratado no M10.1. cell_read/cell_write leem e gravam os valores dos escopos e os resultados
+da API de registros; a inserção, reorganização e outros acessos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

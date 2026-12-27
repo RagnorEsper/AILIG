@@ -190,16 +190,7 @@ static int m4_valid_name(const char *s) {
     return identifier(s) && !strpbrk(s,".-");
 }
 
-/* Stage zero alone needs these two direct accesses to compile their
-   replacements. All subsequent stages require the generated definitions. */
-_Static_assert(M4_MAX+2 == 258, "slot_read.ailig array extent");
-#ifdef AILIG_SEED_STORAGE
-static uint64_t ailig_slot_read(uint64_t *slots, uint64_t index) { return slots[index]; }
-static uint64_t ailig_slot_write(uint64_t *slots, uint64_t index, uint64_t value) { return slots[index]=value; }
-#else
-extern uint64_t ailig_slot_read(uint64_t *, uint64_t);
-extern uint64_t ailig_slot_write(uint64_t *, uint64_t, uint64_t);
-#endif
+_Static_assert(M4_MAX+2 == AILIG_SLOT_COUNT, "slot_read.ailig array extent");
 
 static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
     uint64_t offset=ailig_declaration_body(62,index,0,0,0);

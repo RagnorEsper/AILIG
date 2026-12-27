@@ -14,7 +14,7 @@ import zipfile
 DIGEST = "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439"
 EXPORTS = {
     "lexeme": ("scan",), "declaration": ("body", "signature"),
-    "value": ("main",), "flow": ("main",), "graph": ("main",), "module": ("main", "shafeed", "sharound", "shaschedule"),
+    "value": ("main",), "flow": ("main",), "graph": ("main",), "module": ("main", "shafeed", "shapermute", "sharound", "shaschedule"),
 }
 
 
@@ -55,7 +55,7 @@ def prepare(package, out):
             (out / f"{name}.s").write_bytes(("\n".join(lines) + "\n").encode())
             (out / f"{name}.json").write_bytes(canonical_bytes(linked))
         # These are compiled by the temporary reader, not the M9 package.
-        for name in ("slot_read", "slot_write"):
+        for name in ("slot_read", "slot_write", "cell_read", "cell_write"):
             path = f"bootstrap/storage/{name}.ailig"
             hashes.append(f"{hashlib.sha256((root / path).read_bytes()).hexdigest()}  {path}\n")
         (out / "sources.sha256").write_bytes("".join(hashes).encode())

@@ -1,0 +1,20 @@
+#ifndef AILIG_STORAGE_ABI_H
+#define AILIG_STORAGE_ABI_H
+#include <stdint.h>
+
+enum { AILIG_SLOT_COUNT = 258 };
+/* Stage zero alone needs direct accesses to compile the replacements.
+   Every later reader links the generated memory functions. Cell read is
+   observationally const; each call uses only the borrowed scalar cell. */
+#ifdef AILIG_SEED_STORAGE
+static inline uint64_t ailig_slot_read(uint64_t *slots,uint64_t index) { return slots[index]; }
+static inline uint64_t ailig_slot_write(uint64_t *slots,uint64_t index,uint64_t value) { return slots[index]=value; }
+static inline uint64_t ailig_cell_read(const uint64_t *cell,uint64_t unused) { (void)unused; return *cell; }
+static inline uint64_t ailig_cell_write(uint64_t *cell,uint64_t value) { return *cell=value; }
+#else
+extern uint64_t ailig_slot_read(uint64_t *,uint64_t);
+extern uint64_t ailig_slot_write(uint64_t *,uint64_t,uint64_t);
+extern uint64_t ailig_cell_read(const uint64_t *,uint64_t);
+extern uint64_t ailig_cell_write(uint64_t *,uint64_t);
+#endif
+#endif

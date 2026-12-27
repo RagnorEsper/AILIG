@@ -6,7 +6,7 @@ static const struct bootstrap_export {
 } exports_amd64[] = {
     {"lexeme","scan",3}, {"declaration","signature",3}, {"declaration","body",5},
     {"value","main",4}, {"flow","main",4}, {"graph","main",4}, {"module","main",3},
-    {"module","shafeed",2}, {"module","sharound",5}, {"module","shaschedule",2}
+    {"module","shafeed",2}, {"module","shapermute",3}, {"module","sharound",5}, {"module","shaschedule",2}
 };
 
 static const char *const arg_regs[] = {"%rdi","%rsi","%rdx","%rcx","%r8","%r9"};

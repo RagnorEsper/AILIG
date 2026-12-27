@@ -783,3 +783,15 @@ alocação das operações de memória (ação 519). Ver bootstrap/README.md e
 bootstrap/native-output-host.txt. Os três símbolos layout_* permanecem
 ligados ao controlador C. Próximo passo: percurso e acesso a tabelas e
 arrays e estado SHA-256. Não antecipar a otimização profunda do M10.1.
+
+
+## 2026-12-26 — M10-B, armazenamento de células e estado SHA-256
+
+Base ebfe55b. Adicionadas cell_read/cell_write, usadas pelos valores dos
+escopos e pelos resultados da API de registros. O SHA nativo usa um
+vetor real de 258 u64 e as rotinas de slot para constantes, expansão e
+estado persistente. A nova entrada shapermute executa a permutação dos
+pares de cada rodada. O estágio zero ainda utiliza acessos C para iniciar
+a tradução; os cinco leitores seguintes recompilam as quatro funções.
+Os três símbolos layout_* permanecem. O host mantém percurso, endereços,
+outros campos e composição dos bytes. Ver bootstrap/native-output-host.txt.

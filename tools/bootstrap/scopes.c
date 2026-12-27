@@ -1,6 +1,7 @@
 /* Native tables and DFS workspace for the pure bootstrap. */
 #include <stdint.h>
 #include "output.h"
+#include "storage_abi.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
@@ -152,7 +153,7 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     struct slot *p=&s->slots[s->used];
     memcpy(p->name,name,n);
     p->length=n;
-    p->value=value;
+    if (ailig_cell_write(&p->value,value)!=value) return -1;
     *entry=(uint32_t)++s->used;
     return 1;
 }
@@ -160,7 +161,7 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
 uint64_t scope_get(struct scope *s, const char *name, size_t n) {
     if (!s || !name || !n || n>NAME_LIMIT) return UINT64_MAX;
     struct slot *p=find(s,name,n);
-    return p ? p->value : UINT64_MAX;
+    return p ? ailig_cell_read(&p->value,0) : UINT64_MAX;
 }
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
@@ -293,7 +294,10 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     }
     if (scope_put(r->ids, name, len, n) != 1) return -1;
     if (count) memcpy(r->params + r->params_used, params, count * sizeof(*params));
-    r->items[n] = (struct signature){result, r->params_used, count};
+    struct signature *item=&r->items[n];
+    if (ailig_cell_write(&item->result,result)!=result) return -1;
+    item->first=(uint32_t)r->params_used;
+    item->count=(uint32_t)count;
     r->params_used += count;
     return 1;
 }
@@ -304,10 +308,10 @@ int records_get(struct records *r, const char *name, size_t len, uint64_t *resul
                 const struct parameter **params) {
     uint64_t id = scope_get(r->ids, name, len);
     if (id == UINT64_MAX) return -1;
-    struct signature s = r->items[id];
-    *result = s.result;
-    *params = s.count ? r->params + s.first : NULL;
-    return (int)s.count;
+    const struct signature *s=&r->items[id];
+    *result=ailig_cell_read(&s->result,0);
+    *params=s->count ? r->params+s->first : NULL;
+    return (int)s->count;
 }
 
 /* Once all declarations are known, stream each row directly into CSR. */

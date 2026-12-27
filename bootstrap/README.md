@@ -982,11 +982,12 @@ acessos para AILIG, mantendo a comparação com o backend de desenvolvimento.
 O ZIP M9 aceita o CIR das funções de memória, mas seu emissor não cobre
 referências emprestadas. Por isso, `from_m9.sh` liga os seis componentes
 escalares com `AILIG_SEED_STORAGE` apenas para criar um leitor temporário.
-Ele traduz [slot_read](storage/slot_read.ailig) e [slot_write](storage/slot_write.ailig).
+Ele traduz [slot_read](storage/slot_read.ailig), [slot_write](storage/slot_write.ailig),
+[cell_read](storage/cell_read.ailig) e [cell_write](storage/cell_write.ailig).
 O [script](../tools/bootstrap/compile_storage.sh) compara o assembly obtido
 da fonte e do CIR antes de renomear as entradas. A partir do estágio 1,
-os oito componentes são ligados sem essa opção. Cada leitor seguinte recompila
-as duas funções. O [registro](native-buffer-readers.txt) inclui os hashes dos cinco leitores.
+os dez componentes são ligados sem essa opção. Cada leitor seguinte recompila
+as quatro funções. O [registro](native-buffer-readers.txt) inclui os hashes dos cinco leitores.
 
 O host reserva 258 posições de 64 bits. Com dois parâmetros cabem até 256
 operações. Com três parâmetros cabem 255. A assinatura adicional aceita uma
@@ -1161,7 +1162,7 @@ O número de mapeamentos simultâneos também está sujeito aos limites do Linux
 
 A verificação de identidade lê os dois intervalos canônicos em torno do
 campo de integridade. Isso elimina uma alocação temporária do comprimento do
-CIR escalar, até 64 MiB. O SHA-256 usa aritmética em AILIG, com estado e acesso aos blocos em C.
+CIR escalar, até 64 MiB. O SHA-256 usa aritmética, acesso às palavras e permutação em AILIG, com percurso dos blocos em C.
 O teste de reentrada exercita crescimento, redução, preservação dos bytes,
 recusa por limite e falha do sistema sob restrição de espaço virtual.
 O teste de propriedade verifica separadamente o adaptador portátil e o
@@ -1309,7 +1310,7 @@ escolha, maioria, redução módulo 2^32 e soma do estado.
 | 439 | Tamanho em bytes, reservado | Comprimento com padding e comprimento da mensagem, até 64 MiB de entrada |
 | 447 | Identificador do fragmento de 0 a 14, índice de grupo de 0 a 15 | Até oito bytes ASCII little-endian. Zero encerra ou rejeita. |
 
-sha256.h mantém o acesso aos dois segmentos, os arrays de palavras,
+Na etapa inicial, sha256.h mantinha o acesso aos dois segmentos, os arrays de palavras,
 os oito registradores de estado e a escolha de palavra por índice.
 As ações 455 e 463 fornecem constantes e bytes de preenchimento. O caminho portátil preserva a implementação C de referência.
 Os vetores de test_arena.c foram calculados com hashlib e incluem
@@ -1339,14 +1340,14 @@ posições anteriores ao fim da entrada ou além do bloco final.
 As funções exportadas shaschedule, shafeed e sharound de bootstrap.module
 evitam despacho para as operações mais frequentes. sharound recebe cinco
 pares (a,b), (c,d), (e,f), (g,h) e (K,W). Retorna (novo a, novo e).
-A função chamadora ainda move as demais palavras e percorre os blocos.
+A função chamadora percorre os blocos. A permutação das palavras passou para shapermute na etapa seguinte.
 O código das ações anteriores continua disponível para compatibilidade.
 A conversão dinâmica u64 para u32 não é emitida pelo M9 fixado, por isso
 o byte de comprimento usa oito deslocamentos constantes.
 
-O emissor admite as três novas entradas públicas com assinaturas fixas.
+O emissor admite as entradas públicas SHA com assinaturas fixas.
 Uma função privada com o mesmo nome continua privada. A semente deve
-fornecer as três entradas e main. A comparação com o leitor anterior
+fornecer as quatro entradas SHA e main. A comparação com o leitor anterior
 usa --added-sha-exports, que permite exatamente as três declarações
 de símbolo e seus tamanhos no assembly de module. Todos os bytes de
 instruções são comparados.
@@ -1419,3 +1420,34 @@ A validação estrutural e de vida útil anterior continua obrigatória.
 Os controladores C ainda percorrem projeções e operações, coletam
 argumentos, mantêm tabelas e escrevem os buffers. A migração não amplia
 o subconjunto aceito, nem elimina os três símbolos layout_*.
+
+
+### M10-B — Células de tabelas e armazenamento SHA-256
+
+As duas novas funções de memória cell_read e cell_write operam sobre
+uma referência única de u64, com dois parâmetros ABI (referência e u64).
+A leitura ignora o segundo parâmetro; a escrita devolve o valor lido
+depois de gravá-lo. O leitor nativo usa essas funções para os valores de
+escopos e para os resultados armazenados/consultados pela API de registros.
+Não trata uma célula como um vetor de extensão inexistente. O C ainda
+aloca as estruturas, resolve seus endereços, percorre as tabelas e mantém
+outros acessos diretos. O adaptador de estágio zero é o único que fornece
+implementações C dessas quatro funções de armazenamento.
+
+O SHA nativo reserva um vetor real de 258 posições u64. As posições
+0–31 guardam pares de constantes, 32–95 guardam as palavras da expansão
+e 96–99 guardam os quatro pares do estado persistente. As leituras e
+escritas passam por slot_read e slot_write, sem indexação C destas regiões.
+A entrada pública shapermute(first, mode, second) devolve um par:
+modo 0 seleciona os 32 bits baixos de first, modo 1 seleciona os altos;
+os 32 bits baixos de second formam a metade alta. Outros modos retornam
+UINT64_MAX. As quatro atualizações de pares de cada rodada usam essa entrada.
+O controlador C ainda percorre os dois segmentos e as rodadas, compõe
+as palavras de entrada e mantém os pares de trabalho locais. O SHA
+portátil independente em C permanece como referência de correção.
+
+A comparação --added-permute permite unicamente os novos metadados
+do símbolo shapermute no assembly do módulo. Nenhuma instrução pode
+divergir. A suíte verifica as células com sentinelas adjacentes e os
+pares de permutação em 2.048 estados, além dos vetores SHA existentes.
+A otimização profunda permanece no M10.1.

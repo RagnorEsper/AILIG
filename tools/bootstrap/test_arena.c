@@ -151,6 +151,18 @@ static int check_plans(void) {
 }
 
 /* Fixed digests independently calculated from bytes i mod 256. */
+static int check_storage_cells(void) {
+    uint64_t guarded[]={UINT64_C(0x1122334455667788),0,UINT64_C(0x8877665544332211)};
+    for (unsigned i=0;i<256;i++) {
+        uint64_t value=UINT64_MAX-i*UINT64_C(0x0101010101010101);
+        if (ailig_cell_write(&guarded[1],value)!=value ||
+            ailig_cell_read(&guarded[1],i)!=value ||
+            guarded[0]!=UINT64_C(0x1122334455667788) ||
+            guarded[2]!=UINT64_C(0x8877665544332211)) return 0;
+    }
+    return 1;
+}
+
 static int check_sha(void) {
     unsigned char data[4096];
     char hex[65];
@@ -203,7 +215,10 @@ static int check_sha(void) {
         uint64_t step=ailig_module_main(423,sha_pair((uint32_t)choice,(uint32_t)words[4]),
                                        sha_pair(words[4]>>32,words[1]>>32));
         uint64_t expect=sha_pair((uint32_t)(step+majority),step>>32);
-        if (ailig_module_sharound(words[0],words[1],words[2],words[3],words[4])!=expect ||
+        if (ailig_module_shapermute(words[0],0,words[1])!=sha_pair((uint32_t)words[0],(uint32_t)words[1]) ||
+            ailig_module_shapermute(words[0],1,words[1])!=sha_pair(words[0]>>32,(uint32_t)words[1]) ||
+            ailig_module_shapermute(words[0],2,words[1])!=UINT64_MAX ||
+            ailig_module_sharound(words[0],words[1],words[2],words[3],words[4])!=expect ||
             ailig_module_shaschedule(words[0],words[1])!=ailig_module_main(399,words[0],words[1]) ||
             ailig_module_shafeed(words[0],words[1])!=ailig_module_main(431,words[0],words[1])) return 0;
     }
@@ -342,7 +357,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_node_plans() || !check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
+    if (!check_node_plans() || !check_storage_cells() || !check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

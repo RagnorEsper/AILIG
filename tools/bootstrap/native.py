@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = {
     "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5},
     "value": {"main": 4}, "flow": {"main": 4}, "graph": {"main": 4},
-    "module": {"main": 3, "shafeed": 2, "sharound": 5, "shaschedule": 2},
+    "module": {"main": 3, "shafeed": 2, "shapermute": 3, "sharound": 5, "shaschedule": 2},
 }
 
 
@@ -75,9 +75,9 @@ def build(directory, reader=None):
         cir[name] = hashlib.sha256(encoded).hexdigest()
         asm[name] = hashlib.sha256(code).hexdigest()
         parts.append(code)
-    # Independent development seed. Later passes must compile both memory
+    # Independent development seed. Later passes must compile all four memory
     # functions with the previous reader, just like the shell rebuild.
-    for name in ("slot_read", "slot_write"):
+    for name in ("slot_read", "slot_write", "cell_read", "cell_write"):
         raw = (ROOT / "bootstrap/storage" / f"{name}.ailig").read_bytes()
         if reader is None:
             from ailig import g_memory_0_4
