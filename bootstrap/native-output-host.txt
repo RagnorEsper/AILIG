@@ -1,4 +1,4 @@
-2026-12-26 | Linux x86-64 | base 81867e2
+2026-12-26 | Linux x86-64 | base 6d87a06
 sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 0000000000004d0a T ailig_declaration_body
 0000000000013f54 T ailig_declaration_signature
@@ -6,11 +6,11 @@ sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
 000000000001adf6 T ailig_graph_main
 0000000000001c6c T ailig_lexeme_scan
 0000000000021a55 T ailig_module_main
-000000000002b461 T ailig_module_shafeed
-000000000002c08f T ailig_module_sharound
-000000000002c1e0 T ailig_module_shaschedule
-000000000002c97d T ailig_slot_read
-000000000002c9da T ailig_slot_write
+000000000002f5ae T ailig_module_shafeed
+00000000000301dc T ailig_module_sharound
+000000000003032d T ailig_module_shaschedule
+0000000000030dd2 T ailig_slot_read
+0000000000030e2f T ailig_slot_write
 0000000000015324 T ailig_value_main
                  U layout_freestanding_source
                  U layout_process_cir
@@ -28,19 +28,12 @@ native slot_write	Output owned: 65 allocation failures checked	Output borrowed: 
 native slot_read	Output owned: 63 allocation failures checked	Output borrowed: 56 allocation failures checked
 native m4_stack_u64	Output owned: 60 allocation failures checked	Output borrowed: 54 allocation failures checked
 native m9_record_copy	Output owned: 80 allocation failures checked	Output borrowed: 73 allocation failures checked
-compare_readers.py --added-sha-exports PREVIOUS CURRENT
+compare_readers.py PREVIOUS CURRENT
 50 valid comparisons passed
 380 total comparisons passed
 compare_readers.py HOSTED CURRENT
 50 valid comparisons passed
 380 total comparisons passed
-10 M9 Rust and Python cases passed
-SHA-256 (1 MiB of repeating 0..255), five hashes per sample, three samples under concurrent builds
-fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83
-previous samples [0.194295, 0.350375, 0.39329] median 0.350375
-current samples [0.164279, 0.126764, 0.058634] median 0.126764
-portable samples [0.008602, 0.006513, 0.006497] median 0.006513
-reduction 0.6382047805922226
 nm -u scopes.o (-DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -O2 -std=c11)
                  U ailig_bucket
                  U ailig_declaration_body
@@ -70,8 +63,8 @@ Full reader, linked with -static -nostdlib
 Undefined symbols: 0
   Entry point address:               0x401a1a
 0000000000401a1a T _start
-0000000000410370 T layout_freestanding_source
-0000000000410420 T layout_process_cir
-00000000004143c0 T layout_validate_tokens
-Previous bytes: 284264
-Current bytes: 288512
+0000000000410560 T layout_freestanding_source
+0000000000410610 T layout_process_cir
+00000000004145c0 T layout_validate_tokens
+Previous bytes: 288512
+Current bytes: 309088

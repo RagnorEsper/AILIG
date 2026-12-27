@@ -410,8 +410,8 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
    acertos, erros, abstenções, regressões, tentativas, tempo, memória e tokens
    de entrada, saída e raciocínio quando disponíveis. Marcar dados ausentes
    e distinguir telemetria de inferência de contagens locais.
-3. **Otimização.** Priorizar gargalos medidos, repetir a mesma suíte e comparar
-   com a referência congelada. Exigir preservação da correção funcional.
+3. **Otimização (M10.1).** Após o M10, priorizar gargalos medidos, repetir a mesma suíte e comparar
+   com a referência autônoma congelada. Exigir preservação da correção funcional.
 4. **Versão 1.0.** Revalidar segurança, compatibilidade, instalação e
    proveniência no SHA candidato. Publicar apenas com os critérios de
    lançamento satisfeitos e as limitações documentadas.
@@ -452,8 +452,11 @@ fragmentos canônicos dos descritores, interfaces, corpos e módulos.
 As ações 455 e 463 fornecem constantes, estado inicial e bytes de
 preenchimento. Três entradas diretas reduzem o custo do SHA-256. C
 mantém o percurso das regiões, os arrays de palavras e a permutação
-do estado. Continuar a serialização dos nós e a composição via ponteiros.
-O desempenho do SHA-256 ainda precisa de otimização. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+do estado. As ações 471 a 503 fornecem 39 formatos de nós escalares,
+planejam aridade e referências, selecionam portas e rejeitam bytes
+inseguros. Continuar a composição de nós de memória e registros,
+a serialização e o acesso às tabelas. O desempenho do SHA-256 será
+tratado no M10.1. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.
@@ -466,6 +469,40 @@ semente deve dispensar C, libc, Python e Rust. Manter implementações externas
 como oráculos opcionais. Registrar uma reprodução independente por terceiros
 antes do aceite final. Montador e linker externos declarados e versionados
 podem permanecer até o M11.
+
+### M10.1 — Otimização do compilador autônomo — planejado
+
+Decisão de 26/12/2026. Concluir M10-A a M10-E antes da otimização
+profunda. Durante M10, permitir simplificações locais necessárias à
+migração, correção de regressões impeditivas e redução de chamadas
+redundantes diretamente relacionadas à autonomia. Registrar gargalos
+sem transformar o M10 em uma campanha de desempenho. M11 mantém seu
+escopo de infraestrutura e sua dependência técnica do M10.
+
+Após o aceite técnico do M10, congelar a primeira versão autônoma e
+usar o assembly de GCC e LLVM como referência de geração de código.
+Comparar programas semanticamente equivalentes, com mesma entrada,
+alvo, condições de execução e opções documentadas. Priorizar:
+
+1. Análise do assembly, perfil de execução, instruções, chamadas,
+   cargas e armazenamentos na pilha e tamanho do código.
+2. Alocação de registradores, eliminação de cópias e operações
+   redundantes, propagação de constantes e inlining.
+3. Otimização dos blocos e laços, seleção de instruções e reconhecimento
+   de padrões de rotação, operações aritméticas e de memória.
+4. Vetorização e extensões específicas da CPU, como SHA-NI, com caminhos
+   escalares equivalentes, seleção explícita de capacidades e testes.
+
+Preservar semântica, limites, erros, determinismo e rastreabilidade.
+Nenhuma otimização pode enfraquecer verificações exigidas pelo perfil.
+GCC e LLVM são referências opcionais de desenvolvimento e medição,
+sem dependência operacional na cadeia autônoma.
+
+**Saída** — Comparar o mesmo corpus antes e depois, registrar código
+emitido, tempo de compilação, execução, memória e variação entre
+amostras. Repetir a conformidade e as reconstruções. Investigar
+regressões e documentar ganhos comprovados e limites. O objetivo
+é competitividade técnica, sem prometer superioridade universal.
 
 ### M11 — Infraestrutura autossuficiente — planejado
 
@@ -492,8 +529,8 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 1. M0–M3 aceitos nos SHAs de origem registrados.
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
-4. Revisão geral → AILIG Benchmark Suite → otimização → versão 1.0.
-5. Trilha de autonomia M10 → M11 — recompilação em AILIG e ferramentas próprias.
+4. Trilha prioritária de autonomia M10 — recompilação em AILIG.
+5. M10.1 após o M10 — AILIG Benchmark Suite, otimização profunda e revalidação. M11 entrega ferramentas próprias. A versão 1.0 mantém seus critérios de lançamento.
 6. [Reprodução independente por terceiros](project_memory/ROADMAP.md#6-reprodução-independente-por-terceiros) — obrigatória para declarar o projeto concluído, sem bloquear as etapas intermediárias.
 
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura

@@ -769,3 +769,7 @@ Ações 399 a 447 para SHA-256 e 15 fragmentos canônicos. O leitor mantém as t
 ## 2026-12-26 — M10-B, SHA-256 e entradas diretas
 
 M10-B em andamento. Constantes e preenchimento SHA-256 em AILIG. A expansão, rodada e soma têm entradas diretas; 2.048 estados de teste comparam as ações anteriores. O leitor usa três funções layout_* em C e ainda precisa do percurso e dos arrays de SHA-256 em C.
+
+## 2026-12-26 — M10-B, nós escalares e planejamento M10.1
+
+Decisão aprovada de separar otimização profunda no M10.1. M10-B avançou nas ações 471 a 503 para 39 formatos escalares, aridade, referências, portas e validação de bytes. Três funções layout_* continuam pendentes.

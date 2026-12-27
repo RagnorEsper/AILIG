@@ -174,3 +174,7 @@ Representar duas palavras SHA-256 por u64, com operações módulo 2^32 em AILIG
 ## 2026-12-26 — M10-B, SHA-256 e entradas diretas
 
 Preservar ações SHA-256 e expor três funções de passagem direta para a rotina Linux. O emissor exige assinaturas reservadas apenas quando as funções são públicas. O caminho portátil preserva a implementação C de referência. A semente M9 emite apenas deslocamentos constantes para o comprimento.
+
+## 2026-12-26 — M10-B, nós escalares e planejamento M10.1
+
+Priorizar autonomia até M10-E. M10.1 concentra otimização profunda após a referência autônoma. GCC e LLVM servem como oráculos opcionais. Os formatos dos nós escalares e os planos de aridade, portas e referências passaram para AILIG, mantendo o adaptador C como referência portátil.

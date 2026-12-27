@@ -54,6 +54,39 @@ static int cmp_unsigned(const void *a,const void *b) {
     return (x>y)-(x<y);
 }
 
+static int check_node_plans(void) {
+    for (unsigned kind=0;kind<4;kind++)
+        for (unsigned count=0;count<20;count++) {
+            uint64_t expected=UINT64_MAX;
+            if (kind==2 && count==6) expected=6;
+            if (kind==1 && count>=7) expected=7+((count-7)<<8);
+            if (!kind && (count==7 || count==8)) expected=6+((count-6)<<8);
+            if (ailig_module_main(479,count,kind)!=expected) return 0;
+        }
+    for (unsigned param=0;param<64;param++)
+        for (unsigned type=0;type<4;type++)
+            for (unsigned rename=0;rename<3;rename++) {
+                uint64_t expected=UINT64_MAX;
+                if (type<3 && rename<2)
+                    expected=(param?(2+rename):1)+(type<<8)+((uint64_t)(param?param-1:0)<<32);
+                if (ailig_module_main(487,4*param+type,rename)!=expected) return 0;
+            }
+    for (unsigned count=0;count<4;count++)
+        for (unsigned index=0;index<4;index++) {
+            uint64_t expected=count<=2 && index<count?(count==1?0:index+1):UINT64_MAX;
+            if (ailig_module_main(495,count,index)!=expected) return 0;
+        }
+    for (unsigned c=0;c<256;c++)
+        for (unsigned event=0;event<5;event++) {
+            int expected=c>=33 && c<=126 && c!='"' && c!=92 &&
+                         (event!=2 || (c>='0' && c<='9'));
+            if (ailig_module_main(503,c,event)!=(unsigned)expected) return 0;
+        }
+    return ailig_module_main(471,39,0)==0 && ailig_module_main(471,0,16)==0 &&
+           ailig_module_main(479,1048577,1)==UINT64_MAX &&
+           ailig_module_main(487,UINT64_MAX,0)==UINT64_MAX;
+}
+
 static int check_plans(void) {
     /* Equal children must preserve the left child. */
     if (ailig_module_main(359,3,3)!=3 || ailig_module_main(359,3,6)!=4 ||
@@ -277,7 +310,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
+    if (!check_node_plans() || !check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

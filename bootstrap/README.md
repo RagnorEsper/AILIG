@@ -1370,3 +1370,25 @@ e 0,126764 s/MiB para o atual, redução observada de 63,8%. O oráculo C
 obteve 0,006513 s/MiB. Houve variação considerável entre as amostras
 durante as reconstruções concorrentes. Os números completos constam
 em native-output-host.txt.
+
+### M10-B — Composição dos nós escalares
+
+A ação 471 recebe identificador de 0 a 38 e grupo de 0 a 15. Devolve
+até oito bytes little-endian de 39 formatos canônicos de tipos,
+assinaturas, referências, operações, terminadores, blocos, interfaces
+e módulos. Zero indica fim ou identificador inválido. Os formatos
+internos são constantes em AILIG e nunca são formados a partir de
+tokens fornecidos pelo usuário. emit_node copia os grupos e usa o
+renderizador de argumentos variáveis. O adaptador portátil conserva os
+formatos literais.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 479 | Quantidade de tokens, modo (0 operação, 1 chamada, 2 literal) | Primeiro argumento no byte baixo, quantidade nos bits altos, ou UINT64_MAX |
+| 487 | Código de símbolo, indicador de renomeação | Forma (1 local, 2 parâmetro, 3 parâmetro renomeado), tipo no segundo byte e índice nos 32 bits altos, ou UINT64_MAX |
+| 495 | Aridade, índice | Porta 0 value, 1 left ou 2 right, ou UINT64_MAX |
+| 503 | Byte, evento de token | Um se o byte é ASCII seguro no token, zero caso contrário. Evento 2 exige dígito. |
+
+C mantém a coleta de tokens, procura em escopos, passagem de argumentos,
+buffers, composição de nós de memória e registros e a coordenação das
+linhas. A otimização profunda passa para M10.1 após o aceite do M10.

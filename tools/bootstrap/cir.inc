@@ -75,20 +75,27 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
     return 1;
 }
 
-static void emit(struct json_buf *b, const char *fmt, ...) {
+static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     if (b->error) return;
-    va_list args;
-    va_start(args, fmt);
-    int n = render_args(NULL, 0, fmt, args);
-    va_end(args);
-    if (n < 0) { b->error = -2; return; }
+    va_list copy;
+    va_copy(copy,args);
+    int n=render_args(NULL,0,fmt,copy);
+    va_end(copy);
+    if (n<0) { b->error=-2; return; }
     size_t next;
-    if (!reserve_json(b, n, &next)) return;
-    va_start(args, fmt);
-    int written=render_args(b->data + b->len, (size_t)n + 1, fmt, args);
-    va_end(args);
+    if (!reserve_json(b,n,&next)) return;
+    va_copy(copy,args);
+    int written=render_args(b->data+b->len,(size_t)n+1,fmt,copy);
+    va_end(copy);
     if (written!=n) { b->error=-2; return; }
-    b->len = next;
+    b->len=next;
+}
+
+static void emit(struct json_buf *b,const char *fmt,...) {
+    va_list args;
+    va_start(args,fmt);
+    emitv(b,fmt,args);
+    va_end(args);
 }
 
 static void append_json(struct json_buf *b, const struct json_buf *item) {
@@ -243,8 +250,78 @@ static int scalar_id(tok t) {
     return -1;
 }
 
+/* Scalar node formats are internal constants, never supplied by input. */
+static void emit_node(struct json_buf *b,unsigned id,...) {
+    if (b->error) return;
+#ifdef AILIG_NATIVE_TEMP
+    char text[129];
+    size_t n=0;
+    for (unsigned i=0;i<16;i++) {
+        uint64_t word=ailig_module_main(471,id,i);
+        if (!word) break;
+        const char *bytes=(const char *)&word;
+        const char *zero=memchr(bytes,0,8);
+        size_t take=zero?(size_t)(zero-bytes):8;
+        memcpy(text+n,bytes,take);
+        n+=take;
+        if (zero) break;
+    }
+    if (!n) { b->error=-2; return; }
+    text[n]=0;
+    const char *fmt=text;
+#else
+    static const char *const formats[]={
+        "{\"kind\":\"primitive\",\"name\":\"%.*s\"}",
+        "}",
+        "{\"abi\":\"ailig\",\"effects\":[],\"kind\":\"function\",\"parameters\":[",
+        ",",
+        "],\"result\":",
+        "{",
+        "\"name\":\"%s\",",
+        "\"source\":\"param:p%08u\"",
+        "\"source\":\"param:%.*s\"",
+        "\"source\":\"%.*s:value\"",
+        ",\"type_sha256\":\"%s\"}",
+        "\"callee\":\"%.*s\",",
+        "\"effects\":[],\"id\":\"%.*s\",\"inputs\":[",
+        "{\"literal\":%.*s,\"name\":\"literal\",\"type_sha256\":\"%s\"}",
+        "],\"op\":\"const.%.*s\"",
+        "],\"op\":\"call.pure\"",
+        "],\"op\":\"%.*s\"",
+        ",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}",
+        "[",
+        "]",
+        "{\"kind\":\"return\",\"value\":",
+        "{\"arguments\":",
+        ",\"kind\":\"jump\",\"target\":\"%.*s\"",
+        "{\"condition\":",
+        ",\"false_arguments\":",
+        ",\"false_target\":\"%.*s\",\"kind\":\"branch\",\"true_arguments\":",
+        ",\"true_target\":\"%.*s\"",
+        "{\"name\":\"p%08u\"",
+        "{\"name\":\"%.*s\"",
+        "{\"name\":\"%.*s\",\"operations\":[",
+        "],\"parameters\":[",
+        "],\"terminator\":",
+        "%.*s",
+        "{\"functions\":[",
+        "{\"export\":%s,\"name\":\"%.*s\",\"type_sha256\":\"%s\"}",
+        "%s\"%.*s\"",
+        "],\"module\":\"%.*s\"",
+        "{\"blocks\":[",
+        "{\"bodies\":[",
+    };
+    if (id>=sizeof formats/sizeof *formats) { b->error=-2; return; }
+    const char *fmt=formats[id];
+#endif
+    va_list args;
+    va_start(args,id);
+    emitv(b,fmt,args);
+    va_end(args);
+}
+
 static void primitive(struct json_buf *b, tok t) {
-    emit(b, "{\"kind\":\"primitive\",\"name\":\"%.*s\"}", TEXT(t));
+    emit_node(b,0, TEXT(t));
 }
 
 /* Action 239: the low byte selects the profile and name source.
@@ -264,7 +341,7 @@ static void type_begin(struct json_buf *b, enum document_kind kind) {
 }
 
 static void type_end(struct cir_type *type) {
-    emit(&type->json, "}");
+    emit_node(&type->json,1);
     if (!type->json.error)
         seal(&type->json, type->json.len - 1, HASH_TYPE, type->hash);
 }
@@ -296,15 +373,15 @@ static int signature_type(const struct token_row *row, struct cir_type *sig) {
     if (row->count < first + 3 || scalar_id(t + row->count - 1) < 0) return -1;
     struct json_buf *b = &sig->json;
     type_begin(b,DOC_SCALAR);
-    emit(b, "{\"abi\":\"ailig\",\"effects\":[],\"kind\":\"function\",\"parameters\":[");
+    emit_node(b,2);
     for (size_t j = first; j < row->count - 3; j += 4) {
         if (j + 2 >= row->count - 3 || scalar_id(t + j + 2) < 0) return -1;
-        if (j != first) emit(b, ",");
+        if (j != first) emit_node(b,3);
         primitive(b, t + j + 2);
     }
-    emit(b, "],\"result\":");
+    emit_node(b,4);
     primitive(b, t + row->count - 1);
-    emit(b, "}");
+    emit_node(b,1);
     type_end(sig);
     return b->error;
 }
@@ -320,13 +397,23 @@ struct wires {
 static void emit_ref(struct json_buf *b, struct wires *w, tok name, const char *port) {
     uint64_t code = scope_get(w->ids, name->text, name->length);
     if (code == UINT64_MAX) { b->error = -1; return; }
-    emit(b, "{");
-    if (port) emit(b, "\"name\":\"%s\",", port);
-    if (code >> 2) {
-        if (w->rename) emit(b, "\"source\":\"param:p%08u\"", (unsigned)(code >> 2) - 1);
-        else emit(b, "\"source\":\"param:%.*s\"", TEXT(name));
-    } else emit(b, "\"source\":\"%.*s:value\"", TEXT(name));
-    emit(b, ",\"type_sha256\":\"%s\"}", w->types[code & 3].hash);
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t plan=ailig_module_main(487,code,(unsigned)w->rename);
+    if (plan==UINT64_MAX) { b->error=-1; return; }
+    unsigned form=plan&255;
+    unsigned type=(plan>>8)&255;
+    unsigned index=plan>>32;
+#else
+    unsigned form=code>>2?(w->rename?3:2):1;
+    unsigned type=code&3, index=(unsigned)(code>>2)-1;
+#endif
+    emit_node(b,5);
+    if (port) emit_node(b,6, port);
+    if (form!=1) {
+        if (form==3) emit_node(b,7, index);
+        else emit_node(b,8, TEXT(name));
+    } else emit_node(b,9, TEXT(name));
+    emit_node(b,10, w->types[type].hash);
 }
 
 static void emit_op(struct json_buf *b, struct wires *w, const struct token_row *row) {
@@ -336,64 +423,83 @@ static void emit_op(struct json_buf *b, struct wires *w, const struct token_row 
     if (id < 0 || (call && row->count < 7)) { b->error = -1; return; }
     const char *hash = w->types[id].hash;
     int literal = op->event == 2 || keyword(op, "true") || keyword(op, "false");
-    emit(b, "{");
-    if (call) emit(b, "\"callee\":\"%.*s\",", TEXT(t + 6));
-    emit(b, "\"effects\":[],\"id\":\"%.*s\",\"inputs\":[", TEXT(key));
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t plan=ailig_module_main(479,row->count,literal?2:call?1:0);
+    if (plan==UINT64_MAX) { b->error=-1; return; }
+    size_t first=plan&255, n=plan>>8;
+#endif
+    emit_node(b,5);
+    if (call) emit_node(b,11, TEXT(t + 6));
+    emit_node(b,12, TEXT(key));
     if (literal) {
         if (row->count != 6) { b->error = -1; return; }
         size_t skip = 0;
         while (skip + 1 < op->length && op->text[skip] == '0') ++skip;
-        emit(b, "{\"literal\":%.*s,\"name\":\"literal\",\"type_sha256\":\"%s\"}",
+        emit_node(b,13,
              (int)(op->length - skip), op->text + skip, hash);
-        emit(b, "],\"op\":\"const.%.*s\"", TEXT(kind));
+        emit_node(b,14, TEXT(kind));
     } else {
+#ifndef AILIG_NATIVE_TEMP
         size_t first = call ? 7 : 6, n = row->count - first;
         if (!call && n != 1 && n != 2) { b->error = -1; return; }
+#endif
         for (size_t j = 0; j < n; ++j) {
             char port[32];
-            if (j) emit(b, ",");
+            if (j) emit_node(b,3);
             if (call) render(port, sizeof(port), "arg%04u", (unsigned)j);
-            emit_ref(b, w, t + first + j, call ? port : n == 1 ? "value" : j ? "right" : "left");
+            const char *name;
+            if (call) name=port;
+            else {
+#ifdef AILIG_NATIVE_TEMP
+                static const char *const ports[]={"value","left","right"};
+                uint64_t pick=ailig_module_main(495,n,j);
+                if (pick>=3) { b->error=-1; return; }
+                name=ports[pick];
+#else
+                name=n==1?"value":j?"right":"left";
+#endif
+            }
+            emit_ref(b,w,t+first+j,name);
         }
-        if (call) emit(b, "],\"op\":\"call.pure\"");
-        else emit(b, "],\"op\":\"%.*s\"", TEXT(op));
+        if (call) emit_node(b,15);
+        else emit_node(b,16, TEXT(op));
     }
-    emit(b, ",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}", hash);
+    emit_node(b,17, hash);
     if (scope_put(w->ids, key->text, key->length, id) != 1) b->error = -1;
 }
 
 static void emit_args(struct json_buf *b, struct wires *w, tok start, tok stop) {
-    emit(b, "[");
+    emit_node(b,18);
     for (tok arg = start; arg < stop; ++arg) {
-        if (arg != start) emit(b, ",");
+        if (arg != start) emit_node(b,3);
         emit_ref(b, w, arg, NULL);
         if (arg + 1 < stop) ++arg;
     }
-    emit(b, "]");
+    emit_node(b,19);
 }
 
 static void emit_term(struct json_buf *b, struct wires *w, const struct token_row *row) {
     tok t = row->tokens, last = t + row->count - 1;
     if (keyword(t, "return") && row->count == 2) {
-        emit(b, "{\"kind\":\"return\",\"value\":");
+        emit_node(b,20);
         emit_ref(b, w, t + 1, NULL);
     } else if (keyword(t, "jump") && row->count >= 4) {
-        emit(b, "{\"arguments\":");
+        emit_node(b,21);
         emit_args(b, w, t + 3, last);
-        emit(b, ",\"kind\":\"jump\",\"target\":\"%.*s\"", TEXT(t + 1));
+        emit_node(b,22, TEXT(t + 1));
     } else if (keyword(t, "branch") && row->count >= 10) {
         tok close = t + 5;
         while (close < last && close->text[0] != ')') ++close;
         if (last - close < 4) { b->error = -1; return; }
-        emit(b, "{\"condition\":");
+        emit_node(b,23);
         emit_ref(b, w, t + 1, NULL);
-        emit(b, ",\"false_arguments\":");
+        emit_node(b,24);
         emit_args(b, w, close + 4, last);
-        emit(b, ",\"false_target\":\"%.*s\",\"kind\":\"branch\",\"true_arguments\":", TEXT(close + 2));
+        emit_node(b,25, TEXT(close + 2));
         emit_args(b, w, t + 5, close);
-        emit(b, ",\"true_target\":\"%.*s\"", TEXT(t + 3));
+        emit_node(b,26, TEXT(t + 3));
     } else b->error = -1;
-    emit(b, "}");
+    emit_node(b,1);
 }
 
 static void emit_block(struct json_buf *b, const struct layout *l, size_t start,
@@ -418,21 +524,21 @@ static void emit_block(struct json_buf *b, const struct layout *l, size_t start,
             b->error = -1;
             break;
         }
-        if (index) emit(&params, ",");
-        if (w.rename) emit(&params, "{\"name\":\"p%08u\"", index);
-        else emit(&params, "{\"name\":\"%.*s\"", TEXT(t + i));
-        emit(&params, ",\"type_sha256\":\"%s\"}", types[id].hash);
+        if (index) emit_node(&params,3);
+        if (w.rename) emit_node(&params,27, index);
+        else emit_node(&params,28, TEXT(t + i));
+        emit_node(&params,10, types[id].hash);
     }
-    emit(b, "{\"name\":\"%.*s\",\"operations\":[", TEXT(t + 1));
+    emit_node(b,29, TEXT(t + 1));
     for (size_t i = start + 1; !b->error && i < term; ++i) {
-        if (i > start + 1) emit(b, ",");
+        if (i > start + 1) emit_node(b,3);
         emit_op(b, &w, &l->rows[i]);
     }
-    emit(b, "],\"parameters\":[");
+    emit_node(b,30);
     if (params.len || params.error) append_json(b, &params);
-    emit(b, "],\"terminator\":");
+    emit_node(b,31);
     if (!b->error) emit_term(b, &w, &l->rows[term]);
-    emit(b, "}");
+    emit_node(b,1);
     discard_json(&params);
     scope_free(w.ids);
 }
@@ -452,7 +558,7 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
         unsigned order=!previous ? 1 : cmp==0 ? 0 : cmp<0 ? 2 : 3;
         uint64_t action=ailig_module_main(247,type->json.len,order);
         if (!action) continue;
-        if (action==2) emit(api,",");
+        if (action==2) emit_node(api,3);
         else if (action!=1) { api->error=-2; return; }
         append_json(api,&type->json);
         previous=type->hash;
@@ -467,7 +573,7 @@ static void finish_body(struct json_buf *body, enum document_kind kind,
     uint64_t plan=ailig_module_main(239,kind,0);
     size_t insert=body->len;
     emit_fragment(body,10);
-    if ((plan&255)==1 && name) emit(body,"%.*s",TEXT(name));
+    if ((plan&255)==1 && name) emit_node(body,32,TEXT(name));
     else if ((plan&255)==2 && !name) emit_fragment(body,11);
     else { body->error=-2; return; }
     emit_fragment(body,12);
@@ -493,7 +599,7 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
         return -2;
     }
     for (size_t i = 0; i < 3; ++i) sorted[i] = types + i;
-    emit(interface, "{\"functions\":[");
+    emit_node(interface,33);
     int status = 0;
     size_t pos = 3;
     for (size_t i = 0; i < l->used; i = l->rows[i].next + 1) {
@@ -504,12 +610,12 @@ static int emit_interface(const struct layout *l, tok module, struct cir_type *t
         sorted[pos++] = sig;
         status = signature_type(h, sig);
         if (status) goto done;
-        if (i) emit(interface, ",");
-        emit(interface, "{\"export\":%s,\"name\":\"%.*s\",\"type_sha256\":\"%s\"}",
+        if (i) emit_node(interface,3);
+        emit_node(interface,34,
              exported ? "true" : "false", TEXT(name), sig->hash);
-        if (exported) emit(entries, "%s\"%.*s\"", entries->len ? "," : "", TEXT(name));
+        if (exported) emit_node(entries,35, entries->len ? "," : "", TEXT(name));
     }
-    emit(interface, "],\"module\":\"%.*s\"", TEXT(module));
+    emit_node(interface,36, TEXT(module));
     finish_interface(interface,DOC_SCALAR,sorted,pos);
     status = interface->error ? interface->error : entries->error;
 done:
@@ -531,13 +637,13 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
     for (size_t i = start + 1; i < h->next; i = l->rows[i].next)
         blocks[j++] = (struct cir_block){l->rows[i].tokens + 1, i};
     cir_sort(blocks, n, sizeof(*blocks), by_name);
-    emit(body, "{\"blocks\":[");
+    emit_node(body,37);
     for (size_t i = 0; i < n && !body->error; ++i) {
-        if (i) emit(body, ",");
+        if (i) emit_node(body,3);
         emit_block(body, l, blocks[i].start, types);
     }
     temp_release(blocks,(n)*sizeof(*blocks));
-    emit(body, "]");
+    emit_node(body,19);
     finish_body(body,DOC_SCALAR,name,interface);
 }
 
@@ -546,8 +652,12 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
 static int safe_text(tok t) {
     for (size_t i = 0; i < t->length; ++i) {
         unsigned char c = t->text[i];
+#ifdef AILIG_NATIVE_TEMP
+        if (!ailig_module_main(503,c,t->event)) return 0;
+#else
         if (c < 33 || c > 126 || c == '"' || c == '\\') return 0;
         if (t->event == 2 && (c < '0' || c > '9')) return 0;
+#endif
     }
     return 1;
 }
@@ -565,11 +675,11 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
     int status = collect_scalars(l, types);
     if (!status) status = emit_interface(l, &module, types, &interface, &entries);
     if (status) goto done;
-    emit(&linked, "{\"bodies\":[");
+    emit_node(&linked,38);
     for (size_t i = 0; i < l->used && !linked.error; i = l->rows[i].next + 1) {
         struct json_buf body = {0};
         emit_body(&body, l, i, types, &interface);
-        if (i) emit(&linked, ",");
+        if (i) emit_node(&linked,3);
         append_json(&linked, &body);
         discard_json(&body);
     }
