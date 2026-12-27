@@ -58,8 +58,8 @@ static int r_extract(struct projection *p, char *text) {
 
 static int r_decode_fields(struct r_layout *r, node type) {
     node fields=member(type,"fields");
-    if (!array_node(fields) || !fields->count || fields->count>R_FIELDS) return 0;
-    for (unsigned i=0;i<fields->count;i++) {
+    if (!array_node(fields) || !cj_count(fields) || cj_count(fields)>R_FIELDS) return 0;
+    for (unsigned i=0;i<cj_count(fields);i++) {
         node item=m4_item(fields,i);
         struct r_field *f=&r->fields[r->count++];
         if (!m4_copy(f->name,32,str_field(item,"name")) ||
@@ -70,8 +70,8 @@ static int r_decode_fields(struct r_layout *r, node type) {
 
 static int r_decode(struct projection *p, node root) {
     node api=member(root,"interface"), types=member(api,"types"), fn=NULL;
-    if (!array_node(types) || types->count>7 || !m4_copy(p->module,64,str_field(api,"module"))) return 0;
-    for (unsigned i=0;i<types->count;i++) {
+    if (!array_node(types) || cj_count(types)>7 || !m4_copy(p->module,64,str_field(api,"module"))) return 0;
+    for (unsigned i=0;i<cj_count(types);i++) {
         node type=member(m4_item(types,i),"type");
         if (!strcmp(str_field(type,"kind"),"function")) fn=type;
     }

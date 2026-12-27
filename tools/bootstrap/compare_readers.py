@@ -1,5 +1,7 @@
 """Compare two trusted Linux readers on the current bootstrap corpus."""
 import argparse
+import json
+import random
 from pathlib import Path
 import subprocess
 
@@ -34,6 +36,31 @@ def compare(readers, mode, data, case, valid=True, added_sha_exports=False, adde
     return results[0][0]
 
 
+def compare_cir_mutations(readers):
+    """Deterministic byte and schema mutations against the previous reader."""
+    rng = random.Random(559)
+    sources = ("bootstrap/storage/cell8_write.ailig",
+               "ailig/examples/m9_record_copy.ailig",
+               "ailig/examples/m4_stack_u64.ailig", "bootstrap/lexeme.ailig")
+    count = 0
+    for name in sources:
+        raw = subprocess.check_output([readers[0], "--cir", ROOT / name])
+        for i in range(160):
+            at = rng.randrange(len(raw))
+            cases = (raw[:at], raw[:at]+raw[at+1:],
+                     raw[:at]+bytes([rng.randrange(0,256)])+raw[at+1:],
+                     raw[:at]+b"[]"+raw[at:])
+            case = cases[i % 4]
+            if i % 10 == 0:
+                obj = json.loads(raw)
+                key = rng.choice(list(obj))
+                obj[key] = rng.choice([None, [], {}, False, 0, "x"])
+                case = json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()+b"\n"
+            compare(readers, "--check-cir", case, f"{name} mutation {i}", False)
+            count += 1
+    print(f"{count} deterministic malformed CIR differential cases passed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
@@ -44,6 +71,8 @@ def main():
                         help="allow only the new shapermute export alias in module assembly")
     parser.add_argument("--legacy-storage", action="store_true",
                         help="exclude the four new narrow helpers for a pre-narrow reader")
+    parser.add_argument("--cir-mutations", action="store_true",
+                        help="also compare 640 deterministic CIR mutations")
     args = parser.parse_args()
     readers = (args.reference.resolve(strict=True), args.candidate.resolve(strict=True))
     if readers[0].samefile(readers[1]):
@@ -74,6 +103,10 @@ def main():
             compare(readers, "--cir", data[:i] + b"@" + data[i+1:], f"{path} byte {i}", False)
             count += 2
     print(count, "total comparisons passed")
+    if args.cir_mutations:
+        if args.legacy_storage:
+            parser.error("--cir-mutations requires narrow cell support")
+        compare_cir_mutations(readers)
 
 
 if __name__ == "__main__":

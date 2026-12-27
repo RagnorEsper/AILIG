@@ -30,9 +30,9 @@ static int m4_copy(char *out, size_t cap, const char *s) {
 }
 
 static node m4_item(node array, unsigned i) {
-    if (!array_node(array) || i >= array->count) return NULL;
+    if (!array_node(array) || i >= cj_count(array)) return NULL;
     node item = array+1;
-    while (i--) item += item->span;
+    while (i--) item=cj_next(item,cj_end(array));
     return item;
 }
 
@@ -65,8 +65,8 @@ static int m4_decode(struct m4 *m, node root) {
     node block = m4_item(member(body,"blocks"),0);
     node ops = member(block,"operations");
     node desc=member(member(root,"interface"),"types");
-    if (!array_node(desc) || desc->count>6) return 0;
-    for (node d=desc+1;d<desc+desc->span;d+=d->span) {
+    if (!array_node(desc) || cj_count(desc)>6) return 0;
+    for (node d=desc+1;d<cj_end(desc);d=cj_next(d,cj_end(desc))) {
         node t=member(d,"type");
         const char *kind=str_field(t,"kind");
         if (!strcmp(kind,"function")) {
@@ -85,25 +85,26 @@ static int m4_decode(struct m4 *m, node root) {
         } else if (!strcmp(str_field(t,"name"),"unit")) m->unit=1;
     }
     if (!m->parameter) return 0;
-    if (!array_node(ops) || ops->count > M4_MAX ||
+    if (!array_node(ops) || cj_count(ops) > M4_MAX ||
         !m4_copy(m->module,64,str_field(member(root,"interface"),"module")) ||
         !m4_copy(m->result,80,str_field(member(member(block,"terminator"),"value"),"source"))) return 0;
     m->third=m4_item(member(block,"parameters"),2)!=NULL;
     for (unsigned i=0;i<2+m->third;i++)
         if (!m4_copy(m->param[i],64,str_field(m4_item(member(block,"parameters"),i),"name"))) return 0;
-    for (node op=ops+1;op<ops+ops->span;op+=op->span) {
+    for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops))) {
         struct m4_op *v=&m->ops[m->count++];
         node args=member(op,"inputs");
+        if (!array_node(args)) return 0;
         if (!m4_copy(v->opcode,24,str_field(op,"op")) || !m4_copy(v->id,64,str_field(op,"id"))) return 0;
         node first=m4_item(args,0);
         if (m->array && !strcmp(v->opcode,"mem.alloc")) {
             node values=member(first,"literal");
-            if (!array_node(values) || values->count!=m->length || m->length>512) return 0;
+            if (!array_node(values) || cj_count(values)!=m->length || m->length>512) return 0;
             unsigned j=0;
-            for (node a=values+1;a<values+values->span;a+=a->span)
+            for (node a=values+1;a<cj_end(values);a=cj_next(a,cj_end(values)))
                 if (!cir_literal(a,T_U64,&m->literal[j++])) return 0;
         } else if (!m4_copy(v->x,80,str_field(first,"source"))) return 0;
-        if (args->count==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
+        if (cj_count(args)==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
     }
     return 1;
 }

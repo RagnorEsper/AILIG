@@ -16,7 +16,7 @@ struct frame_amd64 {
     const char *component;
     char symbol[64];
     struct scope *names, *args, *values;
-    unsigned *base;
+    uint32_t *base;
     int trap;
 };
 
@@ -28,11 +28,11 @@ static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct recor
                        const char *callee, node inputs) {
     uint64_t id = scope_get(functions->ids,callee,strlen(callee));
     if (id == UINT64_MAX) { out->error = -1; return; }
-    uint64_t size = ailig_module_main(87,1,inputs->count);
+    uint64_t size = ailig_module_main(87,1,cj_count(inputs));
     if (size > 8*MAX_ITEMS || size % 16) { out->error = -1; return; }
     unsigned outgoing = (unsigned)size;
     unsigned i = 0;
-    for (node a = inputs + 1; a < inputs + inputs->span; a += a->span, ++i) {
+    for (node a = inputs + 1; a < cj_end(inputs); a = cj_next(a,cj_end(inputs)), ++i) {
         unsigned src = slot_amd64(f,a);
         uint64_t place = ailig_module_main(87,2,i);
         if (place < 6) emit(out,"    movq %u(%%rsp), %s\n",src,arg_regs[place]);
@@ -94,7 +94,7 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
         call_amd64(out,f,functions,str_field(v,"callee"),inputs);
     } else {
         emit(out,"    movq %u(%%rsp), %%rax\n",slot_amd64(f,first));
-        node second = inputs->count == 2 ? first + first->span : NULL;
+        node second = cj_count(inputs) == 2 ? cj_end(first) : NULL;
         uint64_t plan = scalar_operation(op, port_type(f->check,first),
             second ? port_type(f->check,second) : 0, port_type(f->check,member(v,"outputs")+1));
         render_amd64(out,f,plan,second ? slot_amd64(f,second) : 0);
@@ -106,8 +106,8 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
 static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *target, node args) {
     uint64_t id = scope_get(f->names,target,strlen(target));
     if (id == UINT64_MAX) { out->error = -1; return; }
-    unsigned dst = f->base[id];
-    for (node a = args + 1; a < args + args->span; a += a->span, dst += 8)
+    unsigned dst = ailig_cell32_read(f->base+id,0);
+    for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args)), dst += 8)
         emit(out,"    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",slot_amd64(f,a),dst);
     emit(out,"    jmp %s_block%u\n",f->symbol,(unsigned)id);
 }
@@ -115,13 +115,13 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
 static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
                         struct records *functions, node block, unsigned index) {
     node params = member(block,"parameters"), ops = member(block,"operations");
-    unsigned offset = f->base[index];
+    unsigned offset = ailig_cell32_read(f->base+index,0);
     emit(out,"%s_block%u:\n",f->symbol,index);
-    for (node p = params + 1; p < params + params->span; p += p->span, offset += 8) {
+    for (node p = params + 1; p < cj_end(params); p = cj_next(p,cj_end(params)), offset += 8) {
         const char *key = str_field(p,"name");
         if (scope_put(f->args,key,strlen(key),offset) != 1) { out->error = -2; return; }
     }
-    for (node op = ops + 1; op < ops + ops->span && !out->error; op += op->span, offset += 8)
+    for (node op = ops + 1; op < cj_end(ops) && !out->error; op = cj_next(op,cj_end(ops)), offset += 8)
         operation_amd64(out,f,functions,op,offset);
     if (out->error) return;
     node end = member(block,"terminator");
@@ -146,15 +146,15 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     const char *entry = str_field(body,"entry_block");
     struct records *functions = check->functions;
     struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
-                            .base=table_new(blocks->count,sizeof(unsigned))};
+                            .base=table_new(cj_count(blocks),sizeof(unsigned))};
     if (!f.names || !f.base) { out->error = -2; goto done; }
     render(f.symbol,sizeof(f.symbol),".L%s_%u",component,id);
     unsigned offset = 0, i = 0;
-    for (node b = blocks + 1; b < blocks + blocks->span; b += b->span, ++i) {
+    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks)), ++i) {
         const char *name = str_field(b,"name");
         if (scope_put(f.names,name,strlen(name),i) != 1) { out->error = -2; goto done; }
-        f.base[i] = offset;
-        offset += 8 * (member(b,"parameters")->count + member(b,"operations")->count);
+        ailig_cell32_write(f.base+i,offset);
+        offset += 8 * (cj_count(member(b,"parameters")) + cj_count(member(b,"operations")));
     }
     uint64_t first = scope_get(f.names,entry,strlen(entry));
     if (first == UINT64_MAX) { out->error = -1; goto done; }
@@ -166,7 +166,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     emit(out,"%s:\n    subq $%u, %%rsp\n",f.symbol,frame);
     unsigned argc=signature_at(&functions->items[id]).count;
     for (i = 0; i < argc; ++i) {
-        unsigned dst = f.base[first] + 8*i;
+        unsigned dst = ailig_cell32_read(f.base+first,0) + 8*i;
         uint64_t place = ailig_module_main(87,2,i);
         if (place < 6) emit(out,"    movq %s, %u(%%rsp)\n",arg_regs[place],dst);
         else if (place < 8 || place > 8*MAX_ITEMS || place % 8) { out->error = -1; goto done; }
@@ -175,7 +175,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     }
     emit(out,"    jmp %s_block%u\n",f.symbol,(unsigned)first);
     i = 0;
-    for (node b = blocks + 1; !out->error && b < blocks + blocks->span; b += b->span, ++i) {
+    for (node b = blocks + 1; !out->error && b < cj_end(blocks); b = cj_next(b,cj_end(blocks)), ++i) {
         f.args = scope_new();
         f.values = scope_new();
         if (!f.args || !f.values) out->error = -2;
@@ -188,13 +188,13 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     if (exported) emit(out,".size %s,.-%s\n",exported,exported);
 done:
     scope_free(f.names);
-    temp_release(f.base,blocks->count*sizeof(*f.base));
+    temp_release(f.base,cj_count(blocks)*sizeof(*f.base));
 }
 
 static int public_amd64(node entries,const char *name) {
     node a=entries+1;
-    while (a<entries+entries->span && strcmp(a->text,name)) a+=a->span;
-    return a<entries+entries->span;
+    while (a<cj_end(entries) && strcmp(a->text,name)) a=cj_next(a,cj_end(entries));
+    return a<cj_end(entries);
 }
 
 static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
@@ -221,7 +221,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
     struct json_buf out = output_buffer(assembly);
     emit(&out,".text\n");
     unsigned id = 0;
-    for (node b = bodies + 1; !out.error && b < bodies + bodies->span; b += b->span, ++id) {
+    for (node b = bodies + 1; !out.error && b < cj_end(bodies); b = cj_next(b,cj_end(bodies)), ++id) {
         const char *name = str_field(b,"function");
         char symbol[64] = {0};
         for (size_t j = 0; j < sizeof(exports_amd64)/sizeof(exports_amd64[0]); ++j) {

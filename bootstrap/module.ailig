@@ -4202,6 +4202,48 @@ fn jsoncontrol(c:u64,state:u64) -> u64
   block done(code:u64)
     return code
 end
+fn jsonframeadvance(c:u64,control:u64) -> u64
+  block entry(c:u64,control:u64)
+    let bits:u32 = 8
+    let count:u64 = u64.shr control bits
+    let maximum:u64 = 4194304
+    let bounded:bool = u64.le count maximum
+    let mask:u64 = 240
+    let extra:u64 = u64.and control mask
+    let zero:u64 = 0
+    let clean:bool = u64.eq extra zero
+    let valid:bool = call logicaland bounded clean
+    branch valid then transition(c,control) else bad()
+  block transition(c:u64,control:u64)
+    let result:u64 = call jsontransition c control
+    let zero:u64 = 0
+    let ok:bool = u64.lt zero result
+    branch ok then pack(control,result) else bad()
+  block pack(control:u64,result:u64)
+    let eight:u32 = 8
+    let mask:u64 = 15
+    let action:u64 = u64.and result mask
+    let four:u32 = 4
+    let shifted:u64 = u64.shr result four
+    let states:u64 = 7
+    let state:u64 = u64.and shifted states
+    let kindmask:u64 = 8
+    let kind:u64 = u64.and control kindmask
+    let count:u64 = u64.shr result eight
+    let max:u64 = 4194304
+    let bounded:bool = u64.le count max
+    let countpart:u64 = u64.shl count eight
+    let partial:u64 = u64.or countpart kind
+    let frame:u64 = u64.or partial state
+    let high:u64 = u64.shl frame eight
+    let plan:u64 = u64.or high action
+    branch bounded then done(plan) else bad()
+  block done(plan:u64)
+    return plan
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
 fn jsonhead(a:u64,depth:u64) -> u64
   block entry(a:u64,depth:u64)
     let max:u64 = 32
@@ -4350,6 +4392,65 @@ fn jsonstep(c:u64,mode:u64,n:u64) -> u64
   block reject()
     let bad:u64 = 18446744073709551615
     return bad
+end
+fn jsontransition(c:u64,packed:u64) -> u64
+  block entry(c:u64,packed:u64)
+    let mask:u64 = 7
+    let flag:u64 = 8
+    let kind:u64 = u64.and packed flag
+    let state:u64 = u64.and packed mask
+    let bits:u32 = 8
+    let count:u64 = u64.shr packed bits
+    let event:u64 = call jsoncontrol c state
+    let key:u64 = 2
+    let name:bool = u64.eq event key
+    let next:u64 = 114
+    branch name then packframe(count,next) else member(count,event,kind)
+  block member(count:u64,event:u64,kind:u64)
+    let value:u64 = 3
+    let item:bool = u64.eq event value
+    branch item then increment(count,kind) else delimiter(count,event,kind)
+  block increment(count:u64,kind:u64)
+    let one:u64 = 1
+    let next:u64 = u64.add.wrapping count one
+    let max:u64 = 4294967295
+    let valid:bool = u64.le next max
+    branch valid then container(next,kind) else invalidframe()
+  block container(count:u64,kind:u64)
+    let flag:u64 = 8
+    let nested:bool = u64.eq kind flag
+    let object:u64 = 83
+    let array:u64 = 99
+    branch nested then packframe(count,object) else arrayframe(count,array)
+  block delimiter(count:u64,event:u64,kind:u64)
+    let comma:u64 = 4
+    let more:bool = u64.eq event comma
+    branch more then continuation(count,kind) else colonframe(count,event)
+  block continuation(count:u64,kind:u64)
+    let flag:u64 = 8
+    let object:bool = u64.eq kind flag
+    let key:u64 = 52
+    let item:u64 = 68
+    branch object then packframe(count,key) else arrayframe(count,item)
+  block colonframe(count:u64,event:u64)
+    let colon:u64 = 5
+    let pair:bool = u64.eq event colon
+    let next:u64 = 69
+    branch pair then packframe(count,next) else terminalframe(count,event)
+  block terminalframe(count:u64,event:u64)
+    let close:u64 = 1
+    let done:bool = u64.eq event close
+    branch done then packframe(count,close) else invalidframe()
+  block arrayframe(count:u64,transition:u64)
+    jump packframe(count,transition)
+  block packframe(count:u64,transition:u64)
+    let bits:u32 = 8
+    let high:u64 = u64.shl count bits
+    let result:u64 = u64.or high transition
+    return result
+  block invalidframe()
+    let zero:u64 = 0
+    return zero
 end
 fn location(data:u64,index:u64) -> u64
   block entry(data:u64,index:u64)
@@ -4769,10 +4870,31 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block sigspanop(action:u64,first:u64,second:u64)
     let code:u64 = 535
     let match:bool = u64.eq action code
-    branch match then sigspanrun(first,second) else dispatchkey(action,first,second)
+    branch match then sigspanrun(first,second) else nodeoffsetop(action,first,second)
   block sigspanrun(first:u64,second:u64)
     let value:u64 = call sigspanplan first second
     return value
+  block nodeoffsetop(action:u64,first:u64,second:u64)
+    let code:u64 = 543
+    let match:bool = u64.eq action code
+    branch match then nodeoffsetrun(first,second) else nodestrideop(action,first,second)
+  block nodeoffsetrun(first:u64,second:u64)
+    let result:u64 = call nodeoffset first second
+    return result
+  block nodestrideop(action:u64,first:u64,second:u64)
+    let code:u64 = 551
+    let match:bool = u64.eq action code
+    branch match then nodestriderun(first,second) else jsonframeop(action,first,second)
+  block nodestriderun(first:u64,second:u64)
+    let result:u64 = call nodestride first second
+    return result
+  block jsonframeop(action:u64,first:u64,second:u64)
+    let code:u64 = 559
+    let match:bool = u64.eq action code
+    branch match then jsonframerun(first,second) else dispatchkey(action,first,second)
+  block jsonframerun(first:u64,second:u64)
+    let result:u64 = call jsonframeadvance first second
+    return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
     let tag:u64 = u64.and action mask
@@ -4822,58 +4944,7 @@ export fn main(action:u64,first:u64,second:u64) -> u64
     let match:bool = u64.eq action code
     branch match then frame(first,second) else intervals(action,first,second)
   block frame(c:u64,packed:u64)
-    let mask:u64 = 7
-    let flag:u64 = 8
-    let kind:u64 = u64.and packed flag
-    let state:u64 = u64.and packed mask
-    let bits:u32 = 8
-    let count:u64 = u64.shr packed bits
-    let event:u64 = call jsoncontrol c state
-    let key:u64 = 2
-    let name:bool = u64.eq event key
-    let next:u64 = 114
-    branch name then packframe(count,next) else member(count,event,kind)
-  block member(count:u64,event:u64,kind:u64)
-    let value:u64 = 3
-    let item:bool = u64.eq event value
-    branch item then increment(count,kind) else delimiter(count,event,kind)
-  block increment(count:u64,kind:u64)
-    let one:u64 = 1
-    let next:u64 = u64.add.wrapping count one
-    let max:u64 = 4294967295
-    let valid:bool = u64.le next max
-    branch valid then container(next,kind) else invalidframe()
-  block container(count:u64,kind:u64)
-    let flag:u64 = 8
-    let nested:bool = u64.eq kind flag
-    let object:u64 = 83
-    let array:u64 = 99
-    branch nested then packframe(count,object) else arrayframe(count,array)
-  block delimiter(count:u64,event:u64,kind:u64)
-    let comma:u64 = 4
-    let more:bool = u64.eq event comma
-    branch more then continuation(count,kind) else colonframe(count,event)
-  block continuation(count:u64,kind:u64)
-    let flag:u64 = 8
-    let object:bool = u64.eq kind flag
-    let key:u64 = 52
-    let item:u64 = 68
-    branch object then packframe(count,key) else arrayframe(count,item)
-  block colonframe(count:u64,event:u64)
-    let colon:u64 = 5
-    let pair:bool = u64.eq event colon
-    let next:u64 = 69
-    branch pair then packframe(count,next) else terminalframe(count,event)
-  block terminalframe(count:u64,event:u64)
-    let close:u64 = 1
-    let done:bool = u64.eq event close
-    branch done then packframe(count,close) else invalidframe()
-  block arrayframe(count:u64,transition:u64)
-    jump packframe(count,transition)
-  block packframe(count:u64,transition:u64)
-    let bits:u32 = 8
-    let high:u64 = u64.shl count bits
-    let result:u64 = u64.or high transition
+    let result:u64 = call jsontransition c packed
     return result
   block invalidframe()
     let zero:u64 = 0
@@ -6398,6 +6469,41 @@ fn nodegroup3(key:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+fn nodeoffset(index:u64,limit:u64) -> u64
+  block entry(index:u64,limit:u64)
+    let maximum:u64 = 4194304
+    let bounded:bool = u64.le limit maximum
+    let inside:bool = u64.lt index limit
+    let valid:bool = call logicaland bounded inside
+    branch valid then offset(index) else bad()
+  block offset(index:u64)
+    let size:u64 = 32
+    let bytes:u64 = u64.mul.wrapping index size
+    return bytes
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
+fn nodestride(span:u64,total:u64) -> u64
+  block entry(span:u64,total:u64)
+    let maximum:u64 = 4194304
+    let bounded:bool = u64.le total maximum
+    let inside:bool = u64.le span total
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero span
+    let range:bool = call logicaland bounded inside
+    let valid:bool = call logicaland positive range
+    branch valid then offset(span) else bad()
+  block offset(span:u64)
+    let size:u64 = 32
+    let bytes:u64 = u64.mul.wrapping span size
+    return bytes
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
 fn nodetext(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
     let count:u64 = 39

@@ -1517,3 +1517,29 @@ offsets e raízes, leitura/escrita dos baldes de escopo e comprimento
 de nomes passam pelos novos auxiliares. SHA-256 usa cell8_read nas
 duas regiões de entrada. Ainda há ponteiros, percurso, alocação,
 cópias e montagem de nós em C. M10 permanece aberto.
+
+### M10-B — Endereçamento e quadros da árvore CIR
+
+As ações de bootstrap.module 543, 551 e 559 controlam o deslocamento
+de um nó da árvore JSON, o avanço entre irmãos e a atualização do
+quadro do parser. A estrutura de nó tem 32 bytes, verificada em C;
+os índices não são ponteiros e continuam válidos após realocação.
+A ação 543 rejeita índices fora da capacidade (máximo 4.194.304 nós);
+a 551 rejeita avanço zero ou maior que a subárvore restante. Ambas
+calculam a distância em bytes. C materializa o endereço dentro da
+região já alocada. Ponteiros raw/text são mantidos pelo host.
+
+A ação 559 recebe o byte e o quadro empacotado (contagem nos bits
+8+, espécie no bit 3, estado nos bits 0–2). Retorna o quadro seguinte
+nos bits 8+ e o evento nos oito bits inferiores; zero indica erro.
+A ação 167 continua compatível, compartilhando a transição AILIG.
+Os metadados u32 (bytes, span, count), os índices e controles u64
+dos quadros, e as bases u32 do emissor AMD64 passam por células AILIG.
+A travessia das listas de tipos, blocos, operações e argumentos e
+dos recortes M4/M9 utiliza os auxiliares de nós. C ainda administra
+a região, o percurso, ponteiros e despacho de esquema/operações.
+
+Testes de limites, transições, realocação e ordenação de chaves
+continuam em test_json.c. O comando compare_readers.py --cir-mutations
+acrescenta 640 mutações determinísticas de CIR ao corpus de regressão.
+A otimização profunda continua reservada ao M10.1.

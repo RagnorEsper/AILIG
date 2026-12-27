@@ -223,3 +223,20 @@ auxiliares. Os três layout_* ainda dependem de C. M10.1 permanece
 reservado à otimização profunda.
 
 Não reinterpretar campos estreitos como u64; usar alinhamento natural e normalização ABI.
+
+
+## 2026-12-27 — M10-B, endereçamento e quadros CIR
+
+Base be00f2f. O reteste do backend de desenvolvimento da etapa anterior
+passou. Ações 543/551 validam o deslocamento de nó e a distância entre
+irmãos (nó de 32 bytes, limite 4.194.304); ação 559 conduz o quadro
+empacotado, compartilhando a transição da ação 167. Células AILIG
+guardam bytes/span/count, índice/controle do quadro e bases do emissor.
+Validadores e emissor AMD64, M4 e M9 usam a navegação de nós.
+O C ainda materializa ponteiros, aloca, percorre e despacha esquemas.
+As três importações layout_* permanecem; M10 permanece aberto.
+Próximo passo: metadados das linhas/tokens e coordenação de alocação e
+serialização. M10.1 continua reservado à otimização profunda.
+
+Índices e controles não são reinterpretados como ponteiros, e o stride
+verificado deve preceder a materialização de endereço pelo host.

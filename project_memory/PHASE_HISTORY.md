@@ -820,3 +820,22 @@ Reconstrução M9: duas séries limpas, cinco leitores idênticos
 (8acef48a8eb7225052a48cc6eec4f4036eab3c449583c497bc220aa9cfce2fbb).
 A auditoria dos recortes passou nos cinco leitores; 910 comparações
 com o host portátil e 41 testes focados passaram.
+
+
+## 2026-12-27 — M10-B, endereçamento e quadros CIR
+
+Base be00f2f. O reteste do backend de desenvolvimento da etapa anterior
+passou. Ações 543/551 validam o deslocamento de nó e a distância entre
+irmãos (nó de 32 bytes, limite 4.194.304); ação 559 conduz o quadro
+empacotado, compartilhando a transição da ação 167. Células AILIG
+guardam bytes/span/count, índice/controle do quadro e bases do emissor.
+Validadores e emissor AMD64, M4 e M9 usam a navegação de nós.
+O C ainda materializa ponteiros, aloca, percorre e despacha esquemas.
+As três importações layout_* permanecem; M10 permanece aberto.
+Próximo passo: metadados das linhas/tokens e coordenação de alocação e
+serialização. M10.1 continua reservado à otimização profunda.
+
+Reconstrução M9: duas séries e cinco leitores idênticos, SHA-256
+0352057be51e8db865da59c0e4fc361a76f2d9f32889c47d76c3ef228a0b129c.
+910 comparações com leitor anterior, 910 com host portátil, 640
+mutações CIR e 41 testes focados passaram.

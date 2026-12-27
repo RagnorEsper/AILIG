@@ -14,6 +14,34 @@ static int accepts(const char *s) {
     return ok;
 }
 
+/* Old action 167 has a separately documented ABI. Verify the packed
+   frame transition agrees on every byte, kind, state and boundary count. */
+static int frame_address_plans(void) {
+    const uint64_t counts[]={0,1,127,128,CJ_MAX_NODES-1,CJ_MAX_NODES};
+    for (unsigned state=0;state<8;state++) for (unsigned kind=0;kind<2;kind++)
+      for (unsigned i=0;i<sizeof counts/sizeof *counts;i++) for (unsigned c=0;c<=256;c++) {
+        uint64_t control=(counts[i]<<8)|(kind?8:0)|state;
+        uint64_t old=ailig_module_main(167,c,control);
+        uint64_t expected=0;
+        if (old && (old>>8)<=CJ_MAX_NODES)
+            expected=(((old>>8)<<8 | (control&8) | ((old>>4)&7))<<8) | (old&15);
+        if (ailig_module_main(559,c,control)!=expected) return 0;
+      }
+    if (ailig_module_main(559,'0',UINT64_MAX) ||
+        ailig_module_main(559,'0',UINT64_C(16)|2)) return 0;
+    const uint64_t bounds[]={0,1,2,127,128,CJ_MAX_NODES-1,CJ_MAX_NODES,
+                             (uint64_t)CJ_MAX_NODES+1,UINT64_MAX};
+    for (unsigned i=0;i<sizeof bounds/sizeof *bounds;i++)
+      for (unsigned j=0;j<sizeof bounds/sizeof *bounds;j++) {
+        uint64_t index=bounds[i], cap=bounds[j];
+        uint64_t offset=index<cap && cap<=CJ_MAX_NODES ? 32*index : UINT64_MAX;
+        uint64_t stride=index && index<=cap && cap<=CJ_MAX_NODES ? 32*index : 0;
+        if (ailig_module_main(543,index,cap)!=offset ||
+            ailig_module_main(551,index,cap)!=stride) return 0;
+      }
+    return 1;
+}
+
 static int metadata(void) {
     const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
     char strings[sizeof src];
@@ -321,6 +349,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!frame_address_plans()) { fputs("invalid frame/address plan\n",stderr); return 1; }
     if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }
     if (ailig_module_main(167,'0',((uint64_t)UINT32_MAX << 8) | 2) ||
         ailig_module_main(175,7,7) || ailig_module_main(175,8,7) ||

@@ -5,6 +5,21 @@ struct cj {
     uint32_t bytes, span, count;
 };
 typedef const struct cj *node;
+_Static_assert(sizeof(struct cj)==32, "AILIG CIR node stride");
+enum { CJ_MAX_NODES=4*MAX_ITEMS };
+
+static uint32_t cj_bytes(node v) { return ailig_cell32_read(&v->bytes,0); }
+static uint32_t cj_span(node v) { return ailig_cell32_read(&v->span,0); }
+static uint32_t cj_count(node v) { return ailig_cell32_read(&v->count,0); }
+static node cj_end(node v) { return v+cj_span(v); }
+
+/* Metadata comes from the checked parser; every sibling step is bounded
+   by the containing subtree before a C pointer is formed. */
+static node cj_next(node v,node end) {
+    uint64_t bytes=ailig_module_main(551,cj_span(v),(size_t)(end-v));
+    if (!bytes) __builtin_trap(); /* internal metadata invariant */
+    return (node)((const unsigned char *)v+bytes);
+}
 struct cj_parser {
     const char *src;
     char *strings;
@@ -12,6 +27,11 @@ struct cj_parser {
     size_t size, pos, used, capacity;
     int limit, has_null;
 };
+
+static struct cj *cj_at(struct cj_parser *p,size_t index) {
+    uint64_t offset=ailig_module_main(543,index,p->capacity);
+    return offset==UINT64_MAX ? NULL : (struct cj *)((unsigned char *)p->nodes+offset);
+}
 
 static int cj_take(struct cj_parser *p, char c) {
     if (p->pos == p->size || p->src[p->pos] != c) return 0;
@@ -22,9 +42,8 @@ static int cj_take(struct cj_parser *p, char c) {
 /* Only unsigned integers, booleans, unescaped printable ASCII strings,
    sorted objects and arrays occur in the canonical bootstrap subset. */
 struct cj_frame {
-    size_t index;
+    uint64_t index, control;
     const char *prev;
-    unsigned kind, state;
 };
 
 static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
@@ -38,19 +57,22 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     uint64_t kind = ailig_module_main(111, word, depth);
     if (!kind || kind > POSITIVE) return 0;
     if (p->used == p->capacity) {
-        size_t cap = ailig_module_main(183, p->used, 4 * MAX_ITEMS);
-        if (cap <= p->used || cap > 4 * MAX_ITEMS) { p->limit = 1; return 0; }
+        size_t cap = ailig_module_main(183, p->used, CJ_MAX_NODES);
+        if (cap <= p->used || cap > CJ_MAX_NODES) { p->limit = 1; return 0; }
         struct cj *next = ailig_temp_resize(p->nodes,p->capacity*sizeof(*next),cap*sizeof(*next));
         if (!next) { p->limit = 1; return 0; }
         p->nodes = next;
         p->capacity = cap;
     }
-    size_t index = p->used++, begin = p->pos;
+    size_t index = p->used, begin = p->pos;
+    struct cj *v=cj_at(p,index);
+    if (!v) return 0;
+    ++p->used;
     *f = (struct cj_frame){.index=index};
-    p->nodes[index] = (struct cj){.raw=p->src + begin};
+    *v = (struct cj){.raw=p->src + begin};
     const char *text = NULL;
     if (kind == OBJECT || kind == ARRAY) {
-        f->kind = f->state = (unsigned)kind;
+        ailig_cell_write(&f->control,kind == OBJECT ? 9 : 2);
         ++p->pos;
     } else if (kind == STRING || kind == POSITIVE) {
         int quoted = kind == STRING;
@@ -73,7 +95,7 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
         if (kind == NIL) p->has_null = 1;
         p->pos += width;
     }
-    p->nodes[index].text = text;
+    v->text = text;
     return 1;
 }
 
@@ -94,18 +116,17 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
     if (depth || !cj_start(p, 0, frames)) return 0;
     for (;;) {
         struct cj_frame *f = frames + depth;
-        if (f->state) {
+        uint64_t control=ailig_cell_read(&f->control,0);
+        if (control&7) {
             enum { CLOSE = 1, KEY, VALUE, COMMA, COLON };
             if (p->pos == p->size) return 0;
             unsigned char c = p->src[p->pos];
-            /* Frame result: count in bits 8+, next state in 4..7, event in 0..3. */
-            struct cj *container = p->nodes + f->index;
-            uint64_t packed = ((uint64_t)container->count << 8) | (f->kind == 1 ? 8u : 0u) | f->state;
-            uint64_t step = ailig_module_main(167, c, packed);
-            unsigned action = step & 15;
-            if (!action || (step >> 8) > UINT32_MAX) return 0;
-            f->state = (step >> 4) & 15;
-            container->count = step >> 8;
+            /* AILIG returns the next packed frame and the action byte. */
+            uint64_t step=ailig_module_main(559,c,control);
+            unsigned action=step&255;
+            if (!action) return 0;
+            control=step>>8;
+            ailig_cell_write(&f->control,control);
             if (action == KEY || action == VALUE) {
                 uint64_t child = ailig_module_main(159, depth, 1);
                 if (child >= 33 || child != depth + 1) return 0;
@@ -120,18 +141,21 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
             if (action != CLOSE) return 0;
             ++p->pos;
         }
-        struct cj *v = p->nodes + f->index;
+        size_t index=ailig_cell_read(&f->index,0);
+        struct cj *v=cj_at(p,index);
+        if (!v) return 0;
         uint64_t bytes = ailig_module_main(175, v->raw - p->src, p->pos);
-        uint64_t span = ailig_module_main(175, f->index, p->used);
+        uint64_t span = ailig_module_main(175,index,p->used);
         if (!bytes || bytes > p->pos || !span || span > p->used) return 0;
-        v->bytes = bytes;
-        v->span = span;
+        ailig_cell32_write(&v->bytes,(uint32_t)bytes);
+        ailig_cell32_write(&v->span,(uint32_t)span);
+        ailig_cell32_write(&v->count,(uint32_t)(control>>8));
         uint64_t parent = ailig_module_main(159, depth, 0);
         if (!depth) return parent == UINT64_MAX;
         if (parent != depth - 1) return 0;
         depth = (unsigned)parent;
         struct cj_frame *outer = frames + depth;
-        if (outer->state == 7) {
+        if ((ailig_cell_read(&outer->control,0)&7)==7) {
             if (!v->text || (outer->prev && !cj_before(outer->prev, v->text))) return 0;
             outer->prev = v->text;
         }
@@ -144,9 +168,9 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
 enum { CJ_SCHEMA = 191, CJ_LOOKUP = 199, CJ_STRIDE = 207 };
 
 static node cj_fields(node v, const char *expected, unsigned mode) {
-    if (!v || *v->raw != '{' || !v->span) return NULL;
-    node k = v + 1, end = v + v->span;
-    for (size_t i = 0; i < v->count; ++i) {
+    if (!v || *v->raw != '{' || !cj_span(v)) return NULL;
+    node k = v + 1, end = cj_end(v);
+    for (size_t i = 0; i < cj_count(v); ++i) {
         if (end - k < 2 || !k->text) return NULL;
         const char *actual = k->text;
         if (mode == CJ_SCHEMA && (!*actual || !*expected)) return NULL;
@@ -160,16 +184,16 @@ static node cj_fields(node v, const char *expected, unsigned mode) {
         }
         if (mode == CJ_LOOKUP && event == 1) return k + 1;
         if (mode == CJ_SCHEMA && event == 1) {
-            return i + 1 == v->count && k[1].span == (size_t)(end - k - 1) ? v : NULL;
+            return i + 1 == cj_count(v) && cj_span(k+1) == (size_t)(end - k - 1) ? v : NULL;
         }
         if (event != 3) return NULL;
         if (mode == CJ_SCHEMA) ++expected;
         else expected = start;
-        size_t step = ailig_module_main(CJ_STRIDE, k[1].span, end - k);
+        size_t step = ailig_module_main(CJ_STRIDE, cj_span(k+1), end - k);
         if (!step || step > (size_t)(end - k)) return NULL;
         k += step;
     }
-    return mode == CJ_SCHEMA && !v->count && !*expected && k == end ? v : NULL;
+    return mode == CJ_SCHEMA && !cj_count(v) && !*expected && k == end ? v : NULL;
 }
 
 static int shape(node v, const char *keys) {
@@ -186,7 +210,7 @@ static const char *str_field(node v, const char *name) {
 }
 
 static int array_node(node v) { return v && *v->raw == '['; }
-static int empty_array(node v) { return array_node(v) && !v->count; }
+static int empty_array(node v) { return array_node(v) && !cj_count(v); }
 static int identifier(const char *s) {
     if (!*s) return 0;
     for (size_t i = 0; s[i]; ++i)
@@ -196,12 +220,12 @@ static int identifier(const char *s) {
 
 static int identity(node v, const char *field, const char *schema) {
     node hash = member(v, field), ro = member(v, "read_only");
-    if (!hash || !hash->text || hash->bytes != 66 || !ro || *ro->raw != 't' ||
+    if (!hash || !hash->text || cj_bytes(hash) != 66 || !ro || *ro->raw != 't' ||
         strcmp(str_field(v, "schema"), schema) || hash == v + 2) return 0;
     /* All four hash fields follow at least one member in canonical order. */
     size_t prefix = (size_t)((hash - 1)->raw - v->raw) - 1;
-    const char *tail = hash->raw + hash->bytes;
-    size_t suffix = (size_t)(v->raw + v->bytes - tail);
+    const char *tail = hash->raw + cj_bytes(hash);
+    size_t suffix = (size_t)(v->raw + cj_bytes(v) - tail);
     char digest[65];
     sha256_parts(v->raw,prefix,tail,suffix,digest);
     return !strcmp(digest, hash->text);
@@ -274,7 +298,7 @@ static unsigned cir_terminator(const char *kind) {
 static int check_types(struct cir_check *c, node types) {
     if (!array_node(types)) return 0;
     const char *prev = "";
-    for (node t = types + 1; t < types + types->span; t += t->span) {
+    for (node t = types + 1; t < cj_end(types); t = cj_next(t,cj_end(types))) {
         if (!shape(t,"profile read_only schema type type_sha256") ||
             !identity(t,"type_sha256","ailig.language-type-descriptor/0.3")) return 0;
         const char *hash = str_field(t,"type_sha256");
@@ -290,7 +314,7 @@ static int check_types(struct cir_check *c, node types) {
                 primitive_type(member(type,"result")))) return 0;
         node args = member(type,"parameters");
         if (!array_node(args)) return 0;
-        for (node a = args + 1; a < args + args->span; a += a->span)
+        for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args)))
             if (!primitive_type(a)) return 0;
         if (scope_put(c->signatures,hash,64,type - c->root) != 1) return 0;
     }
@@ -299,17 +323,17 @@ static int check_types(struct cir_check *c, node types) {
 
 static int declare_ports(struct cir_check *c, struct records *table, const char *name,
                          node args, unsigned result, int signature) {
-    if (!array_node(args) || !ailig_declaration_body(42,table->params_used,args->count,0,0)) return 0;
-    if (args->count>c->params_capacity) {
+    if (!array_node(args) || !ailig_declaration_body(42,table->params_used,cj_count(args),0,0)) return 0;
+    if (cj_count(args)>c->params_capacity) {
         struct parameter *p = ailig_temp_resize(c->params,c->params_capacity*sizeof(*p),
-                                                args->count*sizeof(*p));
+                                                cj_count(args)*sizeof(*p));
         if (!p) { c->limit = 1; return 0; }
         c->params = p;
-        c->params_capacity=args->count;
+        c->params_capacity=cj_count(args);
     }
     const char *prev = "";
     size_t i = 0;
-    for (node a = args + 1; a < args + args->span; a += a->span) {
+    for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args))) {
         unsigned type = signature ? primitive_type(a) : port_type(c,a);
         const char *key = signature ? NULL : str_field(a,"name");
         if (type > T_U64 || !ailig_declaration_body(41,type,c->hash[type] != NULL,
@@ -320,7 +344,7 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
         *param=(struct parameter){0};
         ailig_cell_write(&param->type,type);
     }
-    int rc = records_put(table,name,strlen(name),result,c->params,args->count);
+    int rc = records_put(table,name,strlen(name),result,c->params,cj_count(args));
     if (rc < 0) c->limit = 1;
     return rc == 1;
 }
@@ -329,22 +353,22 @@ static int check_interface(struct cir_check *c, node api, node entries) {
     if (!shape(api,"functions module module_sha256 profile read_only schema types") ||
         !identity(api,"module_sha256","ailig.typed-module-interface/0.3") ||
         !identifier(str_field(api,"module")) || strcmp(str_field(api,"profile"),"pure") ||
-        !check_types(c,member(api,"types")) || !array_node(entries) || !entries->count) return 0;
+        !check_types(c,member(api,"types")) || !array_node(entries) || !cj_count(entries)) return 0;
     node functions = member(api,"functions");
     if (!array_node(functions)) return 0;
     node entry = entries + 1;
     const char *prev = "";
     size_t used = 0;
-    for (node f = functions + 1; f < functions + functions->span; f += f->span) {
+    for (node f = functions + 1; f < cj_end(functions); f = cj_next(f,cj_end(functions))) {
         if (!shape(f,"export name type_sha256")) return 0;
         const char *name = str_field(f,"name"), *key = str_field(f,"type_sha256");
         char flag = *member(f,"export")->raw;
-        int selected = entry < entries + entries->span && entry->text && !strcmp(entry->text,name);
+        int selected = entry < cj_end(entries) && entry->text && !strcmp(entry->text,name);
         uint64_t action = ailig_declaration_body(43,flag,selected,
             identifier(name) && cj_before(prev,name),0);
         if (!action) return 0;
         prev = name;
-        if (action == 2) entry += entry->span;
+        if (action == 2) entry = cj_next(entry,cj_end(entries));
         if (strlen(key) != 64 || !c->signatures->used) return 0;
         struct slot *slot = find(c->signatures,key,64);
         if (!slot) return 0;
@@ -359,7 +383,7 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         if (!c->hash[result] || !declare_ports(c,c->functions,name,member(type,"parameters"),result,1))
             return 0;
     }
-    return entry == entries + entries->span && used == c->signatures->used;
+    return entry == cj_end(entries) && used == c->signatures->used;
 }
 
 static uint64_t cir_binding(struct scope *locals, struct scope *params, const char *s) {
@@ -379,9 +403,9 @@ static unsigned source_type(struct cir_check *c, node ref, int port) {
 }
 
 static int cir_literal(node v, unsigned type, uint64_t *value) {
-    if (!v || !v->bytes) return 0;
+    if (!v || !cj_bytes(v)) return 0;
     uint64_t number = 0;
-    for (size_t i = 0; i < v->bytes; ++i) {
+    for (size_t i = 0; i < cj_bytes(v); ++i) {
         unsigned char byte = v->raw[i];
         if (!ailig_declaration_body(47,type,byte,number,0)) return 0;
         if (type == T_BOOL) { number = byte == 't'; break; }
@@ -418,9 +442,9 @@ static int check_args(struct cir_check *c, node args, struct records *table,
     uint64_t id = scope_get(table->ids,to,strlen(to));
     if (id == UINT64_MAX || !array_node(args)) return 0;
     struct signature_view sig=signature_at(&table->items[id]);
-    if (!ailig_declaration_body(44,args->count,sig.count,result,sig.result)) return 0;
+    if (!ailig_declaration_body(44,cj_count(args),sig.count,result,sig.result)) return 0;
     size_t i = 0;
-    for (node a = args + 1; a < args + args->span; a += a->span, ++i) {
+    for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args)), ++i) {
         if (result) {
             char port[32];
             render(port,sizeof(port),"arg%04u",(unsigned)i);
@@ -440,7 +464,7 @@ static int check_op(struct cir_check *c, node v, const char *fn) {
     if (!shape(v,call ? "callee effects id inputs op outputs" : "effects id inputs op outputs") ||
         !identifier(id) || !empty_array(member(v,"effects"))) return 0;
     node in = member(v,"inputs"), outputs = member(v,"outputs");
-    if (!array_node(in) || !array_node(outputs) || outputs->count != 1) return 0;
+    if (!array_node(in) || !array_node(outputs) || cj_count(outputs) != 1) return 0;
     node output = outputs + 1;
     unsigned out = port_type(c,output);
     if (!out || !shape(output,"name type_sha256") || strcmp(str_field(output,"name"),"value")) return 0;
@@ -448,16 +472,16 @@ static int check_op(struct cir_check *c, node v, const char *fn) {
         if (!check_args(c,in,c->functions,fn,str_field(v,"callee"),out)) return 0;
     } else if (operation == 2) {
         const char *kind = out == T_BOOL ? "bool" : out == T_U32 ? "u32" : "u64";
-        if (strcmp(op+6,kind) || in->count != 1 || !shape(in+1,"literal name type_sha256") ||
+        if (strcmp(op+6,kind) || cj_count(in) != 1 || !shape(in+1,"literal name type_sha256") ||
             strcmp(str_field(in+1,"name"),"literal") || port_type(c,in+1) != out ||
             !cir_literal(member(in+1,"literal"),out,NULL)) return 0;
     } else {
-        if (!in->count || in->count > 2) return 0;
+        if (!cj_count(in) || cj_count(in) > 2) return 0;
         node first = in + 1;
         unsigned a = source_type(c,first,1), b = 0;
-        if (!a || strcmp(str_field(first,"name"),in->count == 1 ? "value" : "left")) return 0;
-        if (in->count == 2) {
-            node second = first + first->span;
+        if (!a || strcmp(str_field(first,"name"),cj_count(in) == 1 ? "value" : "left")) return 0;
+        if (cj_count(in) == 2) {
+            node second = cj_end(first);
             b = source_type(c,second,1);
             if (!b || strcmp(str_field(second,"name"),"right")) return 0;
         }
@@ -470,11 +494,11 @@ static int check_op(struct cir_check *c, node v, const char *fn) {
 static int check_block(struct cir_check *c, node v, const char *fn, unsigned result) {
     node params = member(v,"parameters"), ops = member(v,"operations"), term = member(v,"terminator");
     if (!array_node(ops)) return 0;
-    for (node p = params + 1; p < params + params->span; p += p->span) {
+    for (node p = params + 1; p < cj_end(params); p = cj_next(p,cj_end(params))) {
         const char *key = str_field(p,"name");
         if (scope_put(c->parameters,key,strlen(key),port_type(c,p)) != 1) return 0;
     }
-    for (node op = ops + 1; op < ops + ops->span; op += op->span)
+    for (node op = ops + 1; op < cj_end(ops); op = cj_next(op,cj_end(ops)))
         if (!check_op(c,op,fn)) return 0;
     const char *name = str_field(v,"name"), *kind = str_field(term,"kind");
     unsigned action = cir_terminator(kind);
@@ -496,10 +520,10 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
         !identity(body,"body_sha256","ailig.structured-function-body/0.3")) return 0;
     node copy = member(body,"interface"), blocks = member(body,"blocks");
     const char *fn = str_field(body,"function"), *entry = str_field(body,"entry_block");
-    if (copy->bytes != api->bytes || memcmp(copy->raw,api->raw,api->bytes) ||
+    if (cj_bytes(copy) != cj_bytes(api) || memcmp(copy->raw,api->raw,cj_bytes(api)) ||
         scope_get(c->functions->ids,fn,strlen(fn)) != index || !array_node(blocks)) return 0;
     const char *prev = "";
-    for (node b = blocks + 1; b < blocks + blocks->span; b += b->span) {
+    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {
         const char *name = str_field(b,"name");
         if (!shape(b,"name operations parameters terminator") || !identifier(name) ||
             !cj_before(prev,name) || !declare_ports(c,c->blocks,name,member(b,"parameters"),0,0))
@@ -513,7 +537,7 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
     if (!ailig_declaration_body(44,sig.count,head.count,0,0)) return 0;
     for (size_t j = 0; j < sig.count; ++j)
         if (parameter_type(&c->functions->params[sig.first+j]) != parameter_type(&c->blocks->params[head.first+j])) return 0;
-    for (node b = blocks + 1; b < blocks + blocks->span; b += b->span) {
+    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {
         c->locals = scope_new();
         c->parameters = scope_new();
         if (!c->locals || !c->parameters) c->limit = 1;
@@ -533,9 +557,9 @@ static int check_linked(struct cir_check *c) {
         !identity(root,"linked_sha256","ailig.structured-linked-module/0.3")) return 0;
     node api = member(root,"interface"), bodies = member(root,"bodies");
     if (!check_interface(c,api,member(root,"entrypoints")) || !array_node(bodies) ||
-        bodies->count != records_count(c->functions)) return 0;
+        cj_count(bodies) != records_count(c->functions)) return 0;
     size_t i = 0;
-    for (node body = bodies + 1; body < bodies + bodies->span; body += body->span) {
+    for (node body = bodies + 1; body < cj_end(bodies); body = cj_next(body,cj_end(bodies))) {
         c->blocks = records_new();
         if (!c->blocks) { c->limit = 1; return 0; }
         int ok = check_body(c,body,api,i++);
