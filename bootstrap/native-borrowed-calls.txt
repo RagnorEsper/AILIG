@@ -1,0 +1,57 @@
+2026-12-27 | Linux x86-64 | base 2fe024a
+M10-B: bounded interprocedural borrowed memory, scalar results.
+Pinned M9 inner ZIP SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reproduce:
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip INPUTS
+sh tools/bootstrap/from_m9.sh INPUTS BUILD
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD --readers-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader --supported-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader
+
+Five reader binaries (stage1, two clean runs of stages 2/3):
+d9bc93c84f5a9b876a1e1fa776a99e883e7e3663c2594f36307244c637cc3312
+PASS: two clean runs, stages 2 and 3 identical
+PASS: M9 inputs and stages 1, 2, 3 identical in both runs
+Each reader passed six reconstruction modules and rejected a cycle.
+
+Composition: identical supported results on all five readers:
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_branch: native 5/5 modes accepted
+borrowed_call: native 5/5 modes accepted
+borrowed_cfg: native 5/5 modes accepted
+borrowed_chain: native 5/5 modes accepted
+borrowed_join: native 5/5 modes accepted
+borrowed_load: native 5/5 modes accepted
+borrowed_repeat: native 5/5 modes accepted
+borrowed_swap: native 5/5 modes accepted
+two_borrows: native 5/5 modes accepted
+cell_copy: native 5/5 modes accepted
+cell_replace: native 5/5 modes accepted
+cell_start: native 5/5 modes accepted
+PASS: all five unsigned comparators
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: eight-block chain and nine-block capacity rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected
+PASS: four-function call graph and five-function capacity rejection
+
+Full gate: exit 1 by design, borrowed_return valid hosted CIR:
+a5aacb443e6611c8c96e5ceb25b685658c8690e0827ced7704d245d8e507b363
+Reference backend rejects: borrowed path requires an ordered scalar loan DAG.
+Native reader accepts 0/5 modes for borrowed_return.
+Scalar alternative borrowed_load passed 5/5 modes and execution.
+Four functions, independent frames, two signatures and three nested calls:
+borrowed_chain CIR a43572f185495510a32a007fd071ba1c6d5236fd44cd382ef5ba40c057c6369c.
+Cell_start composes two direct calls in the live line-layout path.
+Twelve storage programs, five modes, five readers passed.
+Pinned M9 cannot emit these loan helpers, as expected.
+Five BufferTests (including cell_start execution and terminal traps),
+test_json, test_arena passed. Native output allocation failure test:
+90 owned + 80 borrowed allocation failures checked on cell_start.
+Inventory and normative matrix verified.
+Full static reader nm -u: empty. Host-less link requires:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Prior CI 2fe024a: 10 succeeded; bootstrap in progress; conformance queued
+at inspection. New CI and independent replay pending.
+No performance benchmarks. No claim of full self-hosting.

@@ -23,7 +23,7 @@ O validador CIR escalar usa schemas e programas AILIG; a materialização e a co
 
 A coordenação freestanding M4/M9, os cabeçalhos de memória e os planos de layout de registros usam AILIG; os serviços de materialização ainda dependem de C.
 
-O bootstrap compõe leitura, soma, escrita, dois loans, comparações e
-ramificação em DAGs limitados com junções. cell_replace é o 11º auxiliar
-AILIG; chamadas memory entre funções, ciclos e os três serviços C ainda
-bloqueiam a autonomia plena.
+O bootstrap compõe grafos acíclicos de memória, chamadas diretas
+sob empréstimo com retorno escalar e três argumentos na entrada.
+cell_start é o 12º auxiliar AILIG. Retornos de referência, iteração
+dinâmica e os três serviços C continuam bloqueando a autonomia plena.

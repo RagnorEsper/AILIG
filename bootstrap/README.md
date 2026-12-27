@@ -1847,3 +1847,25 @@ identidade por corpo, assinaturas e validação de loans entre funções;
 para ciclos, evoluir o contrato versionado. Permanecem os três serviços
 layout_*. M10 não está concluído.
 Evidência: [native-borrowed-dag.txt](native-borrowed-dag.txt).
+
+## M10-B — Chamadas com empréstimos
+
+O recorte agora admite até quatro funções ordenadas, apenas main
+exportada; callees (ref,u64) ou (ref,ref) retornam u64. Main também
+admite (ref,ref,u64). Cada corpo tem identidade canônica própria,
+interface comum, até oito blocos alcançáveis e 4096 bytes de frame.
+Chamadas diretas usam ABI AMD64, loans distintos e grafo acíclico.
+Sem retorno de referências, move, alocação, recursão ou chamadas
+indiretas. O C ainda coordena extração, grafos e materialização;
+a ação 511 fornece os formatos AILIG 123–140.
+
+cell_start é o 12º auxiliar, composto por main e assign; substitui
+as duas operações de inicialização dos campos block/function em
+layout_add. O gate promovido inclui borrowed_call, borrowed_chain,
+borrowed_load e cell_start. O gate integral ainda retorna 1 em
+borrowed_return, válido hosted, mas com referência de resultado
+fora do recorte. A alternativa borrowed_load retorna a leitura
+escalar, sem escapar do empréstimo. A generalização exige análise
+interprocedural e iteração dinâmica exige evolução do CIR 0.4.
+Os três serviços C continuam presentes. Nenhum benchmark novo.
+Evidência: [native-borrowed-calls.txt](native-borrowed-calls.txt).

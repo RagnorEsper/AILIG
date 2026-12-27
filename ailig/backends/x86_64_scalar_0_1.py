@@ -219,7 +219,7 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     return ("\n".join(prefix + lines + suffix) + "\n").encode("ascii")
 
 
-def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup, *, signatures=None, symbols=None, exported=True, stack_note=True):
     """Bounded DAG of scalar loans; disjoint slots make edge moves parallel-safe."""
     u64 = memory_operations_0_4.U64
     ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
@@ -229,8 +229,8 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
             or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
             or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
             or signature["effects"] != ["memory"] or signature["result"] != u64
-            or len(signature["parameters"]) != 2 or signature["parameters"][0] != ref
-            or signature["parameters"][1] not in (u64, ref)):
+            or signature["parameters"] not in ([ref, u64], [ref, ref], [ref, ref, u64])
+            or (len(signature["parameters"]) == 3 and not exported)):
         raise ValueError("borrowed path requires an ordered scalar loan DAG")
     if any(len(b["parameters"]) not in (2, 3) or len(b["operations"]) > 258-len(b["parameters"]) for b in blocks):
         raise ValueError("borrowed path capacity")
@@ -240,8 +240,10 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
     if frame > 4096 or sum(len(b["parameters"]) + len(b["operations"]) for b in blocks) > 510:
         raise ValueError("borrowed path frame capacity")
     trap = f"{symbol}_invalid_buffer"
-    lines = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function",
-             f"{symbol}:", f"    subq ${frame}, %rsp"]
+    lines = [".text"]
+    if exported:
+        lines.extend((f".globl {symbol}", f".hidden {symbol}"))
+    lines.extend((f".type {symbol},@function", f"{symbol}:", f"    subq ${frame}, %rsp"))
     for index, node in enumerate(signature["parameters"]):
         if node == ref:
             reg = ARGUMENT_REGISTERS[index]
@@ -265,7 +267,23 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
         for op in block["operations"]:
             key = op["id"]+":value"
             ports = {p["name"]: p for p in op["inputs"]}
-            if op["op"] in ("u64.add.wrapping", "u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
+            if op["op"] == "call.memory":
+                callee = op["callee"]
+                if (signatures is None or callee not in signatures or op["ownership"] != "borrow"):
+                    raise ValueError("borrowed path requires a declared borrow call")
+                target = signatures[callee]
+                if (target["effects"] != ["memory"] or target["result"] != u64
+                        or len(target["parameters"]) != 2 or target["parameters"][0] != ref
+                        or target["parameters"][1] not in (u64, ref)):
+                    raise ValueError("unsupported borrowed callee signature")
+                left = get(ports["arg0000"], ref)
+                right = get(ports["arg0001"], target["parameters"][1])
+                if target["parameters"][1] == ref and left == right:
+                    raise ValueError("borrowed call duplicates unique reference")
+                lines.extend((f"    movq {left}, %rdi", f"    movq {right}, %rsi",
+                              f"    call {symbols[callee]}", f"    movq %rax, {loc[key]}"))
+                available[key] = u64
+            elif op["op"] in ("u64.add.wrapping", "u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
                 left, right = get(ports["left"],u64), get(ports["right"],u64)
                 lines.append(f"    movq {left}, %rax")
                 lines.extend(SCALAR_RULES[op["op"]][i].format(right=right, overflow=trap)
@@ -309,8 +327,9 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
             lines.extend((f'    movq {get(term["value"],u64)}, %rax', f"    addq ${frame}, %rsp", "    ret"))
         else:
             raise ValueError("unsupported borrowed terminator")
-    lines.extend((f"{trap}:", "    ud2", f".size {symbol},.-{symbol}",
-                  '.section .note.GNU-stack,"",@progbits'))
+    lines.extend((f"{trap}:", "    ud2", f".size {symbol},.-{symbol}"))
+    if stack_note:
+        lines.append('.section .note.GNU-stack,"",@progbits')
     return ("\n".join(lines)+"\n").encode("ascii")
 
 
@@ -331,8 +350,16 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
                   for op in block["operations"])
     if indexed or (params and params[0]["kind"] == "reference"):
         if len(bodies) != 1:
-            raise ValueError("buffer entry cannot link additional functions")
-        if len(bodies[entry]["blocks"]) > 1 or (len(params) == 2 and params[1]["kind"] == "reference"):
+            if indexed or len(bodies) > 4 or entry != "main" or any(
+                    fn["export"] != (fn["name"] == entry) for fn in interface["functions"]):
+                raise ValueError("borrowed module requires one exported main and at most four functions")
+            symbols = {name: entry_symbol if name == entry else f".L{entry_symbol}_fn{i}"
+                       for i, name in enumerate(bodies)}
+            return b"".join(_borrowed_path_assembly(body, signatures[name], types, symbols[name],
+                            terminal_traps, laboratory_startup, signatures=signatures, symbols=symbols,
+                            exported=name == entry, stack_note=False)
+                            for name, body in bodies.items()) + b'.section .note.GNU-stack,"",@progbits\n'
+        if len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference"):
             return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
                                            terminal_traps, laboratory_startup)
         return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,

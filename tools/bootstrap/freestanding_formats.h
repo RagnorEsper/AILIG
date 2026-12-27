@@ -123,4 +123,22 @@ static const char *const freestanding_formats[]={
         "ailig_entry_invalid_buffer:\n    ud2\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n", /* 120 */
         "],\"terminator\":{\"condition\":", /* 121 */
         "]", /* 122 */
+        "fn %s = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":%s,\"parameters\":[\"ref\",\"%s\"],\"result\":\"u64\"}\n", /* 123 */
+        "{\"functions\":[", /* 124 */
+        "%s{\"export\":%s,\"name\":\"%s\",\"type_sha256\":\"%s\"}", /* 125 */
+        "],\"module\":\"%s\"", /* 126 */
+        "{\"callee\":\"%s\",\"effects\":[\"memory\"],", /* 127 */
+        "\"inputs\":[{\"name\":\"arg0000\",\"source\":\"%s\",\"%s\":\"%s\"},{\"name\":\"arg0001\",\"source\":\"%s\",\"%s\":\"%s\"}]", /* 128 */
+        ",\"ownership\":\"borrow\"}%s", /* 129 */
+        ".text\n.type %s,@function\n%s:\n    subq $%u, %%rsp\n", /* 130 */
+        "    testq %%%s, %%%s\n    jz %s_invalid_buffer\n    testq $7, %%%s\n    jnz %s_invalid_buffer\n    movabsq $7, %%rax\n    addq %%%s, %%rax\n    jc %s_invalid_buffer\n", /* 131 */
+        "    cmpq %%rdi, %%rsi\n    je %s_invalid_buffer\n", /* 132 */
+        "%s_block%u:\n", /* 133 */
+        "    jmp %s_block%u\n", /* 134 */
+        "    movq %u(%%rsp), %%rdi\n    movq %u(%%rsp), %%rsi\n    call %s\n    movq %%rax, %u(%%rsp)\n", /* 135 */
+        "%s_invalid_buffer:\n    ud2\n.size %s,.-%s\n", /* 136 */
+        ".section .note.GNU-stack,\"\",@progbits\n", /* 137 */
+        ".Lailig_entry_fn%u", /* 138 */
+        "fn %s = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":%s,\"parameters\":[\"ref\",\"ref\",\"u64\"],\"result\":\"u64\"}\n", /* 139 */
+        "{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,%s,%s],\"result\":%s}", /* 140 */
     };

@@ -348,3 +348,14 @@ fixo de três passos demonstra a alternativa atual a ciclos; chamadas
 e repetição dinâmica não são promovidas. Tratar ampliação para ciclos
 como evolução de contrato; manter fallback C apenas na semente e
 evidência funcional sem campanha de desempenho.
+
+## 2026-12-27 — Chamadas escalares sob empréstimo
+
+**Decisão:** limitar o módulo a quatro funções, callgraph acíclico,
+callees com dois argumentos, retorno u64 sem escape de referência e
+ownership borrow. Main pode receber três argumentos (dois loans e u64).
+Cada frame é independente e toda interface/corpo é reconstruído em
+bytes canônicos antes da emissão. Reuso posterior de loans no caller é
+válido neste recorte porque chamadas não retornam nem conservam loans.
+Não promover move, referência retornada ou ciclos: preservar o CIR
+0.4 e exigir análise de proveniência interprocedural antes de ampliar.

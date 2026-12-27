@@ -1,0 +1,18 @@
+ailig memory 0.4
+module bootstrap.borrowedreturn
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+fn helper = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","u64"],"result":"ref"}
+block entry = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"}]
+let old:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"param:cell","type":"ref"}}
+endblock
+end
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"}]
+let view:ref = call.memory {"callee":"helper","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:cell","type":"ref"},{"name":"arg0001","source":"param:delta","type":"u64"}],"ownership":"borrow"}
+let result:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"view:value","type":"ref"}]}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+end
