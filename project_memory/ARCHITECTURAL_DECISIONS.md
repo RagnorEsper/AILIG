@@ -412,3 +412,19 @@ Não inferir validade de ponteiros por aritmética: o chamador garante
 a extensão real e a exclusividade. Escrita somente com uma derivação
 de referência. Não mudar o CIR nem tornar o heap implicitamente
 autorizado. ABI de heap e laços com fuel serão contratos separados.
+
+## 2026-12-27 — Heap v1 e executor de bytes v1
+
+**Decisão:** a autoridade de heap é explícita no ABI externo com
+sufixo _heap_v1, contexto e dois callbacks. Não alterar
+silenciosamente a assinatura existente. Provar lifetime e
+exclusividade por caminho; reservar slots de identidades vivas,
+verificar resultados, chamar release real e revogar em sucesso.
+Traps são terminais. Limitar a cinco sítios u64 no recorte atual.
+
+**Decisão:** separar a travessia linear limitada (assembly de runtime)
+da regra pura AILIG normalizebyte. Exigir fuel, dois intervalos
+disjuntos e status que diferencia conclusão/exaustão/contrato inválido.
+Não modificar a aciclicidade do CIR 0.4. A normalização real do
+leitor Linux usa esse novo caminho; os laços gerais e buffers próprios
+dinâmicos ainda exigem evolução explícita.

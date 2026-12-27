@@ -1,62 +1,119 @@
-# Próximos contratos nativos M10-B/C (proposta, não implementados)
+# Contratos nativos M10-B/C — recortes v1 executáveis
 
-O suporte linear a slice<u8> já permite transportar intervalos reais.
-O objetivo seguinte é permitir que as rotinas AILIG percorram esses
-intervalos e gerenciem seu armazenamento sem delegar a lógica a C.
-Não confundir uma proposta com o aceite de uma implementação.
+Implementação experimental Linux x86-64, System V AMD64. Preserva o
+CIR 0.4 acíclico. Não constitui uma nova versão normativa da linguagem
+nem um runtime genérico para todos os tipos. O objetivo é mover lógica
+e percursos do host C para componentes AILIG e manter apenas a fronteira
+de máquina e de sistema operacional em assembly.
 
-## Iteração limitada
+## Heap v1: alocação autorizada
 
-- Preservar o formato acíclico 0.4: não aceitar um backedge arbitrário.
-- Reutilizar as semânticas do plano
-  `ailig/structured_conditional_loop_0_4.py` (predicado antes de cada
-  passo, máximo de passos, predicado final, completed/fuel-exhausted)
-  e os invariantes de `structured_memory_conditional_loop_0_4.py`.
-  Esses planos hospedados não são hoje módulos de memória nativos.
-- Definir uma representação versionada de iteração nativa, com estado
-  tipado explícito (incluindo cursor, extensão, combustível e
-  acumuladores), verificação do limite e retorno distinguindo
-  exaustão de conclusão. Em cada passo, preservar proveniência,
-  extensão e propriedade dos buffers; nenhum loan escape ou atravesse
-  realocação. Toda saída deve ter o estado final bem definido.
-- Primeiro caso de aceite: normalização CRLF e terminador com
-  leitura/escrita dos slices existentes, capacidade de saída
-  comprovada e progresso de cursor. Em seguida, decodificação dos
-  registros AILTOK01 e travessia da árvore JSON.
-- Exigir igualdade com referência para entradas vazias, limites,
-  fuel 0/1/máximo e terminação na última iteração; negativos para
-  fuel insuficiente, escape, alias, acesso OOB e ciclo sem guarda.
-  Reconstruir o leitor com a semente M9 e executar o resultado nativo.
+`mem.alloc` de u64, region local, representação native e capability
+`heap` é suportado por ambos os emissores, com até cinco sítios de
+alocação, DAG de até oito blocos e análise de propriedade por caminho.
+O recorte exige uma única função exportada lógica (ref,u64)->u64,
+não mistura stack e heap e não permite chamadas internas ou escape do
+objeto. Cinco sítios não supõem cinco objetos simultaneamente vivos.
+O verificador rejeita perda de proprietário, double free, uso após
+free, junções incompatíveis e retorno de objeto ainda vivo.
+A capacidade é identificada na CIR, mas **não concede autoridade**.
 
-## Heap e capacidades
+A exportação muda de nome: `ailig_entry_heap_v1` (ou o nome solicitado
+acrescido de `_heap_v1` no emissor hospedado). O símbolo de duas
+entradas não é emitido. A evidência do objeto registra o nome real.
+O contrato físico, e não uma alteração silenciosa da assinatura CIR:
 
-- A anotação capability:heap identifica autoridade requisitada;
-  não é, por si, uma concessão externa. O contrato de ABI deve ser
-  explícito/versionado, não acrescentado silenciosamente ao ABI
-  atual de (ref,u64). Uma opção é receber um grant de alocador no
-  vínculo de módulo, com contexto e operações allocate/release;
-  escolher a representação no desenho normativo.
-- Contrato de allocate: tamanho/alinhamento validados, resultado
-  distinto para falha, não fabricar endereço; sucesso entrega
-  região exclusiva com extensão e identidade. release consome
-  exatamente a região viva, revoga aliases e não pode ser repetido.
-  Crescimento invalida endereços anteriores; sem conversão silenciosa
-  de heap em stack. O provedor Linux pode usar mmap/munmap, mas a
-  lógica de alocação não deve permanecer em C.
-- Aceite: ausência de grant rejeitada; testar falha de reserva,
-  alinhamento/overflow, duas alocações disjuntas, release de todas as
-  regiões em todos os retornos e ausência de acesso após release.
-  Promover borrowed_heap apenas quando ambos backends e todos os
-  leitores reconstruídos executarem a alocação real e o gate negar
-  ausência de autoridade. Não emitir callbacks implícitos pelo mero
-  uso de --asm.
+```c
+typedef void *(*heap_allocate_v1)(void *context, uint64_t size, uint64_t alignment);
+typedef uint64_t (*heap_release_v1)(void *context, void *address,
+                                    uint64_t size, uint64_t alignment);
+uint64_t ailig_entry_heap_v1(uint64_t *cell, uint64_t value, void *context,
+                            heap_allocate_v1 allocate, heap_release_v1 release);
+```
+
+- O chamador fornece explicitamente contexto e dois callbacks confiáveis.
+  Null em qualquer callback provoca trap antes da primeira alocação.
+  Contexto pode ser null. Não há fallback implícito para malloc/stack.
+- Allocate recebe size=8, alignment=8. Null é falha. Sucesso deve
+  fornecer região válida, exclusiva e alinhada; o emissor verifica
+  null, alinhamento e igualdade com a entrada emprestada ou qualquer
+  região heap viva. Não é possível provar se endereço externo está
+  mapeado apenas por aritmética: isso é responsabilidade do provedor.
+- Release recebe exatamente a região própria viva; retorno 0 confirma
+  liberação. O slot de propriedade é revogado após sucesso.
+  Falhas de callbacks ou violações resultam em trap terminal (UD2),
+  não em um retorno normal ou recuperação/unwind. Não há garantia
+  de limpeza se um chamador externo interceptar um trap; o contrato
+  exige término nessa situação.
+- `ailig_heap_allocate_v1` e `ailig_heap_release_v1` são o provedor
+  Linux explícito, com contexto null e tamanho/alinhamento 8. Usam
+  o serviço assembly de mmap/munmap; não executam alocador C.
+- `borrowed_heap`, `borrowed_heap_multi` e `borrowed_heap_branch`
+  são executados com esse provedor real, inclusive instrumentação
+  de múltiplas regiões simultâneas e ambos os lados da junção.
+  `--asm` apenas emite código; não autoriza nem executa callbacks.
+
+**Limite restante:** não aloca ainda agregados/arrays dinâmicos, não
+fornece resize de slice proprietário, não transfere propriedade entre
+funções. Os objetos grandes usados por tabelas, CSR e JSON do leitor
+continuam no host. Próxima etapa: contrato de região/slice próprio com
+extensão e identidade, alocação de tamanho/alinhamento verificados,
+resize que invalida empréstimos e prova interprocedural.
+
+## Iteração de bytes v1, com fuel explícito
+
+`ailig_byte_filter_v1` é um executor nativo genérico para uma travessia
+linear de bytes e lookahead de um byte. A regra de cada passo é uma
+função escalar pura; a regra `bootstrap.module.normalizebyte` está
+em AILIG. O executor é assembly SysV, não um laço C:
+
+```c
+typedef uint64_t (*byte_step_v1)(uint64_t byte, uint64_t next);
+struct byte_filter_result { uint64_t written, status; };
+struct byte_filter_result ailig_byte_filter_v1(
+    const uint8_t *source, uint64_t length, uint8_t *destination,
+    uint64_t capacity, uint64_t fuel, byte_step_v1 step);
+```
+
+- Os intervalos devem ser reais, não sobrepostos, sem overflow de
+  endereço, capacidade de saída >= comprimento de entrada.
+  Null + 0 é aceito; callback não nulo é exigido. O step recebe dois
+  escalares (next=256 no fim), retorna byte 0..255 ou 256 para ignorar.
+  Valor superior a 256 rejeita o passo.
+- Cada passo consome um byte e uma unidade de fuel; no máximo um
+  byte é produzido. Antes de executar, o runner verifica término e
+  fuel. Resultado status=0 completo, 1 fuel esgotado (prefixo
+  processado de tamanho fuel), 2 contrato inválido. written é a
+  extensão efetivamente escrita, inclusive em resultado parcial.
+  Inputs com contrato inicial inválido não escrevem nada.
+- O callback deve obedecer à ABI, ser puro e terminar; a proteção
+  por fuel limita o número de chamadas, não a instrução dentro de um
+  callback arbitrário. O callback AILIG atual é acíclico.
+- O percurso freestanding real usa o runner para a normalização
+  CRLF, com fuel igual ao comprimento. A regra AILIG conserva CR
+  isolado e ignora apenas CR seguido por LF. O terminador continua
+  em span_write. A adaptação portátil de desenvolvimento conserva
+  um loop C; a versão Linux estática não o usa.
+- Testes abrangem fuel 0..8, final exato, page guard, 256 valores,
+  intervalos nulos, sobreposição, overflow, capacidade curta e
+  retorno inválido do step.
+
+**Limite restante:** não é um lowering de CFG cíclico ou dos planos
+hospedados de memória arbitrária. Reutilizar o contrato de
+`structured_conditional_loop_0_4.py` (predicado, passo, fuel e
+completed/fuel-exhausted) e os invariantes de
+`structured_memory_conditional_loop_0_4.py` para estado tipado geral,
+incluindo múltiplos slices, cursor e acumuladores. Não relaxar a
+proibição de ciclos da CIR 0.4 nem permitir que um loan sobreviva a
+uma realocação.
 
 ## Fechamento
 
-Após esses contratos, implementar materialização de registros e
-tabelas/DFS (layout_validate_tokens), árvore JSON/validação/emissão
-(layout_process_cir) e análise/normalização/emissão M4/M9
-(layout_freestanding_source). Remover cada import apenas quando a
-ligação sem scopes.c comprovar que o percurso correspondente não
-exige C; manter o limite de sistema operacional em assembly.
+O gate de composição das fixtures de memória agora é integralmente
+aceito; isso não equivale à autonomia do compilador. Ampliar os dois
+recortes para materialização de registros, tabelas/DFS
+(layout_validate_tokens), árvore JSON/validação/emissão
+(layout_process_cir) e análise/emissão freestanding (layout_freestanding_source).
+Remover cada import somente quando a ligação sem scopes.c comprovar
+o percurso integral; sem wrappers que meramente escondam C.
 Sem benchmarks durante esta fase.

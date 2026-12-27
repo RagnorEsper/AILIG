@@ -31,5 +31,6 @@ serviços C ainda bloqueiam autonomia plena.
 
 word_read e word_read8 são os 14º e 15º auxiliares AILIG; leitores de
 bytes de extensão fixa usados nas três dependências. Spans de bytes com extensão runtime e empréstimo restrito são suportados;
-span_read e span_write são os auxiliares 16 e 17. Iteração dependente
-da entrada e alocação dinâmica com capability ainda impedem a remoção real de C.
+span_read e span_write são os auxiliares 16 e 17. Heap v1 de células u64 com autorização explícita e filtro limitado de
+bytes nativo estão implementados; alocação/resize de regiões dinâmicas,
+loops gerais com memória e os três serviços C ainda impedem autonomia.

@@ -157,7 +157,7 @@ def check(reader, supported_only=False):
     print("PASS: mixed source/CIR/assembly and re-signed negative")
 
     blocked = False
-    supported = {"byte_span", "borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "cell_mark", "borrowed_owned", "borrowed_owned_call", "borrowed_owned_branch"}
+    supported = {"borrowed_heap", "borrowed_heap_multi", "borrowed_heap_branch", "byte_span", "borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "cell_mark", "borrowed_owned", "borrowed_owned_call", "borrowed_owned_branch"}
     fixtures = [*sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")),
                 ROOT / "bootstrap/storage/cell_copy.ailig", ROOT / "bootstrap/storage/cell_replace.ailig", ROOT / "bootstrap/storage/cell_start.ailig", ROOT / "bootstrap/storage/cell_mark.ailig"]
     for source in fixtures:

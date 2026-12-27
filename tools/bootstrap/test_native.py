@@ -59,6 +59,17 @@ class NativeTests(unittest.TestCase):
             subprocess.run([root / "arena", native.ROOT / "bootstrap/storage/slot_write.ailig"],
                            check=True, timeout=20)
 
+    @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64",
+                         "Linux AMD64 runtime contracts")
+    def test_runtime_contracts(self):
+        from tools.bootstrap.audit_runtime import check
+        from tools.bootstrap.storage import link
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native.build(root)
+            link(root,root/"reader")
+            check(root/"reader",root/"bootstrap.o")
+
     def test_rebuild(self):
         # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
@@ -501,13 +512,17 @@ class BufferTests(unittest.TestCase):
         pin = sha256(assembler.read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("borrowed_cell", "indexed_buffer", "local_buffer"):
+            for name in ("borrowed_cell", "indexed_buffer", "local_buffer", "borrowed_heap"):
                 with self.subTest(name=name):
-                    src = FIXTURES / (name + ".ailig")
+                    src = FIXTURES / ("gaps/borrowed_heap.ailig" if name=="borrowed_heap" else name+".ailig")
                     cir = root / "module.json"
-                    cir.write_bytes(canonical_bytes(g_memory_0_4.compile(source(name))))
+                    cir.write_bytes(canonical_bytes(g_memory_0_4.compile(src.read_text())))
                     a, b = root / "source.o", root / "cir.o"
-                    emit(src, target, assembler, pin, a, source=True, terminal_traps=True)
-                    emit(cir, target, assembler, pin, b, terminal_traps=True)
+                    one=emit(src, target, assembler, pin, a, source=True, terminal_traps=True)
+                    two=emit(cir, target, assembler, pin, b, terminal_traps=True)
+                    if name=="borrowed_heap":
+                        self.assertEqual(one["entry_symbol"],"ailig_entry_heap_v1")
+                        self.assertEqual(two["entry_symbol"],"ailig_entry_heap_v1")
+                        self.assertIn(b"ailig_entry_heap_v1",subprocess.check_output(["nm","-g",a]))
                     self.assertEqual(a.read_bytes(), b.read_bytes())
                     self.assertEqual(a.read_bytes()[:4], b"\x7fELF")

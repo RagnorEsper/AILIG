@@ -795,6 +795,96 @@ bytefn bucket
 .purgem bytefn
 #endif
 
+# Versioned bounded byte transducer, independent of any specific filter.
+# (source, length, destination, capacity, fuel, step) -> (written,status).
+# step(byte,next) returns 0..255 or 256 (skip); next=256 at end.
+# status 0 complete, 1 fuel exhaustion, 2 invalid contract.
+#ifndef TOKEN_ONLY
+.globl ailig_byte_filter_v1
+.hidden ailig_byte_filter_v1
+.type ailig_byte_filter_v1,@function
+ailig_byte_filter_v1:
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    sub $16,%rsp
+    xor %ebx,%ebx
+    xor %r15d,%r15d
+    mov %rdi,%r12
+    mov %rsi,%r13
+    mov %rdx,%r14
+    mov %r8,0(%rsp)
+    mov %r9,8(%rsp)
+    test %r9,%r9
+    jz .LfilterInvalid
+    cmp %rsi,%rcx
+    jb .LfilterInvalid
+    test %rcx,%rcx
+    jz .LfilterSrc
+    test %rdx,%rdx
+    jz .LfilterInvalid
+    lea -1(%rcx),%rax
+    add %rdx,%rax
+    jc .LfilterInvalid
+    mov %rax,%r10
+.LfilterSrc:
+    test %rsi,%rsi
+    jz .LfilterDone
+    test %rdi,%rdi
+    jz .LfilterInvalid
+    lea -1(%rsi),%rax
+    add %rdi,%rax
+    jc .LfilterInvalid
+    # Both nonempty: inclusive ranges must not overlap.
+    cmp %r14,%rax
+    jb .LfilterCheck
+    cmp %r12,%r10
+    jb .LfilterCheck
+    jmp .LfilterInvalid
+.LfilterCheck:
+    cmp %r13,%rbx
+    je .LfilterDone
+    cmpq $0,0(%rsp)
+    je .LfilterFuel
+    movzbl (%r12,%rbx),%edi
+    mov $256,%esi
+    lea 1(%rbx),%rax
+    cmp %r13,%rax
+    jae .LfilterStep
+    movzbl (%r12,%rax),%esi
+.LfilterStep:
+    call *8(%rsp)
+    cmp $256,%rax
+    ja .LfilterInvalid
+    je .LfilterAdvance
+    mov %al,(%r14,%r15)
+    inc %r15
+.LfilterAdvance:
+    inc %rbx
+    decq 0(%rsp)
+    jmp .LfilterCheck
+.LfilterDone:
+    xor %edx,%edx
+    jmp .LfilterReturn
+.LfilterFuel:
+    mov $1,%edx
+    jmp .LfilterReturn
+.LfilterInvalid:
+    mov $2,%edx
+.LfilterReturn:
+    mov %r15,%rax
+    add $16,%rsp
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+.size ailig_byte_filter_v1,.-ailig_byte_filter_v1
+#endif
+
 # Private temporary regions. The caller supplies the previous logical size.
 # Action 263 rounds both extents. A failed resize leaves the old mapping live.
 #ifndef TOKEN_ONLY
@@ -852,6 +942,49 @@ ailig_temp_resize:
     xor %eax,%eax
     ret
 .size ailig_temp_resize,.-ailig_temp_resize
+
+# Explicit Linux provider for heap ABI v1, never invoked implicitly.
+# Context is NULL; the currently supported allocation shape is one u64.
+.globl ailig_heap_allocate_v1
+.hidden ailig_heap_allocate_v1
+.type ailig_heap_allocate_v1,@function
+ailig_heap_allocate_v1:
+    test %rdi,%rdi
+    jnz .LheapAllocFail
+    cmp $8,%rsi
+    jne .LheapAllocFail
+    cmp $8,%rdx
+    jne .LheapAllocFail
+    xor %esi,%esi
+    jmp ailig_temp_resize
+.LheapAllocFail:
+    xor %eax,%eax
+    ret
+.size ailig_heap_allocate_v1,.-ailig_heap_allocate_v1
+
+.globl ailig_heap_release_v1
+.hidden ailig_heap_release_v1
+.type ailig_heap_release_v1,@function
+ailig_heap_release_v1:
+    test %rdi,%rdi
+    jnz .LheapReleaseFail
+    test %rsi,%rsi
+    jz .LheapReleaseFail
+    test $7,%rsi
+    jnz .LheapReleaseFail
+    cmp $8,%rdx
+    jne .LheapReleaseFail
+    cmp $8,%rcx
+    jne .LheapReleaseFail
+    mov %rsi,%rdi
+    mov $8,%esi
+    xor %edx,%edx
+    jmp ailig_temp_resize
+.LheapReleaseFail:
+    mov $1,%eax
+    ret
+.size ailig_heap_release_v1,.-ailig_heap_release_v1
+
 #endif
 
 #if defined(TOKEN_ONLY) || defined(AILIG_STANDALONE)

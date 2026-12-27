@@ -156,4 +156,11 @@ static const char *const freestanding_formats[]={
         "    testq %%rsi, %%rsi\n    jz ailig_entry_span_ready\n    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n    movq %%rsi, %%rax\n    decq %%rax\n    addq %%rdi, %%rax\n    jc ailig_entry_invalid_buffer\nailig_entry_span_ready:\n    movq %%rdi, 0(%%rsp)\n    movq %%rdx, 8(%%rsp)\n    movq %%rsi, %u(%%rsp)\n", /* 153 */
         "    movq %%rcx, 16(%%rsp)\n", /* 154 */
         "    movzbq %%al, %%rax\n", /* 155 */
+        ".text\n.globl ailig_entry_heap_v1\n.hidden ailig_entry_heap_v1\n.type ailig_entry_heap_v1,@function\nailig_entry_heap_v1:\n    subq $%u, %%rsp\n", /* 156 */
+        "    testq %%rcx, %%rcx\n    jz ailig_entry_heap_v1_invalid_buffer\n    testq %%r8, %%r8\n    jz ailig_entry_heap_v1_invalid_buffer\n    movq %%rdx, %u(%%rsp)\n    movq %%rcx, %u(%%rsp)\n    movq %%r8, %u(%%rsp)\n", /* 157 */
+        "    movq $0, %u(%%rsp)\n", /* 158 */
+        "    movq %u(%%rsp), %%rdi\n    movq $8, %%rsi\n    movq $8, %%rdx\n    call *%u(%%rsp)\n    testq %%rax, %%rax\n    jz ailig_entry_heap_v1_invalid_buffer\n    testq $7, %%rax\n    jnz ailig_entry_heap_v1_invalid_buffer\n    cmpq 0(%%rsp), %%rax\n    je ailig_entry_heap_v1_invalid_buffer\n", /* 159 */
+        "    cmpq %u(%%rsp), %%rax\n    je ailig_entry_heap_v1_invalid_buffer\n", /* 160 */
+        "    movq %%rcx, (%%rax)\n", /* 161 */
+        "    movq %u(%%rsp), %%rdi\n    movq %u(%%rsp), %%rsi\n    movq $8, %%rdx\n    movq $8, %%rcx\n    call *%u(%%rsp)\n    testq %%rax, %%rax\n    jnz ailig_entry_heap_v1_invalid_buffer\n", /* 162 */
     };

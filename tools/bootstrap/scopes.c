@@ -61,6 +61,29 @@ static void temp_release(void *p, size_t size) {
 
 
 extern uint64_t ailig_module_main(uint64_t, uint64_t, uint64_t);
+extern uint64_t ailig_module_normalizebyte(uint64_t,uint64_t);
+struct byte_filter_result { uint64_t written, status; };
+typedef uint64_t (*byte_filter_step)(uint64_t,uint64_t);
+#ifdef AILIG_NATIVE_TEMP
+extern struct byte_filter_result ailig_byte_filter_v1(const uint8_t *,uint64_t,uint8_t *,
+                                                     uint64_t,uint64_t,byte_filter_step);
+#else
+/* Portable development host only; actual Linux reader uses the versioned
+   native runner. This caller owns two distinct extents. */
+static struct byte_filter_result ailig_byte_filter_v1(const uint8_t *src,uint64_t len,uint8_t *dst,
+                                                       uint64_t cap,uint64_t fuel,byte_filter_step step) {
+    struct byte_filter_result r={0,0};
+    if (cap<len || !step) {r.status=2;return r;}
+    for (uint64_t i=0;i<len;i++) {
+        if (!fuel--) {r.status=1;return r;}
+        uint64_t value=step(src[i],i+1<len ? src[i+1] : 256);
+        if (value>256) {r.status=2;return r;}
+        if (value<256) dst[r.written++]=(uint8_t)value;
+    }
+    return r;
+}
+#endif
+
 /* New anonymous mappings are zero-filled. The portable adapter needs calloc. */
 static void *table_new(size_t n, size_t width) {
     size_t bytes=ailig_module_main(567,n,width);

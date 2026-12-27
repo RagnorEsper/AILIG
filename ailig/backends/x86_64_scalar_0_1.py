@@ -227,6 +227,7 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
     calls = {name: {op["callee"] for b in body["blocks"] for op in b["operations"]
                     if op["op"] == "call.memory"} for name, body in bodies.items()}
     returns = {}
+    heap_frees = {}
     for name in order(calls, "$.bodies", "borrowed calls"):
         sig = signatures[name]
         if (sig["effects"] != ["memory"] or sig["parameters"] not in
@@ -245,6 +246,12 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
             (b,op) for b in body["blocks"] for op in b["operations"] if op["op"] == "mem.alloc")}
         if len(allocations) > 5:
             raise ValueError("borrowed path allocation capacity")
+        heap = any(op["op"] == "mem.alloc" and op["storage"] == "heap"
+                   for b in body["blocks"] for op in b["operations"])
+        if heap and (len(bodies) != 1 or name != entry or sig["parameters"] != [ref, u64]
+                     or sig["result"] != u64):
+            raise ValueError("heap ABI v1 requires one exported (ref,u64) function")
+        heap_frees[name] = {}
         states = {start: (set(), {})}
         result_roots = set()
         for key in reversed(order(edges, "$.blocks", "borrowed provenance")):
@@ -265,9 +272,10 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
                 result = op["id"]+":value"
                 ports = {p["name"]: p for p in op["inputs"]}
                 if code == "mem.alloc":
-                    if (op["storage"], op["region"], op["representation"], op["capability"]) != (
-                            "stack", "local", "native", None):
-                        raise ValueError("owned storage requires a local native stack cell")
+                    expected = ("heap", "local", "native", "heap") if heap else (
+                        "stack", "local", "native", None)
+                    if (op["storage"], op["region"], op["representation"], op["capability"]) != expected:
+                        raise ValueError("owned storage requires uniform local native storage and explicit heap capability")
                     identity = allocations[key, op["id"]]
                     local[result] = {identity}
                     roots[result] = {identity}
@@ -278,6 +286,8 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
                     check(src)
                     if src not in owners or roots[src] != {owners[src]} or owners[src] not in live:
                         raise ValueError("free requires a live owned reference")
+                    if heap:
+                        heap_frees[name][key,op["id"]] = owners[src]-3
                     live.remove(owners[src])
                 elif code in ("ref.load", "ref.store"):
                     check(ports["reference"].get("source"))
@@ -336,9 +346,10 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
         if sig["result"] == ref and not result_roots:
             raise ValueError("reference return missing origin")
         returns[name] = result_roots
+    return heap_frees
 
 
-def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup, *, signatures=None, symbols=None, exported=True, stack_note=True):
+def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup, *, signatures=None, symbols=None, exported=True, stack_note=True, heap_frees=None):
     """Bounded DAG of scalar loans; disjoint slots make edge moves parallel-safe."""
     u64 = memory_operations_0_4.U64
     ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
@@ -359,7 +370,12 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
     count = sum(len(b["parameters"]) + len(b["operations"]) for b in blocks)
     storage = {(b["name"],op["id"]): f"{8*(count+i)}(%rsp)" for i,(b,op) in enumerate(
         (b,op) for b in blocks for op in b["operations"] if op["op"] == "mem.alloc")}
+    heap = heap_frees is not None
     count += len(storage)
+    grant = count*8
+    if heap:
+        symbol += "_heap_v1"
+        count += 3
     frame = (8*count+7)//16*16+8
     if frame > 4096 or count > 510 or len(storage) > 5:
         raise ValueError("borrowed path frame capacity")
@@ -378,6 +394,13 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
         lines.extend(("    cmpq %rdi, %rsi", f"    je {trap}"))
     for index, param in enumerate(blocks[0]["parameters"]):
         lines.append(f'    movq {ARGUMENT_REGISTERS[index]}, {slots["entry"]["param:"+param["name"]]}')
+    if heap:
+        lines.extend(("    testq %rcx, %rcx", f"    jz {trap}",
+                      "    testq %r8, %r8", f"    jz {trap}",
+                      f"    movq %rdx, {grant}(%rsp)",
+                      f"    movq %rcx, {grant+8}(%rsp)",
+                      f"    movq %r8, {grant+16}(%rsp)"))
+        lines.extend(f"    movq $0, {cell}" for cell in storage.values())
     indices = {b["name"]: i for i,b in enumerate(blocks)}
     for j, block in enumerate(blocks):
         loc = slots[block["name"]]
@@ -423,11 +446,30 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
                 available[key] = u64 if op["op"] == "u64.add.wrapping" else boolean
             elif op["op"] == "mem.alloc":
                 cell = storage[block["name"], op["id"]]
-                lines.extend((f'    movq {get(ports["value"],u64)}, %rax', f"    movq %rax, {cell}",
-                              f"    leaq {cell}, %rax", f"    movq %rax, {loc[key]}"))
+                initial = get(ports["value"],u64)
+                if heap:
+                    lines.extend((f"    movq {grant}(%rsp), %rdi",
+                                  "    movq $8, %rsi", "    movq $8, %rdx",
+                                  f"    call *{grant+8}(%rsp)",
+                                  "    testq %rax, %rax", f"    jz {trap}",
+                                  "    testq $7, %rax", f"    jnz {trap}",
+                                  "    cmpq 0(%rsp), %rax", f"    je {trap}"))
+                    for previous in storage.values():
+                        lines.extend((f"    cmpq {previous}, %rax", f"    je {trap}"))
+                    lines.extend((f"    movq %rax, {cell}", f"    movq %rax, {loc[key]}",
+                                  f"    movq {initial}, %rcx", "    movq %rcx, (%rax)"))
+                else:
+                    lines.extend((f"    movq {initial}, %rax", f"    movq %rax, {cell}",
+                                  f"    leaq {cell}, %rax", f"    movq %rax, {loc[key]}"))
                 available[key] = ref
             elif op["op"] == "mem.free":
-                get(ports["value"], ref)
+                pointer = get(ports["value"], ref)
+                if heap:
+                    cell = list(storage.values())[heap_frees[block["name"],op["id"]]]
+                    lines.extend((f"    movq {grant}(%rsp), %rdi", f"    movq {pointer}, %rsi",
+                                  "    movq $8, %rdx", "    movq $8, %rcx",
+                                  f"    call *{grant+16}(%rsp)", "    testq %rax, %rax",
+                                  f"    jnz {trap}", f"    movq $0, {cell}"))
             elif op["op"] in ("ref.load", "ref.store"):
                 lines.append(f'    movq {get(ports["reference"],ref)}, %rcx')
                 if op["op"] == "ref.load":
@@ -568,6 +610,13 @@ def _byte_array_assembly(body, signature, types, symbol, terminal_traps, laborat
     return ("\n".join(lines)+"\n").encode("ascii")
 
 
+def _heap_abi(module):
+    return (module.get("schema") == "ailig.structured-memory-module/0.4"
+            and any(op["op"] == "mem.alloc" and op["storage"] == "heap"
+                    for body in module["bodies"] for block in body["blocks"]
+                    for op in block["operations"]))
+
+
 def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup=False):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
@@ -581,6 +630,9 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
     bodies = {body["function"]: body for body in module["bodies"]}
     params = signatures[entry]["parameters"]
+    if _heap_abi(module) and (len(bodies) != 1 or len(params) != 2 or
+                              params[0].get("kind") != "reference" or params[1] != memory_operations_0_4.U64):
+        raise ValueError("heap ABI v1 requires one exported (ref,u64) function")
     indexed = any(op["op"] == "ref.index" for block in bodies[entry]["blocks"]
                   for op in block["operations"])
     if params and (params[0] == {"kind":"slice","element":{"kind":"primitive","name":"u8"}} or
@@ -605,9 +657,10 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
         if (len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference")
                 or (not indexed and any(op["op"] in ("const.value", "mem.alloc", "mem.free")
                                         for b in bodies[entry]["blocks"] for op in b["operations"]))):
-            _borrowed_module_provenance(bodies, signatures, types, entry)
+            frees = _borrowed_module_provenance(bodies, signatures, types, entry)
             return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
-                                           terminal_traps, laboratory_startup)
+                                           terminal_traps, laboratory_startup,
+                                           heap_frees=frees[entry] if _heap_abi(module) else None)
         return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,
                                 terminal_traps, laboratory_startup)
     calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]
@@ -1749,7 +1802,9 @@ def emit(
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
-            "entry_symbol": binding["symbol"] if partition == "callee" or export_provider else entry_symbol,
+            "entry_symbol": (binding["symbol"] if partition == "callee" or export_provider
+                             else entry_symbol + "_heap_v1" if _heap_abi(json.loads(raw))
+                             else entry_symbol),
             "object_sha256": _sha(data),
         }
         if source_map is not None:

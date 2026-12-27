@@ -5,7 +5,7 @@ enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY,
 enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13, M4_WIDEN = 14, M4_OR = 15, M4_MUL = 16, M4_LENGTH = 17, M4_NARROW = 18 };
 struct m4_op {
     char id[64], opcode[24], x[80], y[80], z[80], callee[64];
-    unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc, allocation;
+    unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc, allocation, heap;
     uint64_t value;
 };
 struct m4 {
@@ -21,6 +21,8 @@ static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "arr
 #define M4_V "{\"kind\":\"primitive\",\"name\":\"unit\"}"
 #define M4_B "{\"kind\":\"primitive\",\"name\":\"bool\"}"
 #define M4_EFFECT "\"effects\":[\"memory\"],"
+#define M4_HEAP_ALLOC "\"capability\":\"heap\","
+#define M4_HEAP ",\"region\":\"local\",\"representation\":\"native\",\"storage\":\"heap\""
 #define M4_ALLOC "\"capability\":null,"
 #define M4_STACK ",\"region\":\"local\",\"representation\":\"native\",\"storage\":\"stack\""
 
@@ -412,7 +414,7 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
         const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
         if (source) emit_fnode(body,64,v->id,result==M4_NUM ? scalar : m4_types[result],v->opcode);
         else if (i) emit_fnode(body,29);
-        emit_fnode(body,63,flags&2 ? M4_ALLOC : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
+        emit_fnode(body,63,flags&2 ? (v->heap ? M4_HEAP_ALLOC : M4_ALLOC) : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
         if (!source) emit_fnode(body,62,v->id);
         if (flags&1) {
             emit_fnode(body,61);
@@ -426,7 +428,7 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
         }
         emit_fnode(body,56);
         if (!source) emit_fnode(body,55,v->opcode,hashes[result]);
-        emit_fnode(body,54,flags&2 ? M4_STACK : "",source ? "\n" : "");
+        emit_fnode(body,54,flags&2 ? (v->heap ? M4_HEAP : M4_STACK) : "",source ? "\n" : "");
     }
 }
 
@@ -676,7 +678,7 @@ struct borrowed_block {
 };
 struct borrowed_path {
     char module[64], name[64];
-    unsigned count, unit, boolean, frame, result_tag, return_origins, allocations, storage_base;
+    unsigned count, unit, boolean, frame, result_tag, return_origins, allocations, storage_base, heap;
     struct borrowed_block blocks[PATH_MAX];
 };
 
@@ -767,6 +769,8 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
             if (b->m.count==M4_MAX) return 0;
             struct m4_op *v=&b->m.ops[b->m.count++];
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+            if (!strcmp(v->opcode,"mem.alloc"))
+                v->heap=strstr(line,"\"storage\":\"heap\"")!=NULL;
             if (!strcmp(v->opcode,"call.memory")) {
                 const char *callee=strstr(line,"\"callee\":\"");
                 if (!callee || scan_fields(callee+10,"%63[^\"]",v->callee)!=1) return 0;
@@ -834,6 +838,8 @@ static int borrowed_decode_path(struct borrowed_path *p,node root,node body) {
             node args=member(op,"inputs");
             if (!array_node(args) || !m4_copy(v->id,64,str_field(op,"id")) ||
                 !m4_copy(v->opcode,24,str_field(op,"op"))) return 0;
+            if (!strcmp(v->opcode,"mem.alloc"))
+                v->heap=!strcmp(str_field(op,"storage"),"heap");
             if (!strcmp(v->opcode,"const.value")) {
                 if (cj_count(args)!=1 || !cir_literal(member(m4_item(args,0),"literal"),T_U64,&v->value)) return 0;
             } else {
@@ -939,6 +945,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
                 result=v->kind==M4_ADD ? M4_NUM : M4_BOOL;
             } else if (v->kind==1) {
                 if (left!=M4_NUM || right || *v->z || p->allocations==5) return 0;
+                if (v->heap) p->heap++;
                 v->allocation=p->allocations++;
                 result=M4_REF;
             } else if (v->kind==4) {
@@ -987,7 +994,12 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
     for (unsigned j=0;j<p->count;j++)
         if (reach[j]&(1u<<j)) return 0;
     if ((reach[0]|1u)!=(1u<<p->count)-1) return 0;
-    p->storage_base=slots; slots+=p->allocations;
+    /* Native heap ABI v1: one exported (ref,u64) function; heap-only
+       allocations and no internal calls. The runtime grant is explicit. */
+    if (p->heap && (p->heap!=p->allocations || mod->count!=1 ||
+                    p->blocks[0].arity!=2 || p->blocks[0].tags[1]!=M4_NUM ||
+                    p->result_tag!=M4_NUM)) return 0;
+    p->storage_base=slots; slots+=p->allocations+3*(p->heap!=0);
     if (slots>510) return 0;
     p->frame=(8*slots+7)/16*16+8;
     return p->frame<=4096;
@@ -1010,8 +1022,8 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
         unsigned j=0;
         while (j<p->count && ((done&(1u<<j)) || (preds[j]&~done))) j++;
         if (j==p->count) return 0;
-        const struct borrowed_block *b=&p->blocks[j];
-        const struct m4 *m=&b->m;
+        struct borrowed_block *b=&p->blocks[j];
+        struct m4 *m=&b->m;
         unsigned local[M4_MAX+2]={0}, roots[M4_MAX+2]={0}, owner[M4_MAX+2]={0};
         unsigned live=lives[j];
         if (!initialized[j]) return 0;
@@ -1021,7 +1033,7 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
             if (!roots[i] || (roots[i]&~(3u|live))) return 0;
         }
         for (unsigned i=0;i<m->count;i++) {
-            const struct m4_op *v=&m->ops[i];
+            struct m4_op *v=&m->ops[i];
             unsigned dst=i+b->arity;
             if (v->kind==1) {
                 unsigned bit=1u<<(3+v->allocation);
@@ -1035,6 +1047,12 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
             if (v->kind==4) {
                 unsigned bit=owner[v->first];
                 if (!bit || roots[v->first]!=bit || !(live&bit)) return 0;
+                if (p->heap) {
+                    unsigned index=0;
+                    while (index<p->allocations && bit!=(1u<<(3+index))) index++;
+                    if (index==p->allocations) return 0;
+                    v->allocation=index;
+                }
                 live&=~bit;
             }
             if (v->kind!=M4_CALL) continue;
@@ -1225,7 +1243,7 @@ static void borrowed_emit_edge(struct json_buf *out,const struct borrowed_path *
 }
 
 static void borrowed_symbol(char *symbol,size_t cap,const struct borrowed_module *mod,unsigned i) {
-    if (i==mod->entry) m4_copy(symbol,cap,"ailig_entry");
+    if (i==mod->entry) m4_copy(symbol,cap,mod->paths[i].heap ? "ailig_entry_heap_v1" : "ailig_entry");
     else render_fnode(symbol,cap,138,i);
 }
 
@@ -1233,7 +1251,8 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
     const struct borrowed_path *p=&mod->paths[f];
     char symbol[32];
     borrowed_symbol(symbol,sizeof symbol,mod,f);
-    if (f==mod->entry) emit_fnode(out,49,p->frame);
+    if (p->heap) emit_fnode(out,156,p->frame);
+    else if (f==mod->entry) emit_fnode(out,49,p->frame);
     else emit_fnode(out,130,symbol,symbol,p->frame);
     const char *regs[]={"rdi","rsi"};
     for (unsigned i=0;i<2;i++) if (p->blocks[0].tags[i]==M4_REF)
@@ -1241,6 +1260,11 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
     if (p->blocks[0].tags[1]==M4_REF) emit_fnode(out,132,symbol);
     emit_fnode(out,47);
     if (p->blocks[0].arity==3) emit_fnode(out,46);
+    unsigned grant=8*(p->storage_base+p->allocations);
+    if (p->heap) {
+        emit_fnode(out,157,grant,grant+8,grant+16);
+        for (unsigned i=0;i<p->allocations;i++) emit_fnode(out,158,8*(p->storage_base+i));
+    }
     for (unsigned j=0;j<p->count;j++) {
         const struct borrowed_block *b=&p->blocks[j];
         const struct m4 *m=&b->m;
@@ -1267,8 +1291,19 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
                 emit_fnode(out,40,dst);
             } else if (v->kind==1) {
                 unsigned storage=8*(p->storage_base+v->allocation);
-                emit_fnode(out,44,first); emit_fnode(out,40,storage);
-                emit_fnode(out,36,storage); emit_fnode(out,40,dst);
+                if (p->heap) {
+                    emit_fnode(out,159,grant,grant+8);
+                    for (unsigned k=0;k<p->allocations;k++) emit_fnode(out,160,8*(p->storage_base+k));
+                    emit_fnode(out,40,storage); emit_fnode(out,40,dst);
+                    emit_fnode(out,45,first);
+                    emit_fnode(out,161);
+                } else {
+                    emit_fnode(out,44,first); emit_fnode(out,40,storage);
+                    emit_fnode(out,36,storage); emit_fnode(out,40,dst);
+                }
+            } else if (v->kind==4 && p->heap) {
+                emit_fnode(out,162,grant,first,grant+16);
+                emit_fnode(out,158,8*(p->storage_base+v->allocation));
             } else if (v->kind!=4) {
                 emit_fnode(out,45,first);
                 if (v->kind==2) {emit_fnode(out,44,second);emit_fnode(out,39);}
@@ -1358,11 +1393,10 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             copy_size=length+2;
             copy=ailig_temp_resize(NULL,0,copy_size);
             if (!copy) { rc=-2; goto done; }
-            size_t n=0;
-            for (size_t i=0;i<length;i++) {
-                if (data[i]=='\r' && i+1<length && data[i+1]=='\n') continue;
-                copy[n++]=data[i];
-            }
+            struct byte_filter_result normalized=ailig_byte_filter_v1(
+                (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);
+            if (normalized.status || normalized.written>length) goto done;
+            size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
             if (!((program&255)==4 ? r_extract(&projection,copy) : path ? borrowed_extract(borrowed,copy) : m4_extract(m,copy))) goto done;

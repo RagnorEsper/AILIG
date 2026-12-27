@@ -1969,12 +1969,44 @@ de packed_word (tokens, CIR, freestanding) usam a extensão real.
 A normalização de fonte usa span_write para newline final e NUL.
 O laço de cópia ainda pertence a C. Nenhuma das três importações
 layout_validate_tokens, layout_process_cir, layout_freestanding_source
-foi eliminada. O próximo recorte é iteração limitada e heap com
+foi eliminada. Na etapa seguinte, avançar para iteração limitada e heap com
 autoridade explícita. Não relaxar a proibição de ciclos do CIR 0.4;
 aproveitar o contrato de fuel do plano hospedado, com estado e
 invariantes de propriedade verificáveis. Não fornecer allocator
 implícito quando o programa pede capability:heap.
 
 Evidências: bootstrap/native-byte-spans.txt.
-Proposta dos próximos contratos: bootstrap/native-runtime-contracts.md.
+Contratos subsequentes: bootstrap/native-runtime-contracts.md.
 M10 continua aberto; benchmarks e otimização profunda ficam no M10.1.
+
+## 2026-12-27 — M10-B: heap autorizado e iteração nativa limitada
+
+Heap v1: mem.alloc/free de u64 local/native com capability heap em
+DAGs acíclicos. Até cinco sítios de alocação; uma função exportada
+(ref,u64)->u64, sem calls internos nem mistura com stack. O símbolo
+físico `ailig_entry_heap_v1` exige contexto e callbacks allocate/release
+explícitos. Null, desalinhamento e alias com região emprestada ou
+heap viva provocam trap; a análise de propriedade rejeita uso após free,
+dupla liberação, perda de proprietário e junção incompatível.
+O provedor Linux usa mmap/munmap via assembly; não há alocação C
+implícita. Falhas são traps terminais, sem unwind. Os três casos
+borrowed_heap, borrowed_heap_multi e borrowed_heap_branch passam
+os cinco modos, e o gate integral de composição passa.
+
+Iteração v1: executor nativo de filtro de bytes com dois intervalos
+reais não sobrepostos, fuel explícito, lookahead de um byte e
+resultado (written,status). A regra AILIG normalizebyte retira
+somente CR de CRLF. O leitor estático substitui a antiga cópia
+normalizadora C por esse percurso; o host portátil mantém adaptação.
+O formato CIR 0.4 continua acíclico. Ação 511 fornece formatos
+156–162; ação 735 inclui a nova exportação.
+
+Não declarar autonomia plena: os 17 helpers de armazenamento
+permanecem, mais a nova função pura normalizebyte. O heap ainda é
+restrito a células u64, não a regiões/slices proprietários dinâmicos.
+O filtro não representa loops gerais com memória. Priorizar
+generalização para arrays/resize e estado de iteração tipado,
+depois materialização de AILTOK01, DFS e árvore JSON, mantendo as
+provas de propriedade. Três importações C continuam na ligação.
+M10 aberto; M10.1 depois; nenhum benchmark realizado.
+Ver bootstrap/native-runtime-contracts.md e bootstrap/native-runtime-v1.txt.

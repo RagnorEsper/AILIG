@@ -512,10 +512,14 @@ do nome da chamada. O recorte byte_span agora passa os cinco modos
 nativos e span_read/span_write (16º e 17º helpers) usam a extensão
 runtime nas caudas da palavra e na normalização do texto. Leitura
 e escrita de uma referência derivada com bounds, null e overflow,
-sem alterar CIR 0.4. Faltam loops dependentes da entrada e
-borrowed_heap (capability explícita de alocação); ver
-[contratos propostos](bootstrap/native-runtime-contracts.md).
-Aplicar aos três percursos antes de declarar imports zero.
+sem alterar CIR 0.4. Heap v1 resolve borrowed_heap e suas composições com células u64,
+grant explícito, até cinco sítios e provedor Linux real. O executor
+limitado de bytes v1 resolve a normalização CRLF do percurso
+freestanding com regra AILIG e fuel. O gate integral de composição
+agora passa, mas os contratos gerais de alocação/resize de regiões,
+iteração com estado de memória e os três percursos completos
+permanecem. Ver [contratos nativos](bootstrap/native-runtime-contracts.md).
+Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

@@ -1,0 +1,34 @@
+M10-B — explicit heap and bounded byte iteration, 2026-12-27
+Base c9b79c2ddd6ebc7da51afaddb5d02e04fa4e837b
+M9 artifact 17181427249; verified inner package SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+All five readers SHA256:
+5fa37af0efddfb07e2be6138930183f207f123a75be6dd9edac8cca2c1d649c5
+from_m9.sh PASS: verified inputs, stage 1 plus two clean runs
+of stages 2 and 3 identical; still 17 storage helpers.
+Five reader buffer and runtime suites PASS.
+Full composition gate PASS (exit 0): borrowed_heap,
+borrowed_heap_multi and borrowed_heap_branch 5/5 modes;
+byte_span 5/5; existing acyclic CFG rejection retained.
+Runtime harness executes native emitted code with real Linux grant,
+two simultaneously live allocations, both branch paths, reuse,
+5-site capacity acceptance and 6-site rejection, mixed storage,
+unknown capability, lost owner, double-free and use-after-free
+rejected; 8 terminal trap modes. New ABI symbol explicitly
+requires grant; legacy entry symbol absent. Public emitter
+source/CIR objects and ABI evidence match.
+Byte runner executes CRLF AILIG rule on native path; CRLF and
+missing terminal LF compile to canonical values. Tested fuel 0..8,
+empty slices, page boundary, all 256 byte values, overlap, overflow,
+capacity, null step, invalid step result. Host portable fallback
+remains C. No arbitrary cyclic CFG accepted.
+BufferTests (5), runtime contract test, output arena and allocation
+failure tests (8 total) PASS. test_json export tables PASS.
+Pinned M9 audit_buffers --readers-only PASS (M9 emitter incomplete).
+Language inventory and normative matrix checks PASS.
+Audit without scopes.c exits 1: exactly these three C imports remain:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Heap v1 is restricted to u64 cells and one exported function;
+dynamic owned regions/resize, general memory loops and complete
+parser/materializer remain pending. Terminal traps do not unwind.
+No benchmarks, no independent third-party reproduction claim.
