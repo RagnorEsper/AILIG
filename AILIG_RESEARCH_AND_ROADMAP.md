@@ -464,8 +464,10 @@ controlam cores compactadas e quadros de travessia, acessados por células
 AILIG. Células u8/u32 transferem acessos CSR, baldes de escopo,
 comprimentos de nomes e bytes de entrada SHA-256 para AILIG. Ações 543/551/559 transferem deslocamentos de nós, avanço entre irmãos e
 quadros empacotados da árvore CIR; células u32 armazenam metadados e
-bases do emissor. Continuar endereçamento residual, percurso, alocação,
-coordenação dos esquemas e serialização. O desempenho do SHA-256 será
+bases do emissor. Ações 567–615 transferem planos de tabelas, blocos
+de tokens e linhas, validação de AILTOK01 e ordenação dos registros;
+metadados de tokens/linhas passam por células AILIG. Continuar
+materialização de endereços, percurso, coordenação dos esquemas e serialização. O desempenho do SHA-256 será
 tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,
 reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)

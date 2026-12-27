@@ -47,3 +47,17 @@ O C ainda materializa ponteiros, aloca, percorre e despacha esquemas.
 As três importações layout_* permanecem; M10 permanece aberto.
 Próximo passo: metadados das linhas/tokens e coordenação de alocação e
 serialização. M10.1 continua reservado à otimização profunda.
+
+
+## 2026-12-27 — M10-B, tokens e planos de alocação
+
+Base 7187481. Ações 567/575/583 planejam extensões de tabelas e linhas
+e reaproveitamento ou criação de blocos de tokens; ações 591/599/607
+validam tamanho AILTOK01, eventos, intervalos e ordenação; 615 seleciona
+as ligações entre linhas. Eventos, comprimentos, contagens e ligações
+usam células u32; campos desalinhados do protocolo usam células u8.
+A interface AILTOK01 é preservada. O C ainda materializa endereços,
+chama o alocador, copia bytes, percorre e despacha esquemas. Os três
+layout_* permanecem. Próximo passo: coordenação de serialização,
+operações/terminadores e endereçamento residual. M10 permanece aberto;
+M10.1 mantém a otimização profunda.

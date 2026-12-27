@@ -1543,3 +1543,31 @@ Testes de limites, transições, realocação e ordenação de chaves
 continuam em test_json.c. O comando compare_readers.py --cir-mutations
 acrescenta 640 mutações determinísticas de CIR ao corpus de regressão.
 A otimização profunda continua reservada ao M10.1.
+
+### M10-B — Metadados de tokens e planos de alocação
+
+O leitor conserva o protocolo AILTOK01, incluindo registros de 16 bytes
+potencialmente desalinhados. A leitura dos quatro bytes de cada palavra
+usa cell8_read, sem reinterpretar um ponteiro não alinhado. Eventos e
+comprimentos das células de tokens e contagens e ligações das linhas
+usam cell32_read/cell32_write. Os registros de tokens e linhas têm
+16 bytes e o cabeçalho do bloco de armazenamento tem 24 bytes,
+verificados por asserções de ABI.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 567 | quantidade, largura | bytes válidos até 128 MiB, ou zero |
+| 575 | extensão alinhada, capacidade alta/uso baixo | capacidade de novo bloco alta ou zero; deslocamento baixo; UINT64_MAX inválido |
+| 583 | quantidade de tokens, bytes dos textos | extensão da linha arredondada a 8 bytes, ou zero |
+| 591 | tamanho da fonte, quantidade de registros | tamanho de AILTOK01 completo, ou zero |
+| 599 | comprimento alto/deslocamento baixo, evento alto/tamanho baixo | fim exclusivo do registro, ou UINT64_MAX |
+| 607 | deslocamento alto/linha baixa, fim anterior alto/linha anterior baixa | validade da ordem e não sobreposição |
+| 615 | flags end/block, função aberta | 0 comum, 1 abertura, 2 fechamento, 3 bloco; UINT64_MAX inválido |
+
+Os limites são validados antes da multiplicação. O plano de alocação
+é compartilhado pelas tabelas; o plano de bloco decide reaproveitamento
+ou criação, preservando páginas de 64 KiB e blocos maiores quando
+necessário. C ainda chama o alocador, materializa os ponteiros, copia
+os bytes, mantém cursores e escolhe as operações semânticas. A
+serialização do CIR permanece parcialmente em C. M10.1 permanece
+reservado à otimização profunda.

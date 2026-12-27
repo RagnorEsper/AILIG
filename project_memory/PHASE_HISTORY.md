@@ -839,3 +839,22 @@ Reconstrução M9: duas séries e cinco leitores idênticos, SHA-256
 0352057be51e8db865da59c0e4fc361a76f2d9f32889c47d76c3ef228a0b129c.
 910 comparações com leitor anterior, 910 com host portátil, 640
 mutações CIR e 41 testes focados passaram.
+
+
+## 2026-12-27 — M10-B, tokens e planos de alocação
+
+Base 7187481. Ações 567/575/583 planejam extensões de tabelas e linhas
+e reaproveitamento ou criação de blocos de tokens; ações 591/599/607
+validam tamanho AILTOK01, eventos, intervalos e ordenação; 615 seleciona
+as ligações entre linhas. Eventos, comprimentos, contagens e ligações
+usam células u32; campos desalinhados do protocolo usam células u8.
+A interface AILTOK01 é preservada. O C ainda materializa endereços,
+chama o alocador, copia bytes, percorre e despacha esquemas. Os três
+layout_* permanecem. Próximo passo: coordenação de serialização,
+operações/terminadores e endereçamento residual. M10 permanece aberto;
+M10.1 mantém a otimização profunda.
+
+Reconstrução M9: duas séries limpas, cinco leitores idênticos
+(bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531).
+910 comparações com leitor anterior, 910 com host portátil, 41 testes
+focados e auditoria dos recortes nos cinco leitores passaram.

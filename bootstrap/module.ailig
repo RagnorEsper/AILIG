@@ -1,6 +1,70 @@
 ailig 0.3
 module bootstrap.module
 profile pure
+fn allocplan(count:u64,width:u64) -> u64
+  block entry(count:u64,width:u64)
+    let limit:u64 = 134217728
+    let zero:u64 = 0
+    let nonempty:bool = u64.lt zero count
+    let nonzero:bool = u64.lt zero width
+    let bounded:bool = u64.le count limit
+    let small:bool = u64.le width limit
+    let positive:bool = call logicaland nonempty nonzero
+    let safe:bool = call logicaland bounded small
+    let valid:bool = call logicaland positive safe
+    branch valid then extent(count,width) else bad()
+  block extent(count:u64,width:u64)
+    let bytes:u64 = u64.mul.wrapping count width
+    let limit:u64 = 134217728
+    let valid:bool = u64.le bytes limit
+    branch valid then done(bytes) else bad()
+  block done(bytes:u64)
+    return bytes
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+fn chunkplan(extent:u64,state:u64) -> u64
+  block entry(extent:u64,state:u64)
+    let bits:u32 = 32
+    let mask:u64 = 4294967295
+    let used:u64 = u64.and state mask
+    let capacity:u64 = u64.shr state bits
+    let limit:u64 = 17825792
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero extent
+    let bounded:bool = u64.le extent limit
+    let small:bool = u64.le capacity limit
+    let inside:bool = u64.le used capacity
+    let alignmask:u64 = 7
+    let combined:u64 = u64.or extent state
+    let low:u64 = u64.and combined alignmask
+    let aligned:bool = u64.eq low zero
+    let sizeok:bool = call logicaland positive bounded
+    let range:bool = call logicaland small inside
+    let valid:bool = call logicaland sizeok range
+    let all:bool = call logicaland valid aligned
+    branch all then room(capacity,extent,used) else bad()
+  block room(capacity:u64,extent:u64,used:u64)
+    let available:u64 = u64.sub.wrapping capacity used
+    let fits:bool = u64.le extent available
+    branch fits then done(used) else allocate(extent)
+  block allocate(extent:u64)
+    let default:u64 = 65512
+    let small:bool = u64.lt extent default
+    branch small then defaultchunk(default) else pack(extent)
+  block defaultchunk(capacity:u64)
+    jump pack(capacity)
+  block pack(capacity:u64)
+    let bits:u32 = 32
+    let plan:u64 = u64.shl capacity bits
+    return plan
+  block done(offset:u64)
+    return offset
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn decimal(n:u64) -> u64
   block entry(n:u64)
     let zero:u64 = 0
@@ -4891,9 +4955,58 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block jsonframeop(action:u64,first:u64,second:u64)
     let code:u64 = 559
     let match:bool = u64.eq action code
-    branch match then jsonframerun(first,second) else dispatchkey(action,first,second)
+    branch match then jsonframerun(first,second) else allocplanop(action,first,second)
   block jsonframerun(first:u64,second:u64)
     let result:u64 = call jsonframeadvance first second
+    return result
+  block allocplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 567
+    let match:bool = u64.eq action code
+    branch match then allocplanrun(first,second) else chunkplanop(action,first,second)
+  block allocplanrun(first:u64,second:u64)
+    let result:u64 = call allocplan first second
+    return result
+  block chunkplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 575
+    let match:bool = u64.eq action code
+    branch match then chunkplanrun(first,second) else rowextentop(action,first,second)
+  block chunkplanrun(first:u64,second:u64)
+    let result:u64 = call chunkplan first second
+    return result
+  block rowextentop(action:u64,first:u64,second:u64)
+    let code:u64 = 583
+    let match:bool = u64.eq action code
+    branch match then rowextentrun(first,second) else streamplanop(action,first,second)
+  block rowextentrun(first:u64,second:u64)
+    let result:u64 = call rowextent second first
+    return result
+  block streamplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 591
+    let match:bool = u64.eq action code
+    branch match then streamplanrun(first,second) else tokenmetaop(action,first,second)
+  block streamplanrun(first:u64,second:u64)
+    let result:u64 = call streamplan second first
+    return result
+  block tokenmetaop(action:u64,first:u64,second:u64)
+    let code:u64 = 599
+    let match:bool = u64.eq action code
+    branch match then tokenmetarun(first,second) else tokenorderop(action,first,second)
+  block tokenmetarun(first:u64,second:u64)
+    let result:u64 = call tokenmeta first second
+    return result
+  block tokenorderop(action:u64,first:u64,second:u64)
+    let code:u64 = 607
+    let match:bool = u64.eq action code
+    branch match then tokenorderrun(first,second) else rowlinkplanop(action,first,second)
+  block tokenorderrun(first:u64,second:u64)
+    let result:u64 = call tokenorder first second
+    return result
+  block rowlinkplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 615
+    let match:bool = u64.eq action code
+    branch match then rowlinkplanrun(first,second) else dispatchkey(action,first,second)
+  block rowlinkplanrun(first:u64,second:u64)
+    let result:u64 = call rowlinkplan first second
     return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -6735,6 +6848,66 @@ fn prepend(acc:u64,n:u64) -> u64
     let result:u64 = u64.or rest byte
     return result
 end
+fn rowextent(bytes:u64,count:u64) -> u64
+  block entry(bytes:u64,count:u64)
+    let limit:u64 = 1048576
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero count
+    let inside:bool = u64.le count bytes
+    let bounded:bool = u64.le bytes limit
+    let valid:bool = call logicaland positive inside
+    let all:bool = call logicaland valid bounded
+    branch all then extent(bytes,count) else bad()
+  block extent(bytes:u64,count:u64)
+    let width:u64 = 16
+    let space:u64 = u64.mul.wrapping count width
+    let total:u64 = u64.add.wrapping space bytes
+    let padding:u64 = 7
+    let rounded:u64 = u64.add.wrapping total padding
+    let mask:u64 = 18446744073709551608
+    let result:u64 = u64.and rounded mask
+    return result
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+fn rowlinkplan(flags:u64,open:u64) -> u64
+  block entry(flags:u64,open:u64)
+    let max:u64 = 3
+    let one:u64 = 1
+    let valid:bool = u64.le flags max
+    let known:bool = u64.le open one
+    let allowed:bool = call logicaland valid known
+    branch allowed then classify(flags,open) else bad()
+  block classify(flags:u64,open:u64)
+    let zero:u64 = 0
+    let closed:bool = u64.eq open zero
+    branch closed then begin() else inside(flags)
+  block begin()
+    let code:u64 = 1
+    return code
+  block inside(flags:u64)
+    let one:u64 = 1
+    let ended:u64 = u64.and flags one
+    let stop:bool = u64.eq ended one
+    branch stop then finish() else blockrow(flags)
+  block finish()
+    let code:u64 = 2
+    return code
+  block blockrow(flags:u64)
+    let two:u64 = 2
+    let marked:bool = u64.eq flags two
+    branch marked then nextblock() else ordinary()
+  block nextblock()
+    let code:u64 = 3
+    return code
+  block ordinary()
+    let code:u64 = 0
+    return code
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn safetext(byte:u64,event:u64) -> u64
   block entry(byte:u64,event:u64)
     let min:u64 = 33
@@ -7358,6 +7531,81 @@ fn sigspanplan(first:u64,second:u64) -> u64
   block bad()
     let invalid:u64 = 18446744073709551615
     return invalid
+end
+fn streamplan(count:u64,size:u64) -> u64
+  block entry(count:u64,size:u64)
+    let limit:u64 = 1048576
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero count
+    let inside:bool = u64.le count size
+    let bounded:bool = u64.le size limit
+    let valid:bool = call logicaland positive inside
+    let all:bool = call logicaland valid bounded
+    branch all then extent(count,size) else bad()
+  block extent(count:u64,size:u64)
+    let width:u64 = 16
+    let records:u64 = u64.mul.wrapping count width
+    let content:u64 = u64.add.wrapping records size
+    let result:u64 = u64.add.wrapping content width
+    return result
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+fn tokenmeta(interval:u64,meta:u64) -> u64
+  block entry(interval:u64,meta:u64)
+    let bits:u32 = 32
+    let mask:u64 = 4294967295
+    let size:u64 = u64.and meta mask
+    let event:u64 = u64.shr meta bits
+    let offset:u64 = u64.and interval mask
+    let length:u64 = u64.shr interval bits
+    let zero:u64 = 0
+    let limit:u64 = 1048576
+    let maxevent:u64 = 7
+    let eof:u64 = 5
+    let known:bool = u64.lt zero event
+    let supported:bool = u64.le event maxevent
+    let lower:bool = u64.lt event eof
+    let upper:bool = u64.lt eof event
+    let notend:bool = call logicalor lower upper
+    let positive:bool = u64.lt zero length
+    let bounded:bool = u64.le size limit
+    let stop:u64 = u64.add.wrapping length offset
+    let inside:bool = u64.le stop size
+    let valid:bool = call logicaland known supported
+    let eventok:bool = call logicaland valid notend
+    let range:bool = call logicaland positive inside
+    let safe:bool = call logicaland range bounded
+    let all:bool = call logicaland eventok safe
+    branch all then done(stop) else bad()
+  block done(stop:u64)
+    return stop
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn tokenorder(current:u64,previous:u64) -> u64
+  block entry(current:u64,previous:u64)
+    let bits:u32 = 32
+    let mask:u64 = 4294967295
+    let line:u64 = u64.and current mask
+    let before:u64 = u64.and previous mask
+    let offset:u64 = u64.shr current bits
+    let end:u64 = u64.shr previous bits
+    let zero:u64 = 0
+    let positive:bool = u64.lt zero line
+    let ordered:bool = u64.le before line
+    let nonoverlap:bool = u64.le end offset
+    let valid:bool = call logicaland positive ordered
+    let all:bool = call logicaland valid nonoverlap
+    branch all then yes() else no()
+  block yes()
+    let one:u64 = 1
+    return one
+  block no()
+    let zero:u64 = 0
+    return zero
 end
 fn widthstep(byte:u64,width:u64) -> u64
   block entry(byte:u64,width:u64)

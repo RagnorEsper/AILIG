@@ -42,6 +42,51 @@ static int frame_address_plans(void) {
     return 1;
 }
 
+/* Independent bounded arithmetic oracles for table and token plans. */
+static int token_allocation_plans(void) {
+    const uint64_t sizes[]={0,1,7,8,16,24,65512,65536,1048576,134217728,134217729,UINT64_MAX};
+    const uint64_t limit=128u<<20;
+    for (unsigned i=0;i<sizeof sizes/sizeof *sizes;i++)
+      for (unsigned j=0;j<sizeof sizes/sizeof *sizes;j++) {
+        uint64_t n=sizes[i],width=sizes[j];
+        uint64_t wanted=n && width && n<=limit/width ? n*width : 0;
+        if (ailig_module_main(567,n,width)!=wanted) return 0;
+        uint64_t stream=n && n<=width && width<=MAX_ITEMS ? 16+16*n+width : 0;
+        uint64_t row=n && n<=width && width<=MAX_ITEMS ? (16*n+width+7)&~UINT64_C(7) : 0;
+        if (ailig_module_main(591,width,n)!=stream || ailig_module_main(583,n,width)!=row) return 0;
+      }
+    const uint32_t extents[]={0,8,16,65512,65520,17825792,17825800,UINT32_MAX};
+    const uint32_t caps[]={0,65512,65520,17825792,17825800};
+    const uint32_t occupied[]={0,8,65504,65512,65520,17825792,UINT32_MAX};
+    for (unsigned i=0;i<sizeof extents/sizeof *extents;i++)
+      for (unsigned j=0;j<sizeof caps/sizeof *caps;j++)
+        for (unsigned k=0;k<sizeof occupied/sizeof *occupied;k++) {
+            uint64_t extent=extents[i],cap=caps[j],used=occupied[k];
+            uint64_t wanted=UINT64_MAX;
+            if (extent && extent<=17825792 && cap<=17825792 && used<=cap && !((extent|used)&7))
+                wanted=extent<=cap-used ? used : (extent<65512 ? UINT64_C(65512) : extent)<<32;
+            if (ailig_module_main(575,extent,(cap<<32)|used)!=wanted) return 0;
+        }
+    const uint32_t values[]={0,1,7,8,1048575,1048576,1048577,UINT32_MAX};
+    for (unsigned i=0;i<sizeof values/sizeof *values;i++)
+      for (unsigned j=0;j<sizeof values/sizeof *values;j++)
+        for (unsigned k=0;k<sizeof values/sizeof *values;k++)
+          for (unsigned event=0;event<=8;event++) {
+            uint64_t offset=values[i],n=values[j],size=values[k];
+            uint64_t wanted=n && offset+n<=size && size<=MAX_ITEMS &&
+                            event && event<=7 && event!=5 ? offset+n : UINT64_MAX;
+            if (ailig_module_main(599,(n<<32)|offset,((uint64_t)event<<32)|size)!=wanted) return 0;
+            if (ailig_module_main(607,(offset<<32)|n,(size<<32)|event)!=
+                (n && n>=event && offset>=size)) return 0;
+          }
+    for (unsigned open=0;open<=2;open++) for (unsigned flags=0;flags<=4;flags++) {
+        uint64_t wanted=open>1 || flags>3 ? UINT64_MAX :
+            !open ? 1 : flags&1 ? 2 : flags&2 ? 3 : 0;
+        if (ailig_module_main(615,flags,open)!=wanted) return 0;
+    }
+    return 1;
+}
+
 static int metadata(void) {
     const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
     char strings[sizeof src];
@@ -349,6 +394,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!token_allocation_plans()) { fputs("invalid token/allocation plans\n",stderr); return 1; }
     if (!frame_address_plans()) { fputs("invalid frame/address plan\n",stderr); return 1; }
     if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }
     if (ailig_module_main(167,'0',((uint64_t)UINT32_MAX << 8) | 2) ||
