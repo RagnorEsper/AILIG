@@ -479,11 +479,14 @@ Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, c
 rotas de memória, layout de registros, máscara de padding e limites de offsets.
 A ação 911 e a extensão 519 admitem soma u64 entre valores de memória no
 recorte freestanding; cell_add transfere sete atualizações de contadores.
-O [gate de composição](bootstrap/README.md#m10-b--composição-real-de-memória-e-aritmética)
-comprova dois bloqueios: passagem de referência entre blocos e duas
-referências de entrada. Priorizar o lowering integrado de memória + escalares,
-CFG e múltiplas referências antes de continuar a extração, resolução e
-materialização; verificar chamadas e loops limitados sem ampliar permissões.
+O [gate de composição](bootstrap/README.md#m10-b--caminhos-de-referências-emprestadas)
+agora valida passagem de referências em cadeias acíclicas ordenadas de até oito
+blocos e duas referências u64 independentes de entrada. O décimo auxiliar
+cell_copy usa ambos os recursos no controle de linhas do bootstrap.
+O gate comprova a lacuna seguinte: ramificação condicional com referências
+emprestadas e escalares booleanos. Priorizar CFG com junções e proveniência,
+mais portas, chamadas e loops limitados antes de retomar os percursos gerais
+de extração, resolução e materialização; não ampliar permissões.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

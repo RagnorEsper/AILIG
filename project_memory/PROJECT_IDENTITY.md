@@ -23,4 +23,4 @@ O validador CIR escalar usa schemas e programas AILIG; a materialização e a co
 
 A coordenação freestanding M4/M9, os cabeçalhos de memória e os planos de layout de registros usam AILIG; os serviços de materialização ainda dependem de C.
 
-O bootstrap agora compõe leitura, soma u64 e escrita em um auxiliar AILIG, mas funções de memória com múltiplos blocos ou referências ainda bloqueiam a autonomia dos percursos.
+O bootstrap agora compõe leitura, soma u64 e escrita em um auxiliar AILIG, e agora também compõe duas referências u64 e saltos em cadeias acíclicas limitadas (cell_copy). Ramificação com proveniência em junções, chamadas e repetição ainda bloqueiam a autonomia geral dos percursos.

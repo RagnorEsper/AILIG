@@ -1,0 +1,90 @@
+2026-12-27 | Linux x86-64 | base 8c12e16
+M10-B: bounded borrowed paths (not general memory CFG)
+Pinned M9 artifact 17181427249, run 50195304738, inner ZIP:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reproduce:
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip INPUTS
+sh tools/bootstrap/from_m9.sh INPUTS BUILD
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD --readers-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader --supported-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader
+python -m tools.bootstrap.compare_readers PREVIOUS_READER BUILD/stage1/reader --legacy-copy --cir-mutations
+
+Build:
+bootstrap/storage/cell_copy.ailig: OK
+48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3  BUILD/stage1/reader
+BUILD/stage1/reader: 6 valid modules, 1 cycle rejected
+BUILD/build/run1/stage2/reader: 6 valid modules, 1 cycle rejected
+48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3  BUILD/build/run1/stage2/reader
+BUILD/build/run1/stage3/reader: 6 valid modules, 1 cycle rejected
+48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3  BUILD/build/run1/stage3/reader
+BUILD/build/run2/stage2/reader: 6 valid modules, 1 cycle rejected
+48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3  BUILD/build/run2/stage2/reader
+BUILD/build/run2/stage3/reader: 6 valid modules, 1 cycle rejected
+48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3  BUILD/build/run2/stage3/reader
+PASS: two clean runs, stages 2 and 3 identical
+PASS: M9 inputs and stages 1, 2, 3 identical in both runs
+
+Differential (previous reader SHA 741d409db6b5eb5b841ad332dd2634fec7901f7a17ab6878a35b27cf68ef9a3d):
+95 valid comparisons passed
+1210 total comparisons passed
+640 deterministic malformed CIR differential cases passed
+32 re-signed semantic CIR rejections passed
+
+Composition (same results on all five readers):
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_cfg: native 5/5 modes accepted
+borrowed_swap: native 5/5 modes accepted
+two_borrows: native 5/5 modes accepted
+cell_copy: native 5/5 modes accepted
+PASS: duplicate loan rejected with re-signed identities
+PASS: native execution, wraparound, swapped origins and four terminal traps
+
+Full gate: borrowed_branch valid hosted CIR
+6a26ba0d2cb25887deb3e292084d24b11a400096bd3493f8fb7b3f02523c60b1
+Development backend rejects unsupported borrowed path operation.
+Native reader accepts 0/5 modes; gate exit 1, by design.
+The promoted cases and execution tests still pass.
+Buffer audit: ten programs, five readers, five modes each; native passed.
+M9 pinned emitter cannot produce the new case, as expected.
+test_json: passed; test_arena: passed (corrected outdated event 519 expectation).
+Prior GitHub CI 8c12e16: 11 workflows passed and bootstrap failed.
+The failing job 161164141196 in run 52120537786 reported test_output_arena exit 12;
+local reproduction corrected by including the mixed-add plan (op 6) in test_arena.
+New CI pending.
+BufferTests and allocation failure suite including cell_copy: 6 tests passed.
+Host audit: layout_freestanding_source, layout_process_cir, layout_validate_tokens
+remain unresolved when linking only generated AILIG object and Linux entry.
+Full static reader nm -u: empty. No general proof or independent third-party replay.
+Previous ELF size 470616 bytes, current 495832 bytes.
+
+Capacity: native source and CIR accept 8 consecutive blocks and reject 9;
+eight-block assembly agrees with development backend. No branching or loop.
+
+Performance (local Linux x86-64 CPU time, 3 alternating samples; no
+parallel rebuilds. Same previous module source/CIR versus each reader.
+Reference portable = C SHA/portable host, same AILIG objects; not an
+entire C compiler. Previous/native comparison uses prior reader hash
+above and the new reader. Byte-identical stdout/stderr required.)
+Current portable vs native, same input (previous module):
+--validate 379964 bytes: reference=0.260153s candidate=0.326669s ratio=1.256 samples=[[0.26015299999999997, 0.23166200000000015, 0.2675639999999999], [0.326669, 0.311875, 0.335167]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--check-cir 5587221 bytes: reference=2.323778s candidate=3.532343s ratio=1.520 samples=[[1.994963, 2.3478230000000018, 2.323777999999999], [3.8176759999999996, 3.532342999999999, 3.3036970000000014]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--asm-cir 5587221 bytes: reference=2.075635s candidate=3.488794s ratio=1.681 samples=[[2.0756349999999983, 2.1945659999999982, 2.067784999999997], [3.488794000000002, 3.611011999999999, 3.296118000000007]] output=1c7bfc25cafa250c8befc56d431cb27836bbf4eb45def33a3c36ec82b04f1847
+Previous vs current native, same input:
+--validate 379964 bytes: reference=0.311113s candidate=0.309452s ratio=0.995 samples=[[0.311113, 0.34427700000000006, 0.27490799999999993], [0.318121, 0.283752, 0.30945200000000006]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--check-cir 5587221 bytes: reference=3.081464s candidate=3.136254s ratio=1.018 samples=[[3.0814640000000004, 3.053717999999998, 3.510993000000001], [3.136253999999999, 3.105543000000001, 3.612794000000001]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--asm-cir 5587221 bytes: reference=3.875103s candidate=4.187191s ratio=1.081 samples=[[3.3122289999999985, 4.2963339999999945, 3.875103000000003], [4.330856000000001, 4.187191000000002, 3.9090670000000003]] output=1c7bfc25cafa250c8befc56d431cb27836bbf4eb45def33a3c36ec82b04f1847
+SHA C/native alternated:
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.005427 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.129488 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.007421 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.131528 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.006217 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.157305 CPU seconds per MiB
+SHA medians portable C 0.006217 s/MiB and AILIG 0.131528 s/MiB
+(21.16x). Previous vs current native median ratios: 0.995 validation,
+1.018 check-CIR, 1.081 asm-CIR. Small sample, variable CPU timings;
+not sufficient to declare a general regression or speedup. Deep
+optimization postponed to M10.1. This increment extends semantics,
+and adds a real helper, not an optimization. Host C still performs
+structural extraction and coordinates the path.

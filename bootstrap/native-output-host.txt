@@ -81,3 +81,12 @@ borrowed_cfg: valid hosted CIR; development backend blocked: buffer lowering req
 borrowed_cfg: native 0/5 modes accepted
 two_borrows: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
 two_borrows: native 0/5 modes accepted
+
+2026-12-27 | borrowed path expansion | base 8c12e16
+Reader SHA-256 48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3
+Ten generated memory helpers, including cell_copy. ELF size 495832 bytes.
+Unresolved after combining generated object and Linux entry:
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens
+Link without C fails as expected. Full linked reader: no undefined symbols.

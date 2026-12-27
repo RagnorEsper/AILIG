@@ -327,3 +327,14 @@ e referências múltiplas, atualmente bloqueados. Expandir o backend
 com contratos de proveniência, limites, CFG e chamadas; manter
 a verificação canônica, o oráculo hosted e o estágio reprodutível.
 Registrar CPU e equivalência de saída sem promover desempenho.
+
+## 2026-12-27 — Caminho acíclico de empréstimos
+
+**Decisão:** manter o contrato de empréstimo da ABI estreito e
+demonstrável antes de generalizar CFG. Duas referências u64
+únicas não podem ter o mesmo endereço; parâmetros de blocos
+ocupam slots distintos e um loan não pode ser duplicado em uma
+aresta. A re-serialização canônica continua sendo obrigatória.
+O recorte de até oito blocos não promete branches ou junções;
+o gate registra o novo bloqueio com uma fixture válida. Não
+promover a autonomia do M10 enquanto os serviços C permanecerem.

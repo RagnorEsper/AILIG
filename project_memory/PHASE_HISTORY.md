@@ -972,3 +972,41 @@ Medições CPU e limitações em native-composition-performance.txt.
 A CI da base tinha dez workflows aprovados, bootstrap cancelado
 e conformance na fila no momento da consulta; a CI da nova revisão
 não foi tomada como evidência local.
+
+
+## 2026-12-27 — M10-B, caminhos de referências emprestadas
+
+Base 8c12e16. M4 aceita cadeias acíclicas ordenadas de até oito
+blocos com dois parâmetros de referência u64 única ou u64.
+Entrada (ref,u64) ou (ref,ref); operações load/store/add.wrapping;
+jump para o bloco seguinte, retorno u64. Ação 511: formatos
+91–108; opcodes e planos existentes reaproveitados. Checagens
+de tipo, alias e proveniência local; ponteiros de entrada devem
+ser válidos e acessíveis. Nenhuma alocação, chamada, branch ou
+loop nesse recorte. cell_copy é o décimo auxiliar compilado,
+utilizado no início da função no controle de linhas. C ainda
+coordena a extração, os slots e os serviços; três layout_*.
+
+Os antigos gates borrowed_cfg e two_borrows estão resolvidos;
+borrowed_swap e cell_copy também passam cinco modos e testes de
+execução. `python -m tools.bootstrap.audit_composition READER
+--supported-only` deve passar; o gate integral ainda retorna 1
+por borrowed_branch (CIR válido, ambos backends recusam).
+Próximo: booleanos, desvios e junções com proveniência, chamadas,
+mais parâmetros e loops limitados. Não mover C para assembly
+para simular autonomia; M10 aberto, otimização profunda M10.1.
+
+Validação: semente M9 pinada, duas reconstruções e cinco ELFs
+idênticos SHA-256 48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3.
+1.210 comparações, 640 mutações e 32 rejeições re-assinadas
+(1.882), dez programas de memória em cinco leitores, quatro casos
+promovidos e teste da execução dos empréstimos, cinco BufferTests e
+um teste de alocação falível, test_json e test_arena aprovados.
+A CI anterior tinha onze workflows aprovados e a arena falhava
+no bootstrap por uma expectativa anterior à extensão 519; corrigida.
+Ver bootstrap/native-borrowed-paths.txt. Nova CI ainda não validada.
+
+Medições de CPU no mesmo módulo anterior (três amostras): C portátil
+vs nativo SHA 21,16x, validate 1,256x, check-CIR 1,520x, asm-CIR
+1,681x; nativo anterior vs atual 0,995x/1,018x/1,081x nas três
+rotinas do leitor. Pequena amostra não prova tendência geral.

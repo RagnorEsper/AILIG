@@ -300,10 +300,44 @@ done:
     for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
 }
 
+static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
+                          char hashes[][65],const char *scalar) {
+    const char *key=source ? "type" : "type_sha256";
+    const char *num=source ? scalar : hashes[M4_NUM];
+    const char *ref=source ? "ref" : hashes[M4_REF];
+    const char *buffer=source ? "buf" : hashes[M4_BUF];
+    for (unsigned i=0;i<m->count;i++) {
+        const struct m4_op *v=&m->ops[i];
+        uint64_t plan=ailig_module_main(519,v->kind,!!m->array);
+        if (plan==UINT64_MAX) { body->error=-2; break; }
+        unsigned result=plan&255, port_id=(plan>>8)&255, type_id=(plan>>16)&255;
+        unsigned second_port=(plan>>24)&255, second_type=(plan>>32)&255;
+        unsigned flags=(plan>>40)&255;
+        static const char *const ports[]={"value","reference","index","left","right"};
+        const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
+        if (source) emit_fnode(body,64,v->id,result==M4_NUM ? scalar : m4_types[result],v->opcode);
+        else if (i) emit_fnode(body,29);
+        emit_fnode(body,63,flags&2 ? M4_ALLOC : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
+        if (!source) emit_fnode(body,62,v->id);
+        if (flags&1) {
+            emit_fnode(body,61);
+            for (unsigned j=0;j<m->length;j++)
+                emit_fnode(body,60,j ? "," : "",(unsigned long long)m->literal[j]);
+            emit_fnode(body,59,key,source ? "array" : hashes[M4_ARRAY]);
+        } else {
+            emit_fnode(body,58,ports[port_id],v->x,key,type_names[type_id]);
+            if (second_type)
+                emit_fnode(body,57,ports[second_port],v->y,key,type_names[second_type]);
+        }
+        emit_fnode(body,56);
+        if (!source) emit_fnode(body,55,v->opcode,hashes[result]);
+        emit_fnode(body,54,flags&2 ? M4_STACK : "",source ? "\n" : "");
+    }
+}
+
 static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     char hashes[7][65]={{0}};
     struct json_buf api={0}, body={0};
-    const char *key=source ? "type" : "type_sha256";
     char array[128], buf[256], fn[512], primitive[64], reference[128];
     const char *scalar=m->width==8 ? "u64" : m->width==4 ? "u32" : "u8";
     int na=render_fnode(array,sizeof array,76,m->length);
@@ -341,36 +375,8 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         freestanding_api(&api,DOC_MEMORY,m->module,hashes,descriptors,7);
         emit_fnode(&body,13);
     }
+    m4_encode_ops(&body,m,source,hashes,scalar);
     const char *num=source ? scalar : hashes[M4_NUM];
-    const char *ref=source ? "ref" : hashes[M4_REF];
-    const char *buffer=source ? "buf" : hashes[M4_BUF];
-    for (unsigned i=0;i<m->count;i++) {
-        const struct m4_op *v=&m->ops[i];
-        uint64_t plan=ailig_module_main(519,v->kind,!!m->array);
-        if (plan==UINT64_MAX) { body.error=-2; break; }
-        unsigned result=plan&255, port_id=(plan>>8)&255, type_id=(plan>>16)&255;
-        unsigned second_port=(plan>>24)&255, second_type=(plan>>32)&255;
-        unsigned flags=(plan>>40)&255;
-        static const char *const ports[]={"value","reference","index","left","right"};
-        const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
-        if (source) emit_fnode(&body,64,v->id,result==M4_NUM ? scalar : m4_types[result],v->opcode);
-        else if (i) emit_fnode(&body,29);
-        emit_fnode(&body,63,flags&2 ? M4_ALLOC : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
-        if (!source) emit_fnode(&body,62,v->id);
-        if (flags&1) {
-            emit_fnode(&body,61);
-            for (unsigned j=0;j<m->length;j++)
-                emit_fnode(&body,60,j ? "," : "",(unsigned long long)m->literal[j]);
-            emit_fnode(&body,59,key,source ? "array" : hashes[M4_ARRAY]);
-        } else {
-            emit_fnode(&body,58,ports[port_id],v->x,key,type_names[type_id]);
-            if (second_type)
-                emit_fnode(&body,57,ports[second_port],v->y,key,type_names[second_type]);
-        }
-        emit_fnode(&body,56);
-        if (!source) emit_fnode(&body,55,v->opcode,hashes[result]);
-        emit_fnode(&body,54,flags&2 ? M4_STACK : "",source ? "\n" : "");
-    }
     if (source) {
         if (m->width==8) emit_fnode(&body,53,m->result);
         else emit_fnode(&body,83,m->result,scalar);
@@ -458,23 +464,295 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
     emit_fnode(out,32,8*m->ret,frame);
 }
 
+/* Acyclic borrowed scalar paths: two incoming ports per block, no owned
+   allocation, no joins/backedges. Each edge forwards distinct loan origins.
+   Re-encoding checks the complete canonical source/CIR, including all types. */
+enum { PATH_MAX = 8 };
+struct borrowed_block {
+    struct m4 m;
+    char name[64], target[64], args[2][80];
+    unsigned tags[2], edge[2], base;
+};
+struct borrowed_path {
+    char module[64];
+    unsigned count, unit, frame;
+    struct borrowed_block blocks[PATH_MAX];
+};
+
+static unsigned borrowed_tag(const char *name) {
+    return !strcmp(name,"ref") ? M4_REF : !strcmp(name,"u64") ? M4_NUM : 0;
+}
+static unsigned borrowed_hash_tag(node root,const char *hash) {
+    node desc=member(member(root,"interface"),"types");
+    if (!array_node(desc)) return 0;
+    for (node d=desc+1;d<cj_end(desc);d=cj_next(d,cj_end(desc))) {
+        if (strcmp(str_field(d,"type_sha256"),hash)) continue;
+        node t=member(d,"type");
+        if (!strcmp(str_field(t,"name"),"u64")) return M4_NUM;
+        if (!strcmp(str_field(t,"kind"),"reference")) return M4_REF;
+    }
+    return 0;
+}
+
+static int borrowed_extract(struct borrowed_path *p,char *data) {
+    struct borrowed_block *b=NULL;
+    for (char *line=data;line;) {
+        char *next=strchr(line,'\n');
+        if (next) *next++=0;
+        if (!strncmp(line,"module ",7)) {
+            if (!m4_copy(p->module,64,line+7)) return 0;
+        } else if (!strncmp(line,"type unit = ",12)) p->unit=1;
+        else if (!strncmp(line,"block ",6)) {
+            if (b || p->count==PATH_MAX) return 0;
+            b=&p->blocks[p->count++];
+            char a[8],c[8];
+            if (scan_fields(line,"block %63s = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"}",
+                b->name,b->m.param[0],a,b->m.param[1],c)!=5) return 0;
+            b->tags[0]=borrowed_tag(a); b->tags[1]=borrowed_tag(c);
+        } else if (b && !strncmp(line,"let ",4)) {
+            if (b->m.count==M4_MAX) return 0;
+            struct m4_op *v=&b->m.ops[b->m.count++];
+            if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+            const char *x=strstr(line,"\"source\":\"");
+            if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
+            const char *y=strstr(x+10,"\"source\":\"");
+            if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
+        } else if (b && !strncmp(line,"jump ",5)) {
+            char a[8],c[8];
+            if (scan_fields(line,"jump {\"arguments\":[{\"source\":\"%79[^\"]\",\"type\":\"%7[^\"]\"},{\"source\":\"%79[^\"]\",\"type\":\"%7[^\"]\"}],\"target\":\"%63[^\"]\"}",
+                b->args[0],a,b->args[1],c,b->target)!=5) return 0;
+        } else if (b && !strncmp(line,"return ",7)) {
+            if (scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",b->m.result)!=1) return 0;
+        } else if (b && !strcmp(line,"endblock")) b=NULL;
+        line=next;
+    }
+    return !b && p->count;
+}
+
+static int borrowed_decode(struct borrowed_path *p,node root) {
+    node blocks=member(m4_item(member(root,"bodies"),0),"blocks");
+    if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_MAX ||
+        !m4_copy(p->module,64,str_field(member(root,"interface"),"module"))) return 0;
+    node desc=member(member(root,"interface"),"types");
+    if (!array_node(desc)) return 0;
+    for (node d=desc+1;d<cj_end(desc);d=cj_next(d,cj_end(desc)))
+        if (!strcmp(str_field(member(d,"type"),"name"),"unit")) p->unit=1;
+    for (node n=blocks+1;n<cj_end(blocks);n=cj_next(n,cj_end(blocks))) {
+        struct borrowed_block *b=&p->blocks[p->count++];
+        node params=member(n,"parameters"), ops=member(n,"operations"), term=member(n,"terminator");
+        if (!m4_copy(b->name,64,str_field(n,"name")) || !array_node(params) ||
+            cj_count(params)!=2 || !array_node(ops) || cj_count(ops)>M4_MAX) return 0;
+        for (unsigned i=0;i<2;i++) {
+            node param=m4_item(params,i);
+            if (!m4_copy(b->m.param[i],64,str_field(param,"name"))) return 0;
+            b->tags[i]=borrowed_hash_tag(root,str_field(param,"type_sha256"));
+        }
+        for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops))) {
+            struct m4_op *v=&b->m.ops[b->m.count++];
+            node args=member(op,"inputs");
+            if (!array_node(args) || !m4_copy(v->id,64,str_field(op,"id")) ||
+                !m4_copy(v->opcode,24,str_field(op,"op")) ||
+                !m4_copy(v->x,80,str_field(m4_item(args,0),"source"))) return 0;
+            if (cj_count(args)==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
+        }
+        if (!strcmp(str_field(term,"kind"),"jump")) {
+            node args=member(term,"arguments");
+            if (!array_node(args) || cj_count(args)!=2 ||
+                !m4_copy(b->target,64,str_field(term,"target"))) return 0;
+            for (unsigned i=0;i<2;i++)
+                if (!m4_copy(b->args[i],80,str_field(m4_item(args,i),"source"))) return 0;
+        } else if (!m4_copy(b->m.result,80,str_field(member(term,"value"),"source"))) return 0;
+    }
+    return 1;
+}
+
+static int borrowed_check(struct borrowed_path *p) {
+    if (!p->count || !identifier(p->module) || strcmp(p->blocks[0].name,"entry") ||
+        p->blocks[0].tags[0]!=M4_REF) return 0;
+    unsigned slots=0;
+    for (unsigned j=0;j<p->count;j++) {
+        struct borrowed_block *b=&p->blocks[j];
+        struct m4 *m=&b->m;
+        if (!m4_valid_name(b->name) || !m4_valid_name(m->param[0]) ||
+            !m4_valid_name(m->param[1]) || !cj_before(m->param[0],m->param[1]) ||
+            (j && !cj_before(p->blocks[j-1].name,b->name))) return 0;
+        uint64_t types[M4_MAX+2]={0};
+        for (unsigned i=0;i<2;i++) {
+            if (!b->tags[i] || !slot_store(types,i,b->tags[i])) return 0;
+        }
+        b->base=slots; slots+=m->count+2;
+        if (slots>510) return 0;
+        for (unsigned i=0;i<m->count;i++) {
+            struct m4_op *v=&m->ops[i];
+            if (!m4_valid_name(v->id) || !strcmp(v->id,"param") ||
+                m4_search(m,v->id,strlen(v->id),2,2+i)!=M4_MAX+2) return 0;
+            v->first=m4_find(m,v->x,i);
+            v->second=m4_find(m,v->y,i);
+            if (v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
+            unsigned left=ailig_slot_read(types,v->first), right=*v->y ? ailig_slot_read(types,v->second) : 0;
+            size_t n=strlen(v->opcode);
+            v->kind=n==16 ? (unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8)) :
+                n==8 || n==9 ? (unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),(unsigned char)v->opcode[8],0,0) : 0;
+            unsigned result;
+            if (v->kind==M4_ADD) {
+                if (left!=M4_NUM || right!=M4_NUM) return 0;
+                result=M4_NUM;
+            } else {
+                if (v->kind!=2 && v->kind!=3) return 0;
+                result=(unsigned)ailig_declaration_body(35,v->kind,left,right,1);
+                if (result!=M4_NUM && (result!=M4_UNIT || !p->unit)) return 0;
+            }
+            if (!slot_store(types,i+2,result)) return 0;
+        }
+        if (j+1<p->count) {
+            struct borrowed_block *next=&p->blocks[j+1];
+            if (strcmp(b->target,next->name) || *m->result) return 0;
+            for (unsigned i=0;i<2;i++) {
+                b->edge[i]=m4_find(m,b->args[i],m->count);
+                if (b->edge[i]>=m->count+2 || ailig_slot_read(types,b->edge[i])!=next->tags[i]) return 0;
+            }
+            /* References can only come from distinct parameters, never from
+               scalar results. Thus each edge preserves unique provenance. */
+            if (next->tags[0]==M4_REF && next->tags[1]==M4_REF && b->edge[0]==b->edge[1]) return 0;
+        } else {
+            if (*b->target) return 0;
+            m->ret=m4_find(m,m->result,m->count);
+            if (m->ret>=m->count+2 || ailig_slot_read(types,m->ret)!=M4_NUM) return 0;
+        }
+    }
+    p->frame=(8*slots+7)/16*16+8;
+    return p->frame<=4096;
+}
+
+static void borrowed_encode(struct json_buf *out, const struct borrowed_path *p,int source) {
+    char hashes[7][65]={{0}}, fn[512];
+    struct json_buf api={0}, body={0};
+    const unsigned second=p->blocks[0].tags[1];
+    const char *key=source ? "type" : "type_sha256";
+    const char *arg=second==M4_REF ? M4_R : M4_U;
+    int n=render_fnode(fn,sizeof fn,79,M4_R,arg,M4_U);
+    if (n<0 || (size_t)n>=sizeof fn) {out->error=-2;return;}
+    if (source) {
+        emit_fnode(&body,73,p->module);
+        emit_fnode(&body,70);
+        if (p->unit) emit_fnode(&body,69);
+        emit_fnode(&body,107,"ref",m4_types[second]);
+    } else {
+        const char *descriptors[]={fn,M4_U,M4_R,p->unit ? M4_V : M4_U};
+        freestanding_api(&api,DOC_MEMORY,p->module,hashes,descriptors,4);
+        /* body prefix is the same as legacy memory (entry is always first). */
+    }
+    for (unsigned j=0;j<p->count;j++) {
+        const struct borrowed_block *b=&p->blocks[j];
+        const struct m4 *m=&b->m;
+        if (source) {
+            emit_fnode(&body,91,b->name);
+            for (unsigned i=0;i<2;i++) {
+                if (i) emit_fnode(&body,29);
+                emit_fnode(&body,92,m->param[i],m4_types[b->tags[i]]);
+            }
+            emit_fnode(&body,65);
+        } else if (!j) emit_fnode(&body,13);
+        else {
+            emit_fnode(&body,29);
+            emit_fnode(&body,93,b->name);
+        }
+        m4_encode_ops(&body,m,source,hashes,"u64");
+        if (!source) {
+            emit_fnode(&body,52);
+            for (unsigned i=0;i<2;i++)
+                emit_fnode(&body,51,i ? "," : "",m->param[i],hashes[b->tags[i]]);
+        }
+        if (j+1<p->count) {
+            emit_fnode(&body,source ? 94 : 96);
+            for (unsigned i=0;i<2;i++) {
+                unsigned t=p->blocks[j+1].tags[i];
+                if (i) emit_fnode(&body,29);
+                emit_fnode(&body,98,b->args[i],key,source ? m4_types[t] : hashes[t]);
+            }
+            emit_fnode(&body,source ? 95 : 97,b->target);
+        } else if (source) emit_fnode(&body,106,m->result);
+        else emit_fnode(&body,50,m->result,hashes[M4_NUM]);
+    }
+    if (source) {
+        emit_fnode(&body,108);
+        *out=body;
+        return;
+    }
+    finish_body(&body,DOC_MEMORY,NULL,&api);
+    emit_fnode(out,8);
+    append_json(out,&body);
+    finish_document(out,DOC_MEMORY,NULL,&api);
+    discard_json(&body);
+    discard_json(&api);
+}
+
+static void borrowed_assembly(struct json_buf *out,const struct borrowed_path *p) {
+    emit_fnode(out,49,p->frame);
+    const char *regs[]={"rdi","rsi"};
+    for (unsigned i=0;i<2;i++) if (p->blocks[0].tags[i]==M4_REF)
+        emit_fnode(out,99,regs[i],regs[i],regs[i],regs[i]);
+    if (p->blocks[0].tags[1]==M4_REF) emit_fnode(out,100);
+    emit_fnode(out,47);
+    for (unsigned j=0;j<p->count;j++) {
+        const struct borrowed_block *b=&p->blocks[j];
+        const struct m4 *m=&b->m;
+        emit_fnode(out,102,j);
+        for (unsigned i=0;i<m->count;i++) {
+            const struct m4_op *v=&m->ops[i];
+            unsigned first=8*(b->base+v->first), second=8*(b->base+v->second), dst=8*(b->base+i+2);
+            if (v->kind==M4_ADD) {
+                emit_fnode(out,44,first);
+                emit_amd64(out,5,"addq",second);
+                emit_fnode(out,40,dst);
+            } else {
+                emit_fnode(out,45,first);
+                if (v->kind==2) {emit_fnode(out,44,second);emit_fnode(out,39);}
+                else {emit_fnode(out,38);emit_fnode(out,40,dst);}
+            }
+        }
+        if (j+1<p->count) {
+            for (unsigned i=0;i<2;i++)
+                emit_fnode(out,104,8*(b->base+b->edge[i]),8*(p->blocks[j+1].base+i));
+            emit_fnode(out,103,j+1);
+        } else emit_fnode(out,35,8*(b->base+m->ret),p->frame);
+    }
+}
+
+static int borrowed_route(const char *data,size_t length,node root) {
+    if (root) {
+        node blocks=member(m4_item(member(root,"bodies"),0),"blocks");
+        if (array_node(blocks) && cj_count(blocks)>1) return 1;
+        node param=m4_item(member(m4_item(blocks,0),"parameters"),1);
+        return borrowed_hash_tag(root,str_field(param,"type_sha256"))==M4_REF;
+    }
+    unsigned blocks=0;
+    for (size_t i=0;i<length;i++) {
+        if (data[i]=='\n' && length-i>=7 && !memcmp(data+i,"\nblock ",7) && ++blocks>1) return 1;
+        if (length-i>=13 && !memcmp(data+i,"[\"ref\",\"ref\"]",13)) return 1;
+    }
+    return 0;
+}
+
 #include "records.inc"
 
 static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
     struct m4 *m=table_new(1,sizeof(*m));
+    int path=!record && borrowed_route(data,length,root);
+    struct borrowed_path *borrowed=path ? table_new(1,sizeof(*borrowed)) : NULL;
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output_buffer(output);
     char *copy=NULL;
     size_t copy_size=0;
     int rc=-1;
-    if (!m) return -2;
+    if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));temp_release(borrowed,sizeof(*borrowed));return -2;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
     for (;program;program>>=8) {
         switch (program&255) {
-        case 1: if (!m4_decode(m,root)) goto done; break;
+        case 1: if (!(path ? borrowed_decode(borrowed,root) : m4_decode(m,root))) goto done; break;
         case 3: if (!r_decode(&projection,root)) goto done; break;
         case 2: case 4: {
             if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
@@ -488,20 +766,20 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             }
             if (!n || copy[n-1]!='\n') copy[n++]='\n';
             copy[n]=0;
-            if (!((program&255)==4 ? r_extract(&projection,copy) : m4_extract(m,copy))) goto done;
+            if (!((program&255)==4 ? r_extract(&projection,copy) : path ? borrowed_extract(borrowed,copy) : m4_extract(m,copy))) goto done;
             for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
             data=copy;
             length=n;
             break;
         }
-        case 5: if (!m4_check(m,types)) goto done; break;
+        case 5: if (!(path ? borrowed_check(borrowed) : m4_check(m,types))) goto done; break;
         case 6:
             if (!identifier(projection.module) || !m4_valid_name(projection.param) ||
                 !m4_valid_name(projection.result) || !r_layout_check(&projection.in,&projection,0) ||
                 !r_layout_check(&projection.out,&projection,1)) goto done;
             break;
-        case 7: m4_encode(&canonical,m,1); break;
-        case 8: m4_encode(&canonical,m,0); break;
+        case 7: if (path) borrowed_encode(&canonical,borrowed,1); else m4_encode(&canonical,m,1); break;
+        case 8: if (path) borrowed_encode(&canonical,borrowed,0); else m4_encode(&canonical,m,0); break;
         case 9: r_source(&canonical,&projection); break;
         case 10: r_cir(&canonical,&projection); break;
         case 11:
@@ -509,8 +787,8 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             if (canonical.len!=length || memcmp(canonical.data,data,length)) goto done;
             rc=0;
             break;
-        case 12: m4_encode(&result,m,0); break;
-        case 13: m4_assembly(&result,m); break;
+        case 12: if (path) borrowed_encode(&result,borrowed,0); else m4_encode(&result,m,0); break;
+        case 13: if (path) borrowed_assembly(&result,borrowed); else m4_assembly(&result,m); break;
         case 14: r_cir(&result,&projection); break;
         case 15: r_assembly(&result,&projection); break;
         default: rc=-1; goto done;
@@ -524,6 +802,7 @@ done:
     discard_json(&canonical);
     temp_release(copy,copy_size);
     temp_release(m,sizeof(*m));
+    temp_release(borrowed,sizeof(*borrowed));
     return rc;
 }
 

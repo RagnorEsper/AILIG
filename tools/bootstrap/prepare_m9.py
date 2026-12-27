@@ -55,7 +55,7 @@ def prepare(package, out):
             (out / f"{name}.s").write_bytes(("\n".join(lines) + "\n").encode())
             (out / f"{name}.json").write_bytes(canonical_bytes(linked))
         # These are compiled by the temporary reader, not the M9 package.
-        for name in ("slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add"):
+        for name in ("slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy"):
             path = f"bootstrap/storage/{name}.ailig"
             hashes.append(f"{hashlib.sha256((root / path).read_bytes()).hexdigest()}  {path}\n")
         (out / "sources.sha256").write_bytes("".join(hashes).encode())

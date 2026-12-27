@@ -510,7 +510,8 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
     unsigned flags=(count==1 && keyword(copy,"end")) | (keyword(copy,"block") ? 2u : 0u);
     uint64_t link=ailig_module_main(615,flags,l->open);
     if (link==1) {
-        l->function = l->block = row;
+        ailig_cell_write(&l->block,row);
+        ailig_cell_copy(&l->function,&l->block);
         l->open = 1;
     } else if (link==2) {
         row_link(l->rows+l->function,row);

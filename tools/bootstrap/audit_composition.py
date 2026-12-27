@@ -1,8 +1,12 @@
-"""Native composition gate: a real blocker returns 1, tool errors do not."""
+"""Native composition gate: a real blocker returns 1, tool errors do not.
+--supported-only checks promoted cases without concealing regressions.
+"""
 import argparse
 import copy
 from pathlib import Path
 import subprocess
+import signal
+import tempfile
 
 from ailig import g_memory_0_4
 from ailig.backends.x86_64_scalar_0_1 import _assembly
@@ -25,7 +29,49 @@ def assembly(raw):
                      export_provider=False)[0]
 
 
-def check(reader):
+def exercise_paths(reader):
+    """Execute code emitted by the native reader, not the Python oracle."""
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for name in ("borrowed_cfg", "borrowed_swap", "two_borrows"):
+            source = ROOT / f"tools/bootstrap/fixtures/gaps/{name}.ailig"
+            result = run(reader, "--asm", source.read_bytes())
+            if result.returncode:
+                raise AssertionError(name)
+            (root / f"{name}.s").write_bytes(result.stdout.replace(b"ailig_entry", name.encode()))
+        (root / "test.c").write_text(r"""
+#include <stdint.h>
+extern uint64_t borrowed_cfg(uint64_t *,uint64_t);
+extern uint64_t borrowed_swap(uint64_t *,uint64_t *);
+extern uint64_t two_borrows(uint64_t *,uint64_t *);
+int main(int argc,char **argv) {
+    uint64_t a=UINT64_MAX,b=71;
+    if (argc>1) {
+        switch (*argv[1]) {
+        case 'a': two_borrows(&a,&a); break;
+        case 'b': borrowed_swap(&a,&a); break;
+        case 'c': borrowed_cfg(0,1); break;
+        case 'd': two_borrows(&a,(uint64_t *)((char *)&b+1)); break;
+        }
+        return 2;
+    }
+    if (borrowed_cfg(&a,2)!=1 || a!=1 || b!=71) return 1;
+    if (borrowed_swap(&a,&b)!=1 || a!=1 || b!=1) return 2;
+    b=UINT64_MAX;
+    if (two_borrows(&a,&b)!=UINT64_MAX || a!=UINT64_MAX || b!=UINT64_MAX) return 3;
+    return 0;
+}
+""")
+        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-o", root / "test",
+                        root / "test.c", *root.glob("*.s")], check=True)
+        subprocess.run([root / "test"], check=True)
+        for arg in "abcd":
+            if subprocess.run([root / "test", arg], capture_output=True).returncode != -signal.SIGILL:
+                raise AssertionError(f"borrowed path trap {arg} did not fire")
+    print("PASS: native execution, wraparound, swapped origins and four terminal traps")
+
+
+def check(reader, supported_only=False):
     source = ROOT / "bootstrap/storage/cell_add.ailig"
     data = source.read_bytes()
     raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
@@ -56,7 +102,12 @@ def check(reader):
     print("PASS: mixed source/CIR/assembly and re-signed negative")
 
     blocked = False
-    for source in sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")):
+    supported = {"borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap"}
+    fixtures = [*sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")),
+                ROOT / "bootstrap/storage/cell_copy.ailig"]
+    for source in fixtures:
+        if supported_only and source.stem not in supported:
+            continue
         data = source.read_bytes()
         raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
         try:
@@ -74,12 +125,50 @@ def check(reader):
                 raise AssertionError(f"{source.stem}: {mode} disagrees with oracle")
         print(f"{source.stem}: native {sum(verdicts)}/5 modes accepted")
         if not all(verdicts) or asm is None:
+            if source.stem in supported:
+                raise AssertionError(f"supported composition regressed: {source.stem}")
             blocked = True
+    # Check the explicit eight-block capacity with a genuine seven-edge chain.
+    example = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_cfg.ailig").read_text()
+    entry_jump = example[example.index("jump "):example.index("block work")]
+    header = 'block {name} = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"}]\n'
+    for extra in (6, 7):
+        names = [f"path{i}" for i in range(extra)] + ["work"]
+        chain = entry_jump.replace('"target":"work"', f'"target":"{names[0]}"')
+        for name, target in zip(names, names[1:]):
+            chain += header.replace("{name}", name) + entry_jump.replace('"target":"work"', f'"target":"{target}"')
+        data = example.replace(entry_jump, chain).encode()
+        raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
+        expected = 0 if extra == 6 else 1
+        for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
+                            ("--asm",data), ("--asm-cir",raw)):
+            result = run(reader, mode, value)
+            if result.returncode != expected:
+                raise AssertionError(f"borrowed path capacity ({extra+2}, {mode})")
+            if expected == 0 and mode == "--cir" and result.stdout != raw:
+                raise AssertionError("eight-block CIR differs")
+            if expected == 0 and mode.startswith("--asm") and result.stdout != assembly(raw):
+                raise AssertionError("eight-block assembly differs")
+    print("PASS: eight-block chain and nine-block capacity rejection")
+
+    # Duplicate a live reference on a CFG edge; re-sign all affected identities.
+    valid = g_memory_0_4.compile((ROOT / "tools/bootstrap/fixtures/gaps/borrowed_swap.ailig").read_text())
+    body = valid["bodies"][0]
+    body["blocks"][0]["terminator"]["arguments"][1] = copy.deepcopy(
+        body["blocks"][0]["terminator"]["arguments"][0])
+    body["body_sha256"] = canonical_hash({k:v for k,v in body.items() if k!="body_sha256"})
+    valid["memory_module_sha256"] = canonical_hash({k:v for k,v in valid.items() if k!="memory_module_sha256"})
+    for mode in ("--check-cir", "--asm-cir"):
+        if run(reader, mode, canonical_bytes(valid)).returncode != 1:
+            raise AssertionError("duplicate unique reference accepted on edge")
+    print("PASS: duplicate loan rejected with re-signed identities")
+    exercise_paths(reader)
     return int(blocked)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reader", type=Path)
+    p.add_argument("--supported-only", action="store_true", help="require all promoted composition cases")
     args = p.parse_args()
-    raise SystemExit(check(args.reader.resolve()))
+    raise SystemExit(check(args.reader.resolve(), args.supported_only))

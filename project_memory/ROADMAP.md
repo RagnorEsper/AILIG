@@ -271,3 +271,26 @@ serviços C por assembly com outro nome. Três layout_* permanecem.
 Desempenho medido em CPU local, não promoção: ver
 bootstrap/native-composition-performance.txt. Avaliação atual
 permitida; otimização profunda continua no M10.1.
+
+
+## 2026-12-27 — M10-B, caminhos de referências emprestadas
+
+Base 8c12e16. M4 aceita cadeias acíclicas ordenadas de até oito
+blocos com dois parâmetros de referência u64 única ou u64.
+Entrada (ref,u64) ou (ref,ref); operações load/store/add.wrapping;
+jump para o bloco seguinte, retorno u64. Ação 511: formatos
+91–108; opcodes e planos existentes reaproveitados. Checagens
+de tipo, alias e proveniência local; ponteiros de entrada devem
+ser válidos e acessíveis. Nenhuma alocação, chamada, branch ou
+loop nesse recorte. cell_copy é o décimo auxiliar compilado,
+utilizado no início da função no controle de linhas. C ainda
+coordena a extração, os slots e os serviços; três layout_*.
+
+Os antigos gates borrowed_cfg e two_borrows estão resolvidos;
+borrowed_swap e cell_copy também passam cinco modos e testes de
+execução. `python -m tools.bootstrap.audit_composition READER
+--supported-only` deve passar; o gate integral ainda retorna 1
+por borrowed_branch (CIR válido, ambos backends recusam).
+Próximo: booleanos, desvios e junções com proveniência, chamadas,
+mais parâmetros e loops limitados. Não mover C para assembly
+para simular autonomia; M10 aberto, otimização profunda M10.1.

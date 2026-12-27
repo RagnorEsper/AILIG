@@ -80,6 +80,7 @@ static int check_freestanding_plans(void) {
             expected=result|(port<<8)|(type<<16)|(second_port<<24)|
                      ((uint64_t)second_type<<32)|((uint64_t)flags<<40);
         }
+        if (op==6 && array<2) expected=1|(3u<<8)|(1u<<16)|(4u<<24)|(UINT64_C(1)<<32)|(UINT64_C(4)<<40);
         if (ailig_module_main(519,op,array)!=expected) return 0;
     }
     return 1;

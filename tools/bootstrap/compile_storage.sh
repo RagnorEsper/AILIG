@@ -1,9 +1,9 @@
 #!/bin/sh
-# Append the nine memory functions in fixed order after the six pure components.
+# Append the ten memory functions in fixed order after the six pure components.
 set -eu
 reader=$1
 dir=$2
-for name in slot_read slot_write cell_read cell_write cell8_read cell8_write cell32_read cell32_write cell_add; do
+for name in slot_read slot_write cell_read cell_write cell8_read cell8_write cell32_read cell32_write cell_add cell_copy; do
     src=bootstrap/storage/$name.ailig
     "$reader" --cir "$src" > "$dir/$name.json"
     "$reader" --asm-cir "$dir/$name.json" > "$dir/$name.s"

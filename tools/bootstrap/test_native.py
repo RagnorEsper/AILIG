@@ -34,6 +34,7 @@ class NativeTests(unittest.TestCase):
                                 "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
                                cwd=native.ROOT, check=True)
                 for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
+                                "bootstrap/storage/cell_copy.ailig",
                                 "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
                     with self.subTest(backend=backend, fixture=fixture):
                         subprocess.run([root / "ownership", native.ROOT / fixture],
@@ -66,7 +67,7 @@ class NativeTests(unittest.TestCase):
             with patch.object(native, "assembly", wraps=native.assembly) as emitter:
                 report = replay()
         self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
-        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add"})
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy"})
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
@@ -94,6 +95,8 @@ class NativeTests(unittest.TestCase):
                             out / "run1/stage2/bootstrap.o", seed, root / "raw"],
                            cwd=native.ROOT, check=True, timeout=30)
             check_reader_buffers(self, seed, root / "buffers-stage1")
+            from tools.bootstrap.audit_composition import check
+            self.assertEqual(check(seed, supported_only=True), 0)
             expected = (out / "run1/stage2/reader").read_bytes()
             reader = out / "run1/stage2/reader"
             self.assertEqual(subprocess.check_output(["nm", "-u", reader]), b"")
@@ -189,6 +192,7 @@ extern uint8_t ailig_cell8_write(uint8_t *,uint8_t);
 extern uint32_t ailig_cell32_read(const uint32_t *,uint32_t);
 extern uint32_t ailig_cell32_write(uint32_t *,uint32_t);
 extern uint64_t ailig_cell_add(uint64_t *,uint64_t);
+extern uint64_t ailig_cell_copy(uint64_t *,const uint64_t *);
 int main(int argc, char **argv) {
     struct rlimit core = {0,0};
     if (setrlimit(RLIMIT_CORE,&core)) return 99;
@@ -214,6 +218,10 @@ int main(int argc, char **argv) {
             case 'p': ailig_cell8_write(0,1); break;
             case 'q': ailig_cell_add(0,1); break;
             case 'r': ailig_cell_add((uint64_t *)((char *)values+1),1); break;
+            case 's': ailig_cell_copy(values,values); break;
+            case 't': ailig_cell_copy(values,0); break;
+            case 'u': ailig_cell_copy(values,(uint64_t *)((char *)values+1)); break;
+            case 'v': ailig_cell_copy((uint64_t *)(UINTPTR_MAX-3),values); break;
         }
         return 90;
     }
@@ -226,6 +234,7 @@ int main(int argc, char **argv) {
         values[30]!=UINT64_MAX-30 || ailig_put(values,0,77)!=77 || values[0]!=77) return 5;
     if (ailig_short(0,0)!=UINT64_MAX || ailig_short(0,2)!=17) return 4;
     if (ailig_cell_add(values,UINT64_MAX)!=76 || values[0]!=76 || values[1]!=UINT64_MAX-1) return 7;
+    if (ailig_cell_copy(values,values+1)!=UINT64_MAX-1 || values[0]!=values[1]) return 8;
     uint8_t bytes[]={19,0,43};
     uint32_t words[]={0x12345678,0,0x87654321};
     for (unsigned i=0;i<256;i++) {
@@ -256,7 +265,7 @@ def buffer_programs():
                 "put": (native.ROOT / "bootstrap/storage/slot_write.ailig").read_text().replace(
                     '"length":258', '"length":32'), "write": write,
                 **{name:(native.ROOT / "bootstrap/storage" / (name+".ailig")).read_text()
-                   for name in ("cell8_read","cell8_write","cell32_read","cell32_write","cell_add")}}
+                   for name in ("cell8_read","cell8_write","cell32_read","cell32_write","cell_add","cell_copy")}}
 
 
 def build_harness(root, assembly):
@@ -325,7 +334,7 @@ def check_reader_buffers(test, reader, directory):
     directory.mkdir()
     build_harness(directory, assembly)
     subprocess.run([directory/"probe"], check=True, timeout=5)
-    for mode in "abcdefghijklmnopqr":
+    for mode in "abcdefghijklmnopqrstuv":
         run = subprocess.run([directory/"probe",mode], timeout=5)
         test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
 
@@ -346,7 +355,7 @@ class BufferTests(unittest.TestCase):
         subprocess.run([self.binary], check=True, timeout=5)
 
     def test_traps(self):
-        for mode in "abcdefghijklmnopqr":
+        for mode in "abcdefghijklmnopqrstuv":
             with self.subTest(mode=mode):
                 result = subprocess.run([self.binary,mode], timeout=5)
                 self.assertEqual(result.returncode,-signal.SIGILL)

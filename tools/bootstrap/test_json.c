@@ -630,6 +630,7 @@ static int slot_access(void) {
     if (ailig_cell_add(counters+1,1)!=0 || counters[1] ||
         ailig_cell_add(counters+1,UINT64_MAX)!=UINT64_MAX ||
         counters[0]!=11 || counters[2]!=33) return 0;
+    if (ailig_cell_copy(counters,counters+1)!=UINT64_MAX || counters[0]!=UINT64_MAX || counters[2]!=33) return 0;
     const char *mixed="u64.add.wrapping";
     if (ailig_module_main(911,cir_word(mixed,8),cir_word(mixed+8,8))!=M4_ADD ||
         ailig_module_main(911,cir_word(mixed,8),cir_word(mixed+8,8)^1)) return 0;

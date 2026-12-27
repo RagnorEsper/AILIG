@@ -219,6 +219,88 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     return ("\n".join(prefix + lines + suffix) + "\n").encode("ascii")
 
 
+def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+    """Bounded chain of scalar loans; disjoint slots make edge moves parallel-safe."""
+    u64 = memory_operations_0_4.U64
+    ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
+    blocks = body["blocks"]
+    if (not terminal_traps or laboratory_startup or not 1 <= len(blocks) <= 8
+            or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
+            or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
+            or signature["effects"] != ["memory"] or signature["result"] != u64
+            or len(signature["parameters"]) != 2 or signature["parameters"][0] != ref):
+        raise ValueError("borrowed path requires an ordered scalar loan chain")
+    if any(len(b["parameters"]) != 2 or len(b["operations"]) > 256 for b in blocks):
+        raise ValueError("borrowed path capacity")
+    if any(types[p["type_sha256"]] not in (u64, ref) for b in blocks for p in b["parameters"]):
+        raise ValueError("borrowed path requires scalar or unique u64 reference ports")
+    slots, frame = _stack_layout({b["name"]: b for b in blocks})
+    if frame > 4096 or sum(len(b["parameters"]) + len(b["operations"]) for b in blocks) > 510:
+        raise ValueError("borrowed path frame capacity")
+    trap = f"{symbol}_invalid_buffer"
+    lines = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function",
+             f"{symbol}:", f"    subq ${frame}, %rsp"]
+    for index, node in enumerate(signature["parameters"]):
+        if node == ref:
+            reg = ARGUMENT_REGISTERS[index]
+            lines.extend((f"    testq {reg}, {reg}", f"    jz {trap}",
+                          f"    testq $7, {reg}", f"    jnz {trap}",
+                          "    movabsq $7, %rax", f"    addq {reg}, %rax", f"    jc {trap}"))
+    if signature["parameters"][1] == ref:
+        lines.extend(("    cmpq %rdi, %rsi", f"    je {trap}"))
+    for index, param in enumerate(blocks[0]["parameters"]):
+        lines.append(f'    movq {ARGUMENT_REGISTERS[index]}, {slots["entry"]["param:"+param["name"]]}')
+    for j, block in enumerate(blocks):
+        loc = slots[block["name"]]
+        available = {"param:"+p["name"]: types[p["type_sha256"]] for p in block["parameters"]}
+        lines.append(f"{symbol}_block{j}:")
+        def get(port, expected):
+            name = port.get("source")
+            if available.get(name) != expected:
+                raise ValueError("borrowed path operand unavailable or mistyped")
+            return loc[name]
+        for op in block["operations"]:
+            key = op["id"]+":value"
+            ports = {p["name"]: p for p in op["inputs"]}
+            if op["op"] == "u64.add.wrapping":
+                lines.extend((f'    movq {get(ports["left"],u64)}, %rax',
+                              f'    addq {get(ports["right"],u64)}, %rax',
+                              f"    movq %rax, {loc[key]}"))
+                available[key] = u64
+            elif op["op"] in ("ref.load", "ref.store"):
+                lines.append(f'    movq {get(ports["reference"],ref)}, %rcx')
+                if op["op"] == "ref.load":
+                    lines.extend(("    movq (%rcx), %rax", f"    movq %rax, {loc[key]}"))
+                    available[key] = u64
+                else:
+                    lines.extend((f'    movq {get(ports["value"],u64)}, %rax', "    movq %rax, (%rcx)"))
+            else:
+                raise ValueError("unsupported borrowed path operation")
+        term = block["terminator"]
+        if j+1 < len(blocks):
+            target = blocks[j+1]
+            if term["kind"] != "jump" or term["target"] != target["name"]:
+                raise ValueError("borrowed path requires forward jumps to next block")
+            seen = set()
+            for port, param in zip(term["arguments"], target["parameters"], strict=True):
+                expected = types[param["type_sha256"]]
+                src = get(port, expected)
+                if expected == ref:
+                    if src in seen:
+                        raise ValueError("borrowed path duplicates unique reference")
+                    seen.add(src)
+                dest = slots[target["name"]]["param:"+param["name"]]
+                lines.extend((f"    movq {src}, %rax", f"    movq %rax, {dest}"))
+            lines.append(f"    jmp {symbol}_block{j+1}")
+        else:
+            if term["kind"] != "return":
+                raise ValueError("borrowed path requires final return")
+            lines.extend((f'    movq {get(term["value"],u64)}, %rax', f"    addq ${frame}, %rsp",
+                          "    ret", f"{trap}:", "    ud2", f".size {symbol},.-{symbol}",
+                          '.section .note.GNU-stack,"",@progbits'))
+    return ("\n".join(lines)+"\n").encode("ascii")
+
+
 def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup=False):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
@@ -237,6 +319,9 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
     if indexed or (params and params[0]["kind"] == "reference"):
         if len(bodies) != 1:
             raise ValueError("buffer entry cannot link additional functions")
+        if len(bodies[entry]["blocks"]) > 1 or (len(params) == 2 and params[1]["kind"] == "reference"):
+            return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                           terminal_traps, laboratory_startup)
         return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,
                                 terminal_traps, laboratory_startup)
     calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]

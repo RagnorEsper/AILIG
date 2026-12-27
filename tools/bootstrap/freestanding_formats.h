@@ -91,4 +91,22 @@ static const char *const freestanding_formats[]={
         "    movzbq (%%rcx), %%rax\n", /* 88 */
         "    movl %%esi, %%esi\n", /* 89 */
         "    movzbl %%sil, %%esi\n", /* 90 */
+        "block %s = [", /* 91 */
+        "{\"name\":\"%s\",\"type\":\"%s\"}", /* 92 */
+        "{\"name\":\"%s\",\"operations\":[", /* 93 */
+        "jump {\"arguments\":[", /* 94 */
+        "],\"target\":\"%s\"}\nendblock\n", /* 95 */
+        "],\"terminator\":{\"arguments\":[", /* 96 */
+        "],\"kind\":\"jump\",\"target\":\"%s\"}}", /* 97 */
+        "{\"source\":\"%s\",\"%s\":\"%s\"}", /* 98 */
+        "    testq %%%s, %%%s\n    jz ailig_entry_invalid_buffer\n    testq $7, %%%s\n    jnz ailig_entry_invalid_buffer\n    movabsq $7, %%rax\n    addq %%%s, %%rax\n    jc ailig_entry_invalid_buffer\n", /* 99 */
+        "    cmpq %%rdi, %%rsi\n    je ailig_entry_invalid_buffer\n", /* 100 */
+        "    movq %%%s, %u(%%rsp)\n", /* 101 */
+        "ailig_entry_block%u:\n", /* 102 */
+        "    jmp ailig_entry_block%u\n", /* 103 */
+        "    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n", /* 104 */
+        "endblock\n", /* 105 */
+        "return {\"value\":{\"source\":\"%s\",\"type\":\"u64\"}}\nendblock\n", /* 106 */
+        "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"%s\",\"%s\"],\"result\":\"u64\"}\n", /* 107 */
+        "end\n", /* 108 */
     };

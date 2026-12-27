@@ -1786,3 +1786,42 @@ continua aberto; os três serviços layout_* ainda dependem de C.
 A avaliação local de desempenho é registrada em
 [native-composition-performance.txt](native-composition-performance.txt).
 Ela não substitui o marco M10.1 nem generaliza uma comparação com C.
+
+
+### M10-B — Caminhos de referências emprestadas
+
+A ação 511 passa a fornecer os formatos 91–108 para parâmetros,
+arestas, checagens de ponteiros e blocos de execução. O validador
+M4 e o backend hosted admitem uma função exportada com dois
+parâmetros iniciais (referência única u64 e u64 ou referência única
+u64), e até oito blocos consecutivos ordenados com dois parâmetros
+tipados por bloco. Apenas ref.load, ref.store e u64.add.wrapping;
+arestas jump ao próximo bloco, sem junções, chamadas ou ciclos.
+Os valores ativos de referência só podem vir dos parâmetros, não
+de resultados escalares; duplicar uma referência única na aresta
+é rejeitado. Slots de destinos disjuntos asseguram movimentos
+paralelos; entradas nulas, desalinhadas, intervalos com overflow e
+dois ponteiros idênticos disparam trap. Isso não verifica memória
+externa mapeada: o chamador conserva a obrigação de fornecer
+referências válidas, únicas e acessíveis. Sem garantia de atomicidade.
+
+O décimo auxiliar cell_copy lê a origem, encaminha valor e loan
+para outro bloco e grava o destino; reaproveitado quando o controle
+de linhas inicia uma função em layout_add. O fallback C existe
+somente na semente; os estágios posteriores compilam o próprio
+auxiliar. O C ainda contém extração, verificação do caminho,
+coordenação e materialização dos slots. Não é autonomia plena.
+
+O gate antigo borrowed_cfg/two_borrows passa em todos os modos;
+borrowed_swap comprova troca da posição de referências e cell_copy
+combina ambos os recursos. A auditoria `--supported-only` exige os
+casos promovidos, rejeição de referência duplicada com hashes
+recalculados, execução real e traps. O gate integral permanece
+aberto: borrowed_branch gera CIR hosted válido, mas demonstra que
+a ramificação condicional com referências ainda não é compilável.
+Próximo recorte: booleanos, branches e proveniência em junções;
+depois chamadas, mais portas e repetição limitada. Os três layout_*
+continuam presentes; a otimização profunda continua em M10.1.
+
+Reconstruções e medições de CPU atuais: [native-borrowed-paths.txt](native-borrowed-paths.txt).
+Os cinco ELF são idênticos. Os três serviços C continuam presentes.
