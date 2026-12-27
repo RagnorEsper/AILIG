@@ -33,7 +33,7 @@ def exercise_paths(reader):
     """Execute code emitted by the native reader, not the Python oracle."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        for name in ("borrowed_cfg", "borrowed_swap", "two_borrows", "borrowed_branch", "borrowed_join", "borrowed_repeat", "borrowed_call", "borrowed_chain", "borrowed_load", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch"):
+        for name in ("borrowed_cfg", "borrowed_swap", "two_borrows", "borrowed_branch", "borrowed_join", "borrowed_repeat", "borrowed_call", "borrowed_chain", "borrowed_load", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "borrowed_owned", "borrowed_owned_call", "borrowed_owned_branch"):
             source = ROOT / f"tools/bootstrap/fixtures/gaps/{name}.ailig"
             result = run(reader, "--asm", source.read_bytes())
             if result.returncode:
@@ -62,6 +62,9 @@ extern uint64_t borrowed_select(uint64_t *,uint64_t *,uint64_t);
 extern uint64_t borrowed_distinct(uint64_t *,uint64_t *);
 extern uint64_t borrowed_const(uint64_t *,uint64_t);
 extern uint64_t borrowed_scratch(uint64_t *,uint64_t *,uint64_t);
+extern uint64_t borrowed_owned(uint64_t *,uint64_t);
+extern uint64_t borrowed_owned_call(uint64_t *,uint64_t);
+extern uint64_t borrowed_owned_branch(uint64_t *,uint64_t);
 int main(int argc,char **argv) {
     uint64_t a=UINT64_MAX,b=71;
     if (argc>1) {
@@ -107,6 +110,10 @@ int main(int argc,char **argv) {
     if (cell_mark(&a,&b,8)!=0 || a!=8 || b!=0) return 18;
     if (cell_mark(&a,&b,8)!=0 || a!=8 || b!=0) return 19;
     if (borrowed_scratch(&a,&b,51)!=51 || a!=51 || b!=51) return 20;
+    if (borrowed_owned(&a,UINT64_MAX)!=UINT64_MAX || a!=UINT64_MAX) return 21;
+    if (borrowed_owned_call(&a,0)!=0 || a!=0) return 22;
+    if (borrowed_owned_branch(&a,19)!=19 || a!=19) return 23;
+    if (borrowed_owned_branch(&a,2)!=19 || a!=19) return 24;
     return 0;
 }
 """)
@@ -150,7 +157,7 @@ def check(reader, supported_only=False):
     print("PASS: mixed source/CIR/assembly and re-signed negative")
 
     blocked = False
-    supported = {"borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "cell_mark"}
+    supported = {"borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "cell_mark", "borrowed_owned", "borrowed_owned_call", "borrowed_owned_branch"}
     fixtures = [*sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")),
                 ROOT / "bootstrap/storage/cell_copy.ailig", ROOT / "bootstrap/storage/cell_replace.ailig", ROOT / "bootstrap/storage/cell_start.ailig", ROOT / "bootstrap/storage/cell_mark.ailig"]
     for source in fixtures:
@@ -331,6 +338,72 @@ def check(reader, supported_only=False):
         else:
             raise AssertionError(f"reference backend accepted returned-loan alias: {kind}")
     print("PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes")
+    # The hosted format permits these canonical lifetime violations; the
+    # freestanding backend must reject the complete module before emission.
+    owned = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_owned.ailig").read_text()
+    call = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_owned_call.ailig").read_text()
+    release = next(line for line in call.splitlines(True) if line.startswith("let released:"))
+    load = next(line for line in call.splitlines(True) if line.startswith("let result:"))
+    alloc = next(line for line in call.splitlines(True) if line.startswith("let owned:"))
+    escape = call.replace('let old:u64 = ref.load', alloc+'let old:u64 = ref.load',1).replace(
+        'return {"value":{"source":"param:cell","type":"ref"}}',
+        'return {"value":{"source":"owned:value","type":"ref"}}',1)
+    lost = owned.replace(',{"source":"owned:value","type":"ref"}],"target":"work"', '],"target":"work"').replace(
+        ',{"name":"owned","type":"ref"}]', ']').replace('param:owned','param:cell')
+    lost = "\n".join(line for line in lost.splitlines() if not line.startswith("let released:"))+"\n"
+    branch = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_owned_branch.ailig").read_text()
+    pos = branch.index("jump ", branch.index("block pathb"))
+    mismatch = branch[:pos]+release.replace("owned:value","param:owned")+alloc+branch[pos:].replace(
+        '"source":"param:owned","type":"ref"}],"target":"work"',
+        '"source":"owned:value","type":"ref"}],"target":"work"',1)
+    violations = {
+        "live owner at return": call.replace(release, ""),
+        "use after free via call alias": call.replace(release, "").replace(load,release+load),
+        "free alias": call.replace(release,release.replace("owned:value","view:value")),
+        "double free": call.replace(release,release+release.replace("released:","again:")),
+        "free borrowed input": call.replace(release,release.replace("owned:value","param:cell")),
+        "lost owner on edge": lost,
+        "incompatible owners at join": mismatch,
+        "escaping local": escape,
+    }
+    for kind, source in violations.items():
+        try:
+            raw = canonical_bytes(g_memory_0_4.compile(source))
+        except ValidationError as exc:
+            raise AssertionError(f"lifetime mutation must remain canonical: {kind}") from exc
+        for mode,value in (("--validate",source.encode()),("--cir",source.encode()),("--check-cir",raw),
+                           ("--asm",source.encode()),("--asm-cir",raw)):
+            if run(reader,mode,value).returncode!=1:
+                raise AssertionError(f"accepted lifetime violation: {kind} {mode}")
+        try:
+            assembly(raw)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"reference backend accepted lifetime violation: {kind}")
+    # Five distinct static cells fit the provenance ABI. Six do not.
+    for count in (5,6):
+        extra = "".join(alloc.replace("owned:",f"owned{i}:")+
+                        release.replace("released:",f"released{i}:").replace("owned:value",f"owned{i}:value")
+                        for i in range(count-1))
+        source = call.replace(alloc,extra+alloc)
+        raw = canonical_bytes(g_memory_0_4.compile(source))
+        expected = 0 if count==5 else 1
+        for mode,data in (("--validate",source.encode()),("--cir",source.encode()),("--check-cir",raw),
+                          ("--asm",source.encode()),("--asm-cir",raw)):
+            result=run(reader,mode,data)
+            if result.returncode!=expected:
+                raise AssertionError(f"ownership capacity {count} {mode}")
+            if expected==0 and mode.startswith("--asm") and result.stdout!=assembly(raw):
+                raise AssertionError("five-cell assembly differs")
+        if expected:
+            try:
+                assembly(raw)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("reference backend accepted six cells")
+    print("PASS: owned stack lifetime, eight canonical violations, five-cell capacity")
     exercise_paths(reader)
     return int(blocked)
 

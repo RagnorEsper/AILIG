@@ -1892,3 +1892,30 @@ scratch fornecido pelo chamador, não é alocação própria. Iteração
 dinâmica exige evolução do contrato acíclico CIR 0.4.
 Os três serviços C continuam presentes; M10 não concluído.
 Evidência: [native-borrowed-returns.txt](native-borrowed-returns.txt).
+
+## M10-B — Propriedade de memória stack
+
+O recorte freestanding agora admite mem.alloc/mem.free de células u64
+stack/local/native sem capability, inclusive proprietários transportados
+por arestas e emprestados a chamadas que retornam ref. Cada alocação
+estática tem oito bytes próprios no frame fora dos slots SSA. A prova
+acompanha identidade única, conjunto de proprietários vivos e origens
+de aliases; valida igualdade de propriedade nas junções, proíbe perda
+em arestas, free de emprestado/alias, double free, use-after-free e
+escape/retorno com recursos vivos. mem.free é revogação estática:
+não emite desalocador nem garante limpeza dos bytes. Limites: até cinco
+alocações estáticas por função (bits 3–7 da ABI 927), 510 slots totais,
+frame até 4096 bytes. Junções com proprietários de origem diferente
+são rejeitadas conservadoramente.
+
+borrowed_owned, borrowed_owned_call e borrowed_owned_branch passam
+os cinco modos e execução. O gate integral agora falha em borrowed_heap:
+CIR válido, mas heap com capability exige contrato de alocador,
+autorização e lifetime; não simular heap com stack. Próximos bloqueios:
+iteração dinâmica (CIR 0.4 acíclico), portas/identidades ampliadas e
+migração de armazenamento/percursos variáveis. M10 segue aberto.
+As três importações layout_freestanding_source, layout_process_cir e
+layout_validate_tokens e 13 auxiliares AILIG permanecem; nenhum serviço
+C foi removido nesta etapa. Sem benchmarks; M10.1 após M10.
+
+Evidência: [native-borrowed-ownership.txt](native-borrowed-ownership.txt).

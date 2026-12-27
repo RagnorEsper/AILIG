@@ -241,16 +241,47 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
         incoming = {key: {} for key in table}
         incoming[start] = {"param:"+p["name"]: {i} for i,p in enumerate(table[start]["parameters"])
                            if types[p["type_sha256"]] == ref}
+        allocations = {(b["name"], op["id"]): i+3 for i, (b,op) in enumerate(
+            (b,op) for b in body["blocks"] for op in b["operations"] if op["op"] == "mem.alloc")}
+        if len(allocations) > 5:
+            raise ValueError("borrowed path allocation capacity")
+        states = {start: (set(), {})}
         result_roots = set()
         for key in reversed(order(edges, "$.blocks", "borrowed provenance")):
             block = table[key]
             local = {"param:"+p["name"]: {i} for i,p in enumerate(block["parameters"])
                      if types[p["type_sha256"]] == ref}
             roots = {p: incoming[key].get(p,set()).copy() for p in local}
-            if any(not root for root in roots.values()):
-                raise ValueError("borrowed parameter lacks entry origin")
+            live, owners = states[key]
+            live = live.copy()
+            owners = owners.copy()
+            def check(src):
+                if src not in roots or not roots[src] or not roots[src].issubset({0, 1} | live):
+                    raise ValueError("borrowed reference lacks a live origin")
+            for src in roots:
+                check(src)
             for op in block["operations"]:
-                if op["op"] != "call.memory":
+                code = op["op"]
+                result = op["id"]+":value"
+                ports = {p["name"]: p for p in op["inputs"]}
+                if code == "mem.alloc":
+                    if (op["storage"], op["region"], op["representation"], op["capability"]) != (
+                            "stack", "local", "native", None):
+                        raise ValueError("owned storage requires a local native stack cell")
+                    identity = allocations[key, op["id"]]
+                    local[result] = {identity}
+                    roots[result] = {identity}
+                    owners[result] = identity
+                    live.add(identity)
+                elif code == "mem.free":
+                    src = ports["value"].get("source")
+                    check(src)
+                    if src not in owners or roots[src] != {owners[src]} or owners[src] not in live:
+                        raise ValueError("free requires a live owned reference")
+                    live.remove(owners[src])
+                elif code in ("ref.load", "ref.store"):
+                    check(ports["reference"].get("source"))
+                if code != "call.memory":
                     continue
                 callee = op["callee"]
                 params = signatures[callee]["parameters"]
@@ -259,6 +290,7 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
                 actual = {i:p.get("source") for i,p in enumerate(op["inputs"]) if params[i] == ref}
                 seen = set()
                 for arg in actual.values():
+                    check(arg)
                     if arg not in local or seen.intersection(local[arg]):
                         raise ValueError("borrowed call aliases unique references")
                     seen.update(local[arg])
@@ -270,23 +302,37 @@ def _borrowed_module_provenance(bodies, signatures, types, entry):
                     local[result] = set().union(*(local[actual[i]] for i in origin))
                     roots[result] = set().union(*(roots[actual[i]] for i in origin))
             term = block["terminator"]
-            if term["kind"] == "return" and sig["result"] == ref:
-                result_roots.update(roots.get(term["value"].get("source"), set()))
-                if term["value"].get("source") not in roots:
-                    raise ValueError("reference return lacks a borrowed origin")
+            if term["kind"] == "return":
+                if live:
+                    raise ValueError("owned reference leaks at return")
+                if sig["result"] == ref:
+                    src = term["value"].get("source")
+                    check(src)
+                    result_roots.update(roots[src])
             targets = ([(term["target"],term["arguments"])] if term["kind"] == "jump" else
                        [(term["true_target"],term["true_arguments"]),
                         (term["false_target"],term["false_arguments"])] if term["kind"] == "branch" else [])
             for target, args in targets:
                 seen = set()
+                carried = {}
                 for port, param in zip(args,table[target]["parameters"],strict=True):
                     if types[param["type_sha256"]] != ref:
                         continue
                     src = port.get("source")
+                    check(src)
                     if src not in local or seen.intersection(local[src]):
                         raise ValueError("borrowed edge aliases unique references")
                     seen.update(local[src])
-                    incoming[target].setdefault("param:"+param["name"],set()).update(roots[src])
+                    dest = "param:"+param["name"]
+                    if src in owners:
+                        carried[dest] = owners[src]
+                    incoming[target].setdefault(dest,set()).update(roots[src])
+                if set(carried.values()) != live:
+                    raise ValueError("owned reference lost on edge")
+                state = (live.copy(), carried)
+                if target in states and states[target] != state:
+                    raise ValueError("incompatible ownership at join")
+                states[target] = state
         if sig["result"] == ref and not result_roots:
             raise ValueError("reference return missing origin")
         returns[name] = result_roots
@@ -309,8 +355,13 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
         raise ValueError("borrowed path capacity")
     if any(types[p["type_sha256"]] not in (u64, ref, boolean) for b in blocks for p in b["parameters"]):
         raise ValueError("borrowed path requires scalar or unique u64 reference ports")
-    slots, frame = _stack_layout({b["name"]: b for b in blocks})
-    if frame > 4096 or sum(len(b["parameters"]) + len(b["operations"]) for b in blocks) > 510:
+    slots, _ = _stack_layout({b["name"]: b for b in blocks})
+    count = sum(len(b["parameters"]) + len(b["operations"]) for b in blocks)
+    storage = {(b["name"],op["id"]): f"{8*(count+i)}(%rsp)" for i,(b,op) in enumerate(
+        (b,op) for b in blocks for op in b["operations"] if op["op"] == "mem.alloc")}
+    count += len(storage)
+    frame = (8*count+7)//16*16+8
+    if frame > 4096 or count > 510 or len(storage) > 5:
         raise ValueError("borrowed path frame capacity")
     trap = f"{symbol}_invalid_buffer"
     lines = [".text"]
@@ -370,6 +421,13 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
                              for i in range(len(SCALAR_RULES[op["op"]])))
                 lines.append(f"    movq %rax, {loc[key]}")
                 available[key] = u64 if op["op"] == "u64.add.wrapping" else boolean
+            elif op["op"] == "mem.alloc":
+                cell = storage[block["name"], op["id"]]
+                lines.extend((f'    movq {get(ports["value"],u64)}, %rax', f"    movq %rax, {cell}",
+                              f"    leaq {cell}, %rax", f"    movq %rax, {loc[key]}"))
+                available[key] = ref
+            elif op["op"] == "mem.free":
+                get(ports["value"], ref)
             elif op["op"] in ("ref.load", "ref.store"):
                 lines.append(f'    movq {get(ports["reference"],ref)}, %rcx')
                 if op["op"] == "ref.load":
@@ -441,8 +499,9 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
                             exported=name == entry, stack_note=False)
                             for name, body in bodies.items()) + b'.section .note.GNU-stack,"",@progbits\n'
         if (len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference")
-                or (not indexed and any(op["op"] == "const.value" for b in bodies[entry]["blocks"]
-                                        for op in b["operations"]))):
+                or (not indexed and any(op["op"] in ("const.value", "mem.alloc", "mem.free")
+                                        for b in bodies[entry]["blocks"] for op in b["operations"]))):
+            _borrowed_module_provenance(bodies, signatures, types, entry)
             return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
                                            terminal_traps, laboratory_startup)
         return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,

@@ -5,7 +5,7 @@ enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY,
 enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13 };
 struct m4_op {
     char id[64], opcode[24], x[80], y[80], z[80], callee[64];
-    unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc;
+    unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc, allocation;
     uint64_t value;
 };
 struct m4 {
@@ -507,7 +507,7 @@ struct borrowed_block {
 };
 struct borrowed_path {
     char module[64], name[64];
-    unsigned count, unit, boolean, frame, result_tag, return_origins;
+    unsigned count, unit, boolean, frame, result_tag, return_origins, allocations, storage_base;
     struct borrowed_block blocks[PATH_MAX];
 };
 
@@ -767,6 +767,13 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
                 if (left!=M4_NUM || right!=M4_NUM || (v->kind!=M4_ADD && !p->boolean)) return 0;
                 result=v->kind==M4_ADD ? M4_NUM : M4_BOOL;
+            } else if (v->kind==1) {
+                if (left!=M4_NUM || right || *v->z || p->allocations==5) return 0;
+                v->allocation=p->allocations++;
+                result=M4_REF;
+            } else if (v->kind==4) {
+                if (left!=M4_REF || right || *v->z || !p->unit) return 0;
+                result=M4_UNIT;
             } else {
                 if (v->kind!=2 && v->kind!=3) return 0;
                 result=(unsigned)ailig_declaration_body(35,v->kind,left,right,1);
@@ -810,6 +817,8 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
     for (unsigned j=0;j<p->count;j++)
         if (reach[j]&(1u<<j)) return 0;
     if ((reach[0]|1u)!=(1u<<p->count)-1) return 0;
+    p->storage_base=slots; slots+=p->allocations;
+    if (slots>510) return 0;
     p->frame=(8*slots+7)/16*16+8;
     return p->frame<=4096;
 }
@@ -820,6 +829,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
 static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
     struct borrowed_path *p=&mod->paths[f];
     unsigned preds[PATH_MAX]={0}, incoming[PATH_MAX][PATH_PORTS]={{0}};
+    unsigned owners[PATH_MAX][PATH_PORTS]={{0}}, lives[PATH_MAX]={0}, initialized[PATH_MAX]={1};
     for (unsigned j=0;j<p->count;j++)
         for (unsigned k=0;k<p->blocks[j].count;k++)
             preds[p->blocks[j].edges[k].target_index]|=1u<<j;
@@ -832,14 +842,33 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
         if (j==p->count) return 0;
         const struct borrowed_block *b=&p->blocks[j];
         const struct m4 *m=&b->m;
-        unsigned local[M4_MAX+2]={0}, roots[M4_MAX+2]={0};
+        unsigned local[M4_MAX+2]={0}, roots[M4_MAX+2]={0}, owner[M4_MAX+2]={0};
+        unsigned live=lives[j];
+        if (!initialized[j]) return 0;
         for (unsigned i=0;i<b->arity;i++) if (b->tags[i]==M4_REF) {
             local[i]=1u<<i; roots[i]=incoming[j][i];
-            if (!roots[i]) return 0;
+            owner[i]=owners[j][i];
+            if (!roots[i] || (roots[i]&~(3u|live))) return 0;
         }
         for (unsigned i=0;i<m->count;i++) {
             const struct m4_op *v=&m->ops[i];
+            unsigned dst=i+b->arity;
+            if (v->kind==1) {
+                unsigned bit=1u<<(3+v->allocation);
+                local[dst]=roots[dst]=owner[dst]=bit;
+                live|=bit;
+                continue;
+            }
+            if (v->kind==2 || v->kind==3 || v->kind==4 || v->kind==M4_CALL) {
+                if (!roots[v->first] || (roots[v->first]&~(3u|live))) return 0;
+            }
+            if (v->kind==4) {
+                unsigned bit=owner[v->first];
+                if (!bit || roots[v->first]!=bit || !(live&bit)) return 0;
+                live&=~bit;
+            }
             if (v->kind!=M4_CALL) continue;
+            if (v->arg2tag==M4_REF && (!roots[v->second] || (roots[v->second]&~(3u|live)))) return 0;
             unsigned left=local[v->first], right=v->arg2tag==M4_REF ? local[v->second] : 0;
             if (!left || (v->arg2tag==M4_REF && (!right || (left&right)))) return 0;
             if (v->result_tag==M4_REF) {
@@ -853,16 +882,22 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
         for (unsigned k=0;k<b->count;k++) {
             const struct borrowed_edge *e=&b->edges[k];
             const struct borrowed_block *next=&p->blocks[e->target_index];
-            unsigned seen=0;
+            unsigned seen=0, carried=0, target=e->target_index;
+            if (initialized[target] && lives[target]!=live) return 0;
             for (unsigned i=0;i<e->arity;i++) if (next->tags[i]==M4_REF) {
                 unsigned slot=e->slots[i], mask=local[slot];
-                if (!mask || (seen&mask)) return 0;
-                seen|=mask;
-                incoming[e->target_index][i]|=roots[slot];
+                if (!mask || (seen&mask) || (roots[slot]&~(3u|live))) return 0;
+                if (initialized[target] && owners[target][i]!=owner[slot]) return 0;
+                seen|=mask; carried|=owner[slot];
+                owners[target][i]=owner[slot];
+                incoming[target][i]|=roots[slot];
             }
+            if (carried!=live) return 0;
+            lives[target]=live; initialized[target]=1;
         }
+        if (!b->count && live) return 0;
         if (!b->count && p->result_tag==M4_REF) {
-            if (!roots[m->ret]) return 0;
+            if (!roots[m->ret] || (roots[m->ret]&~3u)) return 0;
             returned|=roots[m->ret];
         }
         done|=1u<<j;
@@ -1060,7 +1095,11 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
                     emit_amd64(out,19,"movzbl");
                 }
                 emit_fnode(out,40,dst);
-            } else {
+            } else if (v->kind==1) {
+                unsigned storage=8*(p->storage_base+v->allocation);
+                emit_fnode(out,44,first); emit_fnode(out,40,storage);
+                emit_fnode(out,36,storage); emit_fnode(out,40,dst);
+            } else if (v->kind!=4) {
                 emit_fnode(out,45,first);
                 if (v->kind==2) {emit_fnode(out,44,second);emit_fnode(out,39);}
                 else {emit_fnode(out,38);emit_fnode(out,40,dst);}
@@ -1103,7 +1142,7 @@ static int borrowed_route(const char *data,size_t length,node root) {
         if (borrowed_hash_tag(root,str_field(m4_item(params,0),"type_sha256"))==M4_REF) {
             node ops=member(m4_item(blocks,0),"operations");
             if (array_node(ops)) for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops)))
-                if (!strcmp(str_field(op,"op"),"const.value")) return 1;
+                if (!strcmp(str_field(op,"op"),"const.value") || !strcmp(str_field(op,"op"),"mem.alloc") || !strcmp(str_field(op,"op"),"mem.free")) return 1;
         }
         return 0;
     }
@@ -1113,7 +1152,9 @@ static int borrowed_route(const char *data,size_t length,node root) {
         if (length-i>=13 && !memcmp(data+i,"[\"ref\",\"ref\"]",13)) return 1;
         if (length-i>=19 && !memcmp(data+i,"[\"ref\",\"ref\",\"u64\"]",19)) return 1;
         if (length-i>=13 && !memcmp(data+i,"[\"ref\",\"u64\"]",13)) scalar_ref=1;
-        if (length-i>=15 && !memcmp(data+i," = const.value ",15)) constant=1;
+        if ((length-i>=15 && !memcmp(data+i," = const.value ",15)) ||
+            (length-i>=13 && !memcmp(data+i," = mem.alloc ",13)) ||
+            (length-i>=12 && !memcmp(data+i," = mem.free ",12))) constant=1;
     }
     return scalar_ref && constant;
 }

@@ -479,7 +479,7 @@ Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, c
 rotas de memória, layout de registros, máscara de padding e limites de offsets.
 A ação 911 e a extensão 519 admitem soma u64 entre valores de memória no
 recorte freestanding; cell_add transfere sete atualizações de contadores.
-O [gate de composição](bootstrap/README.md#m10-b--retorno-de-referências)
+O [gate de composição](bootstrap/README.md#m10-b--propriedade-de-memória-stack)
 admite DAGs de até oito blocos por função, três parâmetros internos,
 dois loans u64 únicos de entrada, cinco comparações unsigned, branches
 e junções com proveniências distintas por caminho. Até quatro funções
@@ -492,13 +492,15 @@ nomes SSA distintos em chamadas/arestas. A ação 511 fornece os
 formatos 141–146; const.value u64 também é executável no recorte.
 cell_mark é o 13º auxiliar compilado: migra marcação condicional do
 descritor e incremento do contador, com retorno interno de referência.
-O gate integral agora bloqueia mem.alloc/mem.free combinados com
-empréstimos (borrowed_owned); borrowed_scratch comprova alternativa
-com memória temporária externa fornecida pelo chamador, sem promover
-alocação própria. Ciclos seguem proibidos pelo CIR 0.4; desdobramento
-fixo funciona. Próximo: propriedade, revogação, não escape e layout
-de memória própria nos DAGs, mais portas e evolução versionada de
-iteração dinâmica; depois percursos gerais de extração e materialização.
+A alocação própria stack de células u64 em DAGs agora é executável:
+prova de propriedade, revogação, aliases e não escape em todos os
+retornos; cinco identidades de armazenamento por função e 510 slots
+totais. borrowed_owned, borrowed_owned_call e borrowed_owned_branch
+passam o gate. O bloqueio passa a borrowed_heap (CIR válido, exige
+contrato de alocador/capability). Ciclos seguem proibidos no CIR 0.4;
+desdobramento fixo funciona. Próximo: heap/capabilities, portas e
+evolução versionada da iteração dinâmica; depois percursos gerais
+de extração e materialização. Três importações C permanecem.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

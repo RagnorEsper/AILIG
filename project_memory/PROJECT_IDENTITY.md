@@ -25,5 +25,6 @@ A coordenação freestanding M4/M9, os cabeçalhos de memória e os planos de la
 
 O bootstrap compõe grafos acíclicos, chamadas diretas com loans,
 retornos de referências provenientes dos parâmetros e literais u64.
-cell_mark é o 13º auxiliar AILIG. Alocação própria no grafo, iteração
-dinâmica e os três serviços C ainda bloqueiam autonomia plena.
+cell_mark é o 13º auxiliar AILIG. Propriedade stack u64 no grafo é
+suportada sob prova estática; heap, iteração dinâmica e os três
+serviços C ainda bloqueiam autonomia plena.

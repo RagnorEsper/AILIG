@@ -374,3 +374,16 @@ Alocação própria/revogação, mais portas e ciclos ficam pendentes;
 não relaxar o contrato CIR 0.4 e não confundir scratch externo com
 alocação nativa. Aumentar somente o timeout do job CI test_module,
 preservando todos os testes.
+
+## 2026-12-27 — Propriedade stack limitada e revogação
+
+**Decisão:** não introduzir runtime alocador para um objeto estático de
+oito bytes. Reservar slots de armazenamento distintos no frame,
+separados dos SSA. As identidades dos objetos ocupam bits 3–7, sem
+alterar a ação 927; cada aresta transporta todos os proprietários vivos,
+cada junção exige identidade e estado de propriedade iguais. Chamadas
+emprestam, não transferem; aliases de retorno não são proprietários.
+Free apenas revoga a origem (e invalida aliases), sem limpeza física;
+todos os caminhos de retorno precisam liberar todos os objetos locais.
+Limitar a cinco alocações por função, 510 slots totais e 4096 bytes.
+Não promover heap ou loops por substituição silenciosa de semântica.

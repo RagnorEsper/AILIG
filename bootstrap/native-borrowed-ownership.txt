@@ -1,0 +1,34 @@
+M10-B — owned stack cells, 2026-12-27
+Base: 29657c0e4166b6b37e00cd935bfeb2199eb85468
+Pinned package: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (all five): a8210ab6f71fe36671d98384c6817cd9d87f9744fd687f8fa3cc33edae5edd17
+from_m9.sh: PASS, two clean rebuild runs, exact M9 inputs and stages
+1/2/3, all thirteen storage helpers and five executable readers identical.
+
+Canonical CIR SHA256:
+borrowed_owned c76cd4aaa04e00b832700d97e0e919dfbf17db56388985f7f9739b228cd0de04
+borrowed_owned_branch 2700363548a94d100d7343f8f13f44ade25ac78c4af985ec349c43c07efb4af2
+borrowed_owned_call 76848b7d882e5aaa4bb4a418df195fd3d67cc47c64510495ae8d7dd6e53f8404
+borrowed_heap b23fe3bb640bf1859a7c036dd67cd01305038bb273006ea4fd8bf35493ba215e
+
+audit_composition.py --supported-only: PASS on five readers.
+All three promoted cases accepted 5/5 modes each. Canonical CIR and
+assembly match the independent Python backend; emitted native code
+executes both branch paths, owns a local scratch, calls a helper that
+returns a loan of owned storage, frees the owner and returns a scalar.
+Eight canonical lifetime violations rejected by both implementations:
+leak, alias use after free, free alias, double free, free borrowed input,
+lost owner on edge, mismatched ownership at join, local escape.
+Five distinct allocation identities accepted, six rejected.
+Prior comparator, CFG, loan alias, call graph and eleven trap cases pass.
+Full gate returns 1: borrowed_heap canonical hosted CIR, 0/5 native modes;
+Python backend rejects non-stack capability-backed allocation.
+audit_buffers.py --readers-only: PASS, 13 helpers, 5 modes, 5 readers.
+BufferTests: 5 passed; test_json: passed.
+No runtime deallocator emitted for stack; no byte-scrubbing guarantee.
+Conservative identical ownership at joins. Five identities per function,
+510 slots total, 4096 byte frame. No ownership transfer across calls.
+No new AILIG helper or eliminated C service; three layout_* remain.
+Prior commit CI: 10 successful workflows, bootstrap in progress,
+conformance queued when checked; new CI pending.
+No performance benchmarks, independent replay or full self-hosting claim.
