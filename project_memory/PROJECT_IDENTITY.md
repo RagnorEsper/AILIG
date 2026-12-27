@@ -30,5 +30,6 @@ suportada sob prova estática; heap, iteração dinâmica e os três
 serviços C ainda bloqueiam autonomia plena.
 
 word_read e word_read8 são os 14º e 15º auxiliares AILIG; leitores de
-bytes de extensão fixa usados nas três dependências. Spans variáveis,
-iteração e alocação dinâmica ainda impedem a remoção real de C.
+bytes de extensão fixa usados nas três dependências. Spans de bytes com extensão runtime e empréstimo restrito são suportados;
+span_read e span_write são os auxiliares 16 e 17. Iteração dependente
+da entrada e alocação dinâmica com capability ainda impedem a remoção real de C.

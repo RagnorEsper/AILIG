@@ -508,11 +508,14 @@ os 14º e 15º auxiliares, usados na decodificação AILTOK01 e no
 empacotamento de palavras de tokens/CIR/extração freestanding.
 A importação de cada uma das três rotinas só será eliminada quando
 a implementação nativa cobrir o percurso integral, não por mudança
-do nome da chamada. byte_span (slice runtime válido) e borrowed_heap
-são bloqueios reais do backend, e loops dependentes de entrada
-continuam fora do CIR 0.4. Priorizar ABI de span/índice com limite
-runtime, iteração versionada com fuel e heap/capability; aplicar
-à decodificação de linhas e ao percurso de árvore/serialização.
+do nome da chamada. O recorte byte_span agora passa os cinco modos
+nativos e span_read/span_write (16º e 17º helpers) usam a extensão
+runtime nas caudas da palavra e na normalização do texto. Leitura
+e escrita de uma referência derivada com bounds, null e overflow,
+sem alterar CIR 0.4. Faltam loops dependentes da entrada e
+borrowed_heap (capability explícita de alocação); ver
+[contratos propostos](bootstrap/native-runtime-contracts.md).
+Aplicar aos três percursos antes de declarar imports zero.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

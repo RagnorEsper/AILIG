@@ -34,7 +34,7 @@ class NativeTests(unittest.TestCase):
                                 "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
                                cwd=native.ROOT, check=True)
                 for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
-                                "bootstrap/storage/cell_copy.ailig", "bootstrap/storage/cell_replace.ailig", "bootstrap/storage/cell_start.ailig", "bootstrap/storage/cell_mark.ailig", "bootstrap/storage/word_read.ailig", "bootstrap/storage/word_read8.ailig",
+                                "bootstrap/storage/cell_copy.ailig", "bootstrap/storage/cell_replace.ailig", "bootstrap/storage/cell_start.ailig", "bootstrap/storage/cell_mark.ailig", "bootstrap/storage/word_read.ailig", "bootstrap/storage/word_read8.ailig", "bootstrap/storage/span_read.ailig", "bootstrap/storage/span_write.ailig",
                                 "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
                     with self.subTest(backend=backend, fixture=fixture):
                         subprocess.run([root / "ownership", native.ROOT / fixture],
@@ -67,7 +67,7 @@ class NativeTests(unittest.TestCase):
             with patch.object(native, "assembly", wraps=native.assembly) as emitter:
                 report = replay()
         self.assertEqual(emitter.call_count, 2 * len(native.COMPONENTS))
-        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy", "cell_replace", "cell_start", "cell_mark", "word_read", "word_read8"})
+        self.assertEqual(set(report["assembly"]), set(native.COMPONENTS) | {"slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy", "cell_replace", "cell_start", "cell_mark", "word_read", "word_read8", "span_read", "span_write"})
         self.assertEqual(parser.call_count, 2 * len(native.COMPONENTS))
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
@@ -201,6 +201,10 @@ extern uint64_t ailig_cell_start(uint64_t *,uint64_t *,uint64_t);
 extern uint64_t ailig_cell_copy(uint64_t *,const uint64_t *);
 extern uint64_t ailig_word_read(const uint8_t *,uint64_t);
 extern uint64_t ailig_word_read8(const uint8_t *,uint64_t);
+extern uint64_t ailig_span_read(const uint8_t *,uint64_t,uint64_t);
+extern uint64_t ailig_span_write(uint8_t *,uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_span_len(const uint8_t *,uint64_t,uint64_t);
+extern uint64_t ailig_span_size(const uint8_t *,uint64_t,uint64_t);
 extern uint64_t ailig_byte_index(const uint8_t *,uint64_t);
 int main(int argc, char **argv) {
     struct rlimit core = {0,0};
@@ -238,6 +242,15 @@ int main(int argc, char **argv) {
             case 'A': ailig_word_read8((uint8_t *)(UINTPTR_MAX-6),0); break;
             case 'B': ailig_byte_index((uint8_t *)values,8); break;
             case 'C': ailig_byte_index((uint8_t *)values,UINT64_MAX); break;
+            case 'D': ailig_span_read(0,0,0); break;
+            case 'E': ailig_span_read(0,1,0); break;
+            case 'F': ailig_span_read((uint8_t *)(UINTPTR_MAX-1),3,0); break;
+            case 'G': ailig_span_read((uint8_t *)values,8,8); break;
+            case 'H': ailig_span_write((uint8_t *)values,1,UINT64_MAX,99); break;
+            case 'I': ailig_span_write(0,0,0,1); break;
+            case 'J': ailig_span_write((uint8_t *)(UINTPTR_MAX-1),4,0,1); break;
+            case 'K': ailig_span_size(0,1,0); break;
+            case 'L': ailig_span_size((uint8_t *)(UINTPTR_MAX-1),3,0); break;
         }
         return 90;
     }
@@ -285,6 +298,15 @@ int main(int argc, char **argv) {
     for (unsigned j=0;j<8;j++) mem[page-8+j]=(uint8_t)(j+1);
     if (ailig_word_read(mem+page-4,0)!=UINT32_C(0x08070605) ||
         ailig_word_read8(mem+page-8,0)!=UINT64_C(0x0807060504030201)) return 16;
+    if (ailig_span_size(0,0,0)!=0 || ailig_span_size(mem,0,99)!=0) return 21;
+    for (unsigned n=1;n<=8;n++) {
+        uint8_t *tail=mem+page-n;
+        if (ailig_span_read(tail,n,n-1)!=8 ||
+            ailig_span_len(tail,n,n-1)!=8+n || ailig_span_size(tail,n,99)!=n) return 18;
+        if (ailig_span_write(tail,n,n-1,0x1ff)!=255 || tail[n-1]!=255) return 19;
+        if (n>1 && tail[n-2]!=7) return 20;
+        tail[n-1]=8;
+    }
     if (munmap(mem,(size_t)page*2)) return 17;
     return 0;
 }
@@ -309,13 +331,23 @@ def buffer_programs():
         'let b:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p:value","type":"ref"}]}\n'
         'let w:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b:value","type":"u8"}]}\n'
         'return {"value":{"source":"w:value","type":"u64"}}\nendblock\nend\n')
-    return {"byte_index": byte_index.replace("bootstrap.wordread8","bootstrap.byteindex"),
+    span_len = (native.ROOT / "bootstrap/storage/span_read.ailig").read_text().replace(
+        "bootstrap.spanread","bootstrap.spanlen").replace(
+        'return {"value":{"source":"result:value","type":"u64"}}',
+        'let length:u64 = slice.length {"effects":[],"inputs":[{"name":"slice","source":"param:buffer","type":"span"}]}\n'
+        'let sum:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"result:value","type":"u64"},'
+        '{"name":"right","source":"length:value","type":"u64"}]}\n'
+        'return {"value":{"source":"sum:value","type":"u64"}}')
+    span_size = span_len[:span_len.index("let cell:")]+(
+        'let length:u64 = slice.length {"effects":[],"inputs":[{"name":"slice","source":"param:buffer","type":"span"}]}\n'
+        'return {"value":{"source":"length:value","type":"u64"}}\nendblock\nend\n')
+    return {"span_size": span_size.replace("bootstrap.spanlen","bootstrap.spansize"), "span_len": span_len, "byte_index": byte_index.replace("bootstrap.wordread8","bootstrap.byteindex"),
             "cell": source("borrowed_cell"), "index": source("indexed_buffer"),
                 "local": source("local_buffer"), "short": shortened(3,[2**64-1,0,17]),
                 "put": (native.ROOT / "bootstrap/storage/slot_write.ailig").read_text().replace(
                     '"length":258', '"length":32'), "write": write,
                 **{name:(native.ROOT / "bootstrap/storage" / (name+".ailig")).read_text()
-                   for name in ("cell8_read","cell8_write","cell32_read","cell32_write","cell_add","cell_copy","cell_replace", "cell_start", "cell_mark", "word_read", "word_read8")}}
+                   for name in ("cell8_read","cell8_write","cell32_read","cell32_write","cell_add","cell_copy","cell_replace", "cell_start", "cell_mark", "word_read", "word_read8", "span_read", "span_write")}}
 
 
 def build_harness(root, assembly):
@@ -397,13 +429,25 @@ def check_reader_buffers(test, reader, directory):
     invalid.extend([byte.replace('"length":8','"length":0'),
                     byte.replace('"source":"param:unused","type":"u64"',
                                  '"source":"param:buffer","type":"buf"')])
+    span = buffer_programs()["span_write"]
+    second = next(line for line in span.splitlines() if line.startswith("let cell:")).replace("cell:ref","other:ref")
+    multi = span.replace("let byte:",second+"\nlet byte:")
+    raw_multi = canonical_bytes(g_memory_0_4.compile(multi))
+    with test.assertRaises(ValueError):
+        compile_source(multi)
+    for mode,data in (("--validate",multi.encode()),("--cir",multi.encode()),
+                      ("--check-cir",raw_multi),("--asm",multi.encode()),("--asm-cir",raw_multi)):
+        run = subprocess.run([reader,mode],input=data,capture_output=True,timeout=5)
+        test.assertEqual(run.returncode,1,mode)
+        if mode.startswith("--asm"):
+            test.assertFalse(run.stdout,mode)
     for text in invalid:
         run = subprocess.run([reader, "--asm"], input=text.encode(), capture_output=True, timeout=5)
         test.assertEqual((run.returncode,run.stdout), (1,b""))
     directory.mkdir()
     build_harness(directory, assembly)
     subprocess.run([directory/"probe"], check=True, timeout=5)
-    for mode in "abcdefghijklmnopqrstuvwxyzABC":
+    for mode in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKL":
         run = subprocess.run([directory/"probe",mode], timeout=5)
         test.assertEqual(run.returncode, -signal.SIGILL, (reader,mode))
 
@@ -424,7 +468,7 @@ class BufferTests(unittest.TestCase):
         subprocess.run([self.binary], check=True, timeout=5)
 
     def test_traps(self):
-        for mode in "abcdefghijklmnopqrstuvwxyzABC":
+        for mode in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKL":
             with self.subTest(mode=mode):
                 result = subprocess.run([self.binary,mode], timeout=5)
                 self.assertEqual(result.returncode,-signal.SIGILL)

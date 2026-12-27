@@ -2,7 +2,7 @@
    references are checked before printing. Only constant ABI symbols are
    emitted. Rebuilding both documents also checks every redundant field. */
 enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY, M4_BOOL, M4_BYTE };
-enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13, M4_WIDEN = 14, M4_OR = 15, M4_MUL = 16 };
+enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13, M4_WIDEN = 14, M4_OR = 15, M4_MUL = 16, M4_LENGTH = 17, M4_NARROW = 18 };
 struct m4_op {
     char id[64], opcode[24], x[80], y[80], z[80], callee[64];
     unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc, allocation;
@@ -12,7 +12,7 @@ struct m4 {
     char module[64], param[3][64], result[80];
     struct m4_op ops[M4_MAX];
     unsigned count, ret;
-    unsigned third, parameter, length, frame, base, unit, array, width, bytes;
+    unsigned third, parameter, length, frame, base, unit, array, width, bytes, span;
     uint64_t literal[512];
 };
 static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "array", "bool", "u8"};
@@ -74,8 +74,9 @@ static int m4_decode(struct m4 *m, node root) {
         if (!strcmp(kind,"function")) {
             node first=m4_item(member(t,"parameters"),0);
             m->width=m4_width(str_field(member(t,"result"),"name"));
-            m->bytes=!strcmp(str_field(member(member(first,"target"),"element"),"name"),"u8");
-            m->parameter=!strcmp(str_field(first,"kind"),"reference") ?
+            m->span=!strcmp(str_field(first,"kind"),"slice") && !strcmp(str_field(member(first,"element"),"name"),"u8");
+            m->bytes=m->span || !strcmp(str_field(member(member(first,"target"),"element"),"name"),"u8");
+            m->parameter=m->span ? M4_BUF : !strcmp(str_field(first,"kind"),"reference") ?
                 (!strcmp(str_field(member(first,"target"),"kind"),"array") ? M4_BUF : M4_REF) : M4_NUM;
         } else if (!strcmp(kind,"array")) m->array=1;
         else if (!strcmp(kind,"reference")) {
@@ -122,6 +123,7 @@ static int m4_extract(struct m4 *m, char *data) {
         if (row==1 && scan_fields(line,"module %63s",m->module)!=1) return 0;
         if (!strncmp(line,"type array = ",13)) m->array=1;
         if (!strncmp(line,"type unit = ",12)) m->unit=1;
+        if (!strncmp(line,"type span = ",12)) { m->span=1; m->bytes=1; }
         if (!strncmp(line,"type buf = ",11)) {
             m->bytes=strstr(line,"\"name\":\"u8\"")!=NULL;
             const char *at=strstr(line,"\"length\":");
@@ -138,7 +140,7 @@ static int m4_extract(struct m4 *m, char *data) {
             if (fields<4) return 0;
             m->third=fields==5;
             m->width=m4_width(scalar);
-            m->parameter=!strcmp(type,"ref") ? M4_REF : !strcmp(type,"buf") ? M4_BUF : M4_NUM;
+            m->parameter=!strcmp(type,"ref") ? M4_REF : (!strcmp(type,"buf") || !strcmp(type,"span")) ? M4_BUF : M4_NUM;
         } else if (m->parameter) {
             if (!strncmp(line,"return ",7))
                 return scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
@@ -223,34 +225,44 @@ static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
     return ailig_slot_write(slots,index,type)==type;
 }
 
-/* Read-only byte arrays are real fixed extents, not fabricated u64 loans.
-   The only exported ABI is (ref<array<u8,N>>, u64) -> u64. */
+/* Fixed byte arrays and runtime slices carry real extents. Slice ABI is
+   (base, length, index[, value]); writes require one derived byte loan. */
 static int byte_check(struct m4 *m,uint64_t *types) {
-    if (m->parameter!=M4_BUF || m->width!=8 || m->third || m->unit || m->array ||
-        !m->length || !m->count || m->length>2147483647 ||
-        !identifier(m->module) || !m4_valid_name(m->param[0]) ||
-        !m4_valid_name(m->param[1]) || !cj_before(m->param[0],m->param[1])) return 0;
-    if (!slot_store(types,0,M4_BUF) || !slot_store(types,1,M4_NUM)) return 0;
-    m->frame=(8*(m->count+2)+7)/16*16+8;
+    unsigned arity=2+m->third, indexed=0, writes=0;
+    if (m->parameter!=M4_BUF || m->width!=8 || m->array ||
+        (!m->span && (m->third || m->unit || !m->length)) ||
+        (m->span && m->length) || !m->count || m->length>2147483647 ||
+        m->count>M4_MAX-m->third || !identifier(m->module)) return 0;
+    for (unsigned i=0;i<arity;i++)
+        if (!m4_valid_name(m->param[i]) || (i && !cj_before(m->param[i-1],m->param[i])) ||
+            !slot_store(types,i,i ? M4_NUM : M4_BUF)) return 0;
+    m->base=8*(m->count+arity); /* hidden runtime extent, after every SSA slot */
+    m->frame=(m->base+8*m->span+7)/16*16+8;
     if (m->frame>4096) return 0;
     for (unsigned i=0;i<m->count;i++) {
         struct m4_op *v=&m->ops[i];
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param") ||
-            m4_search(m,v->id,strlen(v->id),2,i+2)!=M4_MAX+2) return 0;
+            m4_search(m,v->id,strlen(v->id),arity,i+arity)!=M4_MAX+2) return 0;
         unsigned result;
         if (!strcmp(v->opcode,"const.value")) {
             v->kind=M4_CONST; result=M4_NUM;
         } else {
             v->first=m4_find(m,v->x,i); v->second=m4_find(m,v->y,i);
-            if (v->first>=i+2 || (*v->y && v->second>=i+2)) return 0;
+            if (v->first>=i+arity || (*v->y && v->second>=i+arity)) return 0;
             unsigned left=ailig_slot_read(types,v->first);
             unsigned right=*v->y ? ailig_slot_read(types,v->second) : 0;
-            if (!strcmp(v->opcode,"ref.index") && left==M4_NUM && right==M4_BUF) {
-                v->kind=M4_INDEX; result=M4_REF;
+            if (!strcmp(v->opcode,m->span ? "slice.index" : "ref.index") && left==M4_NUM && right==M4_BUF) {
+                v->kind=M4_INDEX; result=M4_REF; indexed++;
+            } else if (m->span && !strcmp(v->opcode,"slice.length") && left==M4_BUF && !right) {
+                v->kind=M4_LENGTH; result=M4_NUM;
             } else if (!strcmp(v->opcode,"ref.load") && left==M4_REF && !right) {
                 v->kind=3; result=M4_BYTE;
+            } else if (m->span && m->unit && !strcmp(v->opcode,"ref.store") && left==M4_REF && right==M4_BYTE) {
+                v->kind=2; result=M4_UNIT; writes++;
             } else if (!strcmp(v->opcode,"u8.to-u64.wrapping") && left==M4_BYTE && !right) {
                 v->kind=M4_WIDEN; result=M4_NUM;
+            } else if (m->span && !strcmp(v->opcode,"u64.to-u8.wrapping") && left==M4_NUM && !right) {
+                v->kind=M4_NARROW; result=M4_BYTE;
             } else if (left==M4_NUM && right==M4_NUM) {
                 if (!strcmp(v->opcode,"u64.add.wrapping")) v->kind=M4_ADD;
                 else if (!strcmp(v->opcode,"u64.mul.wrapping")) v->kind=M4_MUL;
@@ -259,10 +271,11 @@ static int byte_check(struct m4 *m,uint64_t *types) {
                 result=M4_NUM;
             } else return 0;
         }
-        if (!slot_store(types,i+2,result)) return 0;
+        if (!slot_store(types,i+arity,result)) return 0;
     }
+    if (writes && indexed!=1) return 0; /* a single derived exclusive byte loan */
     m->ret=m4_find(m,m->result,m->count);
-    return m->ret<m->count+2 && ailig_slot_read(types,m->ret)==M4_NUM;
+    return m->ret<m->count+arity && ailig_slot_read(types,m->ret)==M4_NUM;
 }
 
 static int m4_check(struct m4 *m, uint64_t *types) {
@@ -418,45 +431,54 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
 }
 
 static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
-    char array[128], buf[256], fn[512], hashes[9][65]={{0}}, ordered[5][65]={{0}};
+    char array[128], buf[256], fn[512], hashes[9][65]={{0}}, ordered[6][65]={{0}};
     const char *byte="{\"kind\":\"primitive\",\"name\":\"u8\"}";
     const char *ref="{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":{\"kind\":\"primitive\",\"name\":\"u8\"}}";
     struct json_buf api={0}, body={0};
-    int a=render_fnode(array,sizeof array,147,m->length);
-    int b=a<0 || (size_t)a>=sizeof array ? -1 : render_fnode(buf,sizeof buf,75,array);
-    int f=b<0 || (size_t)b>=sizeof buf ? -1 : render_fnode(fn,sizeof fn,74,buf,"");
+    int b;
+    if (m->span) b=render_fnode(buf,sizeof buf,150);
+    else {
+        int a=render_fnode(array,sizeof array,147,m->length);
+        b=a<0 || (size_t)a>=sizeof array ? -1 : render_fnode(buf,sizeof buf,75,array);
+    }
+    int f=b<0 || (size_t)b>=sizeof buf ? -1 : render_fnode(fn,sizeof fn,74,buf,m->third ? "," M4_U : "");
     if (f<0 || (size_t)f>=sizeof fn) {out->error=-2;return;}
-    const char *names[9]={NULL,"u64","ref",NULL,NULL,"buf",NULL,NULL,"u8"};
+    const char *buffer=m->span ? "span" : "buf";
+    const char *names[9]={NULL,"u64","ref","unit",NULL,buffer,NULL,NULL,"u8"};
     if (source) {
         emit_fnode(&body,73,m->module);
-        emit_fnode(&body,71,buf);
-        emit_fnode(&body,80,ref,"u64",M4_U);
+        if (m->span) {emit_fnode(&body,151,ref,buf);emit_fnode(&body,152,M4_U);}
+        else {emit_fnode(&body,71,buf);emit_fnode(&body,80,ref,"u64",M4_U);}
         emit_fnode(&body,148,byte);
-        emit_fnode(&body,68,"buf","");
-        emit_fnode(&body,67,m->param[0],"buf",m->param[1]);
+        if (m->unit) emit_fnode(&body,69);
+        emit_fnode(&body,68,buffer,m->third ? ",\"u64\"" : "");
+        emit_fnode(&body,67,m->param[0],buffer,m->param[1]);
+        if (m->third) emit_fnode(&body,66,m->param[2]);
         emit_fnode(&body,65);
     } else {
-        const char *descriptors[]={fn,M4_U,ref,buf,byte};
-        freestanding_api(&api,DOC_MEMORY,m->module,ordered,descriptors,5);
-        const unsigned ids[]={0,M4_NUM,M4_REF,M4_BUF,M4_BYTE};
-        for (unsigned i=1;i<5;i++) {memcpy(hashes[ids[i]],ordered[i],65);names[ids[i]]=hashes[ids[i]];}
+        const char *descriptors[]={fn,M4_U,ref,buf,byte,M4_V};
+        freestanding_api(&api,DOC_MEMORY,m->module,ordered,descriptors,5+m->unit);
+        const unsigned ids[]={0,M4_NUM,M4_REF,M4_BUF,M4_BYTE,M4_UNIT};
+        for (unsigned i=1;i<5+m->unit;i++) {memcpy(hashes[ids[i]],ordered[i],65);names[ids[i]]=hashes[ids[i]];}
         emit_fnode(&body,13);
     }
     const char *key=source ? "type" : "type_sha256";
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        unsigned tag=v->kind==M4_INDEX ? M4_REF : v->kind==3 ? M4_BYTE : M4_NUM;
+        unsigned tag=v->kind==M4_INDEX ? M4_REF : v->kind==3 || v->kind==M4_NARROW ? M4_BYTE : v->kind==2 ? M4_UNIT : M4_NUM;
         if (source) emit_fnode(&body,64,v->id,m4_types[tag],v->opcode);
         else if (i) emit_fnode(&body,29);
-        emit_fnode(&body,63,"",v->kind==3 ? M4_EFFECT : "\"effects\":[],");
+        emit_fnode(&body,63,"",(v->kind==3 || v->kind==2 || (m->span && v->kind==M4_INDEX)) ? M4_EFFECT : "\"effects\":[],");
         if (!source) emit_fnode(&body,62,v->id);
         if (v->kind==M4_CONST) emit_fnode(&body,146,(unsigned long long)v->value,key,names[M4_NUM]);
         else {
-            unsigned left=v->kind==3 ? M4_REF : v->kind==M4_WIDEN ? M4_BYTE : M4_NUM;
-            const char *port=v->kind==3 ? "reference" : v->kind==M4_WIDEN ? "value" : v->kind==M4_INDEX ? "index" : "left";
+            unsigned left=v->kind==3 || v->kind==2 ? M4_REF : v->kind==M4_WIDEN ? M4_BYTE : v->kind==M4_LENGTH ? M4_BUF : M4_NUM;
+            const char *port=v->kind==3 || v->kind==2 ? "reference" : v->kind==M4_WIDEN || v->kind==M4_NARROW ? "value" : v->kind==M4_INDEX ? "index" : v->kind==M4_LENGTH ? "slice" : "left";
             emit_fnode(&body,58,port,v->x,key,names[left]);
-            if (v->kind!=3 && v->kind!=M4_WIDEN)
-                emit_fnode(&body,57,v->kind==M4_INDEX ? "reference" : "right",v->y,key,names[v->kind==M4_INDEX ? M4_BUF : M4_NUM]);
+            if (v->kind==M4_INDEX) emit_fnode(&body,57,m->span ? "slice" : "reference",v->y,key,names[M4_BUF]);
+            else if (v->kind==2) emit_fnode(&body,57,"value",v->y,key,names[M4_BYTE]);
+            else if (v->kind==M4_ADD || v->kind==M4_MUL || v->kind==M4_OR)
+                emit_fnode(&body,57,"right",v->y,key,names[M4_NUM]);
             emit_fnode(&body,56);
         }
         if (!source) emit_fnode(&body,55,v->opcode,names[tag]);
@@ -465,7 +487,7 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
     if (source) {emit_fnode(&body,53,m->result); *out=body; return;}
     emit_fnode(&body,52);
     emit_fnode(&body,51,"",m->param[0],names[M4_BUF]);
-    emit_fnode(&body,51,",",m->param[1],names[M4_NUM]);
+    for (unsigned i=1;i<2+m->third;i++) emit_fnode(&body,51,",",m->param[i],names[M4_NUM]);
     emit_fnode(&body,50,m->result,names[M4_NUM]);
     finish_body(&body,DOC_MEMORY,NULL,&api);
     emit_fnode(out,8); append_json(out,&body); finish_document(out,DOC_MEMORY,NULL,&api);
@@ -587,20 +609,32 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
 
 static void byte_assembly(struct json_buf *out,const struct m4 *m) {
     emit_fnode(out,49,m->frame);
-    emit_fnode(out,84,0,(unsigned long long)m->length-1);
-    emit_fnode(out,47);
+    if (m->span) {
+        emit_fnode(out,153,m->base);
+        if (m->third) emit_fnode(out,154);
+    } else {
+        emit_fnode(out,84,0,(unsigned long long)m->length-1);
+        emit_fnode(out,47);
+    }
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        unsigned dst=8*(i+2);
+        unsigned dst=8*(i+2+m->third);
         if (v->kind==M4_CONST) {emit_fnode(out,37,(unsigned long long)v->value,dst);continue;}
         if (v->kind==M4_INDEX) {
             emit_fnode(out,45,8*v->second);emit_fnode(out,44,8*v->first);
-            emit_fnode(out,43,m->length);emit_fnode(out,42);emit_fnode(out,149);
+            if (m->span) emit_amd64(out,5,"cmpq",m->base);
+            else emit_fnode(out,43,m->length);
+            emit_fnode(out,42);emit_fnode(out,149);
         } else if (v->kind==3) {
             emit_fnode(out,45,8*v->first);emit_fnode(out,88);
-        } else {
+        } else if (v->kind==2) {
+            emit_fnode(out,45,8*v->first);emit_fnode(out,44,8*v->second);emit_fnode(out,86);
+            continue;
+        } else if (v->kind==M4_LENGTH) emit_fnode(out,44,m->base);
+        else {
             emit_fnode(out,44,8*v->first);
-            if (v->kind!=M4_WIDEN)
+            if (v->kind==M4_NARROW) emit_fnode(out,155);
+            else if (v->kind!=M4_WIDEN)
                 emit_amd64(out,5,v->kind==M4_ADD ? "addq" : v->kind==M4_MUL ? "imulq" : "orq",8*v->second);
         }
         emit_fnode(out,40,dst);
@@ -1329,8 +1363,8 @@ static int freestanding_process(int record, const char *data, size_t length, nod
                 if (data[i]=='\r' && i+1<length && data[i+1]=='\n') continue;
                 copy[n++]=data[i];
             }
-            if (!n || copy[n-1]!='\n') copy[n++]='\n';
-            copy[n]=0;
+            if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
+            ailig_span_write((uint8_t *)copy,copy_size,n,0);
             if (!((program&255)==4 ? r_extract(&projection,copy) : path ? borrowed_extract(borrowed,copy) : m4_extract(m,copy))) goto done;
             for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
             data=copy;

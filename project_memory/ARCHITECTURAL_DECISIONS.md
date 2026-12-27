@@ -401,3 +401,14 @@ O próximo recorte deve introduzir span runtime com ABI explícita
 máximo para o buffer variável. Ciclos são alteração versionada de
 semântica, não apenas um salto asm; exigir combustível e invariantes.
 Não trocar C por wrappers que mascaram dependências.
+
+## 2026-12-27 — ABI explícita para slices nativos de bytes
+
+**Decisão:** transportar ponteiro e comprimento em dois registradores
+SysV; os escalares seguintes ocupam rdx e, se necessário, rcx.
+Preservar a extensão em slot privado; verificar null/overflow e
+limites antes de endereçar; permitir extensão zero sem acesso.
+Não inferir validade de ponteiros por aritmética: o chamador garante
+a extensão real e a exclusividade. Escrita somente com uma derivação
+de referência. Não mudar o CIR nem tornar o heap implicitamente
+autorizado. ABI de heap e laços com fuel serão contratos separados.

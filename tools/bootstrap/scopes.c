@@ -660,7 +660,7 @@ static uint64_t packed_word(const char *text,size_t length) {
     uint64_t word=0;
     size_t i=0;
     if (length>=4) {word=ailig_word_read(p,0);i=4;}
-    for (;i<length;i++) word|=(uint64_t)ailig_cell8_read(p+i,0)<<(8*i);
+    for (;i<length;i++) word|=ailig_span_read(p,length,i)<<(8*i);
     return word;
 }
 

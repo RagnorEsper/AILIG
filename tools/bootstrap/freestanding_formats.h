@@ -150,4 +150,10 @@ static const char *const freestanding_formats[]={
         "{\"element\":{\"kind\":\"primitive\",\"name\":\"u8\"},\"kind\":\"array\",\"length\":%u}", /* 147 */
         "type u8 = %s\n", /* 148 */
         "    leaq (%%rcx,%%rax), %%rax\n", /* 149 */
+        "{\"element\":{\"kind\":\"primitive\",\"name\":\"u8\"},\"kind\":\"slice\"}", /* 150 */
+        "type ref = %s\ntype span = %s\n", /* 151 */
+        "type u64 = %s\n", /* 152 */
+        "    testq %%rsi, %%rsi\n    jz ailig_entry_span_ready\n    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n    movq %%rsi, %%rax\n    decq %%rax\n    addq %%rdi, %%rax\n    jc ailig_entry_invalid_buffer\nailig_entry_span_ready:\n    movq %%rdi, 0(%%rsp)\n    movq %%rdx, 8(%%rsp)\n    movq %%rsi, %u(%%rsp)\n", /* 153 */
+        "    movq %%rcx, 16(%%rsp)\n", /* 154 */
+        "    movzbq %%al, %%rax\n", /* 155 */
     };

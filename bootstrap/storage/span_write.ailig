@@ -1,0 +1,17 @@
+ailig memory 0.4
+module bootstrap.spanwrite
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u8"}}
+type span = {"element":{"kind":"primitive","name":"u8"},"kind":"slice"}
+type u64 = {"kind":"primitive","name":"u64"}
+type u8 = {"kind":"primitive","name":"u8"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["span","u64","u64"],"result":"u64"}
+block entry = [{"name":"buffer","type":"span"},{"name":"index","type":"u64"},{"name":"value","type":"u64"}]
+let cell:ref = slice.index {"effects":["memory"],"inputs":[{"name":"index","source":"param:index","type":"u64"},{"name":"slice","source":"param:buffer","type":"span"}]}
+let byte:u8 = u64.to-u8.wrapping {"effects":[],"inputs":[{"name":"value","source":"param:value","type":"u64"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"cell:value","type":"ref"},{"name":"value","source":"byte:value","type":"u8"}]}
+let result:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"byte:value","type":"u8"}]}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+end

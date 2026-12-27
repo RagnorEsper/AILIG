@@ -179,7 +179,7 @@ def main():
     if args.legacy_return:
         fixtures = [p for p in fixtures if p.stem != "cell_mark"]
     if args.legacy_bytes or args.legacy_storage or args.legacy_add or args.legacy_copy or args.legacy_replace or args.legacy_call or args.legacy_return:
-        fixtures = [p for p in fixtures if p.stem not in {"word_read", "word_read8"}]
+        fixtures = [p for p in fixtures if p.stem not in {"word_read", "word_read8", "span_read", "span_write"}]
     components = ("lexeme", "declaration", "module", "value", "graph", "flow")
     sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
     for path in sources:

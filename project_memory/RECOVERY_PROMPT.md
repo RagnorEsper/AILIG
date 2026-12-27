@@ -311,14 +311,38 @@ Auditoria de ligação sem scopes.c: ainda exatamente três importações.
   resta normalização/cópia variável, análise de operações e emissão.
 Não substituir essas funções por wrappers que escondam C.
 
-Bloqueios verificáveis para a migração integral: byte_span é CIR 0.4
-válido (slice.index em span runtime) e ambos backends recusam. O
-formato 0.4 não admite ciclos; a iteração dependente da entrada requer
-contrato versionado, limites/fuel e invariantes de empréstimo.
-borrowed_heap segue válido e rejeitado sem contrato de allocator e
-capability. Priorizar slice/ABI de buffer dinâmico, depois ciclos
-limitados com memória e heap/capability; reaproveitar essas capacidades
-nos três percursos, medir imports até zero. Nenhuma importação C
-removida; 15 auxiliares AILIG. Sem benchmarks, M10 aberto, M10.1 depois.
+Estado anterior (superado em parte): os slices de bytes eram
+rejeitados, o CIR 0.4 proibia ciclos e borrowed_heap não tinha ABI
+nativa. A etapa seguinte resolve o primeiro bloqueio.
 
-Evidência: bootstrap/native-byte-arrays.txt.
+Evidência histórica: bootstrap/native-byte-arrays.txt.
+
+## 2026-12-27 — M10-B: slices de bytes com extensão dinâmica
+
+Resolvido o recorte byte_span: slice<u8> usa ABI SysV AMD64
+(base, comprimento, índice[, valor]), com resultado u64.
+Os backends de desenvolvimento e nativo emitem o mesmo assembly:
+slice.index checa índice < comprimento, base não nula para extensão
+não vazia e ausência de overflow do último endereço; slice.length
+lê a extensão em slot privado. O chamador garante que a extensão é
+real, e que a escrita possui exclusividade. NULL + 0 é permitido
+para consultar comprimento, não para acessar bytes. ref.load,
+ref.store, conversões explícitas u8/u64 e composição escalar são
+suportadas; escrita restrita a exatamente uma referência derivada,
+sem escape e sem chamadas. Acesso a mais de um empréstimo derivado
+com escrita segue rejeitado. Não generalizar para qualquer slice.
+
+span_read e span_write são os auxiliares AILIG 16 e 17; as caudas
+de packed_word (tokens, CIR, freestanding) usam a extensão real.
+A normalização de fonte usa span_write para newline final e NUL.
+O laço de cópia ainda pertence a C. Nenhuma das três importações
+layout_validate_tokens, layout_process_cir, layout_freestanding_source
+foi eliminada. O próximo recorte é iteração limitada e heap com
+autoridade explícita. Não relaxar a proibição de ciclos do CIR 0.4;
+aproveitar o contrato de fuel do plano hospedado, com estado e
+invariantes de propriedade verificáveis. Não fornecer allocator
+implícito quando o programa pede capability:heap.
+
+Evidências: bootstrap/native-byte-spans.txt.
+Proposta dos próximos contratos: bootstrap/native-runtime-contracts.md.
+M10 continua aberto; benchmarks e otimização profunda ficam no M10.1.

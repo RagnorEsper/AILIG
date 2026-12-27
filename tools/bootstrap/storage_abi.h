@@ -30,7 +30,17 @@ static inline uint64_t ailig_word_read8(const uint8_t *p,uint64_t unused) {
     for (unsigned i=0;i<8;i++) word|=(uint64_t)p[i]<<(8*i);
     return word;
 }
+static inline uint64_t ailig_span_read(const uint8_t *p,uint64_t n,uint64_t i) {
+    if (i>=n || !p || (uintptr_t)p>UINTPTR_MAX-(n-1)) __builtin_trap();
+    return p[i];
+}
+static inline uint64_t ailig_span_write(uint8_t *p,uint64_t n,uint64_t i,uint64_t v) {
+    if (i>=n || !p || (uintptr_t)p>UINTPTR_MAX-(n-1)) __builtin_trap();
+    return p[i]=(uint8_t)v;
+}
 #else
+extern uint64_t ailig_span_read(const uint8_t *,uint64_t,uint64_t);
+extern uint64_t ailig_span_write(uint8_t *,uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_word_read(const uint8_t *,uint64_t);
 extern uint64_t ailig_word_read8(const uint8_t *,uint64_t);
 extern uint64_t ailig_slot_read(uint64_t *,uint64_t);

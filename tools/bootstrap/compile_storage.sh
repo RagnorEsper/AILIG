@@ -3,7 +3,7 @@
 set -eu
 reader=$1
 dir=$2
-for name in slot_read slot_write cell_read cell_write cell8_read cell8_write cell32_read cell32_write cell_add cell_copy cell_replace cell_start cell_mark word_read word_read8; do
+for name in slot_read slot_write cell_read cell_write cell8_read cell8_write cell32_read cell32_write cell_add cell_copy cell_replace cell_start cell_mark word_read word_read8 span_read span_write; do
     src=bootstrap/storage/$name.ailig
     "$reader" --cir "$src" > "$dir/$name.json"
     "$reader" --asm-cir "$dir/$name.json" > "$dir/$name.s"
