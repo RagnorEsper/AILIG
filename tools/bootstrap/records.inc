@@ -122,33 +122,33 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
 }
 
 static void r_fields(struct json_buf *b, const struct r_layout *r, int source) {
-    emit(b,source ? "record<" : "{\"fields\":[");
+    emit_fnode(b,source ? 30 : 31);
     for (unsigned i=0;i<r->count;i++) {
         const struct r_field *f=&r->fields[i];
-        if (i) emit(b,",");
-        if (source) emit(b,"%s:%s",f->name,f->type);
-        else emit(b,"{\"name\":\"%s\",\"type\":{\"kind\":\"primitive\",\"name\":\"%s\"}}",f->name,f->type);
+        if (i) emit_fnode(b,29);
+        if (source) emit_fnode(b,28,f->name,f->type);
+        else emit_fnode(b,27,f->name,f->type);
     }
-    emit(b,source ? ">" : "],\"kind\":\"record\"}");
+    emit_fnode(b,source ? 25 : 26);
 }
 
 static void r_source(struct json_buf *b, const struct projection *p) {
-    emit(b,"ailig 0.4\nmodule %s\nprofile freestanding\nexport fn main(%s:",p->module,p->param);
+    emit_fnode(b,24,p->module,p->param);
     r_fields(b,&p->in,1);
-    emit(b,") -> ");
+    emit_fnode(b,23);
     r_fields(b,&p->out,1);
-    emit(b,"\n  block entry(%s:",p->param);
+    emit_fnode(b,22,p->param);
     r_fields(b,&p->in,1);
-    emit(b,")\n");
+    emit_fnode(b,21);
     for (unsigned i=0;i<p->in.count;i++) {
         const struct r_field *f=&p->in.fields[i];
-        emit(b,"    let %s:%s = record.get %s %s\n",f->value,f->type,f->name,p->param);
+        emit_fnode(b,20,f->value,f->type,f->name,p->param);
     }
-    emit(b,"    let %s:",p->result);
+    emit_fnode(b,19,p->result);
     r_fields(b,&p->out,1);
-    emit(b," = record.make");
-    for (unsigned i=0;i<p->out.count;i++) emit(b," %s",p->out.fields[i].value);
-    emit(b,"\n    return %s\nend\n",p->result);
+    emit_fnode(b,18);
+    for (unsigned i=0;i<p->out.count;i++) emit_fnode(b,17,p->out.fields[i].value);
+    emit_fnode(b,16,p->result);
 }
 
 static void r_cir(struct json_buf *out, const struct projection *p) {
@@ -159,15 +159,14 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
     r_fields(&types[1],&p->in,0);
     r_fields(&types[2],&p->out,0);
     if (types[1].error || types[2].error) { out->error=-2; goto done; }
-    emit(&types[0],"{\"abi\":\"ailig\",\"effects\":[],\"kind\":\"function\","
-         "\"parameters\":[%s],\"result\":%s}",types[1].data,types[2].data);
+    emit_fnode(&types[0],15,types[1].data,types[2].data);
     for (unsigned i=0;i<p->in.count;i++) {
         const char *name=p->in.fields[i].type;
         unsigned j=0;
         while (j<i && strcmp(name,p->in.fields[j].type)) j++;
         if (j==i) {
             ids[i]=n;
-            emit(&types[n++],"{\"kind\":\"primitive\",\"name\":\"%s\"}",name);
+            emit_fnode(&types[n++],14,name);
         } else ids[i]=ids[j];
     }
     for (unsigned i=0;i<n;i++) {
@@ -175,26 +174,22 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
         descriptors[i]=types[i].data;
     }
     freestanding_api(&api,DOC_RECORD,p->module,hash,descriptors,n);
-    emit(&body,"{\"blocks\":[{\"name\":\"entry\",\"operations\":[");
+    emit_fnode(&body,13);
     for (unsigned i=0;i<p->in.count;i++) {
         const struct r_field *f=&p->in.fields[i];
-        emit(&body,"{\"effects\":[],\"id\":\"%s\",\"inputs\":[{\"name\":\"value\","
-             "\"source\":\"param:%s\",\"type_sha256\":\"%s\"}],\"op\":\"record.get\","
-             "\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}],\"selector\":\"%s\"},",
+        emit_fnode(&body,12,
              f->value,p->param,hash[1],hash[ids[i]],f->name);
     }
-    emit(&body,"{\"effects\":[],\"id\":\"%s\",\"inputs\":[",p->result);
+    emit_fnode(&body,11,p->result);
     for (unsigned i=0;i<p->out.count;i++) {
         const struct r_field *f=&p->out.fields[i];
-        emit(&body,"%s{\"name\":\"%s\",\"source\":\"%s:value\",\"type_sha256\":\"%s\"}",
+        emit_fnode(&body,10,
              i ? "," : "",f->name,f->value,hash[ids[f->index]]);
     }
-    emit(&body,"],\"op\":\"record.make\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}],"
-         "\"parameters\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"}],"
-         "\"terminator\":{\"kind\":\"return\",\"value\":{\"source\":\"%s:value\",\"type_sha256\":\"%s\"}}}]",
+    emit_fnode(&body,9,
          hash[2],p->param,hash[1],p->result,hash[2]);
     finish_body(&body,DOC_RECORD,NULL,&api);
-    emit(out,"{\"bodies\":[");
+    emit_fnode(out,8);
     append_json(out,&body);
     finish_document(out,DOC_RECORD,NULL,&api);
 done:
@@ -204,25 +199,24 @@ done:
 }
 
 static void r_assembly(struct json_buf *out, const struct projection *p) {
-    emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\nailig_entry:\n");
+    emit_fnode(out,7);
     for (unsigned i=0;i<2;i++) {
         const char *reg=i ? "%rdi" : "%rsi";
         unsigned align=i ? p->out.align : p->in.align;
-        emit(out,"testq %s, %s\njz 9f\n",reg,reg);
-        if (align>1) emit(out,"testq $%u, %s\njnz 9f\n",align-1,reg);
+        emit_fnode(out,6,reg,reg);
+        if (align>1) emit_fnode(out,5,align-1,reg);
     }
-    emit(out,"movq %%rdi, %%rax\nsubq %%rsi, %%rax\ncmpq $%u, %%rax\njb 9f\n"
-         "movq %%rsi, %%rax\nsubq %%rdi, %%rax\ncmpq $%u, %%rax\njb 9f\n",p->in.size,p->out.size);
+    emit_fnode(out,4,p->in.size,p->out.size);
     unsigned char used[64]={0};
     for (unsigned i=0;i<p->in.count;i++)
         memset(used+p->in.fields[i].offset,1,p->in.fields[i].bytes);
     for (unsigned i=0;i<p->in.size;i++)
-        if (!used[i]) emit(out,"cmpb $0, %u(%%rsi)\njne 9f\n",i);
-    for (unsigned i=0;i<p->out.size;i++) emit(out,"movb $0, %u(%%rdi)\n",i);
+        if (!used[i]) emit_fnode(out,3,i);
+    for (unsigned i=0;i<p->out.size;i++) emit_fnode(out,2,i);
     for (unsigned i=0;i<p->out.count;i++) {
         const struct r_field *f=&p->out.fields[i];
         const char *reg=f->bytes==1 ? "%al" : f->bytes==2 ? "%ax" : f->bytes==4 ? "%eax" : "%rax";
-        emit(out,"mov %u(%%rsi), %s\nmov %s, %u(%%rdi)\n",p->in.fields[f->index].offset,reg,reg,f->offset);
+        emit_fnode(out,1,p->in.fields[f->index].offset,reg,reg,f->offset);
     }
-    emit(out,"ret\n9:\nud2\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n");
+    emit_fnode(out,0);
 }

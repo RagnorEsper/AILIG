@@ -1390,5 +1390,32 @@ formatos literais.
 | 503 | Byte, evento de token | Um se o byte é ASCII seguro no token, zero caso contrário. Evento 2 exige dígito. |
 
 C mantém a coleta de tokens, procura em escopos, passagem de argumentos,
-buffers, composição de nós de memória e registros e a coordenação das
-linhas. A otimização profunda passa para M10.1 após o aceite do M10.
+buffers e a coordenação das linhas. A otimização profunda passa para M10.1 após o aceite do M10.
+
+
+### M10-B — Composição freestanding dos recortes M4/M9
+
+A ação 511 recebe identificador de 0 a 78 e grupo de 0 a 63. Retorna
+até oito bytes little-endian dos formatos internos de fonte, CIR e
+assembly usados em memory.inc e records.inc. Zero significa fim ou
+identificador inválido. A referência portátil freestanding_formats.h
+também serve ao teste de cada palavra (inclusive após o fim do formato).
+Não é ligada ao leitor nativo. O renderizador e o transporte de bytes
+continuam em C. Os formatos de descritores temporários têm comprimento
+verificado antes do uso.
+
+A ação 519 recebe a operação (1 alloc, 2 store, 3 load, 4 release,
+5 index) e a presença de array (0 ou 1). Retorna UINT64_MAX para
+entradas inválidas. Os seis bytes baixos codificam, em ordem:
+
+- Tipo do resultado (códigos M4_*).
+- Primeira porta (0 value, 1 reference, 2 index).
+- Tipo da primeira porta.
+- Segunda porta (mesmos códigos).
+- Tipo da segunda porta, zero se ausente.
+- Flags: bit 0 literal de array, bit 1 alocação de stack, bit 2 efeito vazio.
+
+A validação estrutural e de vida útil anterior continua obrigatória.
+Os controladores C ainda percorrem projeções e operações, coletam
+argumentos, mantêm tabelas e escrevem os buffers. A migração não amplia
+o subconjunto aceito, nem elimina os três símbolos layout_*.

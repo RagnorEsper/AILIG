@@ -54,7 +54,39 @@ static int cmp_unsigned(const void *a,const void *b) {
     return (x>y)-(x<y);
 }
 
+#include "freestanding_formats.h"
+
+static int check_freestanding_plans(void) {
+    size_t count=sizeof freestanding_formats/sizeof *freestanding_formats;
+    for (size_t id=0;id<count;id++) {
+        size_t len=strlen(freestanding_formats[id]);
+        for (size_t j=0;j<64;j++) {
+            uint64_t expected=0;
+            for (size_t k=0;k<8 && j*8+k<len;k++)
+                expected|=(uint64_t)(unsigned char)freestanding_formats[id][j*8+k]<<(8*k);
+            if (ailig_module_main(511,id,j)!=expected) return 0;
+        }
+    }
+    if (ailig_module_main(511,count,0) || ailig_module_main(511,0,64) ||
+        ailig_module_main(511,UINT64_MAX,UINT64_MAX)) return 0;
+    for (unsigned op=0;op<7;op++) for (unsigned array=0;array<3;array++) {
+        uint64_t expected=UINT64_MAX;
+        if (op>=1 && op<=5 && array<2) {
+            unsigned result=op==1 && array?5:(op==1 || op==5)?2:op==3?1:3;
+            unsigned port=op==5?2:(op==2 || op==3)?1:0;
+            unsigned type=(op==1 || op==5)?1:op==4 && array?5:2;
+            unsigned second_port=op==5?1:0, second_type=op==2?1:op==5?5:0;
+            unsigned flags=(op==1 && array?1:0)|(op==1?2:0)|(op==5?4:0);
+            expected=result|(port<<8)|(type<<16)|(second_port<<24)|
+                     ((uint64_t)second_type<<32)|((uint64_t)flags<<40);
+        }
+        if (ailig_module_main(519,op,array)!=expected) return 0;
+    }
+    return 1;
+}
+
 static int check_node_plans(void) {
+    if (!check_freestanding_plans()) return 0;
     for (unsigned kind=0;kind<4;kind++)
         for (unsigned count=0;count<20;count++) {
             uint64_t expected=UINT64_MAX;

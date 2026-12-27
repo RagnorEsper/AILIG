@@ -280,13 +280,12 @@ static void freestanding_api(struct json_buf *api, enum document_kind kind,
     for (unsigned i=0;i<count;i++) {
         sorted[i]=&types[i];
         type_begin(&types[i].json,kind);
-        emit(&types[i].json,"%s",descriptors[i]);
+        emit_fnode(&types[i].json,78,descriptors[i]);
         type_end(&types[i]);
         if (types[i].json.error) { api->error=types[i].json.error; goto done; }
         memcpy(hashes[i],types[i].hash,sizeof types[i].hash);
     }
-    emit(api,"{\"functions\":[{\"export\":true,\"name\":\"main\",\"type_sha256\":\"%s\"}],"
-         "\"module\":\"%s\"",hashes[0],module);
+    emit_fnode(api,77,hashes[0],module);
     finish_interface(api,kind,sorted,count);
 done:
     for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
@@ -297,72 +296,72 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     struct json_buf api={0}, body={0};
     const char *key=source ? "type" : "type_sha256";
     char array[128], buf[256], fn[512];
-    render(array,sizeof array,"{\"element\":" M4_U ",\"kind\":\"array\",\"length\":%u}",m->length);
-    render(buf,sizeof buf,"{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}",array);
+    int na=render_fnode(array,sizeof array,76,m->length);
+    if (na<0 || (size_t)na>=sizeof array) { out->error=-2; return; }
+    int nb=render_fnode(buf,sizeof buf,75,array);
+    if (nb<0 || (size_t)nb>=sizeof buf) { out->error=-2; return; }
     const char *arg=m->parameter==M4_BUF ? buf : m->parameter==M4_REF ? M4_R : M4_U;
-    render(fn,sizeof fn,"{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,"
-             M4_U "%s],\"result\":" M4_U "}",arg,m->third ? "," M4_U : "");
+    int nf=render_fnode(fn,sizeof fn,74,arg,m->third ? "," M4_U : "");
+    if (nf<0 || (size_t)nf>=sizeof fn) { out->error=-2; return; }
     if (source) {
-        emit(&body,"ailig memory 0.4\nmodule %s\nprofile freestanding\n",m->module);
-        if (m->array) emit(&body,"type array = %s\ntype unit = " M4_V "\n",array);
-        if (m->length) emit(&body,"type buf = %s\n",buf);
-        emit(&body,"type ref = " M4_R "\ntype u64 = " M4_U "\n");
-        if (m->unit && !m->array) emit(&body,"type unit = " M4_V "\n");
-        emit(&body,"fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,"
-             "\"parameters\":[\"%s\",\"u64\"%s],\"result\":\"u64\"}\n",m4_types[m->parameter],m->third ? ",\"u64\"" : "");
-        emit(&body,"block entry = [{\"name\":\"%s\",\"type\":\"%s\"},"
-             "{\"name\":\"%s\",\"type\":\"u64\"}",m->param[0],m4_types[m->parameter],m->param[1]);
-        if (m->third) emit(&body,",{\"name\":\"%s\",\"type\":\"u64\"}",m->param[2]);
-        emit(&body,"]\n");
+        emit_fnode(&body,73,m->module);
+        if (m->array) emit_fnode(&body,72,array);
+        if (m->length) emit_fnode(&body,71,buf);
+        emit_fnode(&body,70);
+        if (m->unit && !m->array) emit_fnode(&body,69);
+        emit_fnode(&body,68,m4_types[m->parameter],m->third ? ",\"u64\"" : "");
+        emit_fnode(&body,67,m->param[0],m4_types[m->parameter],m->param[1]);
+        if (m->third) emit_fnode(&body,66,m->param[2]);
+        emit_fnode(&body,65);
     } else {
         /* Duplicate descriptors are collapsed by freestanding_api. */
         const char *descriptors[]={fn,M4_U,M4_R,m->unit ? M4_V : M4_U,M4_U,
                                    m->length ? buf : M4_U,m->array ? array : M4_U};
         freestanding_api(&api,DOC_MEMORY,m->module,hashes,descriptors,7);
-        emit(&body,"{\"blocks\":[{\"name\":\"entry\",\"operations\":[");
+        emit_fnode(&body,13);
     }
     const char *num=source ? "u64" : hashes[M4_NUM];
     const char *ref=source ? "ref" : hashes[M4_REF];
     const char *buffer=source ? "buf" : hashes[M4_BUF];
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        unsigned op=v->kind, result=op==1 && m->array ? M4_BUF :
-            (op==1 || op==M4_INDEX) ? M4_REF : op==3 ? M4_NUM : M4_UNIT;
-        if (source) emit(&body,"let %s:%s = %s ",v->id,m4_types[result],v->opcode);
-        else if (i) emit(&body,",");
-        emit(&body,"{%s%s",op==1 ? M4_ALLOC : "",op==M4_INDEX ? "\"effects\":[]," : M4_EFFECT);
-        if (!source) emit(&body,"\"id\":\"%s\",",v->id);
-        if (op==1 && m->array) {
-            emit(&body,"\"inputs\":[{\"literal\":[");
+        uint64_t plan=ailig_module_main(519,v->kind,!!m->array);
+        if (plan==UINT64_MAX) { body.error=-2; break; }
+        unsigned result=plan&255, port_id=(plan>>8)&255, type_id=(plan>>16)&255;
+        unsigned second_port=(plan>>24)&255, second_type=(plan>>32)&255;
+        unsigned flags=(plan>>40)&255;
+        static const char *const ports[]={"value","reference","index"};
+        const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
+        if (source) emit_fnode(&body,64,v->id,m4_types[result],v->opcode);
+        else if (i) emit_fnode(&body,29);
+        emit_fnode(&body,63,flags&2 ? M4_ALLOC : "",flags&4 ? "\"effects\":[]," : M4_EFFECT);
+        if (!source) emit_fnode(&body,62,v->id);
+        if (flags&1) {
+            emit_fnode(&body,61);
             for (unsigned j=0;j<m->length;j++)
-                emit(&body,"%s%llu",j ? "," : "",(unsigned long long)m->literal[j]);
-            emit(&body,"],\"name\":\"value\",\"%s\":\"%s\"}",key,source ? "array" : hashes[M4_ARRAY]);
+                emit_fnode(&body,60,j ? "," : "",(unsigned long long)m->literal[j]);
+            emit_fnode(&body,59,key,source ? "array" : hashes[M4_ARRAY]);
         } else {
-            const char *port=op==M4_INDEX ? "index" : (op==2 || op==3) ? "reference" : "value";
-            const char *type=op==1 || op==M4_INDEX ? num : op==4 && m->array ? buffer : ref;
-            emit(&body,"\"inputs\":[{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}",port,v->x,key,type);
-            if (op==2 || op==M4_INDEX)
-                emit(&body,",{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}",
-                     op==2 ? "value" : "reference",v->y,key,op==2 ? num : buffer);
+            emit_fnode(&body,58,ports[port_id],v->x,key,type_names[type_id]);
+            if (second_type)
+                emit_fnode(&body,57,ports[second_port],v->y,key,type_names[second_type]);
         }
-        emit(&body,"]");
-        if (!source) emit(&body,",\"op\":\"%s\",\"outputs\":[{\"name\":\"value\","
-                          "\"type_sha256\":\"%s\"}]",v->opcode,hashes[result]);
-        emit(&body,"%s}%s",op==1 ? M4_STACK : "",source ? "\n" : "");
+        emit_fnode(&body,56);
+        if (!source) emit_fnode(&body,55,v->opcode,hashes[result]);
+        emit_fnode(&body,54,flags&2 ? M4_STACK : "",source ? "\n" : "");
     }
     if (source) {
-        emit(&body,"return {\"value\":{\"source\":\"%s\",\"type\":\"u64\"}}\nendblock\nend\n",m->result);
+        emit_fnode(&body,53,m->result);
         *out=body;
         return;
     }
-    emit(&body,"],\"parameters\":[");
+    emit_fnode(&body,52);
     for (unsigned i=0;i<2+m->third;i++)
-        emit(&body,"%s{\"name\":\"%s\",\"type_sha256\":\"%s\"}",i ? "," : "",
+        emit_fnode(&body,51,i ? "," : "",
              m->param[i],i ? num : hashes[m->parameter]);
-    emit(&body,"],\"terminator\":{\"kind\":\"return\","
-         "\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]",m->result,num);
+    emit_fnode(&body,50,m->result,num);
     finish_body(&body,DOC_MEMORY,NULL,&api);
-    emit(out,"{\"bodies\":[");
+    emit_fnode(out,8);
     append_json(out,&body);
     finish_document(out,DOC_MEMORY,NULL,&api);
     discard_json(&body);
@@ -371,17 +370,13 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
 
 /* Keep the checked addresses in their own slots. Values never become pointers. */
 static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
-    emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\n"
-         "ailig_entry:\n    subq $%u, %%rsp\n",m->frame);
+    emit_fnode(out,49,m->frame);
     if (m->parameter!=M4_NUM) {
         unsigned long long last=8ULL*(m->length ? m->length : 1)-1;
-        emit(out,"    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n"
-             "    testq $7, %%rdi\n    jnz ailig_entry_invalid_buffer\n"
-             "    movabsq $%llu, %%rax\n    addq %%rdi, %%rax\n"
-             "    jc ailig_entry_invalid_buffer\n",last);
+        emit_fnode(out,48,last);
     }
-    emit(out,"    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n");
-    if (m->third) emit(out,"    movq %%rdx, 16(%%rsp)\n");
+    emit_fnode(out,47);
+    if (m->third) emit_fnode(out,46);
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         /* Event 65 selects the instruction sequence, low byte first. */
@@ -394,27 +389,25 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
             ((pointer|scalar|dst)&7)) { out->error=-1; return; }
         for (;program;program>>=8) {
             switch (program&255) {
-            case 1: emit(out,"    movq %u(%%rsp), %%rcx\n",pointer); break;
-            case 2: emit(out,"    movq %u(%%rsp), %%rax\n",scalar); break;
-            case 3: emit(out,"    cmpq $%u, %%rax\n",m->length); break;
-            case 4: emit(out,"    jae ailig_entry_invalid_buffer\n"); break;
-            case 5: emit(out,"    leaq (%%rcx,%%rax,8), %%rax\n"); break;
-            case 6: emit(out,"    movq %%rax, %u(%%rsp)\n",dst); break;
-            case 7: emit(out,"    movq %%rax, (%%rcx)\n"); break;
-            case 8: emit(out,"    movq (%%rcx), %%rax\n"); break;
+            case 1: emit_fnode(out,45,pointer); break;
+            case 2: emit_fnode(out,44,scalar); break;
+            case 3: emit_fnode(out,43,m->length); break;
+            case 4: emit_fnode(out,42); break;
+            case 5: emit_fnode(out,41); break;
+            case 6: emit_fnode(out,40,dst); break;
+            case 7: emit_fnode(out,39); break;
+            case 8: emit_fnode(out,38); break;
             case 9:
                 for (unsigned j=0;j<m->length;j++)
-                    emit(out,"    movabsq $0x%llx, %%rax\n    movq %%rax, %u(%%rsp)\n",
+                    emit_fnode(out,37,
                          (unsigned long long)m->literal[j],m->base+8*j);
                 break;
-            case 10: emit(out,"    leaq %u(%%rsp), %%rax\n",m->base); break;
+            case 10: emit_fnode(out,36,m->base); break;
             default: out->error=-1; return;
             }
         }
     }
-    emit(out,"    movq %u(%%rsp), %%rax\n    addq $%u, %%rsp\n    ret\n"
-         "ailig_entry_invalid_buffer:\n    ud2\n.size ailig_entry,.-ailig_entry\n"
-         ".section .note.GNU-stack,\"\",@progbits\n",8*m->ret,m->frame);
+    emit_fnode(out,35,8*m->ret,m->frame);
 }
 
 static void m4_assembly(struct json_buf *out, const struct m4 *m) {
@@ -423,19 +416,15 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
         return;
     }
     unsigned frame=m->frame;
-    emit(out,".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\n"
-         "ailig_entry:\n    subq $%u, %%rsp\n    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n"
-         "    jmp ailig_entry_block0\nailig_entry_block0:\n",frame);
+    emit_fnode(out,34,frame);
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         uint64_t move=ailig_declaration_body(54,v->kind,v->first,i,v->second);
         if (!move) continue;
         unsigned src=(uint32_t)move, dest=move>>32;
-        emit(out,"    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n",src,dest);
+        emit_fnode(out,33,src,dest);
     }
-    emit(out,"    movq %u(%%rsp), %%rax\n    jmp ailig_entry_return\nailig_entry_return:\n"
-         "    addq $%u, %%rsp\n    ret\n.size ailig_entry,.-ailig_entry\n"
-         ".section .note.GNU-stack,\"\",@progbits\n",8*m->ret,frame);
+    emit_fnode(out,32,8*m->ret,frame);
 }
 
 #include "records.inc"

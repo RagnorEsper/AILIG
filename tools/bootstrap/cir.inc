@@ -320,6 +320,54 @@ static void emit_node(struct json_buf *b,unsigned id,...) {
     va_end(args);
 }
 
+/* Freestanding source, CIR and assembly templates are controlled by AILIG.
+   This bank is distinct from scalar action 471. The host copies bounded
+   words and supplies already validated arguments to the common formatter. */
+static const char *fnode_format(unsigned id,char text[513]) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t n=0;
+    for (unsigned i=0;i<64;i++) {
+        uint64_t word=ailig_module_main(511,id,i);
+        if (!word) break;
+        const char *bytes=(const char *)&word;
+        const char *zero=memchr(bytes,0,8);
+        size_t take=zero?(size_t)(zero-bytes):8;
+        memcpy(text+n,bytes,take);
+        n+=take;
+        if (zero) break;
+    }
+    if (!n) return NULL;
+    text[n]=0;
+    return text;
+#else
+    (void)text;
+    #include "freestanding_formats.h"
+    return id<sizeof freestanding_formats/sizeof *freestanding_formats ? freestanding_formats[id] : NULL;
+#endif
+}
+
+static void emit_fnode(struct json_buf *b,unsigned id,...) {
+    if (b->error) return;
+    char text[513];
+    const char *fmt=fnode_format(id,text);
+    if (!fmt) { b->error=-2; return; }
+    va_list args;
+    va_start(args,id);
+    emitv(b,fmt,args);
+    va_end(args);
+}
+
+static int render_fnode(char *dst,size_t cap,unsigned id,...) {
+    char text[513];
+    const char *fmt=fnode_format(id,text);
+    if (!fmt) return -1;
+    va_list args;
+    va_start(args,id);
+    int n=render_args(dst,cap,fmt,args);
+    va_end(args);
+    return n;
+}
+
 static void primitive(struct json_buf *b, tok t) {
     emit_node(b,0, TEXT(t));
 }

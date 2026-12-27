@@ -454,8 +454,10 @@ preenchimento. Três entradas diretas reduzem o custo do SHA-256. C
 mantém o percurso das regiões, os arrays de palavras e a permutação
 do estado. As ações 471 a 503 fornecem 39 formatos de nós escalares,
 planejam aridade e referências, selecionam portas e rejeitam bytes
-inseguros. Continuar a composição de nós de memória e registros,
-a serialização e o acesso às tabelas. O desempenho do SHA-256 será
+inseguros. A ação 511 fornece 79 formatos de fonte, CIR e assembly
+dos recortes de memória e registros M4/M9. A ação 519 planeja os
+resultados, portas, efeitos e alocação das operações de memória.
+Continuar a coordenação dos nós, a serialização e o acesso às tabelas. O desempenho do SHA-256 será
 tratado no M10.1. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,

@@ -773,3 +773,13 @@ M10-B em andamento. Constantes e preenchimento SHA-256 em AILIG. A expansão, ro
 ## 2026-12-26 — M10-B, nós escalares e planejamento M10.1
 
 Decisão aprovada de separar otimização profunda no M10.1. M10-B avançou nas ações 471 a 503 para 39 formatos escalares, aridade, referências, portas e validação de bytes. Três funções layout_* continuam pendentes.
+
+
+## 2026-12-26 — M10-B, composição M4/M9 freestanding
+
+Base e61b15d. Migrados 79 formatos da fonte, CIR e assembly em memory.inc
+e records.inc (ação 511), e os planos de resultado, entradas, efeito e
+alocação das operações de memória (ação 519). Ver bootstrap/README.md e
+bootstrap/native-output-host.txt. Os três símbolos layout_* permanecem
+ligados ao controlador C. Próximo passo: percurso e acesso a tabelas e
+arrays e estado SHA-256. Não antecipar a otimização profunda do M10.1.

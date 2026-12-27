@@ -1,0 +1,82 @@
+/* Hosted reference and exhaustive native template test; never linked into the native reader. */
+static const char *const freestanding_formats[]={
+        "ret\n9:\nud2\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n", /* 0 */
+        "mov %u(%%rsi), %s\nmov %s, %u(%%rdi)\n", /* 1 */
+        "movb $0, %u(%%rdi)\n", /* 2 */
+        "cmpb $0, %u(%%rsi)\njne 9f\n", /* 3 */
+        "movq %%rdi, %%rax\nsubq %%rsi, %%rax\ncmpq $%u, %%rax\njb 9f\nmovq %%rsi, %%rax\nsubq %%rdi, %%rax\ncmpq $%u, %%rax\njb 9f\n", /* 4 */
+        "testq $%u, %s\njnz 9f\n", /* 5 */
+        "testq %s, %s\njz 9f\n", /* 6 */
+        ".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\nailig_entry:\n", /* 7 */
+        "{\"bodies\":[", /* 8 */
+        "],\"op\":\"record.make\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}],\"parameters\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"}],\"terminator\":{\"kind\":\"return\",\"value\":{\"source\":\"%s:value\",\"type_sha256\":\"%s\"}}}]", /* 9 */
+        "%s{\"name\":\"%s\",\"source\":\"%s:value\",\"type_sha256\":\"%s\"}", /* 10 */
+        "{\"effects\":[],\"id\":\"%s\",\"inputs\":[", /* 11 */
+        "{\"effects\":[],\"id\":\"%s\",\"inputs\":[{\"name\":\"value\",\"source\":\"param:%s\",\"type_sha256\":\"%s\"}],\"op\":\"record.get\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}],\"selector\":\"%s\"},", /* 12 */
+        "{\"blocks\":[{\"name\":\"entry\",\"operations\":[", /* 13 */
+        "{\"kind\":\"primitive\",\"name\":\"%s\"}", /* 14 */
+        "{\"abi\":\"ailig\",\"effects\":[],\"kind\":\"function\",\"parameters\":[%s],\"result\":%s}", /* 15 */
+        "\n    return %s\nend\n", /* 16 */
+        " %s", /* 17 */
+        " = record.make", /* 18 */
+        "    let %s:", /* 19 */
+        "    let %s:%s = record.get %s %s\n", /* 20 */
+        ")\n", /* 21 */
+        "\n  block entry(%s:", /* 22 */
+        ") -> ", /* 23 */
+        "ailig 0.4\nmodule %s\nprofile freestanding\nexport fn main(%s:", /* 24 */
+        ">", /* 25 */
+        "],\"kind\":\"record\"}", /* 26 */
+        "{\"name\":\"%s\",\"type\":{\"kind\":\"primitive\",\"name\":\"%s\"}}", /* 27 */
+        "%s:%s", /* 28 */
+        ",", /* 29 */
+        "record<", /* 30 */
+        "{\"fields\":[", /* 31 */
+        "    movq %u(%%rsp), %%rax\n    jmp ailig_entry_return\nailig_entry_return:\n    addq $%u, %%rsp\n    ret\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n", /* 32 */
+        "    movq %u(%%rsp), %%rax\n    movq %%rax, %u(%%rsp)\n", /* 33 */
+        ".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\nailig_entry:\n    subq $%u, %%rsp\n    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n    jmp ailig_entry_block0\nailig_entry_block0:\n", /* 34 */
+        "    movq %u(%%rsp), %%rax\n    addq $%u, %%rsp\n    ret\nailig_entry_invalid_buffer:\n    ud2\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n", /* 35 */
+        "    leaq %u(%%rsp), %%rax\n", /* 36 */
+        "    movabsq $0x%llx, %%rax\n    movq %%rax, %u(%%rsp)\n", /* 37 */
+        "    movq (%%rcx), %%rax\n", /* 38 */
+        "    movq %%rax, (%%rcx)\n", /* 39 */
+        "    movq %%rax, %u(%%rsp)\n", /* 40 */
+        "    leaq (%%rcx,%%rax,8), %%rax\n", /* 41 */
+        "    jae ailig_entry_invalid_buffer\n", /* 42 */
+        "    cmpq $%u, %%rax\n", /* 43 */
+        "    movq %u(%%rsp), %%rax\n", /* 44 */
+        "    movq %u(%%rsp), %%rcx\n", /* 45 */
+        "    movq %%rdx, 16(%%rsp)\n", /* 46 */
+        "    movq %%rdi, 0(%%rsp)\n    movq %%rsi, 8(%%rsp)\n", /* 47 */
+        "    testq %%rdi, %%rdi\n    jz ailig_entry_invalid_buffer\n    testq $7, %%rdi\n    jnz ailig_entry_invalid_buffer\n    movabsq $%llu, %%rax\n    addq %%rdi, %%rax\n    jc ailig_entry_invalid_buffer\n", /* 48 */
+        ".text\n.globl ailig_entry\n.hidden ailig_entry\n.type ailig_entry,@function\nailig_entry:\n    subq $%u, %%rsp\n", /* 49 */
+        "],\"terminator\":{\"kind\":\"return\",\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}]", /* 50 */
+        "%s{\"name\":\"%s\",\"type_sha256\":\"%s\"}", /* 51 */
+        "],\"parameters\":[", /* 52 */
+        "return {\"value\":{\"source\":\"%s\",\"type\":\"u64\"}}\nendblock\nend\n", /* 53 */
+        "%s}%s", /* 54 */
+        ",\"op\":\"%s\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]", /* 55 */
+        "]", /* 56 */
+        ",{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}", /* 57 */
+        "\"inputs\":[{\"name\":\"%s\",\"source\":\"%s\",\"%s\":\"%s\"}", /* 58 */
+        "],\"name\":\"value\",\"%s\":\"%s\"}", /* 59 */
+        "%s%llu", /* 60 */
+        "\"inputs\":[{\"literal\":[", /* 61 */
+        "\"id\":\"%s\",", /* 62 */
+        "{%s%s", /* 63 */
+        "let %s:%s = %s ", /* 64 */
+        "]\n", /* 65 */
+        ",{\"name\":\"%s\",\"type\":\"u64\"}", /* 66 */
+        "block entry = [{\"name\":\"%s\",\"type\":\"%s\"},{\"name\":\"%s\",\"type\":\"u64\"}", /* 67 */
+        "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"%s\",\"u64\"%s],\"result\":\"u64\"}\n", /* 68 */
+        "type unit = {\"kind\":\"primitive\",\"name\":\"unit\"}\n", /* 69 */
+        "type ref = {\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":{\"kind\":\"primitive\",\"name\":\"u64\"}}\ntype u64 = {\"kind\":\"primitive\",\"name\":\"u64\"}\n", /* 70 */
+        "type buf = %s\n", /* 71 */
+        "type array = %s\ntype unit = {\"kind\":\"primitive\",\"name\":\"unit\"}\n", /* 72 */
+        "ailig memory 0.4\nmodule %s\nprofile freestanding\n", /* 73 */
+        "{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,{\"kind\":\"primitive\",\"name\":\"u64\"}%s],\"result\":{\"kind\":\"primitive\",\"name\":\"u64\"}}", /* 74 */
+        "{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":%s}", /* 75 */
+        "{\"element\":{\"kind\":\"primitive\",\"name\":\"u64\"},\"kind\":\"array\",\"length\":%u}", /* 76 */
+        "{\"functions\":[{\"export\":true,\"name\":\"main\",\"type_sha256\":\"%s\"}],\"module\":\"%s\"", /* 77 */
+        "%s", /* 78 */
+    };
