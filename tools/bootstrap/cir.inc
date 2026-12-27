@@ -243,11 +243,14 @@ static int by_name(const void *a, const void *b) {
     return order ? order : (int)token_length(x) - (int)token_length(y);
 }
 
+static unsigned serial_token(tok t) {
+    uint64_t meta=((uint64_t)token_event(t)<<32)|token_length(t);
+    return (unsigned)ailig_module_main(663,token_word(t),meta);
+}
+
 static int scalar_id(tok t) {
-    if (keyword(t, "bool")) return 0;
-    if (keyword(t, "u32")) return 1;
-    if (keyword(t, "u64")) return 2;
-    return -1;
+    unsigned tag=serial_token(t);
+    return tag>=1 && tag<=3 ? (int)tag-1 : -1;
 }
 
 /* Scalar node formats are internal constants, never supplied by input. */
@@ -464,90 +467,110 @@ static void emit_ref(struct json_buf *b, struct wires *w, tok name, const char *
     emit_node(b,10, w->types[type].hash);
 }
 
+/* Recipe bytes select the existing canonical templates and the two
+   host services (operand references and binding publication). */
 static void emit_op(struct json_buf *b, struct wires *w, const struct token_row *row) {
-    if (row_count(row) < 6) { b->error = -1; return; }
-    tok t = row->tokens, key = t + 1, kind = t + 3, op = t + 5;
-    int id = scalar_id(kind), call = keyword(op, "call");
-    if (id < 0 || (call && row_count(row) < 7)) { b->error = -1; return; }
-    const char *hash = w->types[id].hash;
-    int literal = token_event(op) == 2 || keyword(op, "true") || keyword(op, "false");
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t plan=ailig_module_main(479,row_count(row),literal?2:call?1:0);
-    if (plan==UINT64_MAX) { b->error=-1; return; }
+    size_t count=row_count(row);
+    if (count<6) { b->error=-1; return; }
+    tok t=row->tokens, key=t+1, kind=t+3, op=t+5;
+    int id=scalar_id(kind);
+    unsigned tag=serial_token(op);
+    unsigned mode=token_event(op)==2 || tag==5 || tag==6 ? 2 : tag==4 ? 1 : 0;
+    uint64_t program=ailig_module_main(623,count,mode);
+    uint64_t plan=ailig_module_main(479,count,mode);
+    if (id<0 || program==UINT64_MAX || plan==UINT64_MAX) { b->error=-1; return; }
+    const char *hash=w->types[id].hash;
     size_t first=plan&255, n=plan>>8;
-#endif
-    emit_node(b,5);
-    if (call) emit_node(b,11, TEXT(t + 6));
-    emit_node(b,12, TEXT(key));
-    if (literal) {
-        if (row_count(row) != 6) { b->error = -1; return; }
-        size_t skip = 0;
-        while (skip + 1 < token_length(op) && op->text[skip] == '0') ++skip;
-        emit_node(b,13,
-             (int)(token_length(op) - skip), op->text + skip, hash);
-        emit_node(b,14, TEXT(kind));
-    } else {
-#ifndef AILIG_NATIVE_TEMP
-        size_t first = call ? 7 : 6, n = row_count(row) - first;
-        if (!call && n != 1 && n != 2) { b->error = -1; return; }
-#endif
-        for (size_t j = 0; j < n; ++j) {
-            char port[32];
-            if (j) emit_node(b,3);
-            if (call) render(port, sizeof(port), "arg%04u", (unsigned)j);
-            const char *name;
-            if (call) name=port;
-            else {
-#ifdef AILIG_NATIVE_TEMP
-                static const char *const ports[]={"value","left","right"};
-                uint64_t pick=ailig_module_main(495,n,j);
-                if (pick>=3) { b->error=-1; return; }
-                name=ports[pick];
-#else
-                name=n==1?"value":j?"right":"left";
-#endif
-            }
-            emit_ref(b,w,t+first+j,name);
+    for (;program && !b->error;program>>=8) {
+        switch (program&255) {
+        case 5: emit_node(b,5); break;
+        case 11: emit_node(b,11,TEXT(t+6)); break;
+        case 12: emit_node(b,12,TEXT(key)); break;
+        case 13: {
+            size_t skip=0, length=token_length(op);
+            while (skip<length && ailig_module_main(655,
+                    ailig_cell8_read((const uint8_t *)op->text+skip,0),length-skip)) ++skip;
+            emit_node(b,13,(int)(length-skip),op->text+skip,hash);
+            break;
         }
-        if (call) emit_node(b,15);
-        else emit_node(b,16, TEXT(op));
+        case 14: emit_node(b,14,TEXT(kind)); break;
+        case 15: emit_node(b,15); break;
+        case 16: emit_node(b,16,TEXT(op)); break;
+        case 17: emit_node(b,17,hash); break;
+        case 64:
+            for (size_t j=0;j<n && !b->error;j++) {
+                char port[32];
+                if (j) emit_node(b,3);
+                const char *name;
+                if (mode==1) {
+                    render(port,sizeof port,"arg%04u",(unsigned)j);
+                    name=port;
+                } else {
+                    static const char *const ports[]={"value","left","right"};
+                    uint64_t pick=ailig_module_main(495,n,j);
+                    if (pick>=3) { b->error=-1; break; }
+                    name=ports[pick];
+                }
+                emit_ref(b,w,t+first+j,name);
+            }
+            break;
+        case 65:
+            if (scope_put(w->ids,key->text,token_length(key),id)!=1) b->error=-1;
+            break;
+        default: b->error=-1; break;
+        }
     }
-    emit_node(b,17, hash);
-    if (scope_put(w->ids, key->text, token_length(key), id) != 1) b->error = -1;
 }
 
 static void emit_args(struct json_buf *b, struct wires *w, tok start, tok stop) {
+    if (stop<start) { b->error=-1; return; }
+    size_t span=(size_t)(stop-start);
     emit_node(b,18);
-    for (tok arg = start; arg < stop; ++arg) {
-        if (arg != start) emit_node(b,3);
-        emit_ref(b, w, arg, NULL);
-        if (arg + 1 < stop) ++arg;
+    for (size_t i=0;!b->error;i++) {
+        uint64_t offset=ailig_module_main(647,span,i);
+        if (offset==UINT64_MAX-1) break;
+        if (offset>=span) { b->error=-1; break; }
+        if (i) emit_node(b,3);
+        emit_ref(b,w,start+offset,NULL);
     }
     emit_node(b,19);
 }
 
+/* AILIG supplies the serialization sequence. The host only finds the
+   closing token and materializes the validated arm indices. */
 static void emit_term(struct json_buf *b, struct wires *w, const struct token_row *row) {
-    tok t = row->tokens, last = t + row_count(row) - 1;
-    if (keyword(t, "return") && row_count(row) == 2) {
-        emit_node(b,20);
-        emit_ref(b, w, t + 1, NULL);
-    } else if (keyword(t, "jump") && row_count(row) >= 4) {
-        emit_node(b,21);
-        emit_args(b, w, t + 3, last);
-        emit_node(b,22, TEXT(t + 1));
-    } else if (keyword(t, "branch") && row_count(row) >= 10) {
-        tok close = t + 5;
-        while (close < last && close->text[0] != ')') ++close;
-        if (last - close < 4) { b->error = -1; return; }
-        emit_node(b,23);
-        emit_ref(b, w, t + 1, NULL);
-        emit_node(b,24);
-        emit_args(b, w, close + 4, last);
-        emit_node(b,25, TEXT(close + 2));
-        emit_args(b, w, t + 5, close);
-        emit_node(b,26, TEXT(t + 3));
-    } else b->error = -1;
-    emit_node(b,1);
+    size_t count=row_count(row);
+    if (!count) { b->error=-1; return; }
+    tok t=row->tokens;
+    uint64_t program=token_event(t)==1 ? ailig_module_main(631,token_word(t),count) : UINT64_MAX;
+    if (program==UINT64_MAX) { b->error=-1; return; }
+    unsigned kind=program&255;
+    tok last=t+count-1, true_start=t, true_end=last, false_start=t, false_target=t;
+    if (kind==21) true_start=t+3;
+    if (kind==23) {
+        size_t close=5;
+        while (close<count-1 && t[close].text[0]!=')') ++close;
+        uint64_t arms=ailig_module_main(639,count,close);
+        if (arms==UINT64_MAX) { b->error=-1; return; }
+        const uint64_t mask=(UINT64_C(1)<<21)-1;
+        true_start=t+5;
+        true_end=t+(arms&mask);
+        false_target=t+((arms>>21)&mask);
+        false_start=t+(arms>>42);
+    }
+    for (;program && !b->error;program>>=8) {
+        switch (program&255) {
+        case 1: case 20: case 21: case 23: case 24:
+            emit_node(b,(unsigned)(program&255)); break;
+        case 22: emit_node(b,22,TEXT(t+1)); break;
+        case 25: emit_node(b,25,TEXT(false_target)); break;
+        case 26: emit_node(b,26,TEXT(t+3)); break;
+        case 64: emit_ref(b,w,t+1,NULL); break;
+        case 65: emit_args(b,w,true_start,true_end); break;
+        case 66: emit_args(b,w,false_start,last); break;
+        default: b->error=-1; break;
+        }
+    }
 }
 
 static void emit_block(struct json_buf *b, const struct layout *l, size_t start,

@@ -1571,3 +1571,32 @@ necessário. C ainda chama o alocador, materializa os ponteiros, copia
 os bytes, mantém cursores e escolhe as operações semânticas. A
 serialização do CIR permanece parcialmente em C. M10.1 permanece
 reservado à otimização profunda.
+
+### M10-B — Programas de serialização de operações e terminadores
+
+A serialização escalar de CIR usa pequenos programas de até oito
+bytes em u64 (primeira instrução no byte baixo), fornecidos em AILIG.
+O host interpreta apenas os códigos conhecidos, aplica os formatos
+canônicos já registrados e publica referências e vínculos.
+A ordem dos campos JSON permanece idêntica.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 623 | quantidade de tokens, modo 0 operação/1 chamada/2 constante | programa de emissão, UINT64_MAX inválido |
+| 631 | palavra do terminador, quantidade de tokens | programa de return/jump/branch, UINT64_MAX inválido |
+| 639 | quantidade de tokens, índice de fechamento do primeiro braço | três índices de 21 bits: fim verdadeiro, alvo falso, início falso |
+| 647 | extensão de argumentos, ordinal | deslocamento do argumento; UINT64_MAX-1 fim; UINT64_MAX inválido |
+| 655 | byte, comprimento restante | remover zero inicial apenas quando resta outro dígito |
+| 663 | palavra, evento alto/comprimento baixo | 1 bool, 2 u32, 3 u64, 4 call, 5 true, 6 false, 0 outros |
+
+Nos programas 623, os códigos 64 e 65 solicitam a emissão das referências
+e a publicação do vínculo. Nos programas 631, os códigos 64–66
+solicitam referência, argumentos verdadeiros (ou jump) e argumentos
+falsos. Os outros códigos selecionam formatos da ação 471.
+O passo 639 verifica os limites antes de formar os ponteiros de
+branch. A ação 647 aceita listas vazias ou de extensão ímpar.
+A ação 479 continua fornecendo a aridade e início dos operandos;
+a ação 495 seleciona as portas escalares. C ainda localiza tokens,
+formata texto, resolve endereços e executa o despacho dos programas.
+A serialização de parâmetros, funções e blocos conserva coordenação
+C residual. M10.1 continua reservado à otimização profunda.

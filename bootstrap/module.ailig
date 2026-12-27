@@ -221,6 +221,131 @@ fn digits(base:u64,n:u64,width:u64) -> u64
   block done(value:u64)
     return value
 end
+fn emitargplan(index:u64,span:u64) -> u64
+  block entry(index:u64,span:u64)
+    let max:u64 = 1048576
+    let within:bool = u64.le span max
+    let bounded:bool = u64.le index max
+    let valid:bool = call logicaland within bounded
+    branch valid then check(index,span) else bad()
+  block check(index:u64,span:u64)
+    let zero:u64 = 0
+    let one:u64 = 1
+    let empty:bool = u64.eq span zero
+    let bit:u64 = u64.and span one
+    let odd:bool = u64.eq bit one
+    let valid:bool = call logicalor empty odd
+    branch valid then offset(index,span) else bad()
+  block offset(index:u64,span:u64)
+    let two:u64 = 2
+    let at:u64 = u64.mul.wrapping index two
+    let inside:bool = u64.lt at span
+    branch inside then done(at) else finish()
+  block done(at:u64)
+    return at
+  block finish()
+    let stop:u64 = 18446744073709551614
+    return stop
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn emitarms(close:u64,count:u64) -> u64
+  block entry(close:u64,count:u64)
+    let five:u64 = 5
+    let ten:u64 = 10
+    let max:u64 = 1048576
+    let enough:bool = u64.le ten count
+    let bounded:bool = u64.le count max
+    let first:bool = u64.le five close
+    let room:u64 = u64.sub.wrapping count five
+    let last:bool = u64.le close room
+    let a:bool = call logicaland enough bounded
+    let b:bool = call logicaland first last
+    let valid:bool = call logicaland a b
+    branch valid then pack(close) else bad()
+  block pack(close:u64)
+    let two:u64 = 2
+    let four:u64 = 4
+    let target:u64 = u64.add.wrapping close two
+    let args:u64 = u64.add.wrapping close four
+    let shift:u32 = 21
+    let highshift:u32 = 42
+    let mid:u64 = u64.shl target shift
+    let high:u64 = u64.shl args highshift
+    let low:u64 = u64.or close mid
+    let result:u64 = u64.or low high
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn emitopplan(count:u64,kind:u64) -> u64
+  block entry(count:u64,kind:u64)
+    let plan:u64 = call opplan count kind
+    let invalid:u64 = 18446744073709551615
+    let badplan:bool = u64.eq plan invalid
+    branch badplan then bad() else choose(kind)
+  block choose(kind:u64)
+    let two:u64 = 2
+    let literal:bool = u64.eq kind two
+    branch literal then constant() else dynamic(kind)
+  block constant()
+    let result:u64 = 71541505985541
+    return result
+  block dynamic(kind:u64)
+    let one:u64 = 1
+    let call:bool = u64.eq kind one
+    branch call then invoke() else scalar()
+  block invoke()
+    let result:u64 = 18314630682905349
+    return result
+  block scalar()
+    let result:u64 = 71541542882309
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn emittermplan(count:u64,word:u64) -> u64
+  block entry(count:u64,word:u64)
+    let max:u64 = 1048576
+    let valid:bool = u64.le count max
+    branch valid then returned(count,word) else bad()
+  block returned(count:u64,word:u64)
+    let key:u64 = 121437875889522
+    let two:u64 = 2
+    let match:bool = u64.eq word key
+    let valid:bool = u64.eq count two
+    let both:bool = call logicaland match valid
+    branch both then ret() else jumped(count,word)
+  block ret()
+    let result:u64 = 81940
+    return result
+  block jumped(count:u64,word:u64)
+    let key:u64 = 1886221674
+    let four:u64 = 4
+    let match:bool = u64.eq word key
+    let valid:bool = u64.le four count
+    let both:bool = call logicaland match valid
+    branch both then jumpcode() else branched(count,word)
+  block jumpcode()
+    let result:u64 = 18235669
+    return result
+  block branched(count:u64,word:u64)
+    let key:u64 = 114776262931042
+    let ten:u64 = 10
+    let match:bool = u64.eq word key
+    let valid:bool = u64.le ten count
+    let both:bool = call logicaland match valid
+    branch both then branchcode() else bad()
+  block branchcode()
+    let result:u64 = 79447520171278359
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn fieldclass(c:u64,kind:u64) -> u64
   block entry(c:u64,kind:u64)
     let zero:u64 = 0
@@ -4516,6 +4641,21 @@ fn jsontransition(c:u64,packed:u64) -> u64
     let zero:u64 = 0
     return zero
 end
+fn literaltrim(byte:u64,remaining:u64) -> u64
+  block entry(byte:u64,remaining:u64)
+    let one:u64 = 1
+    let zero:u64 = 48
+    let more:bool = u64.lt one remaining
+    let match:bool = u64.eq byte zero
+    let valid:bool = call logicaland more match
+    branch valid then trim() else keep()
+  block trim()
+    let result:u64 = 1
+    return result
+  block keep()
+    let result:u64 = 0
+    return result
+end
 fn location(data:u64,index:u64) -> u64
   block entry(data:u64,index:u64)
     let limit:u64 = 288230376151711744
@@ -5004,9 +5144,51 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block rowlinkplanop(action:u64,first:u64,second:u64)
     let code:u64 = 615
     let match:bool = u64.eq action code
-    branch match then rowlinkplanrun(first,second) else dispatchkey(action,first,second)
+    branch match then rowlinkplanrun(first,second) else emitopplanop(action,first,second)
   block rowlinkplanrun(first:u64,second:u64)
     let result:u64 = call rowlinkplan first second
+    return result
+  block emitopplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 623
+    let match:bool = u64.eq action code
+    branch match then emitopplanrun(first,second) else emittermplanop(action,first,second)
+  block emitopplanrun(first:u64,second:u64)
+    let result:u64 = call emitopplan first second
+    return result
+  block emittermplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 631
+    let match:bool = u64.eq action code
+    branch match then emittermplanrun(first,second) else emitarmsop(action,first,second)
+  block emittermplanrun(first:u64,second:u64)
+    let result:u64 = call emittermplan second first
+    return result
+  block emitarmsop(action:u64,first:u64,second:u64)
+    let code:u64 = 639
+    let match:bool = u64.eq action code
+    branch match then emitarmsrun(first,second) else emitargplanop(action,first,second)
+  block emitarmsrun(first:u64,second:u64)
+    let result:u64 = call emitarms second first
+    return result
+  block emitargplanop(action:u64,first:u64,second:u64)
+    let code:u64 = 647
+    let match:bool = u64.eq action code
+    branch match then emitargplanrun(first,second) else literaltrimop(action,first,second)
+  block emitargplanrun(first:u64,second:u64)
+    let result:u64 = call emitargplan second first
+    return result
+  block literaltrimop(action:u64,first:u64,second:u64)
+    let code:u64 = 655
+    let match:bool = u64.eq action code
+    branch match then literaltrimrun(first,second) else serialtokenop(action,first,second)
+  block literaltrimrun(first:u64,second:u64)
+    let result:u64 = call literaltrim first second
+    return result
+  block serialtokenop(action:u64,first:u64,second:u64)
+    let code:u64 = 663
+    let match:bool = u64.eq action code
+    branch match then serialtokenrun(first,second) else dispatchkey(action,first,second)
+  block serialtokenrun(first:u64,second:u64)
+    let result:u64 = call serialtoken second first
     return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -6938,6 +7120,63 @@ fn safetext(byte:u64,event:u64) -> u64
     let one:u64 = 1
     return one
   block no()
+    let zero:u64 = 0
+    return zero
+end
+fn serialtoken(meta:u64,word:u64) -> u64
+  block entry(meta:u64,word:u64)
+    jump test0(meta,word)
+  block test0(meta:u64,word:u64)
+    let key:u64 = 1819242338
+    let expected:u64 = 4294967300
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 1
+    branch valid then done(result) else test1(meta,word)
+  block test1(meta:u64,word:u64)
+    let key:u64 = 3289973
+    let expected:u64 = 4294967299
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 2
+    branch valid then done(result) else test2(meta,word)
+  block test2(meta:u64,word:u64)
+    let key:u64 = 3421813
+    let expected:u64 = 4294967299
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 3
+    branch valid then done(result) else test3(meta,word)
+  block test3(meta:u64,word:u64)
+    let key:u64 = 1819042147
+    let expected:u64 = 4294967300
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 4
+    branch valid then done(result) else test4(meta,word)
+  block test4(meta:u64,word:u64)
+    let key:u64 = 1702195828
+    let expected:u64 = 4294967300
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 5
+    branch valid then done(result) else test5(meta,word)
+  block test5(meta:u64,word:u64)
+    let key:u64 = 435728179558
+    let expected:u64 = 4294967301
+    let matches:bool = u64.eq key word
+    let exact:bool = u64.eq meta expected
+    let valid:bool = call logicaland matches exact
+    let result:u64 = 6
+    branch valid then done(result) else bad()
+  block done(result:u64)
+    return result
+  block bad()
     let zero:u64 = 0
     return zero
 end

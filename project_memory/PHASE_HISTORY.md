@@ -858,3 +858,23 @@ Reconstrução M9: duas séries limpas, cinco leitores idênticos
 (bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531).
 910 comparações com leitor anterior, 910 com host portátil, 41 testes
 focados e auditoria dos recortes nos cinco leitores passaram.
+
+
+## 2026-12-27 — M10-B, programas de serialização CIR
+
+Base aa691fe. Ações 623/631 fornecem programas de emissão de operações
+e terminadores puros, usando os formatos existentes. 639 valida
+índices de braços; 647 controla a navegação de argumentos; 655
+normaliza zeros iniciais; 663 classifica tokens escalares e de operação
+por palavra, tipo e comprimento. O CIR mantém a ordem canônica.
+C aplica os formatos, materializa ponteiros, resolve vínculos e
+executa os códigos. As três importações layout_* permanecem.
+Próximo passo: parâmetros, blocos e funções, validação/serialização
+residual e materialização de ponteiros. M10.1 permanece reservado à
+otimização após a autonomia do M10.
+
+Reconstrução M9: duas séries limpas, cinco leitores idênticos
+(8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca).
+910 comparações com leitor anterior, 910 com host portátil, 41 testes
+focados e auditoria dos recortes nos cinco leitores passaram.
+Os 12 workflows de aa691fe passaram antes desta mudança.

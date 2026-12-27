@@ -257,3 +257,20 @@ M10.1 mantém a otimização profunda.
 
 O plano de extensão limita operandos antes de multiplicar; não usar
 casts u32 em registros desalinhados.
+
+
+## 2026-12-27 — M10-B, programas de serialização CIR
+
+Base aa691fe. Ações 623/631 fornecem programas de emissão de operações
+e terminadores puros, usando os formatos existentes. 639 valida
+índices de braços; 647 controla a navegação de argumentos; 655
+normaliza zeros iniciais; 663 classifica tokens escalares e de operação
+por palavra, tipo e comprimento. O CIR mantém a ordem canônica.
+C aplica os formatos, materializa ponteiros, resolve vínculos e
+executa os códigos. As três importações layout_* permanecem.
+Próximo passo: parâmetros, blocos e funções, validação/serialização
+residual e materialização de ponteiros. M10.1 permanece reservado à
+otimização após a autonomia do M10.
+
+Os programas são sequências de códigos fixos, não formatos obtidos de
+entrada. Os índices de branch são verificados antes de formar ponteiros.

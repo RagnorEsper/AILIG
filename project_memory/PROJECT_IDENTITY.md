@@ -12,3 +12,5 @@ O leitor recompila auxiliares de memória u8/u32/u64; a autonomia completa ainda
 A árvore CIR usa planos AILIG de endereçamento e quadros empacotados; a autonomia completa ainda não foi alcançada.
 
 Os planos de alocação e a validação de tokens/linhas são AILIG, mas a autonomia completa ainda não foi alcançada.
+
+O leitor usa programas AILIG de emissão de operações e terminadores; a autonomia completa ainda não foi alcançada.

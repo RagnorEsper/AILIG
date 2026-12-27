@@ -1,4 +1,4 @@
-2026-12-27 | Linux x86-64 | base 7187481
+2026-12-27 | Linux x86-64 | base aa691fe
 audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
 m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
 M9 assembled 508
@@ -59,11 +59,11 @@ M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
 M9 emission: incomplete
 Native readers: passed
 exit 0
-bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531  stage1/reader
-bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531  build/run1/stage2/reader
-bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531  build/run1/stage3/reader
-bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531  build/run2/stage2/reader
-bef92e43fa3a4282c7063bedff9595554de5a356cc882facc796d11375c87531  build/run2/stage3/reader
+8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca  stage1/reader
+8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca  build/run1/stage2/reader
+8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca  build/run1/stage3/reader
+8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca  build/run2/stage2/reader
+8f0231459ccdee0c264800284287171dbbf8ac67d123209ee5bd6e2412a77eca  build/run2/stage3/reader
 10476c4d7f1392f61dbb23a95c6988c40d278230ee6a92208729b1b9a181d85c  stage1/slot_read.s
 69902ea5ab9c7b0f9f98777d4a85584eeee445ec1b8601239e848c3a80f834df  stage1/slot_write.s
 bf85ad4fe54953f3e60f096796549803983849922ac47eb13ddc2766a3aa8697  stage1/slot_read.json
@@ -81,5 +81,5 @@ a3f1eb1a38a7187a099345fd5f29069e00306c77e1e49e7aad7472d331ef9c15  stage1/cell_wr
 fb0b01d723a7b644e26d1c371ab07fc04f7893d9c4013f53b718c65838271df4  stage1/cell_read.json
 7245beb883fe334d0d52cc2502f5ec9ba6b1f63069b3a1b76e5ccf21a5c0909d  stage1/cell_write.json
 Focused native/storage/scopes/Flow suite: 41 tests passed
-CIR syntax, frame/address and seven token/allocation plans passed
+CIR syntax and six serialization plans passed
 from_m9.sh: PASS, two clean runs and stages 1, 2, 3 byte-identical

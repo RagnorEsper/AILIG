@@ -87,6 +87,60 @@ static int token_allocation_plans(void) {
     return 1;
 }
 
+static uint64_t recipe_word(const unsigned char *bytes,size_t n) {
+    uint64_t word=0;
+    for (size_t i=0;i<n;i++) word|=(uint64_t)bytes[i]<<(8*i);
+    return word;
+}
+
+static int serialization_plans(void) {
+    static const unsigned char scalar[]={5,12,64,16,17,65};
+    static const unsigned char call[]={5,11,12,64,15,17,65};
+    static const unsigned char literal[]={5,12,13,14,17,65};
+    static const unsigned char ret[]={20,64,1}, jump[]={21,65,22,1};
+    static const unsigned char branch[]={23,64,24,66,25,65,26,1};
+    const uint64_t ops[]={recipe_word(scalar,sizeof scalar),recipe_word(call,sizeof call),
+                          recipe_word(literal,sizeof literal)};
+    const uint64_t counts[]={0,1,2,3,4,5,6,7,8,9,10,11,MAX_ITEMS-1,MAX_ITEMS,MAX_ITEMS+1,UINT64_MAX};
+    const char *terms[]={"return","jump","branch","returnx","", "jumpx"};
+    for (size_t i=0;i<sizeof counts/sizeof *counts;i++) {
+        uint64_t n=counts[i];
+        for (unsigned k=0;k<5;k++) {
+            int ok=k==0 ? n==7 || n==8 : k==1 ? n>=7 && n<=MAX_ITEMS : k==2 && n==6;
+            if (ailig_module_main(623,n,k)!=(ok?ops[k]:UINT64_MAX)) return 0;
+        }
+        for (size_t k=0;k<sizeof terms/sizeof *terms;k++) {
+            uint64_t expected=UINT64_MAX;
+            if (n<=MAX_ITEMS) {
+                if (k==0 && n==2) expected=recipe_word(ret,sizeof ret);
+                if (k==1 && n>=4) expected=recipe_word(jump,sizeof jump);
+                if (k==2 && n>=10) expected=recipe_word(branch,sizeof branch);
+            }
+            if (ailig_module_main(631,cir_word(terms[k],strlen(terms[k])),n)!=expected) return 0;
+        }
+        for (size_t j=0;j<sizeof counts/sizeof *counts;j++) {
+            uint64_t close=counts[j],expected=UINT64_MAX;
+            if (n>=10 && n<=MAX_ITEMS && close>=5 && close<=n-5)
+                expected=close|((close+2)<<21)|((close+4)<<42);
+            if (ailig_module_main(639,n,close)!=expected) return 0;
+            expected=UINT64_MAX;
+            if (n<=MAX_ITEMS && close<=MAX_ITEMS && (!n || (n&1)))
+                expected=2*close<n ? 2*close : UINT64_MAX-1;
+            if (ailig_module_main(647,n,close)!=expected) return 0;
+        }
+        for (unsigned c=0;c<=256;c++)
+            if (ailig_module_main(655,c,n)!=(c=='0' && n>1)) return 0;
+    }
+    const char *tokens[]={"bool","u32","u64","call","true","false","", "boolx","u64x"};
+    for (unsigned i=0;i<sizeof tokens/sizeof *tokens;i++)
+      for (unsigned event=0;event<8;event++) for (unsigned len=0;len<10;len++) {
+        uint64_t word=cir_word(tokens[i],strlen(tokens[i]));
+        unsigned expected=i<6 && event==1 && len==strlen(tokens[i]) ? i+1 : 0;
+        if (ailig_module_main(663,word,((uint64_t)event<<32)|len)!=expected) return 0;
+      }
+    return 1;
+}
+
 static int metadata(void) {
     const char src[] = "{\"a\":[1,{},[false]],\"b\":true}";
     char strings[sizeof src];
@@ -394,6 +448,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }
     if (!token_allocation_plans()) { fputs("invalid token/allocation plans\n",stderr); return 1; }
     if (!frame_address_plans()) { fputs("invalid frame/address plan\n",stderr); return 1; }
     if (!metadata()) { fputs("invalid tree metadata\n", stderr); return 1; }

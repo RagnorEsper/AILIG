@@ -177,3 +177,17 @@ chama o alocador, copia bytes, percorre e despacha esquemas. Os três
 layout_* permanecem. Próximo passo: coordenação de serialização,
 operações/terminadores e endereçamento residual. M10 permanece aberto;
 M10.1 mantém a otimização profunda.
+
+
+## 2026-12-27 — M10-B, programas de serialização CIR
+
+Base aa691fe. Ações 623/631 fornecem programas de emissão de operações
+e terminadores puros, usando os formatos existentes. 639 valida
+índices de braços; 647 controla a navegação de argumentos; 655
+normaliza zeros iniciais; 663 classifica tokens escalares e de operação
+por palavra, tipo e comprimento. O CIR mantém a ordem canônica.
+C aplica os formatos, materializa ponteiros, resolve vínculos e
+executa os códigos. As três importações layout_* permanecem.
+Próximo passo: parâmetros, blocos e funções, validação/serialização
+residual e materialização de ponteiros. M10.1 permanece reservado à
+otimização após a autonomia do M10.
