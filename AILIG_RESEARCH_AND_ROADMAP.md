@@ -516,9 +516,13 @@ sem alterar CIR 0.4. Heap v1 resolve borrowed_heap e suas composições com cél
 grant explícito, até cinco sítios e provedor Linux real. O executor
 limitado de bytes v1 resolve a normalização CRLF do percurso
 freestanding com regra AILIG e fuel. O gate integral de composição
-agora passa, mas os contratos gerais de alocação/resize de regiões,
-iteração com estado de memória e os três percursos completos
-permanecem. Ver [contratos nativos](bootstrap/native-runtime-contracts.md).
+agora passa. O runtime regional v1 implementa resize com grant,
+geração e empréstimos exclusivos; tabelas, buffers temporários e
+scratch DFS usam o serviço. Runners scalar_until e byte_prefix
+executam ações AILIG 271/119/127 no crescimento de tabelas e
+scanner CIR. Permanecem o lowering de regiões proprietárias na
+linguagem, iteração com estado de memória composto e os três
+percursos completos. Ver [contratos nativos](bootstrap/native-runtime-contracts.md).
 Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

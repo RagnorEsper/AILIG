@@ -67,7 +67,7 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
         if (b->heap_output) p=realloc(b->data,cap);
         else
 #endif
-            p=ailig_temp_resize(b->data,b->cap,cap);
+            p=temp_resize(b->data,b->cap,cap);
         if (!p) { b->error = -2; return 0; }
         b->data = p;
         b->cap = cap;

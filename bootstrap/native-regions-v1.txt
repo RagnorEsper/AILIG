@@ -1,0 +1,30 @@
+M10-B/C — region and bounded traversal runtime, 2026-12-27
+Base bfbec6f3bb7b742eaa49a1d888033440f08681ed
+Pinned M9 package SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+All five readers SHA256:
+f3267c4e6e363020101bf9dafd81b41392a524e867a3e5b960fd516fa7b25f34
+from_m9.sh PASS: stage 1 plus two clean runs of stages 2/3 identical.
+Six modules, 17 storage helpers, and source/CIR assembly unchanged.
+audit_buffers.py --readers-only PASS (pinned M9 emission incomplete);
+check_reader_buffers PASS on all five readers including negative cases.
+audit_composition PASS, full gate. audit_runtime PASS:
+actual emitted heap v1, 10 terminal traps (including region provider
+misalignment and descriptor overlap); region resize, data preservation,
+release/reuse, generation, bounds, exclusive loans, failure atomicity,
+invalid descriptor and grant, overflow, no-op size.
+Scalar/prefix runner: bounded fuel, invalid progress, limit, null
+callback, guard page, every byte through AILIG JSON lexical rules.
+test_json.c syntax, metadata, schema plans and output ownership PASS
+on portable and native (runtime audit now executes native syntax suite).
+NativeTests.test_output_allocations and test_output_arena PASS;
+fault injection still observes the actual explicit provider.
+Inventory and normative matrix checks PASS.
+audit_host.sh exit 1: only layout_freestanding_source,
+layout_process_cir, layout_validate_tokens unresolved without scopes.c.
+Runtime v1 region capability is distinct from emitted memory ABI:
+the latter still supports heap u64 only. Old raw-pointer interfaces
+adapt with ephemeral descriptors; graph scratch has persistent loans.
+Generation is allocation epoch, not a per-loan identity.
+No arbitrary memory loops, no CIR cyclic CFG, no third-party
+reproduction or performance claims. No performance benchmarks run.

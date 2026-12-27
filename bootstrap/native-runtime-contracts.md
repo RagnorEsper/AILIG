@@ -53,12 +53,42 @@ uint64_t ailig_entry_heap_v1(uint64_t *cell, uint64_t value, void *context,
   de múltiplas regiões simultâneas e ambos os lados da junção.
   `--asm` apenas emite código; não autoriza nem executa callbacks.
 
-**Limite restante:** não aloca ainda agregados/arrays dinâmicos, não
-fornece resize de slice proprietário, não transfere propriedade entre
-funções. Os objetos grandes usados por tabelas, CSR e JSON do leitor
-continuam no host. Próxima etapa: contrato de região/slice próprio com
-extensão e identidade, alocação de tamanho/alinhamento verificados,
-resize que invalida empréstimos e prova interprocedural.
+**Limite restante:** o *lowering* de heap da linguagem ainda só
+aloca células u64 e não transfere propriedade entre funções. O runtime
+de regiões abaixo já atende os buffers do leitor, mas ainda não é
+uma operação emitida para programas CIR de heap arbitrário.
+
+## Região variável v1: resize e empréstimo
+
+O [ABI físico](../tools/bootstrap/runtime_abi.h) é um descritor de
+32 bytes (base, bytes, geração, empréstimo ativo), com extensão lógica
+de até 128 MiB, base alinhada a 8 e provedor explícito. O serviço
+assembly consulta a regra AILIG allocplan (module.main 567) para
+count × width, e o provedor Linux consulta module.main 263 para
+mmap/mremap/munmap. Não depende de malloc em produção.
+
+- Resize recebe count e width positivos ou (0,0) para liberar.
+  Sucesso retorna 0; falha do provedor 1; contrato inválido 2.
+  Falha preserva o descritor; o provedor deve preservar a alocação.
+  Uma alteração real de tamanho avança a geração, sem wrap;
+  mesma extensão é no-op. Liberação zera base e extensão.
+  Retorno de sucesso desalinhado, com overflow ou sobreposto ao
+  próprio descritor provoca trap terminal.
+- Borrow recebe offset, comprimento não zero e geração esperada.
+  Valida limites e ausência de empréstimo ativo. Retorna endereço
+  e status 0/2. End-loan exige geração vigente e empréstimo ativo.
+  Resize/release são rejeitados enquanto o empréstimo estiver ativo.
+- A geração identifica a alocação/resize, não cada empréstimo.
+  O descritor deve permanecer exclusivo e não ser copiado enquanto
+  possui região. O chamador garante o mapeamento real, a validade
+  dos callbacks e ausência de aliases usados após end-loan. Não
+  há proteção contra acesso externo por ponteiro bruto, descriptor
+  forjado, concorrência ou callback reentrante.
+- No leitor Linux, table_new/table_grow e buffers temporários de
+  fonte, subestruturas CIR e regiões de memória passam pelo novo
+  contrato. As tabelas antigas têm adaptadores efêmeros; a pilha
+  de DFS e cores mantêm descritores persistentes com empréstimo
+  exclusivo até o fim da travessia. A adaptação portátil continua C.
 
 ## Iteração de bytes v1, com fuel explícito
 
@@ -107,11 +137,33 @@ incluindo múltiplos slices, cursor e acumuladores. Não relaxar a
 proibição de ciclos da CIR 0.4 nem permitir que um loan sobreviva a
 uma realocação.
 
+## Iteração escalar e prefixo de bytes v1
+
+Dois runners adicionais em assembly, com callbacks puros AILIG:
+
+- scalar_until(state,target,maximum,fuel,action,step): exige estado
+  e alvo dentro do máximo, progressão estritamente crescente e
+  resultado de cada passo <= maximum. Conclui ao atingir/superar o
+  alvo; retorna o último estado e status 0/1/2. A ação 271 já
+  governa o crescimento de tabelas; o loop C fica apenas no oráculo
+  portátil. Fuel 32 no leitor, para MAX_ITEMS=1.048.576.
+- byte_prefix(source,length,index,fuel,action,step): checa intervalos
+  de endereço/índice antes do primeiro acesso, lê um byte por passo
+  e retorna extensão consumida e status 0/1/2. O callback retorna
+  0 para parar antes do byte, 1 para consumir, demais valores
+  inválidos. As ações 119 e 127 já classificam strings/números CIR;
+  cj_start usa o runner com fuel igual à extensão restante.
+
+Os callbacks são confiáveis, terminantes e seguem a ABI SysV.
+Esses runners não habilitam CFG cíclico em CIR 0.4 nem iteração
+tipada sobre múltiplas regiões de memória. Esse próximo contrato
+deve oferecer estado composto, autoridade de acesso e prova de
+vida dos loans ao longo de cada passo.
+
 ## Fechamento
 
 O gate de composição das fixtures de memória agora é integralmente
-aceito; isso não equivale à autonomia do compilador. Ampliar os dois
-recortes para materialização de registros, tabelas/DFS
+aceito; isso não equivale à autonomia do compilador. Ampliar os contratos para materialização de registros, tabelas/DFS
 (layout_validate_tokens), árvore JSON/validação/emissão
 (layout_process_cir) e análise/emissão freestanding (layout_freestanding_source).
 Remover cada import somente quando a ligação sem scopes.c comprovar

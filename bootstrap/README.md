@@ -2010,3 +2010,22 @@ depois materialização de AILTOK01, DFS e árvore JSON, mantendo as
 provas de propriedade. Três importações C continuam na ligação.
 M10 aberto; M10.1 depois; nenhum benchmark realizado.
 Ver bootstrap/native-runtime-contracts.md e bootstrap/native-runtime-v1.txt.
+
+
+## 2026-12-27 — M10-B/C: região variável e iteração limitada
+
+ABI runtime v1: base, bytes, geração e loan exclusivo; resize/liberação
+por grant explícito, dimensão pela ação 567, serviço Linux pela 263.
+Falhas preservam o descritor; sucesso inválido do provedor é trap.
+Tabelas e buffers temporários usam adaptadores; cores e pilha DFS
+mantêm descritor persistente até fim do loan. Runners scalar_until e
+byte_prefix com fuel executam ações AILIG 271 (crescimento), 119 e 127
+(strings/números CIR). Os loops C correspondentes permanecem apenas
+no controle portátil. Sem alteração nos 17 helpers ou na CIR 0.4.
+O lowering de heap ainda é u64; a região de runtime não prova aliases
+brutos nem oferece iteração tipada composta. Próxima frente: estado
+de iteração com memória e prova interprocedural para materialização
+real de AILTOK01, DFS, árvore JSON e emissão. Os três layout_* ainda
+dependem de C. M10.1 depois, sem benchmarks.
+Ver [contratos](native-runtime-contracts.md) e
+[evidências](native-regions-v1.txt).

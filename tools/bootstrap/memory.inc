@@ -1391,7 +1391,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 2: case 4: {
             if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
             copy_size=length+2;
-            copy=ailig_temp_resize(NULL,0,copy_size);
+            copy=temp_resize(NULL,0,copy_size);
             if (!copy) { rc=-2; goto done; }
             struct byte_filter_result normalized=ailig_byte_filter_v1(
                 (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);

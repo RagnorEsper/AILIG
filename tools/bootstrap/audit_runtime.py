@@ -70,10 +70,16 @@ def check(reader, obj):
                         ROOT/"tools/bootstrap/test_runtime.c",ROOT/"tools/bootstrap/scopes.c",
                         root/"host.o",obj,*root.glob("*.s"),"-o",root/"probe"],check=True)
         subprocess.run([root/"probe"],check=True,timeout=10)
-        for mode in range(1,9):
+        # Exercise the actual native JSON scanner before schema validation
+        # can mask lexical/parser regressions.
+        subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-std=c11","-O2","-Wall","-Wextra","-Werror",
+                        ROOT/"tools/bootstrap/test_json.c",root/"host.o",obj,"-o",root/"json"],
+                       check=True)
+        subprocess.run([root/"json",ROOT/"bootstrap/storage/slot_write.ailig"],check=True,timeout=15)
+        for mode in range(1,11):
             result=subprocess.run([root/"probe",str(mode)],timeout=10)
             assert result.returncode == -signal.SIGILL, (mode,result.returncode)
-    print("PASS: explicit heap grant, lifetime and multiple allocations; eight terminal traps; bounded byte filter")
+    print("PASS: explicit heap grant, lifetime and multiple allocations; ten terminal traps; bounded byte filter, region lifetimes and scalar/prefix runners")
 
 
 if __name__ == "__main__":

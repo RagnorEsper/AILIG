@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "output.h"
 #include "storage_abi.h"
+#include "runtime_abi.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
@@ -49,8 +50,36 @@ static void *ailig_temp_resize(void *p, size_t old, size_t size) {
 }
 #endif
 
+/* Existing pointer/count interfaces adapt to the explicit native region
+   contract. Their caller remains responsible for invalidating raw aliases.
+   New workspaces below keep the owner and a real exclusive loan. */
+static void *temp_resize(void *p,size_t old,size_t size) {
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 owner={p,old,p!=NULL,0};
+    uint64_t status=ailig_region_resize_v1(&owner,size,size ? 1 : 0,ailig_temp_resize);
+    if (status) return size ? NULL : p;
+    return owner.base;
+#else
+    return ailig_temp_resize(p,old,size);
+#endif
+}
+
+#ifdef AILIG_NATIVE_TEMP
+static void *workspace_borrow(struct ailig_region_v1 *owner,size_t count,size_t width) {
+    if (ailig_region_resize_v1(owner,count,width,ailig_temp_resize)) return NULL;
+    struct ailig_native_result_v1 loan=ailig_region_borrow_v1(owner,0,owner->bytes,owner->generation);
+    if (loan.status) __builtin_trap();
+    return (void *)(uintptr_t)loan.value;
+}
+
+static void workspace_release(struct ailig_region_v1 *owner) {
+    if (owner->borrowed && ailig_region_end_loan_v1(owner,owner->generation)) __builtin_trap();
+    if (ailig_region_resize_v1(owner,0,0,ailig_temp_resize)) __builtin_trap();
+}
+#endif
+
 static void temp_release(void *p, size_t size) {
-    if (p && ailig_temp_resize(p,size,0)) {
+    if (p && temp_resize(p,size,0)) {
 #ifdef AILIG_STANDALONE
         __builtin_trap();
 #else
@@ -86,30 +115,63 @@ static struct byte_filter_result ailig_byte_filter_v1(const uint8_t *src,uint64_
 
 /* New anonymous mappings are zero-filled. The portable adapter needs calloc. */
 static void *table_new(size_t n, size_t width) {
-    size_t bytes=ailig_module_main(567,n,width);
-    if (!bytes) return NULL;
 #ifdef AILIG_NATIVE_TEMP
-    return ailig_temp_resize(NULL,0,bytes);
+    struct ailig_region_v1 owner={0};
+    if (ailig_region_resize_v1(&owner,n,width,ailig_temp_resize)) return NULL;
+    return owner.base;
 #else
-    return calloc(1,bytes);
+    size_t bytes=ailig_module_main(567,n,width);
+    return bytes ? calloc(1,bytes) : NULL;
 #endif
 }
 
 static size_t grown(size_t capacity, size_t need) {
+#ifdef AILIG_NATIVE_TEMP
+    /* Doubling from zero to MAX_ITEMS takes at most 18 steps. The
+       runner proves monotone progress; use an explicit bounded fuel. */
+    struct ailig_native_result_v1 result=ailig_scalar_until_v1(
+        capacity,need,MAX_ITEMS,32,271,ailig_module_main);
+    return result.status ? 0 : (size_t)result.value;
+#else
     while (capacity<need) {
         uint64_t next=ailig_module_main(271,capacity,need);
         if (next<=capacity || next>MAX_ITEMS) return 0;
         capacity=(size_t)next;
     }
     return capacity;
+#endif
 }
 
 static void *table_grow(void *ptr, size_t old, size_t n, size_t width) {
     if (n<=old) return NULL;
-    size_t bytes=ailig_module_main(567,n,width);
     size_t previous=old ? ailig_module_main(567,old,width) : 0;
-    if (!bytes || (old && !previous)) return NULL;
-    return ailig_temp_resize(ptr,previous,bytes);
+    if (old && !previous) return NULL;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 owner={ptr,previous,ptr!=NULL,0};
+    if (ailig_region_resize_v1(&owner,n,width,ailig_temp_resize)) return NULL;
+    return owner.base;
+#else
+    size_t bytes=ailig_module_main(567,n,width);
+    if (!bytes) return NULL;
+    return temp_resize(ptr,previous,bytes);
+#endif
+}
+
+/* The native prefix runner calls the existing AILIG lexical rule; keep
+   the original loop only as the independent portable control. */
+static struct ailig_native_result_v1 prefix_scan(const uint8_t *src,size_t length,size_t index,uint64_t action) {
+#ifdef AILIG_NATIVE_TEMP
+    return ailig_byte_prefix_v1(src,length,index,length,action,ailig_module_main);
+#else
+    struct ailig_native_result_v1 result={0,0};
+    while (result.value<length) {
+        uint64_t step=ailig_module_main(action,src[result.value],index+result.value);
+        if (!step) break;
+        if (step!=1) {result.status=2;break;}
+        ++result.value;
+    }
+    return result;
+#endif
 }
 
 /* Keep names dense. A bucket stores the slot number plus one, zero means empty. */
@@ -221,8 +283,14 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     for (size_t i = 0; i < count; ++i) if (ailig_cell32_read(roots+(i),0) >= n) return -1;
 
     size_t color_words=(n+31)/32;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 colors_owner={0}, stack_owner={0};
+    uint64_t *colors=workspace_borrow(&colors_owner,color_words,sizeof(uint64_t));
+    uint64_t *stack=workspace_borrow(&stack_owner,n,sizeof(uint64_t));
+#else
     uint64_t *colors=table_new(color_words,sizeof(*colors));
     uint64_t *stack=table_new(n,sizeof(*stack));
+#endif
     int result = -2;
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
@@ -276,8 +344,13 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         ailig_cell_write(stack+depth++,packed);
     }
 done:
+#ifdef AILIG_NATIVE_TEMP
+    workspace_release(&stack_owner);
+    workspace_release(&colors_owner);
+#else
     temp_release(stack,n*sizeof(*stack));
     temp_release(colors,color_words*sizeof(*colors));
+#endif
     return result;
 }
 

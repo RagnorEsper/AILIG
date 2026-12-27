@@ -17,7 +17,7 @@ components="lexeme declaration value flow graph module"
 {
     sha256sum "$seed" "$host/compile_storage.sh" bootstrap/storage/slot_read.ailig bootstrap/storage/slot_write.ailig bootstrap/storage/cell_read.ailig bootstrap/storage/cell_write.ailig bootstrap/storage/cell8_read.ailig bootstrap/storage/cell8_write.ailig bootstrap/storage/cell32_read.ailig bootstrap/storage/cell32_write.ailig bootstrap/storage/cell_add.ailig bootstrap/storage/cell_copy.ailig bootstrap/storage/cell_replace.ailig bootstrap/storage/cell_start.ailig bootstrap/storage/cell_mark.ailig bootstrap/storage/word_read.ailig bootstrap/storage/word_read8.ailig bootstrap/storage/span_read.ailig bootstrap/storage/span_write.ailig
     sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/scopes.c "$host"/sha256.h \
-        "$host"/storage_abi.h "$host"/freestanding_formats.h "$host"/output.h "$host"/native_text.inc "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
+        "$host"/storage_abi.h "$host"/runtime_abi.h "$host"/freestanding_formats.h "$host"/output.h "$host"/native_text.inc "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
     for name in $components; do sha256sum "bootstrap/$name.ailig"; done
     for tool in cc as ld; do
         sha256sum "$(command -v "$tool")"

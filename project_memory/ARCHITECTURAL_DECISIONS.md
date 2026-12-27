@@ -428,3 +428,16 @@ disjuntos e status que diferencia conclusão/exaustão/contrato inválido.
 Não modificar a aciclicidade do CIR 0.4. A normalização real do
 leitor Linux usa esse novo caminho; os laços gerais e buffers próprios
 dinâmicos ainda exigem evolução explícita.
+
+
+## 2026-12-27 — Região variável e runners finitos
+
+**Decisão:** separar o provedor autorizado de resize do descritor que
+mantém extensão, geração e loan ativo. Bloquear resize e free durante
+loan; rejeitar invalidade antes da chamada, preservar o estado em
+falha e trap terminal se o sucesso do provedor viola o contrato.
+Não inferir propriedade de ponteiros crus, nem alegar segurança
+interprocedural enquanto as tabelas antigas usam adaptador efêmero.
+**Decisão:** usar runners finitos monotônico e de prefixo com callback
+AILIG acíclico, status explícito e fuel, sem alterar CIR 0.4. Manter
+o oráculo portátil. A integração real precede remoção dos imports.

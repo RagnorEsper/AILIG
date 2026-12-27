@@ -59,7 +59,7 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     if (p->used == p->capacity) {
         size_t cap = ailig_module_main(183, p->used, CJ_MAX_NODES);
         if (cap <= p->used || cap > CJ_MAX_NODES) { p->limit = 1; return 0; }
-        struct cj *next = ailig_temp_resize(p->nodes,p->capacity*sizeof(*next),cap*sizeof(*next));
+        struct cj *next = temp_resize(p->nodes,p->capacity*sizeof(*next),cap*sizeof(*next));
         if (!next) { p->limit = 1; return 0; }
         p->nodes = next;
         p->capacity = cap;
@@ -78,13 +78,10 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
         int quoted = kind == STRING;
         ++p->pos;
         if (quoted) text = p->strings + p->pos;
-        while (p->pos < p->size) {
-            uint64_t step = ailig_module_main(quoted ? 119 : 127,
-                (unsigned char)p->src[p->pos], p->pos - begin - quoted);
-            if (!step) break;
-            if (step != 1) return 0;
-            ++p->pos;
-        }
+        struct ailig_native_result_v1 scanned=prefix_scan(
+            (const uint8_t *)p->src+p->pos,p->size-p->pos,p->pos-begin-quoted,quoted ? 119 : 127);
+        p->pos+=(size_t)scanned.value;
+        if (scanned.status) return 0;
         if (quoted) {
             if (!cj_take(p, '"')) return 0;
             p->strings[p->pos-1] = 0;
@@ -391,7 +388,7 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
                          node args, unsigned result, int signature) {
     if (!array_node(args) || !ailig_declaration_body(42,table->params_used,cj_count(args),0,0)) return 0;
     if (cj_count(args)>c->params_capacity) {
-        struct parameter *p = ailig_temp_resize(c->params,c->params_capacity*sizeof(*p),
+        struct parameter *p = temp_resize(c->params,c->params_capacity*sizeof(*p),
                                                 cj_count(args)*sizeof(*p));
         if (!p) { c->limit = 1; return 0; }
         c->params = p;
@@ -668,7 +665,7 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
     if (!output_ready(assembly)) return -1;
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
-    struct cj_parser p = {.src=data, .size=length, .strings=ailig_temp_resize(NULL,0,length)};
+    struct cj_parser p = {.src=data, .size=length, .strings=temp_resize(NULL,0,length)};
     if (!p.strings) return -2;
     memcpy(p.strings,data,length);
     int status = -1;

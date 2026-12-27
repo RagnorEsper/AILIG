@@ -2,6 +2,16 @@
 #include "scopes.c"
 #include <stdio.h>
 
+#ifdef AILIG_NATIVE_TEMP
+/* Synthetic fixture formatting only; production native paths use banks. */
+static void emit(struct json_buf *b,const char *fmt,...) {
+    va_list args;
+    va_start(args,fmt);
+    emitv(b,fmt,args);
+    va_end(args);
+}
+#endif
+
 static int accepts(const char *s) {
     size_t n = strlen(s);
     struct cj_parser p = {.src=s, .size=n, .strings=malloc(n+1)};
@@ -9,7 +19,7 @@ static int accepts(const char *s) {
     memcpy(p.strings,s,n+1);
     int ok = cj_parse(&p,0) && p.pos == n && p.nodes[0].span == p.used &&
              p.nodes[0].bytes == n;
-    free(p.nodes);
+    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
     free(p.strings);
     return ok;
 }
@@ -428,7 +438,7 @@ static int metadata(void) {
         ok = v->raw == src+expected[i][0] && v->bytes == expected[i][1] &&
              v->span == expected[i][2] && v->count == expected[i][3];
     }
-    free(p.nodes);
+    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
     return ok;
 }
 
@@ -447,7 +457,7 @@ static int fields(void) {
          !shape(member(root,"aa"),"") && !member(root,"") &&
          !member(root,"aaa") && !member(root,"zz") && !member(root,"b") &&
          !strcmp(str_field(root,"ab"),"found") && !member(member(root,"aa"),"ab");
-    free(p.nodes);
+    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
     return ok;
 }
 
@@ -458,7 +468,7 @@ static int descriptor(const struct cir_check *c, const char *src, unsigned expec
     memcpy(p.strings,src,length+1);
     int ok = cj_parse(&p,0) && p.pos == length &&
         (c ? port_type(c,p.nodes) : primitive_type(p.nodes)) == expected;
-    free(p.nodes);
+    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
     free(p.strings);
     return ok;
 }
@@ -563,8 +573,8 @@ static int interface_decisions(void) {
     emit(&api,"{\"module\":\"test\"");
     finish_interface(&api,DOC_RECORD,sorted,4);
     int valid=!api.error && api.data && strstr(api.data,"\"types\":[\"a\",\"b\"]}")!=NULL;
-    free(api.data);
-    for (unsigned i=0;i<4;i++) free(types[i].json.data);
+    discard_json(&api);
+    for (unsigned i=0;i<4;i++) discard_json(&types[i].json);
     return valid;
 }
 
@@ -604,7 +614,7 @@ static int document_decisions(void) {
     char hex[65];
     seal(&b,3,HASH_BODY,hex);
     int ok=b.error==-2 && b.len==2 && !strcmp(b.data,"{}");
-    free(b.data);
+    discard_json(&b);
     return ok;
 }
 

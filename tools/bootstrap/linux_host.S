@@ -885,6 +885,326 @@ ailig_byte_filter_v1:
 .size ailig_byte_filter_v1,.-ailig_byte_filter_v1
 #endif
 
+# Owned variable region v1. The provider is an explicit SysV callback
+# (base, old bytes, new bytes), not ambient authority. Descriptor fields
+# are base, bytes, generation and exclusive-loan state. Caller guarantees
+# real owned extents and a stable descriptor disjoint from allocated storage.
+#ifndef TOKEN_ONLY
+.globl ailig_region_resize_v1
+.hidden ailig_region_resize_v1
+.type ailig_region_resize_v1,@function
+ailig_region_resize_v1:
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    mov %rdi,%r12
+    mov %rsi,%r13
+    mov %rdx,%r14
+    mov %rcx,%r15
+    test %r15,%r15
+    jz .LregionBad
+    call .LregionCheck
+    test %eax,%eax
+    jz .LregionBad
+    cmpq $0,24(%r12)
+    jne .LregionBad
+    xor %ebx,%ebx
+    mov %r13,%rax
+    or %r14,%rax
+    jz .LregionSized
+    mov $567,%edi
+    mov %r13,%rsi
+    mov %r14,%rdx
+    call ailig_module_main
+    test %rax,%rax
+    jz .LregionBad
+    mov %rax,%rbx
+.LregionSized:
+    cmp 8(%r12),%rbx
+    je .LregionOK
+    cmpq $-1,16(%r12)
+    je .LregionBad
+    mov 0(%r12),%rdi
+    mov 8(%r12),%rsi
+    mov %rbx,%rdx
+    call *%r15
+    test %rbx,%rbx
+    jz .LregionReleased
+    test %rax,%rax
+    jz .LregionFail
+    # A successful provider may have revoked the old pointer: its
+    # returned address must obey the contract, or trap terminally.
+    test $7,%rax
+    jnz .LregionProviderTrap
+    lea -1(%rbx),%rcx
+    add %rax,%rcx
+    jc .LregionProviderTrap
+    cmp %r12,%rcx
+    jb .LregionCommit
+    lea 31(%r12),%rcx
+    cmp %rax,%rcx
+    jb .LregionCommit
+    jmp .LregionProviderTrap
+.LregionReleased:
+    test %rax,%rax
+    jnz .LregionFail
+.LregionCommit:
+    mov %rax,0(%r12)
+    mov %rbx,8(%r12)
+    incq 16(%r12)
+.LregionOK:
+    xor %eax,%eax
+    jmp .LregionReturn
+.LregionFail:
+    mov $1,%eax
+    jmp .LregionReturn
+.LregionBad:
+    mov $2,%eax
+.LregionReturn:
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+.LregionProviderTrap:
+    ud2
+.size ailig_region_resize_v1,.-ailig_region_resize_v1
+
+# Private validator: %r12=descriptor; no memory access on null,
+# misalignment or wrap. Return EAX boolean. Other caller-saved
+# registers except RAX/R10/R11 remain intact. Real mapping is a
+# trusted caller/provider contract.
+.LregionCheck:
+    xor %eax,%eax
+    test %r12,%r12
+    jz .LregionCheckEnd
+    test $7,%r12
+    jnz .LregionCheckEnd
+    mov %r12,%r10
+    add $31,%r10
+    jc .LregionCheckEnd
+    cmpq $1,24(%r12)
+    ja .LregionCheckEnd
+    mov 8(%r12),%r11
+    test %r11,%r11
+    jnz .LregionNonempty
+    cmpq $0,0(%r12)
+    jne .LregionCheckEnd
+    cmpq $0,24(%r12)
+    jne .LregionCheckEnd
+    jmp .LregionCheckOK
+.LregionNonempty:
+    cmp $134217728,%r11
+    ja .LregionCheckEnd
+    cmpq $0,16(%r12)
+    je .LregionCheckEnd
+    mov 0(%r12),%rax
+    test %rax,%rax
+    jz .LregionCheckBad
+    test $7,%rax
+    jnz .LregionCheckBad
+    dec %r11
+    add %rax,%r11
+    jc .LregionCheckBad
+    cmp %r12,%r11
+    jb .LregionCheckOK
+    cmp %rax,%r10
+    jb .LregionCheckOK
+.LregionCheckBad:
+    xor %eax,%eax
+    ret
+.LregionCheckOK:
+    mov $1,%eax
+.LregionCheckEnd:
+    ret
+
+.globl ailig_region_borrow_v1
+.hidden ailig_region_borrow_v1
+.type ailig_region_borrow_v1,@function
+ailig_region_borrow_v1:
+    push %r12
+    mov %rdi,%r12
+    call .LregionCheck
+    test %eax,%eax
+    jz .LborrowBad
+    cmp 16(%r12),%rcx
+    jne .LborrowBad
+    cmpq $0,24(%r12)
+    jne .LborrowBad
+    test %rdx,%rdx
+    jz .LborrowBad
+    mov 8(%r12),%rax
+    cmp %rsi,%rax
+    jb .LborrowBad
+    sub %rsi,%rax
+    cmp %rdx,%rax
+    jb .LborrowBad
+    mov 0(%r12),%rax
+    add %rsi,%rax
+    movq $1,24(%r12)
+    xor %edx,%edx
+    pop %r12
+    ret
+.LborrowBad:
+    xor %eax,%eax
+    mov $2,%edx
+    pop %r12
+    ret
+.size ailig_region_borrow_v1,.-ailig_region_borrow_v1
+
+.globl ailig_region_end_loan_v1
+.hidden ailig_region_end_loan_v1
+.type ailig_region_end_loan_v1,@function
+ailig_region_end_loan_v1:
+    push %r12
+    mov %rdi,%r12
+    call .LregionCheck
+    test %eax,%eax
+    jz .LendLoanBad
+    cmp 16(%r12),%rsi
+    jne .LendLoanBad
+    cmpq $1,24(%r12)
+    jne .LendLoanBad
+    movq $0,24(%r12)
+    xor %eax,%eax
+    pop %r12
+    ret
+.LendLoanBad:
+    mov $2,%eax
+    pop %r12
+    ret
+.size ailig_region_end_loan_v1,.-ailig_region_end_loan_v1
+
+# Monotone bounded scalar iteration. SysV inputs are
+# (state,target,maximum,fuel,action,step) with explicit callback.
+.globl ailig_scalar_until_v1
+.hidden ailig_scalar_until_v1
+.type ailig_scalar_until_v1,@function
+ailig_scalar_until_v1:
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    sub $16,%rsp
+    mov %rdi,%rbx
+    mov %rsi,%r12
+    mov %rdx,%r13
+    mov %rcx,%r14
+    mov %r8,%r15
+    mov %r9,0(%rsp)
+    test %r9,%r9
+    jz .LscalarBad
+    cmp %r13,%rbx
+    ja .LscalarBad
+    cmp %r13,%r12
+    ja .LscalarBad
+.LscalarCheck:
+    cmp %r12,%rbx
+    jae .LscalarDone
+    test %r14,%r14
+    jz .LscalarFuel
+    mov %r15,%rdi
+    mov %rbx,%rsi
+    mov %r12,%rdx
+    call *0(%rsp)
+    cmp %rbx,%rax
+    jbe .LscalarBad
+    cmp %r13,%rax
+    ja .LscalarBad
+    mov %rax,%rbx
+    dec %r14
+    jmp .LscalarCheck
+.LscalarDone:
+    xor %edx,%edx
+    jmp .LscalarReturn
+.LscalarFuel:
+    mov $1,%edx
+    jmp .LscalarReturn
+.LscalarBad:
+    mov $2,%edx
+.LscalarReturn:
+    mov %rbx,%rax
+    add $16,%rsp
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+.size ailig_scalar_until_v1,.-ailig_scalar_until_v1
+
+# Byte-prefix scanner: (source,length,initial index,fuel,action,step).
+# It stops before the first byte rejected with step=0; >1 is a
+# contract violation. No access beyond the provided source interval.
+.globl ailig_byte_prefix_v1
+.hidden ailig_byte_prefix_v1
+.type ailig_byte_prefix_v1,@function
+ailig_byte_prefix_v1:
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    sub $16,%rsp
+    xor %ebx,%ebx
+    mov %rdi,%r12
+    mov %rsi,%r13
+    mov %rdx,%r14
+    mov %rcx,%r15
+    mov %r8,0(%rsp)
+    mov %r9,8(%rsp)
+    test %r9,%r9
+    jz .LprefixBad
+    test %r13,%r13
+    jz .LprefixDone
+    test %r12,%r12
+    jz .LprefixBad
+    lea -1(%r13),%rax
+    add %r12,%rax
+    jc .LprefixBad
+    lea -1(%r13),%rax
+    add %r14,%rax
+    jc .LprefixBad
+.LprefixCheck:
+    cmp %r13,%rbx
+    je .LprefixDone
+    test %r15,%r15
+    jz .LprefixFuel
+    mov 0(%rsp),%rdi
+    movzbl (%r12,%rbx),%esi
+    lea (%r14,%rbx),%rdx
+    call *8(%rsp)
+    test %rax,%rax
+    jz .LprefixDone
+    cmp $1,%rax
+    jne .LprefixBad
+    inc %rbx
+    dec %r15
+    jmp .LprefixCheck
+.LprefixDone:
+    xor %edx,%edx
+    jmp .LprefixReturn
+.LprefixFuel:
+    mov $1,%edx
+    jmp .LprefixReturn
+.LprefixBad:
+    mov $2,%edx
+.LprefixReturn:
+    mov %rbx,%rax
+    add $16,%rsp
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+.size ailig_byte_prefix_v1,.-ailig_byte_prefix_v1
+#endif
+
 # Private temporary regions. The caller supplies the previous logical size.
 # Action 263 rounds both extents. A failed resize leaves the old mapping live.
 #ifndef TOKEN_ONLY
