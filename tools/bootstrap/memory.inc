@@ -2,10 +2,11 @@
    references are checked before printing. Only constant ABI symbols are
    emitted. Rebuilding both documents also checks every redundant field. */
 enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY, M4_BOOL };
-enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12 };
+enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13 };
 struct m4_op {
-    char id[64], opcode[24], x[80], y[80], callee[64];
-    unsigned kind, first, second, callee_index, arg2tag;
+    char id[64], opcode[24], x[80], y[80], z[80], callee[64];
+    unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc;
+    uint64_t value;
 };
 struct m4 {
     char module[64], param[3][64], result[80];
@@ -314,13 +315,24 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         if (v->kind==M4_CALL) {
-            if (source) emit_fnode(body,64,v->id,"u64",v->opcode);
+            if (source) emit_fnode(body,64,v->id,m4_types[v->result_tag],v->opcode);
             else if (i) emit_fnode(body,29);
             emit_fnode(body,127,v->callee);
             if (!source) emit_fnode(body,62,v->id);
-            emit_fnode(body,128,v->x,key,ref,v->y,key,source ? m4_types[v->arg2tag] : hashes[v->arg2tag]);
-            if (!source) emit_fnode(body,55,v->opcode,hashes[M4_NUM]);
+            if (v->argc==3) emit_fnode(body,144,v->x,key,ref,v->y,key,ref,v->z,key,num);
+            else emit_fnode(body,128,v->x,key,ref,v->y,key,source ? m4_types[v->arg2tag] : hashes[v->arg2tag]);
+            if (!source) emit_fnode(body,55,v->opcode,hashes[v->result_tag]);
             emit_fnode(body,129,source ? "\n" : "");
+            continue;
+        }
+        if (v->kind==M4_CONST) {
+            if (source) emit_fnode(body,64,v->id,"u64",v->opcode);
+            else if (i) emit_fnode(body,29);
+            emit_fnode(body,63,"","\"effects\":[],");
+            if (!source) emit_fnode(body,62,v->id);
+            emit_fnode(body,146,(unsigned long long)v->value,key,num);
+            if (!source) emit_fnode(body,55,v->opcode,hashes[M4_NUM]);
+            emit_fnode(body,54,"",source ? "\n" : "");
             continue;
         }
         uint64_t plan=ailig_module_main(519,v->kind,!!m->array);
@@ -495,7 +507,7 @@ struct borrowed_block {
 };
 struct borrowed_path {
     char module[64], name[64];
-    unsigned count, unit, boolean, frame;
+    unsigned count, unit, boolean, frame, result_tag, return_origins;
     struct borrowed_block blocks[PATH_MAX];
 };
 
@@ -559,7 +571,11 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
         else if (!strncmp(line,"fn ",3)) {
             if (p || mod->count==mod->capacity) return 0;
             p=&mod->paths[mod->count++];
-            if (scan_fields(line,"fn %63s",p->name)!=1) return 0;
+            char type[8];
+            const char *result=strstr(line,"\"result\":\"");
+            if (scan_fields(line,"fn %63s",p->name)!=1 || !result ||
+                scan_fields(result+10,"%7[^\"]",type)!=1) return 0;
+            p->result_tag=borrowed_tag(type);
         } else if (!strcmp(line,"end")) {
             if (b || !p || !p->count) return 0;
             p=NULL;
@@ -585,10 +601,19 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
                 const char *callee=strstr(line,"\"callee\":\"");
                 if (!callee || scan_fields(callee+10,"%63[^\"]",v->callee)!=1) return 0;
             }
-            const char *x=strstr(line,"\"source\":\"");
-            if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
-            const char *y=strstr(x+10,"\"source\":\"");
-            if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
+            if (!strcmp(v->opcode,"const.value")) {
+                const char *literal=strstr(line,"\"literal\":");
+                if (!literal) return 0;
+                literal+=10;
+                if (!m4_number(&literal,&v->value)) return 0;
+            } else {
+                const char *x=strstr(line,"\"source\":\"");
+                if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
+                const char *y=strstr(x+10,"\"source\":\"");
+                if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
+                const char *z=y ? strstr(y+10,"\"source\":\"") : NULL;
+                if (z && scan_fields(z+10,"%79[^\"]",v->z)!=1) return 0;
+            }
         } else if (b && !strncmp(line,"jump ",5)) {
             b->count=1;
             if (!borrowed_source_edge(&b->edges[0],line+5)) return 0;
@@ -610,6 +635,19 @@ static int borrowed_decode_path(struct borrowed_path *p,node root,node body) {
     node blocks=member(body,"blocks");
     if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_MAX ||
         !m4_copy(p->name,64,str_field(body,"function"))) return 0;
+    node api=member(root,"interface"), funcs=member(api,"functions"), desc=member(api,"types");
+    if (!array_node(funcs) || !array_node(desc)) return 0;
+    const char *hash=NULL;
+    for (node f=funcs+1;f<cj_end(funcs);f=cj_next(f,cj_end(funcs)))
+        if (!strcmp(str_field(f,"name"),p->name)) hash=str_field(f,"type_sha256");
+    if (!hash) return 0;
+    for (node d=desc+1;d<cj_end(desc);d=cj_next(d,cj_end(desc))) {
+        if (strcmp(str_field(d,"type_sha256"),hash)) continue;
+        node result=member(member(d,"type"),"result");
+        p->result_tag=!strcmp(str_field(result,"kind"),"reference") ? M4_REF :
+            !strcmp(str_field(result,"name"),"u64") ? M4_NUM : 0;
+    }
+    if (!p->result_tag) return 0;
     for (node n=blocks+1;n<cj_end(blocks);n=cj_next(n,cj_end(blocks))) {
         struct borrowed_block *b=&p->blocks[p->count++];
         node params=member(n,"parameters"), ops=member(n,"operations"), term=member(n,"terminator");
@@ -625,11 +663,16 @@ static int borrowed_decode_path(struct borrowed_path *p,node root,node body) {
             struct m4_op *v=&b->m.ops[b->m.count++];
             node args=member(op,"inputs");
             if (!array_node(args) || !m4_copy(v->id,64,str_field(op,"id")) ||
-                !m4_copy(v->opcode,24,str_field(op,"op")) ||
-                !m4_copy(v->x,80,str_field(m4_item(args,0),"source"))) return 0;
-            if (cj_count(args)==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
-            if (!strcmp(v->opcode,"call.memory") &&
-                !m4_copy(v->callee,64,str_field(op,"callee"))) return 0;
+                !m4_copy(v->opcode,24,str_field(op,"op"))) return 0;
+            if (!strcmp(v->opcode,"const.value")) {
+                if (cj_count(args)!=1 || !cir_literal(member(m4_item(args,0),"literal"),T_U64,&v->value)) return 0;
+            } else {
+                if (!m4_copy(v->x,80,str_field(m4_item(args,0),"source"))) return 0;
+                if (cj_count(args)>=2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
+                if (cj_count(args)>=3 && !m4_copy(v->z,80,str_field(m4_item(args,2),"source"))) return 0;
+                if (!strcmp(v->opcode,"call.memory") &&
+                    !m4_copy(v->callee,64,str_field(op,"callee"))) return 0;
+            }
         }
         const char *kind=str_field(term,"kind");
         if (!strcmp(kind,"jump")) {
@@ -661,9 +704,10 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
 
 static int borrowed_signature(const struct borrowed_path *p) {
     const struct borrowed_block *b=&p->blocks[0];
-    return b->tags[0]==M4_REF &&
+    return (p->result_tag==M4_NUM || (p->result_tag==M4_REF && strcmp(p->name,"main"))) &&
+        b->tags[0]==M4_REF &&
         ((b->arity==2 && (b->tags[1]==M4_REF || b->tags[1]==M4_NUM)) ||
-         (b->arity==3 && !strcmp(p->name,"main") && b->tags[1]==M4_REF && b->tags[2]==M4_NUM));
+         (b->arity==3 && b->tags[1]==M4_REF && b->tags[2]==M4_NUM));
 }
 
 static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *calls) {
@@ -691,6 +735,11 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             struct m4_op *v=&m->ops[i];
             if (!m4_valid_name(v->id) || !strcmp(v->id,"param") ||
                 m4_search(m,v->id,strlen(v->id),arity,arity+i)!=M4_MAX+2) return 0;
+            if (!strcmp(v->opcode,"const.value")) {
+                if (*v->x || *v->y || *v->z || !slot_store(types,i+arity,M4_NUM)) return 0;
+                v->kind=M4_CONST;
+                continue;
+            }
             v->first=m4_find(m,v->x,i);
             v->second=m4_find(m,v->y,i);
             if (v->first>=i+arity || (*v->y && v->second>=i+arity)) return 0;
@@ -703,12 +752,18 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             if (!strcmp(v->opcode,"call.memory")) {
                 unsigned callee=0;
                 while (callee<mod->count && strcmp(v->callee,mod->paths[callee].name)) callee++;
-                if (callee==mod->count || callee==f || mod->paths[callee].blocks[0].arity!=2) return 0;
-                unsigned second=mod->paths[callee].blocks[0].tags[1];
+                if (callee==mod->count || callee==f) return 0;
+                const struct borrowed_path *target=&mod->paths[callee];
+                unsigned second=target->blocks[0].tags[1];
+                v->argc=target->blocks[0].arity;
                 if (left!=M4_REF || right!=second || (second==M4_REF && v->first==v->second)) return 0;
+                if (v->argc==3) {
+                    v->third=m4_find(m,v->z,i);
+                    if (v->third>=i+arity || ailig_slot_read(types,v->third)!=M4_NUM) return 0;
+                } else if (*v->z) return 0;
                 v->kind=M4_CALL; v->callee_index=callee; v->arg2tag=second;
                 *calls|=1u<<callee;
-                result=M4_NUM;
+                result=v->result_tag=target->result_tag;
             } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
                 if (left!=M4_NUM || right!=M4_NUM || (v->kind!=M4_ADD && !p->boolean)) return 0;
                 result=v->kind==M4_ADD ? M4_NUM : M4_BOOL;
@@ -744,7 +799,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             }
         } else {
             m->ret=m4_find(m,m->result,m->count);
-            if (m->ret>=m->count+arity || ailig_slot_read(types,m->ret)!=M4_NUM) return 0;
+            if (m->ret>=m->count+arity || ailig_slot_read(types,m->ret)!=p->result_tag) return 0;
         }
     }
     /* Bounded transitive closure. Edges may go backwards in lexical order,
@@ -757,6 +812,63 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
     if ((reach[0]|1u)!=(1u<<p->count)-1) return 0;
     p->frame=(8*slots+7)/16*16+8;
     return p->frame<=4096;
+}
+
+/* A block's distinct input loans are fresh symbolic origins. Propagate
+   entry-origin masks separately: this preserves correlation at joins while
+   still conservatively summarizing every possible returned argument. */
+static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
+    struct borrowed_path *p=&mod->paths[f];
+    unsigned preds[PATH_MAX]={0}, incoming[PATH_MAX][PATH_PORTS]={{0}};
+    for (unsigned j=0;j<p->count;j++)
+        for (unsigned k=0;k<p->blocks[j].count;k++)
+            preds[p->blocks[j].edges[k].target_index]|=1u<<j;
+    for (unsigned i=0;i<p->blocks[0].arity;i++)
+        if (p->blocks[0].tags[i]==M4_REF) incoming[0][i]=1u<<i;
+    unsigned done=0, returned=0;
+    for (unsigned step=0;step<p->count;step++) {
+        unsigned j=0;
+        while (j<p->count && ((done&(1u<<j)) || (preds[j]&~done))) j++;
+        if (j==p->count) return 0;
+        const struct borrowed_block *b=&p->blocks[j];
+        const struct m4 *m=&b->m;
+        unsigned local[M4_MAX+2]={0}, roots[M4_MAX+2]={0};
+        for (unsigned i=0;i<b->arity;i++) if (b->tags[i]==M4_REF) {
+            local[i]=1u<<i; roots[i]=incoming[j][i];
+            if (!roots[i]) return 0;
+        }
+        for (unsigned i=0;i<m->count;i++) {
+            const struct m4_op *v=&m->ops[i];
+            if (v->kind!=M4_CALL) continue;
+            unsigned left=local[v->first], right=v->arg2tag==M4_REF ? local[v->second] : 0;
+            if (!left || (v->arg2tag==M4_REF && (!right || (left&right)))) return 0;
+            if (v->result_tag==M4_REF) {
+                unsigned mask=mod->paths[v->callee_index].return_origins;
+                unsigned rhs=v->arg2tag==M4_REF ? roots[v->second] : 0;
+                local[i+b->arity]=(unsigned)ailig_module_main(927,mask,left|(right<<8));
+                roots[i+b->arity]=(unsigned)ailig_module_main(927,mask,roots[v->first]|(rhs<<8));
+                if (!local[i+b->arity] || !roots[i+b->arity]) return 0;
+            }
+        }
+        for (unsigned k=0;k<b->count;k++) {
+            const struct borrowed_edge *e=&b->edges[k];
+            const struct borrowed_block *next=&p->blocks[e->target_index];
+            unsigned seen=0;
+            for (unsigned i=0;i<e->arity;i++) if (next->tags[i]==M4_REF) {
+                unsigned slot=e->slots[i], mask=local[slot];
+                if (!mask || (seen&mask)) return 0;
+                seen|=mask;
+                incoming[e->target_index][i]|=roots[slot];
+            }
+        }
+        if (!b->count && p->result_tag==M4_REF) {
+            if (!roots[m->ret]) return 0;
+            returned|=roots[m->ret];
+        }
+        done|=1u<<j;
+    }
+    p->return_origins=returned;
+    return p->result_tag!=M4_REF || returned!=0;
 }
 
 static int borrowed_check(struct borrowed_module *mod) {
@@ -777,6 +889,13 @@ static int borrowed_check(struct borrowed_module *mod) {
             if (calls[j]&(1u<<k)) calls[j]|=calls[k];
     for (unsigned j=0;j<mod->count;j++)
         if (calls[j]&(1u<<j)) return 0;
+    unsigned done=0;
+    for (unsigned step=0;step<mod->count;step++) {
+        unsigned f=0;
+        while (f<mod->count && ((done&(1u<<f)) || (calls[f]&~done))) f++;
+        if (f==mod->count || !borrowed_provenance(mod,f)) return 0;
+        done|=1u<<f;
+    }
     return 1;
 }
 
@@ -793,8 +912,9 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
     struct json_buf body={0};
     const unsigned second=p->blocks[0].tags[1];
     if (source) {
-        if (p->blocks[0].arity==3) emit_fnode(&body,139,p->name,"true");
-        else emit_fnode(&body,123,p->name,!strcmp(p->name,"main") ? "true" : "false",m4_types[second]);
+        const char *exported=!strcmp(p->name,"main") ? "true" : "false";
+        if (p->blocks[0].arity==3) emit_fnode(&body,142,p->name,exported,m4_types[p->result_tag]);
+        else emit_fnode(&body,141,p->name,exported,m4_types[second],m4_types[p->result_tag]);
     }
     for (unsigned j=0;j<p->count;j++) {
         const struct borrowed_block *b=&p->blocks[j];
@@ -826,8 +946,8 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
             emit_fnode(&body,source ? 94 : 96);
             borrowed_encode_args(&body,p,&b->edges[0],source,hashes);
             emit_fnode(&body,source ? 95 : 97,b->edges[0].target);
-        } else if (source) emit_fnode(&body,106,m->result);
-        else emit_fnode(&body,118,m->result,hashes[M4_NUM]);
+        } else if (source) emit_fnode(&body,143,m->result,m4_types[p->result_tag]);
+        else emit_fnode(&body,118,m->result,hashes[p->result_tag]);
     }
     if (source) emit_fnode(&body,108);
     else {
@@ -873,8 +993,9 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
             struct cir_type *t=&types[count];
             sorted[count++]=t;
             type_begin(&t->json,DOC_MEMORY);
-            if (p->blocks[0].arity==3) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,M4_U);
-            else emit_fnode(&t->json,79,M4_R,p->blocks[0].tags[1]==M4_REF ? M4_R : M4_U,M4_U);
+            const char *result=p->result_tag==M4_REF ? M4_R : M4_U;
+            if (p->blocks[0].arity==3) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,result);
+            else emit_fnode(&t->json,79,M4_R,p->blocks[0].tags[1]==M4_REF ? M4_R : M4_U,result);
             type_end(t);
             emit_fnode(&api,125,i ? "," : "", i==mod->entry ? "true" : "false",p->name,t->hash);
         }
@@ -925,7 +1046,10 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
             if (v->kind==M4_CALL) {
                 char callee[32];
                 borrowed_symbol(callee,sizeof callee,mod,v->callee_index);
-                emit_fnode(out,135,first,second,callee,dst);
+                if (v->argc==3) emit_fnode(out,145,first,second,8*(b->base+v->third),callee,dst);
+                else emit_fnode(out,135,first,second,callee,dst);
+            } else if (v->kind==M4_CONST) {
+                emit_fnode(out,37,(unsigned long long)v->value,dst);
             } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
                 emit_fnode(out,44,first);
                 if (v->kind==M4_ADD) emit_amd64(out,5,"addq",second);
@@ -974,16 +1098,24 @@ static int borrowed_route(const char *data,size_t length,node root) {
     if (root) {
         node blocks=member(m4_item(member(root,"bodies"),0),"blocks");
         if (array_node(blocks) && cj_count(blocks)>1) return 1;
-        node param=m4_item(member(m4_item(blocks,0),"parameters"),1);
-        return borrowed_hash_tag(root,str_field(param,"type_sha256"))==M4_REF;
+        node params=member(m4_item(blocks,0),"parameters"), param=m4_item(params,1);
+        if (borrowed_hash_tag(root,str_field(param,"type_sha256"))==M4_REF) return 1;
+        if (borrowed_hash_tag(root,str_field(m4_item(params,0),"type_sha256"))==M4_REF) {
+            node ops=member(m4_item(blocks,0),"operations");
+            if (array_node(ops)) for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops)))
+                if (!strcmp(str_field(op,"op"),"const.value")) return 1;
+        }
+        return 0;
     }
-    unsigned blocks=0;
+    unsigned blocks=0, scalar_ref=0, constant=0;
     for (size_t i=0;i<length;i++) {
         if (data[i]=='\n' && length-i>=7 && !memcmp(data+i,"\nblock ",7) && ++blocks>1) return 1;
         if (length-i>=13 && !memcmp(data+i,"[\"ref\",\"ref\"]",13)) return 1;
         if (length-i>=19 && !memcmp(data+i,"[\"ref\",\"ref\",\"u64\"]",19)) return 1;
+        if (length-i>=13 && !memcmp(data+i,"[\"ref\",\"u64\"]",13)) scalar_ref=1;
+        if (length-i>=15 && !memcmp(data+i," = const.value ",15)) constant=1;
     }
-    return 0;
+    return scalar_ref && constant;
 }
 
 #include "records.inc"

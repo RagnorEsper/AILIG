@@ -1869,3 +1869,26 @@ escalar, sem escapar do empréstimo. A generalização exige análise
 interprocedural e iteração dinâmica exige evolução do CIR 0.4.
 Os três serviços C continuam presentes. Nenhum benchmark novo.
 Evidência: [native-borrowed-calls.txt](native-borrowed-calls.txt).
+
+## M10-B — Retorno de referências
+
+Callees de dois ou três argumentos agora retornam u64 ou uma
+referência única u64 derivada de empréstimos de entrada; main
+continua retornando u64. Análise de chamadas bottom-up, máscaras
+locais por bloco (distinct por caminho) e máscaras de origens
+possíveis de entrada (resumo) impedem aliases simultâneos em
+chamadas ou arestas, mesmo com nomes SSA diferentes. A ação 927
+substitui origens de retorno por argumentos concretos; 511 oferece
+formatos 141–146. const.value u64 é suportado. Sem move/free,
+alocação própria, origens alheias aos parâmetros ou ciclos.
+
+cell_mark, 13º auxiliar compilado, migra marcação de descritores e
+incremento de contador no check_interface. mark retorna o loan do
+contador, main lê esse valor. borrowed_return, borrowed_select,
+borrowed_distinct e demais casos promovidos passam. O gate integral
+agora falha em borrowed_owned (CIR hosted válido, mem.alloc/mem.free
+em DAG de empréstimos não emitidos). borrowed_scratch funciona com
+scratch fornecido pelo chamador, não é alocação própria. Iteração
+dinâmica exige evolução do contrato acíclico CIR 0.4.
+Os três serviços C continuam presentes; M10 não concluído.
+Evidência: [native-borrowed-returns.txt](native-borrowed-returns.txt).

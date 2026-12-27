@@ -33,16 +33,17 @@ def exercise_paths(reader):
     """Execute code emitted by the native reader, not the Python oracle."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        for name in ("borrowed_cfg", "borrowed_swap", "two_borrows", "borrowed_branch", "borrowed_join", "borrowed_repeat", "borrowed_call", "borrowed_chain", "borrowed_load"):
+        for name in ("borrowed_cfg", "borrowed_swap", "two_borrows", "borrowed_branch", "borrowed_join", "borrowed_repeat", "borrowed_call", "borrowed_chain", "borrowed_load", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch"):
             source = ROOT / f"tools/bootstrap/fixtures/gaps/{name}.ailig"
             result = run(reader, "--asm", source.read_bytes())
             if result.returncode:
                 raise AssertionError(name)
             (root / f"{name}.s").write_bytes(result.stdout.replace(b"ailig_entry", name.encode()))
-        result = run(reader, "--asm", (ROOT / "bootstrap/storage/cell_start.ailig").read_bytes())
-        if result.returncode:
-            raise AssertionError("cell_start")
-        (root / "cell_start.s").write_bytes(result.stdout.replace(b"ailig_entry", b"cell_start"))
+        for name in ("cell_start", "cell_mark"):
+            result = run(reader, "--asm", (ROOT / f"bootstrap/storage/{name}.ailig").read_bytes())
+            if result.returncode:
+                raise AssertionError(name)
+            (root / f"{name}.s").write_bytes(result.stdout.replace(b"ailig_entry", name.encode()))
         (root / "test.c").write_text(r"""
 #include <stdint.h>
 extern uint64_t borrowed_cfg(uint64_t *,uint64_t);
@@ -55,6 +56,12 @@ extern uint64_t borrowed_call(uint64_t *,uint64_t);
 extern uint64_t borrowed_chain(uint64_t *,uint64_t *);
 extern uint64_t borrowed_load(uint64_t *,uint64_t);
 extern uint64_t cell_start(uint64_t *,uint64_t *,uint64_t);
+extern uint64_t cell_mark(uint64_t *,uint64_t *,uint64_t);
+extern uint64_t borrowed_return(uint64_t *,uint64_t);
+extern uint64_t borrowed_select(uint64_t *,uint64_t *,uint64_t);
+extern uint64_t borrowed_distinct(uint64_t *,uint64_t *);
+extern uint64_t borrowed_const(uint64_t *,uint64_t);
+extern uint64_t borrowed_scratch(uint64_t *,uint64_t *,uint64_t);
 int main(int argc,char **argv) {
     uint64_t a=UINT64_MAX,b=71;
     if (argc>1) {
@@ -67,6 +74,9 @@ int main(int argc,char **argv) {
         case 'f': borrowed_chain(&a,&a); break;
         case 'g': cell_start(&a,&a,1); break;
         case 'h': cell_start(&a,0,1); break;
+        case 'i': cell_mark(&a,&a,1); break;
+        case 'j': borrowed_select(&a,&a,1); break;
+        case 'k': borrowed_return(0,1); break;
         }
         return 2;
     }
@@ -86,16 +96,27 @@ int main(int argc,char **argv) {
     if (borrowed_chain(&a,&b)!=3 || a!=3 || b!=2) return 9;
     if (borrowed_load(&a,0)!=3 || a!=3) return 10;
     if (cell_start(&a,&b,UINT64_MAX)!=UINT64_MAX || a!=UINT64_MAX || b!=UINT64_MAX) return 11;
+    a=19; b=23;
+    if (borrowed_return(&a,7)!=19 || a!=19) return 12;
+    if (borrowed_distinct(&a,&b)!=42 || a!=19 || b!=23) return 13;
+    if (borrowed_select(&a,&b,0)!=23 || a!=19 || b!=0) return 14;
+    if (borrowed_select(&a,&b,7)!=19 || a!=7 || b!=0) return 15;
+    if (borrowed_const(&b,0)!=UINT64_MAX || b!=0) return 16;
+    b=UINT64_MAX;
+    if (cell_mark(&a,&b,7)!=UINT64_MAX || a!=7 || b!=UINT64_MAX) return 17;
+    if (cell_mark(&a,&b,8)!=0 || a!=8 || b!=0) return 18;
+    if (cell_mark(&a,&b,8)!=0 || a!=8 || b!=0) return 19;
+    if (borrowed_scratch(&a,&b,51)!=51 || a!=51 || b!=51) return 20;
     return 0;
 }
 """)
         subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-o", root / "test",
                         root / "test.c", *root.glob("*.s")], check=True)
         subprocess.run([root / "test"], check=True)
-        for arg in "abcdefgh":
+        for arg in "abcdefghijk":
             if subprocess.run([root / "test", arg], capture_output=True).returncode != -signal.SIGILL:
                 raise AssertionError(f"borrowed path trap {arg} did not fire")
-    print("PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested calls and eight terminal traps")
+    print("PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested reference returns, conditional counting and eleven terminal traps")
 
 
 def check(reader, supported_only=False):
@@ -129,9 +150,9 @@ def check(reader, supported_only=False):
     print("PASS: mixed source/CIR/assembly and re-signed negative")
 
     blocked = False
-    supported = {"borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start"}
+    supported = {"borrowed_cfg", "two_borrows", "cell_copy", "borrowed_swap", "borrowed_branch", "borrowed_join", "borrowed_repeat", "cell_replace", "borrowed_call", "borrowed_chain", "borrowed_load", "cell_start", "borrowed_return", "borrowed_select", "borrowed_distinct", "borrowed_const", "borrowed_scratch", "cell_mark"}
     fixtures = [*sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")),
-                ROOT / "bootstrap/storage/cell_copy.ailig", ROOT / "bootstrap/storage/cell_replace.ailig", ROOT / "bootstrap/storage/cell_start.ailig"]
+                ROOT / "bootstrap/storage/cell_copy.ailig", ROOT / "bootstrap/storage/cell_replace.ailig", ROOT / "bootstrap/storage/cell_start.ailig", ROOT / "bootstrap/storage/cell_mark.ailig"]
     for source in fixtures:
         if supported_only and source.stem not in supported:
             continue
@@ -275,6 +296,41 @@ def check(reader, supported_only=False):
         raise AssertionError("reference backend accepted five-function module")
     print("PASS: four-function call graph and five-function capacity rejection")
 
+    # Distinct SSA values can still be aliases through a reference-returning callee.
+    distinct = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_distinct.ailig").read_text()
+    definite = distinct.replace('"arg0001","source":"param:right","type":"ref"}],"ownership":"borrow"}\nreturn',
+                                '"arg0001","source":"param:left","type":"ref"}],"ownership":"borrow"}\nreturn')
+    if definite == distinct:
+        raise AssertionError("definite alias mutation did not apply")
+    select = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_select.ailig").read_text()
+    extra = ('let alias:ref = call.memory {"callee":"relay","effects":["memory"],"inputs":'
+             '[{"name":"arg0000","source":"view:value","type":"ref"},'
+             '{"name":"arg0001","source":"param:left","type":"ref"},'
+             '{"name":"arg0002","source":"param:value","type":"u64"}],"ownership":"borrow"}\n')
+    possible = select.replace('let old:u64 = ref.load',extra+'let old:u64 = ref.load',1)
+    # Both inputs to a new block refer to the same actual loan despite differing SSA names.
+    start = distinct.index('let result:u64 = call.memory')
+    end = distinct.index('fn sum',start)
+    edge = ('jump {"arguments":[{"source":"param:left","type":"ref"},'
+            '{"source":"view:value","type":"ref"}],"target":"work"}\nendblock\n'
+            'block work = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]\n'
+            'let result:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference",'
+            '"source":"param:right","type":"ref"}]}\n'
+            'return {"value":{"source":"result:value","type":"u64"}}\nendblock\nend\n')
+    aliased_edge = distinct[:start]+edge+distinct[end:]
+    for kind, source in (("definite call",definite), ("possible call",possible), ("edge",aliased_edge)):
+        data=source.encode()
+        raw=canonical_bytes(g_memory_0_4.compile(source))
+        for mode,value in (("--validate",data),("--cir",data),("--check-cir",raw),("--asm",data),("--asm-cir",raw)):
+            if run(reader,mode,value).returncode!=1:
+                raise AssertionError(f"accepted returned-loan alias: {kind} {mode}")
+        try:
+            assembly(raw)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"reference backend accepted returned-loan alias: {kind}")
+    print("PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes")
     exercise_paths(reader)
     return int(blocked)
 

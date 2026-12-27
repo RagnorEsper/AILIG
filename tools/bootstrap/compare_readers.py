@@ -149,6 +149,7 @@ def main():
                         help="exclude cell_add for a reader before mixed memory arithmetic")
     parser.add_argument("--legacy-copy", action="store_true",
                         help="exclude cell_copy for a reader before borrowed paths")
+    parser.add_argument("--legacy-return", action="store_true", help="exclude cell_mark before reference returns")
     parser.add_argument("--legacy-call", action="store_true", help="exclude cell_start before borrowed calls")
     parser.add_argument("--legacy-replace", action="store_true",
                         help="exclude cell_replace for a reader before borrowed DAGs")
@@ -167,13 +168,15 @@ def main():
         fixtures = [p for p in fixtures if p.stem not in
                     {"cell8_read", "cell8_write", "cell32_read", "cell32_write"}]
     if args.legacy_add or args.legacy_storage:
-        fixtures = [p for p in fixtures if p.stem not in {"cell_add", "cell_copy", "cell_replace", "cell_start"}]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_add", "cell_copy", "cell_replace", "cell_start", "cell_mark"}]
     if args.legacy_copy:
-        fixtures = [p for p in fixtures if p.stem not in {"cell_copy", "cell_replace", "cell_start"}]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_copy", "cell_replace", "cell_start", "cell_mark"}]
     if args.legacy_replace:
-        fixtures = [p for p in fixtures if p.stem not in {"cell_replace", "cell_start"}]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_replace", "cell_start", "cell_mark"}]
     if args.legacy_call:
-        fixtures = [p for p in fixtures if p.stem != "cell_start"]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_start", "cell_mark"}]
+    if args.legacy_return:
+        fixtures = [p for p in fixtures if p.stem != "cell_mark"]
     components = ("lexeme", "declaration", "module", "value", "graph", "flow")
     sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
     for path in sources:

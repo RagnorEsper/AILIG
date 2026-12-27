@@ -1,0 +1,70 @@
+2026-12-27 | Linux x86-64 | base 5a5b95a
+M10-B: bounded reference returns, provenance substitution, conditional counter.
+Pinned M9 inner ZIP SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reproduce:
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip INPUTS
+sh tools/bootstrap/from_m9.sh INPUTS BUILD
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD --readers-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader --supported-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader
+
+Five reader binaries (stage1, two clean runs of stages 2/3):
+fff4db4963de9d1f4451e075b05f37f3ea7eab158fd3033e670afc8a8611c21b
+PASS: two clean runs, stages 2 and 3 identical
+PASS: M9 inputs and stages 1, 2, 3 identical in both runs
+Each reader passed six reconstruction modules and rejected a cycle.
+
+Composition: identical supported results on all five readers:
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_branch: native 5/5 modes accepted
+borrowed_call: native 5/5 modes accepted
+borrowed_cfg: native 5/5 modes accepted
+borrowed_chain: native 5/5 modes accepted
+borrowed_const: native 5/5 modes accepted
+borrowed_distinct: native 5/5 modes accepted
+borrowed_join: native 5/5 modes accepted
+borrowed_load: native 5/5 modes accepted
+borrowed_repeat: native 5/5 modes accepted
+borrowed_return: native 5/5 modes accepted
+borrowed_scratch: native 5/5 modes accepted
+borrowed_select: native 5/5 modes accepted
+borrowed_swap: native 5/5 modes accepted
+two_borrows: native 5/5 modes accepted
+cell_copy: native 5/5 modes accepted
+cell_replace: native 5/5 modes accepted
+cell_start: native 5/5 modes accepted
+cell_mark: native 5/5 modes accepted
+PASS: all five unsigned comparators
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: eight-block chain and nine-block capacity rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected
+PASS: four-function call graph and five-function capacity rejection
+PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes
+PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested reference returns, conditional counting and eleven terminal traps
+
+Full gate: exit 1 by design, borrowed_owned valid hosted CIR:
+a4bd6f632acaff488b1bb76740beddd393731549dde915d29c3b8cd802b03df0
+Reference backend rejects: unsupported borrowed path operation.
+Native reader accepts 0/5 modes for borrowed_owned.
+Alternative borrowed_scratch passes five modes and execution with
+caller-provided storage; no ownership transfer or allocation.
+Dynamic cycles still violate CIR 0.4; fixed unrolling works.
+Borrowed_select CIR cc15cd3dc06433bf432bd82610f5b9e5072b7792f0a81c0349fd83eedfff48b8
+covers both possible origins through a nested call with swapped arguments.
+Cell_mark CIR c52a90cf8a04fb6c43d06832549698b386aed228061d9d3384a8111d1658193d
+updates descriptor and count only on change; wraparound and alias traps tested.
+Thirteen storage programs, five modes, five readers passed.
+Pinned M9 cannot emit loan helpers, as expected.
+Five BufferTests; test_json (256 provenance substitution combinations),
+test_arena passed. Native output allocation test on cell_mark:
+100 owned + 89 borrowed allocation failures checked.
+Inventory and normative matrix verified.
+Full static reader nm -u: empty. Host-less link requires:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Prior CI 5a5b95a: 11 successful workflows; bootstrap cancelled:
+13 successful jobs, test_module job 161260844203 cancelled at 15-minute
+job limit while executing tests (logs inspected). Timeout for this
+suite alone is now 35 minutes, no test removed. New CI pending.
+No benchmarks, no independent replay or claim of full self-hosting.

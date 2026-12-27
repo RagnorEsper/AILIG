@@ -141,4 +141,10 @@ static const char *const freestanding_formats[]={
         ".Lailig_entry_fn%u", /* 138 */
         "fn %s = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":%s,\"parameters\":[\"ref\",\"ref\",\"u64\"],\"result\":\"u64\"}\n", /* 139 */
         "{\"abi\":\"ailig\",\"effects\":[\"memory\"],\"kind\":\"function\",\"parameters\":[%s,%s,%s],\"result\":%s}", /* 140 */
+        "fn %s = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":%s,\"parameters\":[\"ref\",\"%s\"],\"result\":\"%s\"}\n", /* 141 */
+        "fn %s = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":%s,\"parameters\":[\"ref\",\"ref\",\"u64\"],\"result\":\"%s\"}\n", /* 142 */
+        "return {\"value\":{\"source\":\"%s\",\"type\":\"%s\"}}\nendblock\n", /* 143 */
+        "\"inputs\":[{\"name\":\"arg0000\",\"source\":\"%s\",\"%s\":\"%s\"},{\"name\":\"arg0001\",\"source\":\"%s\",\"%s\":\"%s\"},{\"name\":\"arg0002\",\"source\":\"%s\",\"%s\":\"%s\"}]", /* 144 */
+        "    movq %u(%%rsp), %%rdi\n    movq %u(%%rsp), %%rsi\n    movq %u(%%rsp), %%rdx\n    call %s\n    movq %%rax, %u(%%rsp)\n", /* 145 */
+        "\"inputs\":[{\"literal\":%llu,\"name\":\"literal\",\"%s\":\"%s\"}]", /* 146 */
     };

@@ -156,29 +156,35 @@ Desempenho medido em CPU local, não promoção: ver
 bootstrap/native-composition-performance.txt. Avaliação atual
 permitida; otimização profunda continua no M10.1.
 
-## 2026-12-27 — M10-B: chamadas diretas com empréstimos
+## 2026-12-27 — M10-B: retorno de referências e proveniência
 
-Até quatro funções ordenadas, main como única exportação, duas assinaturas
-de chamada (ref,u64)/(ref,ref) -> u64 e main adicional (ref,ref,u64).
-Identidades canônicas de cada corpo e interface completa; ação 511
-formatos 123–140. Cada função tem DAG de até oito blocos e frame <=4096
-bytes. Chamadas AMD64 diretas com slots de frame distintos, ABI alinhada,
-validação de loans distintos e rejeição de callgraph cíclico. Apenas
-ownership borrow e retorno u64; nenhuma referência de resultado, move,
-alocação, chamadas indiretas ou ciclo. O C ainda coordena o grafo,
-extração, verificação e materialização; não é autonomia plena.
-cell_start é o 12º auxiliar compilado, com duas chamadas internas reais
-para atualizar os campos block/function no layout_add; substitui
-cell_write + cell_copy nesse caminho. cell_copy permanece disponível.
-Gate promove borrowed_call, borrowed_chain (quatro funções e duas
-assinaturas), borrowed_load (alternativa escalar) e cell_start.
-Gate integral agora falha em borrowed_return: CIR válido, ambos
-backends recusam referência retornada. A leitura equivalente pode
-retornar u64 em vez de exportar o loan; generalização exige análise
-interprocedural de proveniência e reempréstimo. Ciclos seguem proibidos
-pelo CIR 0.4; evolução versionada necessária para iteração dinâmica.
-Próximo: ampliar assinaturas e retorno de referências com proveniência,
-iteração limitada, depois percursos restantes. Permanecem layout_*
-(layout_freestanding_source, layout_process_cir, layout_validate_tokens).
-Sem benchmarks nesta etapa. M10 aberto; otimização profunda no M10.1.
-Evidência: bootstrap/native-borrowed-calls.txt.
+Até quatro funções e oito blocos acíclicos por corpo, com chamadas
+borrow de dois ou três argumentos, assinaturas (ref,u64), (ref,ref)
+e (ref,ref,u64). Callees retornam u64 ou ref, main continua retornando
+u64. A análise bottom-up propaga origens possíveis dos parâmetros,
+com máscaras locais distintas por caminho e máscaras globais de
+retorno; ação 927 substitui as origens pelos argumentos reais.
+Aliases de um mesmo loan (mesmo com identificadores SSA distintos)
+são rejeitados em chamadas/arestas. Não há referências novas,
+movimento, alocação ou escape além dos parâmetros emprestados.
+Ação 511 formatos 141–146; const.value u64 e chamadas de três
+argumentos. cell_mark é o 13º auxiliar compilado; substitui a
+comparação/escrita condicional e incremento de descritores em
+check_interface, com retorno de ref de mark e leitura em main.
+cell_replace e cell_start permanecem disponíveis.
+Gate promove borrowed_return, borrowed_select (origem variável
+aninhada), borrowed_distinct, borrowed_const, borrowed_scratch e
+cell_mark. Retorno de referências resolvido neste recorte.
+Gate integral agora falha em borrowed_owned: CIR válido, alocação
+stack/revogação em DAG de empréstimos ainda não suportada; alternativa
+borrowed_scratch funciona com armazenamento externo fornecido pelo
+chamador, não substitui alocação própria. Ciclos proibidos pelo CIR
+0.4; desdobramento fixo funciona. Próximo: ownership, revogação e
+não escape de memória própria, mais portas, iteração versionada.
+Permanecem layout_freestanding_source, layout_process_cir e
+layout_validate_tokens; a coordenação física ainda depende de C.
+M10 aberto; sem benchmarks; otimização profunda no M10.1.
+CI anterior: 11 workflows aprovados, bootstrap cancelado por timeout
+no job test_module; os demais 13 jobs bootstrap aprovados. Aumentado
+somente o timeout desse job de 15 para 35 minutos, sem remover testes.
+Evidência: bootstrap/native-borrowed-returns.txt.

@@ -1,0 +1,26 @@
+ailig memory 0.4
+module bootstrap.borroweddistinct
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+fn first = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref"],"result":"ref"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+let unused:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:left","type":"ref"}]}
+return {"value":{"source":"param:left","type":"ref"}}
+endblock
+end
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref"],"result":"u64"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+let view:ref = call.memory {"callee":"first","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:left","type":"ref"},{"name":"arg0001","source":"param:right","type":"ref"}],"ownership":"borrow"}
+let result:u64 = call.memory {"callee":"sum","effects":["memory"],"inputs":[{"name":"arg0000","source":"view:value","type":"ref"},{"name":"arg0001","source":"param:right","type":"ref"}],"ownership":"borrow"}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+end
+fn sum = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref"],"result":"u64"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+let a:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:left","type":"ref"}]}
+let b:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:right","type":"ref"}]}
+let sum:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"a:value","type":"u64"},{"name":"right","source":"b:value","type":"u64"}]}
+return {"value":{"source":"sum:value","type":"u64"}}
+endblock
+end

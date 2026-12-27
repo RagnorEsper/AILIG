@@ -479,24 +479,26 @@ Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, c
 rotas de memória, layout de registros, máscara de padding e limites de offsets.
 A ação 911 e a extensão 519 admitem soma u64 entre valores de memória no
 recorte freestanding; cell_add transfere sete atualizações de contadores.
-O [gate de composição](bootstrap/README.md#m10-b--chamadas-com-empréstimos)
+O [gate de composição](bootstrap/README.md#m10-b--retorno-de-referências)
 admite DAGs de até oito blocos por função, três parâmetros internos,
 dois loans u64 únicos de entrada, cinco comparações unsigned, branches
-e junções com proveniências distintas por caminho. O recorte agora
-inclui até quatro funções, assinaturas (ref,u64) e (ref,ref) -> u64,
-entrada adicional (ref,ref,u64) -> u64 e chamadas diretas com borrow,
-sem recursão; identidades e interfaces são re-serializadas por corpo.
-A extensão da ação 511 fornece formatos 123–140. cell_start é o 12º
-auxiliar compilado, migra a inicialização de dois campos do controle de
-linhas usando duas chamadas AILIG internas. A atualização condicional
-cell_replace e os demais auxiliares permanecem disponíveis.
-O gate integral agora bloqueia retorno de referência por call.memory
-(borrowed_return); o caso de leitura foi reescrito com retorno u64
-(borrowed_load), sem promover referências retornadas. Os ciclos
-continuam proibidos pelo CIR 0.4; repetição fixa desdobrada funciona.
-Priorizar análise interprocedural de proveniência para referências
-retornadas, mais assinaturas/portas e evolução versionada da iteração;
-depois percursos gerais de extração, resolução e materialização.
+e junções com proveniências distintas por caminho. Até quatro funções
+com assinaturas (ref,u64), (ref,ref) e (ref,ref,u64), chamadas diretas
+borrow sem recursão, retorno u64 na entrada e ref/u64 nas auxiliares.
+A ação 927 substitui origens de resultados por argumentos reais;
+máscaras locais preservam distinção por caminho, máscaras globais
+resumem as origens possíveis nos retornos. Rejeitar aliases mesmo com
+nomes SSA distintos em chamadas/arestas. A ação 511 fornece os
+formatos 141–146; const.value u64 também é executável no recorte.
+cell_mark é o 13º auxiliar compilado: migra marcação condicional do
+descritor e incremento do contador, com retorno interno de referência.
+O gate integral agora bloqueia mem.alloc/mem.free combinados com
+empréstimos (borrowed_owned); borrowed_scratch comprova alternativa
+com memória temporária externa fornecida pelo chamador, sem promover
+alocação própria. Ciclos seguem proibidos pelo CIR 0.4; desdobramento
+fixo funciona. Próximo: propriedade, revogação, não escape e layout
+de memória própria nos DAGs, mais portas e evolução versionada de
+iteração dinâmica; depois percursos gerais de extração e materialização.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

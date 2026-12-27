@@ -632,6 +632,12 @@ static int slot_access(void) {
         counters[0]!=11 || counters[2]!=33) return 0;
     if (ailig_cell_copy(counters,counters+1)!=UINT64_MAX || counters[0]!=UINT64_MAX || counters[2]!=33) return 0;
     const char *mixed="u64.add.wrapping";
+    for (unsigned mask=0;mask<4;mask++)
+        for (unsigned left=0;left<8;left++)
+            for (unsigned right=0;right<8;right++) {
+                unsigned expected=(mask&1 ? left : 0)|(mask&2 ? right : 0);
+                if (ailig_module_main(927,mask,left|(right<<8))!=expected) return 0;
+            }
     if (ailig_module_main(911,cir_word(mixed,8),cir_word(mixed+8,8))!=M4_ADD ||
         ailig_module_main(911,cir_word(mixed,8),cir_word(mixed+8,8)^1)) return 0;
     uint64_t plan=1|(3u<<8)|(1u<<16)|(4u<<24)|(UINT64_C(1)<<32)|(UINT64_C(4)<<40);

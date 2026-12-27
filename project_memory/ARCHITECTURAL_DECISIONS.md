@@ -359,3 +359,18 @@ bytes canônicos antes da emissão. Reuso posterior de loans no caller é
 válido neste recorte porque chamadas não retornam nem conservam loans.
 Não promover move, referência retornada ou ciclos: preservar o CIR
 0.4 e exigir análise de proveniência interprocedural antes de ampliar.
+
+## 2026-12-27 — Retornos de empréstimos, não propriedade
+
+**Decisão:** permitir resultados ref nas auxiliares, mas somente
+oriundos dos loans de entrada. Análise de DAG de chamadas bottom-up:
+cada bloco recebe loans comprovadamente distintos; máscaras locais
+detectam aliases introduzidos por chamadas, máscaras globais resumem
+as origens de parâmetros através das junções e a ação 927 substitui
+os argumentos reais. Uniões são conservadoras: uma possível
+interseção rejeita o uso conjunto. Reuso sequencial é admitido no
+recorte, sem free/escape/transporte de ownership. Main retorna u64.
+Alocação própria/revogação, mais portas e ciclos ficam pendentes;
+não relaxar o contrato CIR 0.4 e não confundir scratch externo com
+alocação nativa. Aumentar somente o timeout do job CI test_module,
+preservando todos os testes.

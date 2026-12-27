@@ -1,0 +1,34 @@
+ailig memory 0.4
+module bootstrap.borrowedselect
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"},{"name":"value","type":"u64"}]
+let view:ref = call.memory {"callee":"relay","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:left","type":"ref"},{"name":"arg0001","source":"param:right","type":"ref"},{"name":"arg0002","source":"param:value","type":"u64"}],"ownership":"borrow"}
+let old:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"view:value","type":"ref"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"view:value","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+return {"value":{"source":"old:value","type":"u64"}}
+endblock
+end
+fn relay = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"ref"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"},{"name":"value","type":"u64"}]
+let view:ref = call.memory {"callee":"select","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:right","type":"ref"},{"name":"arg0001","source":"param:left","type":"ref"},{"name":"arg0002","source":"param:value","type":"u64"}],"ownership":"borrow"}
+return {"value":{"source":"view:value","type":"ref"}}
+endblock
+end
+fn select = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"ref"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"},{"name":"value","type":"u64"}]
+let zero:u64 = const.value {"effects":[],"inputs":[{"literal":0,"name":"literal","type":"u64"}]}
+let equal:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"param:value","type":"u64"},{"name":"right","source":"zero:value","type":"u64"}]}
+branch {"condition":{"source":"equal:value","type":"bool"},"false_arguments":[{"source":"param:left","type":"ref"},{"source":"param:right","type":"ref"}],"false_target":"rightpath","true_arguments":[{"source":"param:left","type":"ref"},{"source":"param:right","type":"ref"}],"true_target":"leftpath"}
+endblock
+block leftpath = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+return {"value":{"source":"param:left","type":"ref"}}
+endblock
+block rightpath = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+return {"value":{"source":"param:right","type":"ref"}}
+endblock
+end

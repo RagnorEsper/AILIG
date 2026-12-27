@@ -1,0 +1,17 @@
+ailig memory 0.4
+module bootstrap.borrowedscratch
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"owned","type":"ref"},{"name":"value","type":"u64"}]
+let initialized:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:owned","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+jump {"arguments":[{"source":"param:cell","type":"ref"},{"source":"param:value","type":"u64"},{"source":"param:owned","type":"ref"}],"target":"work"}
+endblock
+block work = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"},{"name":"owned","type":"ref"}]
+let value:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:owned","type":"ref"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"value:value","type":"u64"}]}
+return {"value":{"source":"value:value","type":"u64"}}
+endblock
+end

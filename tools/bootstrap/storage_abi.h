@@ -12,6 +12,7 @@ static inline uint64_t ailig_slot_write(uint64_t *slots,uint64_t index,uint64_t 
 static inline uint64_t ailig_cell_read(const uint64_t *cell,uint64_t unused) { (void)unused; return *cell; }
 static inline uint64_t ailig_cell_write(uint64_t *cell,uint64_t value) { return *cell=value; }
 static inline uint64_t ailig_cell_replace(uint64_t *cell,uint64_t value) { uint64_t old=*cell; if (old!=value) *cell=value; return old; }
+static inline uint64_t ailig_cell_mark(uint64_t *cell,uint64_t *count,uint64_t value) { if (*cell!=value) {*cell=value; ++*count;} return *count; }
 static inline uint64_t ailig_cell_start(uint64_t *block,uint64_t *function,uint64_t row) { *block=row; *function=row; return row; }
 static inline uint64_t ailig_cell_copy(uint64_t *dst,const uint64_t *src) { return *dst=*src; }
 static inline uint64_t ailig_cell_add(uint64_t *cell,uint64_t delta) { return *cell+=delta; }
@@ -25,6 +26,7 @@ extern uint64_t ailig_slot_write(uint64_t *,uint64_t,uint64_t);
 extern uint64_t ailig_cell_read(const uint64_t *,uint64_t);
 extern uint64_t ailig_cell_write(uint64_t *,uint64_t);
 extern uint64_t ailig_cell_replace(uint64_t *,uint64_t);
+extern uint64_t ailig_cell_mark(uint64_t *,uint64_t *,uint64_t);
 extern uint64_t ailig_cell_start(uint64_t *,uint64_t *,uint64_t);
 extern uint64_t ailig_cell_copy(uint64_t *,const uint64_t *);
 extern uint64_t ailig_cell_add(uint64_t *,uint64_t);

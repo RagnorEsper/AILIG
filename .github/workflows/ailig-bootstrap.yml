@@ -33,7 +33,8 @@ jobs:
           - tools.bootstrap.test_body.BodyTests.test_casts
           - tools.bootstrap.test_body.BodyTests.test_calls
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The differential module interpreter reloads the growing bootstrap image.
+    timeout-minutes: ${{ matrix.suite == 'tools.bootstrap.test_module' && 35 || 15 }}
     steps:
       - uses: actions/checkout@v4
         with:

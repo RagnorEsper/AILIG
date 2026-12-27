@@ -219,6 +219,79 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
     return ("\n".join(prefix + lines + suffix) + "\n").encode("ascii")
 
 
+def _borrowed_module_provenance(bodies, signatures, types, entry):
+    """Prove reference-result roots bottom-up. Block input loans are distinct
+    per path; local masks detect aliases and entry masks summarize across joins."""
+    u64 = memory_operations_0_4.U64
+    ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
+    calls = {name: {op["callee"] for b in body["blocks"] for op in b["operations"]
+                    if op["op"] == "call.memory"} for name, body in bodies.items()}
+    returns = {}
+    for name in order(calls, "$.bodies", "borrowed calls"):
+        sig = signatures[name]
+        if (sig["effects"] != ["memory"] or sig["parameters"] not in
+                ([ref, u64], [ref, ref], [ref, ref, u64]) or sig["result"] not in (ref, u64)
+                or (name == entry and sig["result"] != u64)):
+            raise ValueError("unsupported borrowed callee signature")
+        body = bodies[name]
+        table = {b["name"]: b for b in body["blocks"]}
+        edges = {b["name"]: [b["terminator"][k] for k in ("target", "true_target", "false_target")
+                             if k in b["terminator"]] for b in body["blocks"]}
+        start = body["entry_block"]
+        incoming = {key: {} for key in table}
+        incoming[start] = {"param:"+p["name"]: {i} for i,p in enumerate(table[start]["parameters"])
+                           if types[p["type_sha256"]] == ref}
+        result_roots = set()
+        for key in reversed(order(edges, "$.blocks", "borrowed provenance")):
+            block = table[key]
+            local = {"param:"+p["name"]: {i} for i,p in enumerate(block["parameters"])
+                     if types[p["type_sha256"]] == ref}
+            roots = {p: incoming[key].get(p,set()).copy() for p in local}
+            if any(not root for root in roots.values()):
+                raise ValueError("borrowed parameter lacks entry origin")
+            for op in block["operations"]:
+                if op["op"] != "call.memory":
+                    continue
+                callee = op["callee"]
+                params = signatures[callee]["parameters"]
+                if op["ownership"] != "borrow":
+                    raise ValueError("borrowed path requires a borrow call")
+                actual = {i:p.get("source") for i,p in enumerate(op["inputs"]) if params[i] == ref}
+                seen = set()
+                for arg in actual.values():
+                    if arg not in local or seen.intersection(local[arg]):
+                        raise ValueError("borrowed call aliases unique references")
+                    seen.update(local[arg])
+                if signatures[callee]["result"] == ref:
+                    origin = returns[callee]
+                    result = op["id"]+":value"
+                    if not origin or not origin.issubset(actual):
+                        raise ValueError("borrowed call result lacks a valid argument origin")
+                    local[result] = set().union(*(local[actual[i]] for i in origin))
+                    roots[result] = set().union(*(roots[actual[i]] for i in origin))
+            term = block["terminator"]
+            if term["kind"] == "return" and sig["result"] == ref:
+                result_roots.update(roots.get(term["value"].get("source"), set()))
+                if term["value"].get("source") not in roots:
+                    raise ValueError("reference return lacks a borrowed origin")
+            targets = ([(term["target"],term["arguments"])] if term["kind"] == "jump" else
+                       [(term["true_target"],term["true_arguments"]),
+                        (term["false_target"],term["false_arguments"])] if term["kind"] == "branch" else [])
+            for target, args in targets:
+                seen = set()
+                for port, param in zip(args,table[target]["parameters"],strict=True):
+                    if types[param["type_sha256"]] != ref:
+                        continue
+                    src = port.get("source")
+                    if src not in local or seen.intersection(local[src]):
+                        raise ValueError("borrowed edge aliases unique references")
+                    seen.update(local[src])
+                    incoming[target].setdefault("param:"+param["name"],set()).update(roots[src])
+        if sig["result"] == ref and not result_roots:
+            raise ValueError("reference return missing origin")
+        returns[name] = result_roots
+
+
 def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup, *, signatures=None, symbols=None, exported=True, stack_note=True):
     """Bounded DAG of scalar loans; disjoint slots make edge moves parallel-safe."""
     u64 = memory_operations_0_4.U64
@@ -228,9 +301,9 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
     if (not terminal_traps or laboratory_startup or not 1 <= len(blocks) <= 8
             or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
             or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
-            or signature["effects"] != ["memory"] or signature["result"] != u64
+            or signature["effects"] != ["memory"] or signature["result"] not in (u64, ref)
             or signature["parameters"] not in ([ref, u64], [ref, ref], [ref, ref, u64])
-            or (len(signature["parameters"]) == 3 and not exported)):
+            or (exported and signature["result"] != u64)):
         raise ValueError("borrowed path requires an ordered scalar loan DAG")
     if any(len(b["parameters"]) not in (2, 3) or len(b["operations"]) > 258-len(b["parameters"]) for b in blocks):
         raise ValueError("borrowed path capacity")
@@ -272,16 +345,23 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
                 if (signatures is None or callee not in signatures or op["ownership"] != "borrow"):
                     raise ValueError("borrowed path requires a declared borrow call")
                 target = signatures[callee]
-                if (target["effects"] != ["memory"] or target["result"] != u64
-                        or len(target["parameters"]) != 2 or target["parameters"][0] != ref
-                        or target["parameters"][1] not in (u64, ref)):
+                if (target["effects"] != ["memory"] or target["result"] not in (u64, ref)
+                        or target["parameters"] not in ([ref, u64], [ref, ref], [ref, ref, u64])):
                     raise ValueError("unsupported borrowed callee signature")
                 left = get(ports["arg0000"], ref)
                 right = get(ports["arg0001"], target["parameters"][1])
                 if target["parameters"][1] == ref and left == right:
                     raise ValueError("borrowed call duplicates unique reference")
-                lines.extend((f"    movq {left}, %rdi", f"    movq {right}, %rsi",
-                              f"    call {symbols[callee]}", f"    movq %rax, {loc[key]}"))
+                lines.extend((f"    movq {left}, %rdi", f"    movq {right}, %rsi"))
+                if len(target["parameters"]) == 3:
+                    lines.append(f'    movq {get(ports["arg0002"],u64)}, %rdx')
+                lines.extend((f"    call {symbols[callee]}", f"    movq %rax, {loc[key]}"))
+                available[key] = target["result"]
+            elif op["op"] == "const.value":
+                port = ports["literal"]
+                if types[port["type_sha256"]] != u64 or "literal" not in port:
+                    raise ValueError("borrowed path constant requires u64 literal")
+                lines.extend((f'    movabsq ${port["literal"]:#x}, %rax', f"    movq %rax, {loc[key]}"))
                 available[key] = u64
             elif op["op"] in ("u64.add.wrapping", "u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
                 left, right = get(ports["left"],u64), get(ports["right"],u64)
@@ -324,7 +404,7 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
             lines.append(f"{symbol}_block{j}_false:")
             edge(term["false_target"], term["false_arguments"])
         elif term["kind"] == "return":
-            lines.extend((f'    movq {get(term["value"],u64)}, %rax', f"    addq ${frame}, %rsp", "    ret"))
+            lines.extend((f'    movq {get(term["value"],signature["result"])}, %rax', f"    addq ${frame}, %rsp", "    ret"))
         else:
             raise ValueError("unsupported borrowed terminator")
     lines.extend((f"{trap}:", "    ud2", f".size {symbol},.-{symbol}"))
@@ -353,13 +433,16 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
             if indexed or len(bodies) > 4 or entry != "main" or any(
                     fn["export"] != (fn["name"] == entry) for fn in interface["functions"]):
                 raise ValueError("borrowed module requires one exported main and at most four functions")
+            _borrowed_module_provenance(bodies, signatures, types, entry)
             symbols = {name: entry_symbol if name == entry else f".L{entry_symbol}_fn{i}"
                        for i, name in enumerate(bodies)}
             return b"".join(_borrowed_path_assembly(body, signatures[name], types, symbols[name],
                             terminal_traps, laboratory_startup, signatures=signatures, symbols=symbols,
                             exported=name == entry, stack_note=False)
                             for name, body in bodies.items()) + b'.section .note.GNU-stack,"",@progbits\n'
-        if len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference"):
+        if (len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference")
+                or (not indexed and any(op["op"] == "const.value" for b in bodies[entry]["blocks"]
+                                        for op in b["operations"]))):
             return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
                                            terminal_traps, laboratory_startup)
         return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,
