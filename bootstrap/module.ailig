@@ -1352,6 +1352,91 @@ fn borroworigins(actual:u64,mask:u64) -> u64
     return result
 end
 
+fn byteformats(key:u64) -> u64
+  block entry(key:u64)
+    jump chunk0(key)
+  block chunk0(key:u64)
+    let id:u64 = 9408
+    let match:bool = u64.eq key id
+    let text:u64 = 7954884599197540987
+    branch match then done(text) else chunk1(key)
+  block chunk1(key:u64)
+    let id:u64 = 9409
+    let match:bool = u64.eq key id
+    let text:u64 = 7956008012567159412
+    branch match then done(text) else chunk2(key)
+  block chunk2(key:u64)
+    let id:u64 = 9410
+    let match:bool = u64.eq key id
+    let text:u64 = 7883958448624902756
+    branch match then done(text) else chunk3(key)
+  block chunk3(key:u64)
+    let id:u64 = 9411
+    let match:bool = u64.eq key id
+    let text:u64 = 2462380915438482537
+    branch match then done(text) else chunk4(key)
+  block chunk4(key:u64)
+    let id:u64 = 9412
+    let match:bool = u64.eq key id
+    let text:u64 = 8440372571050697070
+    branch match then done(text) else chunk5(key)
+  block chunk5(key:u64)
+    let id:u64 = 9413
+    let match:bool = u64.eq key id
+    let text:u64 = 7956008011246150200
+    branch match then done(text) else chunk6(key)
+  block chunk6(key:u64)
+    let id:u64 = 9414
+    let match:bool = u64.eq key id
+    let text:u64 = 7021800530535653988
+    branch match then done(text) else chunk7(key)
+  block chunk7(key:u64)
+    let id:u64 = 9415
+    let match:bool = u64.eq key id
+    let text:u64 = 7453005948448940665
+    branch match then done(text) else chunk8(key)
+  block chunk8(key:u64)
+    let id:u64 = 9416
+    let match:bool = u64.eq key id
+    let text:u64 = 35313174838405236
+    branch match then done(text) else chunk9(key)
+  block chunk9(key:u64)
+    let id:u64 = 9472
+    let match:bool = u64.eq key id
+    let text:u64 = 2321734389910763892
+    branch match then done(text) else chunk10(key)
+  block chunk10(key:u64)
+    let id:u64 = 9473
+    let match:bool = u64.eq key id
+    let text:u64 = 44881485885
+    branch match then done(text) else chunk11(key)
+  block chunk11(key:u64)
+    let id:u64 = 9536
+    let match:bool = u64.eq key id
+    let text:u64 = 8169922714096640032
+    branch match then done(text) else chunk12(key)
+  block chunk12(key:u64)
+    let id:u64 = 9537
+    let match:bool = u64.eq key id
+    let text:u64 = 3204420476774721568
+    branch match then done(text) else chunk13(key)
+  block chunk13(key:u64)
+    let id:u64 = 9538
+    let match:bool = u64.eq key id
+    let text:u64 = 2318273505196647717
+    branch match then done(text) else chunk14(key)
+  block chunk14(key:u64)
+    let id:u64 = 9539
+    let match:bool = u64.eq key id
+    let text:u64 = 11512147223845
+    branch match then done(text) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
 fn callformatgroup0(key:u64) -> u64
   block entry(key:u64)
     jump chunk0(key)
@@ -7063,7 +7148,7 @@ end
 
 fn fnodetext(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
-    let count:u64 = 147
+    let count:u64 = 150
     let stride:u64 = 64
     let known:bool = u64.lt field count
     let bounded:bool = u64.lt index stride
@@ -7074,7 +7159,14 @@ fn fnodetext(field:u64,index:u64) -> u64
   block range(key:u64)
     let limit:u64 = 7872
     let legacy:bool = u64.lt key limit
-    branch legacy then select0(key) else callformat(key)
+    branch legacy then select0(key) else extension(key)
+  block extension(key:u64)
+    let bound:u64 = 9408
+    let old:bool = u64.lt key bound
+    branch old then callformat(key) else byteformat(key)
+  block byteformat(key:u64)
+    let result:u64 = call byteformats key
+    return result
   block callformat(key:u64)
     let result:u64 = call callformats key
     return result

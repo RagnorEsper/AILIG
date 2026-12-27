@@ -147,4 +147,7 @@ static const char *const freestanding_formats[]={
         "\"inputs\":[{\"name\":\"arg0000\",\"source\":\"%s\",\"%s\":\"%s\"},{\"name\":\"arg0001\",\"source\":\"%s\",\"%s\":\"%s\"},{\"name\":\"arg0002\",\"source\":\"%s\",\"%s\":\"%s\"}]", /* 144 */
         "    movq %u(%%rsp), %%rdi\n    movq %u(%%rsp), %%rsi\n    movq %u(%%rsp), %%rdx\n    call %s\n    movq %%rax, %u(%%rsp)\n", /* 145 */
         "\"inputs\":[{\"literal\":%llu,\"name\":\"literal\",\"%s\":\"%s\"}]", /* 146 */
+        "{\"element\":{\"kind\":\"primitive\",\"name\":\"u8\"},\"kind\":\"array\",\"length\":%u}", /* 147 */
+        "type u8 = %s\n", /* 148 */
+        "    leaq (%%rcx,%%rax), %%rax\n", /* 149 */
     };

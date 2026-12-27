@@ -501,6 +501,18 @@ contrato de alocador/capability). Ciclos seguem proibidos no CIR 0.4;
 desdobramento fixo funciona. Próximo: heap/capabilities, portas e
 evolução versionada da iteração dinâmica; depois percursos gerais
 de extração e materialização. Três importações C permanecem.
+O [gate de leitura de bytes](bootstrap/README.md#m10-b--leitura-de-bytes-e-dependências-do-host)
+promove arrays u8 de extensão fixa com índice verificado, widening
+u8→u64 e operações escalares compostas. word_read e word_read8 são
+os 14º e 15º auxiliares, usados na decodificação AILTOK01 e no
+empacotamento de palavras de tokens/CIR/extração freestanding.
+A importação de cada uma das três rotinas só será eliminada quando
+a implementação nativa cobrir o percurso integral, não por mudança
+do nome da chamada. byte_span (slice runtime válido) e borrowed_heap
+são bloqueios reais do backend, e loops dependentes de entrada
+continuam fora do CIR 0.4. Priorizar ABI de span/índice com limite
+runtime, iteração versionada com fuel e heap/capability; aplicar
+à decodificação de linhas e ao percurso de árvore/serialização.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

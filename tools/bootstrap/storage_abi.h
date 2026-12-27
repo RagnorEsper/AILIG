@@ -20,7 +20,19 @@ static inline uint8_t ailig_cell8_read(const uint8_t *cell,uint8_t unused) { (vo
 static inline uint8_t ailig_cell8_write(uint8_t *cell,uint8_t value) { return *cell=value; }
 static inline uint32_t ailig_cell32_read(const uint32_t *cell,uint32_t unused) { (void)unused; return *cell; }
 static inline uint32_t ailig_cell32_write(uint32_t *cell,uint32_t value) { return *cell=value; }
+static inline uint64_t ailig_word_read(const uint8_t *p,uint64_t unused) {
+    (void)unused; uint64_t word=0;
+    for (unsigned i=0;i<4;i++) word|=(uint64_t)p[i]<<(8*i);
+    return word;
+}
+static inline uint64_t ailig_word_read8(const uint8_t *p,uint64_t unused) {
+    (void)unused; uint64_t word=0;
+    for (unsigned i=0;i<8;i++) word|=(uint64_t)p[i]<<(8*i);
+    return word;
+}
 #else
+extern uint64_t ailig_word_read(const uint8_t *,uint64_t);
+extern uint64_t ailig_word_read8(const uint8_t *,uint64_t);
 extern uint64_t ailig_slot_read(uint64_t *,uint64_t);
 extern uint64_t ailig_slot_write(uint64_t *,uint64_t,uint64_t);
 extern uint64_t ailig_cell_read(const uint64_t *,uint64_t);

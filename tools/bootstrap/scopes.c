@@ -532,8 +532,7 @@ const struct token_row *layout_row(const struct layout *l, size_t i) {
 /* AILTOK01 records follow a variable-length byte string, so their fields
    may be unaligned. Decode little-endian words without casting pointers. */
 static uint32_t read_word(const unsigned char *p) {
-    return (uint32_t)ailig_cell8_read(p,0) | (uint32_t)ailig_cell8_read(p+1,0) << 8 |
-           (uint32_t)ailig_cell8_read(p+2,0) << 16 | (uint32_t)ailig_cell8_read(p+3,0) << 24;
+    return (uint32_t)ailig_word_read(p,0);
 }
 
 
@@ -652,12 +651,21 @@ int layout_events(struct layout *l, size_t start, struct token_row *body,
 }
 
 
-static uint64_t token_word(const struct input_token *t) {
-    uint64_t word = 0;
-    if (token_length(t) <= 8)
-        for (size_t i = 0; i < token_length(t); ++i)
-            word |= (uint64_t)(unsigned char)t->text[i] << (8 * i);
+/* Only borrow extents known to be present: short tokens never read beyond
+   their actual extent, and unaligned input is an array of bytes. */
+static uint64_t packed_word(const char *text,size_t length) {
+    const uint8_t *p=(const uint8_t *)text;
+    if (length>8) return 0;
+    if (length==8) return ailig_word_read8(p,0);
+    uint64_t word=0;
+    size_t i=0;
+    if (length>=4) {word=ailig_word_read(p,0);i=4;}
+    for (;i<length;i++) word|=(uint64_t)ailig_cell8_read(p+i,0)<<(8*i);
     return word;
+}
+
+static uint64_t token_word(const struct input_token *t) {
+    return packed_word(t->text,token_length(t));
 }
 
 extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);

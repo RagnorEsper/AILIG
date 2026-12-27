@@ -28,3 +28,7 @@ retornos de referências provenientes dos parâmetros e literais u64.
 cell_mark é o 13º auxiliar AILIG. Propriedade stack u64 no grafo é
 suportada sob prova estática; heap, iteração dinâmica e os três
 serviços C ainda bloqueiam autonomia plena.
+
+word_read e word_read8 são os 14º e 15º auxiliares AILIG; leitores de
+bytes de extensão fixa usados nas três dependências. Spans variáveis,
+iteração e alocação dinâmica ainda impedem a remoção real de C.

@@ -471,6 +471,68 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
     return ("\n".join(lines)+"\n").encode("ascii")
 
 
+def _byte_array_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+    """Read-only fixed byte arrays with explicit widening and bounds checks."""
+    u64 = memory_operations_0_4.U64
+    byte = {"kind": "primitive", "name": "u8"}
+    buffer = signature["parameters"][0]
+    length = buffer["target"]["length"]
+    ref = {"kind": "reference", "region": "local", "access": "unique", "target": byte}
+    if (not terminal_traps or laboratory_startup or not 1 <= length <= 0x7fffffff
+            or buffer != {**ref, "target": {"kind": "array", "element": byte, "length": length}}
+            or signature["parameters"] != [buffer, u64] or signature["result"] != u64
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("byte array requires bounded readonly native byte ABI")
+    block = body["blocks"][0]
+    if (block["name"] != "entry" or block["terminator"]["kind"] != "return"
+            or not 1 <= len(block["operations"]) <= 256):
+        raise ValueError("byte array requires straight-line entry")
+    slots, frame = _stack_layout({"entry": block})
+    slots = slots["entry"]
+    trap = f"{symbol}_invalid_buffer"
+    lines = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function", f"{symbol}:",
+             f"    subq ${frame}, %rsp", "    testq %rdi, %rdi", f"    jz {trap}",
+             "    testq $0, %rdi", f"    jnz {trap}", f"    movabsq ${length-1}, %rax",
+             "    addq %rdi, %rax", f"    jc {trap}",
+             "    movq %rdi, 0(%rsp)", "    movq %rsi, 8(%rsp)"]
+    available = {"param:"+param["name"]: types[param["type_sha256"]] for param in block["parameters"]}
+    def get(port, expected):
+        src = port.get("source")
+        if src not in available or available[src] != expected:
+            raise ValueError("byte array requires typed SSA operands")
+        return slots[src]
+    for op in block["operations"]:
+        code = op["op"]
+        result = op["id"]+":value"
+        ports = {p["name"]: p for p in op["inputs"]}
+        if code == "const.value" and types[ports["literal"]["type_sha256"]] == u64:
+            lines.append(f'    movabsq ${ports["literal"]["literal"]:#x}, %rax')
+            tag = u64
+        elif code == "ref.index":
+            lines.extend((f'    movq {get(ports["reference"],buffer)}, %rcx',
+                          f'    movq {get(ports["index"],u64)}, %rax',
+                          f"    cmpq ${length}, %rax", f"    jae {trap}", "    leaq (%rcx,%rax), %rax"))
+            tag = ref
+        elif code == "ref.load":
+            lines.extend((f'    movq {get(ports["reference"],ref)}, %rcx', "    movzbq (%rcx), %rax"))
+            tag = byte
+        elif code == "u8.to-u64.wrapping":
+            lines.append(f'    movq {get(ports["value"],byte)}, %rax')
+            tag = u64
+        elif code in ("u64.add.wrapping", "u64.mul.wrapping", "u64.or"):
+            lines.append(f'    movq {get(ports["left"],u64)}, %rax')
+            lines.extend(rule.format(right=get(ports["right"],u64)) for rule in SCALAR_RULES[code])
+            tag = u64
+        else:
+            raise ValueError("unsupported byte array operation")
+        lines.append(f"    movq %rax, {slots[result]}")
+        available[result] = tag
+    lines.extend((f'    movq {get(block["terminator"]["value"],u64)}, %rax',
+                  f"    addq ${frame}, %rsp", "    ret", f"{trap}:", "    ud2",
+                  f".size {symbol},.-{symbol}", '.section .note.GNU-stack,"",@progbits'))
+    return ("\n".join(lines)+"\n").encode("ascii")
+
+
 def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup=False):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
@@ -486,6 +548,12 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
     params = signatures[entry]["parameters"]
     indexed = any(op["op"] == "ref.index" for block in bodies[entry]["blocks"]
                   for op in block["operations"])
+    if (params and params[0]["kind"] == "reference" and params[0]["target"]["kind"] == "array"
+            and params[0]["target"]["element"] == {"kind":"primitive","name":"u8"}):
+        if len(bodies) != 1:
+            raise ValueError("byte array requires one function")
+        return _byte_array_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                    terminal_traps, laboratory_startup)
     if indexed or (params and params[0]["kind"] == "reference"):
         if len(bodies) != 1:
             if indexed or len(bodies) > 4 or entry != "main" or any(

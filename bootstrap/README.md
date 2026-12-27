@@ -1919,3 +1919,38 @@ layout_validate_tokens e 13 auxiliares AILIG permanecem; nenhum serviço
 C foi removido nesta etapa. Sem benchmarks; M10.1 após M10.
 
 Evidência: [native-borrowed-ownership.txt](native-borrowed-ownership.txt).
+
+## M10-B — Leitura de bytes e dependências do host
+
+Migração dirigida às três importações C: o backend memory 0.4 passa
+a baixar arrays emprestados de bytes de extensão fixa (1..2^31-1),
+ABI (ref<array<u8,N>>,u64)->u64, corpo reto, sem escrita nem escape.
+ref.index checa limites, ref.load amplia a leitura de um byte para
+o slot sem ler bytes adjacentes, u8.to-u64.wrapping e operações u64
+const/add/mul/or compõem o valor. Os três formatos novos 147–149
+pertencem ao banco AILIG (ação 511). word_read e word_read8 são os
+14º e 15º auxiliares recompilados. read_word em decode_rows/layout_decode
+usa o primeiro; token_word e cir_word usam ambos via packed_word
+com extensão comprovada. O C mantém a seleção de tamanho e a cauda
+de 1–3 bytes, sem formar um empréstimo maior que a entrada real.
+
+Auditoria de ligação sem scopes.c: ainda exatamente três importações.
+- layout_validate_tokens: decodificação de palavra migrada; resta
+  iteração de registros, materialização de linhas, tabelas e DFS.
+- layout_process_cir: leitura/empacotamento de palavras migrado; resta
+  árvore JSON variável, validação, hashing e emissão de documentos.
+- layout_freestanding_source: leitura de palavras pela extração migrada;
+  resta normalização/cópia variável, análise de operações e emissão.
+Não substituir essas funções por wrappers que escondam C.
+
+Bloqueios verificáveis para a migração integral: byte_span é CIR 0.4
+válido (slice.index em span runtime) e ambos backends recusam. O
+formato 0.4 não admite ciclos; a iteração dependente da entrada requer
+contrato versionado, limites/fuel e invariantes de empréstimo.
+borrowed_heap segue válido e rejeitado sem contrato de allocator e
+capability. Priorizar slice/ABI de buffer dinâmico, depois ciclos
+limitados com memória e heap/capability; reaproveitar essas capacidades
+nos três percursos, medir imports até zero. Nenhuma importação C
+removida; 15 auxiliares AILIG. Sem benchmarks, M10 aberto, M10.1 depois.
+
+Evidência: [native-byte-arrays.txt](native-byte-arrays.txt).

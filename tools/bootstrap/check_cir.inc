@@ -315,10 +315,7 @@ struct cir_check {
 /* The parser stores unescaped printable ASCII. Reject oversized words
    before packing so no suffix can alias a supported descriptor. */
 static uint64_t cir_word(const char *s, size_t length) {
-    uint64_t word = 0;
-    for (size_t i = 0; i < length; ++i)
-        word |= (uint64_t)(unsigned char)s[i] << (8*i);
-    return word;
+    return packed_word(s,length);
 }
 
 static unsigned primitive_type(node v) {

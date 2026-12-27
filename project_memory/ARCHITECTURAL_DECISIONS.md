@@ -387,3 +387,17 @@ Free apenas revoga a origem (e invalida aliases), sem limpeza física;
 todos os caminhos de retorno precisam liberar todos os objetos locais.
 Limitar a cinco alocações por função, 510 slots totais e 4096 bytes.
 Não promover heap ou loops por substituição silenciosa de semântica.
+
+## 2026-12-27 — Leitura byte a byte, sem ampliar empréstimos
+
+**Decisão:** baixar arrays de u8 de extensão fixa com ABI de referência
+e índice u64, composição de leitura, widening e aritmética, sem
+escrever/retornar empréstimos. A largura u8 e o limite de índice são
+verificados; o chamador garante extensão real. Helpers 4/8 bytes
+substituem montagem de palavras na decodificação de tokens, CIR e
+extração freestanding; nenhuma leitura além da página é permitida.
+O próximo recorte deve introduzir span runtime com ABI explícita
+(e prova de bound/overflow), não fingir uma referência de array
+máximo para o buffer variável. Ciclos são alteração versionada de
+semântica, não apenas um salto asm; exigir combustível e invariantes.
+Não trocar C por wrappers que mascaram dependências.

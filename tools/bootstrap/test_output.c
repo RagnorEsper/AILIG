@@ -98,7 +98,7 @@ static int attempt(const char *source, size_t size, int borrowed) {
 
 int main(int argc, char **argv) {
     check_growth();
-    char source[4096];
+    char source[16384]; /* Includes the 8-byte composition fixture. */
     FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;
     if (!file) return 2;
     size_t size=fread(source,1,sizeof source,file);

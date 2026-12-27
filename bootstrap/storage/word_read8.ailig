@@ -1,0 +1,65 @@
+ailig memory 0.4
+module bootstrap.wordread8
+profile freestanding
+type buf = {"access":"unique","kind":"reference","region":"local","target":{"element":{"kind":"primitive","name":"u8"},"kind":"array","length":8}}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u8"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type u8 = {"kind":"primitive","name":"u8"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["buf","u64"],"result":"u64"}
+block entry = [{"name":"buffer","type":"buf"},{"name":"unused","type":"u64"}]
+let i0:u64 = const.value {"effects":[],"inputs":[{"literal":0,"name":"literal","type":"u64"}]}
+let p0:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i0:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b0:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p0:value","type":"ref"}]}
+let w0:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b0:value","type":"u8"}]}
+let i1:u64 = const.value {"effects":[],"inputs":[{"literal":1,"name":"literal","type":"u64"}]}
+let p1:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i1:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b1:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p1:value","type":"ref"}]}
+let w1:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b1:value","type":"u8"}]}
+let s1:u64 = const.value {"effects":[],"inputs":[{"literal":256,"name":"literal","type":"u64"}]}
+let v1:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w1:value","type":"u64"},{"name":"right","source":"s1:value","type":"u64"}]}
+let a1:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"w0:value","type":"u64"},{"name":"right","source":"v1:value","type":"u64"}]}
+let i2:u64 = const.value {"effects":[],"inputs":[{"literal":2,"name":"literal","type":"u64"}]}
+let p2:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i2:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b2:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p2:value","type":"ref"}]}
+let w2:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b2:value","type":"u8"}]}
+let s2:u64 = const.value {"effects":[],"inputs":[{"literal":65536,"name":"literal","type":"u64"}]}
+let v2:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w2:value","type":"u64"},{"name":"right","source":"s2:value","type":"u64"}]}
+let a2:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a1:value","type":"u64"},{"name":"right","source":"v2:value","type":"u64"}]}
+let i3:u64 = const.value {"effects":[],"inputs":[{"literal":3,"name":"literal","type":"u64"}]}
+let p3:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i3:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b3:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p3:value","type":"ref"}]}
+let w3:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b3:value","type":"u8"}]}
+let s3:u64 = const.value {"effects":[],"inputs":[{"literal":16777216,"name":"literal","type":"u64"}]}
+let v3:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w3:value","type":"u64"},{"name":"right","source":"s3:value","type":"u64"}]}
+let a3:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a2:value","type":"u64"},{"name":"right","source":"v3:value","type":"u64"}]}
+let i4:u64 = const.value {"effects":[],"inputs":[{"literal":4,"name":"literal","type":"u64"}]}
+let p4:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i4:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b4:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p4:value","type":"ref"}]}
+let w4:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b4:value","type":"u8"}]}
+let s4:u64 = const.value {"effects":[],"inputs":[{"literal":4294967296,"name":"literal","type":"u64"}]}
+let v4:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w4:value","type":"u64"},{"name":"right","source":"s4:value","type":"u64"}]}
+let a4:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a3:value","type":"u64"},{"name":"right","source":"v4:value","type":"u64"}]}
+let i5:u64 = const.value {"effects":[],"inputs":[{"literal":5,"name":"literal","type":"u64"}]}
+let p5:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i5:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b5:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p5:value","type":"ref"}]}
+let w5:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b5:value","type":"u8"}]}
+let s5:u64 = const.value {"effects":[],"inputs":[{"literal":1099511627776,"name":"literal","type":"u64"}]}
+let v5:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w5:value","type":"u64"},{"name":"right","source":"s5:value","type":"u64"}]}
+let a5:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a4:value","type":"u64"},{"name":"right","source":"v5:value","type":"u64"}]}
+let i6:u64 = const.value {"effects":[],"inputs":[{"literal":6,"name":"literal","type":"u64"}]}
+let p6:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i6:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b6:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p6:value","type":"ref"}]}
+let w6:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b6:value","type":"u8"}]}
+let s6:u64 = const.value {"effects":[],"inputs":[{"literal":281474976710656,"name":"literal","type":"u64"}]}
+let v6:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w6:value","type":"u64"},{"name":"right","source":"s6:value","type":"u64"}]}
+let a6:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a5:value","type":"u64"},{"name":"right","source":"v6:value","type":"u64"}]}
+let i7:u64 = const.value {"effects":[],"inputs":[{"literal":7,"name":"literal","type":"u64"}]}
+let p7:ref = ref.index {"effects":[],"inputs":[{"name":"index","source":"i7:value","type":"u64"},{"name":"reference","source":"param:buffer","type":"buf"}]}
+let b7:u8 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"p7:value","type":"ref"}]}
+let w7:u64 = u8.to-u64.wrapping {"effects":[],"inputs":[{"name":"value","source":"b7:value","type":"u8"}]}
+let s7:u64 = const.value {"effects":[],"inputs":[{"literal":72057594037927936,"name":"literal","type":"u64"}]}
+let v7:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"w7:value","type":"u64"},{"name":"right","source":"s7:value","type":"u64"}]}
+let a7:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"a6:value","type":"u64"},{"name":"right","source":"v7:value","type":"u64"}]}
+return {"value":{"source":"a7:value","type":"u64"}}
+endblock
+end
