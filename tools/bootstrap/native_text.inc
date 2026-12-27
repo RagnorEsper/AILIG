@@ -46,12 +46,14 @@ static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) 
 }
 
 static int write_part(char *dst,size_t cap,size_t *len,const char *s,size_t n) {
-    if (n>INT32_MAX-*len) return 0;
-    if (*len<cap) {
-        size_t room=cap-1-*len;
-        if (room && n) memcpy(dst+*len,s,n<room?n:room);
-    }
-    *len+=n;
+    /* The contract of render_args is bounded by INT32_MAX. AILIG chooses
+       the committed logical length and physically writable payload. */
+    if (*len>UINT32_MAX || cap>UINT32_MAX) return 0;
+    uint64_t plan=ailig_module_main(527,((uint64_t)cap<<32)|*len,n);
+    if (plan==UINT64_MAX) return 0;
+    size_t copy=plan>>32;
+    if (copy) memcpy(dst+*len,s,copy);
+    *len=(uint32_t)plan;
     return 1;
 }
 

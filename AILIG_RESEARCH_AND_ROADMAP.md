@@ -458,9 +458,14 @@ planejam aridade e referências, selecionam portas e rejeitam bytes
 inseguros. A ação 511 fornece 79 formatos de fonte, CIR e assembly
 dos recortes de memória e registros M4/M9. A ação 519 planeja os
 resultados, portas, efeitos e alocação das operações de memória.
-Continuar a coordenação dos nós, a serialização e o acesso às tabelas. O desempenho do SHA-256 será
-tratado no M10.1. cell_read/cell_write leem e gravam os valores dos escopos e os resultados
-da API de registros; a inserção, reorganização e outros acessos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+A ação 527 transfere o planejamento de cópia e comprimento do formatador;
+a 535 empacota intervalos de assinatura. As ações 11 a 15 de graph.main
+controlam cores compactadas e quadros de travessia, acessados por células
+AILIG. Continuar o acesso à adjacência CSR, os endereços, a coordenação
+dos nós e a serialização. O desempenho do SHA-256 será
+tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
+resultados e intervalos de assinatura, quadros e cores. A inserção,
+reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

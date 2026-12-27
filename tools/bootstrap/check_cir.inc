@@ -316,7 +316,9 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
             signature || (shape(a,"name type_sha256") && identifier(key)),
             signature || cj_before(prev,key))) return 0;
         if (!signature) prev = key;
-        c->params[i++] = (struct parameter){.type=type};
+        struct parameter *param=&c->params[i++];
+        *param=(struct parameter){0};
+        ailig_cell_write(&param->type,type);
     }
     int rc = records_put(table,name,strlen(name),result,c->params,args->count);
     if (rc < 0) c->limit = 1;
@@ -347,8 +349,12 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         struct slot *slot = find(c->signatures,key,64);
         if (!slot) return 0;
         /* Node indexes fit in 32 bits. Mark referenced function descriptors. */
-        node type = c->root + (uint32_t)slot->value;
-        if (!(slot->value >> 32)) { ++used; slot->value |= UINT64_C(1) << 32; }
+        uint64_t marked=ailig_cell_read(&slot->value,0);
+        node type=c->root+(uint32_t)marked;
+        if (!(marked>>32)) {
+            ++used;
+            ailig_cell_write(&slot->value,marked|(UINT64_C(1)<<32));
+        }
         unsigned result = primitive_type(member(type,"result"));
         if (!c->hash[result] || !declare_ports(c,c->functions,name,member(type,"parameters"),result,1))
             return 0;
@@ -411,7 +417,7 @@ static int check_args(struct cir_check *c, node args, struct records *table,
                       const char *from, const char *to, unsigned result) {
     uint64_t id = scope_get(table->ids,to,strlen(to));
     if (id == UINT64_MAX || !array_node(args)) return 0;
-    struct signature sig = table->items[id];
+    struct signature_view sig=signature_at(&table->items[id]);
     if (!ailig_declaration_body(44,args->count,sig.count,result,sig.result)) return 0;
     size_t i = 0;
     for (node a = args + 1; a < args + args->span; a += a->span, ++i) {
@@ -420,7 +426,7 @@ static int check_args(struct cir_check *c, node args, struct records *table,
             render(port,sizeof(port),"arg%04u",(unsigned)i);
             if (strcmp(str_field(a,"name"),port)) return 0;
         }
-        if (source_type(c,a,result != 0) != table->params[sig.first + i].type) return 0;
+        if (source_type(c,a,result != 0) != parameter_type(&table->params[sig.first+i])) return 0;
     }
     int rc = records_edge(table,from,strlen(from),to,strlen(to));
     if (rc == -2) c->limit = 1;
@@ -503,10 +509,10 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
     size_t length = strlen(entry);
     uint64_t id = scope_get(c->blocks->ids,entry,length);
     if (id == UINT64_MAX) return 0;
-    struct signature sig = c->functions->items[index], head = c->blocks->items[id];
+    struct signature_view sig=signature_at(&c->functions->items[index]), head=signature_at(&c->blocks->items[id]);
     if (!ailig_declaration_body(44,sig.count,head.count,0,0)) return 0;
     for (size_t j = 0; j < sig.count; ++j)
-        if (c->functions->params[sig.first+j].type != c->blocks->params[head.first+j].type) return 0;
+        if (parameter_type(&c->functions->params[sig.first+j]) != parameter_type(&c->blocks->params[head.first+j])) return 0;
     for (node b = blocks + 1; b < blocks + blocks->span; b += b->span) {
         c->locals = scope_new();
         c->parameters = scope_new();

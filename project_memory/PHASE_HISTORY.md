@@ -795,3 +795,13 @@ pares de cada rodada. O estágio zero ainda utiliza acessos C para iniciar
 a tradução; os cinco leitores seguintes recompilam as quatro funções.
 Os três símbolos layout_* permanecem. O host mantém percurso, endereços,
 outros campos e composição dos bytes. Ver bootstrap/native-output-host.txt.
+
+
+## 2026-12-26 — M10-B, assinaturas, grafo e buffers
+
+Base a00d3eb. Intervalos de assinaturas (ação 535), tipos e resultados
+acessados pelo ABI de células. Grafo com estado compactado (ações 11–15),
+cores de dois bits e quadros u64. Ação 527 planeja tamanho e cópia do
+formatador nativo. A interface CSR u32 e a semântica do leitor permanecem.
+Ver bootstrap/native-output-host.txt. Três símbolos layout_* permanecem;
+próximo passo: acesso CSR, endereçamento e percurso dos nós e bytes.

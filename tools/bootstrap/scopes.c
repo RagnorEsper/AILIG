@@ -153,7 +153,7 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     struct slot *p=&s->slots[s->used];
     memcpy(p->name,name,n);
     p->length=n;
-    if (ailig_cell_write(&p->value,value)!=value) return -1;
+    ailig_cell_write(&p->value,value);
     *entry=(uint32_t)++s->used;
     return 1;
 }
@@ -165,7 +165,22 @@ uint64_t scope_get(struct scope *s, const char *name, size_t n) {
 }
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
-struct frame { uint32_t node, next; };
+/* Packed two-bit colors and u64 frames use only genuine u64 cells. The
+   external CSR interface remains uint32_t and retains its original checks. */
+static uint64_t graph_color(uint64_t *colors,size_t n,uint32_t node) {
+    uint64_t location=ailig_graph_main(11,node,n,0);
+    if (location==UINT64_MAX) return UINT64_MAX;
+    return ailig_graph_main(12,ailig_cell_read(colors+(uint32_t)location,0),location>>32,0);
+}
+static int graph_set_color(uint64_t *colors,size_t n,uint32_t node,uint64_t value) {
+    uint64_t location=ailig_graph_main(11,node,n,0);
+    if (location==UINT64_MAX) return 0;
+    uint64_t *cell=colors+(uint32_t)location;
+    uint64_t next=ailig_graph_main(13,ailig_cell_read(cell,0),location>>32,value);
+    if (next==UINT64_MAX) return 0;
+    ailig_cell_write(cell,next);
+    return 1;
+}
 
 /* Adjacency offsets contain n+1 entries. Only active nodes need frames. */
 int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
@@ -178,8 +193,9 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     for (size_t i = 0; i < m; ++i) if (edges[i] >= n) return -1;
     for (size_t i = 0; i < count; ++i) if (roots[i] >= n) return -1;
 
-    unsigned char *colors = table_new(n, 1);
-    struct frame *stack = table_new(n, sizeof(*stack));
+    size_t color_words=(n+31)/32;
+    uint64_t *colors=table_new(color_words,sizeof(*colors));
+    uint64_t *stack=table_new(n,sizeof(*stack));
     int result = -2;
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
@@ -189,9 +205,12 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     size_t budget = count + m + n + 1;
     for (;;) {
         if (!budget--) goto done;
-        struct frame *top = depth ? &stack[depth-1] : NULL;
-        size_t index = top ? top->next : root;
-        size_t limit = top ? offsets[top->node+1] : count;
+        uint64_t *top=depth ? &stack[depth-1] : NULL;
+        uint64_t frame=top ? ailig_cell_read(top,0) : 0;
+        uint32_t parent=(uint32_t)frame;
+        if (top && parent>=n) goto done;
+        size_t index=top ? frame>>32 : root;
+        size_t limit=top ? offsets[parent+1] : count;
         uint64_t request = ailig_graph_main(3, depth, index, limit);
         uint32_t node;
         switch (request) {
@@ -201,12 +220,15 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
             break;
         case NEXT_EDGE:
             if (!top || index >= limit) goto done;
-            node = edges[top->next++];
+            node=edges[index];
+            uint64_t next=ailig_graph_main(15,frame,limit,n);
+            if (next==UINT64_MAX) goto done;
+            ailig_cell_write(top,next);
             break;
         case POP_FRAME:
             if (!top || index != limit) goto done;
-            if (ailig_graph_main(1, colors[top->node], n, seen) != 2) goto done;
-            colors[top->node] = 2;
+            if (ailig_graph_main(1,graph_color(colors,n,parent),n,seen)!=2 ||
+                !graph_set_color(colors,n,parent,2)) goto done;
             --depth;
             continue;
         case FINISH_WALK:
@@ -216,17 +238,19 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         default:
             goto done;
         }
-        uint64_t state = ailig_graph_main(0, colors[node], n, seen);
+        uint64_t state = ailig_graph_main(0,graph_color(colors,n,node),n,seen);
         if (state == 3) { result = 3; goto done; }
         if (state == 2) continue;
         if (state != 1 || depth >= n) goto done;
-        colors[node] = 1;
+        if (!graph_set_color(colors,n,node,1)) goto done;
+        uint64_t packed=ailig_graph_main(14,node,offsets[node],n);
+        if (packed==UINT64_MAX) goto done;
         ++seen;
-        stack[depth++] = (struct frame){node, offsets[node]};
+        ailig_cell_write(stack+depth++,packed);
     }
 done:
     temp_release(stack,n*sizeof(*stack));
-    temp_release(colors,n*sizeof(*colors));
+    temp_release(colors,color_words*sizeof(*colors));
     return result;
 }
 
@@ -237,10 +261,16 @@ struct parameter {
     uint32_t length;
     char name[NAME_LIMIT];
 };
-struct signature {
-    uint64_t result;
-    uint32_t first, count;
-};
+struct signature { uint64_t result, range; };
+/* Decoded value, never an alias of the table's storage. */
+struct signature_view { uint64_t result; uint32_t first, count; };
+static struct signature_view signature_at(const struct signature *item) {
+    uint64_t range=ailig_cell_read(&item->range,0);
+    return (struct signature_view){ailig_cell_read(&item->result,0),(uint32_t)range,range>>32};
+}
+static uint64_t parameter_type(const struct parameter *item) {
+    return ailig_cell_read(&item->type,0);
+}
 struct records {
     struct scope *ids;
     struct signature *items;
@@ -273,6 +303,8 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
                 const struct parameter *params, size_t count) {
     if (!r || r->sealed || !name || !len || len > NAME_LIMIT ||
         (count && !params) || count > MAX_ITEMS - r->params_used) return -1;
+    uint64_t range=ailig_module_main(535,r->params_used,count);
+    if (range==UINT64_MAX) return -1;
     if (scope_get(r->ids, name, len) != UINT64_MAX) return 0;
     for (size_t i = 0; i < count; ++i)
         if (params[i].length > NAME_LIMIT) return -1;
@@ -295,9 +327,8 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     if (scope_put(r->ids, name, len, n) != 1) return -1;
     if (count) memcpy(r->params + r->params_used, params, count * sizeof(*params));
     struct signature *item=&r->items[n];
-    if (ailig_cell_write(&item->result,result)!=result) return -1;
-    item->first=(uint32_t)r->params_used;
-    item->count=(uint32_t)count;
+    ailig_cell_write(&item->result,result);
+    ailig_cell_write(&item->range,range);
     r->params_used += count;
     return 1;
 }
@@ -308,10 +339,10 @@ int records_get(struct records *r, const char *name, size_t len, uint64_t *resul
                 const struct parameter **params) {
     uint64_t id = scope_get(r->ids, name, len);
     if (id == UINT64_MAX) return -1;
-    const struct signature *s=&r->items[id];
-    *result=ailig_cell_read(&s->result,0);
-    *params=s->count ? r->params+s->first : NULL;
-    return (int)s->count;
+    struct signature_view s=signature_at(&r->items[id]);
+    *result=s.result;
+    *params=s.count ? r->params+s.first : NULL;
+    return (int)s.count;
 }
 
 /* Once all declarations are known, stream each row directly into CSR. */
@@ -631,14 +662,14 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
             uint64_t id = scope_get(targets->ids, t->text, t->length);
             if (id == UINT64_MAX || count == 2) return 0;
             destinations[count++] = id;
-            struct signature sig = targets->items[id];
+            struct signature_view sig=signature_at(&targets->items[id]);
             reference = sig.result;
             next = sig.first;
             end = next + sig.count;
-            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+            expected = next < end ? parameter_type(&targets->params[next++]) : UINT64_MAX;
         } else if (plan == 3) {
             word = scope_get(symbols, t->text, t->length);
-            expected = next < end ? targets->params[next++].type : UINT64_MAX;
+            expected = next < end ? parameter_type(&targets->params[next++]) : UINT64_MAX;
         }
         state = ailig_flow_main(t->event, reference, state, word);
         if (state == UINT64_MAX) return 0;
@@ -699,7 +730,8 @@ int layout_declare(const struct layout *l, size_t row, struct records *table, in
                 capacity = cap;
             }
             struct parameter *p = &params[used++];
-            *p = (struct parameter){.type = state >> 8, .length = previous->length};
+            *p = (struct parameter){.length = previous->length};
+            ailig_cell_write(&p->type,state>>8);
             memcpy(p->name, previous->text, previous->length);
         }
     }
@@ -720,13 +752,13 @@ struct type_cursor {
 };
 
 static struct type_cursor parameter_types(const struct records *table, size_t id) {
-    struct signature s = table->items[id];
+    struct signature_view s=signature_at(&table->items[id]);
     return (struct type_cursor){table, s.first, s.first + s.count};
 }
 
 static uint64_t next_type(struct type_cursor *cursor) {
     if (cursor->next == cursor->end) return UINT64_MAX;
-    return cursor->table->params[cursor->next++].type;
+    return parameter_type(&cursor->table->params[cursor->next++]);
 }
 
 static int valid_payload(uint64_t tag, const struct input_token *payload) {
@@ -779,7 +811,7 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
     struct type_cursor expected = keyword(name, "entry") ?
         parameter_types(functions, function) : parameter_types(targets, id);
     struct type_cursor arguments = {0};
-    uint64_t current = next_type(&expected), output = functions->items[function].result;
+    uint64_t current = next_type(&expected), output = ailig_cell_read(&functions->items[function].result,0);
     uint64_t state = 0;
     const struct input_token *previous = NULL, *local = NULL, *payload = NULL;
     for (size_t i = 0; i < body.count; ++i) {
@@ -806,7 +838,7 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
                 uint64_t callee = scope_get(functions->ids, t->text, t->length);
                 if (callee == UINT64_MAX) return 0;
                 arguments = parameter_types(functions, callee);
-                reference = functions->items[callee].result;
+                reference = ailig_cell_read(&functions->items[callee].result,0);
                 if (calls->count == calls->capacity) {
                     size_t cap = grown(calls->capacity, calls->count + 1);
                     uint32_t *p = table_grow(calls->ids,calls->capacity,cap,sizeof(*p));

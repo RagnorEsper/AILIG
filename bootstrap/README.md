@@ -1451,3 +1451,49 @@ do símbolo shapermute no assembly do módulo. Nenhuma instrução pode
 divergir. A suíte verifica as células com sentinelas adjacentes e os
 pares de permutação em 2.048 estados, além dos vetores SHA existentes.
 A otimização profunda permanece no M10.1.
+
+
+### M10-B — Assinaturas, estado de grafos e plano de escrita
+
+Cada assinatura mantém duas células u64: resultado e intervalo de
+parâmetros (primeiro índice nos 32 bits baixos e quantidade nos altos).
+A ação 535 valida o intervalo semiaberto até 1.048.576 entradas e o
+empacota; UINT64_MAX indica erro. A leitura das duas células produz
+uma visão de valor, sem reinterpretar dois campos u32 como u64.
+Todos os acessos de tipo dos parâmetros, resultado da assinatura e
+marcação do descritor de função passam por cell_read ou cell_write.
+O controlador ainda resolve endereços e copia regiões na realocação.
+
+A interface pública graph_walk permanece com vetores CSR de u32.
+O estado interno agora usa células u64: 32 cores de dois bits por
+palavra e um quadro por nó ativo (nó baixo, cursor alto). O acesso
+às células usa cell_read/cell_write. As ações de bootstrap.graph
+controlam posição, leitura, escrita e avanço:
+
+| Ação | Entradas após o código | Resultado |
+| --- | --- | --- |
+| 11 | Nó, total, reservado | Palavra nos 32 bits baixos, posição de 0 a 31 nos altos |
+| 12 | Palavra, posição, reservado | Cor de 0 a 3 |
+| 13 | Palavra, posição, cor 0 a 2 | Palavra atualizada |
+| 14 | Nó, cursor, total | Quadro empacotado |
+| 15 | Quadro, limite exclusivo, total | Quadro com cursor incrementado |
+
+Os planos devolvem UINT64_MAX para intervalos inválidos. Os deslocamentos
+usam somente shifts constantes, compatíveis com a semente M9. O C ainda
+percorre as raízes, lê os índices CSR, mantém profundidade e orçamento
+e administra as alocações. A compactação não altera a classificação
+de ciclos, nós inacessíveis e entradas inválidas.
+
+A ação 527 recebe capacidade nos 32 bits altos e comprimento lógico
+nos baixos; o segundo argumento é o número de bytes solicitados.
+Devolve o comprimento lógico final nos 32 bits baixos e a quantidade
+fisicamente copiável nos altos. Preserva um byte para NUL e respeita
+INT32_MAX para o resultado lógico. UINT64_MAX sinaliza limite inválido.
+native_text.inc usa o plano em write_part e mantém apenas a cópia e
+o registro do comprimento. Os formatos internos continuam limitados
+a buffers de até UINT32_MAX, incluindo o limite CIR de 64 MiB.
+
+Testes exercitam todos os 32 campos de cor, limites de quadros, intervalos
+de assinatura e planos de buffer. A travessia de 70 nós cruza palavras
+de cor e verifica ciclo e nó inacessível. Nenhuma extensão à semântica
+pública; a otimização profunda continua no M10.1.

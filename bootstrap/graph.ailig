@@ -1,6 +1,201 @@
 ailig 0.3
 module bootstrap.graph
 profile pure
+fn colorposition(index:u64,limit:u64) -> u64
+  block entry(index:u64,limit:u64)
+    let maximum:u64 = 1048576
+    let within:bool = u64.lt index limit
+    let bounded:bool = u64.le limit maximum
+    let valid:bool = call logicaland within bounded
+    branch valid then pack(index) else bad()
+  block pack(index:u64)
+    let five:u32 = 5
+    let mask:u64 = 31
+    let word:u64 = u64.shr index five
+    let slot:u64 = u64.and index mask
+    let shift:u32 = 32
+    let upper:u64 = u64.shl slot shift
+    let result:u64 = u64.or upper word
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn colorread(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    let limit:u64 = 32
+    let valid:bool = u64.lt slot limit
+    branch valid then run(bits,slot) else bad()
+  block run(bits:u64,slot:u64)
+    let shifted:u64 = call colorshr bits slot
+    let mask:u64 = 3
+    let value:u64 = u64.and shifted mask
+    return value
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn colorshl(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    jump step0(bits,slot)
+  block step0(bits:u64,slot:u64)
+    let mask:u64 = 1
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift0(bits,slot) else step1(bits,slot)
+  block shift0(bits:u64,slot:u64)
+    let amount:u32 = 2
+    let moved:u64 = u64.shl bits amount
+    jump step1(moved,slot)
+  block step1(bits:u64,slot:u64)
+    let mask:u64 = 2
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift1(bits,slot) else step2(bits,slot)
+  block shift1(bits:u64,slot:u64)
+    let amount:u32 = 4
+    let moved:u64 = u64.shl bits amount
+    jump step2(moved,slot)
+  block step2(bits:u64,slot:u64)
+    let mask:u64 = 4
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift2(bits,slot) else step3(bits,slot)
+  block shift2(bits:u64,slot:u64)
+    let amount:u32 = 8
+    let moved:u64 = u64.shl bits amount
+    jump step3(moved,slot)
+  block step3(bits:u64,slot:u64)
+    let mask:u64 = 8
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift3(bits,slot) else step4(bits,slot)
+  block shift3(bits:u64,slot:u64)
+    let amount:u32 = 16
+    let moved:u64 = u64.shl bits amount
+    jump step4(moved,slot)
+  block step4(bits:u64,slot:u64)
+    let mask:u64 = 16
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift4(bits,slot) else done(bits,slot)
+  block shift4(bits:u64,slot:u64)
+    let amount:u32 = 32
+    let moved:u64 = u64.shl bits amount
+    jump done(moved,slot)
+  block done(bits:u64,slot:u64)
+    return bits
+end
+fn colorshr(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    jump step0(bits,slot)
+  block step0(bits:u64,slot:u64)
+    let mask:u64 = 1
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift0(bits,slot) else step1(bits,slot)
+  block shift0(bits:u64,slot:u64)
+    let amount:u32 = 2
+    let moved:u64 = u64.shr bits amount
+    jump step1(moved,slot)
+  block step1(bits:u64,slot:u64)
+    let mask:u64 = 2
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift1(bits,slot) else step2(bits,slot)
+  block shift1(bits:u64,slot:u64)
+    let amount:u32 = 4
+    let moved:u64 = u64.shr bits amount
+    jump step2(moved,slot)
+  block step2(bits:u64,slot:u64)
+    let mask:u64 = 4
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift2(bits,slot) else step3(bits,slot)
+  block shift2(bits:u64,slot:u64)
+    let amount:u32 = 8
+    let moved:u64 = u64.shr bits amount
+    jump step3(moved,slot)
+  block step3(bits:u64,slot:u64)
+    let mask:u64 = 8
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift3(bits,slot) else step4(bits,slot)
+  block shift3(bits:u64,slot:u64)
+    let amount:u32 = 16
+    let moved:u64 = u64.shr bits amount
+    jump step4(moved,slot)
+  block step4(bits:u64,slot:u64)
+    let mask:u64 = 16
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift4(bits,slot) else done(bits,slot)
+  block shift4(bits:u64,slot:u64)
+    let amount:u32 = 32
+    let moved:u64 = u64.shr bits amount
+    jump done(moved,slot)
+  block done(bits:u64,slot:u64)
+    return bits
+end
+fn colorwrite(bits:u64,slot:u64,value:u64) -> u64
+  block entry(bits:u64,slot:u64,value:u64)
+    let limit:u64 = 32
+    let two:u64 = 2
+    let bounded:bool = u64.lt slot limit
+    let known:bool = u64.le value two
+    let valid:bool = call logicaland bounded known
+    branch valid then run(bits,slot,value) else bad()
+  block run(bits:u64,slot:u64,value:u64)
+    let three:u64 = 3
+    let mask:u64 = call colorshl three slot
+    let all:u64 = 18446744073709551615
+    let inverse:u64 = u64.xor mask all
+    let clear:u64 = u64.and bits inverse
+    let shifted:u64 = call colorshl value slot
+    let result:u64 = u64.or clear shifted
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn frameadvance(frame:u64,limit:u64,total:u64) -> u64
+  block entry(frame:u64,limit:u64,total:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let maximum:u64 = 1048576
+    let index:u64 = u64.and frame mask
+    let next:u64 = u64.shr frame shift
+    let room:bool = u64.lt next limit
+    let bounded:bool = u64.le limit maximum
+    let valid:bool = call logicaland room bounded
+    branch valid then step(index,next,total) else bad()
+  block step(index:u64,next:u64,total:u64)
+    let one:u64 = 1
+    let cursor:u64 = u64.add.wrapping next one
+    let result:u64 = call framepack index cursor total
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn framepack(index:u64,next:u64,total:u64) -> u64
+  block entry(index:u64,next:u64,total:u64)
+    let maximum:u64 = 1048576
+    let known:bool = u64.lt index total
+    let bounded:bool = u64.le total maximum
+    let fits:bool = u64.le next maximum
+    let first:bool = call logicaland known bounded
+    let valid:bool = call logicaland first fits
+    branch valid then pack(index,next) else bad()
+  block pack(index:u64,next:u64)
+    let shift:u32 = 32
+    let high:u64 = u64.shl next shift
+    let result:u64 = u64.or index high
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn logicaland(a:bool,b:bool) -> bool
   block entry(a:bool,b:bool)
     branch a then yes(b) else no(a)
@@ -21,7 +216,42 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
   block entry(action:u64,color:u64,count:u64,visited:u64)
     let three:u64 = 3
     let schedule:bool = u64.eq action three
-    branch schedule then cursor(color,count,visited) else check(action,color,count,visited)
+    branch schedule then cursor(color,count,visited) else memory(action,color,count,visited)
+  block memory(action:u64,color:u64,count:u64,visited:u64)
+    let eleven:u64 = 11
+    let location:bool = u64.eq action eleven
+    branch location then locationrun(color,count) else readop(action,color,count,visited)
+  block locationrun(index:u64,limit:u64)
+    let result:u64 = call colorposition index limit
+    return result
+  block readop(action:u64,color:u64,count:u64,visited:u64)
+    let twelve:u64 = 12
+    let match:bool = u64.eq action twelve
+    branch match then readrun(color,count) else writeop(action,color,count,visited)
+  block readrun(bits:u64,shift:u64)
+    let result:u64 = call colorread bits shift
+    return result
+  block writeop(action:u64,color:u64,count:u64,visited:u64)
+    let thirteen:u64 = 13
+    let match:bool = u64.eq action thirteen
+    branch match then writerun(color,count,visited) else frameop(action,color,count,visited)
+  block writerun(bits:u64,index:u64,value:u64)
+    let result:u64 = call colorwrite bits index value
+    return result
+  block frameop(action:u64,color:u64,count:u64,visited:u64)
+    let fourteen:u64 = 14
+    let match:bool = u64.eq action fourteen
+    branch match then framerun(color,count,visited) else advanceop(action,color,count,visited)
+  block framerun(index:u64,next:u64,total:u64)
+    let result:u64 = call framepack index next total
+    return result
+  block advanceop(action:u64,color:u64,count:u64,visited:u64)
+    let fifteen:u64 = 15
+    let match:bool = u64.eq action fifteen
+    branch match then advancerun(color,count,visited) else check(action,color,count,visited)
+  block advancerun(frame:u64,limit:u64,total:u64)
+    let result:u64 = call frameadvance frame limit total
+    return result
   block cursor(depth:u64,index:u64,limit:u64)
     let maximum:u64 = 1048576
     let bounded:bool = u64.le limit maximum

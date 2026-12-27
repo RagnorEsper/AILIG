@@ -30,6 +30,19 @@ int main(void) {
     if (graph_walk(4, offsets, 4, edges, 1, roots) != -1) return 6;
     offsets[1] = 5;
     if (graph_walk(4, offsets, 4, edges, 1, roots) != -1) return 7;
+    /* Cross packed-color word boundaries and exercise the frame stack. */
+    uint32_t chain_offsets[71], chain_edges[70], chain_root[]={0};
+    for (uint32_t i=0;i<70;i++) {
+        chain_offsets[i]=i;
+        chain_edges[i]=(i+1)%70;
+    }
+    chain_offsets[70]=69; chain_offsets[69]=69;
+    if (graph_walk(70,chain_offsets,69,chain_edges,1,chain_root)!=0) return 71;
+    chain_offsets[70]=70;
+    if (graph_walk(70,chain_offsets,70,chain_edges,1,chain_root)!=3) return 72;
+    chain_edges[31]=33;
+    chain_offsets[70]=69;
+    if (graph_walk(70,chain_offsets,69,chain_edges,1,chain_root)!=4) return 73;
     struct records *r = records_new();
     if (!r) return 8;
     struct parameter args[] = {{17, 1, "a"}, {65, 1, "b"}};

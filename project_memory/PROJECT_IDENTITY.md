@@ -5,4 +5,4 @@
 [Charter](../ailig/spec/CHARTER.md). O repositório ativo é
 [RagnorEsper/AILIG](https://github.com/RagnorEsper/AILIG).
 
-A autonomia da cadeia de desenvolvimento é objetivo dos marcos M10 e M11. A composição freestanding dos recortes M4/M9 e os acessos de armazenamento por células e slots usam AILIG, mas o controlador ainda depende do host C. A otimização profunda do compilador autônomo foi planejada como M10.1 após o M10.
+A autonomia da cadeia de desenvolvimento é objetivo dos marcos M10 e M11. A composição freestanding dos recortes M4/M9 e os acessos de armazenamento por células e slots, os quadros e cores do grafo e os planos de escrita usam AILIG, mas o controlador ainda depende do host C. A otimização profunda do compilador autônomo foi planejada como M10.1 após o M10.

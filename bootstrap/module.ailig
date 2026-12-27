@@ -4278,9 +4278,23 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block memnodeop(action:u64,first:u64,second:u64)
     let code:u64 = 519
     let match:bool = u64.eq action code
-    branch match then memnoderun(first,second) else dispatchkey(action,first,second)
+    branch match then memnoderun(first,second) else writepartop(action,first,second)
   block memnoderun(first:u64,second:u64)
     let value:u64 = call memnodeplan first second
+    return value
+  block writepartop(action:u64,first:u64,second:u64)
+    let code:u64 = 527
+    let match:bool = u64.eq action code
+    branch match then writepartrun(first,second) else sigspanop(action,first,second)
+  block writepartrun(first:u64,second:u64)
+    let value:u64 = call writepartplan first second
+    return value
+  block sigspanop(action:u64,first:u64,second:u64)
+    let code:u64 = 535
+    let match:bool = u64.eq action code
+    branch match then sigspanrun(first,second) else dispatchkey(action,first,second)
+  block sigspanrun(first:u64,second:u64)
+    let value:u64 = call sigspanplan first second
     return value
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -6743,6 +6757,25 @@ fn sift(child:u64,flags:u64) -> u64
     let none:u64 = 18446744073709551615
     return none
 end
+fn sigspanplan(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let maximum:u64 = 1048576
+    let bounded:bool = u64.le first maximum
+    branch bounded then remaining(first,second) else bad()
+  block remaining(first:u64,second:u64)
+    let maximum:u64 = 1048576
+    let room:u64 = u64.sub.wrapping maximum first
+    let valid:bool = u64.le second room
+    branch valid then pack(first,second) else bad()
+  block pack(first:u64,second:u64)
+    let shift:u32 = 32
+    let upper:u64 = u64.shl second shift
+    let value:u64 = u64.or first upper
+    return value
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
 fn widthstep(byte:u64,width:u64) -> u64
   block entry(byte:u64,width:u64)
     let ascii:u64 = 48
@@ -6799,4 +6832,41 @@ fn wireplan(code:u64,rename:u64) -> u64
   block bad()
     let error:u64 = 18446744073709551615
     return error
+end
+fn writepartplan(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let length:u64 = u64.and first mask
+    let cap:u64 = u64.shr first shift
+    let bound:u64 = 2147483647
+    let legal:bool = u64.le length bound
+    branch legal then check(cap,length,second) else bad()
+  block check(cap:u64,length:u64,n:u64)
+    let bound:u64 = 2147483647
+    let left:u64 = u64.sub.wrapping bound length
+    let valid:bool = u64.le n left
+    let total:u64 = u64.add.wrapping length n
+    branch valid then available(cap,length,n,total) else bad()
+  block available(cap:u64,length:u64,n:u64,total:u64)
+    let inside:bool = u64.lt length cap
+    branch inside then room(cap,length,n,total) else finish(total)
+  block room(cap:u64,length:u64,n:u64,total:u64)
+    let one:u64 = 1
+    let tail:u64 = u64.sub.wrapping cap length
+    let space:u64 = u64.sub.wrapping tail one
+    let fits:bool = u64.le n space
+    branch fits then pack(n,total) else clamp(space,total)
+  block clamp(space:u64,total:u64)
+    jump pack(space,total)
+  block pack(n:u64,total:u64)
+    let shift:u32 = 32
+    let high:u64 = u64.shl n shift
+    let result:u64 = u64.or high total
+    return result
+  block finish(total:u64)
+    return total
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
 end

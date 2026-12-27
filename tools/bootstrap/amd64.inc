@@ -164,7 +164,8 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
     unsigned frame = (unsigned)size;
     if (exported) emit(out,".globl %s\n.type %s,@function\n%s:\n",exported,exported,exported);
     emit(out,"%s:\n    subq $%u, %%rsp\n",f.symbol,frame);
-    for (i = 0; i < functions->items[id].count; ++i) {
+    unsigned argc=signature_at(&functions->items[id]).count;
+    for (i = 0; i < argc; ++i) {
         unsigned dst = f.base[first] + 8*i;
         uint64_t place = ailig_module_main(87,2,i);
         if (place < 6) emit(out,"    movq %s, %u(%%rsp)\n",arg_regs[place],dst);
@@ -210,10 +211,10 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         int public=public_amd64(entries,e->entry);
         if (!public && optional) continue;
         if (id == UINT64_MAX || !public) return -1;
-        struct signature sig = c->functions->items[id];
+        struct signature_view sig=signature_at(&c->functions->items[id]);
         if (sig.count != e->argc || sig.result != T_U64) return -1;
         for (size_t j = 0; j < sig.count; ++j)
-            if (c->functions->params[sig.first+j].type != T_U64) return -1;
+            if (parameter_type(&c->functions->params[sig.first+j]) != T_U64) return -1;
         ++required;
     }
     if (!required) return -1;

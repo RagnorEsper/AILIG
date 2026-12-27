@@ -199,3 +199,14 @@ compiladas pelo leitor e ligadas nos estágios posteriores à semente.
 A permutação usa shapermute com ABI escalar explícita. C conserva a
 coordenação, a reserva e o percurso; manter o SHA portátil como oráculo.
 M10.1 tratará o desempenho sem antecipar a campanha de otimização.
+
+
+## 2026-12-26 — M10-B, intervalos e estado do grafo
+
+Duas células u64 por assinatura, em vez de alias sobre campos u32.
+Ação 535 limita e empacota o intervalo de parâmetros; acessos aos tipos
+e resultados usam o ABI de células. Manter a interface CSR u32, mas
+compactar cores em palavras u64 e quadros em pares u32 dentro de u64;
+graph.main 11–15 planeja as operações e cell_read/cell_write acessa
+as palavras. A ação 527 separa comprimento lógico do formatador e
+quantidade física de cópia. C mantém os endereços, alocação e percurso.

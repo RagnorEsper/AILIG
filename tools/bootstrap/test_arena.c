@@ -119,7 +119,66 @@ static int check_node_plans(void) {
            ailig_module_main(487,UINT64_MAX,0)==UINT64_MAX;
 }
 
+extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
+
+static int check_table_buffer_plans(void) {
+    const uint64_t sizes[]={0,1,2,31,32,63,64,1048575,1048576,1048577,
+                            INT32_MAX,UINT32_MAX,UINT64_MAX};
+    for (size_t i=0;i<sizeof sizes/sizeof *sizes;i++)
+        for (size_t j=0;j<sizeof sizes/sizeof *sizes;j++) {
+            uint64_t a=sizes[i],b=sizes[j];
+            uint64_t expected=a<=1048576 && b<=1048576-a ? a|(b<<32) : UINT64_MAX;
+            if (ailig_module_main(535,a,b)!=expected) return 0;
+        }
+    for (size_t i=0;i<sizeof sizes/sizeof *sizes;i++)
+        for (size_t j=0;j<sizeof sizes/sizeof *sizes;j++)
+            for (size_t k=0;k<sizeof sizes/sizeof *sizes;k++) {
+                uint64_t length=sizes[i],cap=sizes[j],n=sizes[k];
+                if (length>UINT32_MAX || cap>UINT32_MAX) continue;
+                uint64_t expected=UINT64_MAX;
+                if (length<=INT32_MAX && n<=INT32_MAX-length) {
+                    uint64_t room=length<cap?cap-1-length:0;
+                    uint64_t copy=n<room?n:room;
+                    expected=(copy<<32)|(length+n);
+                }
+                if (ailig_module_main(527,(cap<<32)|length,n)!=expected) return 0;
+            }
+    return 1;
+}
+
+static int check_graph_storage(void) {
+    for (uint64_t node=0;node<100;node++) {
+        uint64_t expect=(node/32)|((node%32)<<32);
+        if (ailig_graph_main(11,node,100,0)!=expect) return 0;
+    }
+    if (ailig_graph_main(11,32,32,0)!=UINT64_MAX ||
+        ailig_graph_main(11,0,1048577,0)!=UINT64_MAX) return 0;
+    uint64_t word=UINT64_C(0xd555bf002ee89463);
+    for (unsigned slot=0;slot<33;slot++) {
+        uint64_t read=slot<32?(word>>(2*slot))&3:UINT64_MAX;
+        if (ailig_graph_main(12,word,slot,0)!=read) return 0;
+        for (uint64_t value=0;value<4;value++) {
+            uint64_t expected=UINT64_MAX;
+            if (slot<32 && value<3)
+                expected=(word&~(UINT64_C(3)<<(2*slot)))|(value<<(2*slot));
+            if (ailig_graph_main(13,word,slot,value)!=expected) return 0;
+        }
+    }
+    for (uint64_t i=0;i<100;i++) {
+        uint64_t frame=ailig_graph_main(14,i,i,100);
+        if (frame!=(i|(i<<32)) ||
+            ailig_graph_main(15,frame,100,100)!=(i|((i+1)<<32)) ||
+            ailig_graph_main(15,frame,i,100)!=UINT64_MAX) return 0;
+    }
+    return ailig_graph_main(14,1048575,1048576,1048576)==
+           (UINT64_C(1048576)<<32|1048575) &&
+           ailig_graph_main(14,1,0,1)==UINT64_MAX &&
+           ailig_graph_main(14,0,1048577,1)==UINT64_MAX &&
+           ailig_graph_main(15,UINT64_MAX,1048576,1048576)==UINT64_MAX;
+}
+
 static int check_plans(void) {
+    if (!check_graph_storage() || !check_table_buffer_plans()) return 0;
     /* Equal children must preserve the left child. */
     if (ailig_module_main(359,3,3)!=3 || ailig_module_main(359,3,6)!=4 ||
         ailig_module_main(359,3,0)!=UINT64_MAX ||
