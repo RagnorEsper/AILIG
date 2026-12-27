@@ -91,12 +91,14 @@ static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     b->len=next;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void emit(struct json_buf *b,const char *fmt,...) {
     va_list args;
     va_start(args,fmt);
     emitv(b,fmt,args);
     va_end(args);
 }
+#endif
 
 static void append_json(struct json_buf *b, const struct json_buf *item) {
     if (item->error) { b->error = item->error; return; }

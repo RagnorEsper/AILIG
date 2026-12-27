@@ -1635,3 +1635,41 @@ O próximo recorte é a emissão AMD64 e a validação/serialização CIR
 residual, incluindo a coordenação de estruturas freestanding (M4/M9).
 A auditoria de ligação ainda identifica os três serviços layout_*;
 M10.1 continua reservado à otimização profunda.
+
+### M10-B — Emissor escalar AMD64 orientado por AILIG
+
+A emissão escalar usa o banco AILIG de 45 formatos (39 formatos
+de instruções, rótulos e símbolos, mais seis nomes de registradores)
+e o manifesto de 11 exportações da ABI do bootstrap. Os textos
+hosted em amd64_formats.h são oráculos de comparação, não entradas
+do leitor nativo. A tabela de exportações é materializada uma vez
+por módulo. O host interpreta os programas, aplica argumentos
+já validados aos formatos e resolve escopos e ponteiros.
+
+| Ação | Entradas | Resultado |
+| --- | --- | --- |
+| 727 | formato 0–44, índice da palavra 0–15 | fragmento de até oito bytes little-endian, zero no fim |
+| 735 | exportação 0–10, campo 0–4 | dois fragmentos de componente, dois de função, argc baixo/optional alto |
+| 743 | base de pilha em bytes, quantidade de slots | próxima base alinhada a 8, até 32 MiB |
+| 751 | terminador 1 return/2 jump/3 branch, reservado zero | programa de emissão de terminador |
+| 759 | tamanho da área de argumentos, ordinal | classe alta (0 registrador, 1 primeiro na pilha, 2 seguintes), índice/deslocamento baixo |
+| 767 | tamanho do quadro, ordinal | classe alta (0 registrador, 1 pilha), índice/deslocamento baixo |
+| 775 | operação 0 escalar/1 chamada/2 literal, aridade | programa de emissão e publicação de vínculo |
+| 783 | flags 1 trap/2 exportação, reservado zero | programa do epílogo |
+
+Os planos 743–783 retornam UINT64_MAX em caso inválido. Os bancos
+727/735 retornam zero para índices fora da faixa. A ação 87 continua
+calculando o tamanho do quadro/área de chamada e o evento 51 fornece
+mnemônicos e formas de operandos. 759/767 preservam os seis registradores
+System V, o alinhamento de 16 bytes e os offsets após o endereço de
+retorno; 743 impede deslocamento fora dos limites. O programa 751
+define a sequência de braços; 775 define literal, chamada ou operação
+escalar, registro do vínculo e escrita do resultado. 783 seleciona
+retorno, trap e metadados de exportação. A representação GNU as e a ABI
+permanecem inalteradas. O teste test_amd64.sh executa uma chamada com
+nove parâmetros e operações verificadas.
+
+O host C ainda mantém percurso de nós CIR, materialização de escopos,
+buffers, argumentos e programas, além de validação e coordenação
+freestanding. Os três layout_* permanecem; M10 não está concluído.
+M10.1 continua reservado à otimização profunda.

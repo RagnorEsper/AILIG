@@ -141,6 +141,76 @@ static int serialization_plans(void) {
     return 1;
 }
 
+/* All scalar AMD64 formats, ABI entries and boundary recipes. The hosted
+   strings are independently compared to the words in the AILIG object. */
+static int amd64_plans(void) {
+    #include "amd64_formats.h"
+    for (unsigned i=0;i<=AMD64_FORMAT_COUNT;i++) for (unsigned j=0;j<=16;j++) {
+        uint64_t expected=0;
+        if (i<AMD64_FORMAT_COUNT && j<16) {
+            size_t n=strlen(amd64_formats[i]);
+            for (unsigned k=0;k<8 && j*8+k<n;k++)
+                expected|=(uint64_t)(unsigned char)amd64_formats[i][j*8+k]<<(8*k);
+        }
+        if (ailig_module_main(727,i,j)!=expected) return 0;
+    }
+    for (unsigned i=0;i<=AMD64_EXPORTS;i++) for (unsigned j=0;j<=5;j++) {
+        struct bootstrap_export e;
+        uint64_t expected=0;
+        if (i<AMD64_EXPORTS && j<5) {
+            if (!export_amd64(i,&e)) return 0;
+            if (j==4) expected=e.argc|((uint64_t)e.optional<<8);
+            else {
+                const char *word=j<2?e.component+8*j:e.entry+8*(j-2);
+                for (unsigned k=0;k<8;k++)
+                    expected|=(uint64_t)(unsigned char)word[k]<<(8*k);
+            }
+        }
+        if (ailig_module_main(735,i,j)!=expected) return 0;
+    }
+    const uint64_t counts[]={0,1,2,5,6,7,8,9,15,16,17,MAX_ITEMS-1,MAX_ITEMS,
+                             CJ_MAX_NODES,CJ_MAX_NODES+1,UINT64_MAX};
+    const uint64_t sizes[]={0,1,7,8,15,16,24,32,8*MAX_ITEMS,8*MAX_ITEMS+16,
+                            8*CJ_MAX_NODES,8*CJ_MAX_NODES+8,UINT64_MAX};
+    for (unsigned i=0;i<sizeof sizes/sizeof *sizes;i++)
+      for (unsigned j=0;j<sizeof counts/sizeof *counts;j++) {
+        uint64_t base=sizes[i],n=counts[j],expected=UINT64_MAX;
+        if (!(base&7) && base<=8*CJ_MAX_NODES && n<=CJ_MAX_NODES &&
+            n<=(8*CJ_MAX_NODES-base)/8) expected=base+8*n;
+        if (ailig_module_main(743,base,n)!=expected) return 0;
+        expected=UINT64_MAX;
+        if (!(base&15) && base<=8*MAX_ITEMS && n<MAX_ITEMS) {
+            if (n<6) expected=n;
+            else if (8*(n-5)<=base) expected=((n==6?UINT64_C(1):UINT64_C(2))<<32)|8*(n-6);
+        }
+        if (ailig_module_main(759,base,n)!=expected) return 0;
+        expected=UINT64_MAX;
+        if ((base&15)==8 && base<=8*CJ_MAX_NODES+8 && n<MAX_ITEMS)
+            expected=n<6?n:(UINT64_C(1)<<32)|(base+8*(n-5));
+        if (ailig_module_main(767,base,n)!=expected) return 0;
+      }
+    const uint8_t branch[]={28,65,29,66}, lit[]={21,65,23}, call[]={64,65,23},
+                  scalar[]={22,66,65,23}, suffix0[]={34}, suffix1[]={34,35},
+                  suffix2[]={34,36}, suffix3[]={34,35,36};
+    const uint64_t term[]={UINT64_MAX,27,64,recipe_word(branch,sizeof branch)};
+    const uint64_t suffix[]={recipe_word(suffix0,sizeof suffix0),recipe_word(suffix1,sizeof suffix1),
+                             recipe_word(suffix2,sizeof suffix2),recipe_word(suffix3,sizeof suffix3)};
+    for (unsigned action=0;action<6;action++) {
+        for (unsigned r=0;r<2;r++) {
+            if (ailig_module_main(751,action,r)!=(action<4 && !r?term[action]:UINT64_MAX) ||
+                ailig_module_main(783,action,r)!=(action<4 && !r?suffix[action]:UINT64_MAX)) return 0;
+        }
+        for (unsigned i=0;i<sizeof counts/sizeof *counts;i++) {
+            uint64_t n=counts[i],expected=UINT64_MAX;
+            if (action==0 && n>=1 && n<=2) expected=recipe_word(scalar,sizeof scalar);
+            if (action==1 && n<=MAX_ITEMS) expected=recipe_word(call,sizeof call);
+            if (action==2 && n==1) expected=recipe_word(lit,sizeof lit);
+            if (ailig_module_main(775,action,n)!=expected) return 0;
+        }
+    }
+    return 1;
+}
+
 /* Independent shape, binding, recipe, and row interval oracles. */
 static int aggregate_serialization(void) {
     const uint64_t bounds[]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
@@ -507,6 +577,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }
     if (!token_allocation_plans()) { fputs("invalid token/allocation plans\n",stderr); return 1; }

@@ -285,3 +285,14 @@ A regra histórica de renomear parâmetros quando value e param colidem
 permanece inalterada. Preservar a representação canônica e testar contra
 o leitor anterior. Não confundir a migração com independência de C;
 os três serviços layout_* ainda são necessários.
+
+## 2026-12-27 — Emissão AMD64 por bancos e programas
+
+**Decisão:** AILIG define os formatos e registradores System V, as
+exportações permitidas e os planos de pilha, argumentos, operações,
+terminadores e epílogos. Manter a tabela hosted como oráculo e
+materializar o manifesto de exportações uma vez por módulo.
+O host só aplica formatos internos e produz os bytes de saída,
+sem interpretar texto de entrada como formato. O ABI e o assembly
+canônico não devem mudar. Os serviços layout_* ainda dependem de C;
+a autonomia não está comprovada.

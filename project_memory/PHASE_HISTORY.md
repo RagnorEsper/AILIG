@@ -894,3 +894,19 @@ CIR inválido passaram; audit_buffers.py aprovou os cinco leitores.
 As três importações layout_* permanecem, sem símbolos indefinidos no
 ELF completamente ligado. O M10 permanece aberto; a próxima etapa é
 emissão AMD64 e coordenação residual de validação/serialização.
+
+## 2026-12-27 — M10-B, emissão escalar AMD64
+
+Base fc8aa30. Ações 727–783 transferem 45 formatos/registradores,
+11 exportações, deslocamentos de pilha, transporte de argumentos e
+programas de operações, terminadores e epílogos. Os 12 workflows
+da base passaram. A reconstrução M9 fixa passou duas vezes, com
+cinco ELF idênticos (sha256
+b45512a40d37d2dbb3995e7375a74d04cf1709ebe13ff8904ab32c881cc17753).
+1.003 comparações com o leitor anterior, 1.003 com o host portátil,
+640 mutações de CIR inválido, testes de planos, execução AMD64 com
+nove argumentos, dois testes Flow e auditoria de buffers passaram.
+As três importações layout_* permanecem no objeto de entrada; não
+há símbolos indefinidos no ELF completamente ligado. O M10 permanece
+aberto. Próxima etapa: validadores CIR e coordenação freestanding
+M4/M9 residual. A otimização profunda continua no M10.1.

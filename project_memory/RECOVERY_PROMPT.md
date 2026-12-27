@@ -161,3 +161,17 @@ emissão AMD64, pelos validadores e esquemas residuais M4/M9.
 M10.1 continua reservado à otimização profunda pós-M10.
 
 Execute from_m9.sh, test_json.c e compare_readers.py --cir-mutations.
+
+## 2026-12-27 — M10-B, emissão escalar AMD64
+
+Base fc8aa30. Ações 727/735 fornecem 45 formatos/registradores e
+11 exportações da ABI; 743 delimita deslocamentos de pilha; 751
+seleciona programas de terminadores; 759/767 planejam argumentos
+de saída/entrada; 775/783 coordenam operações e epílogos.
+A ABI System V e os bytes de assembly permanecem iguais.
+C ainda materializa endereços, resolve escopos, percorre nós, aloca
+buffers e interpreta os planos. As três importações layout_* permanecem.
+Próximo passo: validação CIR e coordenação de serialização/emissão
+freestanding M4/M9. M10.1 mantém a otimização profunda após M10.
+
+Execute from_m9.sh, test_json.c, test_amd64.sh e compare_readers.py.

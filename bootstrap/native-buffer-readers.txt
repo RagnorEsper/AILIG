@@ -1,4 +1,4 @@
-2026-12-27 | Linux x86-64 | base 5350a98
+2026-12-27 | Linux x86-64 | base fc8aa30
 audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
 m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
 M9 assembled 508
@@ -62,7 +62,12 @@ Independent previous-reader differential:
 85 valid comparisons passed
 1003 total comparisons passed
 640 deterministic malformed CIR differential cases passed
-CIR syntax and seven aggregate serialization plans passed
+Portable host differential:
+85 valid comparisons passed
+1003 total comparisons passed
+CIR syntax, AMD64 formats and eight plans passed
+AMD64: 9 arguments, checked arithmetic, saturation and shifts passed
+Flow AMD64: 2 tests passed
 from_m9.sh: PASS, two clean runs and stages 1, 2, 3 byte-identical
 All five reader ELF sha256:
-2717f101a650493c9164d70665be805e2a3b9a3bdf5c6d5a62f479c4a4ae2cad
+b45512a40d37d2dbb3995e7375a74d04cf1709ebe13ff8904ab32c881cc17753

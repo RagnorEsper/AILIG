@@ -16,3 +16,5 @@ Os planos de alocação e a validação de tokens/linhas são AILIG, mas a auton
 O leitor usa programas AILIG de emissão de operações e terminadores; a autonomia completa ainda não foi alcançada.
 
 Assinaturas, parâmetros e agregados escalares usam planos AILIG; o host C ainda coordena a materialização e os serviços residuais.
+
+A emissão escalar AMD64 usa bancos e programas AILIG, mas ainda precisa do host C para materialização e coordenação.

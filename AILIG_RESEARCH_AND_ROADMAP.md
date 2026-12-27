@@ -472,8 +472,9 @@ materialização de endereços, percurso e coordenação dos esquemas. Ações
 argumentos de desvios, literais e classificação de tokens. Continuar
 serialização de parâmetros, funções e blocos: ações 671–719 planejam assinaturas,
 vínculos, limites de linhas, programas de blocos e listas e colisões de nomes.
-Continuar pela emissão AMD64, validação/serialização residual e coordenação
-freestanding. O desempenho do SHA-256 será
+Ações 727–783 transferem os formatos, manifesto de exportações, planos
+de pilha, argumentos e programas de emissão AMD64. Continuar pelos
+validadores e coordenação de serialização/emissão freestanding residual. O desempenho do SHA-256 será
 tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,
 reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
