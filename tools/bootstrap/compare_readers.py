@@ -149,6 +149,8 @@ def main():
                         help="exclude cell_add for a reader before mixed memory arithmetic")
     parser.add_argument("--legacy-copy", action="store_true",
                         help="exclude cell_copy for a reader before borrowed paths")
+    parser.add_argument("--legacy-replace", action="store_true",
+                        help="exclude cell_replace for a reader before borrowed DAGs")
     parser.add_argument("--cir-mutations", action="store_true",
                         help="also compare 640 deterministic CIR mutations and re-signed semantic rejections")
     args = parser.parse_args()
@@ -164,9 +166,11 @@ def main():
         fixtures = [p for p in fixtures if p.stem not in
                     {"cell8_read", "cell8_write", "cell32_read", "cell32_write"}]
     if args.legacy_add or args.legacy_storage:
-        fixtures = [p for p in fixtures if p.stem not in {"cell_add", "cell_copy"}]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_add", "cell_copy", "cell_replace"}]
     if args.legacy_copy:
-        fixtures = [p for p in fixtures if p.stem != "cell_copy"]
+        fixtures = [p for p in fixtures if p.stem not in {"cell_copy", "cell_replace"}]
+    if args.legacy_replace:
+        fixtures = [p for p in fixtures if p.stem != "cell_replace"]
     components = ("lexeme", "declaration", "module", "value", "graph", "flow")
     sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
     for path in sources:

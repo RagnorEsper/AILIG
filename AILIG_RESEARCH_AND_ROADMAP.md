@@ -479,14 +479,17 @@ Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, c
 rotas de memória, layout de registros, máscara de padding e limites de offsets.
 A ação 911 e a extensão 519 admitem soma u64 entre valores de memória no
 recorte freestanding; cell_add transfere sete atualizações de contadores.
-O [gate de composição](bootstrap/README.md#m10-b--caminhos-de-referências-emprestadas)
-agora valida passagem de referências em cadeias acíclicas ordenadas de até oito
-blocos e duas referências u64 independentes de entrada. O décimo auxiliar
-cell_copy usa ambos os recursos no controle de linhas do bootstrap.
-O gate comprova a lacuna seguinte: ramificação condicional com referências
-emprestadas e escalares booleanos. Priorizar CFG com junções e proveniência,
-mais portas, chamadas e loops limitados antes de retomar os percursos gerais
-de extração, resolução e materialização; não ampliar permissões.
+O [gate de composição](bootstrap/README.md#m10-b--grafos-de-empréstimos)
+agora admite DAGs de até oito blocos, três parâmetros internos, dois loans
+u64 únicos de entrada, cinco comparações unsigned, branches e junções com
+proveniências distintas por caminho. cell_replace é o 11º auxiliar AILIG
+compilado e migra a atualização condicional de descritores de função.
+Repetição fixa desdobrada em três blocos é executável; ciclos são proibidos
+pelo contrato CIR 0.4. O gate integral permanece aberto por call.memory
+entre funções (CIR hosted válido, lowering nativo indisponível).
+Priorizar assinaturas e identidades por corpo, chamadas com verificação de
+proveniência e evolução versionada para iteração limitada antes dos percursos
+gerais de extração, resolução e materialização; não ampliar permissões.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,

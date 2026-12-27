@@ -446,10 +446,7 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         uint64_t next=ailig_module_main(815,marked,cj_span(c->root));
         if (next==UINT64_MAX) return 0;
         node type=c->root+(uint32_t)next;
-        if (next!=marked) {
-            ++used;
-            ailig_cell_write(&slot->value,next);
-        }
+        if (ailig_cell_replace(&slot->value,next)!=next) ++used;
         unsigned result = primitive_type(member(type,"result"));
         if (!c->hash[result] || !declare_ports(c,c->functions,name,member(type,"parameters"),result,1))
             return 0;

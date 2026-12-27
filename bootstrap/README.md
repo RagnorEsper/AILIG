@@ -1825,3 +1825,25 @@ continuam presentes; a otimização profunda continua em M10.1.
 
 Reconstruções e medições de CPU atuais: [native-borrowed-paths.txt](native-borrowed-paths.txt).
 Os cinco ELF são idênticos. Os três serviços C continuam presentes.
+
+## M10-B — Grafos de empréstimos
+
+O recorte anterior de cadeias foi ampliado para DAGs alcançáveis de até
+oito blocos, três parâmetros internos e frame de até 4096 bytes. Cinco
+comparações unsigned produzem bool; branches, jumps e junções conservam
+loans únicos por caminho. Não há ciclos, referências produzidas como
+valores escalares, alocação dinâmica, chamadas ou garantia de memória
+externa acessível. As ações 919/519/511 fornecem reconhecimento, planos
+e formatos; o C ainda coordena o grafo e materializa os slots.
+cell_replace, 11º auxiliar, migra leitura/comparação/escrita condicional
+de descritores de função. A fonte borrowed_repeat desdobra três passos
+e não altera a semântica normativa acíclica.
+
+O gate promovido exige os caminhos anteriores, branches, junções,
+repetição fixa, cell_replace e rejeições re-assinadas. O gate integral
+continua bloqueado por borrowed_call, com CIR hosted válido, mas
+lowering indisponível nos dois backends. Chamadas gerais exigem
+identidade por corpo, assinaturas e validação de loans entre funções;
+para ciclos, evoluir o contrato versionado. Permanecem os três serviços
+layout_*. M10 não está concluído.
+Evidência: [native-borrowed-dag.txt](native-borrowed-dag.txt).

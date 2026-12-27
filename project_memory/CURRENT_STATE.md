@@ -156,30 +156,26 @@ Desempenho medido em CPU local, não promoção: ver
 bootstrap/native-composition-performance.txt. Avaliação atual
 permitida; otimização profunda continua no M10.1.
 
+## 2026-12-27 — M10-B: DAGs de empréstimos e atualização condicional
 
-## 2026-12-27 — M10-B, caminhos de referências emprestadas
-
-Base 8c12e16. M4 aceita cadeias acíclicas ordenadas de até oito
-blocos com dois parâmetros de referência u64 única ou u64.
-Entrada (ref,u64) ou (ref,ref); operações load/store/add.wrapping;
-jump para o bloco seguinte, retorno u64. Ação 511: formatos
-91–108; opcodes e planos existentes reaproveitados. Checagens
-de tipo, alias e proveniência local; ponteiros de entrada devem
-ser válidos e acessíveis. Nenhuma alocação, chamada, branch ou
-loop nesse recorte. cell_copy é o décimo auxiliar compilado,
-utilizado no início da função no controle de linhas. C ainda
-coordena a extração, os slots e os serviços; três layout_*.
-
-Os antigos gates borrowed_cfg e two_borrows estão resolvidos;
-borrowed_swap e cell_copy também passam cinco modos e testes de
-execução. `python -m tools.bootstrap.audit_composition READER
---supported-only` deve passar; o gate integral ainda retorna 1
-por borrowed_branch (CIR válido, ambos backends recusam).
-Próximo: booleanos, desvios e junções com proveniência, chamadas,
-mais parâmetros e loops limitados. Não mover C para assembly
-para simular autonomia; M10 aberto, otimização profunda M10.1.
-
-Validação M9: cinco ELF idênticos, 1.882 verificações diferenciais
-e mutações; ver bootstrap/native-borrowed-paths.txt. Desempenho
-medido contra referência portátil (não compilador C completo):
-SHA 21,16x, validação 1,256x, CIR 1,520x, assembly CIR 1,681x.
+O leitor e o backend de referência admitem até oito blocos acíclicos
+alcançáveis, até três parâmetros internos, duas referências únicas u64
+na entrada, bool e as comparações u64 eq/lt/le/gt/ge. Branches, jumps,
+múltiplos retornos e junções preservam a distinção dos loans em cada
+caminho; a ordem lexical não precisa ser topológica. O frame continua
+limitado a 4096 bytes. As ações 919, 519 (planos 7–11) e 511
+(formatos 109–122) introduzem partes do reconhecimento e lowering em
+AILIG. C coordena o grafo, extração e materialização.
+cell_replace é o 11º auxiliar genuinamente compilado; compara, grava
+somente quando necessário e retorna o valor anterior, usado no controle
+de descritores de função. O fallback C é exclusivo da semente.
+O gate promovido testa borrowed_branch, borrowed_join, borrowed_repeat
+(repetição fixa desdobrada) e cell_replace além dos casos anteriores.
+O gate integral falha deliberadamente em borrowed_call: CIR 0.4 válido,
+mas sem lowering de call.memory. O contrato vigente proíbe ciclos,
+portanto repetição dinâmica exige evolução versionada, não só emissão.
+Próximo: identidades e assinaturas por corpo, ligação e chamadas com loans,
+depois iteração limitada e migração dos percursos restantes. Permanecem
+layout_freestanding_source, layout_process_cir e layout_validate_tokens.
+M10 aberto; benchmarks adiados por solicitação, otimização profunda M10.1.
+Evidências: bootstrap/native-borrowed-dag.txt.

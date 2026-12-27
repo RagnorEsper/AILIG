@@ -69,7 +69,7 @@ static int check_freestanding_plans(void) {
     }
     if (ailig_module_main(511,count,0) || ailig_module_main(511,0,64) ||
         ailig_module_main(511,UINT64_MAX,UINT64_MAX)) return 0;
-    for (unsigned op=0;op<7;op++) for (unsigned array=0;array<3;array++) {
+    for (unsigned op=0;op<13;op++) for (unsigned array=0;array<3;array++) {
         uint64_t expected=UINT64_MAX;
         if (op>=1 && op<=5 && array<2) {
             unsigned result=op==1 && array?5:(op==1 || op==5)?2:op==3?1:3;
@@ -81,6 +81,7 @@ static int check_freestanding_plans(void) {
                      ((uint64_t)second_type<<32)|((uint64_t)flags<<40);
         }
         if (op==6 && array<2) expected=1|(3u<<8)|(1u<<16)|(4u<<24)|(UINT64_C(1)<<32)|(UINT64_C(4)<<40);
+        if (op>=7 && op<=11 && array<2) expected=7|(3u<<8)|(1u<<16)|(4u<<24)|(UINT64_C(1)<<32)|(UINT64_C(4)<<40);
         if (ailig_module_main(519,op,array)!=expected) return 0;
     }
     return 1;

@@ -220,19 +220,21 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
 
 
 def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
-    """Bounded chain of scalar loans; disjoint slots make edge moves parallel-safe."""
+    """Bounded DAG of scalar loans; disjoint slots make edge moves parallel-safe."""
     u64 = memory_operations_0_4.U64
     ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
+    boolean = {"kind": "primitive", "name": "bool"}
     blocks = body["blocks"]
     if (not terminal_traps or laboratory_startup or not 1 <= len(blocks) <= 8
             or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
             or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
             or signature["effects"] != ["memory"] or signature["result"] != u64
-            or len(signature["parameters"]) != 2 or signature["parameters"][0] != ref):
-        raise ValueError("borrowed path requires an ordered scalar loan chain")
-    if any(len(b["parameters"]) != 2 or len(b["operations"]) > 256 for b in blocks):
+            or len(signature["parameters"]) != 2 or signature["parameters"][0] != ref
+            or signature["parameters"][1] not in (u64, ref)):
+        raise ValueError("borrowed path requires an ordered scalar loan DAG")
+    if any(len(b["parameters"]) not in (2, 3) or len(b["operations"]) > 258-len(b["parameters"]) for b in blocks):
         raise ValueError("borrowed path capacity")
-    if any(types[p["type_sha256"]] not in (u64, ref) for b in blocks for p in b["parameters"]):
+    if any(types[p["type_sha256"]] not in (u64, ref, boolean) for b in blocks for p in b["parameters"]):
         raise ValueError("borrowed path requires scalar or unique u64 reference ports")
     slots, frame = _stack_layout({b["name"]: b for b in blocks})
     if frame > 4096 or sum(len(b["parameters"]) + len(b["operations"]) for b in blocks) > 510:
@@ -250,6 +252,7 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
         lines.extend(("    cmpq %rdi, %rsi", f"    je {trap}"))
     for index, param in enumerate(blocks[0]["parameters"]):
         lines.append(f'    movq {ARGUMENT_REGISTERS[index]}, {slots["entry"]["param:"+param["name"]]}')
+    indices = {b["name"]: i for i,b in enumerate(blocks)}
     for j, block in enumerate(blocks):
         loc = slots[block["name"]]
         available = {"param:"+p["name"]: types[p["type_sha256"]] for p in block["parameters"]}
@@ -262,11 +265,13 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
         for op in block["operations"]:
             key = op["id"]+":value"
             ports = {p["name"]: p for p in op["inputs"]}
-            if op["op"] == "u64.add.wrapping":
-                lines.extend((f'    movq {get(ports["left"],u64)}, %rax',
-                              f'    addq {get(ports["right"],u64)}, %rax',
-                              f"    movq %rax, {loc[key]}"))
-                available[key] = u64
+            if op["op"] in ("u64.add.wrapping", "u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
+                left, right = get(ports["left"],u64), get(ports["right"],u64)
+                lines.append(f"    movq {left}, %rax")
+                lines.extend(SCALAR_RULES[op["op"]][i].format(right=right, overflow=trap)
+                             for i in range(len(SCALAR_RULES[op["op"]])))
+                lines.append(f"    movq %rax, {loc[key]}")
+                available[key] = u64 if op["op"] == "u64.add.wrapping" else boolean
             elif op["op"] in ("ref.load", "ref.store"):
                 lines.append(f'    movq {get(ports["reference"],ref)}, %rcx')
                 if op["op"] == "ref.load":
@@ -277,12 +282,12 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
             else:
                 raise ValueError("unsupported borrowed path operation")
         term = block["terminator"]
-        if j+1 < len(blocks):
-            target = blocks[j+1]
-            if term["kind"] != "jump" or term["target"] != target["name"]:
-                raise ValueError("borrowed path requires forward jumps to next block")
+        def edge(target_name, arguments):
+            if target_name not in indices:
+                raise ValueError("unknown borrowed target")
+            target = blocks[indices[target_name]]
             seen = set()
-            for port, param in zip(term["arguments"], target["parameters"], strict=True):
+            for port, param in zip(arguments, target["parameters"], strict=True):
                 expected = types[param["type_sha256"]]
                 src = get(port, expected)
                 if expected == ref:
@@ -291,13 +296,21 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
                     seen.add(src)
                 dest = slots[target["name"]]["param:"+param["name"]]
                 lines.extend((f"    movq {src}, %rax", f"    movq %rax, {dest}"))
-            lines.append(f"    jmp {symbol}_block{j+1}")
+            lines.append(f"    jmp {symbol}_block{indices[target_name]}")
+        if term["kind"] == "jump":
+            edge(term["target"], term["arguments"])
+        elif term["kind"] == "branch":
+            lines.extend((f'    cmpq $0, {get(term["condition"],boolean)}',
+                          f"    je {symbol}_block{j}_false"))
+            edge(term["true_target"], term["true_arguments"])
+            lines.append(f"{symbol}_block{j}_false:")
+            edge(term["false_target"], term["false_arguments"])
+        elif term["kind"] == "return":
+            lines.extend((f'    movq {get(term["value"],u64)}, %rax', f"    addq ${frame}, %rsp", "    ret"))
         else:
-            if term["kind"] != "return":
-                raise ValueError("borrowed path requires final return")
-            lines.extend((f'    movq {get(term["value"],u64)}, %rax', f"    addq ${frame}, %rsp",
-                          "    ret", f"{trap}:", "    ud2", f".size {symbol},.-{symbol}",
-                          '.section .note.GNU-stack,"",@progbits'))
+            raise ValueError("unsupported borrowed terminator")
+    lines.extend((f"{trap}:", "    ud2", f".size {symbol},.-{symbol}",
+                  '.section .note.GNU-stack,"",@progbits'))
     return ("\n".join(lines)+"\n").encode("ascii")
 
 

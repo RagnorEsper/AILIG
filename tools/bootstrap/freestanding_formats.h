@@ -109,4 +109,18 @@ static const char *const freestanding_formats[]={
         "return {\"value\":{\"source\":\"%s\",\"type\":\"u64\"}}\nendblock\n", /* 106 */
         "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"%s\",\"%s\"],\"result\":\"u64\"}\n", /* 107 */
         "end\n", /* 108 */
+        "type bool = {\"kind\":\"primitive\",\"name\":\"bool\"}\n", /* 109 */
+        "branch {\"condition\":", /* 110 */
+        "],\"false_arguments\":[", /* 111 */
+        ",\"false_arguments\":[", /* 112 */
+        "],\"false_target\":\"%s\",\"true_arguments\":[", /* 113 */
+        "],\"false_target\":\"%s\",\"kind\":\"branch\",\"true_arguments\":[", /* 114 */
+        "],\"true_target\":\"%s\"}\nendblock\n", /* 115 */
+        "],\"true_target\":\"%s\"}}", /* 116 */
+        "{\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"},\"kind\":\"return\"}", /* 117 */
+        "],\"terminator\":{\"kind\":\"return\",\"value\":{\"source\":\"%s\",\"type_sha256\":\"%s\"}}}", /* 118 */
+        "    movq %u(%%rsp), %%rax\n    addq $%u, %%rsp\n    ret\n", /* 119 */
+        "ailig_entry_invalid_buffer:\n    ud2\n.size ailig_entry,.-ailig_entry\n.section .note.GNU-stack,\"\",@progbits\n", /* 120 */
+        "],\"terminator\":{\"condition\":", /* 121 */
+        "]", /* 122 */
     };

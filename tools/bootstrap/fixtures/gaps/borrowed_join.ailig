@@ -1,0 +1,26 @@
+ailig memory 0.4
+module bootstrap.borrowedjoin
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref"],"result":"u64"}
+block entry = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+let l:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:left","type":"ref"}]}
+let r:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:right","type":"ref"}]}
+let smaller:bool = u64.lt {"effects":[],"inputs":[{"name":"left","source":"l:value","type":"u64"},{"name":"right","source":"r:value","type":"u64"}]}
+branch {"condition":{"source":"smaller:value","type":"bool"},"false_arguments":[{"source":"param:right","type":"ref"},{"source":"param:left","type":"ref"}],"false_target":"pathb","true_arguments":[{"source":"param:left","type":"ref"},{"source":"param:right","type":"ref"}],"true_target":"patha"}
+endblock
+block merge = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+let value:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:left","type":"ref"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:right","type":"ref"},{"name":"value","source":"value:value","type":"u64"}]}
+return {"value":{"source":"value:value","type":"u64"}}
+endblock
+block patha = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+jump {"arguments":[{"source":"param:left","type":"ref"},{"source":"param:right","type":"ref"}],"target":"merge"}
+endblock
+block pathb = [{"name":"left","type":"ref"},{"name":"right","type":"ref"}]
+jump {"arguments":[{"source":"param:left","type":"ref"},{"source":"param:right","type":"ref"}],"target":"merge"}
+endblock
+end

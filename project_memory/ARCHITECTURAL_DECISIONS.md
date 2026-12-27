@@ -338,3 +338,13 @@ aresta. A re-serialização canônica continua sendo obrigatória.
 O recorte de até oito blocos não promete branches ou junções;
 o gate registra o novo bloqueio com uma fixture válida. Não
 promover a autonomia do M10 enquanto os serviços C permanecerem.
+
+## 2026-12-27 — DAGs sem flexibilizar o contrato de empréstimo
+
+**Decisão:** permitir junções de loans distintos por caminho, edges em
+ordem lexical arbitrária e até três portas internas apenas em DAGs
+alcançáveis. Duplicação e ciclos permanecem rejeitados. Desdobramento
+fixo de três passos demonstra a alternativa atual a ciclos; chamadas
+e repetição dinâmica não são promovidas. Tratar ampliação para ciclos
+como evolução de contrato; manter fallback C apenas na semente e
+evidência funcional sem campanha de desempenho.

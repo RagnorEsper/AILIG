@@ -636,7 +636,7 @@ static int slot_access(void) {
         ailig_module_main(911,cir_word(mixed,8),cir_word(mixed+8,8)^1)) return 0;
     uint64_t plan=1|(3u<<8)|(1u<<16)|(4u<<24)|(UINT64_C(1)<<32)|(UINT64_C(4)<<40);
     if (ailig_module_main(519,M4_ADD,0)!=plan || ailig_module_main(519,M4_ADD,1)!=plan ||
-        ailig_module_main(519,M4_ADD+1,0)!=UINT64_MAX) return 0;
+        ailig_module_main(519,M4_GE+1,0)!=UINT64_MAX) return 0;
     uint64_t slots[M4_MAX+2]={0};
     for (unsigned i=0;i<M4_MAX+2;i++) {
         uint64_t value=UINT64_MAX-i;

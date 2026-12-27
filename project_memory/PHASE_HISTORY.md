@@ -1010,3 +1010,27 @@ Medições de CPU no mesmo módulo anterior (três amostras): C portátil
 vs nativo SHA 21,16x, validate 1,256x, check-CIR 1,520x, asm-CIR
 1,681x; nativo anterior vs atual 0,995x/1,018x/1,081x nas três
 rotinas do leitor. Pequena amostra não prova tendência geral.
+
+## 2026-12-27 — M10-B: DAGs de empréstimos e atualização condicional
+
+O leitor e o backend de referência admitem até oito blocos acíclicos
+alcançáveis, até três parâmetros internos, duas referências únicas u64
+na entrada, bool e as comparações u64 eq/lt/le/gt/ge. Branches, jumps,
+múltiplos retornos e junções preservam a distinção dos loans em cada
+caminho; a ordem lexical não precisa ser topológica. O frame continua
+limitado a 4096 bytes. As ações 919, 519 (planos 7–11) e 511
+(formatos 109–122) introduzem partes do reconhecimento e lowering em
+AILIG. C coordena o grafo, extração e materialização.
+cell_replace é o 11º auxiliar genuinamente compilado; compara, grava
+somente quando necessário e retorna o valor anterior, usado no controle
+de descritores de função. O fallback C é exclusivo da semente.
+O gate promovido testa borrowed_branch, borrowed_join, borrowed_repeat
+(repetição fixa desdobrada) e cell_replace além dos casos anteriores.
+O gate integral falha deliberadamente em borrowed_call: CIR 0.4 válido,
+mas sem lowering de call.memory. O contrato vigente proíbe ciclos,
+portanto repetição dinâmica exige evolução versionada, não só emissão.
+Próximo: identidades e assinaturas por corpo, ligação e chamadas com loans,
+depois iteração limitada e migração dos percursos restantes. Permanecem
+layout_freestanding_source, layout_process_cir e layout_validate_tokens.
+M10 aberto; benchmarks adiados por solicitação, otimização profunda M10.1.
+Evidências: bootstrap/native-borrowed-dag.txt.

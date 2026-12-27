@@ -1,0 +1,46 @@
+2026-12-27 | Linux x86-64 | base 970f8be
+M10-B: bounded borrowed DAGs, not general memory CFG.
+Pinned M9 inner ZIP SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reproduce:
+python -I -S tools/bootstrap/prepare_m9.py PACKAGE.zip INPUTS
+sh tools/bootstrap/from_m9.sh INPUTS BUILD
+python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD --readers-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader --supported-only
+python -m tools.bootstrap.audit_composition BUILD/stage1/reader
+
+Five reader binaries (stage1, two clean runs of stages 2/3):
+01a8af5453533baec37ec4a9f4ed903862d53a6c4be3fa06155c838d1122dc69
+PASS: two clean runs, stages 2 and 3 identical
+PASS: M9 inputs and stages 1, 2, 3 identical in both runs
+Each reader passed six valid reconstruction modules and rejected a cycle.
+
+Composition: identical supported results on all five readers:
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_branch: native 5/5 modes accepted
+borrowed_cfg: native 5/5 modes accepted
+borrowed_join: native 5/5 modes accepted
+borrowed_repeat: native 5/5 modes accepted
+borrowed_swap: native 5/5 modes accepted
+two_borrows: native 5/5 modes accepted
+cell_copy: native 5/5 modes accepted
+cell_replace: native 5/5 modes accepted
+PASS: all five unsigned comparators
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: eight-block chain and nine-block capacity rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration and five terminal traps
+
+Full gate: exit 1 by design, borrowed_call valid hosted CIR:
+d8b396d7d350c485bd9704e1a9e66e7b64ce0c7b5585f0c0a2938f799d80f36c
+Reference native emitter rejects: buffer entry cannot link additional functions.
+Native reader accepts 0/5 modes for borrowed_call.
+Fixed three-step unrolling passes, but cycles violate CIR 0.4's
+acyclic contract; general dynamic repetition requires versioned evolution.
+Buffer audit: eleven storage programs, five modes, five readers passed.
+Pinned M9 cannot emit cell_replace, as expected.
+Five BufferTests, test_json, test_arena passed.
+Full reader nm -u: empty; host-less link still requires
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+No performance benchmarks this iteration. No independent replay or
+claim of complete self-hosting. CI for this change pending.
