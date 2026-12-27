@@ -2,7 +2,7 @@
    references are checked before printing. Only constant ABI symbols are
    emitted. Rebuilding both documents also checks every redundant field. */
 enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY };
-enum { M4_INDEX = 5 };
+enum { M4_INDEX = 5, M4_ADD = 6 };
 struct m4_op {
     char id[64], opcode[24], x[80], y[80];
     unsigned kind, first, second;
@@ -226,6 +226,17 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
         if (m4_search(m,v->id,strlen(v->id),arity,arity+i)!=M4_MAX+2) return 0;
         size_t n=strlen(v->opcode);
+        if (n==16) {
+            v->kind=(unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8));
+            /* Only the existing borrowed/indexed buffer ABI is composable here. */
+            if (v->kind!=M4_ADD || m->width!=8 || (!m->array && m->parameter==M4_NUM)) return 0;
+            v->first=m4_find(m,v->x,i);
+            v->second=m4_find(m,v->y,i);
+            if (v->first>=i+arity || v->second>=i+arity ||
+                ailig_slot_read(types,v->first)!=M4_NUM || ailig_slot_read(types,v->second)!=M4_NUM ||
+                !slot_store(types,i+arity,M4_NUM)) return 0;
+            continue;
+        }
         if (n<8 || n>9) return 0;
         v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
             (unsigned char)v->opcode[8],0,0);
@@ -340,7 +351,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
         unsigned result=plan&255, port_id=(plan>>8)&255, type_id=(plan>>16)&255;
         unsigned second_port=(plan>>24)&255, second_type=(plan>>32)&255;
         unsigned flags=(plan>>40)&255;
-        static const char *const ports[]={"value","reference","index"};
+        static const char *const ports[]={"value","reference","index","left","right"};
         const char *type_names[]={NULL,num,ref,NULL,NULL,buffer};
         if (source) emit_fnode(&body,64,v->id,result==M4_NUM ? scalar : m4_types[result],v->opcode);
         else if (i) emit_fnode(&body,29);
@@ -392,6 +403,14 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     if (m->third) emit_fnode(out,46);
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
+        if (v->kind==M4_ADD) {
+            /* Both operands were resolved as u64 by m4_check. Reuse the
+               scalar AMD64 emitter's internal formats and stack slots. */
+            emit_fnode(out,44,8*v->first);
+            emit_amd64(out,5,"addq",8*v->second);
+            emit_fnode(out,40,8*(i+2+m->third));
+            continue;
+        }
         /* Event 65 selects the instruction sequence, low byte first. */
         uint64_t program=ailig_declaration_body(65,v->kind,0,0,0);
         if (!program) { out->error=-1; return; }

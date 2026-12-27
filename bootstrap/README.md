@@ -1745,3 +1745,44 @@ O C ainda extrai campos, normaliza bytes, resolve nomes, faz
 alocações, percorre objetos, aplica os programas e emite formatos.
 Os três serviços layout_* permanecem. Esta etapa não mede desempenho
 nem comprova autonomia; M10.1 continua após M10.
+
+### M10-B — Composição real de memória e aritmética
+
+A ação 911 identifica exatamente os dois fragmentos little-endian de
+oito bytes de `u64.add.wrapping` (retorna 6; zero para outros).
+A ação 519 inclui o programa de emissão do nó escalar com portas
+left/right u64 e efeitos vazios. O recorte M4 aceita essa soma somente
+entre valores u64 resolvidos, no interior do caminho de buffers ou de
+referência emprestada de largura 8. Não admite referências como
+operandos escalares nem literais diretos nessa operação. O backend
+de desenvolvimento em Python implementa o mesmo recorte para
+comparação independente. A ABI e o schema de memória 0.4 não mudam.
+
+O nono auxiliar `bootstrap/storage/cell_add.ailig` é recompilado em
+todos os estágios: lê, soma módulo 2^64, grava e retorna o novo valor.
+O host usa a função para sete atualizações de contadores de escopos,
+parâmetros, arestas, blocos de tokens, linhas, bytes e tokens. Os
+limites continuam sendo verificados antes da atualização. O fallback
+C fica restrito à semente. Não se trata de operação atômica.
+
+**Gate de composição:** `python -m tools.bootstrap.audit_composition READER`.
+O caso positivo compara fonte, CIR e assembly do novo auxiliar e
+rejeita um operando referência com identidades recalculadas. Os dois
+casos em `tools/bootstrap/fixtures/gaps` possuem CIR válido pelo
+frontend hosted, mas o leitor nativo e o backend de desenvolvimento
+não conseguem baixá-los:
+
+- `borrowed_cfg`: passagem de referência emprestada entre blocos;
+- `two_borrows`: referências únicas independentes de entrada.
+
+O gate retorna 1 para uma lacuna, e não conta falha da ferramenta
+como rejeição. A persistência dessas limitações impede portar os
+percursos reais de nós, buffers e escopos. A rota necessária é um
+lowering integrado de memória + escalares, com parâmetros de bloco,
+múltiplas referências, proveniência/bounds, chamadas e posteriormente
+loops limitados (não apenas novos programas de despacho). O M10
+continua aberto; os três serviços layout_* ainda dependem de C.
+
+A avaliação local de desempenho é registrada em
+[native-composition-performance.txt](native-composition-performance.txt).
+Ela não substitui o marco M10.1 nem generaliza uma comparação com C.

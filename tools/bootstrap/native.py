@@ -75,9 +75,9 @@ def build(directory, reader=None):
         cir[name] = hashlib.sha256(encoded).hexdigest()
         asm[name] = hashlib.sha256(code).hexdigest()
         parts.append(code)
-    # Independent development seed. Later passes must compile all eight memory
+    # Independent development seed. Later passes must compile all nine memory
     # functions with the previous reader, just like the shell rebuild.
-    for name in ("slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write"):
+    for name in ("slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add"):
         raw = (ROOT / "bootstrap/storage" / f"{name}.ailig").read_bytes()
         if reader is None:
             from ailig import g_memory_0_4

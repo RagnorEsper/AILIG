@@ -173,6 +173,14 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
             lines.extend((f"    leaq {start}(%rsp), %rax", f"    movq %rax, {slot}"))
             refs[key] = (key, length)
             owned.add(key)
+        elif code == "u64.add.wrapping":
+            if width != 8 or any("source" not in ports[k] or ports[k]["source"] not in scalars
+                                 for k in ("left", "right")):
+                raise ValueError("buffer addition requires u64 scalar sources")
+            scalar(ports["left"])
+            lines.extend((f'    addq {scalars[ports["right"]["source"]]}, %rax',
+                          f"    movq %rax, {slot}"))
+            scalars[key] = slot
         elif code == "ref.index":
             origin, length = address(ports["reference"])
             if length is None:

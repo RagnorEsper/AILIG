@@ -22,3 +22,5 @@ A emissão escalar AMD64 usa bancos e programas AILIG, mas ainda precisa do host
 O validador CIR escalar usa schemas e programas AILIG; a materialização e a coordenação freestanding ainda dependem de C.
 
 A coordenação freestanding M4/M9, os cabeçalhos de memória e os planos de layout de registros usam AILIG; os serviços de materialização ainda dependem de C.
+
+O bootstrap agora compõe leitura, soma u64 e escrita em um auxiliar AILIG, mas funções de memória com múltiplos blocos ou referências ainda bloqueiam a autonomia dos percursos.

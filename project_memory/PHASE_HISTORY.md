@@ -946,3 +946,29 @@ O leitor cresce de 458.328 para 470.616 bytes; desempenho não medido.
 As três importações layout_* permanecem; o ELF ligado não tem
 símbolos indefinidos. M10 aberto; próxima etapa: extração, resolução
 e materialização residuais, otimização profunda no M10.1.
+
+## 2026-12-27 — M10-B, composição real e gate de autonomia
+
+Base 0ff7f98. Ação 911 e extensão 519 admitem soma u64 entre
+escalares resolvidos no recorte de buffers; nono auxiliar cell_add
+lê, soma e grava sete contadores reais. Desenvolvimento e leitor
+nativo produzem CIR e assembly idênticos. Dois builds M9 limpos,
+cinco ELF idênticos (sha256
+741d409db6b5eb5b841ad332dd2634fec7901f7a17ab6878a35b27cf68ef9a3d).
+1.121 comparações com leitor anterior, 640 mutações, 32 rejeições
+semânticas re-assinadas (e dois controles positivos), auditoria
+de nove buffers em cinco leitores, testes diretos, cinco testes
+de buffer hosted, provas nativas de valores, traps e capacidade
+passaram. cell_add foi excluído somente da comparação com o leitor
+anterior, que rejeita o novo caso; o caso novo tem oráculo independente.
+
+Gate de composição: dois casos válidos hosted (borrowed_cfg e
+two_borrows) bloqueiam o backend de desenvolvimento e o nativo
+em todos os cinco modos. É necessária a expansão do lowering de
+memória para CFG e referências múltiplas, seguida de chamadas
+e loops limitados, não apenas mais dispatch escalar. Mantêm-se
+os três layout_* e M10 aberto. ELF final sem símbolos indefinidos.
+Medições CPU e limitações em native-composition-performance.txt.
+A CI da base tinha dez workflows aprovados, bootstrap cancelado
+e conformance na fila no momento da consulta; a CI da nova revisão
+não foi tomada como evidência local.

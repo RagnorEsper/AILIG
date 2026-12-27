@@ -1,0 +1,56 @@
+2026-12-27 | Linux x86-64 | base 0ff7f98 | AMD EPYC 9V74 | GCC 14.2.0
+Local CPU-time probes, no external or third-party reproduction.
+Reference: portable C scope/SHA adapter and the same generated AILIG objects.
+Candidate: Linux native host with AILIG SHA and the same generated objects.
+These are NOT a general comparison of C and AILIG compilers.
+Inputs: module.ailig and canonical module.json at 0ff7f98 (same inputs for both).
+Three samples per reader, alternating order, stdout/stderr identical.
+SHA: 1 MiB, five hashes per sample, three samples; matching digest.
+
+Reproduce after from_m9.sh (replace BUILD and BASEINPUTS with verified paths):
+cc -O2 -std=c11 tools/bootstrap/bench_sha.c -o sha-c
+cc -O2 -std=c11 -DAILIG_NATIVE_TEMP -Wl,-z,noexecstack tools/bootstrap/bench_sha.c BUILD/stage1/bootstrap.o -o sha-ailig
+cc -O2 -static -std=c11 -Wall -Wextra -Werror -Wl,-z,noexecstack tools/bootstrap/storage.c tools/bootstrap/scopes.c BUILD/stage1/bootstrap.o -o portable
+git show 0ff7f98:bootstrap/module.ailig > base-module.ailig
+python tools/bootstrap/bench_reader.py ./portable BUILD/stage1/reader base-module.ailig BASEINPUTS/module.json
+
+Base reader hash: e018569e12529a8df99bd8e9a21896a67bcd1a0e5fe9cb661c59d3bcd32ddacf
+Current reader hash: 741d409db6b5eb5b841ad332dd2634fec7901f7a17ab6878a35b27cf68ef9a3d
+Source input and CIR SHA-256:
+b1aee8e7329a027a8e19cca96727a7dcec5a5e12b3fdba1038042f75b154851c  base-module.ailig
+160899ebba7668ab7336aeab53a4aa7bcb3315b2340b5bc82aac6833ba457e8c  inputs/module.json
+
+Base SHA C/native (alternating, no builds in progress):
+x86_64
+cc (Debian 14.2.0-19) 14.2.0
+model name	: AMD EPYC 9V74 80-Core Processor
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.004793 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.117932 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.005031 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.113458 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.005594 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.110619 CPU seconds per MiB
+Base reader portable/native:
+--validate 378889 bytes: reference=0.292990s candidate=0.331871s ratio=1.133 samples=[[0.300597, 0.26598, 0.2929900000000001], [0.3318709999999999, 0.3342020000000001, 0.29700199999999977]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--check-cir 5546345 bytes: reference=1.813570s candidate=3.079149s ratio=1.698 samples=[[1.8135700000000006, 1.7675900000000002, 1.9614639999999994], [3.0448309999999994, 3.079149, 3.1889210000000023]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--asm-cir 5546345 bytes: reference=2.219554s candidate=3.638947s ratio=1.639 samples=[[2.2195539999999987, 2.075842999999999, 2.6823029999999974], [3.638946999999998, 3.496509000000003, 4.521915]] output=74a15b70ca04f1626dab8f4c6748667d06fa1e4e3b4af0ba82fd145bd1ed3f86
+
+Current SHA C/native (alternating, after rebuild and correctness tests):
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.005645 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.143418 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.005062 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.131131 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.007033 CPU seconds per MiB
+fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 0.134555 CPU seconds per MiB
+Median C 0.005645 s/MiB, AILIG 0.134555 s/MiB; ratio 23.84.
+Current reader portable/native:
+--validate 378889 bytes: reference=0.280109s candidate=0.328474s ratio=1.173 samples=[[0.31585199999999997, 0.26286999999999994, 0.28010899999999994], [0.328474, 0.343329, 0.2988550000000001]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--check-cir 5546345 bytes: reference=2.053678s candidate=3.437604s ratio=1.674 samples=[[2.0536779999999997, 1.9920209999999994, 2.1332090000000026], [3.204444, 3.4376039999999994, 3.4830989999999993]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--asm-cir 5546345 bytes: reference=2.301104s candidate=3.670462s ratio=1.595 samples=[[2.2752630000000025, 2.4855129999999974, 2.3011039999999987], [3.6138819999999967, 4.103342000000001, 3.6704620000000006]] output=74a15b70ca04f1626dab8f4c6748667d06fa1e4e3b4af0ba82fd145bd1ed3f86
+
+Exploratory base vs current native (during concurrent builds: noisy, not a speedup claim):
+--validate 378889 bytes: reference=0.517743s candidate=0.492500s ratio=0.951 samples=[[0.517743, 0.37740299999999993, 0.5230060000000003], [0.47931, 0.49249999999999994, 0.5068919999999997]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--check-cir 5546345 bytes: reference=4.765083s candidate=3.839454s ratio=0.806 samples=[[5.346137000000001, 4.765083000000001, 4.685484000000002], [3.6662280000000003, 4.771868999999999, 3.8394539999999964]] output=dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22
+--asm-cir 5546345 bytes: reference=4.968012s candidate=5.424038s ratio=1.092 samples=[[5.043382000000001, 4.9680119999999945, 3.787710000000004], [5.424038000000003, 5.317040999999996, 5.789714000000004]] output=74a15b70ca04f1626dab8f4c6748667d06fa1e4e3b4af0ba82fd145bd1ed3f86
+No reliable regression/speedup conclusion from this concurrent sample.
+SHA and CIR integrity are measurable hotspots. Optimize only after M10 autonomy.

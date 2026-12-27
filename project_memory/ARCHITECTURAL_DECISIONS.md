@@ -315,3 +315,15 @@ Usar planos de cabeçalho, rota de memória, alinhamento de registros,
 máscara u64 de bytes ocupados e offsets AMD64. Preservar os contratos
 de memória e a semântica fail-closed. C continua sendo o executor de
 serviços; a migração não reduz por si só a contagem de importações.
+
+## 2026-12-27 — Composição nativa como gate da migração
+
+**Decisão:** priorizar a capacidade de expressar algoritmos de memória
+integrados, em vez de acumular exclusivamente planos escalares.
+Admitir soma u64 no recorte comprovado; recompilar cell_add e usá-lo
+em contadores limitados. Não confundir operação wrapping com atômica.
+O gate de composição executa casos válidos de passagem entre blocos
+e referências múltiplas, atualmente bloqueados. Expandir o backend
+com contratos de proveniência, limites, CFG e chamadas; manter
+a verificação canônica, o oráculo hosted e o estágio reprodutível.
+Registrar CPU e equivalência de saída sem promover desempenho.

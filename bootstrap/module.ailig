@@ -6892,9 +6892,16 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block memoryoffsetsop(action:u64,first:u64,second:u64)
     let code:u64 = 903
     let match:bool = u64.eq action code
-    branch match then memoryoffsetsrun(first,second) else dispatchkey(action,first,second)
+    branch match then memoryoffsetsrun(first,second) else mixedopcodeop(action,first,second)
   block memoryoffsetsrun(first:u64,second:u64)
     let result:u64 = call memoryoffsets second first
+    return result
+  block mixedopcodeop(action:u64,first:u64,second:u64)
+    let code:u64 = 911
+    let match:bool = u64.eq action code
+    branch match then mixedopcoderun(first,second) else dispatchkey(action,first,second)
+  block mixedopcoderun(first:u64,second:u64)
+    let result:u64 = call mixedopcode first second
     return result
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -7784,7 +7791,7 @@ end
 fn memnodeplan(op:u64,vector:u64) -> u64
   block entry(op:u64,vector:u64)
     let two:u64 = 2
-    let six:u64 = 6
+    let six:u64 = 7
     let zero:u64 = 0
     let bounded:bool = u64.lt vector two
     let known:bool = u64.lt op six
@@ -7843,12 +7850,22 @@ fn memnodeplan(op:u64,vector:u64) -> u64
     let id:u64 = 11
     let match:bool = u64.eq key id
     let plan:u64 = 4419538190850
-    branch match then done(plan) else bad()
+    branch match then done(plan) else case12(key)
   block done(plan:u64)
     return plan
   block bad()
     let invalid:u64 = 18446744073709551615
     return invalid
+  block case12(key:u64)
+    let id:u64 = 12
+    let match:bool = u64.eq key id
+    let plan:u64 = 4402408653569
+    branch match then done(plan) else case13(key)
+  block case13(key:u64)
+    let id:u64 = 13
+    let match:bool = u64.eq key id
+    let plan:u64 = 4402408653569
+    branch match then done(plan) else bad()
 end
 
 fn memoryheader(length:u64,meta:u64) -> u64
@@ -8068,6 +8085,22 @@ fn memoryroute(kind:u64,meta:u64) -> u64
   block bad()
     let invalid:u64 = 18446744073709551615
     return invalid
+end
+
+fn mixedopcode(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let low:u64 = 3342907191965529717
+    let high:u64 = 7453010364987437687
+    let left:bool = u64.eq first low
+    let right:bool = u64.eq second high
+    let valid:bool = call logicaland left right
+    branch valid then done() else bad()
+  block done()
+    let six:u64 = 6
+    return six
+  block bad()
+    let zero:u64 = 0
+    return zero
 end
 
 fn nodegroup0(key:u64) -> u64

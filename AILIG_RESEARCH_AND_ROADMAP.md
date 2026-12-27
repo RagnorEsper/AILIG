@@ -477,8 +477,15 @@ de pilha, argumentos e programas de emissão AMD64. Ações 791–855 migram sch
 identidade, tipos, portas, despacho e opcodes do validador escalar CIR.
 Ações 863–903 migram a coordenação de reconstrução freestanding M4/M9, cabeçalhos,
 rotas de memória, layout de registros, máscara de padding e limites de offsets.
-Continuar pela extração, resolução e materialização residuais. O desempenho do SHA-256 será
-tratado no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
+A ação 911 e a extensão 519 admitem soma u64 entre valores de memória no
+recorte freestanding; cell_add transfere sete atualizações de contadores.
+O [gate de composição](bootstrap/README.md#m10-b--composição-real-de-memória-e-aritmética)
+comprova dois bloqueios: passagem de referência entre blocos e duas
+referências de entrada. Priorizar o lowering integrado de memória + escalares,
+CFG e múltiplas referências antes de continuar a extração, resolução e
+materialização; verificar chamadas e loops limitados sem ampliar permissões.
+A medição de desempenho durante M10 registra gargalos; a otimização profunda
+do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
 resultados e intervalos de assinatura, quadros e cores. A inserção,
 reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova

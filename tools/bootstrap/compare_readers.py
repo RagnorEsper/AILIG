@@ -145,6 +145,8 @@ def main():
                         help="allow only the new shapermute export alias in module assembly")
     parser.add_argument("--legacy-storage", action="store_true",
                         help="exclude the four new narrow helpers for a pre-narrow reader")
+    parser.add_argument("--legacy-add", action="store_true",
+                        help="exclude cell_add for a reader before mixed memory arithmetic")
     parser.add_argument("--cir-mutations", action="store_true",
                         help="also compare 640 deterministic CIR mutations and re-signed semantic rejections")
     args = parser.parse_args()
@@ -159,6 +161,8 @@ def main():
     if args.legacy_storage:
         fixtures = [p for p in fixtures if p.stem not in
                     {"cell8_read", "cell8_write", "cell32_read", "cell32_write"}]
+    if args.legacy_add or args.legacy_storage:
+        fixtures = [p for p in fixtures if p.stem != "cell_add"]
     components = ("lexeme", "declaration", "module", "value", "graph", "flow")
     sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
     for path in sources:

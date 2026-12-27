@@ -1,4 +1,4 @@
-2026-12-27 | Linux x86-64 | base d46be76
+2026-12-27 | Linux x86-64 | base 0ff7f98
 audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
 m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
 M9 assembled 508
@@ -56,20 +56,28 @@ M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
 --check-cir 5/5
 --asm 5/5
 --asm-cir 5/5
+cell_add M9 CIR b885823c8f422984ee20d0f816aabbb6908d08f60826ed4dffc4441a69811254
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
 M9 emission: incomplete
 Native readers: passed
-Independent previous-reader differential:
+Independent previous-reader differential (--legacy-add):
 90 valid comparisons passed
 1121 total comparisons passed
 640 deterministic malformed CIR differential cases passed
 32 re-signed semantic CIR rejections passed
-Portable host differential:
-90 valid comparisons passed
-1121 total comparisons passed
-CIR syntax and six freestanding plans passed (test_json.c)
-M4: identical CIR and assembly, 3 executions passed
-M9: identical CIR and assembly, field copy and padding passed
-M9: eight-field projection, all four widths and 48 output bytes passed
+New cell_add: development CIR and assembly match; 5 modes and re-signed negative passed
+test_json.c: slot access, wrapping, opcode, plan and output ownership passed
+BufferTests: 5 passed; native buffers, traps, capacity passed
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_cfg: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+borrowed_cfg: native 0/5 modes accepted
+two_borrows: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+two_borrows: native 0/5 modes accepted
 from_m9.sh: PASS, two clean runs and stages 1, 2, 3 byte-identical
 All five reader ELF sha256:
-e018569e12529a8df99bd8e9a21896a67bcd1a0e5fe9cb661c59d3bcd32ddacf
+741d409db6b5eb5b841ad332dd2634fec7901f7a17ab6878a35b27cf68ef9a3d

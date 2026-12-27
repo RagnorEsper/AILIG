@@ -158,7 +158,7 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     memcpy(p->name,name,n);
     ailig_cell8_write(&p->length,(uint8_t)n);
     ailig_cell_write(&p->value,value);
-    ailig_cell32_write(entry,(uint32_t)++s->used);
+    ailig_cell32_write(entry,(uint32_t)ailig_cell_add(&s->used,1));
     return 1;
 }
 
@@ -333,7 +333,7 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     struct signature *item=&r->items[n];
     ailig_cell_write(&item->result,result);
     ailig_cell_write(&item->range,range);
-    r->params_used += count;
+    ailig_cell_add(&r->params_used,count);
     return 1;
 }
 
@@ -373,7 +373,7 @@ static int append_edges(struct records *r, size_t from, const uint32_t *ids, siz
     int status = advance_row(r, from);
     if (status) return status;
     memcpy(r->edges + r->edge_count, ids, n * sizeof(*ids));
-    r->edge_count += n;
+    ailig_cell_add(&r->edge_count,n);
     return 0;
 }
 
@@ -495,7 +495,7 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
     }
     if (!chunk) return -1;
     struct input_token *copy=(struct input_token *)((char *)chunk->data+offset);
-    ailig_cell_write(&chunk->used,offset+extent);
+    ailig_cell_add(&chunk->used,extent);
     char *cursor = (char *)(copy + count);
     for (size_t i = 0; i < count; ++i) {
         token_set(copy+i,token_event(tokens+i),token_length(tokens+i),cursor);
@@ -503,10 +503,10 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
         cursor += token_length(tokens+(i));
     }
     l->validated = 0;
-    size_t row = l->used++;
+    size_t row = ailig_cell_add(&l->used,1)-1;
     row_set(l->rows+row,copy,(uint32_t)count,0);
-    l->bytes += bytes;
-    l->tokens += count;
+    ailig_cell_add(&l->bytes,bytes);
+    ailig_cell_add(&l->tokens,count);
     unsigned flags=(count==1 && keyword(copy,"end")) | (keyword(copy,"block") ? 2u : 0u);
     uint64_t link=ailig_module_main(615,flags,l->open);
     if (link==1) {

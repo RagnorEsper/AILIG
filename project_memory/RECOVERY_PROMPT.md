@@ -204,3 +204,26 @@ M10.1 fica reservado à otimização profunda após M10.
 Execute from_m9.sh, test_json.c, test_memory.sh, test_records.sh e
 compare_readers.py --cir-mutations, incluindo a fixture record_padding
 e as variantes CRLF, LF final ausente e NUL.
+
+## 2026-12-27 — M10-B, composição de memória e aritmética
+
+Base 0ff7f98. A função cell_add é o nono auxiliar recompilado:
+ref.load → u64.add.wrapping → ref.store. A ação 911 reconhece o
+opcode e a 519 emite o nó. Sete atualizações de contadores reais
+usam o novo auxiliar; preservados os limites e a ABI. A função
+não é atômica. Comparação independente source/CIR/assembly e
+rejeição com identidades recalculadas passaram.
+
+**Bloqueio de composição:** borrowed_cfg e two_borrows têm CIR
+válido no frontend hosted, mas não são baixados pelo backend
+de desenvolvimento nem pelo leitor nativo. Rodar
+python -m tools.bootstrap.audit_composition READER (exit 1 enquanto
+o gate estiver aberto). Priorizar CFG de memória com referências,
+múltiplos parâmetros de referência e verificação de proveniência;
+depois chamadas e loops limitados, antes de retomar a migração dos
+percursos de nós, campos, escopos e buffers. Não substituir os
+serviços C por assembly com outro nome. Três layout_* permanecem.
+
+Desempenho medido em CPU local, não promoção: ver
+bootstrap/native-composition-performance.txt. Avaliação atual
+permitida; otimização profunda continua no M10.1.
