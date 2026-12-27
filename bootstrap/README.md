@@ -1309,9 +1309,9 @@ escolha, maioria, redução módulo 2^32 e soma do estado.
 | 439 | Tamanho em bytes, reservado | Comprimento com padding e comprimento da mensagem, até 64 MiB de entrada |
 | 447 | Identificador do fragmento de 0 a 14, índice de grupo de 0 a 15 | Até oito bytes ASCII little-endian. Zero encerra ou rejeita. |
 
-sha256.h mantém o acesso aos dois segmentos, o preenchimento dos blocos,
-os oito registradores de estado, as constantes K e a escolha de palavra
-por índice. O caminho portátil preserva a implementação C de referência.
+sha256.h mantém o acesso aos dois segmentos, os arrays de palavras,
+os oito registradores de estado e a escolha de palavra por índice.
+As ações 455 e 463 fornecem constantes e bytes de preenchimento. O caminho portátil preserva a implementação C de referência.
 Os vetores de test_arena.c foram calculados com hashlib e incluem
 os limites de 55/56, 63/64 e 119/120 bytes, todos os cortes em dois
 segmentos até 256 bytes, além de mensagens maiores.
@@ -1326,3 +1326,47 @@ resumo em AILIG, C e Python. O tempo de CPU foi 0,184 s e 0,014 s
 respectivamente nos caminhos AILIG e C. Trata-se de uma observação local,
 que indica custo de chamadas ainda relevante. Não estabelece uma meta
 de desempenho nem uma garantia para outras máquinas.
+
+
+### M10-B — Constantes, preenchimento e entrada direta SHA-256
+
+A ação 455 retorna pares de palavras, com índices 0 a 31 para as 64
+constantes de rodada e 32 a 35 para o estado inicial. Índices fora do
+intervalo retornam UINT64_MAX. A ação 463 recebe tamanho e posição,
+calcula o byte de preenchimento ou do comprimento em bits e recusa
+posições anteriores ao fim da entrada ou além do bloco final.
+
+As funções exportadas shaschedule, shafeed e sharound de bootstrap.module
+evitam despacho para as operações mais frequentes. sharound recebe cinco
+pares (a,b), (c,d), (e,f), (g,h) e (K,W). Retorna (novo a, novo e).
+A função chamadora ainda move as demais palavras e percorre os blocos.
+O código das ações anteriores continua disponível para compatibilidade.
+A conversão dinâmica u64 para u32 não é emitida pelo M9 fixado, por isso
+o byte de comprimento usa oito deslocamentos constantes.
+
+O emissor admite as três novas entradas públicas com assinaturas fixas.
+Uma função privada com o mesmo nome continua privada. A semente deve
+fornecer as três entradas e main. A comparação com o leitor anterior
+usa --added-sha-exports, que permite exatamente as três declarações
+de símbolo e seus tamanhos no assembly de module. Todos os bytes de
+instruções são comparados.
+
+O ensaio de CPU de SHA-256 é opcional e reproduzível após a construção
+do leitor em um diretório de trabalho separado.
+
+```sh
+cc -O2 -std=c11 -DAILIG_NATIVE_TEMP -Wl,-z,noexecstack tools/bootstrap/bench_sha.c ./build-m10/stage1/bootstrap.o -o ./sha-native
+cc -O2 -std=c11 tools/bootstrap/bench_sha.c -o ./sha-portable
+./sha-native
+./sha-portable
+```
+
+O programa verifica o resumo esperado de 1 MiB, cinco vezes, e apresenta
+tempo de CPU médio por MiB. A medição é local, sem meta de desempenho.
+
+Na comparação local com 81867e2, três execuções de cinco hashes de
+1 MiB apresentaram medianas de 0,350375 s/MiB para o caminho anterior
+e 0,126764 s/MiB para o atual, redução observada de 63,8%. O oráculo C
+obteve 0,006513 s/MiB. Houve variação considerável entre as amostras
+durante as reconstruções concorrentes. Os números completos constam
+em native-output-host.txt.

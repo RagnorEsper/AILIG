@@ -118,6 +118,30 @@ static int check_sha(void) {
             if (strcmp(hex,vectors[i].hex)) return 0;
         }
     }
+    if (ailig_module_main(455,0,0)!=UINT64_C(0x71374491428a2f98) ||
+        ailig_module_main(455,35,0)!=UINT64_C(0x5be0cd191f83d9ab) ||
+        ailig_module_main(455,36,0)!=UINT64_MAX ||
+        ailig_module_main(463,56,56)!=128 ||
+        ailig_module_main(463,56,126)!=1 ||
+        ailig_module_main(463,56,127)!=192 ||
+        ailig_module_main(463,56,128)!=UINT64_MAX ||
+        ailig_module_main(463,56,55)!=UINT64_MAX) return 0;
+    uint64_t rnd=123;
+    for (size_t i=0;i<2048;i++) {
+        uint64_t words[5];
+        for (size_t j=0;j<5;j++) {
+            rnd=rnd*UINT64_C(6364136223846793005)+1;
+            words[j]=rnd;
+        }
+        uint64_t choice=ailig_module_main(407,words[2],words[3]);
+        uint64_t majority=ailig_module_main(415,words[0],(uint32_t)words[1]);
+        uint64_t step=ailig_module_main(423,sha_pair((uint32_t)choice,(uint32_t)words[4]),
+                                       sha_pair(words[4]>>32,words[1]>>32));
+        uint64_t expect=sha_pair((uint32_t)(step+majority),step>>32);
+        if (ailig_module_sharound(words[0],words[1],words[2],words[3],words[4])!=expect ||
+            ailig_module_shaschedule(words[0],words[1])!=ailig_module_main(399,words[0],words[1]) ||
+            ailig_module_shafeed(words[0],words[1])!=ailig_module_main(431,words[0],words[1])) return 0;
+    }
     char million[1000];
     memset(million,'a',sizeof million);
     /* A larger vector also exercises repeated blocks. */

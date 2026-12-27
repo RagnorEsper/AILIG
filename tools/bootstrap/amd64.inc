@@ -5,7 +5,8 @@ static const struct bootstrap_export {
     unsigned argc;
 } exports_amd64[] = {
     {"lexeme","scan",3}, {"declaration","signature",3}, {"declaration","body",5},
-    {"value","main",4}, {"flow","main",4}, {"graph","main",4}, {"module","main",3}
+    {"value","main",4}, {"flow","main",4}, {"graph","main",4}, {"module","main",3},
+    {"module","shafeed",2}, {"module","sharound",5}, {"module","shaschedule",2}
 };
 
 static const char *const arg_regs[] = {"%rdi","%rsi","%rdx","%rcx","%r8","%r9"};
@@ -189,6 +190,12 @@ done:
     temp_release(f.base,blocks->count*sizeof(*f.base));
 }
 
+static int public_amd64(node entries,const char *name) {
+    node a=entries+1;
+    while (a<entries+entries->span && strcmp(a->text,name)) a+=a->span;
+    return a<entries+entries->span;
+}
+
 static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
     node root = c->root, entries = member(root,"entrypoints"), bodies = member(root,"bodies");
     const char *module = str_field(member(root,"interface"),"module");
@@ -199,14 +206,14 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         const struct bootstrap_export *e = &exports_amd64[i];
         if (strcmp(component,e->component)) continue;
         uint64_t id = scope_get(c->functions->ids,e->entry,strlen(e->entry));
-        if (id == UINT64_MAX) return -1;
+        int optional=!strcmp(component,"module") && strcmp(e->entry,"main");
+        int public=public_amd64(entries,e->entry);
+        if (!public && optional) continue;
+        if (id == UINT64_MAX || !public) return -1;
         struct signature sig = c->functions->items[id];
         if (sig.count != e->argc || sig.result != T_U64) return -1;
         for (size_t j = 0; j < sig.count; ++j)
             if (c->functions->params[sig.first+j].type != T_U64) return -1;
-        node a = entries + 1;
-        while (a < entries + entries->span && strcmp(a->text,e->entry)) a += a->span;
-        if (a == entries + entries->span) return -1;
         ++required;
     }
     if (!required) return -1;
@@ -218,7 +225,8 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         char symbol[64] = {0};
         for (size_t j = 0; j < sizeof(exports_amd64)/sizeof(exports_amd64[0]); ++j) {
             const struct bootstrap_export *e = &exports_amd64[j];
-            if (!strcmp(component,e->component) && !strcmp(name,e->entry))
+            if (!strcmp(component,e->component) && !strcmp(name,e->entry) &&
+                public_amd64(entries,name))
                 render(symbol,sizeof(symbol),"ailig_%s_%s",e->component,e->entry);
         }
         function_amd64(&out,c,b,component,id,*symbol ? symbol : NULL);

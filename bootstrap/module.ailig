@@ -1444,9 +1444,23 @@ export fn main(action:u64,first:u64,second:u64) -> u64
   block fragmentop(action:u64,first:u64,second:u64)
     let code:u64 = 447
     let match:bool = u64.eq action code
-    branch match then fragmentrun(first,second) else dispatchkey(action,first,second)
+    branch match then fragmentrun(first,second) else constantop(action,first,second)
   block fragmentrun(first:u64,second:u64)
     let value:u64 = call fragment first second
+    return value
+  block constantop(action:u64,first:u64,second:u64)
+    let code:u64 = 455
+    let match:bool = u64.eq action code
+    branch match then constantrun(first,second) else padbyteop(action,first,second)
+  block constantrun(first:u64,second:u64)
+    let value:u64 = call shaconstant first second
+    return value
+  block padbyteop(action:u64,first:u64,second:u64)
+    let code:u64 = 463
+    let match:bool = u64.eq action code
+    branch match then padbyterun(first,second) else dispatchkey(action,first,second)
+  block padbyterun(first:u64,second:u64)
+    let value:u64 = call shapadbyte second first
     return value
   block dispatchkey(action:u64,first:u64,second:u64)
     let mask:u64 = 7
@@ -2575,7 +2589,196 @@ fn shachoice(first:u64,second:u64) -> u64
     let value:u64 = u64.and full mask
     return value
 end
-fn shafeed(first:u64,second:u64) -> u64
+fn shaconstant(index:u64,unused:u64) -> u64
+  block entry(index:u64,unused:u64)
+    jump word0(index)
+  block word0(index:u64)
+    let key:u64 = 0
+    let match:bool = u64.eq index key
+    let value:u64 = 8158064640682241944
+    branch match then done(value) else word1(index)
+  block word1(index:u64)
+    let key:u64 = 1
+    let match:bool = u64.eq index key
+    let value:u64 = 16840607886387248079
+    branch match then done(value) else word2(index)
+  block word2(index:u64)
+    let key:u64 = 2
+    let match:bool = u64.eq index key
+    let value:u64 = 6480981066509632091
+    branch match then done(value) else word3(index)
+  block word3(index:u64)
+    let key:u64 = 3
+    let match:bool = u64.eq index key
+    let value:u64 = 12329834151208256164
+    branch match then done(value) else word4(index)
+  block word4(index:u64)
+    let key:u64 = 4
+    let match:bool = u64.eq index key
+    let value:u64 = 1334009978109274776
+    branch match then done(value) else word5(index)
+  block word5(index:u64)
+    let key:u64 = 5
+    let match:bool = u64.eq index key
+    let value:u64 = 6128411470023722430
+    branch match then done(value) else word6(index)
+  block word6(index:u64)
+    let key:u64 = 6
+    let match:bool = u64.eq index key
+    let value:u64 = 9286055188089429364
+    branch match then done(value) else word7(index)
+  block word7(index:u64)
+    let key:u64 = 7
+    let match:bool = u64.eq index key
+    let value:u64 = 13951009753843631783
+    branch match then done(value) else word8(index)
+  block word8(index:u64)
+    let key:u64 = 8
+    let match:bool = u64.eq index key
+    let value:u64 = 17275323865326381505
+    branch match then done(value) else word9(index)
+  block word9(index:u64)
+    let key:u64 = 9
+    let match:bool = u64.eq index key
+    let value:u64 = 2597628982895680966
+    branch match then done(value) else word10(index)
+  block word10(index:u64)
+    let key:u64 = 10
+    let match:bool = u64.eq index key
+    let value:u64 = 5365058922554666095
+    branch match then done(value) else word11(index)
+  block word11(index:u64)
+    let key:u64 = 11
+    let match:bool = u64.eq index key
+    let value:u64 = 8573033837115779548
+    branch match then done(value) else word12(index)
+  block word12(index:u64)
+    let key:u64 = 12
+    let match:bool = u64.eq index key
+    let value:u64 = 12119686246238671186
+    branch match then done(value) else word13(index)
+  block word13(index:u64)
+    let key:u64 = 13
+    let match:bool = u64.eq index key
+    let value:u64 = 13788192229799700424
+    branch match then done(value) else word14(index)
+  block word14(index:u64)
+    let key:u64 = 14
+    let match:bool = u64.eq index key
+    let value:u64 = 15395433588654607347
+    branch match then done(value) else word15(index)
+  block word15(index:u64)
+    let key:u64 = 15
+    let match:bool = u64.eq index key
+    let value:u64 = 1452737877275992913
+    branch match then done(value) else word16(index)
+  block word16(index:u64)
+    let key:u64 = 16
+    let match:bool = u64.eq index key
+    let value:u64 = 3322285675184065157
+    branch match then done(value) else word17(index)
+  block word17(index:u64)
+    let key:u64 = 17
+    let match:bool = u64.eq index key
+    let value:u64 = 5996557280394112508
+    branch match then done(value) else word18(index)
+  block word18(index:u64)
+    let key:u64 = 18
+    let match:bool = u64.eq index key
+    let value:u64 = 8532644243977171796
+    branch match then done(value) else word19(index)
+  block word19(index:u64)
+    let key:u64 = 19
+    let match:bool = u64.eq index key
+    let value:u64 = 10552545828801792302
+    branch match then done(value) else word20(index)
+  block word20(index:u64)
+    let key:u64 = 20
+    let match:bool = u64.eq index key
+    let value:u64 = 12113106622805436577
+    branch match then done(value) else word21(index)
+  block word21(index:u64)
+    let key:u64 = 21
+    let match:bool = u64.eq index key
+    let value:u64 = 14369950274813660016
+    branch match then done(value) else word22(index)
+  block word22(index:u64)
+    let key:u64 = 22
+    let match:bool = u64.eq index key
+    let value:u64 = 15463397550757963801
+    branch match then done(value) else word23(index)
+  block word23(index:u64)
+    let key:u64 = 23
+    let match:bool = u64.eq index key
+    let value:u64 = 1182934259129529733
+    branch match then done(value) else word24(index)
+  block word24(index:u64)
+    let key:u64 = 24
+    let match:bool = u64.eq index key
+    let value:u64 = 2177327726902690070
+    branch match then done(value) else word25(index)
+  block word25(index:u64)
+    let key:u64 = 25
+    let match:bool = u64.eq index key
+    let value:u64 = 3796741972107491148
+    branch match then done(value) else word26(index)
+  block word26(index:u64)
+    let key:u64 = 26
+    let match:bool = u64.eq index key
+    let value:u64 = 5681478165690322099
+    branch match then done(value) else word27(index)
+  block word27(index:u64)
+    let key:u64 = 27
+    let match:bool = u64.eq index key
+    let value:u64 = 7507060719877933647
+    branch match then done(value) else word28(index)
+  block word28(index:u64)
+    let key:u64 = 28
+    let match:bool = u64.eq index key
+    let value:u64 = 8693463986056692462
+    branch match then done(value) else word29(index)
+  block word29(index:u64)
+    let key:u64 = 29
+    let match:bool = u64.eq index key
+    let value:u64 = 10144078921286055956
+    branch match then done(value) else word30(index)
+  block word30(index:u64)
+    let key:u64 = 30
+    let match:bool = u64.eq index key
+    let value:u64 = 11840083179358584826
+    branch match then done(value) else word31(index)
+  block word31(index:u64)
+    let key:u64 = 31
+    let match:bool = u64.eq index key
+    let value:u64 = 14299343275859485687
+    branch match then done(value) else word32(index)
+  block word32(index:u64)
+    let key:u64 = 32
+    let match:bool = u64.eq index key
+    let value:u64 = 13503953895726638695
+    branch match then done(value) else word33(index)
+  block word33(index:u64)
+    let key:u64 = 33
+    let match:bool = u64.eq index key
+    let value:u64 = 11912009169889063794
+    branch match then done(value) else word34(index)
+  block word34(index:u64)
+    let key:u64 = 34
+    let match:bool = u64.eq index key
+    let value:u64 = 11170449402626986623
+    branch match then done(value) else word35(index)
+  block word35(index:u64)
+    let key:u64 = 35
+    let match:bool = u64.eq index key
+    let value:u64 = 6620516960021240235
+    branch match then done(value) else bad()
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+export fn shafeed(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
     let shift:u32 = 32
@@ -2608,6 +2811,122 @@ fn shamajority(first:u64,second:u64) -> u64
     let value:u64 = u64.and full mask
     return value
 end
+fn shapadbyte(position:u64,size:u64) -> u64
+  block entry(position:u64,size:u64)
+    let zero:u64 = 0
+    let total:u64 = call shapadding size zero
+    let invalid:u64 = 18446744073709551615
+    let bounded:bool = u64.lt position total
+    let known:bool = u64.lt total invalid
+    let after:bool = u64.le size position
+    let valid:bool = call logicaland bounded known
+    let ok:bool = call logicaland valid after
+    branch ok then marker(position,size,total) else bad()
+  block marker(position:u64,size:u64,total:u64)
+    let first:bool = u64.eq position size
+    let marker:u64 = 128
+    branch first then done(marker) else suffix(position,size,total)
+  block suffix(position:u64,size:u64,total:u64)
+    let eight:u64 = 8
+    let start:u64 = u64.sub.wrapping total eight
+    let length:bool = u64.le start position
+    branch length then lengthbyte(position,size,total) else blank()
+  block lengthbyte(position:u64,size:u64,total:u64)
+    let one:u64 = 1
+    let eight:u64 = 8
+    let last:u64 = u64.sub.wrapping total one
+    let offset:u64 = u64.sub.wrapping last position
+    let length:u64 = u64.mul.wrapping size eight
+    jump pick0(length,offset)
+  block pick0(length:u64,offset:u64)
+    let index:u64 = 0
+    let match:bool = u64.eq offset index
+    branch match then byte0(length) else pick1(length,offset)
+  block byte0(length:u64)
+    let shift:u32 = 0
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick1(length:u64,offset:u64)
+    let index:u64 = 1
+    let match:bool = u64.eq offset index
+    branch match then byte1(length) else pick2(length,offset)
+  block byte1(length:u64)
+    let shift:u32 = 8
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick2(length:u64,offset:u64)
+    let index:u64 = 2
+    let match:bool = u64.eq offset index
+    branch match then byte2(length) else pick3(length,offset)
+  block byte2(length:u64)
+    let shift:u32 = 16
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick3(length:u64,offset:u64)
+    let index:u64 = 3
+    let match:bool = u64.eq offset index
+    branch match then byte3(length) else pick4(length,offset)
+  block byte3(length:u64)
+    let shift:u32 = 24
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick4(length:u64,offset:u64)
+    let index:u64 = 4
+    let match:bool = u64.eq offset index
+    branch match then byte4(length) else pick5(length,offset)
+  block byte4(length:u64)
+    let shift:u32 = 32
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick5(length:u64,offset:u64)
+    let index:u64 = 5
+    let match:bool = u64.eq offset index
+    branch match then byte5(length) else pick6(length,offset)
+  block byte5(length:u64)
+    let shift:u32 = 40
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick6(length:u64,offset:u64)
+    let index:u64 = 6
+    let match:bool = u64.eq offset index
+    branch match then byte6(length) else pick7(length,offset)
+  block byte6(length:u64)
+    let shift:u32 = 48
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block pick7(length:u64,offset:u64)
+    let index:u64 = 7
+    let match:bool = u64.eq offset index
+    branch match then byte7(length) else bad()
+  block byte7(length:u64)
+    let shift:u32 = 56
+    let word:u64 = u64.shr length shift
+    let mask:u64 = 255
+    let value:u64 = u64.and word mask
+    return value
+  block blank()
+    let zero:u64 = 0
+    return zero
+  block done(value:u64)
+    return value
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
 fn shapadding(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let max:u64 = 67108864
@@ -2623,7 +2942,26 @@ fn shapadding(first:u64,second:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
-fn shaschedule(first:u64,second:u64) -> u64
+export fn sharound(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64) -> u64
+  block entry(ab:u64,cd:u64,ef:u64,gz:u64,kw:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let c:u64 = u64.and cd mask
+    let d:u64 = u64.shr cd shift
+    let k:u64 = u64.and kw mask
+    let w:u64 = u64.shr kw shift
+    let partial:u64 = call shachoice ef gz
+    let u:u64 = call shamajority ab c
+    let sum:u64 = u64.add.wrapping partial k
+    let t:u64 = u64.add.wrapping sum w
+    let alo:u64 = u64.add.wrapping t u
+    let a:u64 = u64.and alo mask
+    let e:u64 = u64.add.wrapping t d
+    let high:u64 = u64.shl e shift
+    let result:u64 = u64.or high a
+    return result
+end
+export fn shaschedule(first:u64,second:u64) -> u64
   block entry(first:u64,second:u64)
     let mask:u64 = 4294967295
     let shift:u32 = 32

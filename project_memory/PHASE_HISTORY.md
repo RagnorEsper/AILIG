@@ -765,3 +765,7 @@ Ações 359 a 391 para seleção no heap, formatos e prefixos dos cinco campos d
 ## 2026-12-26 — M10-B, SHA-256 e documentos
 
 Ações 399 a 447 para SHA-256 e 15 fragmentos canônicos. O leitor mantém as três dependências layout_* e não usa libc. Vetores independentes de SHA-256 e comparações de leitores verificam a migração. O estado, as constantes e a leitura dos blocos ainda usam C.
+
+## 2026-12-26 — M10-B, SHA-256 e entradas diretas
+
+M10-B em andamento. Constantes e preenchimento SHA-256 em AILIG. A expansão, rodada e soma têm entradas diretas; 2.048 estados de teste comparam as ações anteriores. O leitor usa três funções layout_* em C e ainda precisa do percurso e dos arrays de SHA-256 em C.

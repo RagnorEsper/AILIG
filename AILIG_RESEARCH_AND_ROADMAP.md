@@ -449,9 +449,11 @@ selecionam filhos no heap, interpretam formatos internos e fornecem os
 prefixos dos cinco campos de resumo da CIR. As ações 399 a 439 calculam a expansão, as rodadas, a soma de
 estado e o tamanho preenchido do SHA-256. A ação 447 fornece os 15
 fragmentos canônicos dos descritores, interfaces, corpos e módulos.
-Restam o estado e a leitura dos blocos SHA-256, suas constantes, a
-serialização dos nós e a composição via ponteiros. Otimizar também
-o custo das chamadas por rodada. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+As ações 455 e 463 fornecem constantes, estado inicial e bytes de
+preenchimento. Três entradas diretas reduzem o custo do SHA-256. C
+mantém o percurso das regiões, os arrays de palavras e a permutação
+do estado. Continuar a serialização dos nós e a composição via ponteiros.
+O desempenho do SHA-256 ainda precisa de otimização. A inserção e a reorganização dos escopos continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

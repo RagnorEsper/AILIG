@@ -187,6 +187,18 @@ end
                 expected = native.assembly("module", linked).encode()
                 actual = subprocess.check_output([self.reader, "--asm"], input=raw.encode())
                 self.assertEqual(actual, expected)
+        # A private helper named like an optional export must remain private.
+        private = source.replace("helper", "sharound")
+        header, rest = private.split("fn sharound(",1)
+        helper, main = rest.split("export fn main(",1)
+        private = header + "export fn main(" + main + "fn sharound(" + helper
+        expected = native.assembly("module", compile_g_structured_0_3(private)[2]).encode()
+        self.assertEqual(subprocess.check_output([self.reader, "--asm"], input=private.encode()), expected)
+        self.assertNotIn(b".globl ailig_module_sharound", expected)
+        public = private.replace("fn sharound(", "export fn sharound(")
+        # This is a seven-argument helper, not the five-argument public ABI.
+        result = subprocess.run([self.reader, "--asm"], input=public.encode(), capture_output=True)
+        self.assertEqual((result.returncode, result.stdout), (1, b""))
         for bad in (source.replace("bootstrap.module", "unknown"),
                     source.replace("u64", "u32"),
                     source.replace("export fn main", "export fn other")):

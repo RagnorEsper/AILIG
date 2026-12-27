@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = {
     "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5},
     "value": {"main": 4}, "flow": {"main": 4}, "graph": {"main": 4},
-    "module": {"main": 3},
+    "module": {"main": 3, "shafeed": 2, "sharound": 5, "shaschedule": 2},
 }
 
 
@@ -27,6 +27,8 @@ def assembly(name, linked):
     functions = {f["name"]: types[f["type_sha256"]] for f in interface["functions"]}
     u64 = {"kind": "primitive", "name": "u64"}
     for entry, count in COMPONENTS[name].items():
+        if name == "module" and entry != "main" and entry not in linked["entrypoints"]:
+            continue
         sig = functions[entry]
         if (entry not in linked["entrypoints"] or sig["parameters"] != [u64]*count
                 or sig["result"] != u64 or sig["effects"]):
@@ -40,7 +42,7 @@ def assembly(name, linked):
     for body in linked["bodies"]:
         fn = body["function"]
         export = None
-        if fn in COMPONENTS[name]:
+        if fn in COMPONENTS[name] and fn in linked["entrypoints"]:
             export = f"ailig_{name}_{fn}"
             lines.append(f".globl {export}")
         lines.extend(_function_lines(body, symbols, {}, export_symbol=export,
@@ -61,6 +63,8 @@ def build(directory, reader=None):
             from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
             raw = path.read_bytes()
             linked = compile_g_structured_0_3(raw.decode())[2]
+            if not set(COMPONENTS[name]).issubset(linked["entrypoints"]):
+                raise ValueError(f"missing required bootstrap exports in {name}")
             encoded = canonical_bytes(linked)
             code = assembly(name, linked).encode()
         else:

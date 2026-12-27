@@ -6,13 +6,25 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def compare(readers, mode, data, case, valid=True):
+def compare(readers, mode, data, case, valid=True, added_sha_exports=False):
     results = []
     for reader in readers:
         run = subprocess.run([reader, mode], input=data, capture_output=True, timeout=15)
         if run.returncode < 0 or (valid and run.returncode != 0):
             raise SystemExit(f"{reader} {case} {mode} exited {run.returncode}: {run.stderr[:200]!r}")
         results.append((run.stdout, run.stderr, run.returncode))
+    if added_sha_exports:
+        # Only the expected metadata and alias labels may differ. All
+        # instructions, local labels, diagnostics and statuses still match.
+        old, new = results[0][0], results[1][0]
+        for entry in ("shafeed", "sharound", "shaschedule"):
+            symbol = f"ailig_module_{entry}".encode()
+            block = b".globl " + symbol + b"\n.type " + symbol + b",@function\n" + symbol + b":\n"
+            size = b".size " + symbol + b",.-" + symbol + b"\n"
+            if old.count(block) or old.count(size) or new.count(block) != 1 or new.count(size) != 1:
+                raise SystemExit(f"{case} {mode} unexpected export metadata for {entry}")
+            new = new.replace(block, b"", 1).replace(size, b"", 1)
+        results[1] = (new, *results[1][1:])
     for name, left, right in zip(("stdout", "stderr", "status"), *results):
         if left != right:
             raise SystemExit(f"{case} {mode} differs in {name}")
@@ -23,6 +35,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--added-sha-exports", action="store_true",
+                        help="allow exactly three new SHA-256 export aliases in module assembly")
     args = parser.parse_args()
     readers = (args.reference.resolve(strict=True), args.candidate.resolve(strict=True))
     if readers[0].samefile(readers[1]):
@@ -36,9 +50,10 @@ def main():
         data = path.read_bytes()
         compare(readers, "--validate", data, path)
         cir = compare(readers, "--cir", data, path)
-        compare(readers, "--asm", data, path)
+        added = args.added_sha_exports and path.name == "module.ailig"
+        compare(readers, "--asm", data, path, added_sha_exports=added)
         compare(readers, "--check-cir", cir, path)
-        compare(readers, "--asm-cir", cir, path)
+        compare(readers, "--asm-cir", cir, path, added_sha_exports=added)
     count = len(sources) * 5
     print(count, "valid comparisons passed")
     for path in fixtures:

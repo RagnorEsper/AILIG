@@ -14,7 +14,7 @@ import zipfile
 DIGEST = "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439"
 EXPORTS = {
     "lexeme": ("scan",), "declaration": ("body", "signature"),
-    "value": ("main",), "flow": ("main",), "graph": ("main",), "module": ("main",),
+    "value": ("main",), "flow": ("main",), "graph": ("main",), "module": ("main", "shafeed", "sharound", "shaschedule"),
 }
 
 

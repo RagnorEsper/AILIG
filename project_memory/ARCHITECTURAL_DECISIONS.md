@@ -170,3 +170,7 @@ AILIG devolve planos de formato para os argumentos variáveis do leitor Linux. O
 ## 2026-12-26 — M10-B, SHA-256 e documentos
 
 Representar duas palavras SHA-256 por u64, com operações módulo 2^32 em AILIG e acesso às regiões no adaptador. Manter o oráculo C para verificar resumos. Registrar a perda de desempenho observada e otimizar o despacho posteriormente.
+
+## 2026-12-26 — M10-B, SHA-256 e entradas diretas
+
+Preservar ações SHA-256 e expor três funções de passagem direta para a rotina Linux. O emissor exige assinaturas reservadas apenas quando as funções são públicas. O caminho portátil preserva a implementação C de referência. A semente M9 emite apenas deslocamentos constantes para o comprimento.
