@@ -1,12 +1,42 @@
 /* Independent consumer of canonical scalar CIR. The parser keeps exact byte
    spans for identity checks. No source rows or emitter state are consulted. */
+#ifdef AILIG_NATIVE_TEMP
+/* Packed offsets remain immutable after publication. Ordinal zero is
+   reserved for a synthetic scalar (literal parser); otherwise the
+   preceding context header is located through the one-based ordinal. */
+struct cj {
+    union { const char *raw; struct { uint32_t raw_offset,text_offset; }; };
+    uint32_t bytes, span, count, ordinal;
+};
+struct cj_context { const char *src; char *strings; size_t size; };
+_Static_assert(sizeof(struct cj)==24 && sizeof(struct cj_context)==24 &&
+               offsetof(struct cj,bytes)==8 && offsetof(struct cj,ordinal)==20,
+               "native offset node ABI");
+#else
 struct cj {
     const char *raw, *text;
     uint32_t bytes, span, count;
 };
+_Static_assert(sizeof(struct cj)==32, "portable CIR node stride");
+#endif
 typedef const struct cj *node;
-_Static_assert(sizeof(struct cj)==32, "AILIG CIR node stride");
 enum { CJ_MAX_NODES=4*MAX_ITEMS };
+
+#ifdef AILIG_NATIVE_TEMP
+static const struct cj_context *cj_context(node v) {
+    return (const struct cj_context *)((const unsigned char *)v-
+                                      (size_t)v->ordinal*sizeof(*v));
+}
+static const char *cj_raw(node v) {
+    return v->ordinal ? cj_context(v)->src+v->raw_offset : v->raw;
+}
+static const char *cj_text(node v) {
+    return v->ordinal && v->text_offset ? cj_context(v)->strings+v->text_offset : NULL;
+}
+#else
+static const char *cj_raw(node v) { return v->raw; }
+static const char *cj_text(node v) { return v->text; }
+#endif
 
 static uint32_t cj_bytes(node v) { return ailig_cell32_read(&v->bytes,0); }
 static uint32_t cj_span(node v) { return ailig_cell32_read(&v->span,0); }
@@ -18,7 +48,7 @@ static node cj_end(node v) { return v+cj_span(v); }
 static node cj_next(node v,node end) {
     uint64_t bytes=ailig_module_main(551,cj_span(v),(size_t)(end-v));
     if (!bytes) __builtin_trap(); /* internal metadata invariant */
-    return (node)((const unsigned char *)v+bytes);
+    return v+cj_span(v);
 }
 struct cj_parser {
     const char *src;
@@ -167,10 +197,9 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
 }
 
 #else
-/* The plan shares the exact scalar rules with the portable parser.
-   Only the dispatch and final pointer adaptation remain native C. */
+/* The plan shares the exact scalar rules with the portable parser. */
 static uint64_t json_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==24 || action==25 || action==26)
+    if (action==24 || action==25 || action==26 || action==27 || action==28)
         return ailig_graph_main(action,a,b,c);
     return ailig_module_main(action,a,b);
 }
@@ -191,29 +220,25 @@ static int cj_parse(struct cj_parser *p,unsigned depth) {
     }
     if (!result.value) return 0;
     size_t used=(uint32_t)result.value>>1, pos=result.value>>32;
-    size_t capacity=p->node_owner.bytes/sizeof(struct cj);
+    size_t slots=p->node_owner.bytes/sizeof(struct cj);
     if (!p->node_owner.base || p->node_owner.bytes%sizeof(struct cj) ||
-        !used || used>capacity || capacity>CJ_MAX_NODES || pos>p->size) return 0;
-    unsigned char *index=p->node_owner.base;
+        !used || slots<=used || slots-1>CJ_MAX_NODES || pos>p->size) return 0;
+    size_t capacity=slots-1;
+    struct cj_context context={p->src,p->strings,p->size};
+    memcpy(p->node_owner.base,&context,sizeof context);
+    struct cj *index=(struct cj *)((unsigned char *)p->node_owner.base+sizeof context);
     for (size_t i=0;i<used;i++) {
-        uint64_t fields[4];
-        memcpy(fields,index+i*sizeof(struct cj),sizeof fields);
-        uint64_t begin=fields[0],text=fields[1],width=(uint32_t)fields[2],
-                 span=fields[2]>>32,count=fields[3];
+        node v=index+i;
+        uint32_t begin=v->raw_offset,text=v->text_offset,width=v->bytes,span=v->span;
         if (begin>=pos || !width || width>pos-begin ||
-            !span || span>used-i || count>UINT32_MAX) return 0;
-        const char *string=NULL;
+            !span || span>used-i || v->ordinal!=i+1) return 0;
         if (text) {
             if (text!=begin+1 || width<2 ||
                 p->src[begin]!='"' || p->src[begin+width-1]!='"') return 0;
             p->strings[begin+width-1]=0;
-            string=p->strings+text;
         }
-        struct cj view={p->src+begin,string,(uint32_t)width,
-                        (uint32_t)span,(uint32_t)count};
-        memcpy(index+i*sizeof(struct cj),&view,sizeof view);
     }
-    p->nodes=p->node_owner.base;
+    p->nodes=index;
     p->capacity=capacity;
     p->used=used;
     p->pos=pos;
@@ -239,12 +264,30 @@ static void cj_release_nodes(struct cj_parser *p) {
    list of nonempty field names in lockstep with the object. */
 enum { CJ_SCHEMA = 191, CJ_LOOKUP = 199, CJ_STRIDE = 207 };
 
+#ifdef AILIG_NATIVE_TEMP
+static node cj_fields(node v,const char *expected,unsigned mode) {
+    if (!v || !v->ordinal || *cj_raw(v)!='{' || !cj_span(v) || !expected ||
+        (mode!=CJ_SCHEMA && mode!=CJ_LOOKUP)) return NULL;
+    const struct cj_context *ctx=cj_context(v);
+    size_t span=cj_span(v), n=strlen(expected)+1;
+    if (n>(128u<<20)) return NULL;
+    const struct ailig_word_region_v1 grants[]={
+        {v,3*span,8,0},{ctx->strings,ctx->size,1,0},{expected,n,1,0},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 plan={.initial={span,cj_count(v),mode},
+        .regions=grants,.region_count=4,.fuel=64+(uint64_t)span*(256+n),
+        .program_action=28,.step=json_plan_step};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (result.status || !result.value || result.value>span) return NULL;
+    return v+(result.value-1);
+}
+#else
 static node cj_fields(node v, const char *expected, unsigned mode) {
-    if (!v || *v->raw != '{' || !cj_span(v)) return NULL;
+    if (!v || *cj_raw(v) != '{' || !cj_span(v)) return NULL;
     node k = v + 1, end = cj_end(v);
     for (size_t i = 0; i < cj_count(v); ++i) {
-        if (end - k < 2 || !k->text) return NULL;
-        const char *actual = k->text;
+        if (end - k < 2 || !cj_text(k)) return NULL;
+        const char *actual = cj_text(k);
         if (mode == CJ_SCHEMA && (!*actual || !*expected)) return NULL;
         const char *start = expected;
         uint64_t event;
@@ -267,6 +310,8 @@ static node cj_fields(node v, const char *expected, unsigned mode) {
     }
     return mode == CJ_SCHEMA && !cj_count(v) && !*expected && k == end ? v : NULL;
 }
+
+#endif
 
 static int shape(node v, const char *keys) {
     return cj_fields(v, keys, CJ_SCHEMA) != NULL;
@@ -345,10 +390,10 @@ static node member(node v, const char *name) {
 
 static const char *str_field(node v, const char *name) {
     node field = member(v, name);
-    return field && field->text ? field->text : "";
+    return field && cj_text(field) ? cj_text(field) : "";
 }
 
-static int array_node(node v) { return v && *v->raw == '['; }
+static int array_node(node v) { return v && *cj_raw(v) == '['; }
 static int empty_array(node v) { return array_node(v) && !cj_count(v); }
 static int identifier(const char *s) {
     if (!*s) return 0;
@@ -359,17 +404,17 @@ static int identifier(const char *s) {
 
 static int identity(node v, const char *field, unsigned schema) {
     node hash = member(v, field), ro = member(v, "read_only");
-    if (!hash || !hash->text || cj_bytes(hash) != 66 || !ro || *ro->raw != 't' ||
+    if (!hash || !cj_text(hash) || cj_bytes(hash) != 66 || !ro || *cj_raw(ro) != 't' ||
         !matches_id(str_field(v,"schema"),schema) || hash == v + 2) return 0;
     /* All four hash fields follow at least one member in canonical order. */
-    uint64_t plan=ailig_module_main(823,((uint64_t)cj_bytes(v)<<32)|(size_t)((hash-1)->raw-v->raw),
-                                    ((uint64_t)(hash->raw-v->raw)<<32)|cj_bytes(hash));
+    uint64_t plan=ailig_module_main(823,((uint64_t)cj_bytes(v)<<32)|(size_t)(cj_raw(hash-1)-cj_raw(v)),
+                                    ((uint64_t)(cj_raw(hash)-cj_raw(v))<<32)|cj_bytes(hash));
     if (plan==UINT64_MAX) return 0;
     size_t prefix=(uint32_t)plan,suffix=(size_t)(plan>>32);
-    const char *tail=v->raw+cj_bytes(v)-suffix;
+    const char *tail=cj_raw(v)+cj_bytes(v)-suffix;
     char digest[65];
-    sha256_parts(v->raw,prefix,tail,suffix,digest);
-    return !strcmp(digest, hash->text);
+    sha256_parts(cj_raw(v),prefix,tail,suffix,digest);
+    return !strcmp(digest, cj_text(hash));
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
@@ -500,8 +545,8 @@ static int check_interface(struct cir_check *c, node api, node entries) {
     for (node f = functions + 1; f < cj_end(functions); f = cj_next(f,cj_end(functions))) {
         if (!shape_id(f,VS_FUNCTION)) return 0;
         const char *name = str_field(f,"name"), *key = str_field(f,"type_sha256");
-        char flag = *member(f,"export")->raw;
-        int selected = entry < cj_end(entries) && entry->text && !strcmp(entry->text,name);
+        char flag = *cj_raw(member(f,"export"));
+        int selected = entry < cj_end(entries) && cj_text(entry) && !strcmp(cj_text(entry),name);
         uint64_t action = ailig_declaration_body(43,flag,selected,
             identifier(name) && cj_before(prev,name),0);
         if (!action) return 0;
@@ -543,7 +588,7 @@ static int cir_literal(node v, unsigned type, uint64_t *value) {
     if (!v || !cj_bytes(v)) return 0;
     uint64_t number = 0;
     for (size_t i = 0; i < cj_bytes(v); ++i) {
-        unsigned char byte = v->raw[i];
+        unsigned char byte = cj_raw(v)[i];
         if (!ailig_declaration_body(47,type,byte,number,0)) return 0;
         if (type == T_BOOL) { number = byte == 't'; break; }
         number = ailig_declaration_body(49,number,byte,0,0);
@@ -681,7 +726,7 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
         !identity(body,"body_sha256",VS_BODY_SCHEMA)) return 0;
     node copy = member(body,"interface"), blocks = member(body,"blocks");
     const char *fn = str_field(body,"function"), *entry = str_field(body,"entry_block");
-    if (cj_bytes(copy) != cj_bytes(api) || memcmp(copy->raw,api->raw,cj_bytes(api)) ||
+    if (cj_bytes(copy) != cj_bytes(api) || memcmp(cj_raw(copy),cj_raw(api),cj_bytes(api)) ||
         scope_get(c->functions->ids,fn,strlen(fn)) != index || !array_node(blocks)) return 0;
     const char *prev = "";
     for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {

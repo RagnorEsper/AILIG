@@ -1236,7 +1236,7 @@ ailig_word_machine_v3:
     push %r13
     push %r14
     push %r15
-    sub $768,%rsp
+    sub $832,%rsp
     # 0..127 registers; 128..152 original v1 control; 160 mask;
     # 168 provider; 176 original region list; 184 v2 flag; 192/200
     # saved result; 208/216 scratch; 224..479 private region views;
@@ -1294,7 +1294,7 @@ ailig_word_machine_v3:
     jc .LwmBad
     cmp %r13,%r10
     jb .LwmOutPlan
-    lea 815(%r13),%rax
+    lea 879(%r13),%rax
     cmp %r9,%rax
     jae .LwmBad
 .LwmOutPlan:
@@ -1403,7 +1403,7 @@ ailig_word_machine_v3:
     # No granted interval may alias this machine's active frame.
     cmp %r13,%r10
     jb .LwmFrameOK
-    lea 815(%r13),%rax
+    lea 879(%r13),%rax
     cmp %r9,%rax
     jae .LwmBad
 .LwmFrameOK:
@@ -1549,6 +1549,8 @@ ailig_word_machine_v3:
     je .LwmReadLE
     cmp $20,%eax
     je .LwmReadPrefix
+    cmp $21,%eax
+    je .LwmPairPrefix
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -1632,6 +1634,71 @@ ailig_word_machine_v3:
     add $8,%ecx
     dec %rdx
     jnz .LwmPrefixByte
+    jmp .LwmStore
+# PAIR_PREFIX: two byte grants; callback returns 2 to continue,
+# or a terminal event in 0..255. Result packs continued count/event.
+# Fuel includes each pair (in addition to the instruction itself).
+.LwmPairPrefix:
+    test $0xff000000,%edx
+    jnz .LwmBad
+    mov %r8,768(%rsp)
+    mov %edx,%eax
+    and $65535,%eax
+    mov %rax,776(%rsp)
+    mov %edx,%eax
+    shr $20,%eax
+    and $15,%eax
+    mov %rax,824(%rsp)
+    shr $16,%edx
+    and $15,%edx
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    mov %rdi,784(%rsp)
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    mov %rax,792(%rsp)
+    mov %r10,%r9
+    mov 824(%rsp),%rdx
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    mov %rdi,800(%rsp)
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    mov %rax,808(%rsp)
+    movq $0,816(%rsp)
+.LwmPairStep:
+    cmpq $0,128(%rsp)
+    je .LwmFuel
+    decq 128(%rsp)
+    mov 816(%rsp),%rax
+    cmp 792(%rsp),%rax
+    jae .LwmBad
+    cmp 808(%rsp),%rax
+    jae .LwmBad
+    mov 784(%rsp),%rsi
+    movzbl (%rsi,%rax),%esi
+    mov 800(%rsp),%rdx
+    movzbl (%rdx,%rax),%edx
+    mov 776(%rsp),%rdi
+    xor %ecx,%ecx
+    call *144(%rsp)
+    cmp $2,%rax
+    jne .LwmPairEnd
+    incq 816(%rsp)
+    jmp .LwmPairStep
+.LwmPairEnd:
+    cmp $255,%rax
+    ja .LwmBad
+    mov 816(%rsp),%rdx
+    shl $8,%rdx
+    or %rdx,%rax
+    mov 768(%rsp),%r8
     jmp .LwmStore
 .LwmWrite:
     call .LwmAddress
@@ -1730,7 +1797,7 @@ ailig_word_machine_v3:
     add %r9,%r10               # inclusive end; region_resize checked wrap
     cmp %r13,%r10
     jb .LwmResizePlan
-    lea 815(%r13),%rax
+    lea 879(%r13),%rax
     cmp %r9,%rax
     jae .LwmProviderTrap
 .LwmResizePlan:
@@ -1870,7 +1937,7 @@ ailig_word_machine_v3:
 .LwmRestore:
     mov 192(%rsp),%rax
     mov 200(%rsp),%rdx
-    add $768,%rsp
+    add $832,%rsp
     pop %r15
     pop %r14
     pop %r13

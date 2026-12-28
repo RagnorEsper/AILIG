@@ -540,15 +540,18 @@ A ação 25 materializa a árvore JSON CIR em AILIG, usando
 READ_PREFIX, índices, pilha própria, crescimento e publicação do
 owner; ação 26 normaliza o delimitador na ordenação de chaves.
 O caminho Linux não executa mais o laço C do parser. O controle
-portátil é preservado. Próxima frente: consumidores de registros
-e árvores por offsets (prologue/links, lookup/schema), resolução
-de símbolos, proveniência e lowering geral de efeitos tipados na
-CIR. Adaptação de ponteiros, semântica e emissão ainda dependem de C.
+portátil é preservado. O índice permanece em registros compactos de
+24 bytes; ação 28 governa lookup/schema por offsets e PAIR_PREFIX
+delimita comparação de bytes. Ação 29 reorganiza o índice de símbolos
+em AILIG, preservando publicação transacional e controle portátil.
+Próxima frente: prologue/links, inserção/busca individual de símbolos,
+resolução semântica, proveniência, emissão e lowering geral de efeitos
+tipados na CIR. Endereçamento sob demanda e coordenação dependem de C.
 Não declarar imports zero antes da ligação sem scopes.c.
-A medição de desempenho durante M10 registra gargalos; a otimização profunda
+Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
-resultados e intervalos de assinatura, quadros e cores. A inserção,
-reorganização, outros campos e percurso continuam em C. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+resultados e intervalos de assinatura, quadros e cores. A reorganização agora é plano AILIG; inserção, busca individual,
+outros campos e coordenação permanecem no host. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

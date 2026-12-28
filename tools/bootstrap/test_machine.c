@@ -362,6 +362,39 @@ static int prefix_machine(void) {
     return 0;
 }
 
+static uint64_t pair_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==99) return step(action,a,b,c);
+    if (action==101) return 256;
+    return a==b ? (a ? 2 : 1) : 3;
+}
+static int pair_machine(void) {
+    long page=sysconf(_SC_PAGESIZE);
+    if (page<=0) return 85;
+    uint8_t *mem=mmap(NULL,(size_t)page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if (mem==MAP_FAILED || mprotect(mem+page,(size_t)page,PROT_NONE)) return 85;
+    uint8_t *last=mem+page-4;
+    memcpy(last,"abc",4);
+    const uint8_t other[]="abc";
+    struct ailig_word_region_v1 r[]={{last,4,1,0},{other,4,1,0},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={.regions=r,.region_count=3,.fuel=6,.program_action=99,.step=pair_step};
+    struct ailig_region_v1 out={0};
+    program[0]=INS(21,2,0,1,0,100|(1<<20));program[1]=INS(14,0,2,0,0,0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,4,resize_provider,&out,2);
+    if (got.status || got.value!=(3*256+1) || !empty_owner(&out)) return 86;
+    p.fuel=5;
+    if (ailig_word_machine_v3(&p,4,resize_provider,&out,2).status!=1) return 87;
+    p.fuel=6;r[0].count=3;
+    if (ailig_word_machine_v3(&p,4,resize_provider,&out,2).status!=2) return 88;
+    r[0].count=4;p.initial[1]=1;
+    got=ailig_word_machine_v3(&p,4,resize_provider,&out,2);
+    if (got.status || got.value!=3) return 89;
+    p.initial[1]=0;program[0]=INS(21,2,0,1,0,101|(1<<20));
+    if (ailig_word_machine_v3(&p,4,resize_provider,&out,2).status!=2) return 90;
+    program[0]=INS(21,2,0,1,0,100|(1<<20));
+    if (ailig_word_machine_v1(&p).status!=2 || munmap(mem,(size_t)page*2)) return 91;
+    return 0;
+}
+
 static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
     return a==599 || a==607 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
 }
@@ -497,6 +530,7 @@ int main(int argc,char **argv) {
     if (!status) status=dynamic_machine();
     if (!status) status=transfer();
     if (!status) status=prefix_machine();
+    if (!status) status=pair_machine();
     if (!status) status=token_materialization();
     if (!status) status=materialization();
     if (!status) status=graphs();

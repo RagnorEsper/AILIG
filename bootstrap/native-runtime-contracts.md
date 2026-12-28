@@ -303,7 +303,7 @@ Grants de bytes somente leitura admitem até 128 MiB; isso preserva
 o contrato de entrada CIR de 64 MiB. As autorizações v1/v2 e os
 limites de regiões de palavras não mudam.
 
-A ação 25 de graph.main seleciona 189 instruções, com estado em
+A ação 25 de graph.main seleciona 192 instruções, com estado em
 16 registradores, fonte somente leitura, tabela própria de nós e
 pilha própria de 33 quadros de três palavras. O seletor compilado
 é AILIG, gerado por tools/bootstrap/generate_json_plan.py (editor
@@ -314,8 +314,9 @@ transição de contêiner; 24 empacota bytes/span e 26 mapeia aspas
 delimitadoras a zero para a comparação de chaves.
 
 O plano mantém índices, nunca ponteiros. Escreve cada nó preorder
-em quatro u64: offset bruto, offset de string ou zero, bytes/span
-empacotados, count de filhos diretos (membros para objetos).
+em três u64: offsets bruto/string empacotados, bytes/span,
+count de filhos diretos e ordinal de um em diante. O cabeçalho
+de três palavras contém os contextos de origem e strings e o tamanho.
 Rejeita truncamento, escapes, caracteres fora do subconjunto,
 profundidade superior a 32, chaves não estritamente crescentes e
 limites anteriores de número/string/árvore. Cresce a tabela
@@ -325,17 +326,37 @@ flag null. HALT zero indica sintaxe inválida, HALT UINT64_MAX
 indica limite de recursos; sem publicação. O chamador ainda exige
 consumo integral para um CIR válido.
 
-O leitor Linux converte o índice em views `struct cj` no próprio
-armazenamento; delimita strings na cópia existente. O owner permanece
+O leitor Linux preserva os offsets imutáveis em registros de 24 bytes
+e resolve endereços sob demanda pelo ordinal e cabeçalho compartilhado.
+Delimita strings na cópia existente; não reescreve cada nó em ponteiros. O owner permanece
 com cj_parser até a liberação, inclusive em erro semântico/emissão.
 A implementação C de análise permanece exclusivamente portátil, como
 controle diferencial. Comparações de metadados, 1.566 amostras
 diferenciais (516 também com oráculo independente), página protegida,
 entrada grande e falhas de alocação verificam o contrato.
 
-**Limite:** os consumidores ainda usam ponteiros e strings terminadas
-em NUL; a adaptação C, lookup/schema, resolução semântica, proveniência
-e emissão permanecem. Não é lowering geral de loops/ownership da CIR.
+## Consumo de campos e reorganização de símbolos
+
+PAIR_PREFIX (21, apenas v3) compara posições de dois grants de bytes
+somente leitura através de callback escalar. Evento 2 continua; demais
+eventos de 0 a 255 encerram; o resultado empacota quantidade avançada
+e evento. Cada par consome combustível; índices e limites são conferidos
+antes da leitura. Não é uma instrução específica de JSON.
+
+Ação 28 seleciona 60 instruções AILIG para lookup/schema de objetos:
+percorre subárvores por span, usa as regras 191/199/207 e compara strings
+delimitadas dentro dos grants. Retorna ordinal relativo ou zero.
+Ação 29 seleciona 38 instruções para reorganizar a tabela de símbolos:
+lê slots de 112 bytes, calcula FNV-1a (ações 30/32), aplica máscara (31)
+e faz sondagem linear em índice novo. C retém alocação e publicação
+transacional; falha preserva a tabela anterior. Controle portátil C
+continua separado. Os seletores são versionados; gerador opcional
+generate_index_plans.py --check verifica sua atualização.
+
+**Limite:** leitores acessam strings NUL e endereços sob demanda;
+a adaptação C, inserção/busca individual de símbolos (rotina AMD64),
+semântica, proveniência e emissão permanecem. Não é lowering geral
+de loops/ownership da CIR.
 Nenhuma das três importações layout_* é eliminada por essa migração.
 
 ## Fechamento

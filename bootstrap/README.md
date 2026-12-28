@@ -2115,3 +2115,22 @@ proveniência, emissão e lowering geral de efeitos tipados são
 próximas frentes. Sem benchmarks; M10.1 posterior.
 Ver bootstrap/native-runtime-contracts.md e
 bootstrap/native-json-index.txt.
+
+## 2026-12-27 — Consumidores de offsets e índice de símbolos
+
+A árvore JSON nativa passa a manter nós preorder compactos de 24 bytes
+(três palavras, offsets/bytes/span/count/ordinal), com cabeçalho único.
+Não há conversão por nó para ponteiros; C resolve endereços sob demanda
+e delimita a cópia de strings. Ação 25: 192 instruções; ação 27 ajusta
+capacidade em palavras com o mesmo limite de nós.
+PAIR_PREFIX (v3/21) compara dois grants de bytes com eventos escalares,
+limites e combustível por par. Ação 28 (60 instruções) governa
+lookup/schema, retornando índice relativo; ação 29 (38 instruções)
+governa rehash FNV-1a e sondagem linear sobre novo índice de símbolos.
+Alocação/publicação do índice permanece transacional em C; falhas não
+invalidam tabela anterior. Controle portátil C preservado.
+Permanecem os três imports layout_*; próximos passos incluem prologue/
+links dos tokens, inserção/busca de símbolos no host, validação
+semântica, proveniência e emissão. Não declarar autonomia até ligação
+sem scopes.c. M10.1 posterior; sem benchmarks nesta migração.
+Ver bootstrap/native-offset-consumers.txt e native-runtime-contracts.md.

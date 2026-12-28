@@ -435,7 +435,7 @@ static int metadata(void) {
     int ok = cj_parse(&p,0) && p.pos == p.size && p.used == sizeof expected / sizeof *expected;
     for (size_t i=0; ok && i<p.used; ++i) {
         node v = p.nodes+i;
-        ok = v->raw == src+expected[i][0] && v->bytes == expected[i][1] &&
+        ok = cj_raw(v) == src+expected[i][0] && v->bytes == expected[i][1] &&
              v->span == expected[i][2] && v->count == expected[i][3];
     }
     cj_release_nodes(&p);
@@ -457,6 +457,31 @@ static int fields(void) {
          !shape(member(root,"aa"),"") && !member(root,"") &&
          !member(root,"aaa") && !member(root,"zz") && !member(root,"b") &&
          !strcmp(str_field(root,"ab"),"found") && !member(member(root,"aa"),"ab");
+    cj_release_nodes(&p);
+    return ok;
+}
+
+static int wide_fields(void) {
+    char src[8192],schema[1024],strings[8192],key[16];
+    size_t used=0,n=0;
+    src[used++]='{';
+    for (unsigned i=0;i<128;i++) {
+        used+=(size_t)snprintf(src+used,sizeof src-used,"%s\"k%03u\":[%u,{}]",i?",":"",i,i);
+        n+=(size_t)snprintf(schema+n,sizeof schema-n,"%sk%03u",i?" ":"",i);
+    }
+    src[used++]='}';src[used]=0;
+    memcpy(strings,src,used+1);
+    struct cj_parser p={.src=src,.size=used,.strings=strings};
+    int ok=cj_parse(&p,0) && p.pos==used && shape(p.nodes,schema);
+    for (unsigned i=0;ok && i<128;i++) {
+        snprintf(key,sizeof key,"k%03u",i);
+        node v=member(p.nodes,key);
+        ok=v && *cj_raw(v)=='[' && cj_count(v)==2 && cj_span(v)==3 &&
+            shape(v+2,"");
+    }
+    ok=ok && !member(p.nodes,"k128") && !member(p.nodes,"k000x") && !member(p.nodes,"j");
+    schema[n++]=' ';schema[n]=0;
+    ok=ok && !shape(p.nodes,schema);
     cj_release_nodes(&p);
     return ok;
 }
@@ -749,8 +774,8 @@ static int index_stream(void) {
             printf("ok %zu %zu %d",p.pos,p.used,p.has_null);
             for (size_t i=0;i<p.used;i++) {
                 node v=p.nodes+i;
-                printf(";%zu,%zu,%u,%u,%u",(size_t)(v->raw-src),
-                       v->text ? (size_t)(v->text-strings) : 0,
+                printf(";%zu,%zu,%u,%u,%u",(size_t)(cj_raw(v)-src),
+                       cj_text(v) ? (size_t)(cj_text(v)-strings) : 0,
                        v->bytes,v->span,v->count);
             }
             putchar('\n');
@@ -770,7 +795,7 @@ int main(int argc, char **argv) {
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
     if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
-    if (!fields()) { fputs("invalid field traversal\n", stderr); return 1; }
+    if (!fields() || !wide_fields()) { fputs("invalid field traversal\n", stderr); return 1; }
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;

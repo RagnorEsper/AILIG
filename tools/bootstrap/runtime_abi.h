@@ -93,6 +93,11 @@ struct ailig_native_result_v1 ailig_word_machine_v2(
    becomes a plan scalar. READ_PREFIX(20): d = little-endian word
    of up to reg[b] bytes (1..8) starting at a valid byte index a;
    zero-pad the unavailable tail, never read beyond the extent.
+   PAIR_PREFIX(21): for byte grants A/B, compare at reg[a]/reg[b]
+   through step(action,byteA,byteB,0). Immediate low16 = action,
+   bits16..19=A, 20..23=B, upper8 zero. Event 2 advances both;
+   0..255 otherwise terminates, yielding (advanced<<8)|event in d.
+   Exhaustion before termination is invalid; each pair costs fuel.
    V3 read-only byte grants permit up to 128 MiB (other widths retain
    their bounds). V1/V2 reject these extensions. */
 struct ailig_native_result_v1 ailig_word_machine_v3(

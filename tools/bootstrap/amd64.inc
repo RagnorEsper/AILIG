@@ -304,7 +304,7 @@ done:
 
 static int public_amd64(node entries,const char *name) {
     node a=entries+1;
-    while (a<cj_end(entries) && strcmp(a->text,name)) a=cj_next(a,cj_end(entries));
+    while (a<cj_end(entries) && strcmp(cj_text(a),name)) a=cj_next(a,cj_end(entries));
     return a<cj_end(entries);
 }
 

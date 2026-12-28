@@ -79,6 +79,26 @@ static void check_growth(void) {
     }
 }
 
+/* Binary names with a shared prefix cross repeated index growth;
+   the value oracle is independent of hash-table placement. */
+static void check_dense_scope(void) {
+    struct scope *s=scope_new();
+    if (!s) abort();
+    for (unsigned i=0;i<512;i++) {
+        unsigned char name[96]={0xff,0,0x7f};
+        name[94]=(unsigned char)i;name[95]=(unsigned char)(i>>8);
+        if (scope_put(s,(const char *)name,sizeof name,i+17)!=1) abort();
+    }
+    for (unsigned i=0;i<513;i++) {
+        unsigned char name[96]={0xff,0,0x7f};
+        name[94]=(unsigned char)i;name[95]=(unsigned char)(i>>8);
+        if (scope_get(s,(const char *)name,sizeof name)!=(i<512 ? i+17 : UINT64_MAX)) abort();
+        if (i<512 && scope_put(s,(const char *)name,sizeof name,0)!=0) abort();
+    }
+    scope_free(s);
+    if (live) abort();
+}
+
 static int attempt(const char *source, size_t size, int borrowed) {
     char a[65536], b[65536];
     struct layout_output cir={0}, assembly={0};
@@ -160,6 +180,7 @@ static void check_token_owner(void) {
 
 int main(int argc, char **argv) {
     check_growth();
+    check_dense_scope();
     check_token_owner();
     char source[16384]; /* Includes the 8-byte composition fixture. */
     FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;

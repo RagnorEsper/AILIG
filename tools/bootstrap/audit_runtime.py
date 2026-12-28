@@ -80,7 +80,9 @@ def check(reader, obj):
         subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",
                         ROOT/"tools/bootstrap/test_json.c",obj,"-o",root/"json-portable"],
                        check=True)
+        subprocess.run([root/"json-portable",ROOT/"bootstrap/storage/slot_write.ailig"],check=True,timeout=15)
         subprocess.run([sys.executable,ROOT/"tools/bootstrap/generate_json_plan.py","--check"],check=True)
+        subprocess.run([sys.executable,ROOT/"tools/bootstrap/generate_index_plans.py","--check"],check=True)
         from tools.bootstrap.audit_json_index import audit
         audit(root/"json-portable",root/"json")
         subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",

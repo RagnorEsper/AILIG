@@ -204,6 +204,20 @@ static struct slot *find(struct scope *s, const char *name, size_t n) {
     return id ? &s->slots[id-1] : NULL;
 }
 
+extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
+#ifdef AILIG_NATIVE_TEMP
+static int scope_rehash(struct scope *s,uint32_t *index,size_t cap) {
+    const struct ailig_word_region_v1 grants[]={
+        {s->slots,s->used*sizeof(struct slot),1,0},{index,2*cap,4,1},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 plan={.initial={s->used},
+        .regions=grants,.region_count=3,.fuel=64+(uint64_t)s->used*(1024+16*(uint64_t)cap),
+        .program_action=29,.step=ailig_graph_main};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return !result.status && result.value==1;
+}
+#endif
+
 int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     if (!s || !name || !n || n>NAME_LIMIT || value==UINT64_MAX) return -1;
     if (find(s,name,n)) return 0;
@@ -212,14 +226,19 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
         size_t cap=grown(s->capacity,s->used+1);
         uint32_t *index=table_new(2*cap,sizeof(*index));
         if (!index) return -1;
+#ifdef AILIG_NATIVE_TEMP
+        if (!scope_rehash(s,index,cap)) {temp_release(index,2*cap*sizeof(*index));return -1;}
+#endif
         struct slot *slots=table_grow(s->slots,s->capacity,cap,sizeof(*slots));
         if (!slots) { temp_release(index,2*cap*sizeof(*index)); return -1; }
         temp_release(s->buckets,2*s->capacity*sizeof(*index));
         s->capacity=cap;
         s->slots=slots;
         s->buckets=index;
+#ifndef AILIG_NATIVE_TEMP
         for (size_t i=0;i<s->used;i++)
             ailig_cell32_write(bucket(s,slots[i].name,ailig_cell8_read(&slots[i].length,0)),(uint32_t)i+1);
+#endif
     }
     uint32_t *entry=bucket(s,name,n);
     struct slot *p=&s->slots[s->used];
