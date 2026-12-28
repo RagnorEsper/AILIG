@@ -440,3 +440,24 @@ efeitos tipados e emissão. V2 não exporta propriedade nem prova
 lowering geral. Sem benchmarks; M10.1 posterior.
 Ver bootstrap/native-runtime-contracts.md e
 bootstrap/native-word-machine-v2.txt.
+
+## 2026-12-27 — M10-B/C/D: transferência e índice AILTOK01
+
+Máquina de palavras v3 adiciona PUBLISH terminal de um slot próprio
+explicitamente designado (descriptor zero, disjunto), depois da limpeza
+dos demais. HALT e falhas não publicam; o chamador recebe owner v1 e
+deve liberar pelo mesmo provedor. V3 aceita bytes somente leitura e
+READ_LE32 com bounds de quatro bytes; v1/v2 preservados.
+Ação 23 (56 instruções) valida registros AILTOK01 e materializa
+[evento, comprimento, offset de fonte, fim de linha em palavras],
+compartilhando as ações 599/607; ação 24 empacota argumentos.
+layout_validate_tokens nativo usa a região transferida, reserva a
+tabela de linhas exata, cria views em lugar e empresta a fonte sem
+copiar texto ou alocar scratch de linhas. A API layout_decode mantém
+semântica de cópia. Prologue, adaptação para ponteiros, links, nomes,
+semântica e emissão ainda requerem C; nenhum import foi eliminado.
+Próxima frente: remover adaptação/links C, árvore JSON por offsets
+com owner explícito e efeitos de região tipados; os três layout_*
+ainda não ligam independentemente de scopes.c. Sem benchmarks.
+Ver bootstrap/native-runtime-contracts.md e
+bootstrap/native-word-machine-v3.txt.

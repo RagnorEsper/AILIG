@@ -80,4 +80,19 @@ struct ailig_native_result_v1 ailig_word_machine_v1(const struct ailig_word_plan
 struct ailig_native_result_v1 ailig_word_machine_v2(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1);
 
+/* V3: one explicitly designated owned slot may be transferred to an
+   initially zero, disjoint caller-owned region descriptor. PUBLISH(18)
+   is a terminal instruction returning reg[a]; its immediate must name
+   the designated live slot. Ordinary HALT and all failures publish
+   nothing. Other owned slots are cleaned before publishing. The
+   receiver owns the returned descriptor and must release it using the
+   same provider. The caller may not alias output with any input, grant
+   or machine control structure. V3 also accepts read-only byte grants
+   and READ_LE32(19): d = little-endian u32 at byte index a in region imm,
+   requiring four accessible bytes (unaligned permitted). No pointer
+   becomes a plan scalar. V1/V2 reject these extensions. */
+struct ailig_native_result_v1 ailig_word_machine_v3(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
+    struct ailig_region_v1 *,uint64_t);
+
 #endif

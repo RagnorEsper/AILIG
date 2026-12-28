@@ -531,10 +531,15 @@ A ação 17 aloca cores compactadas e cresce a pilha DFS sob demanda;
 a ação 22 percorre raízes implícitas. Ações 18/19/20 materializam CSR
 de máscaras e ação 21 preenche intervalos de offsets. Os três
 layout_* usam partes destes planos, sem eliminar suas importações C.
-A propriedade só dura o plano: próxima frente é transferência
-segura e materialização persistente AILTOK01/árvore JSON por offsets,
-resolução de símbolos e lowering geral de efeitos tipados na CIR.
-A emissão completa ainda depende de C.
+V3 incorpora PUBLISH, transferência explícita de um owner e leitura
+LE32 delimitada de bytes. A ação 23 valida AILTOK01, materializa
+índice por offsets e limites de linha, e publica a região; o leitor
+estático empresta o texto original e usa views no armazenamento
+transferido. O decoder externo conserva o contrato de cópia.
+Próxima frente: eliminar adaptação de ponteiros e links C, aplicar
+ownership explícito à árvore JSON, resolução de símbolos, proveniência
+e lowering geral de efeitos tipados na CIR. A emissão completa ainda
+depende de C.
 Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

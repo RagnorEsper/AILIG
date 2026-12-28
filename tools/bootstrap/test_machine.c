@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 extern int graph_walk(size_t,const uint32_t *,size_t,const uint32_t *,size_t,const uint32_t *);
+extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
 
 #define INS(op,d,a,b,c,imm) ((uint64_t)(op)|((uint64_t)(d)<<8)|((uint64_t)(a)<<12)|((uint64_t)(b)<<16)|((uint64_t)(c)<<20)|((uint64_t)(uint32_t)(imm)<<32))
@@ -251,6 +252,122 @@ static int materialization(void) {
     return 0;
 }
 
+static int empty_owner(const struct ailig_region_v1 *o) {
+    return !o->base && !o->bytes && !o->generation && !o->borrowed;
+}
+static int transfer(void) {
+    struct ailig_region_v1 out={0};
+    uint8_t bytes[]={0,0x78,0x56,0x34,0x12};
+    struct ailig_word_region_v1 r[]={{bytes,5,1,0},{NULL,0,4,1},{NULL,0,8,1}};
+    struct ailig_word_plan_v1 p={.initial={0,1},.regions=r,.region_count=3,
+                                   .fuel=16,.program_action=99,.step=step};
+    const uint64_t plan[]={INS(16,0,1,0,0,1),INS(16,0,1,0,0,2),
+        INS(19,2,1,0,0,0),INS(8,0,0,2,0,1),INS(18,0,2,0,0,1)};
+    memcpy(program,plan,sizeof plan);
+    reset_provider(0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+    if (got.status || got.value!=0x12345678 || !out.base || out.bytes!=4 ||
+        out.generation!=1 || out.borrowed || active!=1 || releases!=1 ||
+        *(uint32_t *)out.base!=0x12345678) return 60;
+    /* A returned owner is a normal v1 owner, with exclusive loans. */
+    struct ailig_native_result_v1 loan=ailig_region_borrow_v1(&out,0,4,1);
+    if (loan.status || loan.value!=(uintptr_t)out.base ||
+        ailig_region_resize_v1(&out,0,0,resize_provider)!=2 ||
+        ailig_region_end_loan_v1(&out,1) ||
+        ailig_region_resize_v1(&out,0,0,resize_provider) || active) return 61;
+    out=(struct ailig_region_v1){0};
+    for (unsigned f=0;f<5;f++) {
+        reset_provider(0);p.fuel=f;
+        got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+        if (got.status!=1 || active || !empty_owner(&out)) return 62;
+    }
+    p.fuel=16;
+    for(unsigned k=1;k<=2;k++) {
+        reset_provider(k);got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+        if (got.status!=3 || active || !empty_owner(&out)) return 63;
+    }
+    reset_provider(0);program[4]=INS(14,0,2,0,0,0);
+    got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+    if (got.status || active || !empty_owner(&out)) return 64;
+    program[4]=INS(18,0,2,0,0,2);
+    got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+    if (got.status!=2 || active || !empty_owner(&out)) return 65;
+    memcpy(program,plan,sizeof plan);reset_provider(0);
+    out.generation=9;
+    if (ailig_word_machine_v3(&p,6,resize_provider,&out,1).status!=2 ||
+        out.generation!=9 || allocations) return 66;
+    out=(struct ailig_region_v1){0};
+    if (ailig_word_machine_v3(&p,6,resize_provider,NULL,1).status!=2 ||
+        ailig_word_machine_v3(&p,6,resize_provider,&out,0).status!=2 ||
+        ailig_word_machine_v3(&p,6,resize_provider,(void *)&p,1).status!=2 ||
+        ailig_word_machine_v3(&p,6,resize_provider,(void *)r,1).status!=2 ||
+        ailig_word_machine_v2(&p,6,resize_provider).status!=2 || allocations) return 67;
+    r[0]=(struct ailig_word_region_v1){&out,32,1,0};
+    if (ailig_word_machine_v3(&p,6,resize_provider,&out,1).status!=2 ||
+        !empty_owner(&out) || allocations) return 68;
+    long page=sysconf(_SC_PAGESIZE);
+    if (page<=0) return 69;
+    uint8_t *mem=mmap(NULL,(size_t)page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if (mem==MAP_FAILED || mprotect(mem+page,(size_t)page,PROT_NONE)) return 69;
+    memcpy(mem+page-5,bytes,5);
+    r[0]=(struct ailig_word_region_v1){mem+page-5,5,1,0};
+    got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+    if (got.status || got.value!=0x12345678 || !out.base ||
+        ailig_region_resize_v1(&out,0,0,resize_provider) || active) return 70;
+    out=(struct ailig_region_v1){0};p.initial[1]=2;
+    got=ailig_word_machine_v3(&p,6,resize_provider,&out,1);
+    if (got.status!=2 || active || !empty_owner(&out)) return 71;
+    if (munmap(mem,(size_t)page*2)) return 72;
+    return 0;
+}
+
+static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
+    return a==599 || a==607 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
+}
+static void put_word(uint8_t *p,uint32_t word) {
+    for (unsigned i=0;i<4;i++) p[i]=(uint8_t)(word>>(8*i));
+}
+/* Separate oracle for every field and every row boundary, using unaligned
+   input. Each corruption must return no published allocation. */
+static int token_materialization(void) {
+    uint8_t storage[1+128*16],*raw=storage+1;
+    uint32_t expected[128*4];
+    for(unsigned trial=0;trial<512;trial++) {
+        unsigned n=1+trial%128, line=1, offset=0, start=0, lines=1;
+        memset(expected,0,sizeof expected);
+        for(unsigned i=0;i<n;i++) {
+            if(i && (i+trial)%7==0) {expected[4*start+3]=4*i;start=i;line+=2;lines++;}
+            unsigned ev=1+(trial+i)%6;if(ev>=5)ev++;
+            unsigned len=1+(i+trial)%3;
+            put_word(raw+16*i,line);put_word(raw+16*i+4,ev);
+            put_word(raw+16*i+8,offset);put_word(raw+16*i+12,len);
+            expected[4*i]=ev;expected[4*i+1]=len;expected[4*i+2]=offset;
+            offset+=len+1;
+        }
+        expected[4*start+3]=4*n;
+        struct ailig_word_region_v1 r[]={{raw,n*16,1,0},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 p={.initial={0,n,1024},.regions=r,.region_count=2,
+                             .fuel=64+48*n,.program_action=23,.step=token_step};
+        struct ailig_region_v1 out={0};
+        reset_provider(0);
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if(got.status || got.value!=lines || !out.base || out.bytes!=16*n ||
+           memcmp(out.base,expected,16*n) || active!=1 ||
+           ailig_region_resize_v1(&out,0,0,resize_provider) || active) return 73;
+        out=(struct ailig_region_v1){0};
+        /* Each field is independently falsified, including last record. */
+        unsigned field=trial%4;
+        uint32_t bad=field==0 ? 0 : field==1 ? 5 : field==2 ? UINT32_MAX : 0;
+        put_word(raw+16*(n-1)+4*field,bad);
+        got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if(got.status || got.value || active || !empty_owner(&out)) return 74;
+        r[0].count--;
+        got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if(got.status || got.value || active || !empty_owner(&out)) return 75;
+    }
+    return 0;
+}
+
 static int provider_trap(unsigned mode) {
     struct rlimit core={0,0};
     if (setrlimit(RLIMIT_CORE,&core)) return 97;
@@ -260,7 +377,11 @@ static int provider_trap(unsigned mode) {
                                   .fuel=8,.program_action=99,.step=step};
     program[0]=INS(16,0,0,0,0,0);program[1]=INS(14,0,0,0,0,0);
     malicious=mode;alias=&fixed;
-    (void)ailig_word_machine_v2(&p,1,resize_provider);
+    if (mode>=3) {
+        struct ailig_region_v1 out={0};
+        malicious=1;alias=&out;
+        (void)ailig_word_machine_v3(&p,1,resize_provider,&out,0);
+    } else (void)ailig_word_machine_v2(&p,1,resize_provider);
     return 98; /* must trap rather than return with ambiguous ownership */
 }
 
@@ -333,9 +454,11 @@ int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
     if (!status) status=dynamic_machine();
+    if (!status) status=transfer();
+    if (!status) status=token_materialization();
     if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2, owned growth/cleanup, CSR materialization, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, CSR materialization, grants, 1500 independent graph cases and long chain");
     return status;
 }

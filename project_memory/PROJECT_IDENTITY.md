@@ -45,3 +45,9 @@ A máquina v2 executa regiões próprias com resize e limpeza automática,
 DFS de scratch dinâmico, raízes implícitas e materialização CSR de
 máscaras. Propriedade só local ao plano; persistência AILTOK01/JSON e
 emissão ainda dependem de C, com três imports layout_* remanescentes.
+
+V3 permite transferência explícita de proprietário regional e leitura
+LE32 delimitada. AILTOK01 nativo valida e materializa índice AILIG
+com offsets/limites de linha; usa views temporárias sem copiar texto.
+A adaptação C, árvore JSON, semântica/emissão e os três layout_*
+permanecem. Não equivale a lowering geral de propriedade.

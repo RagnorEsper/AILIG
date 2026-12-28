@@ -465,3 +465,16 @@ limpeza automática limitam efeitos; falhas de contrato são terminais.
 Não exportar ponteiros ou propriedade implicitamente. Transferência
 persistente exige novo contrato verificável; não esconder C em
 wrappers para simular independência. M10.1 permanece posterior.
+
+## 2026-12-27 — Publicação explícita e índice de tokens
+
+V3 torna PUBLISH terminal e exige descriptor de saída zero e slot
+autorizado. Só transfere região viva depois da limpeza das demais;
+HALT/falhas deixam a saída vazia. Receiver libera com o mesmo
+provedor. Bytes somente leitura e READ_LE32 são genéricos, não
+opcodes específicos de tokens. A ação 23 governa o índice AILTOK01;
+a dispatch compartilha regras escalares 599/607, não reimplementa
+a validação em C. Usar views sobre fonte emprestada apenas no
+caminho síncrono; manter layout_decode externo com cópia. Não
+confundir adaptação temporária com lowering de efeitos tipados
+nem declarar imports zero sem evidência de ligação.

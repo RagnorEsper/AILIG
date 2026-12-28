@@ -243,12 +243,56 @@ grants externos continuam nas mãos do chamador.
   512 casos de materialização CSR, raízes implícitas e 1.500
   grafos com oráculo independente.
 
-**Limite v2:** propriedade local ao plano, não exportável. Resolução
-de nomes, materialização persistente AILTOK01/árvore JSON, análise de
-proveniência e emissão ainda incluem C. Não é lowering geral de
-loops/efeitos tipados na CIR 0.4. O leitor não liga sem scopes.c.
-Próxima frente: transferência segura de propriedade e representação
-persistente por offsets, sem expor ponteiros ao plano.
+**Limite v2:** propriedade local ao plano, não exportável. V3
+oferece a transferência explícita abaixo; não altera este ABI.
+
+## Máquina de palavras v3 — transferência e índice AILTOK01
+
+`ailig_word_machine_v3(plan, mask, provider, output, slot)`
+reusa o executor, exige um descritor regional v1 inicialmente todo zero
+e um slot próprio designado, distintos de todos os grants, metadados
+e frame. O opcode 18 PUBLISH é terminal, devolve reg[a] e transfere
+somente aquele slot (vivo e indicado no imediato). O executor libera
+as demais regiões antes de copiar o descritor. HALT normal, fuel,
+instrução inválida ou erro de alocação não publicam nada. O destinatário
+passa a possuir a região, com geração preservada e sem empréstimo,
+e deve liberá-la pelo mesmo provedor. Não reutilizar descritor sem
+liberar e zerar. Não há rollback de grants externos. A publicação
+é síncrona; não constitui sincronização concorrente. V1/v2 não
+aceitam PUBLISH.
+
+Grants de bytes (width=1) são somente leitura em v3. READ lê um byte,
+e READ_LE32 (19) lê quatro bytes little-endian de índice arbitrário
+com verificação de todos os quatro bytes antes do load. Não há cast
+de endereço dentro do plano. Os contratos de alias do provedor
+incluem o descritor de saída. A violação de contrato continua terminal.
+
+A ação 23 de graph.main fornece um plano AILIG de 56 instruções.
+Recebe count e tamanho da fonte, verifica o extent exato dos registros
+AILTOK01 de 16 bytes, valida intervalos e sequência usando as ações
+599/607 de module.main, agrupa linhas e materializa uma região u32
+com quatro palavras por token (evento, comprimento, offset de fonte,
+limite exclusivo da linha em palavras; zero fora do primeiro token).
+A ação 24 empacota dois escalares u32 para compartilhar as regras.
+PUBLISH devolve número de linhas e transfere o índice completo;
+framing inválido usa HALT zero, sem região publicada.
+
+O caminho síncrono nativo `layout_validate_tokens` recebe o owner,
+reserva a tabela de linhas pelo número exato e converte os offsets
+em views temporárias no mesmo armazenamento. Texto apenas emprestado
+da fonte, sem cópia de linhas/texto nem vetor de tokens temporário;
+o owner é liberado ao final, inclusive em falhas. A API externa
+`layout_decode` conserva a semântica anterior de cópia independente,
+e o controle portátil permanece. Ainda há ponteiros no layout C:
+a adaptação, prologue, links de funções/blocos, nomes, validação
+semântica e emissão não foram inteiramente migrados. V3 não é
+lowering geral de efeitos de propriedade na CIR 0.4.
+
+Evidência: teste de transferência, empréstimo/liberação pelo
+destinatário, falha de recurso/fuel/instrução, descriptor não vazio,
+alias, LE32 em página protegida, 512 índices comparados com oráculo
+independente e entradas corrompidas; injeção de falha no percurso
+real layout_validate_tokens. Ver native-word-machine-v3.txt.
 
 ## Fechamento
 

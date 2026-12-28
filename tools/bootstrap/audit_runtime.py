@@ -80,7 +80,7 @@ def check(reader, obj):
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_machine.c",
                         ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,"-o",root/"machine"],check=True)
         subprocess.run([root/"machine"],check=True,timeout=30)
-        for mode in ("1","2"):
+        for mode in ("1","2","3"):
             result=subprocess.run([root/"machine",mode],timeout=10)
             assert result.returncode == -signal.SIGILL, ("machine",mode,result.returncode)
         for mode in range(1,11):

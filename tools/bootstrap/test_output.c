@@ -2,6 +2,7 @@
 #include "output.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static size_t calls, fail_at, live;
 void *__real_malloc(size_t);
@@ -96,8 +97,70 @@ static int attempt(const char *source, size_t size, int borrowed) {
     return status;
 }
 
+/* A known valid pure token stream enters the actual layout_validate_tokens
+   API, including unaligned records and fault injection at every allocation. */
+static void check_token_owner(void) {
+    const unsigned char source[]=
+        "ailig 0.3\n"
+        "module probe\n"
+        "profile pure\n"
+        "export fn main() -> u64\n"
+        "  block entry()\n"
+        "    let value:u64 = 7\n"
+        "    return value\n"
+        "end\n"
+        ;
+    const uint32_t records[][4]={
+        {1,7,0,9},
+        {2,1,10,6},
+        {2,1,17,5},
+        {3,1,23,7},
+        {3,1,31,4},
+        {4,1,36,6},
+        {4,1,43,2},
+        {4,1,46,4},
+        {4,3,50,1},
+        {4,3,51,1},
+        {4,4,53,2},
+        {4,1,56,3},
+        {5,1,62,5},
+        {5,1,68,5},
+        {5,3,73,1},
+        {5,3,74,1},
+        {6,1,80,3},
+        {6,1,84,5},
+        {6,3,89,1},
+        {6,1,90,3},
+        {6,3,94,1},
+        {6,2,96,1},
+        {7,1,102,6},
+        {7,1,109,5},
+        {8,1,115,3},
+    };
+    unsigned char bytes[sizeof records+1];
+    memcpy(bytes+1,records,sizeof records);
+    struct layout_output cir={0};
+    calls=fail_at=0;
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir) ||
+        !cir.data || !cir.length || !calls) abort();
+    size_t total=calls;
+    layout_output_release(&cir);
+    if (live) abort();
+    for (size_t failure=1;failure<=total;failure++) {
+        calls=0;fail_at=failure;
+        if (!layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir) ||
+            cir.data || cir.length || live) abort();
+    }
+    calls=fail_at=0;
+    bytes[1+24*16+4]=5; /* illegal EOF event in last record */
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir)!=-2 ||
+        cir.data || cir.length || live) abort();
+    printf("Token layout: %zu allocation failures checked\n",total);
+}
+
 int main(int argc, char **argv) {
     check_growth();
+    check_token_owner();
     char source[16384]; /* Includes the 8-byte composition fixture. */
     FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;
     if (!file) return 2;

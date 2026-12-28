@@ -607,6 +607,11 @@ struct token_chunk {
 _Static_assert(sizeof(struct token_chunk)==24, "AILIG token chunk header ABI");
 struct layout {
     struct token_chunk *chunks;
+#ifdef AILIG_NATIVE_TEMP
+    /* Borrowed-source pointer views backed by a transferred plan owner.
+       Only the synchronous static validation route uses this member. */
+    struct ailig_region_v1 token_owner;
+#endif
     struct token_row *rows;
     struct input_token *events;
     size_t event_capacity;
@@ -623,6 +628,11 @@ void layout_free(struct layout *l) {
         l->chunks=chunk->previous;
         temp_release(chunk,sizeof(*chunk)+chunk->capacity);
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (l->token_owner.base &&
+        ailig_region_resize_v1(&l->token_owner,0,0,ailig_temp_resize))
+        __builtin_trap();
+#endif
     temp_release(l->events,l->event_capacity*sizeof(*l->events));
     temp_release(l->rows,l->capacity*sizeof(*l->rows));
     temp_release(l,sizeof(*l));
@@ -631,6 +641,29 @@ void layout_free(struct layout *l) {
 static int keyword(const struct input_token *t, const char *word) {
     return token_event(t) == 1 && token_length(t) == strlen(word) && !memcmp(t->text, word, token_length(t));
 }
+
+/* The caller has reserved the row table and supplied stable token views. */
+static void append_row(struct layout *l,struct input_token *copy,size_t count,size_t bytes) {
+    l->validated = 0;
+    size_t row = ailig_cell_add(&l->used,1)-1;
+    row_set(l->rows+row,copy,(uint32_t)count,0);
+    ailig_cell_add(&l->bytes,bytes);
+    ailig_cell_add(&l->tokens,count);
+    unsigned flags=(count==1 && keyword(copy,"end")) | (keyword(copy,"block") ? 2u : 0u);
+    uint64_t link=ailig_module_main(615,flags,l->open);
+    if (link==1) {
+        ailig_cell_start(&l->block,&l->function,row);
+        l->open = 1;
+    } else if (link==2) {
+        row_link(l->rows+l->function,row);
+        row_link(l->rows+l->block,row);
+        l->open = 0;
+    } else if (link==3) {
+        if (l->block != l->function) row_link(l->rows+l->block,row);
+        l->block = row;
+    }
+}
+
 
 int layout_add(struct layout *l, const struct input_token *tokens, size_t count) {
     if (!l || !count || !tokens || count > MAX_ITEMS - l->tokens) return -1;
@@ -671,24 +704,7 @@ int layout_add(struct layout *l, const struct input_token *tokens, size_t count)
         memcpy(cursor, tokens[i].text, token_length(tokens+(i)));
         cursor += token_length(tokens+(i));
     }
-    l->validated = 0;
-    size_t row = ailig_cell_add(&l->used,1)-1;
-    row_set(l->rows+row,copy,(uint32_t)count,0);
-    ailig_cell_add(&l->bytes,bytes);
-    ailig_cell_add(&l->tokens,count);
-    unsigned flags=(count==1 && keyword(copy,"end")) | (keyword(copy,"block") ? 2u : 0u);
-    uint64_t link=ailig_module_main(615,flags,l->open);
-    if (link==1) {
-        ailig_cell_start(&l->block,&l->function,row);
-        l->open = 1;
-    } else if (link==2) {
-        row_link(l->rows+l->function,row);
-        row_link(l->rows+l->block,row);
-        l->open = 0;
-    } else if (link==3) {
-        if (l->block != l->function) row_link(l->rows+l->block,row);
-        l->block = row;
-    }
+    append_row(l,copy,count,bytes);
     return 0;
 }
 
@@ -751,6 +767,72 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
     temp_release(row,capacity*sizeof(*row));
     return status == 1 && lines < 3 ? 0 : status;
 }
+
+
+#ifdef AILIG_NATIVE_TEMP
+/* Dispatch shares exactly the scalar validation rules used by the portable
+   decoder. All iteration, line grouping and offset writes are in AILIG. */
+static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==599 || action==607) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+/* Native static validation borrows the source for the lifetime of l.
+   Transfer the offset index as a single owner. Convert each offset
+   to a pointer view in place for legacy consumers, not a text copy.
+   The externally callable layout_decode retains the copying contract. */
+static int decode_rows_native(struct layout *l,const unsigned char *source,uint32_t size,
+                              const unsigned char *record,uint32_t count,struct input_token *name) {
+    struct ailig_word_region_v1 grants[2]={{record,(uint64_t)count*16,1,0},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={0,count,size},.regions=grants,.region_count=2,
+        .fuel=64+(uint64_t)count*48,.program_action=23,.step=token_plan_step};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,2,ailig_temp_resize,
+                                                                &l->token_owner,1);
+    if (result.status) return result.status==3 ? -2 : -1;
+    if (!result.value) return -1;
+    if (!l->token_owner.base || l->token_owner.bytes!=(uint64_t)count*16 ||
+        result.value>count) return -1;
+    size_t lines=result.value;
+    if (lines<3) return 0;
+    size_t body_rows=lines-3;
+    if (body_rows) {
+        l->rows=table_new(body_rows,sizeof(*l->rows));
+        if (!l->rows) return -2;
+        l->capacity=body_rows;
+    }
+    unsigned char *index=l->token_owner.base;
+    size_t start=0;
+    for (size_t line=0;line<lines;line++) {
+        uint32_t end_word;
+        memcpy(&end_word,index+start*16+12,4);
+        if (end_word%4) return -1;
+        size_t stop=end_word/4;
+        if (stop<=start || stop>count) return -1;
+        size_t bytes=0;
+        for (size_t i=start;i<stop;i++) {
+            uint32_t fields[4];
+            memcpy(fields,index+i*16,sizeof fields);
+            if (!fields[1] || fields[2]>size || fields[1]>size-fields[2]) return -1;
+            struct input_token view={fields[0],fields[1],(const char *)source+fields[2]};
+            memcpy(index+i*16,&view,sizeof view);
+            bytes+=fields[1];
+        }
+        struct input_token *row=(struct input_token *)(index+start*16);
+        size_t used=stop-start;
+        if (line==0) {
+            if (used!=1 || token_event(row)!=7 || token_length(row)!=9 ||
+                memcmp(row->text,"ailig 0.3",9)) return 0;
+        } else if (line==1) {
+            if (used!=2 || !keyword(row,"module") || token_event(row+1)!=1) return 0;
+            *name=row[1];
+        } else if (line==2) {
+            if (used!=2 || !keyword(row,"profile") || !keyword(row+1,"pure")) return 0;
+        } else append_row(l,row,used,bytes);
+        start=stop;
+    }
+    return start==count ? 1 : -1;
+}
+#endif
 
 
 /* On success the module name borrows the input buffer. Body rows are owned
@@ -1210,7 +1292,11 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
     struct layout *l = layout_new();
     if (!l) return -2;
     struct input_token name;
+#ifdef AILIG_NATIVE_TEMP
+    int rc = decode_rows_native(l, source, size, records, count, &name);
+#else
     int rc = decode_rows(l, source, size, records, count, &name);
+#endif
     int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
     if (!result && cir) {
         result = layout_cir(l, name.text, token_length(&name), cir);
