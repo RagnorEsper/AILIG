@@ -207,13 +207,13 @@ static int dynamic_machine(void) {
 /* Actual AILIG materialization: CSR arrays, fill ranges and implicit
    roots from the graph selector, independent of the C controller. */
 static int materialization(void) {
-    uint32_t masks[8],off[9],edges[64],roots[8];
-    for (unsigned n=1;n<=8;n++) for (unsigned trial=0;trial<64;trial++) {
+    uint32_t masks[31],off[32],edges[961],roots[31];
+    for (unsigned n=1;n<=31;n++) for (unsigned trial=0;trial<64;trial++) {
         unsigned expected=0;
-        for (unsigned i=0;i<n;i++) masks[i]=((trial*17+i*13)^(trial>>1))&((1u<<n)-1);
+        for (unsigned i=0;i<n;i++) masks[i]=((UINT32_C(2654435761)*(trial+1)+UINT32_C(2246822519)*(i+1))^(trial>>1))&((1u<<n)-1);
         memset(off,0xa5,sizeof off);memset(edges,0xa5,sizeof edges);memset(roots,0xa5,sizeof roots);
         const struct ailig_word_region_v1 r[]={{masks,n,4,0},{off,n+1,4,1},
-                                                {edges,64,4,1},{roots,n,4,1}};
+                                                {edges,961,4,1},{roots,n,4,1}};
         const struct ailig_word_plan_v1 p={.initial={n},.regions=r,.region_count=4,
                        .fuel=8*n*n+16*n+16,.program_action=18,.step=ailig_graph_main};
         struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
@@ -807,6 +807,6 @@ int main(int argc,char **argv) {
     if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 CSR mask cases (1..31 vertices), grants, 1500 independent graph cases and long chain");
     return status;
 }

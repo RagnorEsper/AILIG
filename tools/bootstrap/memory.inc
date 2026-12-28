@@ -665,7 +665,9 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 /* Borrowed scalar DAGs. All reference values originate at entry; every
    edge copies distinct loans into fresh slots. At a join actual provenance
    is path-specific, so no two distinct loans can alias on any path. */
-enum { PATH_MAX = 8, PATH_PORTS = 3, PATH_FUNCTIONS = 4 };
+/* One unsigned 32-bit adjacency/provenance mask; bit 31 is reserved
+   for the out-of-range proof. More than 31 requires a dynamic bitset. */
+enum { PATH_MAX = 31, PATH_PORTS = 3, PATH_FUNCTIONS = 31 };
 struct borrowed_edge {
     char target[64], args[PATH_PORTS][80];
     unsigned arity, target_index, slots[PATH_PORTS];
@@ -687,6 +689,8 @@ struct borrowed_module {
     unsigned count, capacity, unit, boolean, entry;
     struct borrowed_path paths[];
 };
+_Static_assert(sizeof(struct borrowed_module)+PATH_FUNCTIONS*sizeof(struct borrowed_path)
+               <= (128u<<20), "borrowed module exceeds native region limit");
 
 static unsigned borrowed_tag(const char *name) {
     return !strcmp(name,"ref") ? M4_REF : !strcmp(name,"u64") ? M4_NUM :

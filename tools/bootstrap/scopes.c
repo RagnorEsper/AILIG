@@ -344,21 +344,22 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
 
 /* Materialize bounded masks into CSR with the AILIG plan (action 18).
    Stack grants preserve the existing no-allocation memory-CIR path. */
+enum { MASK_GRAPH_LIMIT=31, MASK_GRAPH_EDGES=MASK_GRAPH_LIMIT*MASK_GRAPH_LIMIT };
 static int graph_small_mask(unsigned n,const unsigned *masks,int all_roots) {
-    if (!n || n>8) return 0;
-    uint32_t offsets[9],edges[64],roots[8];
+    if (!n || n>MASK_GRAPH_LIMIT) return 0;
+    uint32_t offsets[MASK_GRAPH_LIMIT+1],edges[MASK_GRAPH_EDGES],roots[MASK_GRAPH_LIMIT];
     size_t count=all_roots ? n : 1;
     const struct ailig_word_region_v1 materialize[4]={
-        {masks,n,4,0},{offsets,n+1,4,1},{edges,64,4,1},{roots,n,4,1}
+        {masks,n,4,0},{offsets,n+1,4,1},{edges,MASK_GRAPH_EDGES,4,1},{roots,n,4,1}
     };
     const struct ailig_word_plan_v1 build={
         .initial={n},.regions=materialize,.region_count=4,
         .fuel=8*n*n+16*n+16,.program_action=18,.step=ailig_graph_main
     };
     struct ailig_native_result_v1 packed=ailig_word_machine_v1(&build);
-    if (packed.status || packed.value>64) return 0;
+    if (packed.status || packed.value>MASK_GRAPH_EDGES) return 0;
     size_t m=(size_t)packed.value;
-    uint64_t colors[1]={0},stack[8]={0};
+    uint64_t colors[1]={0},stack[MASK_GRAPH_LIMIT]={0};
     struct ailig_word_region_v1 regions[5]={
         {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
     };
@@ -836,7 +837,26 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
 extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
 extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
+extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
+/* Only scalar packing/dispatch, no table access or semantic iteration. */
+static uint64_t body_reference(uint64_t packed) {
+    uint32_t ref=(uint32_t)(packed>>4);
+    return ref==UINT32_MAX ? UINT64_MAX : ref;
+}
 static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==55) {
+        if (a>15 || (b>UINT32_MAX && b!=UINT64_MAX) || c>0xfffffff) return UINT64_MAX;
+        return (c<<36)|((uint64_t)(uint32_t)b<<4)|a;
+    }
+    if (action==56) return ailig_declaration_body(a&15,body_reference(a),a>>36,b,c);
+    if (action==58) return ailig_declaration_body(34,a,b,c,0);
+    if (action==59) return ailig_declaration_body(33,a,b,c,0);
+    if (action==63) return ailig_flow_main(32,a,b,0);
+    if (action==64) return ailig_flow_main(a&15,body_reference(a),b,c);
+    if (action==68) return ailig_module_main(0,a,b);
+    if (action==69) return ailig_module_main(503,a,b);
+    if (action==70) return ailig_module_main(663,a,b);
+    if (action==71) return ailig_module_main(719,a,b);
     if (action==50) return ailig_declaration_signature(a,b,c);
     if (action==54) return ailig_value_main(a,b>>4,b&15,c);
     if (action==45) return ailig_module_main(a,b,c);
@@ -1056,6 +1076,43 @@ static uint64_t token_word(const struct input_token *t) {
 
 extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
 
+#ifdef AILIG_NATIVE_TEMP
+/* Continuation fields, matching flow_plan. The host services only
+   name lookups; AILIG interprets signatures, type ranges, edges and EOF. */
+enum { SEM_LOOKUP=1, SEM_TARGET, SEM_BIND, SEM_PAYLOAD, SEM_OPERATION,
+       SEM_ACCEPT, SEM_ADVANCE };
+static int native_flow(const struct token_row *term,struct scope *symbols,
+                       struct records *targets,uint64_t from) {
+    uint64_t ctx[11]={[2]=UINT64_MAX};
+    size_t count=row_count(term);
+    for (size_t budget=3*count+2;budget;--budget) {
+        if (ctx[0]>count) return 0;
+        const struct input_token *t=ctx[0]<count ? term->tokens+ctx[0] : NULL;
+        const struct ailig_word_region_v1 grants[]={
+            {t?t->text:NULL,t?token_length(t):0,1,0},
+            {targets->items,2*targets->ids->used,8,0},
+            {targets->params,14*targets->params_used,8,0},
+            {ctx,11,8,1},{NULL,0,8,1}};
+        const struct ailig_word_plan_v1 plan={.initial={t?token_event(t):5,t?token_length(t):0,count},
+            .regions=grants,.region_count=5,.fuel=256,.program_action=62,.step=token_plan_step};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,16,ailig_temp_resize,&unused,4);
+        if (r.status || !r.value) return 0;
+        if (r.value==SEM_ACCEPT) {
+            if (!ctx[5] || ctx[5]>2) return 0;
+            uint32_t destinations[2]={(uint32_t)ctx[6],(uint32_t)ctx[7]};
+            int status=append_edges(targets,from,destinations,ctx[5]);
+            return status ? status : 1;
+        }
+        if (r.value==SEM_ADVANCE) continue;
+        if ((r.value!=SEM_LOOKUP && r.value!=SEM_TARGET) || ctx[9]>=count) return 0;
+        const struct input_token *query=term->tokens+ctx[9];
+        ctx[10]=scope_get(r.value==SEM_LOOKUP?symbols:targets->ids,query->text,token_length(query));
+    }
+    return 0;
+}
+#endif
+
 /* Resolve operands against the current block scope. Only commit destinations
    after the AILIG recognizer accepts the entire terminator, including EOF. */
 int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
@@ -1068,6 +1125,9 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
     uint64_t from = scope_get(targets->ids, src->text, token_length(src));
     if (from == UINT64_MAX) return 0;
     const struct token_row *term = &l->rows[row_next(header) - 1];
+#ifdef AILIG_NATIVE_TEMP
+    if (l->row_meta) return native_flow(term,symbols,targets,from);
+#endif
     uint32_t destinations[2], count = 0, next = 0, end = 0;
     uint64_t state = 0, expected = UINT64_MAX;
     for (size_t i = 0; i < row_count(term); ++i) {
@@ -1255,6 +1315,15 @@ static int valid_payload(uint64_t tag, const struct input_token *payload) {
 /* Dotted operation names use events 11..13. The final component may
    occupy two extra bytes in the reference argument (e.g. saturating). */
 static uint64_t operation_steps(const struct input_token *t, uint64_t output, uint64_t state) {
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 grants[]={{t->text,token_length(t),1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={token_length(t),output,state},
+        .regions=grants,.region_count=2,.fuel=128+32*(uint64_t)token_length(t),
+        .program_action=57,.step=token_plan_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+    return r.status ? UINT64_MAX : r.value;
+#else
     uint64_t stage = 11, low = 0, high = 0;
     size_t index = 0;
     for (size_t i = 0; i <= token_length(t); ++i) {
@@ -1272,12 +1341,95 @@ static uint64_t operation_steps(const struct input_token *t, uint64_t output, ui
         } else return UINT64_MAX;
     }
     return state;
+#endif
 }
 
 struct pending_calls {
     uint32_t *ids;
     size_t count, capacity;
 };
+
+#ifdef AILIG_NATIVE_TEMP
+/* AILIG owns the cursor and all phase/type transitions. Host effects
+   are selected by a bounded continuation, never by token grammar. */
+enum body_context { BODY_I,BODY_STATE,BODY_CURRENT,BODY_OUTPUT,BODY_PREV,
+    BODY_LOCAL,BODY_PAYLOAD,BODY_ENEXT,BODY_EEND,BODY_ANEXT,BODY_AEND,
+    BODY_PHASE,BODY_REQ,BODY_VALUE,BODY_REPLY,BODY_DIGIT,BODY_REF,BODY_WORDS };
+static int native_block(const struct token_row *body,const struct token_row *edge,
+                        struct scope *symbols,struct records *functions,
+                        struct type_cursor expected,size_t function,struct pending_calls *calls) {
+    uint64_t ctx[BODY_WORDS]={[BODY_CURRENT]=next_type(&expected),
+        [BODY_OUTPUT]=ailig_cell_read(&functions->items[function].result,0),
+        [BODY_PREV]=UINT64_MAX,[BODY_LOCAL]=UINT64_MAX,[BODY_PAYLOAD]=UINT64_MAX,
+        [BODY_ENEXT]=expected.next,[BODY_EEND]=expected.end};
+    size_t count=row_count(body);
+    for (size_t budget=6*count+2;budget;--budget) {
+        if (ctx[BODY_I]>count) return 0;
+        const struct input_token *t=ctx[BODY_I]<count?body->tokens+ctx[BODY_I]:NULL;
+        const struct input_token *prev=NULL;
+        if (ctx[BODY_PREV]!=UINT64_MAX) {
+            if (ctx[BODY_PREV]>=count) return 0;
+            prev=body->tokens+ctx[BODY_PREV];
+        }
+        const struct ailig_word_region_v1 grants[]={
+            {t?t->text:NULL,t?token_length(t):0,1,0},
+            {prev?prev->text:NULL,prev?token_length(prev):0,1,0},
+            {expected.table->params,14*expected.table->params_used,8,0},
+            {functions->items,2*functions->ids->used,8,0},
+            {functions->params,14*functions->params_used,8,0},
+            {ctx,BODY_WORDS,8,1},{NULL,0,8,1}};
+        const struct ailig_word_plan_v1 plan={
+            .initial={t?token_event(t):5,t?token_length(t):0,count,row_count(edge)!=0},
+            .regions=grants,.region_count=7,
+            .fuel=512+48*(uint64_t)(t?token_length(t):0)+32*(uint64_t)(prev?token_length(prev):0),
+            .program_action=60,.step=token_plan_step};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,64,ailig_temp_resize,&unused,6);
+        if (r.status || !r.value) return 0;
+        if (r.value==SEM_ACCEPT) return 1;
+        if (r.value==SEM_ADVANCE) continue;
+        const struct input_token *query=NULL;
+        if (ctx[BODY_REQ]!=UINT64_MAX) {
+            if (ctx[BODY_REQ]>=count) return 0;
+            query=body->tokens+ctx[BODY_REQ];
+        }
+        if (r.value==SEM_PAYLOAD) {
+            ctx[BODY_REPLY]=valid_payload(ctx[BODY_VALUE],query);
+            continue;
+        }
+        if (!query) return 0;
+        switch (r.value) {
+        case SEM_LOOKUP:
+            ctx[BODY_REPLY]=scope_get(symbols,query->text,token_length(query));
+            break;
+        case SEM_TARGET: {
+            uint64_t callee=scope_get(functions->ids,query->text,token_length(query));
+            ctx[BODY_REPLY]=callee;
+            if (callee==UINT64_MAX) break;
+            if (calls->count==calls->capacity) {
+                size_t cap=grown(calls->capacity,calls->count+1);
+                uint32_t *p=table_grow(calls->ids,calls->capacity,cap,sizeof(*p));
+                if (!p) return -2;
+                calls->ids=p;calls->capacity=cap;
+            }
+            calls->ids[calls->count++]=(uint32_t)callee;
+            break;
+        }
+        case SEM_BIND: {
+            int status=scope_put(symbols,query->text,token_length(query),ctx[BODY_VALUE]);
+            if (status<0) return -2;
+            ctx[BODY_REPLY]=(uint64_t)status;
+            break;
+        }
+        case SEM_OPERATION:
+            ctx[BODY_REPLY]=operation_steps(query,ctx[BODY_OUTPUT],ctx[BODY_STATE]);
+            break;
+        default: return 0;
+        }
+    }
+    return 0;
+}
+#endif
 
 static int validate_block(struct layout *l, size_t start, struct scope *symbols,
                           struct records *targets, struct records *functions,
@@ -1290,6 +1442,12 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
     if (id == UINT64_MAX) return 0;
     struct type_cursor expected = keyword(name, "entry") ?
         parameter_types(functions, function) : parameter_types(targets, id);
+#ifdef AILIG_NATIVE_TEMP
+    if (l->row_meta) {
+        int rc=native_block(&body,&edge,symbols,functions,expected,function,calls);
+        return rc==1 && row_count(&edge) ? layout_flow(l,start,symbols,targets) : rc;
+    }
+#endif
     struct type_cursor arguments = {0};
     uint64_t current = next_type(&expected), output = ailig_cell_read(&functions->items[function].result,0);
     uint64_t state = 0;
@@ -1475,6 +1633,17 @@ done:
 }
 
 static int ordered_names(const struct input_token *prev, const struct input_token *name) {
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 grants[]={
+        {prev?prev->text:NULL,prev?token_length(prev):0,1,0},
+        {name->text,token_length(name),1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        .fuel=64+32*(uint64_t)(token_length(name)+(prev?token_length(prev):0)),
+        .program_action=67,.step=token_plan_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return !r.status && r.value==1;
+#else
     size_t n = prev ? token_length(prev) : 0;
     for (size_t i = 0; i < n || i < token_length(name); ++i) {
         unsigned a = i < n ? (unsigned char)prev->text[i] : 0;
@@ -1483,6 +1652,7 @@ static int ordered_names(const struct input_token *prev, const struct input_toke
         if (result) return result == 1;
     }
     return 0;
+#endif
 }
 
 int layout_module(struct layout *l) {

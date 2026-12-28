@@ -788,17 +788,60 @@ static int safe_text(tok t) {
     return 1;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Preflight scans original validated records and determines the complete
+   scalar inventory in AILIG. The host constructs only the three fixed
+   canonical descriptors selected by the returned mask. */
+static int native_emission_preflight(const struct layout *l,tok module,unsigned *mask) {
+    const struct ailig_word_region_v1 grants[]={
+        {l->native_records,16*l->native_count,1,0},{l->native_source,l->native_size,1,0},
+        {module->text,token_length(module),1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 p={.initial={l->native_count},.regions=grants,
+        .region_count=4,.fuel=128+64*l->native_count+16*l->native_size,
+        .program_action=65,.step=token_plan_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&p,8,ailig_temp_resize,&unused,3);
+    if (r.status || !r.value || r.value>8) return -1;
+    *mask=(unsigned)r.value-1;
+    return 0;
+}
+static int native_collect_scalars(unsigned mask,struct cir_type *types) {
+    static const char *const names[]={"bool","u32","u64"};
+    for (unsigned id=0;id<3;id++) if (mask&(1u<<id)) {
+        struct input_token scalar={1,(uint32_t)strlen(names[id]),names[id]};
+        type_begin(&types[id].json,DOC_SCALAR);
+        primitive(&types[id].json,&scalar);
+        type_end(&types[id]);
+        if (types[id].json.error) return -2;
+    }
+    return 0;
+}
+#endif
+
 int layout_cir(const struct layout *l, const char *name, size_t length, struct layout_output *output) {
     if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !output ||
         !output_ready(output)) return -1;
     struct input_token module = {1, length, name};
-    if (!safe_text(&module)) return -1;
-    for (size_t i = 0; i < l->used; ++i)
-        for (size_t j = 0; j < row_count(l->rows+(i)); ++j)
-            if (!safe_text(l->rows[i].tokens + j)) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    unsigned mask=0;
+    if (l->row_meta && l->native_records) {
+        if (native_emission_preflight(l,&module,&mask)) return -1;
+    } else
+#endif
+    {
+        if (!safe_text(&module)) return -1;
+        for (size_t i = 0; i < l->used; ++i)
+            for (size_t j = 0; j < row_count(l->rows+(i)); ++j)
+                if (!safe_text(l->rows[i].tokens + j)) return -1;
+    }
     struct cir_type types[3] = {0};
     struct json_buf interface = {0}, entries = {0}, linked = output_buffer(output);
-    int status = collect_scalars(l, types);
+    int status;
+#ifdef AILIG_NATIVE_TEMP
+    if (l->row_meta && l->native_records) status=native_collect_scalars(mask,types);
+    else
+#endif
+    status=collect_scalars(l,types);
     if (!status) status = emit_interface(l, &module, types, &interface, &entries);
     if (status) goto done;
     emit_node(&linked,38);

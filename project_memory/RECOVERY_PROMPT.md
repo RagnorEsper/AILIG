@@ -559,3 +559,30 @@ de validate_block/layout_flow; depois proveniência, emissão e lowering
 geral de efeitos tipados. Três imports layout_* permanecem, M10 aberto.
 Otimização profunda em M10.1; sem benchmarks durante a migração.
 Evidência: bootstrap/native-signature-plans.txt.
+
+## 2026-12-28 — Corpos, fluxo, pré-emissão e capacidade
+
+Na rota Linux, as ações 57 (52 instruções), 60 (357) e 62 (153)
+controlam cursor, componentes de operação pontuada, operandos, tipos
+esperados, argumentos e terminadores. O host executa requests delimitados
+de lookup, registro de chamadas, binding e validação de payloads; não
+percorre esses elementos como no caminho portátil independente.
+A ação 65 (68) valida texto e inventaria tipos escalares antes da emissão
+CIR; a ação 67 (23) compara nomes por regiões de bytes delimitadas.
+C ainda concede regiões, publica registros persistentes, materializa
+views e emite saídas. Não é lowering geral de efeitos.
+
+O perfil nativo de memória passa de 4 funções/8 blocos para 31 de cada,
+com controle CSR AILIG e duas cores por vértice em u64. O backend Python
+acompanha o limite; portas e células permanecem inalteradas.
+Casos reais aceitos até 31 e rejeitados em 32. O bloqueio estrutural
+agora é a representação fixa de adjacência, alcance e proveniência:
+bit 31 é reservado; ampliar sem bitsets dinâmicos introduziria overflow.
+A área temporária fixa cresceu, limitada por asserção de 128 MiB;
+dimensionamento fino e performance ficam para M10.1.
+
+Próximo: representação dinâmica delimitada para grafos/proveniência,
+emissão e lowering de efeitos tipados. Permanecem os três imports
+layout_validate_tokens, layout_process_cir e layout_freestanding_source.
+M10 aberto: ligação sem scopes.c e reprodução independente pendentes.
+Evidência: bootstrap/native-body-effects-and-capacity.txt.

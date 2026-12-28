@@ -219,28 +219,28 @@ def check(reader, supported_only=False):
             if run(reader,mode,canonical_bytes(invalid)).returncode!=1:
                 raise AssertionError(f"native accepted re-signed {kind}")
     print("PASS: acyclic contract, reachability, distinct branch targets and bool condition")
-    # Check the explicit eight-block capacity with a genuine seven-edge chain.
+    # Check the widened 31-block boundary with genuine acyclic chains.
     example = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_cfg.ailig").read_text()
     entry_jump = example[example.index("jump "):example.index("block work")]
     header = 'block {name} = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"}]\n'
-    for extra in (6, 7):
-        names = [f"path{i}" for i in range(extra)] + ["work"]
+    for extra in (6, 7, 29, 30):
+        names = [f"path{i:02d}" for i in range(extra)] + ["work"]
         chain = entry_jump.replace('"target":"work"', f'"target":"{names[0]}"')
         for name, target in zip(names, names[1:]):
             chain += header.replace("{name}", name) + entry_jump.replace('"target":"work"', f'"target":"{target}"')
         data = example.replace(entry_jump, chain).encode()
         raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
-        expected = 0 if extra == 6 else 1
+        expected = 0 if extra <= 29 else 1
         for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
                             ("--asm",data), ("--asm-cir",raw)):
             result = run(reader, mode, value)
             if result.returncode != expected:
                 raise AssertionError(f"borrowed path capacity ({extra+2}, {mode})")
             if expected == 0 and mode == "--cir" and result.stdout != raw:
-                raise AssertionError("eight-block CIR differs")
+                raise AssertionError("borrowed path CIR differs")
             if expected == 0 and mode.startswith("--asm") and result.stdout != assembly(raw):
-                raise AssertionError("eight-block assembly differs")
-    print("PASS: eight-block chain and nine-block capacity rejection")
+                raise AssertionError("borrowed path assembly differs")
+    print("PASS: eight-, nine-, 31-block chains and 32-block capacity rejection")
 
     # Duplicate a live reference on a CFG edge; re-sign all affected identities.
     valid = g_memory_0_4.compile((ROOT / "tools/bootstrap/fixtures/gaps/borrowed_swap.ailig").read_text())
@@ -288,20 +288,39 @@ def check(reader, supported_only=False):
         else:
             raise AssertionError(f"reference backend accepted call {kind}")
     print("PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected")
-    extra = call_source[call_source.index("fn write = "):].replace("fn write = ", "fn z = ", 1)
-    data = (call_source + extra).encode()
-    raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
-    for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
-                        ("--asm",data), ("--asm-cir",raw)):
-        if run(reader,mode,value).returncode!=1:
-            raise AssertionError(f"five-function capacity ({mode})")
-    try:
-        assembly(raw)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("reference backend accepted five-function module")
-    print("PASS: four-function call graph and five-function capacity rejection")
+    # Every function participates in a genuine dependency chain, not
+    # merely a larger set of unused private declarations.
+    prologue=call_source[:call_source.index("fn helper = ")]
+    helper=call_source[call_source.index("fn helper = "):call_source.index("fn main = ")]
+    template=call_source[call_source.index("fn write = "):]
+    for count in (5, 31, 32):
+        pieces=[prologue+helper.replace("fn helper = ", "fn f00 = ", 1)]
+        for i in range(1,count-1):
+            pieces.append(template.replace("fn write = ",f"fn f{i:02d} = ",1)
+                          .replace('"callee":"helper"',f'"callee":"f{i-1:02d}"'))
+        pieces.append(template.replace("fn write = ","fn main = ",1)
+                      .replace('"export":false','"export":true',1)
+                      .replace('"callee":"helper"',f'"callee":"f{count-2:02d}"'))
+        data="".join(pieces).encode()
+        raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
+        expected = 0 if count<=31 else 1
+        for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
+                            ("--asm",data), ("--asm-cir",raw)):
+            result=run(reader,mode,value)
+            if result.returncode!=expected:
+                raise AssertionError(f"function capacity {count} ({mode})")
+            if expected==0 and mode=="--cir" and result.stdout!=raw:
+                raise AssertionError(f"function capacity {count} CIR differs")
+            if expected==0 and mode.startswith("--asm") and result.stdout!=assembly(raw):
+                raise AssertionError(f"function capacity {count} assembly differs")
+        if expected:
+            try:
+                assembly(raw)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("reference backend accepted 32-function module")
+    print("PASS: five-/31-function graph and 32-function capacity rejection")
 
     # Distinct SSA values can still be aliases through a reference-returning callee.
     distinct = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_distinct.ailig").read_text()

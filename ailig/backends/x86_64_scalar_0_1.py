@@ -355,7 +355,7 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
     ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
     boolean = {"kind": "primitive", "name": "bool"}
     blocks = body["blocks"]
-    if (not terminal_traps or laboratory_startup or not 1 <= len(blocks) <= 8
+    if (not terminal_traps or laboratory_startup or not 1 <= len(blocks) <= 31
             or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
             or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
             or signature["effects"] != ["memory"] or signature["result"] not in (u64, ref)
@@ -644,9 +644,9 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup
                                     terminal_traps, laboratory_startup)
     if indexed or (params and params[0]["kind"] == "reference"):
         if len(bodies) != 1:
-            if indexed or len(bodies) > 4 or entry != "main" or any(
+            if indexed or len(bodies) > 31 or entry != "main" or any(
                     fn["export"] != (fn["name"] == entry) for fn in interface["functions"]):
-                raise ValueError("borrowed module requires one exported main and at most four functions")
+                raise ValueError("borrowed module requires one exported main and at most 31 functions")
             _borrowed_module_provenance(bodies, signatures, types, entry)
             symbols = {name: entry_symbol if name == entry else f".L{entry_symbol}_fn{i}"
                        for i, name in enumerate(bodies)}

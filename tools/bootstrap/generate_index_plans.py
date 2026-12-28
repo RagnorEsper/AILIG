@@ -410,18 +410,258 @@ def payload_plan():
     return p
 
 
+def operation_plan():
+    # Region 0 = borrowed operation spelling, initial length/output/state.
+    p=Plan()
+    n,out,state,i,start,stage,index,byte,action,low,high,tmp,width,z,bad,one=range(16)
+    p.set(z,0);p.set(bad,-1);p.set(one,1);p.set(i,0);p.set(start,0);p.set(stage,11);p.set(index,0)
+    p.mark("character");p.set(byte,256);p.eq(i,n,"classify");p.read(byte,i,0)
+    p.mark("classify");p.op(9,action,byte,index,stage,58)
+    p.eq(action,one,"first");p.set(tmp,2);p.eq(action,tmp,"extra")
+    p.ne(action,stage,"bad");p.set(tmp,13);p.lt(tmp,stage,"bad")
+    p.set(low,0);p.set(high,0);p.eq(index,z,"apply");p.set(width,8)
+    p.lt(index,width,"short");p.jmp("prefix")
+    p.mark("short");p.mov(width,index)
+    p.mark("prefix");p.prefix(low,start,width,0);p.eq(width,index,"apply")
+    p.add(tmp,start,width);p.sub(width,index,width);p.prefix(high,tmp,width,0)
+    p.mark("apply");p.op(9,tmp,stage,high,out,55);p.op(9,state,tmp,state,low,56)
+    p.eq(state,bad,"bad");p.inc(stage,stage);p.set(index,0);p.inc(start,i)
+    p.eq(i,n,"done");p.inc(i,i);p.jmp("character")
+    p.mark("first");p.set(tmp,8);p.lt(index,tmp,"consume");p.jmp("bad")
+    p.mark("extra");p.set(tmp,8);p.lt(index,tmp,"bad");p.set(tmp,10);p.lt(index,tmp,"consume");p.jmp("bad")
+    p.mark("consume");p.eq(i,n,"bad");p.inc(index,index);p.inc(i,i);p.jmp("character")
+    p.mark("done");p.halt(state)
+    p.mark("bad");p.halt(bad)
+    return p
+
+
+# Shared protocol: requests 1 lookup, 2 callee/target, 3 bind, 4 payload,
+# 5 operation; 6 accepted, 7 advance (cursor written by AILIG), 0 rejected.
+# Context ABI words are indexed explicitly, not native pointers.
+BODY_I,BODY_STATE,BODY_CURRENT,BODY_OUTPUT,BODY_PREV,BODY_LOCAL,BODY_PAYLOAD,BODY_ENEXT,BODY_EEND,BODY_ANEXT,BODY_AEND,BODY_PHASE,BODY_REQ,BODY_VALUE,BODY_REPLY,BODY_DIGIT,BODY_REF=range(17)
+
+
+def body_plan():
+    # Inputs event,length,total,edge. Byte grants current/previous;
+    # expected params, function signatures, function params (u64);
+    # writable continuation (region5). No callback can access tables.
+    p=Plan()
+    ev,n,total,edge,i,state,current,out,ref,word,j,phase,tmp,aux,z,bad=range(16)
+    def get(reg,k): p.set(tmp,k);p.read(reg,tmp,5)
+    def put(k,reg):
+        r=aux if reg==tmp else tmp
+        p.set(r,k);p.write(r,reg,5)
+    def constant(k,v): p.set(aux,v);put(k,aux)
+    def transition(event,reference,value):
+        p.op(9,tmp,event,reference,out,55);p.op(9,state,tmp,state,value,56)
+        p.eq(state,bad,"bad")
+    def emit(code,continuation,ordinal=None,val=None):
+        put(BODY_STATE,state);put(BODY_CURRENT,current)
+        if ordinal is not None: put(BODY_REQ,ordinal)
+        if val is not None: put(BODY_VALUE,val)
+        constant(BODY_PHASE,continuation);p.set(tmp,code);p.halt(tmp)
+    def next_type(dest,first,end,region,label):
+        # The signature range is already checked at registration. Reads
+        # remain bounded by the actual 14-word parameter record grant.
+        get(aux,first);get(tmp,end);p.set(dest,-1)
+        p.lt(aux,tmp,label+"_read");p.jmp(label+"_end")
+        p.mark(label+"_read");p.rule(tmp,aux,z,37);p.shr(tmp,tmp,3);p.read(dest,tmp,region)
+        p.inc(aux,aux);put(first,aux);p.mark(label+"_end")
+    p.set(z,0);p.set(bad,-1)
+    get(i,BODY_I);get(state,BODY_STATE);get(current,BODY_CURRENT);get(out,BODY_OUTPUT);get(phase,BODY_PHASE)
+    p.eq(i,total,"finish");p.lt(total,i,"bad")
+    for value,label in ((1,"looked"),(2,"callee_reply"),(3,"argument_reply"),(4,"payload_reply"),(5,"local_bound"),(6,"operation_reply"),(7,"parameter_bound")):
+        p.set(tmp,value);p.eq(phase,tmp,label)
+    p.ne(phase,z,"bad")
+    # Dotted detection belongs to the plan. Synthetic separators have
+    # length zero and are never read.
+    p.set(word,0);p.set(tmp,1);p.ne(ev,tmp,"classify")
+    p.set(j,0);p.set(aux,46)
+    p.mark("dot");p.eq(j,n,"classify");p.read(tmp,j,0);p.eq(tmp,aux,"dotted")
+    p.inc(j,j);p.jmp("dot")
+    p.mark("dotted");p.set(word,1)
+    p.mark("classify");p.op(9,phase,ev,word,state,59)
+    p.set(tmp,12);p.lt(tmp,phase,"bad")
+    p.set(tmp,9);p.eq(phase,tmp,"advance")
+    p.set(tmp,10);p.lt(phase,tmp,"non_end")
+    p.set(ref,-1);p.set(tmp,12);p.ne(phase,tmp,"close")
+    next_type(ref,BODY_ANEXT,BODY_AEND,4,"endarg")
+    p.mark("close");p.set(j,10);p.mov(word,z);transition(j,ref,word)
+    get(j,BODY_LOCAL);p.eq(j,bad,"bad")
+    p.set(tmp,10);p.ne(phase,tmp,"bind_local")
+    get(j,BODY_PAYLOAD);p.shr(word,state,4);emit(4,4,j,word)
+    p.mark("payload_reply");get(tmp,BODY_REPLY);p.set(aux,1);p.ne(tmp,aux,"bad")
+    p.mark("bind_local");get(j,BODY_LOCAL);p.eq(j,bad,"bad");p.shr(word,state,4);emit(3,5,j,word)
+    p.mark("local_bound");get(tmp,BODY_REPLY);p.set(aux,1);p.ne(tmp,aux,"bad")
+    put(BODY_LOCAL,bad);put(BODY_PAYLOAD,bad);p.jmp("advance")
+    p.mark("non_end")
+    for value,label in ((7,"callee"),(8,"argument"),(6,"operation"),(5,"parameter")):
+        p.set(tmp,value);p.eq(phase,tmp,label)
+    p.set(tmp,2);p.ne(phase,tmp,"payload_check");put(BODY_LOCAL,i)
+    p.mark("payload_check");p.set(tmp,3);p.eq(phase,tmp,"remember_payload");p.set(tmp,4);p.ne(phase,tmp,"reference")
+    p.mark("remember_payload");put(BODY_PAYLOAD,i)
+    p.mark("reference")
+    for value in (1,2,4):
+        p.set(tmp,value);p.eq(phase,tmp,"lookup")
+    p.mov(ref,current);p.jmp("token")
+    p.mark("lookup");emit(1,1,i)
+    p.mark("looked");get(ref,BODY_REPLY);p.jmp("token")
+    p.mark("callee");emit(2,2,i)
+    p.mark("callee_reply");get(j,BODY_REPLY);p.eq(j,bad,"bad")
+    p.add(j,j,j);p.read(ref,j,3);p.inc(j,j);p.read(word,j,3)
+    p.mask(j,word,0xffffffff);put(BODY_ANEXT,j);p.shr(word,word,32);p.add(word,word,j);put(BODY_AEND,word)
+    p.mov(word,z);transition(ev,ref,word);p.jmp("advance")
+    p.mark("argument");emit(1,3,i)
+    p.mark("argument_reply");get(word,BODY_REPLY)
+    next_type(ref,BODY_ANEXT,BODY_AEND,4,"argument")
+    transition(ev,ref,word);p.jmp("advance")
+    p.mark("operation");emit(5,6,i)
+    p.mark("operation_reply");get(state,BODY_REPLY);p.eq(state,bad,"bad");p.jmp("advance")
+    p.mark("parameter");get(tmp,BODY_PREV);p.eq(tmp,bad,"remember_prev")
+    p.count(ref,1);p.set(j,0)
+    p.mark("compare");p.lt(j,ref,"left");p.lt(j,n,"left");p.jmp("remember_prev")
+    p.mark("left");p.set(word,0);p.lt(j,ref,"left_byte");p.jmp("right")
+    p.mark("left_byte");p.read(word,j,1)
+    p.mark("right");p.set(aux,0);p.lt(j,n,"right_byte");p.jmp("pair")
+    p.mark("right_byte");p.read(aux,j,0)
+    p.mark("pair");p.rule(word,word,aux,49);p.set(aux,9);transition(aux,current,word)
+    p.inc(j,j);p.jmp("compare")
+    p.mark("remember_prev");put(BODY_PREV,i);p.mov(ref,current)
+    p.mark("token");p.set(j,0);p.set(tmp,2);p.eq(ev,tmp,"digit")
+    p.set(word,0);p.eq(n,z,"single");p.set(tmp,8);p.lt(tmp,n,"single");p.prefix(word,z,n,0)
+    p.mark("single");transition(ev,ref,word);p.jmp("after")
+    p.mark("digit");p.eq(j,n,"advance");p.read(word,j,0);p.mov(aux,ev)
+    p.eq(j,z,"digit_step");p.set(aux,8)
+    p.mark("digit_step");p.inc(j,j);transition(aux,ref,word)
+    p.mark("after");p.mask(tmp,state,15);p.set(aux,8);p.ne(tmp,aux,"next_digit")
+    get(word,BODY_PREV);p.eq(word,bad,"bad");put(BODY_DIGIT,j);put(BODY_REF,ref)
+    p.shr(ref,state,8);emit(3,7,word,ref)
+    p.mark("parameter_bound");get(tmp,BODY_REPLY);p.set(aux,1);p.ne(tmp,aux,"bad")
+    next_type(current,BODY_ENEXT,BODY_EEND,2,"expected")
+    get(j,BODY_DIGIT);get(ref,BODY_REF)
+    p.mark("next_digit");p.set(tmp,2);p.ne(ev,tmp,"advance");p.lt(j,n,"digit")
+    p.mark("advance");p.inc(i,i);put(BODY_I,i);emit(7,0)
+    p.mark("finish");p.ne(phase,z,"bad");p.ne(edge,z,"edge")
+    p.set(j,5);p.mov(word,z);transition(j,current,word);p.ne(state,z,"bad");p.jmp("accepted")
+    p.mark("edge");p.mask(tmp,state,15);p.set(aux,9);p.ne(tmp,aux,"bad");p.ne(current,bad,"bad")
+    p.mark("accepted");p.set(tmp,6);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def flow_plan():
+    # Inputs event,length,total. Region0 token bytes, 1 signatures,
+    # 2 params, 3 continuation: index,state,expected,next,end,count,
+    # two destination ids,phase,request ordinal,reply.
+    p=Plan()
+    ev,n,total,i,state,expected,ref,word,j,phase,tmp,aux,z,bad,count,unused=range(16)
+    def get(reg,k): p.set(tmp,k);p.read(reg,tmp,3)
+    def put(k,reg):
+        r=aux if reg==tmp else tmp
+        p.set(r,k);p.write(r,reg,3)
+    def constant(k,v): p.set(aux,v);put(k,aux)
+    def step(event,reference,value):
+        p.op(9,tmp,event,reference,z,55);p.op(9,state,tmp,state,value,64);p.eq(state,bad,"bad")
+    def request(code,cont):
+        put(1,state);put(2,expected);put(9,i);constant(8,cont);p.set(tmp,code);p.halt(tmp)
+    def next_type(label):
+        get(j,3);get(tmp,4);p.set(expected,-1)
+        p.lt(j,tmp,label+"_read");p.jmp(label+"_done")
+        p.mark(label+"_read");p.rule(tmp,j,z,37);p.shr(tmp,tmp,3);p.read(expected,tmp,2)
+        p.inc(j,j);put(3,j);p.mark(label+"_done")
+    p.set(z,0);p.set(bad,-1);get(i,0);get(state,1);get(expected,2);get(phase,8)
+    p.eq(i,total,"finish");p.lt(total,i,"bad")
+    for value,label in ((1,"symbol_reply"),(2,"target_reply"),(3,"argument_reply")):
+        p.set(tmp,value);p.eq(phase,tmp,label)
+    p.ne(phase,z,"bad");p.op(9,phase,ev,state,z,63);p.set(tmp,3);p.lt(tmp,phase,"bad")
+    p.set(tmp,1);p.eq(phase,tmp,"symbol");p.set(tmp,2);p.eq(phase,tmp,"target")
+    p.set(tmp,3);p.eq(phase,tmp,"argument");p.mov(ref,expected);p.jmp("word")
+    p.mark("symbol");request(1,1)
+    p.mark("symbol_reply");get(ref,10);p.jmp("word")
+    p.mark("target");request(2,2)
+    p.mark("target_reply");get(j,10);p.eq(j,bad,"bad");get(count,5)
+    p.set(tmp,2);p.lt(count,tmp,"slot");p.jmp("bad")
+    p.mark("slot");p.inc(tmp,count,6);p.write(tmp,j,3);p.inc(count,count);put(5,count)
+    p.add(j,j,j);p.read(ref,j,1);p.inc(j,j);p.read(word,j,1)
+    p.mask(j,word,0xffffffff);put(3,j);p.shr(word,word,32);p.add(word,word,j);put(4,word)
+    next_type("target");p.jmp("word")
+    p.mark("argument");request(1,3)
+    p.mark("argument_reply");get(word,10);p.mov(ref,expected);next_type("argument");p.jmp("step")
+    p.mark("word");p.set(word,0);p.eq(n,z,"step");p.set(tmp,8);p.lt(tmp,n,"step");p.prefix(word,z,n,0)
+    p.mark("step");step(ev,ref,word);p.inc(i,i);put(0,i);put(1,state);put(2,expected);constant(8,0);p.set(tmp,7);p.halt(tmp)
+    p.mark("finish");p.ne(phase,z,"bad");get(count,5);p.eq(count,z,"bad")
+    p.set(j,5);step(j,bad,z);p.ne(state,z,"bad");p.set(tmp,6);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def emission_preflight():
+    # Raw validated token records, exact source, and supplied module name.
+    # Return 1+the mask of supported scalar types, or zero. No C text or
+    # per-row type scan is needed on the native emission route.
+    p=Plan()
+    count,i,line,prevline,ev,pos,n,j,byte,word,meta,tag,mask,tmp,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(mask,0);p.set(j,0);p.count(n,2)
+    p.mark("module");p.eq(j,n,"init");p.read(byte,j,2);p.op(9,tmp,byte,one,z,69)
+    p.ne(tmp,one,"bad");p.inc(j,j);p.jmp("module")
+    p.mark("init");p.set(tmp,5);p.lt(count,tmp,"bad")
+    for _ in range(4): p.add(count,count,count)
+    p.set(i,80);p.set(prevline,0);p.set(tag,0)
+    p.mark("token");p.eq(i,count,"done");p.op(19,line,i,imm=0)
+    p.eq(line,prevline,"meta");p.set(tag,0);p.mov(prevline,line)
+    p.mark("meta");p.inc(tmp,i,4);p.op(19,ev,tmp,imm=0)
+    p.inc(tmp,i,8);p.op(19,pos,tmp,imm=0);p.inc(tmp,i,12);p.op(19,n,tmp,imm=0)
+    p.set(j,0)
+    p.mark("text");p.eq(j,n,"packed");p.add(tmp,pos,j);p.read(byte,tmp,1)
+    p.op(9,tmp,byte,ev,z,69);p.ne(tmp,one,"bad");p.inc(j,j);p.jmp("text")
+    p.mark("packed");p.set(word,0);p.set(tmp,8);p.lt(tmp,n,"classify")
+    p.eq(n,z,"bad");p.prefix(word,pos,n,1)
+    p.mark("classify");p.rule(meta,n,ev,24)
+    p.set(tmp,4);p.eq(tag,tmp,"scalar");p.set(tmp,5);p.ne(tag,tmp,"header")
+    p.mark("scalar");p.op(9,tag,word,meta,z,70);p.eq(tag,z,"bad")
+    p.set(tmp,3);p.lt(tmp,tag,"bad")
+    p.set(byte,1);p.eq(tag,one,"add");p.set(byte,2);p.set(tmp,2);p.eq(tag,tmp,"add");p.set(byte,4)
+    p.mark("add");p.rule(tmp,mask,byte,31);p.ne(tmp,z,"header");p.add(mask,mask,byte)
+    p.mark("header");p.op(9,tag,word,meta,z,71);p.inc(i,i,16);p.jmp("token")
+    p.mark("done");p.inc(mask,mask);p.halt(mask)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def name_order():
+    # Region0 previous name, region1 current name. Exact unsigned lexical
+    # order including prefix relations; no reads beyond supplied bytes.
+    p=Plan()
+    left,right,i,a,b,answer,z,one=range(8)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.count(left,0);p.count(right,1)
+    p.mark("compare");p.lt(i,left,"read_left");p.lt(i,right,"read_left");p.halt(z)
+    p.mark("read_left");p.set(a,0);p.lt(i,left,"left_byte");p.jmp("read_right")
+    p.mark("left_byte");p.read(a,i,0)
+    p.mark("read_right");p.set(b,0);p.lt(i,right,"right_byte");p.jmp("rule")
+    p.mark("right_byte");p.read(b,i,1)
+    p.mark("rule");p.op(9,answer,a,b,z,68);p.eq(answer,z,"next");p.eq(answer,one,"yes");p.halt(z)
+    p.mark("next");p.inc(i,i);p.jmp("compare")
+    p.mark("yes");p.halt(one)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
     args=parser.parse_args()
     path=ROOT/"bootstrap/graph.ailig"
     original=source=path.read_text()
-    for name,plan,before in (("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
+    for name,plan,before in (("bodyplan",body_plan(),"fn colorposition("),
+                             ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
+                             ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
                              ("fieldplan",fields(),"fn fillplan("),
+                             ("flowplan",flow_plan(),"fn frameadvance("),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("lookupplan",lookup(),"export fn main("),
                              ("metaplan",metadata(),"fn rowkeyword("),
+                             ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
+                             ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),
                              ("paramplan",parameter_plan(),"fn rowkeyword("),
                              ("payloadplan",payload_plan(),"fn rowkeyword("),
                              ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),
