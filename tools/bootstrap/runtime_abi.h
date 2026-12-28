@@ -35,4 +35,36 @@ uint64_t ailig_region_end_loan_v1(struct ailig_region_v1 *,uint64_t);
 struct ailig_native_result_v1 ailig_scalar_until_v1(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,ailig_scalar_step_v1);
 struct ailig_native_result_v1 ailig_byte_prefix_v1(const uint8_t *,uint64_t,uint64_t,uint64_t,uint64_t,ailig_scalar_step_v1);
 
+/* Bounded word machine v1: pure AILIG plan and rule callback, 16
+   scalar registers, <=8 typed disjoint writable regions. A region's
+   logical count is supplied by the authorized caller; no raw addresses
+   can be constructed by the plan. The callback must be pure/terminating.
+   It returns one instruction from step(program_action,pc,0,0);
+   RULE invokes step(imm,reg[a],reg[b],reg[c]).
+   Word encoding [imm:32][reserved:8][c:4][b:4][a:4][d:4][op:8].
+   SET(1), MOV(2), ADD(3), SUB(4), SHR(5), AND(6), READ(7),
+   WRITE(8), RULE(9), JEQ(10), JNE(11), JLT(12), JMP(13),
+   HALT(14), ADDI(15). ADD/SUB/ADDI checked; SET/ADDI sign-extend
+   immediate. AND zero-extends. READ d=region[imm][a]; WRITE
+   region[imm][a]=b; branches compare a,b, target imm; HALT returns a.
+   Fuel counts instructions including HALT. Status 0 complete, 1 fuel,
+   2 invalid; value zero on noncompletion. No rollback of prior writes.
+   This is an experimental finite runtime, not a normative CIR opcode. */
+struct ailig_word_region_v1 {
+    const void *base;
+    uint64_t count,width,writable;
+};
+typedef uint64_t (*ailig_word_step_v1)(uint64_t,uint64_t,uint64_t,uint64_t);
+struct ailig_word_plan_v1 {
+    uint64_t initial[16];
+    const struct ailig_word_region_v1 *regions;
+    uint64_t region_count,fuel,entry,program_action;
+    ailig_word_step_v1 step;
+};
+_Static_assert(sizeof(struct ailig_word_region_v1)==32 &&
+               sizeof(struct ailig_word_plan_v1)==176 &&
+               offsetof(struct ailig_word_plan_v1,regions)==128 &&
+               offsetof(struct ailig_word_plan_v1,step)==168,"word plan ABI");
+struct ailig_native_result_v1 ailig_word_machine_v1(const struct ailig_word_plan_v1 *);
+
 #endif

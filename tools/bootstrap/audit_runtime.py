@@ -76,6 +76,10 @@ def check(reader, obj):
                         ROOT/"tools/bootstrap/test_json.c",root/"host.o",obj,"-o",root/"json"],
                        check=True)
         subprocess.run([root/"json",ROOT/"bootstrap/storage/slot_write.ailig"],check=True,timeout=15)
+        subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",
+                        "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_machine.c",
+                        ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,"-o",root/"machine"],check=True)
+        subprocess.run([root/"machine"],check=True,timeout=30)
         for mode in range(1,11):
             result=subprocess.run([root/"probe",str(mode)],timeout=10)
             assert result.returncode == -signal.SIGILL, (mode,result.returncode)

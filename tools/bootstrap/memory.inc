@@ -986,6 +986,9 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             if (m->ret>=m->count+arity || ailig_slot_read(types,m->ret)!=p->result_tag) return 0;
         }
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (!graph_small_mask(p->count,reach,0)) return 0;
+#else
     /* Bounded transitive closure. Edges may go backwards in lexical order,
        but cycles and unreachable blocks are invalid in memory CIR 0.4. */
     for (unsigned k=0;k<p->count;k++)
@@ -994,6 +997,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
     for (unsigned j=0;j<p->count;j++)
         if (reach[j]&(1u<<j)) return 0;
     if ((reach[0]|1u)!=(1u<<p->count)-1) return 0;
+#endif
     /* Native heap ABI v1: one exported (ref,u64) function; heap-only
        allocations and no internal calls. The runtime grant is explicit. */
     if (p->heap && (p->heap!=p->allocations || mod->count!=1 ||
@@ -1107,11 +1111,17 @@ static int borrowed_check(struct borrowed_module *mod) {
     if (main_count!=1) return 0;
     for (unsigned i=0;i<mod->count;i++)
         if (!borrowed_check_path(mod,i,&calls[i])) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    /* Direct dependencies suffice for the subsequent topological
+       provenance pass; the AILIG walker proves all roots acyclic. */
+    if (!graph_small_mask(mod->count,calls,1)) return 0;
+#else
     for (unsigned k=0;k<mod->count;k++)
         for (unsigned j=0;j<mod->count;j++)
             if (calls[j]&(1u<<k)) calls[j]|=calls[k];
     for (unsigned j=0;j<mod->count;j++)
         if (calls[j]&(1u<<j)) return 0;
+#endif
     unsigned done=0;
     for (unsigned step=0;step<mod->count;step++) {
         unsigned f=0;

@@ -325,3 +325,26 @@ real de AILTOK01, DFS, árvore JSON e emissão. Os três layout_* ainda
 dependem de C. M10.1 depois, sem benchmarks.
 Ver [contratos](../bootstrap/native-runtime-contracts.md) e
 [evidências](../bootstrap/native-regions-v1.txt).
+
+
+## 2026-12-27 — M10-B/C/D: estado composto e plano de grafos
+
+Máquina de palavras v1: 16 registradores u64 privados, até oito
+regiões u32/u64, grants com extensão e permissão, validação antes
+da execução, fuel por instrução, bounds, aritmética verificada.
+A ação 16 de bootstrap.graph.main fornece 111 instruções em
+seletores AILIG acíclicos, PCs 0 (validação CSR) e 29 (DFS).
+Ações 0–3/11–15 governam as transições. O executor assembly é
+genérico; C nativo mantém apenas configuração e lifetime do
+scratch no graph_walk. O mesmo plano verifica DAGs freestanding
+de até oito blocos e quatro funções com scratch em pilha, sem
+dois fechamentos transitivos C. A materialização CSR e a análise
+de proveniência permanecem C. O controle portátil continua
+independente. Isso migra coordenação de grafos usada pelos três
+layout_*, mas não elimina ainda nenhuma das três importações.
+Não confundir a ABI de planos com lowering geral de loops na
+CIR 0.4; regiões estáveis por plano, sem resize interno. Avançar
+na materialização AILTOK01, árvore JSON, e estado/effects de
+região tipados. M10.1 depois; nenhum benchmark.
+Ver bootstrap/native-runtime-contracts.md e
+bootstrap/native-word-machine-v1.txt.

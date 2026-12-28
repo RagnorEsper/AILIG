@@ -254,6 +254,71 @@ uint64_t scope_get(struct scope *s, const char *name, size_t n) {
 }
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
+#ifdef AILIG_NATIVE_TEMP
+/* The pure AILIG graph plan owns CSR validation, root scheduling, DFS,
+   color transitions and result selection. C provides only grants and the
+   two scratch-region lifetimes. The machine cannot index outside grants. */
+static int graph_plan_check(struct ailig_word_plan_v1 *plan) {
+    struct ailig_native_result_v1 checked=ailig_word_machine_v1(plan);
+    return !checked.status && !checked.value;
+}
+static int graph_plan_walk(struct ailig_word_plan_v1 *plan,
+                           struct ailig_word_region_v1 regions[5],
+                           uint64_t *colors,uint64_t *stack) {
+    size_t n=plan->initial[0],m=plan->initial[1],count=plan->initial[2];
+    regions[3]=(struct ailig_word_region_v1){colors,(n+31)/32,8,1};
+    regions[4]=(struct ailig_word_region_v1){stack,n,8,1};
+    plan->region_count=5;
+    plan->entry=29; /* PC traverse in bootstrap/graph.ailig */
+    plan->fuel=64*(n+m+count+1)+32;
+    struct ailig_native_result_v1 walked=ailig_word_machine_v1(plan);
+    return walked.status || (walked.value!=0 && walked.value!=3 && walked.value!=4)
+        ? -1 : (int)walked.value;
+}
+int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
+               size_t count, const uint32_t *roots) {
+    if (!n || n>MAX_ITEMS || m>MAX_ITEMS || count>MAX_ITEMS) return -1;
+    struct ailig_word_region_v1 regions[5]={
+        {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
+    };
+    struct ailig_word_plan_v1 plan={
+        .initial={n,m,count},.regions=regions,.region_count=3,
+        .fuel=8*(n+m+count+1)+32,.entry=0,.program_action=16,.step=ailig_graph_main
+    };
+    if (!graph_plan_check(&plan)) return -1;
+    struct ailig_region_v1 colors_owner={0}, stack_owner={0};
+    uint64_t *colors=workspace_borrow(&colors_owner,(n+31)/32,sizeof(uint64_t));
+    uint64_t *stack=workspace_borrow(&stack_owner,n,sizeof(uint64_t));
+    int result=colors && stack ? graph_plan_walk(&plan,regions,colors,stack) : -2;
+    workspace_release(&stack_owner);
+    workspace_release(&colors_owner);
+    return result;
+}
+
+/* Existing bounded memory-CIR graph masks are materialized into CSR,
+   using stack grants. The same AILIG plan now verifies the freestanding
+   CFG and call DAG, without an extra heap dependency or closure loop. */
+static int graph_small_mask(unsigned n,const unsigned *masks,int all_roots) {
+    if (!n || n>8) return 0;
+    uint32_t offsets[9],edges[64],roots[8];
+    size_t m=0,count=all_roots ? n : 1;
+    for (unsigned i=0;i<n;i++) {
+        offsets[i]=(uint32_t)m;roots[i]=i;
+        if (masks[i]>>n) return 0;
+        for (unsigned j=0;j<n;j++) if (masks[i]&(1u<<j)) edges[m++]=j;
+    }
+    offsets[n]=(uint32_t)m;
+    uint64_t colors[1]={0},stack[8]={0};
+    struct ailig_word_region_v1 regions[5]={
+        {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
+    };
+    struct ailig_word_plan_v1 plan={
+        .initial={n,m,count},.regions=regions,.region_count=3,
+        .fuel=8*(n+m+count+1)+32,.entry=0,.program_action=16,.step=ailig_graph_main
+    };
+    return graph_plan_check(&plan) && graph_plan_walk(&plan,regions,colors,stack)==0;
+}
+#else
 /* Packed two-bit colors and u64 frames use only genuine u64 cells. The
    external CSR interface remains uint32_t and retains its original checks. */
 static uint64_t graph_color(uint64_t *colors,size_t n,uint32_t node) {
@@ -283,14 +348,8 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     for (size_t i = 0; i < count; ++i) if (ailig_cell32_read(roots+(i),0) >= n) return -1;
 
     size_t color_words=(n+31)/32;
-#ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 colors_owner={0}, stack_owner={0};
-    uint64_t *colors=workspace_borrow(&colors_owner,color_words,sizeof(uint64_t));
-    uint64_t *stack=workspace_borrow(&stack_owner,n,sizeof(uint64_t));
-#else
     uint64_t *colors=table_new(color_words,sizeof(*colors));
     uint64_t *stack=table_new(n,sizeof(*stack));
-#endif
     int result = -2;
     if (!colors || !stack) goto done;
     size_t seen = 0, depth = 0, root = 0;
@@ -344,15 +403,12 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
         ailig_cell_write(stack+depth++,packed);
     }
 done:
-#ifdef AILIG_NATIVE_TEMP
-    workspace_release(&stack_owner);
-    workspace_release(&colors_owner);
-#else
     temp_release(stack,n*sizeof(*stack));
     temp_release(colors,color_words*sizeof(*colors));
-#endif
     return result;
 }
+
+#endif
 
 /* Declarations and edges arrive in source order. Store parameter and edge
    slices by offset so realloc never invalidates a stored reference. */

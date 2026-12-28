@@ -160,6 +160,62 @@ tipada sobre múltiplas regiões de memória. Esse próximo contrato
 deve oferecer estado composto, autoridade de acesso e prova de
 vida dos loans ao longo de cada passo.
 
+## Máquina de palavras v1 — estado composto e regiões
+
+`ailig_word_machine_v1` executa um plano AILIG com estado composto
+(16 registradores u64 privados) e até oito regiões de memória.
+O plano não recebe ponteiros, apenas escalares e índices; o executor
+assembly é genérico, sem instruções específicas de grafo. O ABI
+completo (estruturas, encoding e opcodes) está em
+[tools/bootstrap/runtime_abi.h](../tools/bootstrap/runtime_abi.h).
+
+- O chamador concede as extensões reais (count × width, width 4 ou 8,
+  máximo de 128 MiB por região), direitos de leitura/escrita,
+  valores escalares iniciais, PC inicial, ação do seletor, fuel e
+  callback AILIG. Uma região vazia não permite acesso. Null,
+  desalinhamento, overflow, extensão excessiva e flag inválida são
+  rejeitados antes do primeiro passo.
+- Regiões somente de leitura podem se sobrepor; qualquer interseção
+  envolvendo uma região gravável é rejeitada. Escrita sobre o descritor
+  ou configuração também é rejeitada. A autorização e a realidade
+  do mapeamento continuam responsabilidade do chamador; callbacks
+  puros e descritores imutáveis durante execução são pré-condições.
+- O seletor puro recebe (program_action, PC, 0, 0), retorna uma
+  palavra de instrução; RULE chama uma função AILIG com ação e três
+  escalares registrados. A máquina resolve READ/WRITE exclusivamente
+  por índice no grant. Aritmética ADD/SUB/ADDI verificada; SHR 0..63;
+  WRITE de u32 rejeita truncamento. Comparações são unsigned.
+  Cada instrução, inclusive HALT, gasta uma unidade de fuel.
+  Status 0 concluído, 1 exaurido, 2 inválido; falha não desfaz
+  gravações anteriores. O callback é confiável e terminante.
+- A ação 16 de `bootstrap.graph.main` seleciona o plano de 111
+  instruções. O código AILIG comenta cada PC e seu efeito; os
+  seletores são DAGs acíclicos de funções escalares, não um CFG
+  cíclico codificado como CIR 0.4. PC 0 valida offsets CSR, monotonidade,
+  limites de arestas e raízes; PC 29 percorre o grafo (DFS),
+  agenda raízes/arestas, controla cores e pilha, devolve 0/3/4.
+  Ações 0–3 e 11–15 continuam governando as transições puras.
+- `graph_walk` nativo verifica antes de alocar scratch, concede duas
+  regiões próprias com empréstimos v1 e libera ambas em todos os
+  retornos normais. C não executa mais o laço de validação/DFS no
+  leitor Linux. No freestanding memory 0.4, grafos de até oito
+  blocos e quatro funções usam a mesma máquina com scratch em
+  pilha, eliminando também os dois fechamentos transitivos C
+  do percurso nativo. O controle portátil conserva seu algoritmo.
+- Testes: instruções, combustível, grants vazios/alinhamento/overflow,
+  sobreposição e proteção de configuração, limites u32, guard page,
+  1.500 grafos (oráculo recursivo independente, negativos) e cadeia
+  de 4.096 vértices. O gate de composição cobre CFGs, chamadas e
+  rejeição canônica de ciclos e referências inválidas.
+
+**Limite:** trata-se de uma ABI de execução de planos, não do
+lowering arbitrário de laços da linguagem. As regiões permanecem
+estáveis durante um plano; não há alocação/resize dentro de RULE,
+transferência interprocedural de propriedade nem estado de tipos
+arbitrários. Materialização de CSR, resolução de símbolos, árvores
+JSON e emissão ainda incluem coordenação C. O leitor completo não
+liga sem scopes.c.
+
 ## Fechamento
 
 O gate de composição das fixtures de memória agora é integralmente

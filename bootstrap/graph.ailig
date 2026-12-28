@@ -248,7 +248,14 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
   block advanceop(action:u64,color:u64,count:u64,visited:u64)
     let fifteen:u64 = 15
     let match:bool = u64.eq action fifteen
-    branch match then advancerun(color,count,visited) else check(action,color,count,visited)
+    branch match then advancerun(color,count,visited) else walkop(action,color,count,visited)
+  block walkop(action:u64,color:u64,count:u64,visited:u64)
+    let sixteen:u64 = 16
+    let match:bool = u64.eq action sixteen
+    branch match then walkrun(color) else check(action,color,count,visited)
+  block walkrun(pc:u64)
+    let word:u64 = call walkplan pc
+    return word
   block advancerun(frame:u64,limit:u64,total:u64)
     let result:u64 = call frameadvance frame limit total
     return result
@@ -325,4 +332,950 @@ export fn main(action:u64,color:u64,count:u64,visited:u64) -> u64
   block bad()
     let error:u64 = 18446744073709551615
     return error
+end
+
+# Native bounded word-machine plan. Register/region and instruction ABI in runtime_abi.h.
+fn walkplan(pc:u64) -> u64
+  block entry(pc:u64)
+    let length:u64 = 111
+    let valid:bool = u64.lt pc length
+    branch valid then shard0(pc) else bad()
+  block shard0(pc:u64)
+    let endpc:u64 = 16
+    let match:bool = u64.lt pc endpc
+    branch match then run0(pc) else shard16(pc)
+  block run0(pc:u64)
+    let word:u64 = call walkplan0 pc
+    return word
+  block shard16(pc:u64)
+    let endpc:u64 = 32
+    let match:bool = u64.lt pc endpc
+    branch match then run16(pc) else shard32(pc)
+  block run16(pc:u64)
+    let word:u64 = call walkplan16 pc
+    return word
+  block shard32(pc:u64)
+    let endpc:u64 = 48
+    let match:bool = u64.lt pc endpc
+    branch match then run32(pc) else shard48(pc)
+  block run32(pc:u64)
+    let word:u64 = call walkplan32 pc
+    return word
+  block shard48(pc:u64)
+    let endpc:u64 = 64
+    let match:bool = u64.lt pc endpc
+    branch match then run48(pc) else shard64(pc)
+  block run48(pc:u64)
+    let word:u64 = call walkplan48 pc
+    return word
+  block shard64(pc:u64)
+    let endpc:u64 = 80
+    let match:bool = u64.lt pc endpc
+    branch match then run64(pc) else shard80(pc)
+  block run64(pc:u64)
+    let word:u64 = call walkplan64 pc
+    return word
+  block shard80(pc:u64)
+    let endpc:u64 = 96
+    let match:bool = u64.lt pc endpc
+    branch match then run80(pc) else shard96(pc)
+  block run80(pc:u64)
+    let word:u64 = call walkplan80 pc
+    return word
+  block shard96(pc:u64)
+    jump run96(pc)
+  block run96(pc:u64)
+    let word:u64 = call walkplan96 pc
+    return word
+  block bad()
+    let word:u64 = 0
+    return word
+end
+fn walkplan0(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 8
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 4
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 2
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 1
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 0 validate: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 1 : tmp = region0[k]
+    let word:u64 = 64775
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 3
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 2 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectllrr(pc:u64)
+    # PC 3 : tmp = region0[n]
+    let word:u64 = 3335
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 6
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 5
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 4 : JNE tmp,m -> invalid
+    let word:u64 = 115964235787
+    return word
+  block selectlrlr(pc:u64)
+    # PC 5 : index = 0
+    let word:u64 = 2049
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 7
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 6 offsetloop: JEQ index,n -> edgesinit
+    let word:u64 = 51539640330
+    return word
+  block selectlrrr(pc:u64)
+    # PC 7 : tmp = region0[index]
+    let word:u64 = 36103
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 12
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 10
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 9
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 8 : index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectrllr(pc:u64)
+    # PC 9 : aux = region0[index]
+    let word:u64 = 36359
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 11
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 10 : JLT aux,tmp -> invalid
+    let word:u64 = 115965026316
+    return word
+  block selectrlrr(pc:u64)
+    # PC 11 : jump offsetloop
+    let word:u64 = 25769803789
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 14
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 13
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 12 edgesinit: index = 0
+    let word:u64 = 2049
+    return word
+  block selectrrlr(pc:u64)
+    # PC 13 edgesloop: JEQ index,m -> rootsinit
+    let word:u64 = 81604476938
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 15
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 14 : tmp = region1[index]
+    let word:u64 = 4295003399
+    return word
+  block selectrrrr(pc:u64)
+    # PC 15 : JLT tmp,n -> edgenext
+    let word:u64 = 73014497292
+    return word
+end
+fn walkplan16(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 24
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 20
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 18
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 17
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 16 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlllr(pc:u64)
+    # PC 17 edgenext: index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 19
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 18 : jump edgesloop
+    let word:u64 = 55834574861
+    return word
+  block selectllrr(pc:u64)
+    # PC 19 rootsinit: index = 0
+    let word:u64 = 2049
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 22
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 21
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 20 rootsloop: JEQ index,count -> valid
+    let word:u64 = 111669313546
+    return word
+  block selectlrlr(pc:u64)
+    # PC 21 : tmp = region2[index]
+    let word:u64 = 8589970695
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 23
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 22 : JLT tmp,n -> rootnext
+    let word:u64 = 103079268364
+    return word
+  block selectlrrr(pc:u64)
+    # PC 23 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 28
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 26
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 25
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 24 rootnext: index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectrllr(pc:u64)
+    # PC 25 : jump rootsloop
+    let word:u64 = 85899345933
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 27
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 26 valid: return k
+    let word:u64 = 61454
+    return word
+  block selectrlrr(pc:u64)
+    # PC 27 invalid: tmp = -1
+    let word:u64 = 18446744069414587649
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 30
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 29
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 28 : return tmp
+    let word:u64 = 53262
+    return word
+  block selectrrlr(pc:u64)
+    # PC 29 traverse: seen = 0
+    let word:u64 = 769
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 31
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 30 : depth = 0
+    let word:u64 = 1025
+    return word
+  block selectrrrr(pc:u64)
+    # PC 31 : root = 0
+    let word:u64 = 1281
+    return word
+end
+fn walkplan32(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 40
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 36
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 34
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 33
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 32 loop: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 33 : JEQ depth,k -> idle
+    let word:u64 = 176094658570
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 35
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 34 : aux = depth + (-1)
+    let word:u64 = 18446744069414604303
+    return word
+  block selectllrr(pc:u64)
+    # PC 35 : frame = region4[aux]
+    let word:u64 = 17179928071
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 38
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 37
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 36 : parent = frame AND 4294967295
+    let word:u64 = 18446744069414610694
+    return word
+  block selectlrlr(pc:u64)
+    # PC 37 : index = frame SHR 32
+    let word:u64 = 137438980101
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 39
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 38 : tmp = parent + (1)
+    let word:u64 = 4294999311
+    return word
+  block selectlrrr(pc:u64)
+    # PC 39 : limit = region0[tmp]
+    let word:u64 = 55559
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 44
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 42
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 41
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 40 : jump request
+    let word:u64 = 184683593741
+    return word
+  block selectrllr(pc:u64)
+    # PC 41 idle: index = root
+    let word:u64 = 22530
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 43
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 42 : limit = count
+    let word:u64 = 10498
+    return word
+  block selectrlrr(pc:u64)
+    # PC 43 request: tmp = graph.main(3,depth,index,limit)
+    let word:u64 = 12894883081
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 46
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 45
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 44 : k = 5
+    let word:u64 = 21474840321
+    return word
+  block selectrrlr(pc:u64)
+    # PC 45 : JEQ tmp,k -> newroot
+    let word:u64 = 227634302986
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 47
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 46 : k = 6
+    let word:u64 = 25769807617
+    return word
+  block selectrrrr(pc:u64)
+    # PC 47 : JEQ tmp,k -> newedge
+    let word:u64 = 240519204874
+    return word
+end
+fn walkplan48(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 56
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 52
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 50
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 49
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 48 : k = 7
+    let word:u64 = 30064774913
+    return word
+  block selectlllr(pc:u64)
+    # PC 49 : JEQ tmp,k -> pop
+    let word:u64 = 270583975946
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 51
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 50 : k = 8
+    let word:u64 = 34359742209
+    return word
+  block selectllrr(pc:u64)
+    # PC 51 : JEQ tmp,k -> finish
+    let word:u64 = 343598419978
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 54
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 53
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 52 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlrlr(pc:u64)
+    # PC 53 newroot: node = region2[root]
+    let word:u64 = 8589957639
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 55
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 54 : root = root + (1)
+    let word:u64 = 4294989071
+    return word
+  block selectlrrr(pc:u64)
+    # PC 55 : jump visit
+    let word:u64 = 356482285581
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 60
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 58
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 57
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 56 newedge: node = region1[index]
+    let word:u64 = 4295002631
+    return word
+  block selectrllr(pc:u64)
+    # PC 57 : tmp = graph.main(15,frame,limit,n)
+    let word:u64 = 64425127177
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 59
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 58 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectrlrr(pc:u64)
+    # PC 59 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 62
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 61
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 60 : aux = depth + (-1)
+    let word:u64 = 18446744069414604303
+    return word
+  block selectrrlr(pc:u64)
+    # PC 61 : region4[aux] = tmp
+    let word:u64 = 17180778504
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 63
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 62 : jump visit
+    let word:u64 = 356482285581
+    return word
+  block selectrrrr(pc:u64)
+    # PC 63 pop: node = parent
+    let word:u64 = 31234
+    return word
+end
+fn walkplan64(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 72
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 68
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 66
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 65
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 64 : loc = graph.main(11,node,n,n)
+    let word:u64 = 47244684041
+    return word
+  block selectlllr(pc:u64)
+    # PC 65 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 67
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 66 : JEQ loc,k -> invalid
+    let word:u64 = 115965145098
+    return word
+  block selectllrr(pc:u64)
+    # PC 67 : aux = loc AND 4294967295
+    let word:u64 = 18446744069414632966
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 70
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 69
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 68 : loc = loc SHR 32
+    let word:u64 = 137439001349
+    return word
+  block selectlrlr(pc:u64)
+    # PC 69 : bits = region3[aux]
+    let word:u64 = 12884962311
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 71
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 70 : tmp = graph.main(12,bits,loc,n)
+    let word:u64 = 51540380937
+    return word
+  block selectlrrr(pc:u64)
+    # PC 71 : tmp = graph.main(1,tmp,n,seen)
+    let word:u64 = 4298169609
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 76
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 74
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 73
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 72 : k = 2
+    let word:u64 = 8589938433
+    return word
+  block selectrllr(pc:u64)
+    # PC 73 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 75
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 74 : tmp = graph.main(13,bits,loc,k)
+    let word:u64 = 55851076873
+    return word
+  block selectrlrr(pc:u64)
+    # PC 75 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 78
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 77
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 76 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectrrlr(pc:u64)
+    # PC 77 : region3[aux] = tmp
+    let word:u64 = 12885811208
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 79
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 78 : depth = depth + (-1)
+    let word:u64 = 18446744069414601743
+    return word
+  block selectrrrr(pc:u64)
+    # PC 79 : jump loop
+    let word:u64 = 137438953485
+    return word
+end
+fn walkplan80(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 88
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 84
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 82
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 81
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 80 finish: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 81 : tmp = graph.main(2,k,n,seen)
+    let word:u64 = 8593145097
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 83
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 82 : return tmp
+    let word:u64 = 53262
+    return word
+  block selectllrr(pc:u64)
+    # PC 83 visit: loc = graph.main(11,node,n,n)
+    let word:u64 = 47244684041
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 86
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 85
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 84 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectlrlr(pc:u64)
+    # PC 85 : JEQ loc,k -> invalid
+    let word:u64 = 115965145098
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 87
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 86 : aux = loc AND 4294967295
+    let word:u64 = 18446744069414632966
+    return word
+  block selectlrrr(pc:u64)
+    # PC 87 : loc = loc SHR 32
+    let word:u64 = 137439001349
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 92
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 90
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 89
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 88 : bits = region3[aux]
+    let word:u64 = 12884962311
+    return word
+  block selectrllr(pc:u64)
+    # PC 89 : tmp = graph.main(12,bits,loc,n)
+    let word:u64 = 51540380937
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 91
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 90 : tmp = graph.main(0,tmp,n,seen)
+    let word:u64 = 3202313
+    return word
+  block selectrlrr(pc:u64)
+    # PC 91 : k = 3
+    let word:u64 = 12884905729
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 94
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 93
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 92 : JEQ tmp,k -> cycle
+    let word:u64 = 472447438858
+    return word
+  block selectrrlr(pc:u64)
+    # PC 93 : k = 2
+    let word:u64 = 8589938433
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 95
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 94 : JEQ tmp,k -> loop
+    let word:u64 = 137439989770
+    return word
+  block selectrrrr(pc:u64)
+    # PC 95 : k = 1
+    let word:u64 = 4294971137
+    return word
+end
+fn walkplan96(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 103
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 99
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 97
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    # PC 96 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 98
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 97 : JLT depth,n -> push
+    let word:u64 = 425201778700
+    return word
+  block selectllrr(pc:u64)
+    # PC 98 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 101
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 100
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 99 push: tmp = graph.main(13,bits,loc,k)
+    let word:u64 = 55851076873
+    return word
+  block selectlrlr(pc:u64)
+    # PC 100 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 102
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 101 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectlrrr(pc:u64)
+    # PC 102 : region3[aux] = tmp
+    let word:u64 = 12885811208
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 107
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 105
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 104
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 103 : tmp = region0[node]
+    let word:u64 = 44295
+    return word
+  block selectrllr(pc:u64)
+    # PC 104 : frame = graph.main(14,node,tmp,n)
+    let word:u64 = 60130436617
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 106
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 105 : JEQ frame,k -> invalid
+    let word:u64 = 115965124618
+    return word
+  block selectrlrr(pc:u64)
+    # PC 106 : seen = seen + (1)
+    let word:u64 = 4294980367
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 109
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 108
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 107 : region4[depth] = frame
+    let word:u64 = 17180278792
+    return word
+  block selectrrlr(pc:u64)
+    # PC 108 : depth = depth + (1)
+    let word:u64 = 4294984719
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 110
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 109 : jump loop
+    let word:u64 = 137438953485
+    return word
+  block selectrrrr(pc:u64)
+    # PC 110 cycle: return tmp
+    let word:u64 = 53262
+    return word
 end

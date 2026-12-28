@@ -35,3 +35,8 @@ span_read e span_write são os auxiliares 16 e 17. Heap v1 de células u64 com a
 bytes nativo estão implementados. O runtime de regiões variáveis e os
 runners escalar/prefixo atendem o leitor; lowering de regiões proprietárias,
 loops gerais com memória e os três serviços C ainda impedem autonomia.
+
+A máquina de palavras v1 permite planos AILIG com estado composto,
+grants de regiões, fuel e controle de grafos completo na versão Linux.
+A materialização e análise de proveniência ainda mantêm C; nenhum
+dos três serviços layout_* foi removido. Não é lowering geral de loops.

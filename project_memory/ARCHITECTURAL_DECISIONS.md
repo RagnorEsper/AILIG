@@ -441,3 +441,16 @@ interprocedural enquanto as tabelas antigas usam adaptador efêmero.
 **Decisão:** usar runners finitos monotônico e de prefixo com callback
 AILIG acíclico, status explícito e fuel, sem alterar CIR 0.4. Manter
 o oráculo portátil. A integração real precede remoção dos imports.
+
+
+## 2026-12-27 — Planos finitos com grants de memória
+
+**Decisão:** a ação pura AILIG fornece instruções e regras; o
+executor de máquina em assembly é genérico, com estado privado,
+regiões autorizadas, bounds e fuel. Não criar ciclos na CIR 0.4
+nem expor ponteiro bruto ao plano. Escritas só em regiões exclusivas;
+falhas não desfazem gravações, scratch local é descartado.
+Usar o mesmo plano de CSR/DFS para as três rotas reais e manter
+o controle C portátil, sem mascarar dependências por wrappers.
+A materialização e transferência de propriedade exigem contratos
+adicionais. Não alegar lowering geral nem autonomia plena.

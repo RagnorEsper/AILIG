@@ -1205,6 +1205,334 @@ ailig_byte_prefix_v1:
 .size ailig_byte_prefix_v1,.-ailig_byte_prefix_v1
 #endif
 
+# Generic bounded word machine; no graph-specific opcodes. The AILIG plan
+# supplies the next instruction. All accesses are indexed through grants.
+#ifndef TOKEN_ONLY
+.globl ailig_word_machine_v1
+.hidden ailig_word_machine_v1
+.type ailig_word_machine_v1,@function
+ailig_word_machine_v1:
+    push %rbx
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    sub $160,%rsp
+    mov %rdi,%r12
+    mov %rsp,%r13
+    test %r12,%r12
+    jz .LwmBad
+    test $7,%r12
+    jnz .LwmBad
+    mov %r12,%rax
+    add $175,%rax
+    jc .LwmBad
+    mov 128(%r12),%r14
+    mov 136(%r12),%r15
+    cmp $8,%r15
+    ja .LwmBad
+    mov 144(%r12),%rax
+    mov %rax,128(%rsp)
+    mov 152(%r12),%rbx
+    cmp $65535,%rbx
+    ja .LwmBad
+    mov 160(%r12),%rax
+    mov %rax,136(%rsp)
+    mov 168(%r12),%rax
+    test %rax,%rax
+    jz .LwmBad
+    mov %rax,144(%rsp)
+    # Verify descriptors and interval permissions before any program step.
+    test %r15,%r15
+    jz .LwmCopy
+    test %r14,%r14
+    jz .LwmBad
+    test $7,%r14
+    jnz .LwmBad
+    mov %r15,%rax
+    shl $5,%rax
+    dec %rax
+    add %r14,%rax
+    jc .LwmBad
+    xor %r8d,%r8d
+.LwmRegion:
+    cmp %r15,%r8
+    je .LwmCopy
+    mov %r8,%rdi
+    shl $5,%rdi
+    add %r14,%rdi
+    mov 16(%rdi),%rcx
+    cmp $4,%rcx
+    je .LwmWidthOK
+    cmp $8,%rcx
+    jne .LwmBad
+.LwmWidthOK:
+    cmpq $1,24(%rdi)
+    ja .LwmBad
+    mov 8(%rdi),%rax
+    cmp $33554432,%rax
+    ja .LwmBad
+    imul %rcx,%rax
+    cmp $134217728,%rax
+    ja .LwmBad
+    test %rax,%rax
+    jz .LwmNextRegion
+    mov 0(%rdi),%r9
+    test %r9,%r9
+    jz .LwmBad
+    dec %rcx
+    test %rcx,%r9
+    jnz .LwmBad
+    dec %rax
+    add %r9,%rax
+    jc .LwmBad
+    mov %rax,%r10                # inclusive end
+    cmpq $0,24(%rdi)
+    je .LwmPairs
+    # A writable grant must not cover the plan or region descriptors.
+    cmp %r12,%r10
+    jb .LwmCheckDesc
+    lea 175(%r12),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmCheckDesc:
+    cmp %r14,%r10
+    jb .LwmPairs
+    mov %r15,%rax
+    shl $5,%rax
+    lea -1(%r14,%rax),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmPairs:
+    xor %r11d,%r11d
+.LwmPair:
+    cmp %r8,%r11
+    je .LwmNextRegion
+    mov %r11,%rsi
+    shl $5,%rsi
+    add %r14,%rsi
+    mov 24(%rsi),%rax
+    or 24(%rdi),%rax
+    jz .LwmNextPair
+    mov 8(%rsi),%rax
+    test %rax,%rax
+    jz .LwmNextPair
+    imul 16(%rsi),%rax
+    dec %rax
+    add 0(%rsi),%rax
+    cmp %r9,%rax
+    jb .LwmNextPair
+    cmp 0(%rsi),%r10
+    jae .LwmBad
+.LwmNextPair:
+    inc %r11
+    jmp .LwmPair
+.LwmNextRegion:
+    inc %r8
+    jmp .LwmRegion
+.LwmCopy:
+    mov %r12,%rsi
+    mov %r13,%rdi
+    mov $16,%ecx
+    rep movsq
+.LwmStep:
+    cmpq $0,128(%rsp)
+    je .LwmFuel
+    decq 128(%rsp)
+    cmp $65535,%rbx
+    ja .LwmBad
+    mov 136(%rsp),%rdi
+    mov %rbx,%rsi
+    xor %edx,%edx
+    xor %ecx,%ecx
+    call *144(%rsp)
+    inc %rbx
+    mov %rax,%rdx
+    shr $32,%rdx
+    test $0xff000000,%eax
+    jnz .LwmBad
+    mov %eax,%r8d
+    shr $8,%r8d
+    and $15,%r8d
+    mov %eax,%r9d
+    shr $12,%r9d
+    and $15,%r9d
+    mov %eax,%r10d
+    shr $16,%r10d
+    and $15,%r10d
+    mov %eax,%r11d
+    shr $20,%r11d
+    and $15,%r11d
+    and $255,%eax
+    cmp $1,%eax
+    je .LwmSet
+    cmp $2,%eax
+    je .LwmMov
+    cmp $3,%eax
+    je .LwmAdd
+    cmp $4,%eax
+    je .LwmSub
+    cmp $5,%eax
+    je .LwmShift
+    cmp $6,%eax
+    je .LwmAnd
+    cmp $7,%eax
+    je .LwmRead
+    cmp $8,%eax
+    je .LwmWrite
+    cmp $9,%eax
+    je .LwmRule
+    cmp $10,%eax
+    je .LwmEq
+    cmp $11,%eax
+    je .LwmNe
+    cmp $12,%eax
+    je .LwmLt
+    cmp $13,%eax
+    je .LwmJump
+    cmp $14,%eax
+    je .LwmHalt
+    cmp $15,%eax
+    je .LwmAddi
+    jmp .LwmBad
+.LwmSet:
+    movslq %edx,%rax
+    jmp .LwmStore
+.LwmMov:
+    mov (%r13,%r9,8),%rax
+    jmp .LwmStore
+.LwmAdd:
+    mov (%r13,%r9,8),%rax
+    add (%r13,%r10,8),%rax
+    jc .LwmBad
+    jmp .LwmStore
+.LwmSub:
+    mov (%r13,%r9,8),%rax
+    sub (%r13,%r10,8),%rax
+    jc .LwmBad
+    jmp .LwmStore
+.LwmShift:
+    cmp $63,%rdx
+    ja .LwmBad
+    mov %edx,%ecx
+    mov (%r13,%r9,8),%rax
+    shr %cl,%rax
+    jmp .LwmStore
+.LwmAnd:
+    mov (%r13,%r9,8),%rax
+    and %rdx,%rax
+    jmp .LwmStore
+.LwmRead:
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $4,16(%rsi)
+    jne .LwmRead64
+    mov (%rdi),%eax
+    jmp .LwmStore
+.LwmRead64:
+    mov (%rdi),%rax
+    jmp .LwmStore
+.LwmWrite:
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,24(%rsi)
+    jne .LwmBad
+    mov (%r13,%r10,8),%rax
+    cmpq $4,16(%rsi)
+    jne .LwmWrite64
+    mov %eax,%ecx
+    cmp %rcx,%rax
+    jne .LwmBad
+    mov %eax,(%rdi)
+    jmp .LwmStep
+.LwmWrite64:
+    mov %rax,(%rdi)
+    jmp .LwmStep
+.LwmRule:
+    mov %r8,152(%rsp)
+    mov %rdx,%rdi
+    mov (%r13,%r9,8),%rsi
+    mov (%r13,%r10,8),%rdx
+    mov (%r13,%r11,8),%rcx
+    call *144(%rsp)
+    mov 152(%rsp),%r8
+    jmp .LwmStore
+.LwmEq:
+    mov (%r13,%r9,8),%rax
+    cmp (%r13,%r10,8),%rax
+    je .LwmJump
+    jmp .LwmStep
+.LwmNe:
+    mov (%r13,%r9,8),%rax
+    cmp (%r13,%r10,8),%rax
+    jne .LwmJump
+    jmp .LwmStep
+.LwmLt:
+    mov (%r13,%r9,8),%rax
+    cmp (%r13,%r10,8),%rax
+    jb .LwmJump
+    jmp .LwmStep
+.LwmJump:
+    cmp $65535,%rdx
+    ja .LwmBad
+    mov %rdx,%rbx
+    jmp .LwmStep
+.LwmAddi:
+    mov (%r13,%r9,8),%rax
+    movslq %edx,%rdx
+    test %rdx,%rdx
+    js .LwmNegative
+    add %rdx,%rax
+    jc .LwmBad
+    jmp .LwmStore
+.LwmNegative:
+    neg %rdx
+    sub %rdx,%rax
+    jc .LwmBad
+.LwmStore:
+    mov %rax,(%r13,%r8,8)
+    jmp .LwmStep
+.LwmHalt:
+    mov (%r13,%r9,8),%rax
+    xor %edx,%edx
+    jmp .LwmReturn
+.LwmFuel:
+    xor %eax,%eax
+    mov $1,%edx
+    jmp .LwmReturn
+.LwmBad:
+    xor %eax,%eax
+    mov $2,%edx
+.LwmReturn:
+    add $160,%rsp
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %rbx
+    ret
+# Address resolution: return RDI=address or null and RSI=descriptor.
+# Preserves machine operand index registers (r8..r11).
+.LwmAddress:
+    xor %edi,%edi
+    cmp %r15,%rdx
+    jae .LwmAddressDone
+    mov %rdx,%rsi
+    shl $5,%rsi
+    add %r14,%rsi
+    mov (%r13,%r9,8),%rax
+    cmp 8(%rsi),%rax
+    jae .LwmAddressDone
+    imul 16(%rsi),%rax
+    add 0(%rsi),%rax
+    mov %rax,%rdi
+.LwmAddressDone:
+    ret
+.size ailig_word_machine_v1,.-ailig_word_machine_v1
+#endif
+
 # Private temporary regions. The caller supplies the previous logical size.
 # Action 263 rounds both extents. A failed resize leaves the old mapping live.
 #ifndef TOKEN_ONLY

@@ -523,6 +523,16 @@ executam ações AILIG 271/119/127 no crescimento de tabelas e
 scanner CIR. Permanecem o lowering de regiões proprietárias na
 linguagem, iteração com estado de memória composto e os três
 percursos completos. Ver [contratos nativos](bootstrap/native-runtime-contracts.md).
+A máquina de palavras v1 executa planos AILIG finitos com 16
+registradores privados e grants de regiões u32/u64. A ação 16
+de graph.main contém a validação de CSR e DFS completas. O
+leitor Linux usa esse plano em layout_validate_tokens e
+layout_process_cir; os grafos memory 0.4 de layout_freestanding_source
+e layout_process_cir também usam o plano com scratch em pilha.
+A coordenação de grafos não é mais um loop C nativo. O executor
+não permite realocação durante o plano nem substitui lowering
+geral de memória da linguagem. Próxima frente: efeitos de região
+e materialização de AILTOK01/árvore JSON, preservando propriedade.
 Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

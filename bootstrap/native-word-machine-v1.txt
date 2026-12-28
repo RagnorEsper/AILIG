@@ -1,0 +1,37 @@
+M10-B/C/D — bounded multi-region word machine, 2026-12-27
+Base fef0dfc59e03c303d2324413d89b578d7d06a4a4
+Pinned M9 package SHA256:
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+All five readers SHA256:
+3f82bb24e7e6a7eb947527bd5aa70fa35656d5049b2777d91167cb894838390f
+M9 prepare inputs and from_m9.sh PASS, including two clean rebuilds
+of stages 2 and 3; stage1 and all four successors byte-identical.
+graph.ailig now includes PC selector and 111 instruction words,
+action 16. Graph CIR and assembly match between pinned M9 and all
+native passes; remaining five scalar components and 17 storage
+helpers preserved. No new general CIR memory opcode.
+Word machine runtime: 16 private scalar registers, <=8 grants,
+u32/u64 indexed regions, no raw addressing in plan; bounds,
+overflow, permissions, overlap and fuel checked.
+Native graph walk uses PC 0 CSR validation and PC 29 DFS.
+Actual paths in scopes.c/check_cir.inc use graph_walk; memory.inc
+freestanding/CIR bounded CFG/call DAGs use stack-backed grants
+instead of native C closure loops. Portable remains independent.
+test_machine.c PASS: instructions, invalid progress/address/width,
+overlap (read-only allowed), fuel, guard page, 1500 random graphs
+compared with independent recursive oracle, malformed CSR/roots,
+4096-vertex chain, cycle and unreachable cases.
+audit_runtime PASS, including native JSON syntax, ten terminal
+traps, previous heap/region/fuel contracts and machine test.
+audit_composition PASS (full gate), including re-signed invalid
+graphs, calls, paths, ownership, branch and native execution.
+Output allocation-failure and arena tests PASS.
+audit_buffers --readers-only and check_reader_buffers on all five
+readers PASS; pinned M9 emitter incomplete.
+Inventory and normative matrix checks PASS.
+audit_host.sh exit 1: layout_freestanding_source,
+layout_process_cir, layout_validate_tokens only unresolved.
+Graph materialization, provenance, JSON tree, encoding and
+coordination remain partially C. Runtime has stable grants;
+resize inside plans and arbitrary typed loops are not implemented.
+No performance benchmarks and no third-party reproduction claim.
