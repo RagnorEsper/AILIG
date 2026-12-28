@@ -1214,6 +1214,73 @@ static int memory_semantic_plans(void) {
     if (got.status || got.value) return 141;
     return 0;
 }
+static uint64_t borrowed_meta(unsigned kind,unsigned heap,unsigned a,unsigned b,unsigned c) {
+    return kind|((uint64_t)heap<<8)|((uint64_t)a<<16)|((uint64_t)b<<32)|((uint64_t)c<<48);
+}
+static int borrowed_type_oracles(void) {
+    const unsigned missing=65535;
+    uint64_t metadata[]={borrowed_meta(13,0,missing,missing,missing),0,
+        borrowed_meta(1,1,2,missing,missing),0,
+        borrowed_meta(2,0,3,1,missing),0,borrowed_meta(3,0,3,missing,missing),0,
+        borrowed_meta(4,0,3,missing,missing),0,borrowed_meta(6,0,2,5,missing),0};
+    uint64_t types[8]={2,1};
+    const uint64_t expected[]={2,1,1,2,3,1,3,1};
+    uint32_t ordinals[6]={0};
+    struct ailig_word_region_v1 regions[]={{metadata,12,8,0},{types,8,8,1},{ordinals,6,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={6,2,1,1,1},.regions=regions,.region_count=3,
+        .fuel=2048,.program_action=115,.step=semantic_profile_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=515 || memcmp(types,expected,sizeof expected) || ordinals[1]!=1) return 145;
+    plan.initial[3]=5;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 146;
+    plan.initial[3]=1;plan.initial[2]=0;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 147;
+    types[0]=2;types[1]=2;types[2]=1;
+    metadata[0]=borrowed_meta(12,0,0,1,2);metadata[1]=3|(2<<8)|(2<<16);
+    plan.initial[0]=1;plan.initial[1]=3;plan.initial[2]=0;plan.initial[3]=0;plan.initial[4]=0;
+    got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=1 || types[3]!=2) return 148;
+    metadata[0]=borrowed_meta(12,0,0,0,2);got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 149;
+    metadata[0]=borrowed_meta(12,0,0,1,1);got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 150;
+    metadata[0]=borrowed_meta(7,0,2,2,missing);
+    got=ailig_word_machine_v1(&plan);if (got.status || got.value) return 151;
+    plan.initial[2]=2;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=1 || types[3]!=7) return 152;
+    uint32_t ports[]={0|(2<<16),2|(1<<16),1|(2<<16)};
+    const struct ailig_word_region_v1 edges[]={{ports,3,4,0},{types,4,8,0}};
+    plan=(struct ailig_word_plan_v1){.initial={3,4},.regions=edges,.region_count=2,
+        .fuel=256,.program_action=116,.step=ailig_graph_main};
+    got=ailig_word_machine_v1(&plan);if (got.status || got.value!=1) return 153;
+    ports[2]=0|(2<<16);got=ailig_word_machine_v1(&plan);if (got.status || got.value) return 154;
+    ports[2]=2|(2<<16);got=ailig_word_machine_v1(&plan);if (got.status || got.value) return 155;
+    ports[2]=4|(2<<16);got=ailig_word_machine_v1(&plan);if (got.status || got.value) return 156;
+    return 0;
+}
+static int borrowed_interface_oracles(void) {
+    /* All six signature shapes, a duplicate, an exported function not first. */
+    uint32_t meta[]={2|(1<<8)|(1<<16),2|(1<<8)|(2<<16),
+        2|(2<<8)|(1<<16),2|(2<<8)|(2<<16),3|(2<<8)|(1<<16),
+        3|(2<<8)|(2<<16),2|(2<<8)|(1<<16)};
+    uint32_t ids[10],functions[7],map[6]={0};
+    const uint32_t expected[]={1,2,3,7,8,9,10,11,12,13};
+    const uint32_t bindings[]={4,5,6,7,8|256,9,6};
+    const struct ailig_word_region_v1 regions[]={{meta,7,4,0},{ids,10,4,1},
+        {functions,7,4,1},{map,6,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={7,3,4},.regions=regions,
+        .region_count=4,.fuel=2048,.program_action=117,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=11 || memcmp(ids,expected,sizeof expected) ||
+        memcmp(functions,bindings,sizeof bindings)) return 157;
+    memset(map,0,sizeof map);plan.initial[1]=0;
+    got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=9 || ids[2]!=8 || ids[7]!=13 || functions[4]!=(6|256)) return 158;
+    memset(map,0,sizeof map);meta[0]=2|(7<<8)|(1<<16);
+    got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 159;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1236,8 +1303,10 @@ int main(int argc,char **argv) {
     if (!status) status=profile_emission_plans();
     if (!status) status=cir_encoding_plans();
     if (!status) status=memory_semantic_plans();
+    if (!status) status=borrowed_type_oracles();
+    if (!status) status=borrowed_interface_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

@@ -1282,6 +1282,81 @@ static int borrowed_signature(const struct borrowed_path *p) {
          (b->arity==3 && b->tags[1]==M4_REF && b->tags[2]==M4_NUM));
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Resolved operands are scalars; the AILIG plan owns the type table and
+   allocation ordinals across the entire block. No host pointer is passed. */
+static uint64_t borrowed_type_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==109) return ailig_declaration_body(35,a,b&255,b>>8,c);
+    return ailig_graph_main(action,a,b,c);
+}
+static int borrowed_type_block(struct borrowed_module *mod, unsigned f,
+                               struct borrowed_block *b,uint64_t *types) {
+    struct borrowed_path *p=&mod->paths[f];
+    struct m4 *m=&b->m;
+    uint64_t metadata[2*M4_MAX];
+    uint32_t allocations[M4_MAX]={0};
+    for (unsigned i=0;i<m->count;i++) {
+        struct m4_op *v=&m->ops[i];
+        if (!memory_identity(m,v,i,b->arity)) return 0;
+        unsigned a=65535,y=65535,z=65535;
+        uint64_t signature=0;
+        if (!strcmp(v->opcode,"const.value")) {
+            v->kind=M4_CONST;
+            if (*v->x) a=0;
+            if (*v->y) y=0;
+            if (*v->z) z=0;
+        } else {
+            a=v->first=m4_find(m,v->x,i);
+            v->second=m4_find(m,v->y,i);
+            if (*v->y) y=v->second;
+            if (*v->z) z=0;
+            size_t n=strlen(v->opcode);
+            v->kind=n==16 ? (unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8)) :
+                n==8 || n==9 ? (unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),(unsigned char)v->opcode[8],0,0) :
+                n==6 ? (unsigned)ailig_module_main(919,cir_word(v->opcode,6),n) : 0;
+            if (!strcmp(v->opcode,"call.memory")) {
+                unsigned callee=0;
+                while (callee<mod->count && strcmp(v->callee,mod->paths[callee].name)) callee++;
+                if (callee==mod->count || callee==f) return 0;
+                const struct borrowed_path *target=&mod->paths[callee];
+                v->argc=target->blocks[0].arity;
+                if (v->argc==3) z=v->third=m4_find(m,v->z,i);
+                v->kind=M4_CALL;v->callee_index=callee;
+                v->arg2tag=target->blocks[0].tags[1];v->result_tag=target->result_tag;
+                signature=v->argc|((uint64_t)v->arg2tag<<8)|((uint64_t)v->result_tag<<16);
+            }
+        }
+        if (!v->kind || v->kind>255) return 0;
+        metadata[2*i]=v->kind|((uint64_t)!!v->heap<<8)|
+            ((uint64_t)a<<16)|((uint64_t)y<<32)|((uint64_t)z<<48);
+        metadata[2*i+1]=signature;
+    }
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,2*m->count,8,0},{types,M4_MAX+2,8,1},{allocations,m->count,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,b->arity,p->unit|(p->boolean<<1),p->allocations,p->heap},
+        .regions=regions,.region_count=3,.fuel=192*(m->count+1),
+        .program_action=115,.step=borrowed_type_step
+    };
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    if (got.status || !got.value) return 0;
+    p->allocations=(unsigned)(got.value-1)&255;p->heap=(unsigned)(got.value-1)>>8;
+    for (unsigned i=0;i<m->count;i++) if (m->ops[i].kind==1) m->ops[i].allocation=allocations[i];
+    return 1;
+}
+static int borrowed_edge_types(const struct borrowed_block *next,const struct borrowed_edge *e,
+                               const uint64_t *types,unsigned count) {
+    uint32_t ports[PATH_PORTS];
+    for (unsigned i=0;i<e->arity;i++) ports[i]=e->slots[i]|(next->tags[i]<<16);
+    const struct ailig_word_region_v1 regions[]={{ports,e->arity,4,0},{types,count,8,0}};
+    const struct ailig_word_plan_v1 plan={.initial={e->arity,count},.regions=regions,
+        .region_count=2,.fuel=128,.program_action=116,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    return !got.status && got.value==1;
+}
+#endif
+
 static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
     struct borrowed_path *p=&mod->paths[f];
 
@@ -1302,6 +1377,9 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
         }
         b->base=slots; slots+=m->count+arity;
         if (slots>510) return 0;
+#ifdef AILIG_NATIVE_TEMP
+        if (!borrowed_type_block(mod,f,b,types)) return 0;
+#else
         for (unsigned i=0;i<m->count;i++) {
             struct m4_op *v=&m->ops[i];
             if (!m4_valid_name(v->id) || !strcmp(v->id,"param") ||
@@ -1352,6 +1430,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
             }
             if (!slot_store(types,i+arity,result)) return 0;
         }
+#endif
         if (b->count) {
             if (*m->result) return 0;
             if (b->count==2) {
@@ -1367,12 +1446,17 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
                 struct borrowed_block *next=&p->blocks[target];
                 if (next->arity<2 || next->arity>PATH_PORTS || e->arity!=next->arity) return 0;
                 e->target_index=target;
+#ifdef AILIG_NATIVE_TEMP
+                for (unsigned i=0;i<e->arity;i++) e->slots[i]=m4_find(m,e->args[i],m->count);
+                if (!borrowed_edge_types(next,e,types,m->count+arity)) return 0;
+#else
                 for (unsigned i=0;i<e->arity;i++) {
                     e->slots[i]=m4_find(m,e->args[i],m->count);
                     if (e->slots[i]>=m->count+arity || ailig_slot_read(types,e->slots[i])!=next->tags[i]) return 0;
                     if (next->tags[i]==M4_REF)
                         for (unsigned q=0;q<i;q++) if (e->slots[q]==e->slots[i]) return 0;
                 }
+#endif
             }
         } else {
             m->ret=m4_find(m,m->result,m->count);
@@ -1783,6 +1867,55 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
     discard_json(&body);
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* The signature plan assigns unique descriptor ordinals and export flags.
+   The adapter only builds/hash-seals each requested descriptor. */
+static void borrowed_interface(struct json_buf *api,const struct borrowed_module *mod,char hashes[][65]) {
+    uint32_t meta[PATH_SCHEMA_FUNCTIONS],descriptors[10],functions[PATH_SCHEMA_FUNCTIONS],map[6]={0};
+    struct cir_type types[10]={0};
+    const struct cir_type *sorted[10];
+    for (unsigned i=0;i<mod->count;i++) {
+        const struct borrowed_path *p=&mod->paths[i];
+        meta[i]=p->blocks[0].arity|(p->blocks[0].tags[1]<<8)|(p->result_tag<<16);
+    }
+    const struct ailig_word_region_v1 regions[]={{meta,mod->count,4,0},
+        {descriptors,10,4,1},{functions,mod->count,4,1},{map,6,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mod->count,mod->unit|(mod->boolean<<1),mod->entry},
+        .regions=regions,.region_count=4,.fuel=128*(mod->count+1),
+        .program_action=117,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value<3 || got.value>11) {api->error=-2;return;}
+    unsigned count=(unsigned)got.value-1;
+    const char *const primitive[]={NULL,M4_U,M4_R,M4_V,NULL,NULL,NULL,M4_B};
+    for (unsigned i=0;i<count;i++) {
+        unsigned d=descriptors[i];
+        struct cir_type *t=&types[i];
+        sorted[i]=t;type_begin(&t->json,DOC_MEMORY);
+        if (d<8 && primitive[d]) {
+            emit_fnode(&t->json,78,primitive[d]);
+            type_end(t);memcpy(hashes[d],t->hash,65);
+        } else if (d>=8 && d<14) {
+            unsigned shape=(d-8)/2,returns=(d-8)%2;
+            const char *result=returns ? M4_R : M4_U;
+            if (shape==2) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,result);
+            else emit_fnode(&t->json,79,M4_R,shape==1 ? M4_R : M4_U,result);
+            type_end(t);
+        } else {api->error=-2;goto done;}
+        if (t->json.error) {api->error=t->json.error;goto done;}
+    }
+    emit_fnode(api,124);
+    for (unsigned i=0;i<mod->count;i++) {
+        unsigned slot=functions[i]&255;
+        if (slot>=count || (functions[i]>>8)>1) {api->error=-2;goto done;}
+        emit_fnode(api,125,i ? "," : "",functions[i]>>8 ? "true" : "false",mod->paths[i].name,types[slot].hash);
+    }
+    emit_fnode(api,126,mod->module);
+    finish_interface(api,DOC_MEMORY,sorted,count);
+done:
+    for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
+}
+#endif
+
 static void borrowed_encode(struct json_buf *out,const struct borrowed_module *mod,int source) {
     char hashes[8][65]={{0}};
     struct json_buf api={0};
@@ -1792,6 +1925,9 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
         emit_fnode(out,70);
         if (mod->unit) emit_fnode(out,69);
     } else {
+#ifdef AILIG_NATIVE_TEMP
+        borrowed_interface(&api,mod,hashes);
+#else
         struct cir_type types[10]={0};
         const struct cir_type *sorted[10];
         struct cir_type *signatures[3][2]={{0}};
@@ -1826,6 +1962,7 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
         emit_fnode(&api,126,mod->module);
         finish_interface(&api,DOC_MEMORY,sorted,count);
         for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
+#endif
         emit_fnode(out,8);
     }
     for (unsigned i=0;i<mod->count;i++) {

@@ -1191,6 +1191,102 @@ def record_layout_plan():
     return p
 
 
+def borrowed_type_plan():
+    # n, arity, unit|boolean<<1, prior allocations, prior heap count.
+    # Two u64s per op: kind/heap/left/right/third, then call shape.
+    # Missing operand=65535. Types and allocation ordinals are writable.
+    p=Plan()
+    n,arity,flags,alloc,heap,i,at,meta,kind,a,b,c,x,y,z,tmp=range(16)
+    p.set(i,0);p.set(at,0)
+    p.mark("op");p.eq(i,n,"done");p.read(meta,at,0);p.mask(kind,meta,255)
+    p.shr(a,meta,16);p.mask(a,a,65535);p.shr(b,meta,32);p.mask(b,b,65535)
+    p.shr(c,meta,48);p.add(z,i,arity);p.set(tmp,13);p.eq(kind,tmp,"constant")
+    p.lt(a,z,"left");p.jmp("bad")
+    p.mark("left");p.read(x,a,1);p.set(tmp,65535);p.eq(b,tmp,"absent")
+    p.lt(b,z,"right");p.jmp("bad")
+    p.mark("right");p.read(y,b,1);p.jmp("class")
+    p.mark("absent");p.set(y,0)
+    p.mark("class");p.set(tmp,12);p.eq(kind,tmp,"call")
+    p.set(tmp,6);p.lt(kind,tmp,"memory");p.set(tmp,11);p.lt(tmp,kind,"bad")
+    p.set(tmp,1);p.ne(x,tmp,"bad");p.ne(y,tmp,"bad")
+    p.set(tmp,6);p.eq(kind,tmp,"num");p.mask(tmp,flags,2);p.set(x,0);p.eq(tmp,x,"bad")
+    p.set(x,7);p.jmp("result")
+    p.mark("memory");p.set(tmp,1);p.eq(kind,tmp,"allocate")
+    p.set(tmp,4);p.eq(kind,tmp,"release")
+    p.set(tmp,2);p.eq(kind,tmp,"effect");p.set(tmp,3);p.ne(kind,tmp,"bad")
+    p.mark("effect");p.rule(x,x,y,105);p.set(tmp,1);p.op(9,x,kind,x,tmp,109)
+    p.set(tmp,1);p.eq(x,tmp,"result");p.set(tmp,3);p.ne(x,tmp,"bad")
+    p.jmp("unit")
+    p.mark("allocate");p.set(tmp,1);p.ne(x,tmp,"bad");p.set(tmp,0);p.ne(y,tmp,"bad")
+    p.set(tmp,65535);p.ne(c,tmp,"bad");p.set(tmp,5);p.eq(alloc,tmp,"bad")
+    p.write(i,alloc,2);p.inc(alloc,alloc);p.shr(tmp,meta,8);p.mask(tmp,tmp,1)
+    p.add(heap,heap,tmp);p.set(x,2);p.jmp("result")
+    p.mark("release");p.set(tmp,2);p.ne(x,tmp,"bad");p.set(tmp,0);p.ne(y,tmp,"bad")
+    p.set(tmp,65535);p.ne(c,tmp,"bad");p.set(x,3)
+    p.mark("unit");p.mask(tmp,flags,1);p.set(y,0);p.eq(tmp,y,"bad");p.jmp("result")
+    p.mark("call");p.set(tmp,2);p.ne(x,tmp,"bad");p.inc(tmp,at);p.read(meta,tmp,0)
+    p.shr(tmp,meta,8);p.mask(tmp,tmp,255);p.ne(y,tmp,"bad")
+    p.set(tmp,2);p.ne(y,tmp,"call_arity");p.eq(a,b,"bad")
+    p.mark("call_arity");p.mask(tmp,meta,255);p.set(x,3);p.eq(tmp,x,"call_third")
+    p.set(tmp,65535);p.ne(c,tmp,"bad");p.jmp("call_result")
+    p.mark("call_third");p.lt(c,z,"third");p.jmp("bad")
+    p.mark("third");p.read(x,c,1);p.set(tmp,1);p.ne(x,tmp,"bad")
+    p.mark("call_result");p.shr(x,meta,16);p.mask(x,x,255);p.jmp("result")
+    p.mark("constant");p.set(tmp,65535);p.ne(a,tmp,"bad");p.ne(b,tmp,"bad");p.ne(c,tmp,"bad")
+    p.mark("num");p.set(x,1)
+    p.mark("result");p.write(z,x,1);p.inc(i,i);p.inc(at,at,2);p.jmp("op")
+    p.mark("done");p.rule(x,alloc,heap,105);p.inc(x,x);p.halt(x)
+    p.mark("bad");p.set(x,0);p.halt(x)
+    return p
+
+
+def borrowed_edge_plan():
+    # arity, number of initialized slots; metadata slot|tag<<16.
+    p=Plan()
+    n,count,i,meta,slot,tag,actual,j,prior,tmp,z,one,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0)
+    p.mark("port");p.eq(i,n,"done");p.read(meta,i,0)
+    p.mask(slot,meta,65535);p.shr(tag,meta,16)
+    p.lt(slot,count,"check");p.jmp("bad")
+    p.mark("check");p.read(actual,slot,1);p.ne(actual,tag,"bad")
+    p.set(tmp,2);p.ne(tag,tmp,"next");p.set(j,0)
+    p.mark("prior");p.eq(j,i,"next");p.read(prior,j,0);p.mask(prior,prior,65535)
+    p.eq(slot,prior,"bad");p.inc(j,j);p.jmp("prior")
+    p.mark("next");p.inc(i,i);p.jmp("port")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_interface_plan():
+    # n, unit|boolean<<1, entry. Metadata arity/second/result bytes.
+    # Regions: descriptor IDs, function signature+export, six zeroed slots.
+    p=Plan()
+    n,flags,entry,count,i,meta,shape,returns,code,sig,desc,tmp,z,one,two,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(count,2)
+    p.write(z,one,1);p.write(one,two,1)
+    p.mask(tmp,flags,1);p.eq(tmp,z,"boolean");p.set(desc,3);p.write(count,desc,1);p.inc(count,count)
+    p.mark("boolean");p.mask(tmp,flags,2);p.eq(tmp,z,"start")
+    p.set(desc,7);p.write(count,desc,1);p.inc(count,count)
+    p.mark("start");p.set(i,0)
+    p.mark("function");p.eq(i,n,"done");p.read(meta,i,0);p.mask(tmp,meta,255)
+    p.set(desc,3);p.eq(tmp,desc,"triple");p.ne(tmp,two,"bad")
+    p.shr(tmp,meta,8);p.mask(tmp,tmp,255);p.set(shape,0)
+    p.eq(tmp,one,"result");p.ne(tmp,two,"bad");p.set(shape,1);p.jmp("result")
+    p.mark("triple");p.set(shape,2);p.shr(tmp,meta,8);p.mask(tmp,tmp,255);p.ne(tmp,two,"bad")
+    p.mark("result");p.shr(tmp,meta,16);p.mask(tmp,tmp,255);p.set(returns,0)
+    p.eq(tmp,one,"key");p.ne(tmp,two,"bad");p.set(returns,1)
+    p.mark("key");p.add(code,shape,shape);p.add(code,code,returns);p.read(sig,code,3)
+    p.ne(sig,z,"export");p.set(tmp,8);p.add(desc,code,tmp);p.write(count,desc,1)
+    p.inc(count,count);p.mov(sig,count);p.write(code,sig,3)
+    p.mark("export");p.set(tmp,0);p.ne(i,entry,"publish");p.set(tmp,1)
+    p.mark("publish");p.inc(sig,sig,-1);p.rule(sig,sig,tmp,105);p.write(i,sig,2)
+    p.inc(i,i);p.jmp("function")
+    p.mark("done");p.inc(count,count);p.halt(count)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1200,6 +1296,9 @@ def main():
     for name,plan,before in (("asmoperationplan",asm_operation_plan(),"fn asmrequest("),
                              ("asmtermplan",asm_term_plan(),"fn assemblysequence("),
                              ("bodyplan",body_plan(),"fn colorposition("),
+                             ("borrowededgeplan",borrowed_edge_plan(),"fn buffersequence("),
+                             ("borrowedinterfaceplan",borrowed_interface_plan(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
+                             ("borrowedtypeplan",borrowed_type_plan(),"fn buffersequence("),
                              ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
                              ("cirencodeplan",cir_encode_plan(),"fn cirshape("),

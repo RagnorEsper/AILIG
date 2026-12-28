@@ -771,6 +771,30 @@ layout_process_cir e layout_validate_tokens continuam na fila.
 Gate integral e reprodução independente ainda pendentes; sem
 benchmarks nesta etapa. Evidência: bootstrap/native-memory-policy.txt.
 
+
+
+## M10 — blocos emprestados e assinaturas (2026-12-28)
+
+Ações 115/116/117 de graph.ailig (119/24/61 instruções)
+controlam a evolução da tabela de tipos de blocos emprestados,
+checagem de operandos/chamadas e ordinais/contagem de alocações,
+compatibilidade de portas e ausência de aliases em arestas,
+deduplicação das seis formas de assinatura e seleção de export.
+O host fornece metadados de operandos resolvidos e descritores;
+a máquina escreve tipos, ordinais e vínculos de assinatura.
+A versão C portátil permanece como controle.
+
+Stage1 reconstruído do M9 real. 230 comparações CLI e 252 fontes
+mutadas (249 rejeitadas), oráculos diretos, composição, runtime,
+injeção de falhas e tokens raw aprovados. A ligação sem scopes.c
+confirma três imports C. Ainda restam materialização/ownership de
+descritores e regiões, coleta de metadados/CSR, cálculo de frames,
+acabamento de interfaces e coordenação dos efeitos freestanding.
+Priorizar o percurso integral de layout_freestanding_source antes
+de layout_process_cir e layout_validate_tokens; não maquiar imports
+com wrappers. Gate integral e reprodução independente pendentes.
+Sem benchmarks. Evidência: bootstrap/native-borrowed-types.txt.
+
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
