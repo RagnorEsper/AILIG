@@ -454,3 +454,14 @@ Usar o mesmo plano de CSR/DFS para as três rotas reais e manter
 o controle C portátil, sem mascarar dependências por wrappers.
 A materialização e transferência de propriedade exigem contratos
 adicionais. Não alegar lowering geral nem autonomia plena.
+
+## 2026-12-27 — Propriedade local aos planos
+
+V2 preserva ABI v1 e separa grants externos de regiões próprias.
+RESIZE/COUNT são operações genéricas, não primitivas específicas de
+grafo; seletor AILIG governa alocação e crescimento. Descritores
+privados, checagens de extents/alias, zero de novo intervalo e
+limpeza automática limitam efeitos; falhas de contrato são terminais.
+Não exportar ponteiros ou propriedade implicitamente. Transferência
+persistente exige novo contrato verificável; não esconder C em
+wrappers para simular independência. M10.1 permanece posterior.

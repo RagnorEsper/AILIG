@@ -525,14 +525,16 @@ linguagem, iteração com estado de memória composto e os três
 percursos completos. Ver [contratos nativos](bootstrap/native-runtime-contracts.md).
 A máquina de palavras v1 executa planos AILIG finitos com 16
 registradores privados e grants de regiões u32/u64. A ação 16
-de graph.main contém a validação de CSR e DFS completas. O
-leitor Linux usa esse plano em layout_validate_tokens e
-layout_process_cir; os grafos memory 0.4 de layout_freestanding_source
-e layout_process_cir também usam o plano com scratch em pilha.
-A coordenação de grafos não é mais um loop C nativo. O executor
-não permite realocação durante o plano nem substitui lowering
-geral de memória da linguagem. Próxima frente: efeitos de região
-e materialização de AILTOK01/árvore JSON, preservando propriedade.
+contém validação CSR e DFS. V2 amplia o executor com RESIZE/COUNT,
+regiões próprias privadas, grant de realocação e liberação automática.
+A ação 17 aloca cores compactadas e cresce a pilha DFS sob demanda;
+a ação 22 percorre raízes implícitas. Ações 18/19/20 materializam CSR
+de máscaras e ação 21 preenche intervalos de offsets. Os três
+layout_* usam partes destes planos, sem eliminar suas importações C.
+A propriedade só dura o plano: próxima frente é transferência
+segura e materialização persistente AILTOK01/árvore JSON por offsets,
+resolução de símbolos e lowering geral de efeitos tipados na CIR.
+A emissão completa ainda depende de C.
 Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

@@ -348,3 +348,23 @@ na materialização AILTOK01, árvore JSON, e estado/effects de
 região tipados. M10.1 depois; nenhum benchmark.
 Ver bootstrap/native-runtime-contracts.md e
 bootstrap/native-word-machine-v1.txt.
+
+## 2026-12-27 — M10-B/C/D: regiões próprias e materialização CSR
+
+Máquina de palavras v2 mantém compatibilidade v1 e adiciona
+RESIZE/COUNT com propriedade privada ao plano, grant explícito,
+preservação do prefixo, novo intervalo zerado e liberação automática
+em toda saída normal. Falha de recurso é status 3; violações do
+provedor/limpeza são terminais. Ação 17 aloca cores compactadas e
+cresce pilha DFS sob demanda; ação 22 usa raízes implícitas.
+Ações 18/19/20 materializam CSR de máscaras e ação 21 preenche
+intervalos delimitados de offsets. C não coordena mais a vida do
+scratch DFS no caminho nativo. Controle portátil permanece.
+Os três imports layout_freestanding_source, layout_process_cir e
+layout_validate_tokens ainda existem. Próxima frente: transferência
+segura de propriedade para registros AILTOK01 e árvore JSON
+persistentes, representação por offsets, resolução de símbolos,
+efeitos tipados e emissão. V2 não exporta propriedade nem prova
+lowering geral. Sem benchmarks; M10.1 posterior.
+Ver bootstrap/native-runtime-contracts.md e
+bootstrap/native-word-machine-v2.txt.

@@ -64,20 +64,6 @@ static void *temp_resize(void *p,size_t old,size_t size) {
 #endif
 }
 
-#ifdef AILIG_NATIVE_TEMP
-static void *workspace_borrow(struct ailig_region_v1 *owner,size_t count,size_t width) {
-    if (ailig_region_resize_v1(owner,count,width,ailig_temp_resize)) return NULL;
-    struct ailig_native_result_v1 loan=ailig_region_borrow_v1(owner,0,owner->bytes,owner->generation);
-    if (loan.status) __builtin_trap();
-    return (void *)(uintptr_t)loan.value;
-}
-
-static void workspace_release(struct ailig_region_v1 *owner) {
-    if (owner->borrowed && ailig_region_end_loan_v1(owner,owner->generation)) __builtin_trap();
-    if (ailig_region_resize_v1(owner,0,0,ailig_temp_resize)) __builtin_trap();
-}
-#endif
-
 static void temp_release(void *p, size_t size) {
     if (p && temp_resize(p,size,0)) {
 #ifdef AILIG_STANDALONE
@@ -255,9 +241,9 @@ uint64_t scope_get(struct scope *s, const char *name, size_t n) {
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
 #ifdef AILIG_NATIVE_TEMP
-/* The pure AILIG graph plan owns CSR validation, root scheduling, DFS,
-   color transitions and result selection. C provides only grants and the
-   two scratch-region lifetimes. The machine cannot index outside grants. */
+/* The pure AILIG graph plan owns CSR materialization, validation, root
+   scheduling and DFS. C provides grants; v2 owns dynamic scratch. The
+   machine cannot index outside grants. */
 static int graph_plan_check(struct ailig_word_plan_v1 *plan) {
     struct ailig_native_result_v1 checked=ailig_word_machine_v1(plan);
     return !checked.status && !checked.value;
@@ -275,39 +261,46 @@ static int graph_plan_walk(struct ailig_word_plan_v1 *plan,
     return walked.status || (walked.value!=0 && walked.value!=3 && walked.value!=4)
         ? -1 : (int)walked.value;
 }
-int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
-               size_t count, const uint32_t *roots) {
+static int graph_walk_mode(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
+                           size_t count, const uint32_t *roots,int all_roots) {
     if (!n || n>MAX_ITEMS || m>MAX_ITEMS || count>MAX_ITEMS) return -1;
-    struct ailig_word_region_v1 regions[5]={
-        {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
+    const struct ailig_word_region_v1 regions[5]={
+        {offsets,n+1,4,0},{edges,m,4,0},{roots,all_roots ? 0 : count,4,0},
+        {NULL,0,8,1},{NULL,0,8,1}
     };
-    struct ailig_word_plan_v1 plan={
-        .initial={n,m,count},.regions=regions,.region_count=3,
-        .fuel=8*(n+m+count+1)+32,.entry=0,.program_action=16,.step=ailig_graph_main
+    const struct ailig_word_plan_v1 plan={
+        .initial={n,m,count},.regions=regions,.region_count=5,
+        .fuel=80*(n+m+count+1)+64,.entry=0,.program_action=all_roots ? 22 : 17,.step=ailig_graph_main
     };
-    if (!graph_plan_check(&plan)) return -1;
-    struct ailig_region_v1 colors_owner={0}, stack_owner={0};
-    uint64_t *colors=workspace_borrow(&colors_owner,(n+31)/32,sizeof(uint64_t));
-    uint64_t *stack=workspace_borrow(&stack_owner,n,sizeof(uint64_t));
-    int result=colors && stack ? graph_plan_walk(&plan,regions,colors,stack) : -2;
-    workspace_release(&stack_owner);
-    workspace_release(&colors_owner);
-    return result;
+    /* Plan validates CSR first, allocates colors, grows DFS frames
+       on demand and releases its two owned grants on every exit. */
+    struct ailig_native_result_v1 walked=ailig_word_machine_v2(&plan,24,ailig_temp_resize);
+    if (walked.status==3) return -2;
+    return walked.status || (walked.value!=0 && walked.value!=3 && walked.value!=4)
+        ? -1 : (int)walked.value;
 }
 
-/* Existing bounded memory-CIR graph masks are materialized into CSR,
-   using stack grants. The same AILIG plan now verifies the freestanding
-   CFG and call DAG, without an extra heap dependency or closure loop. */
+int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
+               size_t count, const uint32_t *roots) {
+    return graph_walk_mode(n,offsets,m,edges,count,roots,0);
+}
+
+/* Materialize bounded masks into CSR with the AILIG plan (action 18).
+   Stack grants preserve the existing no-allocation memory-CIR path. */
 static int graph_small_mask(unsigned n,const unsigned *masks,int all_roots) {
     if (!n || n>8) return 0;
     uint32_t offsets[9],edges[64],roots[8];
-    size_t m=0,count=all_roots ? n : 1;
-    for (unsigned i=0;i<n;i++) {
-        offsets[i]=(uint32_t)m;roots[i]=i;
-        if (masks[i]>>n) return 0;
-        for (unsigned j=0;j<n;j++) if (masks[i]&(1u<<j)) edges[m++]=j;
-    }
-    offsets[n]=(uint32_t)m;
+    size_t count=all_roots ? n : 1;
+    const struct ailig_word_region_v1 materialize[4]={
+        {masks,n,4,0},{offsets,n+1,4,1},{edges,64,4,1},{roots,n,4,1}
+    };
+    const struct ailig_word_plan_v1 build={
+        .initial={n},.regions=materialize,.region_count=4,
+        .fuel=8*n*n+16*n+16,.program_action=18,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 packed=ailig_word_machine_v1(&build);
+    if (packed.status || packed.value>64) return 0;
+    size_t m=(size_t)packed.value;
     uint64_t colors[1]={0},stack[8]={0};
     struct ailig_word_region_v1 regions[5]={
         {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
@@ -317,6 +310,20 @@ static int graph_small_mask(unsigned n,const unsigned *masks,int all_roots) {
         .fuel=8*(n+m+count+1)+32,.entry=0,.program_action=16,.step=ailig_graph_main
     };
     return graph_plan_check(&plan) && graph_plan_walk(&plan,regions,colors,stack)==0;
+}
+
+/* Fill an authorized CSR range with a constant or its own indices.
+   No pointer-valued state is visible to the plan. */
+static int graph_fill(uint32_t *base,size_t count,size_t start,size_t end,
+                      uint32_t value,int indices) {
+    if (start>end || end>count) return 0;
+    const struct ailig_word_region_v1 region={base,count,4,1};
+    const struct ailig_word_plan_v1 plan={
+        .initial={start,end,value,(uint64_t)indices},.regions=&region,.region_count=1,
+        .fuel=8*(end-start)+4,.program_action=21,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 filled=ailig_word_machine_v1(&plan);
+    return !filled.status && !filled.value;
 }
 #else
 /* Packed two-bit colors and u64 frames use only genuine u64 cells. The
@@ -509,7 +516,13 @@ static int advance_row(struct records *r, size_t row) {
         if (!r->offsets) return -2;
         r->sealed = 1;
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (r->row<row && !graph_fill(r->offsets,r->ids->used+1,r->row+1,row+1,
+                                 (uint32_t)r->edge_count,0)) return -1;
+    r->row=row;
+#else
     while (r->row < row) ailig_cell32_write(r->offsets+(++r->row),(uint32_t)r->edge_count);
+#endif
     return 0;
 }
 
@@ -544,6 +557,10 @@ int records_walk(struct records *r, const char *const *names, const size_t *leng
     if (!n || count > MAX_ITEMS || (names && !lengths)) return -1;
     int status = advance_row(r, n);
     if (status) return status;
+#ifdef AILIG_NATIVE_TEMP
+    /* The AILIG plan derives all roots by index; no temporary array. */
+    if (!names) return graph_walk_mode(n,r->offsets,r->edge_count,r->edges,n,NULL,1);
+#endif
     if (!names) count = n;
     uint32_t *roots = count ? table_new(count,sizeof(*roots)) : NULL;
     if (count && !roots) return -2;

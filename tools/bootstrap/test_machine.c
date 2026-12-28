@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 extern int graph_walk(size_t,const uint32_t *,size_t,const uint32_t *,size_t,const uint32_t *);
@@ -97,6 +98,172 @@ static int machine(void) {
     return 0;
 }
 
+/* Force every successful resize to move, with dirty fresh bytes.
+   The runtime must preserve the prefix, zero newly exposed bytes,
+   and release every owned slot on all normal exits. */
+struct live_region { void *base;size_t size; };
+static struct live_region live[8];
+static unsigned allocations, releases, fail_at, peak, active, malicious;
+static void *alias;
+static void *resize_provider(void *base,size_t old,size_t size) {
+    unsigned slot=0;
+    if (base) {
+        for (;slot<8;slot++) if (live[slot].base==base) break;
+        if (slot==8 || live[slot].size!=old) abort();
+    } else {
+        if (old) abort();
+        for (;slot<8;slot++) if (!live[slot].base) break;
+        if (slot==8) abort();
+    }
+    if (size && malicious==1) return alias;
+    if (!size) {
+        if (!base) abort();
+        if (malicious==2) return base;
+        free(base);live[slot]=(struct live_region){0};--active;++releases;
+        return NULL;
+    }
+    if (++allocations==fail_at) return NULL;
+    void *next=malloc(size);
+    if (!next) abort();
+    memset(next,0xa5,size);
+    if (base) {memcpy(next,base,old<size?old:size);free(base);}
+    else {++active;if(active>peak)peak=active;}
+    live[slot]=(struct live_region){next,size};
+    return next;
+}
+static void reset_provider(unsigned fail) {
+    if (active) abort();
+    allocations=releases=peak=0;fail_at=fail;
+}
+static int dynamic_machine(void) {
+    struct ailig_word_region_v1 r[]={{NULL,0,8,1},{NULL,0,4,1}};
+    const struct ailig_word_region_v1 original[]={{NULL,0,8,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={
+        .initial={0,4,2,1,77,3},.regions=r,.region_count=2,
+        .fuel=32,.program_action=99,.step=step
+    };
+    const uint64_t plan[]={
+        INS(16,0,1,0,0,0),INS(8,0,0,4,0,0),INS(16,0,2,0,0,1),
+        INS(8,0,0,4,0,1),INS(16,0,3,0,0,0),INS(16,0,1,0,0,0),
+        INS(7,6,5,0,0,0),INS(7,7,0,0,0,0),INS(17,8,0,0,0,0),
+        INS(3,7,7,8,0,0),INS(3,7,7,6,0,0),INS(16,0,0,0,0,1),INS(14,0,7,0,0,0)
+    };
+    memcpy(program,plan,sizeof plan);
+    reset_provider(0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v2(&p,3,resize_provider);
+    if (got.status || got.value!=81 || active || allocations!=4 || releases!=2 ||
+        peak!=2 || memcmp(r,original,sizeof r)) return 30;
+    for (unsigned fail=1;fail<=4;fail++) {
+        reset_provider(fail);
+        got=ailig_word_machine_v2(&p,3,resize_provider);
+        if (got.status!=3 || got.value || active || allocations!=fail ||
+            memcmp(r,original,sizeof r)) return 31;
+    }
+    for (unsigned fuel=0;fuel<13;fuel++) {
+        reset_provider(0);p.fuel=fuel;
+        got=ailig_word_machine_v2(&p,3,resize_provider);
+        if (got.status!=1 || got.value || active || memcmp(r,original,sizeof r)) return 32;
+    }
+    p.fuel=32;
+    reset_provider(0);
+    program[4]=INS(7,6,5,0,0,1); /* OOB read after two allocations */
+    got=ailig_word_machine_v2(&p,3,resize_provider);
+    if (got.status!=2 || active || releases!=2) return 33;
+    memcpy(program,plan,sizeof plan);
+    reset_provider(0);
+    if (ailig_word_machine_v1(&p).status!=2 ||
+        ailig_word_machine_v2(&p,4,resize_provider).status!=2 ||
+        ailig_word_machine_v2(&p,3,NULL).status!=2 ||
+        ailig_word_machine_v2(&p,2,resize_provider).status!=2 || allocations) return 34;
+    uint64_t fixed=77;r[0]=(struct ailig_word_region_v1){&fixed,1,8,1};
+    if (ailig_word_machine_v2(&p,3,resize_provider).status!=2 || allocations) return 35;
+    r[0]=original[0];p.initial[1]=UINT64_MAX;
+    if (ailig_word_machine_v2(&p,3,resize_provider).status!=2 || allocations) return 36;
+    p.initial[1]=4;
+    /* Zero release + same extent are no-ops; explicit free revokes bounds. */
+    program[0]=INS(16,0,0,0,0,0);program[1]=INS(16,0,1,0,0,0);
+    program[2]=INS(16,0,1,0,0,0);program[3]=INS(16,0,0,0,0,0);
+    program[4]=INS(7,6,0,0,0,0);
+    reset_provider(0);
+    got=ailig_word_machine_v2(&p,3,resize_provider);
+    if (got.status!=2 || active || allocations!=1 || releases!=1) return 37;
+    /* Validate actual u32 write rejection and zero initialization. */
+    program[0]=INS(16,0,2,0,0,1);program[1]=INS(7,7,0,0,0,1);
+    program[2]=INS(14,0,7,0,0,0);
+    reset_provider(0);
+    got=ailig_word_machine_v2(&p,3,resize_provider);
+    if (got.status || got.value || active || releases!=1) return 38;
+    program[1]=INS(8,0,0,4,0,1);p.initial[4]=UINT64_MAX;
+    reset_provider(0);
+    got=ailig_word_machine_v2(&p,3,resize_provider);
+    if (got.status!=2 || active || releases!=1) return 39;
+    return 0;
+}
+
+/* Actual AILIG materialization: CSR arrays, fill ranges and implicit
+   roots from the graph selector, independent of the C controller. */
+static int materialization(void) {
+    uint32_t masks[8],off[9],edges[64],roots[8];
+    for (unsigned n=1;n<=8;n++) for (unsigned trial=0;trial<64;trial++) {
+        unsigned expected=0;
+        for (unsigned i=0;i<n;i++) masks[i]=((trial*17+i*13)^(trial>>1))&((1u<<n)-1);
+        memset(off,0xa5,sizeof off);memset(edges,0xa5,sizeof edges);memset(roots,0xa5,sizeof roots);
+        const struct ailig_word_region_v1 r[]={{masks,n,4,0},{off,n+1,4,1},
+                                                {edges,64,4,1},{roots,n,4,1}};
+        const struct ailig_word_plan_v1 p={.initial={n},.regions=r,.region_count=4,
+                       .fuel=8*n*n+16*n+16,.program_action=18,.step=ailig_graph_main};
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+        for (unsigned i=0;i<n;i++) {
+            if (off[i]!=expected || roots[i]!=i) return 40;
+            for (unsigned j=0;j<n;j++) if (masks[i]&(1u<<j)) {
+                if (edges[expected++]!=j) return 41;
+            }
+        }
+        if (got.status || got.value!=expected || off[n]!=expected) return 42;
+        masks[n-1]|=1u<<n;
+        got=ailig_word_machine_v1(&p);
+        if (got.status || got.value!=UINT64_MAX) return 43;
+    }
+    uint32_t data[12]={0};
+    const struct ailig_word_region_v1 fill={data,12,4,1};
+    struct ailig_word_plan_v1 p={.initial={2,9,17,0},.regions=&fill,.region_count=1,
+                                  .fuel=80,.program_action=21,.step=ailig_graph_main};
+    if (ailig_word_machine_v1(&p).status) return 44;
+    for (unsigned i=0;i<12;i++) if (data[i]!=(i>=2 && i<9 ? 17u : 0u)) return 45;
+    p.initial[3]=1;
+    if (ailig_word_machine_v1(&p).status) return 46;
+    for (unsigned i=0;i<12;i++) if (data[i]!=(i>=2 && i<9 ? i : 0u)) return 47;
+    /* All roots implicit; no third region allocation or root materialization. */
+    uint32_t offsets[]={0,1,1,1},adj[]={1};
+    const struct ailig_word_region_v1 graph[]={{offsets,4,4,0},{adj,1,4,0},
+                                    {NULL,0,4,0},{NULL,0,8,1},{NULL,0,8,1}};
+    p=(struct ailig_word_plan_v1){.initial={3,1,3},.regions=graph,.region_count=5,
+                                  .fuel=1024,.program_action=22,.step=ailig_graph_main};
+    reset_provider(0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v2(&p,24,resize_provider);
+    if (got.status || got.value || active || peak!=2) return 48;
+    adj[0]=0;reset_provider(0);
+    got=ailig_word_machine_v2(&p,24,resize_provider);
+    if (got.status || got.value!=3 || active) return 49;
+    adj[0]=3;reset_provider(0);
+    got=ailig_word_machine_v2(&p,24,resize_provider);
+    if (got.status || got.value!=UINT64_MAX || allocations) return 50;
+    return 0;
+}
+
+static int provider_trap(unsigned mode) {
+    struct rlimit core={0,0};
+    if (setrlimit(RLIMIT_CORE,&core)) return 97;
+    uint64_t fixed=7;
+    const struct ailig_word_region_v1 r[]={{NULL,0,8,1},{&fixed,1,8,0}};
+    const struct ailig_word_plan_v1 p={.initial={1},.regions=r,.region_count=2,
+                                  .fuel=8,.program_action=99,.step=step};
+    program[0]=INS(16,0,0,0,0,0);program[1]=INS(14,0,0,0,0,0);
+    malicious=mode;alias=&fixed;
+    (void)ailig_word_machine_v2(&p,1,resize_provider);
+    return 98; /* must trap rather than return with ambiguous ownership */
+}
+
 /* Independent recursive oracle exclusively for small test graphs. */
 static int visit(uint32_t u,const uint32_t *off,const uint32_t *edges,
                  unsigned char *color,unsigned *seen) {
@@ -162,10 +329,13 @@ static int graphs(void) {
         graph_walk(1,NULL,0,NULL,0,NULL)!=-1) return 28;
     return 0;
 }
-int main(void) {
+int main(int argc,char **argv) {
+    if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
+    if (!status) status=dynamic_machine();
+    if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2, owned growth/cleanup, CSR materialization, grants, 1500 independent graph cases and long chain");
     return status;
 }

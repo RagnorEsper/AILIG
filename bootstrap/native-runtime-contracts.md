@@ -195,10 +195,9 @@ completo (estruturas, encoding e opcodes) está em
   limites de arestas e raízes; PC 29 percorre o grafo (DFS),
   agenda raízes/arestas, controla cores e pilha, devolve 0/3/4.
   Ações 0–3 e 11–15 continuam governando as transições puras.
-- `graph_walk` nativo verifica antes de alocar scratch, concede duas
-  regiões próprias com empréstimos v1 e libera ambas em todos os
-  retornos normais. C não executa mais o laço de validação/DFS no
-  leitor Linux. No freestanding memory 0.4, grafos de até oito
+- O plano v1 permanece disponível para grants fixos. O percurso
+  dinâmico nativo usa agora a máquina v2 descrita abaixo. C não
+  executa mais o laço de validação/DFS no leitor Linux. No freestanding memory 0.4, grafos de até oito
   blocos e quatro funções usam a mesma máquina com scratch em
   pilha, eliminando também os dois fechamentos transitivos C
   do percurso nativo. O controle portátil conserva seu algoritmo.
@@ -208,13 +207,48 @@ completo (estruturas, encoding e opcodes) está em
   de 4.096 vértices. O gate de composição cobre CFGs, chamadas e
   rejeição canônica de ciclos e referências inválidas.
 
-**Limite:** trata-se de uma ABI de execução de planos, não do
-lowering arbitrário de laços da linguagem. As regiões permanecem
-estáveis durante um plano; não há alocação/resize dentro de RULE,
-transferência interprocedural de propriedade nem estado de tipos
-arbitrários. Materialização de CSR, resolução de símbolos, árvores
-JSON e emissão ainda incluem coordenação C. O leitor completo não
-liga sem scopes.c.
+**Limite v1:** regiões estáveis durante o plano; sem transferência
+interprocedural de propriedade ou estado de tipos arbitrários.
+
+## Máquina de palavras v2 — regiões próprias e materialização CSR
+
+`ailig_word_machine_v2` amplia o executor compartilhado sem alterar
+o ABI v1. O chamador seleciona por máscara regiões inicialmente vazias,
+graváveis, com largura fixa (4/8), e fornece grant explícito de resize.
+O opcode 16 RESIZE recebe a contagem do registrador a e o índice da
+região no imediato; zero libera. O opcode 17 COUNT lê a extensão.
+V1 rejeita ambos. O executor mantém views e descritores privados,
+resolve a dimensão via ação 567 e usa o serviço de regiões v1.
+O provedor deve preservar prefixo, manter alinhamento e respeitar a
+extensão; o executor zera o novo intervalo, inclusive após shrink.
+Sobreposição com frame privado, configuração, descritores, grants
+originais ou regiões vivas incompatíveis é violação de contrato.
+Status 3 indica falha de recurso; em toda saída normal (HALT, fuel,
+instrução inválida, falha de provedor) o executor libera as regiões
+próprias vivas. Violação do contrato de sucesso ou falha de liberação
+é terminal (UD2). Não há exportação de ponteiros nem de propriedade;
+grants externos continuam nas mãos do chamador.
+
+- A ação 17 de graph.main estende o plano DFS v1: após validar CSR,
+  aloca cores compactadas e cresce a pilha somente quando necessário,
+  com teto no número de vértices. C não aloca, empresta ou libera
+  esse scratch. A ação 22 percorre todas as raízes implicitamente,
+  sem vetor de índices.
+- A ação 18 materializa CSR de máscaras (ações puras 19/20);
+  a ação 21 preenche intervalos delimitados de offsets. O caminho
+  nativo de grafos pequenos e o preenchimento de linhas usam esses
+  planos; a referência portátil C continua independente.
+- Testes de realocação móvel, memória suja, preservação, limites,
+  falha por alocação, fuel, limpeza, grants e traps do provedor;
+  512 casos de materialização CSR, raízes implícitas e 1.500
+  grafos com oráculo independente.
+
+**Limite v2:** propriedade local ao plano, não exportável. Resolução
+de nomes, materialização persistente AILTOK01/árvore JSON, análise de
+proveniência e emissão ainda incluem C. Não é lowering geral de
+loops/efeitos tipados na CIR 0.4. O leitor não liga sem scopes.c.
+Próxima frente: transferência segura de propriedade e representação
+persistente por offsets, sem expor ponteiros ao plano.
 
 ## Fechamento
 

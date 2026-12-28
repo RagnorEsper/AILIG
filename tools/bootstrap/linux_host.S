@@ -1212,12 +1212,31 @@ ailig_byte_prefix_v1:
 .hidden ailig_word_machine_v1
 .type ailig_word_machine_v1,@function
 ailig_word_machine_v1:
+    xor %esi,%esi
+    xor %edx,%edx
+    xor %ecx,%ecx
+    jmp .LwmEntry
+.size ailig_word_machine_v1,.-ailig_word_machine_v1
+.globl ailig_word_machine_v2
+.hidden ailig_word_machine_v2
+.type ailig_word_machine_v2,@function
+ailig_word_machine_v2:
+    mov $1,%ecx
+.LwmEntry:
     push %rbx
     push %r12
     push %r13
     push %r14
     push %r15
-    sub $160,%rsp
+    sub $736,%rsp
+    # 0..127 registers; 128..152 original v1 control; 160 mask;
+    # 168 provider; 176 original region list; 184 v2 flag; 192/200
+    # saved result; 208/216 scratch; 224..479 private region views;
+    # 480..735 private owner descriptors.
+    mov %rsi,160(%rsp)
+    mov %rdx,168(%rsp)
+    mov %rcx,184(%rsp)
+    movq $0,216(%rsp)           # cleanup disabled until views initialized
     mov %rdi,%r12
     mov %rsp,%r13
     test %r12,%r12
@@ -1228,9 +1247,20 @@ ailig_word_machine_v1:
     add $175,%rax
     jc .LwmBad
     mov 128(%r12),%r14
+    mov %r14,176(%rsp)
     mov 136(%r12),%r15
     cmp $8,%r15
     ja .LwmBad
+    mov %r15,%rcx
+    mov 160(%rsp),%rax
+    shr %cl,%rax
+    test %rax,%rax
+    jnz .LwmBad
+    cmpq $0,160(%rsp)
+    je .LwmMaskOK
+    cmpq $0,168(%rsp)
+    je .LwmBad
+.LwmMaskOK:
     mov 144(%r12),%rax
     mov %rax,128(%rsp)
     mov 152(%r12),%rbx
@@ -1269,6 +1299,15 @@ ailig_word_machine_v1:
 .LwmWidthOK:
     cmpq $1,24(%rdi)
     ja .LwmBad
+    bt %r8,160(%rsp)
+    jnc .LwmFixedInput
+    cmpq $1,24(%rdi)
+    jne .LwmBad
+    cmpq $0,0(%rdi)
+    jne .LwmBad
+    cmpq $0,8(%rdi)
+    jne .LwmBad
+.LwmFixedInput:
     mov 8(%rdi),%rax
     cmp $33554432,%rax
     ja .LwmBad
@@ -1287,6 +1326,13 @@ ailig_word_machine_v1:
     add %r9,%rax
     jc .LwmBad
     mov %rax,%r10                # inclusive end
+    # No granted interval may alias this machine's active frame.
+    cmp %r13,%r10
+    jb .LwmFrameOK
+    lea 783(%r13),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmFrameOK:
     cmpq $0,24(%rdi)
     je .LwmPairs
     # A writable grant must not cover the plan or region descriptors.
@@ -1335,6 +1381,18 @@ ailig_word_machine_v1:
     mov %r13,%rdi
     mov $16,%ecx
     rep movsq
+    # Copy views; the plan never changes the caller's descriptor table.
+    mov %r14,%rsi
+    lea 224(%rsp),%r14
+    mov %r14,%rdi
+    mov %r15,%rcx
+    shl $2,%rcx
+    rep movsq
+    lea 480(%rsp),%rdi
+    xor %eax,%eax
+    mov $32,%ecx
+    rep stosq
+    movq $1,216(%rsp)
 .LwmStep:
     cmpq $0,128(%rsp)
     je .LwmFuel
@@ -1394,6 +1452,12 @@ ailig_word_machine_v1:
     je .LwmHalt
     cmp $15,%eax
     je .LwmAddi
+    cmpq $0,184(%rsp)
+    je .LwmBad
+    cmp $16,%eax
+    je .LwmResize
+    cmp $17,%eax
+    je .LwmCount
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -1479,6 +1543,113 @@ ailig_word_machine_v1:
     ja .LwmBad
     mov %rdx,%rbx
     jmp .LwmStep
+# RESIZE checks authority and leaves ownership in the private table.
+# After successful provider call revalidate against all other grants,
+# caller control structures and our stack before exposing the new view.
+.LwmCount:
+    cmp %r15,%rdx
+    jae .LwmBad
+    shl $5,%rdx
+    mov 8(%r14,%rdx),%rax
+    jmp .LwmStore
+.LwmResize:
+    cmp %r15,%rdx
+    jae .LwmBad
+    bt %rdx,160(%rsp)
+    jnc .LwmBad
+    mov %rdx,208(%rsp)          # slot
+    shl $5,%rdx
+    lea 480(%r13,%rdx),%rdi
+    mov 8(%rdi),%rax
+    mov %rax,152(%rsp)          # previous bytes
+    mov (%r13,%r9,8),%rsi
+    mov 16(%r14,%rdx),%rdx
+    test %rsi,%rsi
+    jnz .LwmResizeCall
+    xor %edx,%edx
+.LwmResizeCall:
+    mov 168(%rsp),%rcx
+    call ailig_region_resize_v1
+    cmp $1,%rax
+    je .LwmAllocFail
+    test %rax,%rax
+    jnz .LwmBad
+    mov 208(%rsp),%r8
+    mov %r8,%rdx
+    shl $5,%rdx
+    lea 480(%r13,%rdx),%rsi
+    lea (%r14,%rdx),%rdi
+    mov 0(%rsi),%r9
+    mov 8(%rsi),%rax
+    mov %r9,0(%rdi)
+    xor %edx,%edx
+    divq 16(%rdi)
+    test %rdx,%rdx
+    jnz .LwmProviderTrap
+    mov %rax,8(%rdi)
+    mov 8(%rsi),%r10
+    test %r10,%r10
+    jz .LwmStep
+    dec %r10
+    add %r9,%r10               # inclusive end; region_resize checked wrap
+    cmp %r13,%r10
+    jb .LwmResizePlan
+    lea 783(%r13),%rax
+    cmp %r9,%rax
+    jae .LwmProviderTrap
+.LwmResizePlan:
+    cmp %r12,%r10
+    jb .LwmResizeDesc
+    lea 175(%r12),%rax
+    cmp %r9,%rax
+    jae .LwmProviderTrap
+.LwmResizeDesc:
+    mov 176(%rsp),%rcx
+    cmp %rcx,%r10
+    jb .LwmResizePairs
+    mov %r15,%rax
+    shl $5,%rax
+    lea -1(%rcx,%rax),%rax
+    cmp %r9,%rax
+    jae .LwmProviderTrap
+.LwmResizePairs:
+    xor %r11d,%r11d
+.LwmResizePair:
+    cmp %r15,%r11
+    je .LwmZeroTail
+    cmp %r8,%r11
+    je .LwmResizeNext
+    mov %r11,%rcx
+    shl $5,%rcx
+    add %r14,%rcx
+    mov 8(%rcx),%rax
+    test %rax,%rax
+    jz .LwmResizeNext
+    imul 16(%rcx),%rax
+    dec %rax
+    add 0(%rcx),%rax
+    cmp %r9,%rax
+    jb .LwmResizeNext
+    cmp 0(%rcx),%r10
+    jae .LwmProviderTrap
+.LwmResizeNext:
+    inc %r11
+    jmp .LwmResizePair
+.LwmZeroTail:
+    mov 8(%rsi),%rcx
+    sub 152(%rsp),%rcx
+    jbe .LwmStep
+    mov %r9,%rdi
+    add 152(%rsp),%rdi
+    xor %eax,%eax
+    rep stosb
+    jmp .LwmStep
+.LwmAllocFail:
+    xor %eax,%eax
+    mov $3,%edx
+    jmp .LwmReturn
+.LwmProviderTrap:
+    ud2
 .LwmAddi:
     mov (%r13,%r9,8),%rax
     movslq %edx,%rdx
@@ -1506,7 +1677,34 @@ ailig_word_machine_v1:
     xor %eax,%eax
     mov $2,%edx
 .LwmReturn:
-    add $160,%rsp
+    mov %rax,192(%rsp)
+    mov %rdx,200(%rsp)
+    cmpq $0,216(%rsp)
+    je .LwmRestore
+    xor %ebx,%ebx
+.LwmCleanup:
+    cmp %r15,%rbx
+    je .LwmRestore
+    bt %rbx,160(%rsp)
+    jnc .LwmCleanupNext
+    mov %rbx,%rdi
+    shl $5,%rdi
+    lea 480(%r13,%rdi),%rdi
+    cmpq $0,8(%rdi)
+    je .LwmCleanupNext
+    xor %esi,%esi
+    xor %edx,%edx
+    mov 168(%rsp),%rcx
+    call ailig_region_resize_v1
+    test %rax,%rax
+    jnz .LwmProviderTrap
+.LwmCleanupNext:
+    inc %rbx
+    jmp .LwmCleanup
+.LwmRestore:
+    mov 192(%rsp),%rax
+    mov 200(%rsp),%rdx
+    add $736,%rsp
     pop %r15
     pop %r14
     pop %r13
@@ -1530,7 +1728,7 @@ ailig_word_machine_v1:
     mov %rax,%rdi
 .LwmAddressDone:
     ret
-.size ailig_word_machine_v1,.-ailig_word_machine_v1
+.size ailig_word_machine_v2,.-ailig_word_machine_v2
 #endif
 
 # Private temporary regions. The caller supplies the previous logical size.

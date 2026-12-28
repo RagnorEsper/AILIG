@@ -40,3 +40,8 @@ A máquina de palavras v1 permite planos AILIG com estado composto,
 grants de regiões, fuel e controle de grafos completo na versão Linux.
 A materialização e análise de proveniência ainda mantêm C; nenhum
 dos três serviços layout_* foi removido. Não é lowering geral de loops.
+
+A máquina v2 executa regiões próprias com resize e limpeza automática,
+DFS de scratch dinâmico, raízes implícitas e materialização CSR de
+máscaras. Propriedade só local ao plano; persistência AILTOK01/JSON e
+emissão ainda dependem de C, com três imports layout_* remanescentes.

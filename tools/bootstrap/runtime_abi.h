@@ -67,4 +67,17 @@ _Static_assert(sizeof(struct ailig_word_region_v1)==32 &&
                offsetof(struct ailig_word_plan_v1,step)==168,"word plan ABI");
 struct ailig_native_result_v1 ailig_word_machine_v1(const struct ailig_word_plan_v1 *);
 
+/* V2 adds ephemeral owned regions. Bits in owned_mask select empty
+   writable slots, with fixed width; caller explicitly grants resize.
+   RESIZE(16): region[imm] extent = reg[a] elements, zero frees;
+   COUNT(17): d = current region[imm] element count. Only v2 permits
+   these opcodes; RESIZE requires an owned slot. Prefix is preserved,
+   newly exposed bytes zeroed. No raw addresses/loans escape the plan.
+   Status 3 means provider allocation failure. All live owned regions
+   are released on every normal exit (including invalid/fuel/failure).
+   Provider contract violations or inability to clean up trap terminally.
+   External writes are not rolled back. v1 ABI/semantics remain intact. */
+struct ailig_native_result_v1 ailig_word_machine_v2(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1);
+
 #endif
