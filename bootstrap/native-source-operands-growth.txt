@@ -1,0 +1,34 @@
+M10 — operandos, arestas e crescimento de descritores
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 1870d29e9754de9f3d8b23931cc5a076e7edf7ba9c85b95d86b86236f2d71b48
+
+124: materialização V4 de operandos (114 instruções).
+125/126: classificação de operação/perfil e chave exata.
+127: materialização V4 de arestas (65 instruções).
+128: crescimento geométrico limitado a 255 e orçamento de bytes.
+C mantém as operações de alocação e publicação de ponteiros.
+Perfil C portátil preservado; compilado com -Wall -Wextra -Werror.
+
+FAIL (intermediário): graph.ailig 1.069.527 bytes; stage1:
+  source exceeds 1 MiB
+FIX: compactar seletores gerados e guardar comentários no assembler;
+     palavras de instrução existentes preservadas. Guard de 1 MiB
+     no gerador; nenhum aumento do limite de entrada.
+PASS: graph.ailig final 792.457 bytes; stage1 recompilado;
+      seis módulos válidos e um ciclo rejeitado.
+
+PASS: 230 CLI; 252 mutações (249 rejeições); 630 variantes de
+      normalização/terminação (378 rejeições), status/stdout/stderr iguais.
+PASS: oráculos V4 de operandos, arestas, todas as transições de
+      capacidade alcançáveis, orçamento exato e insuficiente.
+PASS: runtime, 1566 casos JSON e 516 oráculos metadados, composição.
+PASS: memória M4 e registros M9, oito campos.
+PASS: 700 falhas token layout, 324 saída owned, 293 saída borrowed.
+PASS: tokens raw dez fluxos/status, zero imports.
+      SHA-256: 815a43b2c862485781fdadd923cf6844223b17ea7737750fa06b798ccda748e8
+AUDIT: três imports diretos ainda exigidos sem scopes.c:
+       layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Não é aceite integral M10; reprodução independente pendente.
+Sem benchmarks.

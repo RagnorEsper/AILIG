@@ -1398,6 +1398,80 @@ def source_delimiter_plan():
     return p
 
 
+def source_operation_plan():
+    # profile, opcode byte offset. Row bytes, writable m4_op, six field
+    # offsets (x,y,z,callee,heap,value). Header is already recognized.
+    # Return 1 for completion or array literal offset+1 for list reader.
+    p=Plan()
+    mode,pos,n,policy,seen,callee,kind,a,b,at,dest,lim,tmp,z,one,eight=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.count(n,0)
+    p.prefix(a,pos,eight,1);p.inc(at,pos,8);p.prefix(b,at,eight,1)
+    p.op(9,policy,a,b,mode,125);p.set(seen,0);p.set(callee,0);p.set(pos,0)
+    p.set(mode,2);p.set(tmp,2);p.eq(policy,tmp,"three");p.set(tmp,4);p.eq(policy,tmp,"three")
+    p.set(tmp,7);p.ne(policy,tmp,"scan")
+    p.mark("three");p.set(mode,3)
+    p.mark("scan");p.sub(tmp,n,pos);p.set(at,10);p.lt(tmp,at,"finish")
+    p.prefix(a,pos,eight,0);p.inc(at,pos,8);p.prefix(b,at,eight,0)
+    p.rule(kind,a,b,126)
+    p.set(tmp,5);p.eq(policy,tmp,"literal_only");p.set(tmp,6);p.eq(policy,tmp,"literal_only")
+    p.eq(kind,one,"source");p.set(tmp,2);p.eq(kind,tmp,"callee")
+    p.set(tmp,4);p.eq(kind,tmp,"heap");p.jmp("next")
+    p.mark("literal_only");p.set(tmp,3);p.ne(kind,tmp,"next");p.inc(at,pos,10)
+    p.set(tmp,6);p.eq(policy,tmp,"array");p.set(a,0);p.set(b,0)
+    p.mark("digit");p.eq(at,n,"number_end");p.read(tmp,at,0)
+    p.set(dest,48);p.lt(tmp,dest,"number_end");p.set(dest,57);p.lt(dest,tmp,"number_end")
+    p.set(dest,20);p.eq(b,dest,"bad");p.rule(dest,tmp,a,97);p.eq(dest,z,"bad")
+    p.rule(a,a,tmp,98);p.inc(b,b);p.inc(at,at);p.jmp("digit")
+    p.mark("number_end");p.eq(b,z,"bad");p.set(tmp,5);p.read(dest,tmp,2)
+    p.op(23,a=dest,b=a,c=eight,imm=1);p.halt(one)
+    p.mark("array");p.inc(at,at);p.halt(at)
+    p.mark("source");p.eq(seen,mode,"next");p.read(dest,seen,2);p.inc(seen,seen)
+    p.set(lim,79);p.jmp("copy")
+    p.mark("callee");p.ne(callee,z,"next");p.set(tmp,3);p.eq(policy,tmp,"callee_copy")
+    p.set(tmp,4);p.ne(policy,tmp,"next")
+    p.mark("callee_copy");p.set(callee,1);p.set(tmp,3);p.read(dest,tmp,2);p.set(lim,63)
+    p.mark("copy");p.inc(at,pos,10);p.set(a,0)
+    p.mark("char");p.eq(at,n,"bad");p.read(tmp,at,0);p.set(b,34);p.eq(tmp,b,"quote")
+    p.eq(a,lim,"bad");p.eq(tmp,z,"bad");p.write(dest,tmp,1)
+    p.inc(dest,dest);p.inc(at,at);p.inc(a,a);p.jmp("char")
+    p.mark("quote");p.eq(a,z,"bad");p.write(dest,z,1);p.mov(pos,at);p.jmp("next")
+    p.mark("heap");p.set(tmp,7);p.ne(policy,tmp,"next");p.set(tmp,4);p.read(dest,tmp,2)
+    p.op(22,a=dest,b=one,imm=1)
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("finish");p.set(tmp,5);p.eq(policy,tmp,"bad");p.set(tmp,6);p.eq(policy,tmp,"bad")
+    p.eq(seen,z,"bad");p.set(tmp,3);p.eq(policy,tmp,"call_required");p.set(tmp,4);p.ne(policy,tmp,"done")
+    p.mark("call_required");p.eq(callee,z,"bad")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def source_edge_plan():
+    # args offset, target offset, arity offset. All output bytes directly
+    # in the edge descriptor. Source follows the branch's JSON fragment.
+    p=Plan()
+    args,target,arity,n,pos,argc,at,a,b,tmp,dest,lim,z,one,eight,stage=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.count(n,0);p.set(pos,0);p.set(argc,0);p.set(stage,0)
+    p.mark("scan");p.eq(pos,n,"bad");p.read(tmp,pos,0);p.set(a,93);p.eq(tmp,a,"target")
+    p.sub(tmp,n,pos);p.set(a,10);p.lt(tmp,a,"next")
+    p.prefix(a,pos,eight,0);p.inc(at,pos,8);p.prefix(b,at,eight,0);p.rule(tmp,a,b,126)
+    p.ne(tmp,one,"next");p.set(tmp,3);p.eq(argc,tmp,"bad")
+    p.set(tmp,80);p.rule(dest,argc,tmp,111);p.add(dest,dest,args);p.inc(argc,argc)
+    p.inc(at,pos,10);p.set(lim,79);p.jmp("copy")
+    p.mark("target");p.inc(pos,pos)
+    p.mark("colon");p.eq(pos,n,"bad");p.read(tmp,pos,0);p.set(a,58);p.eq(tmp,a,"open");p.inc(pos,pos);p.jmp("colon")
+    p.mark("open");p.inc(pos,pos);p.eq(pos,n,"bad");p.read(tmp,pos,0);p.set(a,34);p.ne(tmp,a,"bad")
+    p.inc(at,pos);p.mov(dest,target);p.set(lim,63);p.set(stage,1)
+    p.mark("copy");p.set(a,0)
+    p.mark("char");p.eq(at,n,"bad");p.read(tmp,at,0);p.set(b,34);p.eq(tmp,b,"close")
+    p.eq(a,lim,"bad");p.eq(tmp,z,"bad");p.write(dest,tmp,1);p.inc(dest,dest);p.inc(at,at);p.inc(a,a);p.jmp("char")
+    p.mark("close");p.eq(a,z,"bad");p.write(dest,z,1);p.ne(stage,z,"done");p.mov(pos,at)
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("done");p.op(22,a=arity,b=argc,imm=1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1444,9 +1518,11 @@ def main():
                              ("scopeplan",symbols(),"fn tokenplan("),
                              ("signatureplan",signature_plan(),"fn tokenplan("),
                              ("sourcedelimiterplan",source_delimiter_plan(),"# BEGIN GENERATED SOURCEFINDPLAN"),
+                             ("sourceedgeplan",source_edge_plan(),"# BEGIN GENERATED SOURCEFINDPLAN"),
                              ("sourcefindplan",source_find_plan(),"fn sourcenumberplan("),
                              ("sourceindexplan",source_index_plan(),"# BEGIN GENERATED SOURCENUMBERPLAN"),
                              ("sourcenumberplan",source_number_plan(),"fn tokenplan("),
+                             ("sourceoperationplan",source_operation_plan(),"fn sourcerow("),
                              ("sourcescanplan",source_scan_plan(),"fn tokenplan("),
                              ("topologyplan",topology_plan(),"fn walkall(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
@@ -1457,6 +1533,8 @@ def main():
         else:
             first,last=source.split(before,1);last=before+last
         source=first+code+last
+    if len(source.encode("utf-8")) > 1048576:
+        raise SystemExit("bootstrap graph exceeds native 1 MiB source contract; compact or partition selectors")
     if args.check:
         if source!=original: raise SystemExit("index plans are stale")
     else:

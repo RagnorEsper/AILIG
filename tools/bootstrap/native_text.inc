@@ -133,7 +133,7 @@ extern void *ailig_temp_resize(void *,size_t,size_t);
 
 static uint64_t source_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch(action) {
-    case 94: case 95: case 96: case 99: case 100: return ailig_graph_main(action,a,b,c);
+    case 94: case 95: case 96: case 99: case 100: case 124: case 125: case 126: return ailig_graph_main(action,a,b,c);
     case 319: case 351: case 375: case 383: return ailig_module_main(action,a,b);
     case 97: return ailig_declaration_body(47,3,a,b,0); /* T_U64 */
     case 98: return ailig_declaration_body(49,a,b,0,0);

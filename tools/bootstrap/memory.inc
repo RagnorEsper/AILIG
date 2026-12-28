@@ -29,8 +29,12 @@ static const char *const m4_types[] = {"", "u64", "ref", "unit", "", "buf", "arr
 static int m4_copy(char *out, size_t cap, const char *s) {
     size_t n = strlen(s);
     if (!n || n >= cap) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    return source_copy_field(s,n,0,n,out);
+#else
     memcpy(out,s,n+1);
     return 1;
+#endif
 }
 
 static node m4_item(node array, unsigned i) {
@@ -172,6 +176,26 @@ static int m4_decode(struct m4 *m, node root) {
     return 1;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* AILIG materializes operands directly into the operation descriptor.
+   The only non-complete result is the start of an array literal, which
+   is consumed by the existing AILIG number-list plan. */
+static int source_operation(struct m4 *m,struct m4_op *v,const char *line,unsigned profile) {
+    size_t n=strlen(line);
+    const uint32_t offsets[]={offsetof(struct m4_op,x),offsetof(struct m4_op,y),
+        offsetof(struct m4_op,z),offsetof(struct m4_op,callee),offsetof(struct m4_op,heap),
+        offsetof(struct m4_op,value)};
+    const struct ailig_word_region_v1 regions[]={{line,n,1,0},{v,sizeof(*v),1,1},
+        {offsets,6,4,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={profile,offsetof(struct m4_op,opcode)},
+        .regions=regions,.region_count=4,.fuel=64*(n+1),.program_action=124,.step=source_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,8,ailig_temp_resize,&unused,3);
+    if (got.status || !got.value) return 0;
+    return got.value==1 || (profile==2 && got.value<=n && m4_literals(m,line+got.value-1));
+}
+#endif
+
 static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsigned count) {
     char *line=data;
     for (unsigned row=0;line;row++) {
@@ -208,6 +232,9 @@ static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsi
             if (m->count==M4_MAX) return 0;
             struct m4_op *v=&m->ops[m->count++];
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+#ifdef AILIG_NATIVE_TEMP
+            if (!source_operation(m,v,line,m->bytes ? 1 : m->array ? 2 : 0)) return 0;
+#else
             if (!strcmp(v->opcode,"call.memory")) {
                 const char *callee=source_find(line,"\"callee\":\"");
                 if (!callee || scan_fields(callee+10,"%63[^\"]",v->callee)!=1) return 0;
@@ -230,6 +257,7 @@ static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsi
             if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
             const char *y=source_find(x+10,"\"source\":\"");
             if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
+#endif
         }
         line=next;
     }
@@ -1073,12 +1101,22 @@ struct borrowed_module {
 /* An allocation failure leaves all previous owners intact. Only the
    initialized prefix of paths is released; no block pointers survive grow. */
 static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,struct borrowed_path *p) {
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t next=ailig_graph_main(128,PATH_STORAGE_BUDGET-mod->block_bytes,
+        p->count|((uint64_t)p->capacity<<8),sizeof(*p->blocks));
+    if (next==UINT64_MAX) {mod->oom=1;return NULL;}
+    if (!next || next>PATH_FRAME_BLOCKS) return NULL;
+    if (next!=p->capacity) {
+        unsigned cap=(unsigned)next;
+        size_t old=p->capacity*sizeof(*p->blocks),bytes=cap*sizeof(*p->blocks);
+#else
     if (p->count==PATH_FRAME_BLOCKS) return NULL;
     if (p->count==p->capacity) {
         unsigned cap=p->capacity ? 2*p->capacity : 1;
         if (cap>PATH_FRAME_BLOCKS) cap=PATH_FRAME_BLOCKS;
         size_t old=p->capacity*sizeof(*p->blocks),bytes=cap*sizeof(*p->blocks);
         if (bytes-old>PATH_STORAGE_BUDGET-mod->block_bytes) {mod->oom=1;return NULL;}
+#endif
         struct borrowed_block *blocks=p->capacity ? table_grow(p->blocks,p->capacity,cap,sizeof(*blocks)) :
             table_new(cap,sizeof(*blocks));
         if (!blocks) {mod->oom=1;return NULL;}
@@ -1115,6 +1153,16 @@ static unsigned borrowed_hash_tag(node root,const char *hash) {
 /* Extract only variable fields; canonical re-encoding checks punctuation,
    declared types and every unused/redundant field. */
 static int borrowed_source_edge(struct borrowed_edge *e,const char *line) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t n=strlen(line);
+    const struct ailig_word_region_v1 regions[]={{line,n,1,0},{e,sizeof(*e),1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={offsetof(struct borrowed_edge,args),
+        offsetof(struct borrowed_edge,target),offsetof(struct borrowed_edge,arity)},
+        .regions=regions,.region_count=3,.fuel=64*(n+1),.program_action=127,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+#else
     const char *end=source_char(line,']');
     if (!end) return 0;
     const char *x=line;
@@ -1125,6 +1173,7 @@ static int borrowed_source_edge(struct borrowed_edge *e,const char *line) {
     }
     const char *target=source_char(end,':');
     return target && scan_fields(target,":\"%63[^\"]",e->target)==1;
+#endif
 }
 
 static int borrowed_cir_edge(struct borrowed_edge *e,node args,const char *target) {
@@ -1179,6 +1228,9 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,const struct 
             if (b->m.count==M4_MAX) return 0;
             struct m4_op *v=&b->m.ops[b->m.count++];
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
+#ifdef AILIG_NATIVE_TEMP
+            if (!source_operation(&b->m,v,line,3)) return 0;
+#else
             if (!strcmp(v->opcode,"mem.alloc"))
                 v->heap=source_find(line,"\"storage\":\"heap\"")!=NULL;
             if (!strcmp(v->opcode,"call.memory")) {
@@ -1198,6 +1250,7 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,const struct 
                 const char *z=y ? source_find(y+10,"\"source\":\"") : NULL;
                 if (z && scan_fields(z+10,"%79[^\"]",v->z)!=1) return 0;
             }
+#endif
         } else if (b && (event==SRC_JUMP)) {
             b->count=1;
             if (!borrowed_source_edge(&b->edges[0],line+5)) return 0;

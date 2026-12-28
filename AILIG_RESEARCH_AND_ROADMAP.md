@@ -828,6 +828,33 @@ até ligar sem layout_freestanding_source; demais imports depois.
 Gate integral e reprodução independente pendentes. Sem benchmarks.
 Evidência: bootstrap/native-descriptor-csr-v4.txt.
 
+
+## M10 — operandos, arestas e capacidade: compactação do bootstrap
+
+Ações 124 (114 instruções) e 127 (65) materializam operandos
+e arestas de fonte diretamente nos descritores V4; ações 125/126
+classificam operações/chaves e 128 define crescimento limitado
+dos descritores borrowed. Extração de literais, referências,
+callee, heap, argumentos e destino sai dos laços C; lista de
+literais mantém o plano existente. O perfil C portátil é preservado.
+O host ainda possui/aloca regiões, coordena efeitos e emissão.
+
+Bloqueio real: graph.ailig atingiu 1.069.527 bytes e o stage1
+rejeitou a entrada acima de 1 MiB. Seletores gerados compactados,
+sem alteração das palavras de instrução preexistentes nem do
+limite do leitor. Fonte final: 792.457 bytes; guard no gerador.
+
+Stage1 reconstruído do M9 real; 1.112 comparações funcionais
+(230 CLI, 252 mutações, 630 normalização), oráculos de operandos,
+arestas e crescimento, runtime, composição, memória/registros,
+falhas de alocação e tokens raw aprovados. A ligação sem scopes.c
+ainda exige os três imports diretos. Próximo: ampliar a migração
+da travessia e materialização dos descritores, decodificação CIR,
+ownership e efeitos até eliminar layout_freestanding_source;
+depois layout_process_cir e layout_validate_tokens.
+Gate integral e reprodução independente pendentes; sem benchmarks.
+Evidência: bootstrap/native-source-operands-growth.txt.
+
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
