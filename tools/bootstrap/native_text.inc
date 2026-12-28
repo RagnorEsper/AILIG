@@ -143,6 +143,16 @@ static uint64_t source_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
 
 /* Return completed assignments, including a valid partial prefix. C
    applies only the granted offset/length pairs to the varargs destinations. */
+/* Input spans are computed by action 94. V4 copies and terminates each
+   field under a separate exact writable byte grant. */
+static int source_copy_field(const char *s,size_t n,size_t at,size_t len,char *out) {
+    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{out,len+1,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={at,len},.regions=regions,.region_count=3,
+        .fuel=32*(len+1),.program_action=122,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+}
 static int scan_fields(const char *s,const char *fmt,...) {
     size_t n=strlen(s),f=strlen(fmt);
     if (n>UINT32_MAX-1 || f>UINT32_MAX-1) return 0;
@@ -164,7 +174,7 @@ static int scan_fields(const char *s,const char *fmt,...) {
         size_t at=spans[2*i],len=spans[2*i+1];
         if (at>n || len>n-at || !len) {va_end(args);return 0;}
         char *out=va_arg(args,char *);
-        memcpy(out,s+at,len);out[len]=0;
+        if (!source_copy_field(s,n,at,len,out)) {va_end(args);return 0;}
     }
     va_end(args);
     return (int)assigned;
@@ -209,6 +219,14 @@ static __attribute__((unused)) size_t source_numbers(const char *s,unsigned coun
 /* Region ownership is transferred by AILIG only on full completion. */
 struct source_row { uint32_t start,length,kind; };
 _Static_assert(sizeof(struct source_row)==12,"source row grant");
+static int source_delimiters(char *s,size_t n,const struct source_row *rows,unsigned count,int restore) {
+    const struct ailig_word_region_v1 regions[]={{s,n,1,1},{rows,3*(size_t)count,4,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count,n,restore},.regions=regions,.region_count=3,
+        .fuel=32*(n+1),.program_action=123,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+}
 static int source_rows(const char *s,size_t n,struct ailig_region_v1 *owner) {
     uint64_t rows=source_match(s,n,"\n",1,1);
     if (!rows || rows==1) return -1;

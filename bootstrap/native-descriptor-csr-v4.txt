@@ -1,0 +1,41 @@
+M10 — descritores, CSR, frames e gravação de bytes V4
+2026-12-28
+Pacote M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+SHA-256 reader stage1:
+fc55794ad532fa3847471a0ede7ff28a7737e780b72649480192340f56cdd699
+
+Ações 118/119/120/121/122/123: 23/31/43/30/25/29 instruções.
+118: busca/contagem/compactação de chamadas nos descritores.
+119: CSR de blocos (contagem e preenchimento exatos).
+120: bases, frame, extensão heap e total de operações; escreve
+     bases diretamente no descritor através de V4.
+121: limites globais de blocos/operações e offsets CSR de funções.
+122: cópia de spans e terminação de campos em concessão de bytes.
+123: separação e restauração de delimitadores de fonte.
+Reuso de 110 para nomes estriados de funções/blocos/campos.
+C só possui e concede regiões, coordena efeitos e materializa dados
+ainda não migrados. Perfil portátil preservado.
+
+V4 host assembly: writable byte grants fixos; WRITE u8,
+WRITE_LE32(22) e WRITE_PREFIX(23) com largura exata 1–8.
+Mesmas regras V3 de controle, intervalos, alias, fuel e cleanup;
+V1–V3 conservam semântica; byte grants owned rejeitados.
+Sem truncamento nem store parcial em instrução inválida.
+Escritas anteriores não são transacionais.
+
+PASS — stage1 reconstruído e ligado a partir do M9 real.
+PASS — 230 comparações CLI de 46 fontes em cinco modos.
+PASS — 252 mutações (249 rejeições); 630 variantes de
+       normalização/terminação (378 rejeições); mesmos status/bytes.
+PASS — oráculos CSR/frame, limites globais, LE32/prefix/u8,
+       alias, truncamento, byte owned rejeitado, página protegida,
+       campo e delimitadores; V3 rejeita byte gravável.
+PASS — runtime, 1566 casos JSON, 516 metadados, composição.
+PASS — memória M4 e registros M9 incluindo oito campos.
+PASS — 700 falhas token layout, 324 saída owned, 293 saída borrowed.
+PASS — tokens raw: dez fluxos/status, zero imports.
+       SHA-256: 8093d690ab8d9e4d8e5aed6b45ddab8e86d41b4284452bebcd2dbdad03240e42.
+AUDIT — ligação sem scopes.c ainda exige layout_freestanding_source,
+       layout_process_cir e layout_validate_tokens.
+Gate integral e reprodução independente pendentes. Sem benchmarks.

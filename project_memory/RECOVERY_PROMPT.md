@@ -789,3 +789,34 @@ Priorizar o percurso integral de layout_freestanding_source antes
 de layout_process_cir e layout_validate_tokens; não maquiar imports
 com wrappers. Gate integral e reprodução independente pendentes.
 Sem benchmarks. Evidência: bootstrap/native-borrowed-types.txt.
+
+## M10 — descritores, CSR, frames e máquina V4 (2026-12-28)
+
+Ações 118–123 de graph.ailig (23/31/43/30/25/29 instruções)
+extraem arestas de chamada diretamente dos descritores, geram CSR
+dos blocos, calculam bases/frames/ABI heap, validam limites globais
+e offsets do grafo de funções, materializam campos textuais e
+separam/restauram delimitadores. Reutilização da ação 110 para
+nomes de funções, blocos e campos de projeção.
+
+Impedimento estrutural resolvido nesta frente: V3 só permite
+concessões de bytes de leitura. V4 acrescenta concessões fixas
+graváveis, WRITE u8, WRITE_LE32 e WRITE_PREFIX de 1–8 bytes,
+com limites exatos, rejeição de truncamento, alias e controle.
+V1–V3 preservadas; bytes owned ainda não admitidos. Instrução
+inválida não escreve parcialmente; escritas anteriores não são
+revertidas. O primitive host continua assembly, não um wrapper C.
+Frames agora escrevem bases nos próprios descritores via V4;
+scan_fields aplica spans sem memcpy e a orquestração de fonte
+não altera delimitadores em laços C. Alocação e propriedade
+dos descritores, vinculação de efeitos e emissão ainda no host.
+
+Stage1 reconstruído do M9 real. 1112 comparações (230 CLI,
+252 mutações e 630 normalização/terminação), oráculos V4 de
+limites/página protegida, runtime, composição, memória/registros,
+falhas de alocação e tokens raw aprovados. Três imports diretos
+permanecem. Próximo: usar V4 para materializar mais descritores
+m4/borrowed/projection, ownership e interface/efeitos freestanding,
+até ligar sem layout_freestanding_source; demais imports depois.
+Gate integral e reprodução independente pendentes. Sem benchmarks.
+Evidência: bootstrap/native-descriptor-csr-v4.txt.

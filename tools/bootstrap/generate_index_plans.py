@@ -1287,6 +1287,117 @@ def borrowed_interface_plan():
     return p
 
 
+def borrowed_call_scan():
+    # n, stride, kind offset, callee offset, function bound, emit flag.
+    # Direct byte grant of operations, exact u32 output grant when emitting.
+    p=Plan()
+    n,stride,kindoff,targetoff,limit,emit,i,base,at,kind,target,out,z,one,call,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(call,12);p.set(i,0);p.set(base,0);p.set(out,0)
+    p.mark("op");p.eq(i,n,"done");p.add(at,base,kindoff);p.op(19,kind,at,imm=0)
+    p.ne(kind,call,"next");p.add(at,base,targetoff);p.op(19,target,at,imm=0)
+    p.lt(target,limit,"edge");p.jmp("bad")
+    p.mark("edge");p.eq(emit,z,"count");p.write(out,target,1)
+    p.mark("count");p.inc(out,out)
+    p.mark("next");p.add(base,base,stride);p.inc(i,i);p.jmp("op")
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_cfg_plan():
+    # n,stride,edge-count offset,first target offset,edge stride,emit flag.
+    # Direct block descriptors; regions 1/2 are CSR offsets/destinations.
+    p=Plan()
+    n,stride,countoff,targetoff,edge_stride,emit,i,base,at,num,j,target,out,z,two,tmp=range(16)
+    p.set(z,0);p.set(two,2);p.set(i,0);p.set(base,0);p.set(out,0)
+    p.mark("block");p.eq(i,n,"finish");p.eq(emit,z,"read");p.write(i,out,1)
+    p.mark("read");p.add(at,base,countoff);p.op(19,num,at,imm=0);p.lt(two,num,"bad")
+    p.set(j,0);p.add(at,base,targetoff)
+    p.mark("edge");p.eq(j,num,"next");p.op(19,target,at,imm=0)
+    p.lt(target,n,"valid");p.jmp("bad")
+    p.mark("valid");p.eq(emit,z,"count");p.write(out,target,2)
+    p.mark("count");p.inc(out,out);p.add(at,at,edge_stride);p.inc(j,j);p.jmp("edge")
+    p.mark("next");p.add(base,base,stride);p.inc(i,i);p.jmp("block")
+    p.mark("finish");p.eq(emit,z,"done");p.write(n,out,1)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_frame_plan():
+    # n,stride,op-count offset,arity offset,allocations,heap,signature.
+    # signature bytes: module functions, entry arity, second tag, result.
+    # initial[7] is base-field offset; V4 writes bases in place.
+    # Region 1 returns storage base, frame length, total operations.
+    p=Plan()
+    n,stride,opoff,arityoff,alloc,heap,sig,baseoff,base,at,ops,arity,slots,total,z,tmp=range(16)
+    p.set(z,0);p.set(base,0);p.set(slots,0);p.set(total,0)
+    p.mark("block");p.eq(n,z,"heap");p.add(at,base,opoff);p.op(19,ops,at,imm=0)
+    p.add(at,base,arityoff);p.op(19,arity,at,imm=0)
+    p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
+    p.add(at,base,baseoff);p.op(22,a=at,b=slots,imm=0)
+    p.add(total,total,ops);p.add(slots,slots,ops);p.add(slots,slots,arity)
+    p.set(tmp,510);p.lt(tmp,slots,"bad");p.inc(n,n,-1);p.add(base,base,stride);p.jmp("block")
+    p.mark("heap");p.write(z,slots,1);p.add(slots,slots,alloc);p.eq(heap,z,"frame")
+    p.ne(alloc,heap,"bad");p.set(tmp,0x01010201);p.ne(sig,tmp,"bad");p.inc(slots,slots,3)
+    p.mark("frame");p.set(tmp,510);p.lt(tmp,slots,"bad");p.shr(slots,slots,1)
+    p.set(tmp,16);p.rule(slots,slots,tmp,111);p.inc(slots,slots,8)
+    p.set(tmp,1);p.write(tmp,slots,1);p.set(tmp,2);p.write(tmp,total,1);p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_module_csr():
+    # Three u32 fields per function: blocks, operations, calls.
+    # Publish CSR row offsets and total calls+1 after schema bounds checks.
+    p=Plan()
+    n,i,at,blocks,ops,calls,nb,no,nc,tmp,z,one,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(at,0);p.set(blocks,0);p.set(ops,0);p.set(calls,0)
+    p.mark("path");p.eq(i,n,"done");p.write(i,calls,1)
+    p.read(nb,at,0);p.inc(at,at);p.read(no,at,0);p.inc(at,at);p.read(nc,at,0);p.inc(at,at)
+    p.eq(nb,z,"bad");p.lt(no,nc,"bad");p.add(blocks,blocks,nb);p.add(ops,ops,no);p.add(calls,calls,nc)
+    p.set(tmp,4096);p.lt(tmp,blocks,"bad");p.set(tmp,10000);p.lt(tmp,ops,"bad");p.inc(i,i);p.jmp("path")
+    p.mark("done");p.write(n,calls,1);p.inc(calls,calls);p.halt(calls)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def descriptor_field_copy():
+    # start,len; bounded input bytes, writable output bytes len+1.
+    p=Plan()
+    start,n,limit,end,i,at,left,width,value,z,one,eight,tmp,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.set(i,0)
+    p.count(limit,0);p.add(end,start,n);p.lt(limit,end,"bad");p.eq(n,z,"bad")
+    p.count(tmp,1);p.inc(end,n);p.ne(tmp,end,"bad")
+    p.mark("copy");p.eq(i,n,"finish");p.sub(left,n,i);p.mov(width,left)
+    p.lt(eight,left,"wide");p.jmp("read")
+    p.mark("wide");p.mov(width,eight)
+    p.mark("read");p.add(at,start,i);p.prefix(value,at,width,0)
+    p.op(23,a=i,b=value,c=width,imm=1);p.add(i,i,width);p.jmp("copy")
+    p.mark("finish");p.write(n,z,1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def source_delimiter_plan():
+    # n rows, normalized byte count, restore flag. Region0 writable
+    # text excluding terminator; region1 row triples. Restore all NULs.
+    p=Plan()
+    n,length,mode,i,at,start,size,byte,z,one,lf,off,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(lf,10);p.set(i,0);p.set(off,0)
+    p.ne(mode,z,"restore")
+    p.mark("row");p.eq(i,n,"done");p.read(start,off,1);p.inc(off,off);p.read(size,off,1);p.inc(off,off,2)
+    p.lt(start,length,"end");p.jmp("bad")
+    p.mark("end");p.add(at,start,size);p.lt(at,length,"check");p.jmp("bad")
+    p.mark("check");p.read(byte,at,0);p.ne(byte,lf,"bad");p.write(at,z,0)
+    p.inc(i,i);p.jmp("row")
+    p.mark("restore");p.eq(i,length,"done");p.read(byte,i,0);p.ne(byte,z,"next");p.write(i,lf,0)
+    p.mark("next");p.inc(i,i);p.jmp("restore")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1296,12 +1407,17 @@ def main():
     for name,plan,before in (("asmoperationplan",asm_operation_plan(),"fn asmrequest("),
                              ("asmtermplan",asm_term_plan(),"fn assemblysequence("),
                              ("bodyplan",body_plan(),"fn colorposition("),
+                             ("borrowedcallscan",borrowed_call_scan(),"# BEGIN GENERATED BORROWEDEDGEPLAN"),
+                             ("borrowedcfgplan",borrowed_cfg_plan(),"# BEGIN GENERATED BORROWEDEDGEPLAN"),
                              ("borrowededgeplan",borrowed_edge_plan(),"fn buffersequence("),
+                             ("borrowedframeplan",borrowed_frame_plan(),"# BEGIN GENERATED BORROWEDINTERFACEPLAN"),
                              ("borrowedinterfaceplan",borrowed_interface_plan(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
+                             ("borrowedmodulecsr",borrowed_module_csr(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
                              ("borrowedtypeplan",borrowed_type_plan(),"fn buffersequence("),
                              ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
                              ("cirencodeplan",cir_encode_plan(),"fn cirshape("),
+                             ("descriptorfieldcopy",descriptor_field_copy(),"# BEGIN GENERATED EMISSIONPLAN"),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
                              ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
@@ -1327,6 +1443,7 @@ def main():
                              ("scheduleplan",schedule(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scopeplan",symbols(),"fn tokenplan("),
                              ("signatureplan",signature_plan(),"fn tokenplan("),
+                             ("sourcedelimiterplan",source_delimiter_plan(),"# BEGIN GENERATED SOURCEFINDPLAN"),
                              ("sourcefindplan",source_find_plan(),"fn sourcenumberplan("),
                              ("sourceindexplan",source_index_plan(),"# BEGIN GENERATED SOURCENUMBERPLAN"),
                              ("sourcenumberplan",source_number_plan(),"fn tokenplan("),

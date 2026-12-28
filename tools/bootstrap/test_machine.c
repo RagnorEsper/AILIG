@@ -1281,6 +1281,167 @@ static int borrowed_interface_oracles(void) {
     if (got.status || got.value) return 159;
     return 0;
 }
+static int descriptor_csr_oracles(void) {
+    /* Deliberately unaligned fields exercise LE32 byte grants rather than
+       the real host struct layout. Count pass must not write outputs. */
+    uint8_t ops[4][13]={{0}},blocks[3][25]={{0}};
+    const uint32_t kinds[]={12,3,12,12},targets[]={2,99,1,2};
+    for (unsigned i=0;i<4;i++) {
+        memcpy(ops[i]+1,&kinds[i],4);memcpy(ops[i]+7,&targets[i],4);
+    }
+    uint32_t edges[6],offsets[4],frame[6];
+    struct ailig_region_v1 unused={0};
+    struct ailig_word_region_v1 grants[]={{ops,sizeof ops,1,0},{NULL,0,4,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={.initial={4,13,1,7,3,0},.regions=grants,
+        .region_count=3,.fuel=512,.program_action=118,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value!=4) return 160;
+    grants[1]=(struct ailig_word_region_v1){edges,3,4,1};p.initial[5]=1;
+    got=ailig_word_machine_v3(&p,4,resize_provider,&unused,2);
+    const uint32_t call_expected[]={2,1,2};
+    if (got.status || got.value!=4 || memcmp(edges,call_expected,sizeof call_expected)) return 161;
+    p.initial[4]=2;got=ailig_word_machine_v3(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 162;
+    const uint32_t degrees[]={2,1,0},first[]={1,2,0},second[]={2,0,0};
+    for (unsigned i=0;i<3;i++) {
+        memcpy(blocks[i]+1,&degrees[i],4);memcpy(blocks[i]+7,&first[i],4);
+        memcpy(blocks[i]+15,&second[i],4);
+    }
+    struct ailig_word_region_v1 cfg[]={{blocks,sizeof blocks,1,0},{NULL,0,4,1},
+        {NULL,0,4,1},{NULL,0,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={3,25,1,7,8,0},.regions=cfg,
+        .region_count=4,.fuel=512,.program_action=119,.step=ailig_graph_main};
+    got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value!=4) return 163;
+    p.initial[5]=1;cfg[1]=(struct ailig_word_region_v1){offsets,4,4,1};
+    cfg[2]=(struct ailig_word_region_v1){edges,3,4,1};
+    got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    const uint32_t cfg_offsets[]={0,2,3,3},cfg_edges[]={1,2,2};
+    if (got.status || got.value!=4 || memcmp(offsets,cfg_offsets,sizeof cfg_offsets) ||
+        memcmp(edges,cfg_edges,sizeof cfg_edges)) return 164;
+    uint32_t wrong=3;memcpy(blocks[1]+7,&wrong,4);
+    got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 165;
+    const uint32_t arities[]={2,3,2},counts[]={3,2,0};
+    for (unsigned i=0;i<3;i++) {
+        memcpy(blocks[i]+1,&counts[i],4);memcpy(blocks[i]+7,&arities[i],4);
+    }
+    grants[0]=(struct ailig_word_region_v1){blocks,sizeof blocks,1,1};
+    grants[1]=(struct ailig_word_region_v1){frame,3,4,1};
+    p=(struct ailig_word_plan_v1){.initial={3,25,1,7,2,2,0x01010201,15},
+        .regions=grants,.region_count=3,.fuel=512,.program_action=120,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    const uint32_t expected_frame[]={12,136,5},bases[]={0,5,10};
+    if (got.status || got.value!=1 || memcmp(frame,expected_frame,sizeof expected_frame)) return 166;
+    for (unsigned i=0;i<3;i++) if (memcmp(blocks[i]+15,bases+i,4)) return 173;
+    p.initial[6]=0x01010202;got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 167;
+    p.initial[5]=0;got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || frame[1]!=120) return 168;
+    wrong=509;memcpy(blocks[0]+1,&wrong,4);
+    got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 169;
+    uint32_t rows[]={3,5,2,1,3,0,4092,9992,1};
+    const struct ailig_word_region_v1 rowgrants[]={{rows,9,4,0},{offsets,4,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={3},.regions=rowgrants,.region_count=2,
+        .fuel=256,.program_action=121,.step=ailig_graph_main};
+    got=ailig_word_machine_v1(&p);
+    const uint32_t expected_rows[]={0,2,2,3};
+    if (got.status || got.value!=4 || memcmp(offsets,expected_rows,sizeof offsets)) return 170;
+    rows[6]++;got=ailig_word_machine_v1(&p);if (got.status || got.value) return 171;
+    rows[6]--;rows[7]++;got=ailig_word_machine_v1(&p);if (got.status || got.value) return 172;
+    return 0;
+}
+static int byte_write_v4_oracles(void) {
+    uint8_t target[18],original[18];
+    memset(target,0x5a,sizeof target);memcpy(original,target,sizeof target);
+    struct ailig_word_region_v1 grants[]={{target+1,16,1,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={.initial={1,0x12345678,4},.regions=grants,.region_count=2,
+        .fuel=32,.program_action=99,.step=step};
+    struct ailig_region_v1 unused={0};
+    program[0]=INS(22,0,0,1,0,0);program[1]=INS(14,0,1,0,0,0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 174;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status || got.value!=0x12345678 || memcmp(target+2,"\x78\x56\x34\x12",4) ||
+        target[0]!=0x5a || target[6]!=0x5a) return 175;
+    memcpy(original,target,sizeof target);p.initial[0]=14;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 176;
+    p.initial[0]=0;p.initial[1]=UINT64_C(1)<<32;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 177;
+    p.initial[0]=8;p.initial[1]=UINT64_C(0x8877665544332211);p.initial[2]=8;
+    program[0]=INS(23,0,0,1,2,0);
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status || memcmp(target+9,"\x11\x22\x33\x44\x55\x66\x77\x88",8) || target[17]!=0x5a) return 178;
+    memcpy(original,target,sizeof target);p.initial[2]=7;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 179;
+    p.initial[2]=8;p.initial[0]=9;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 180;
+    program[0]=INS(8,0,0,1,0,0);p.initial[0]=0;p.initial[1]=256;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || memcmp(target,original,sizeof target)) return 181;
+    p.initial[1]=0xa5;got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status || target[1]!=0xa5) return 182;
+    grants[0].writable=0;got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    if (got.status!=2 || target[1]!=0xa5) return 183;
+    grants[0].writable=1;
+    struct ailig_word_region_v1 alias[]={{target+1,16,1,1},{target+2,2,1,0},{NULL,0,4,1}};
+    p.regions=alias;p.region_count=3;
+    got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status!=2) return 184;
+    /* Protected adjacent page: exact boundary write succeeds, crossing
+       fails without touching even the in-bounds prefix. */
+    long page=sysconf(_SC_PAGESIZE);
+    if (page<=0) return 189;
+    uint8_t *guard=mmap(NULL,2*(size_t)page,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if (guard==MAP_FAILED) return 189;
+    if (mprotect(guard+page,(size_t)page,PROT_NONE)) {munmap(guard,2*(size_t)page);return 189;}
+    uint8_t *tail=guard+page-8;
+    memset(tail,0x5a,8);
+    struct ailig_word_region_v1 guarded[]={{tail,8,1,1},{NULL,0,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={4,0x11223344},.regions=guarded,.region_count=2,
+        .fuel=32,.program_action=99,.step=step};
+    program[0]=INS(22,0,0,1,0,0);
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    int ok=!got.status && !memcmp(tail+4,"\x44\x33\x22\x11",4);
+    uint8_t snapshot[8];memcpy(snapshot,tail,8);p.initial[0]=5;
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    ok=ok && got.status==2 && !memcmp(snapshot,tail,8);
+    p.initial[0]=1;p.initial[1]=UINT64_MAX;p.initial[2]=8;program[0]=INS(23,0,0,1,2,0);
+    got=ailig_word_machine_v4(&p,2,resize_provider,&unused,1);
+    ok=ok && got.status==2 && !memcmp(snapshot,tail,8);
+    munmap(guard,2*(size_t)page);
+    if (!ok) return 190;
+    struct ailig_word_region_v1 owned_bytes[]={{NULL,0,1,1}};
+    p=(struct ailig_word_plan_v1){.regions=owned_bytes,.region_count=1,.fuel=32,
+        .program_action=99,.step=step};
+    got=ailig_word_machine_v4(&p,1,resize_provider,&unused,0);
+    if (got.status!=2 || unused.base) return 191;
+    const char text[]="prefix alpha_identifier tail";
+    char field[17]={0};
+    struct ailig_word_region_v1 copy[]={{text,sizeof text-1,1,0},{field,sizeof field,1,1},{NULL,0,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={7,16},.regions=copy,.region_count=3,
+        .fuel=512,.program_action=122,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || strcmp(field,"alpha_identifier")) return 185;
+    p.initial[0]=sizeof text-1;got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 186;
+    char lines[]="a\nbb\n";
+    const uint32_t rows[]={0,1,0,2,2,0};
+    struct ailig_word_region_v1 lines_grants[]={{lines,5,1,1},{rows,6,4,0},{NULL,0,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={2,5,0},.regions=lines_grants,.region_count=3,
+        .fuel=256,.program_action=123,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || memcmp(lines,"a\0bb\0",5)) return 187;
+    p.initial[2]=1;got=ailig_word_machine_v4(&p,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || strcmp(lines,"a\nbb\n")) return 188;
+    return 0;
+}
+
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1305,8 +1466,10 @@ int main(int argc,char **argv) {
     if (!status) status=memory_semantic_plans();
     if (!status) status=borrowed_type_oracles();
     if (!status) status=borrowed_interface_oracles();
+    if (!status) status=descriptor_csr_oracles();
+    if (!status) status=byte_write_v4_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy and delimiter oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

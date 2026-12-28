@@ -104,4 +104,14 @@ struct ailig_native_result_v1 ailig_word_machine_v3(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *,uint64_t);
 
+/* V4 preserves V3 and permits fixed writable byte grants (no owned byte
+   grants). WRITE(8) to width 1 checks u8. WRITE_LE32(22) writes a checked
+   u32 at byte index a. WRITE_PREFIX(23) writes value b at byte index a,
+   width reg[c] in 1..8, exact extent and no value truncation. Failed
+   instructions perform no partial store, but earlier writes remain.
+   All V3 control, interval, alias and ownership checks remain in force. */
+struct ailig_native_result_v1 ailig_word_machine_v4(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
+    struct ailig_region_v1 *,uint64_t);
+
 #endif

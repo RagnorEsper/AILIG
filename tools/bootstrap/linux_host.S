@@ -1167,6 +1167,13 @@ ailig_word_machine_v2:
 ailig_word_machine_v3:
     mov %rcx,%r9
     mov $2,%ecx
+    jmp .LwmEntry
+.globl ailig_word_machine_v4
+.hidden ailig_word_machine_v4
+.type ailig_word_machine_v4,@function
+ailig_word_machine_v4:
+    mov %rcx,%r9
+    mov $3,%ecx
 .LwmEntry:
     push %rbx
     push %r12
@@ -1178,11 +1185,11 @@ ailig_word_machine_v3:
     # 168 provider; 176 original region list; 184 v2 flag; 192/200
     # saved result; 208/216 scratch; 224..479 private region views;
     # 480..735 private owner descriptors; 736 output; 744 slot;
-    # 752 publish flag. Only v3 has a nonzero output pointer.
+    # 752 publish flag. V3/V4 have a nonzero output pointer.
     movq $0,736(%rsp)
     movq $0,752(%rsp)
     cmp $2,%ecx
-    jne .LwmEntryArgs
+    jb .LwmEntryArgs
     mov %r9,736(%rsp)
     mov %r8,744(%rsp)
 .LwmEntryArgs:
@@ -1215,7 +1222,7 @@ ailig_word_machine_v3:
     je .LwmBad
 .LwmMaskOK:
     cmpq $2,184(%rsp)
-    jne .LwmPreControl
+    jb .LwmPreControl
     mov 744(%rsp),%rax
     cmp %r15,%rax
     jae .LwmBad
@@ -1265,7 +1272,7 @@ ailig_word_machine_v3:
     add %r14,%rax
     jc .LwmBad
     cmpq $2,184(%rsp)
-    jne .LwmRegionStart
+    jb .LwmRegionStart
     mov 736(%rsp),%r9
     lea 31(%r9),%r10
     cmp %r14,%r10
@@ -1295,10 +1302,16 @@ ailig_word_machine_v3:
     cmp $8,%rcx
     je .LwmWidthOK
     cmpq $2,184(%rsp)
-    jne .LwmBad
+    jb .LwmBad
     cmp $1,%rcx
     jne .LwmBad
-    cmpq $0,24(%rdi)          # byte grants are read-only
+    # V3 byte grants remain read-only. V4 grants fixed writable bytes,
+    # but owned byte regions still require a separately versioned ABI.
+    bt %r8,160(%rsp)
+    jc .LwmBad
+    cmpq $3,184(%rsp)
+    je .LwmWidthOK
+    cmpq $0,24(%rdi)
     jne .LwmBad
 .LwmWidthOK:
     cmpq $1,24(%rdi)
@@ -1345,7 +1358,7 @@ ailig_word_machine_v3:
     jae .LwmBad
 .LwmFrameOK:
     cmpq $2,184(%rsp)
-    jne .LwmInputOutOK
+    jb .LwmInputOutOK
     mov 736(%rsp),%rax
     cmp %rax,%r10
     jb .LwmInputOutOK
@@ -1479,7 +1492,7 @@ ailig_word_machine_v3:
     cmp $17,%eax
     je .LwmCount
     cmpq $2,184(%rsp)
-    jne .LwmBad
+    jb .LwmBad
     cmp $18,%eax
     je .LwmPublish
     cmp $19,%eax
@@ -1488,6 +1501,12 @@ ailig_word_machine_v3:
     je .LwmReadPrefix
     cmp $21,%eax
     je .LwmPairPrefix
+    cmpq $3,184(%rsp)
+    jne .LwmBad
+    cmp $22,%eax
+    je .LwmWriteLE
+    cmp $23,%eax
+    je .LwmWritePrefix
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -1644,12 +1663,71 @@ ailig_word_machine_v3:
     cmpq $1,24(%rsi)
     jne .LwmBad
     mov (%r13,%r10,8),%rax
+    cmpq $1,16(%rsi)
+    je .LwmWriteByte
     cmpq $4,16(%rsi)
     jne .LwmWrite64
     mov %eax,%ecx
     cmp %rcx,%rax
     jne .LwmBad
     mov %eax,(%rdi)
+    jmp .LwmStep
+.LwmWriteByte:
+    cmp $255,%rax
+    ja .LwmBad
+    mov %al,(%rdi)
+    jmp .LwmStep
+# WRITE_LE32: byte index a, checked u32 value b, writable byte region.
+.LwmWriteLE:
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,24(%rsi)
+    jne .LwmBad
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    cmp $4,%rax
+    jb .LwmBad
+    mov (%r13,%r10,8),%rax
+    mov %eax,%ecx
+    cmp %rcx,%rax
+    jne .LwmBad
+    mov %eax,(%rdi)
+    jmp .LwmStep
+# WRITE_PREFIX: exact width c (1..8), value b; no partial/truncating store.
+.LwmWritePrefix:
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,24(%rsi)
+    jne .LwmBad
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    mov (%r13,%r11,8),%rdx
+    test %rdx,%rdx
+    jz .LwmBad
+    cmp $8,%rdx
+    ja .LwmBad
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    cmp %rdx,%rax
+    jb .LwmBad
+    mov (%r13,%r10,8),%rax
+    cmp $8,%rdx
+    je .LwmWritePrefixByte
+    lea (,%rdx,8),%rcx
+    mov %rax,%rsi
+    shr %cl,%rsi
+    test %rsi,%rsi
+    jnz .LwmBad
+.LwmWritePrefixByte:
+    mov %al,(%rdi)
+    shr $8,%rax
+    inc %rdi
+    dec %rdx
+    jnz .LwmWritePrefixByte
     jmp .LwmStep
 .LwmWrite64:
     mov %rax,(%rdi)
@@ -1754,7 +1832,7 @@ ailig_word_machine_v3:
     jae .LwmProviderTrap
 .LwmResizePairs:
     cmpq $2,184(%rsp)
-    jne .LwmResizeOutOK
+    jb .LwmResizeOutOK
     mov 736(%rsp),%rax
     cmp %rax,%r10
     jb .LwmResizeOutOK
@@ -1899,6 +1977,7 @@ ailig_word_machine_v3:
 .LwmAddressDone:
     ret
 .size ailig_word_machine_v3,.-ailig_word_machine_v3
+.size ailig_word_machine_v4,.-ailig_word_machine_v4
 #endif
 
 # Private temporary regions. The caller supplies the previous logical size.

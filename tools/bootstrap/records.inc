@@ -138,8 +138,8 @@ static int r_layout_check(struct r_layout *r,const struct projection *p,int outp
         if (!f->bytes || f->bytes>8) return 0;
         unsigned width=f->bytes;
         if (output) {
-            unsigned j=0;
-            while (j<p->in.count && strcmp(p->in.fields[j].value,f->value)) j++;
+            unsigned j=descriptor_name(p->in.fields[0].value,p->in.count,
+                sizeof(struct r_field),sizeof p->in.fields[0].value,f->value);
             if (j==p->in.count) return 0;
             f->index=j;width=p->in.fields[j].bytes;
         } else {
