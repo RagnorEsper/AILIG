@@ -847,3 +847,31 @@ Ordem de fechamento (não avançar M11 antes do M10):
 Cada import só é fechado por ligação real sem scopes.c.
 Gate integral e reprodução independente pendentes.
 Evidência: bootstrap/native-output-v5.txt.
+
+## M10 — extração de projeções e agenda M4 (2026-12-28)
+
+Ações 137 (121 instruções) e 138 (185): leitura da assinatura de
+registros e materialização do módulo, parâmetros, campos, tipos,
+identificadores e argumentos record.make diretamente no descritor
+privado, com duas concessões delimitadas e índice de linhas. Até oito
+campos por lado, terminadores e capacidades explícitos; re-encoding
+canônico permanece obrigatório. O caminho nativo não usa r_parse,
+scan_fields nem o laço C para extrair projeções.
+
+Ação 139 (156): parâmetros, tags e largura do bloco de entrada M4
+gravados diretamente no descritor. Ação 140 (41): agenda in-place
+das linhas M4, fixa os índices de operações e a contagem antes da
+materialização; sem contador/parser C após entry. Retornos M4 e
+borrowed usam o materializador de campos delimitados, sem varargs.
+Preservado o caminho C portátil; o adaptador nativo ainda vincula
+regiões, tipos de buffer, efeitos e emissão.
+
+graph.ailig: 989.623 bytes de 1.048.576 (58.953 disponíveis).
+Próxima frente estrutural: particionar ou compactar os seletores
+gerados antes de ultrapassar o contrato; manter o manifesto M9 e
+o gate de reprodução. Depois, completar a coordenação de descritores
+e efeitos/serialização, incluindo as rotas CIR, sem esconder imports
+atrás de wrappers. Auditoria de ligação ainda exige
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Nenhuma das três dependências está encerrada. Sem benchmarks.
+Evidência: bootstrap/native-source-projection.txt.

@@ -75,6 +75,7 @@ static unsigned source_row_kind(const char *line) {
 }
 #endif
 
+#ifndef AILIG_NATIVE_TEMP
 static char *source_next_row(char *data,char *line,const struct source_row *rows,unsigned count,unsigned row) {
 #ifdef AILIG_NATIVE_TEMP
     (void)line;
@@ -86,6 +87,8 @@ static char *source_next_row(char *data,char *line,const struct source_row *rows
     return next;
 #endif
 }
+
+#endif
 
 /* Scalar decimal parsing shares overflow checks with pure CIR. */
 static int m4_number(const char **at, uint64_t *value) {
@@ -207,15 +210,69 @@ static int source_operation(struct m4 *m,struct m4_op *v,const char *line,unsign
 }
 #endif
 
-static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsigned count) {
+#ifdef AILIG_NATIVE_TEMP
+static int memory_entry(struct m4 *m,const char *line,size_t n) {
+    const struct ailig_word_region_v1 regions[]={{line,n,1,0},{m,sizeof *m,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={
+        .initial={offsetof(struct m4,param),offsetof(struct m4,parameter),offsetof(struct m4,width),offsetof(struct m4,third)},
+        .regions=regions,.region_count=3,.fuel=64*(n+1),.program_action=139,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+}
+#endif
+
+#ifdef AILIG_NATIVE_TEMP
+static int memory_return(char *out,const char *line) {
+    const char *first=source_find(line,"\"source\":\"");
+    if (!first) return 0;
+    first+=10;
+    const char *end=source_char(first,'"');
+    return end && end>first && end-first<80 &&
+        source_copy_field(first,strlen(first),0,(size_t)(end-first),out);
+}
+static int m4_extract(struct m4 *m,char *data,struct source_row *rows,unsigned count) {
+    const struct ailig_word_region_v1 regions[]={{rows,(size_t)count*3,4,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count},.regions=regions,.region_count=2,
+        .fuel=64*((uint64_t)count+1),.program_action=140,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+    if (got.status || !got.value || got.value>M4_MAX+1) return 0;
+    m->count=(unsigned)got.value-1;
+    for (unsigned row=0;row<count;row++) {
+        unsigned request=rows[row].kind,event=request&255;
+        if (!event) continue;
+        const char *line=data+rows[row].start;
+        if (event==SRC_MODULE) {
+            if (!m4_copy(m->module,64,line+7)) return 0;
+        } else if (event==SRC_ARRAY) m->array=1;
+        else if (event==SRC_UNIT) m->unit=1;
+        else if (event==SRC_SPAN) {m->span=1;m->bytes=1;}
+        else if (event==SRC_BUF) {
+            m->bytes=source_find(line,"\"name\":\"u8\"")!=NULL;
+            const char *at=source_find(line,"\"length\":");
+            uint64_t length;
+            if (!at) return 0;
+            at+=9;
+            if (!m4_number(&at,&length) || !length || length>2147483647) return 0;
+            m->length=(unsigned)length;
+        } else if (event==SRC_ENTRY) {
+            if (!memory_entry(m,line,rows[row].length)) return 0;
+        } else if (event==SRC_LET) {
+            unsigned index=request>>8;
+            if (index>=m->count || !source_operation(m,&m->ops[index],line,m->bytes ? 1 : m->array ? 2 : 0)) return 0;
+        } else if (event==SRC_RETURN) {
+            if (!memory_return(m->result,line)) return 0;
+        } else return 0;
+    }
+    return m->parameter!=0 && m->result[0]!=0;
+}
+#else
+static int m4_extract(struct m4 *m,char *data,struct source_row *rows,unsigned count) {
     char *line=data;
     for (unsigned row=0;line;row++) {
         char *next=source_next_row(data,line,rows,count,row);
-#ifdef AILIG_NATIVE_TEMP
-        unsigned event=rows[row].kind;
-#else
         unsigned event=source_row_kind(line);
-#endif
         if (row==1 && scan_fields(line,"module %63s",m->module)!=1) return 0;
         if (event==SRC_ARRAY) m->array=1;
         if (event==SRC_UNIT) m->unit=1;
@@ -242,9 +299,6 @@ static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsi
                 return scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
             if (m->count==M4_MAX) return 0;
             struct m4_op *v=&m->ops[m->count++];
-#ifdef AILIG_NATIVE_TEMP
-            if (!source_operation(m,v,line,m->bytes ? 1 : m->array ? 2 : 0)) return 0;
-#else
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
             if (!strcmp(v->opcode,"call.memory")) {
                 const char *callee=source_find(line,"\"callee\":\"");
@@ -268,12 +322,12 @@ static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsi
             if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
             const char *y=source_find(x+10,"\"source\":\"");
             if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
-#endif
         }
         line=next;
     }
     return 0;
 }
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 /* Compare identifiers in bounded chunks. */
@@ -1264,7 +1318,7 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,struct source
             if (!f || !t || scan_fields(line,"branch {\"condition\":{\"source\":\"%79[^\"]",b->condition)!=1 ||
                 !borrowed_source_edge(&b->edges[1],f) || !borrowed_source_edge(&b->edges[0],t)) return 0;
         } else if (event==SRC_RETURN) {
-            if (scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",b->m.result)!=1) return 0;
+            if (!memory_return(b->m.result,line)) return 0;
         } else return 0;
     }
     return mod->count==mod->capacity;

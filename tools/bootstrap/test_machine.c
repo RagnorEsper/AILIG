@@ -1768,6 +1768,70 @@ static int json_text_arena_oracles(void) {
     reset_provider(0);
     return 0;
 }
+static int source_projection_oracles(void) {
+    /* An independent, intentionally unaligned descriptor and a complete
+       two-field projection; the ABI offsets are not inferred from C structs. */
+    const char signature[]="export fn main(arg:record<a:u8,b:u64>) -> record<c:u16,d:u8>";
+    uint8_t raw[1498]={0};uint8_t *desc=raw+1;raw[0]=raw[1497]=0xa5;
+    const struct ailig_word_region_v1 sig[]={{signature,sizeof signature-1,1,0},{desc,1496,1,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={64,128,812,800,1484,84},
+        .regions=sig,.region_count=3,.fuel=8192,.program_action=137,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || strcmp((char*)desc+64,"arg") ||
+        strcmp((char*)desc+128,"a") || strcmp((char*)desc+160,"u8") ||
+        strcmp((char*)desc+212,"b") || strcmp((char*)desc+844,"u16") ||
+        desc[800]!=2 || desc[1484]!=2 || raw[0]!=0xa5 || raw[1497]!=0xa5) return 241;
+    char text[]="ailig 0.4\nmodule native.copy\nprofile freestanding\nunused\nunused\n    let x:u8 = record.get a arg\n    let y:u64 = record.get b arg\n    let res:record<c:u16,d:u8> = record.make y x\n";
+    uint32_t rows[24]={0};unsigned count=0,start=0;
+    for (unsigned i=0;i<sizeof text-1;i++) if (text[i]=='\n') {
+        rows[count*3]=start;rows[count*3+1]=i-start;start=i+1;count++;text[i]=0;
+    }
+    struct ailig_word_region_v1 values[]={{text,sizeof text-1,1,0},{rows,24,4,0},{desc,1496,1,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.initial={count},.regions=values,.region_count=4,
+        .fuel=8192,.program_action=138,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value!=1 || strcmp((char*)desc,"native.copy") ||
+        strcmp((char*)desc+168,"x") || strcmp((char*)desc+252,"y") ||
+        strcmp((char*)desc+96,"res") || strcmp((char*)desc+852,"y") ||
+        strcmp((char*)desc+936,"x") || raw[0]!=0xa5 || raw[1497]!=0xa5) return 242;
+    desc[1484]=3;got=ailig_word_machine_v4(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 243;
+    desc[1484]=9;got=ailig_word_machine_v4(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 244;
+    const char *entry[]={
+        "block entry = [{\"name\":\"buffer\",\"type\":\"span\"},{\"name\":\"index\",\"type\":\"u64\"},{\"name\":\"value\",\"type\":\"u64\"}]",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"},{\"name\":\"value\",\"type\":\"u32\"}]",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"},{\"name\":\"value\",\"type\":\"u8\"}]",
+        "block entry = [{\"name\":\"n\",\"type\":\"u64\"},{\"name\":\"x\",\"type\":\"u64\"}]",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"}]",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"},{\"name\":\"v\",\"type\":\"u16\"}]"};
+    const unsigned tags[]={5,2,2,1},widths[]={8,4,1,8};
+    uint8_t memory[204];
+    struct ailig_word_region_v1 grants[]={{NULL,0,1,0},{memory,sizeof memory,1,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.initial={0,192,196,200},.regions=grants,.region_count=3,
+        .fuel=8192,.program_action=139,.step=ailig_graph_main};
+    for (unsigned i=0;i<6;i++) {
+        memset(memory,0,sizeof memory);grants[0].base=entry[i];grants[0].count=strlen(entry[i]);
+        got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+        if (i<4 ? (got.status || got.value!=1 || memory[192]!=tags[i] ||
+            memory[196]!=widths[i] || memory[200]!=(i==0) || !memory[0] || !memory[64]) :
+            (!got.status && got.value)) return 245;
+    }
+    const uint32_t kinds[]={0,1,2,7,8,10,10,13,14,15};
+    uint32_t schedule[30];
+    for (unsigned i=0;i<10;i++) {schedule[3*i]=i*7;schedule[3*i+1]=6;schedule[3*i+2]=kinds[i];}
+    struct ailig_word_region_v1 requests[]={{schedule,30,4,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.initial={10},.regions=requests,.region_count=2,
+        .fuel=1024,.program_action=140,.step=ailig_graph_main};
+    got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value!=3 || schedule[17]!=10 || schedule[20]!=266 ||
+        schedule[23]!=13 || schedule[26] || schedule[29] || schedule[18]!=42) return 246;
+    for (unsigned i=0;i<10;i++) schedule[3*i+2]=kinds[i];
+    schedule[23]=11;got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value) return 247;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1801,8 +1865,9 @@ int main(int argc,char **argv) {
     if (!status) status=resumed_byte_owner_oracles();
     if (!status) status=output_edit_oracles();
     if (!status) status=json_text_arena_oracles();
+    if (!status) status=source_projection_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

@@ -15,6 +15,7 @@ struct projection {
     struct r_layout in, out;
 };
 
+#ifndef AILIG_NATIVE_TEMP
 static int r_parse(struct r_layout *r, const char *s) {
     while (*s) {
         if (r->count==R_FIELDS) return 0;
@@ -54,6 +55,36 @@ static int r_extract(struct projection *p,char *text,const struct source_row *ro
     }
     return 0;
 }
+
+#else
+_Static_assert(sizeof(struct r_field)==84 && offsetof(struct r_field,type)==32 &&
+    offsetof(struct r_field,value)==40 && offsetof(struct projection,in)==128 &&
+    offsetof(struct projection,out)==812 && offsetof(struct projection,result)==96 &&
+    offsetof(struct projection,in.count)==800 && offsetof(struct projection,out.count)==1484,
+    "record source descriptor ABI");
+static int r_extract(struct projection *p,char *text,const struct source_row *rows,unsigned count) {
+    if (count<6) return 0;
+    size_t n=(size_t)rows[count-1].start+rows[count-1].length+1;
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_region_v1 sig[]={
+        {text+rows[3].start,rows[3].length,1,0},{p,sizeof *p,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 first={
+        .initial={offsetof(struct projection,param),offsetof(struct projection,in),
+            offsetof(struct projection,out),offsetof(struct projection,in.count),
+            offsetof(struct projection,out.count),sizeof(struct r_field)},
+        .regions=sig,.region_count=3,.fuel=64*(rows[3].length+1),
+        .program_action=137,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&first,4,ailig_temp_resize,&unused,2);
+    if (got.status || got.value!=1) return 0;
+    const struct ailig_word_region_v1 values[]={
+        {text,n,1,0},{rows,(size_t)count*3,4,0},{p,sizeof *p,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 second={
+        .initial={count},.regions=values,.region_count=4,.fuel=64*(n+1),
+        .program_action=138,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&second,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+}
+#endif
 
 static int r_decode_fields(struct r_layout *r, node type) {
     node fields=member(type,"fields");

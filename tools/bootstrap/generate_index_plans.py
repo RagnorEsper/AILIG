@@ -1649,6 +1649,143 @@ def json_text_plan():
     return p
 
 
+def memory_source_schedule():
+    # In-place row requests, no C operation counter or parser state.
+    # Return count+1 only after exactly one entry and one return.
+    p=Plan()
+    n,i,at,event,state,ops,out,tmp,z,one,two,limit,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(i,0);p.set(at,2);p.set(state,0);p.set(ops,0);p.set(limit,256)
+    p.mark("row");p.eq(i,n,"done");p.read(event,at,0);p.set(out,0)
+    p.eq(state,two,"write")
+    p.eq(state,one,"body")
+    p.set(tmp,8);p.eq(event,tmp,"entry")
+    p.lt(event,one,"write");p.set(tmp,6);p.lt(event,tmp,"plain");p.jmp("write")
+    p.mark("entry");p.set(state,1);p.jmp("plain")
+    p.mark("body");p.set(tmp,10);p.eq(event,tmp,"op");p.set(tmp,13);p.eq(event,tmp,"ret");p.jmp("bad")
+    p.mark("op");p.eq(ops,limit,"bad");p.rule(out,ops,limit,111);p.add(out,out,event);p.inc(ops,ops);p.jmp("write")
+    p.mark("ret");p.set(state,2)
+    p.mark("plain");p.mov(out,event)
+    p.mark("write");p.write(at,out,0);p.inc(at,at,3);p.inc(i,i);p.jmp("row")
+    p.mark("done");p.ne(state,two,"bad");p.inc(ops,ops);p.halt(ops)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_entry_plan():
+    # Region 0: canonical entry row; region 1: private memory descriptor.
+    p=Plan()
+    params,parameter,width,third,n,pos,idx,dest,k,byte,tmp,z,one,tag,scalar,unused=range(16)
+    p.count(n,0);p.set(z,0);p.set(one,1);p.set(pos,0);p.set(idx,0)
+    def lit(s):
+        for j in range(0,len(s),4):
+            chunk=s[j:j+4];p.set(tmp,len(chunk));p.prefix(byte,pos,tmp,0)
+            p.set(tmp,int.from_bytes(chunk,"little"));p.ne(byte,tmp,"bad");p.inc(pos,pos,len(chunk))
+    lit(b"block entry = [")
+    p.mark("param");lit(b'{"name":"')
+    p.set(tmp,64);p.rule(dest,idx,tmp,111);p.add(dest,dest,params);p.set(k,0)
+    p.mark("name");p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(tmp,34);p.eq(byte,tmp,"name_end")
+    p.set(tmp,63);p.eq(k,tmp,"bad");p.eq(byte,z,"bad");p.write(dest,byte,1)
+    p.inc(pos,pos);p.inc(dest,dest);p.inc(k,k);p.jmp("name")
+    p.mark("name_end");p.eq(k,z,"bad");p.write(dest,z,1);lit(b'","type":"')
+    # Exact scalar and reference spelling including closing quote.
+    p.set(tmp,4);p.prefix(byte,pos,tmp,0)
+    for i,(word,target) in enumerate(((b'ref"',"ref"),(b'buf"',"buf"),(b'span',"span"),(b'u64"',"u64"),(b'u32"',"u32"))):
+        p.set(tmp,int.from_bytes(word,"little"));p.eq(byte,tmp,target)
+    p.set(tmp,3);p.prefix(byte,pos,tmp,0);p.set(tmp,int.from_bytes(b'u8"',"little"));p.eq(byte,tmp,"u8");p.jmp("bad")
+    p.mark("ref");p.set(tag,2);p.set(scalar,0);p.inc(pos,pos,4);p.jmp("typed")
+    p.mark("buf");p.set(tag,5);p.set(scalar,0);p.inc(pos,pos,4);p.jmp("typed")
+    p.mark("span");p.set(tag,5);p.set(scalar,0);p.inc(pos,pos,4);lit(b'"');p.jmp("typed")
+    p.mark("u64");p.set(tag,1);p.set(scalar,8);p.inc(pos,pos,4);p.jmp("typed")
+    p.mark("u32");p.set(tag,0);p.set(scalar,4);p.inc(pos,pos,4);p.jmp("typed")
+    p.mark("u8");p.set(tag,0);p.set(scalar,1);p.inc(pos,pos,3)
+    p.mark("typed");lit(b"}");p.eq(idx,z,"first");p.eq(idx,one,"second")
+    p.set(tmp,8);p.ne(scalar,tmp,"bad");p.op(22,a=third,b=one,imm=1);p.jmp("finish")
+    p.mark("first");p.eq(tag,z,"bad");p.op(22,a=parameter,b=tag,imm=1);lit(b",");p.inc(idx,idx);p.jmp("param")
+    p.mark("second");p.eq(scalar,z,"bad");p.op(22,a=width,b=scalar,imm=1);p.op(22,a=third,b=z,imm=1)
+    p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(tmp,44);p.ne(byte,tmp,"finish")
+    p.inc(pos,pos);p.inc(idx,idx);p.jmp("param")
+    p.mark("finish");lit(b"]");p.ne(pos,n,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_signature_plan():
+    # Region 0: signature row; region 1: zeroed projection descriptor.
+    # ABI offsets are supplied by the adapter, never addresses.
+    p=Plan()
+    param,base,out,co,oc,stride,n,pos,idx,dest,k,byte,tmp,phase,z,one=range(16)
+    p.count(n,0);p.set(z,0);p.set(one,1);p.set(pos,0);p.set(phase,0)
+    def literal(s):
+        for j in range(0,len(s),4):
+            chunk=s[j:j+4];p.set(tmp,len(chunk));p.prefix(byte,pos,tmp,0)
+            p.set(tmp,int.from_bytes(chunk,"little"));p.ne(byte,tmp,"bad");p.inc(pos,pos,len(chunk))
+    def copy(label,stop,maxlen):
+        p.set(k,0);p.mark(label);p.eq(pos,n,"bad");p.read(byte,pos,0)
+        p.set(tmp,stop);p.eq(byte,tmp,label+"_end")
+        p.set(tmp,maxlen);p.eq(k,tmp,"bad");p.eq(byte,z,"bad")
+        p.write(dest,byte,1);p.inc(dest,dest);p.inc(pos,pos);p.inc(k,k);p.jmp(label)
+        p.mark(label+"_end");p.eq(k,z,"bad");p.write(dest,z,1);p.inc(pos,pos)
+    literal(b"export fn main(");p.mov(dest,param);copy("param",58,31);literal(b"record<")
+    p.mark("layout");p.set(idx,0)
+    p.mark("field");p.set(tmp,8);p.eq(idx,tmp,"bad")
+    p.rule(dest,idx,stride,111);p.add(dest,dest,base);copy("name",58,31)
+    p.rule(dest,idx,stride,111);p.add(dest,dest,base);p.inc(dest,dest,32);p.set(k,0)
+    p.mark("type");p.eq(pos,n,"bad");p.read(byte,pos,0)
+    p.set(tmp,44);p.eq(byte,tmp,"finish");p.set(tmp,62);p.eq(byte,tmp,"finish")
+    p.set(tmp,7);p.eq(k,tmp,"bad");p.eq(byte,z,"bad")
+    p.write(dest,byte,1);p.inc(dest,dest);p.inc(pos,pos);p.inc(k,k);p.jmp("type")
+    p.mark("finish");p.eq(k,z,"bad");p.write(dest,z,1);p.inc(pos,pos);p.inc(idx,idx)
+    p.set(tmp,44);p.eq(byte,tmp,"field")
+    p.op(22,a=co,b=idx,imm=1);p.eq(phase,one,"end")
+    literal(b") -> record<");p.mov(base,out);p.mov(co,oc);p.set(phase,1);p.jmp("layout")
+    p.mark("end");p.ne(pos,n,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_values_plan():
+    # Region 0: normalized source; 1: row triples; 2: projection.
+    # Explicit ABI layout is checked by the native adapter.
+    p=Plan()
+    count,incount,outcount,row,pos,end,dest,k,byte,tmp,idx,base,stop,z,one,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(tmp,800);p.op(19,d=incount,a=tmp,imm=2)
+    p.set(tmp,1484);p.op(19,d=outcount,a=tmp,imm=2)
+    p.eq(incount,z,"bad");p.eq(outcount,z,"bad");p.set(tmp,8);p.lt(tmp,incount,"bad");p.lt(tmp,outcount,"bad")
+    def load_row():
+        label="row_ok"+str(len(p.code));p.lt(row,count,label);p.jmp("bad");p.mark(label)
+        p.times3(tmp,row,byte);p.read(pos,tmp,1);p.inc(tmp,tmp);p.read(end,tmp,1);p.add(end,end,pos)
+    def literal(s):
+        for j in range(0,len(s),4):
+            chunk=s[j:j+4];p.sub(tmp,end,pos);p.set(byte,len(chunk));p.lt(tmp,byte,"bad")
+            p.prefix(tmp,pos,byte,0);p.set(byte,int.from_bytes(chunk,"little"));p.ne(tmp,byte,"bad");p.inc(pos,pos,len(chunk))
+    def copy(label,terminator,maxlen,at_end=False):
+        p.set(k,0);p.set(limit,maxlen);p.mark(label)
+        p.eq(pos,end,label+"_end" if at_end else "bad");p.read(byte,pos,0)
+        if terminator is not None:
+            p.set(tmp,terminator);p.eq(byte,tmp,label+"_end")
+        p.eq(k,limit,"bad");p.eq(byte,z,"bad");p.write(dest,byte,2)
+        p.inc(dest,dest);p.inc(k,k);p.inc(pos,pos);p.jmp(label)
+        p.mark(label+"_end");p.eq(k,z,"bad");p.write(dest,z,2)
+    p.set(row,1);load_row();literal(b"module ");p.set(dest,0);copy("module",None,63,True)
+    p.set(row,5);p.set(idx,0);p.set(base,168)
+    p.mark("value_row");load_row();literal(b"    let ");p.mov(dest,base);copy("value",58,31)
+    p.inc(idx,idx);p.inc(row,row);p.inc(base,base,84);p.lt(idx,incount,"value_row")
+    load_row();literal(b"    let ");p.set(dest,96);copy("result",58,31)
+    # Find the bounded record.make marker, then copy exactly out.count values.
+    p.mark("find");p.sub(tmp,end,pos);p.set(byte,15);p.lt(tmp,byte,"bad")
+    for j in range(0,15,4):
+        chunk=b" = record.make "[j:j+4]
+        p.inc(tmp,pos,j);p.set(byte,len(chunk));p.prefix(tmp,tmp,byte,0)
+        p.set(byte,int.from_bytes(chunk,"little"));p.ne(tmp,byte,"next")
+    p.inc(pos,pos,15);p.set(idx,0);p.set(base,852);p.jmp("argument")
+    p.mark("next");p.inc(pos,pos);p.jmp("find")
+    p.mark("argument");p.mov(dest,base);copy("arg",32,31,True)
+    p.inc(idx,idx);p.eq(idx,outcount,"final");p.eq(pos,end,"bad");p.inc(pos,pos);p.inc(base,base,84);p.jmp("argument")
+    p.mark("final");p.ne(pos,end,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1683,10 +1820,14 @@ def main():
                              ("loanplan",loan_plan(),"fn loanslot("),
                              ("memoryasmplan",memory_asm_plan(),"fn memorysequence("),
                              ("memorycheckplan",memory_check_plan(),"fn memorysequence("),
+                             ("memoryentryplan",memory_entry_plan(),"# BEGIN GENERATED MEMORYLOOKUPPLAN"),
                              ("memorylookupplan",memory_lookup_plan(),"fn memorysequence("),
+                             ("memorysourceschedule",memory_source_schedule(),"# BEGIN GENERATED METAPLAN"),
                              ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
                              ("recordencodeplan",record_encode_plan(),"fn rowkeyword("),
                              ("recordlayoutplan",record_layout_plan(),"fn rowkeyword("),
+                             ("recordsignatureplan",record_signature_plan(),"fn rowkeyword("),
+                             ("recordvaluesplan",record_values_plan(),"fn rowkeyword("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),
