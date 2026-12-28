@@ -1595,6 +1595,60 @@ def borrowed_source_schedule():
     return p
 
 
+def output_edit_plan():
+    # len,pos,more,mode (0 reserve,1 insert), grow permission.
+    # region0 input span (empty on reserve), region1 destination
+    # (fixed writable or adopted owner). Same policy for both modes.
+    p=Plan()
+    length,pos,more,mode,owned,cap,state,next_,tmp,tail,dest,z,one,sixteen,limit,n=range(16)
+    p.set(z,0);p.set(one,1);p.set(sixteen,65536);p.set(limit,67108864)
+    p.count(cap,1);p.lt(length,pos,"bad");p.lt(limit,length,"bad");p.lt(limit,more,"bad")
+    p.inc(tmp,limit);p.lt(tmp,cap,"bad")
+    p.eq(mode,z,"policy");p.ne(mode,one,"bad");p.count(n,0);p.ne(n,more,"bad")
+    p.mark("policy");p.rule(state,cap,sixteen,111);p.rule(state,state,sixteen,111);p.add(state,state,length)
+    p.rule(state,state,more,215);p.set(tmp,-1);p.eq(state,tmp,"bad");p.mask(next_,state,0xffffffff)
+    p.shr(state,state,32);p.eq(state,z,"edit");p.eq(owned,z,"bad")
+    p.rule(cap,length,more,23);p.lt(cap,next_,"bad");p.lt(limit,cap,"bad")
+    p.inc(cap,cap);p.op(16,a=cap,imm=1)
+    p.mark("edit");p.eq(mode,z,"done")
+    p.sub(tail,length,pos);p.add(dest,pos,more)
+    p.op(24,a=pos,b=dest,c=tail,imm=0x11)
+    p.op(24,a=z,b=pos,c=more,imm=0x10)
+    p.write(next_,z,1)
+    p.mark("done");p.inc(next_,next_);p.halt(next_)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def json_text_plan():
+    # Original source, packed native node words, writable string arena.
+    # Copy source once; verify metadata and terminate strings in place,
+    # without converting offsets into pointers or exposing partial index.
+    p=Plan()
+    n,pos,i,at,begin,text,width,span,ordinal,end,tmp,byte,z,one,quote,size=range(16)
+    # initial[2] is owned-arena flag; i is reset after resizing.
+    p.set(z,0);p.set(one,1);p.set(quote,34);p.set(at,0)
+    p.count(size,0);p.eq(i,z,"extent");p.op(16,a=size,imm=2)
+    p.mark("extent");p.set(i,0);p.count(tmp,2);p.ne(size,tmp,"bad");p.lt(size,pos,"bad")
+    p.op(24,a=z,b=z,c=size,imm=0x20)
+    p.mark("node");p.eq(i,n,"done")
+    p.read(begin,at,1);p.inc(at,at);p.read(text,at,1);p.inc(at,at)
+    p.read(width,at,1);p.inc(at,at);p.read(span,at,1);p.inc(at,at,2)
+    p.read(ordinal,at,1);p.inc(at,at)
+    p.lt(begin,pos,"width");p.jmp("bad")
+    p.mark("width");p.eq(width,z,"bad");p.sub(tmp,pos,begin);p.lt(tmp,width,"bad")
+    p.eq(span,z,"bad");p.sub(tmp,n,i);p.lt(tmp,span,"bad")
+    p.inc(tmp,i);p.ne(tmp,ordinal,"bad");p.eq(text,z,"next")
+    p.inc(tmp,begin);p.ne(tmp,text,"bad");p.set(tmp,2);p.lt(width,tmp,"bad")
+    p.read(byte,begin,0);p.ne(byte,quote,"bad")
+    p.add(end,begin,width);p.inc(end,end,-1);p.read(byte,end,0);p.ne(byte,quote,"bad")
+    p.write(end,z,2)
+    p.mark("next");p.inc(i,i);p.jmp("node")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1622,6 +1676,7 @@ def main():
                              ("fieldplan",fields(),"fn fillplan("),
                              ("flowplan",flow_plan(),"fn frameadvance("),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
+                             ("jsontextplan",json_text_plan(),"fn loanedge("),
                              ("lookupplan",lookup(),"export fn main("),
                              ("loanedgeplan",loan_edge_plan(),"fn loanmerge("),
                              ("loanentryplan",loan_entry_plan(),"fn loanmerge("),
@@ -1635,6 +1690,7 @@ def main():
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),
+                             ("outputeditplan",output_edit_plan(),"fn packtags("),
                              ("paramplan",parameter_plan(),"fn rowkeyword("),
                              ("payloadplan",payload_plan(),"fn rowkeyword("),
                              ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),

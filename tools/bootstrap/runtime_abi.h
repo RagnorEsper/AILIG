@@ -114,4 +114,20 @@ struct ailig_native_result_v1 ailig_word_machine_v4(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *,uint64_t);
 
+/* V5 adopts the designated byte owner (initially empty or a live,
+   unborrowed region), transferring it only after preflight. Its descriptor
+   is returned on every normal exit, including HALT, fuel and allocation
+   failure; before adoption preflight failures leave it untouched. All
+   other owned slots are released. Owned byte grants are allowed; no
+   rollback of earlier writes/resize. The caller must not retain raw aliases
+   across the call. MOVE_BYTES(24) takes source offset a, destination offset
+   b, count c, region IDs in imm low/high nibbles. Both complete intervals
+   must fit; destination writable. Overlap within one grant uses memmove
+   semantics. Zero bytes permit end offsets. One fuel unit per byte;
+   invalid intervals or insufficient fuel write nothing for that instruction.
+   No C callbacks besides the explicit resize provider and pure step. */
+struct ailig_native_result_v1 ailig_word_machine_v5(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
+    struct ailig_region_v1 *,uint64_t);
+
 #endif

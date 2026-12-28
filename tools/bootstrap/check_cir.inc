@@ -57,7 +57,7 @@ struct cj_parser {
     size_t size, pos, used, capacity;
     int limit, has_null;
 #ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 node_owner;
+    struct ailig_region_v1 node_owner, strings_owner;
 #endif
 };
 
@@ -205,8 +205,8 @@ static uint64_t json_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c)
 }
 
 static int cj_parse(struct cj_parser *p,unsigned depth) {
-    if (depth || !p->src || !p->size || !p->strings || p->nodes ||
-        p->node_owner.base) return 0;
+    if (depth || !p->src || !p->size || p->nodes ||
+        p->node_owner.base || p->strings_owner.base) return 0;
     if (p->size>CIR_LIMIT) {p->limit=1;return 0;}
     const struct ailig_word_region_v1 grants[]={
         {p->src,p->size,1,0},{NULL,0,8,1},{NULL,0,8,1}};
@@ -224,20 +224,21 @@ static int cj_parse(struct cj_parser *p,unsigned depth) {
     if (!p->node_owner.base || p->node_owner.bytes%sizeof(struct cj) ||
         !used || slots<=used || slots-1>CJ_MAX_NODES || pos>p->size) return 0;
     size_t capacity=slots-1;
+    struct cj *index=(struct cj *)((unsigned char *)p->node_owner.base+sizeof(struct cj_context));
+    /* The AILIG plan validates the published ordinal/span records and
+       constructs the text arena directly from the read-only source. */
+    unsigned owned=p->strings==NULL, slot=owned?2:3;
+    const struct ailig_word_region_v1 text_grants[]={
+        {p->src,p->size,1,0},{index,used*6,4,0},{p->strings,owned?0:p->size,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 text_plan={.initial={used,pos,owned},.regions=text_grants,.region_count=slot+1,
+        .fuel=64+p->size+64*used,.program_action=136,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 text_result=ailig_word_machine_v5(&text_plan,1u<<slot,ailig_temp_resize,
+        owned?&p->strings_owner:&unused,slot);
+    if (owned) p->strings=p->strings_owner.base;
+    if (text_result.status || text_result.value!=1) {p->limit=text_result.status==3;return 0;}
     struct cj_context context={p->src,p->strings,p->size};
     memcpy(p->node_owner.base,&context,sizeof context);
-    struct cj *index=(struct cj *)((unsigned char *)p->node_owner.base+sizeof context);
-    for (size_t i=0;i<used;i++) {
-        node v=index+i;
-        uint32_t begin=v->raw_offset,text=v->text_offset,width=v->bytes,span=v->span;
-        if (begin>=pos || !width || width>pos-begin ||
-            !span || span>used-i || v->ordinal!=i+1) return 0;
-        if (text) {
-            if (text!=begin+1 || width<2 ||
-                p->src[begin]!='"' || p->src[begin+width-1]!='"') return 0;
-            p->strings[begin+width-1]=0;
-        }
-    }
     p->nodes=index;
     p->capacity=capacity;
     p->used=used;
@@ -252,6 +253,10 @@ static void cj_release_nodes(struct cj_parser *p) {
     if (p->node_owner.base &&
         ailig_region_resize_v1(&p->node_owner,0,0,ailig_temp_resize))
         __builtin_trap();
+    if (p->strings_owner.base) {
+        if (ailig_region_resize_v1(&p->strings_owner,0,0,ailig_temp_resize)) __builtin_trap();
+        p->strings=NULL;
+    }
 #else
     temp_release(p->nodes,p->capacity*sizeof(*p->nodes));
 #endif
@@ -785,9 +790,13 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
     if (!output_ready(assembly)) return -1;
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
+#ifdef AILIG_NATIVE_TEMP
+    struct cj_parser p = {.src=data, .size=length};
+#else
     struct cj_parser p = {.src=data, .size=length, .strings=temp_resize(NULL,0,length)};
     if (!p.strings) return -2;
     memcpy(p.strings,data,length);
+#endif
     int status = -1;
     if (cj_parse(&p,0) && p.pos == length) {
         unsigned flags=(unsigned)matches_id(str_field(p.nodes,"schema"),VS_MEMORY_SCHEMA) |
@@ -810,7 +819,9 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
     }
 finished:
     cj_release_nodes(&p);
+#ifndef AILIG_NATIVE_TEMP
     temp_release(p.strings,length);
+#endif
     return p.limit ? -2 : status;
 }
 

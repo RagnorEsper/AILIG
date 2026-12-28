@@ -1174,6 +1174,13 @@ ailig_word_machine_v3:
 ailig_word_machine_v4:
     mov %rcx,%r9
     mov $3,%ecx
+    jmp .LwmEntry
+.globl ailig_word_machine_v5
+.hidden ailig_word_machine_v5
+.type ailig_word_machine_v5,@function
+ailig_word_machine_v5:
+    mov %rcx,%r9
+    mov $4,%ecx
 .LwmEntry:
     push %rbx
     push %r12
@@ -1283,11 +1290,54 @@ ailig_word_machine_v4:
     cmp %r9,%rax
     jae .LwmBad
 .LwmOutEmpty:
+    cmpq $4,184(%rsp)
+    je .LwmResumeCheck
     mov 0(%r9),%rax
     or 8(%r9),%rax
     or 16(%r9),%rax
     or 24(%r9),%rax
     jnz .LwmBad
+    jmp .LwmRegionStart
+# V5 adopts exactly one byte owner, validated before changing either
+# the descriptor or any writable grant. Empty released owners may have
+# a nonzero generation. No aliases to the prior span survive adoption.
+.LwmResumeCheck:
+    mov 744(%rsp),%rax
+    shl $5,%rax
+    cmpq $1,16(%r14,%rax)
+    jne .LwmBad
+    push %r12
+    mov %r9,%r12
+    call .LregionCheck
+    pop %r12
+    test %eax,%eax
+    jz .LwmBad
+    cmpq $0,24(%r9)
+    jne .LwmBad
+    mov 8(%r9),%r10
+    test %r10,%r10
+    jz .LwmRegionStart
+    mov 0(%r9),%rax
+    lea -1(%rax,%r10),%r10
+    cmp %r13,%r10
+    jb .LwmResumePlan
+    lea 879(%r13),%r11
+    cmp %rax,%r11
+    jae .LwmBad
+.LwmResumePlan:
+    cmp %r12,%r10
+    jb .LwmResumeDesc
+    lea 175(%r12),%r11
+    cmp %rax,%r11
+    jae .LwmBad
+.LwmResumeDesc:
+    cmp %r14,%r10
+    jb .LwmRegionStart
+    mov %r15,%r11
+    shl $5,%r11
+    lea -1(%r14,%r11),%r11
+    cmp %rax,%r11
+    jae .LwmBad
 .LwmRegionStart:
     xor %r8d,%r8d
 .LwmRegion:
@@ -1305,8 +1355,10 @@ ailig_word_machine_v4:
     jb .LwmBad
     cmp $1,%rcx
     jne .LwmBad
-    # V3 byte grants remain read-only. V4 grants fixed writable bytes,
-    # but owned byte regions still require a separately versioned ABI.
+    # V3 byte grants remain read-only; V4 permits fixed writable
+    # bytes, V5 additionally permits owned byte regions.
+    cmpq $4,184(%rsp)
+    je .LwmWidthOK
     bt %r8,160(%rsp)
     jc .LwmBad
     cmpq $3,184(%rsp)
@@ -1361,8 +1413,21 @@ ailig_word_machine_v4:
     jb .LwmInputOutOK
     mov 736(%rsp),%rax
     cmp %rax,%r10
-    jb .LwmInputOutOK
+    jb .LwmResumeInput
     add $31,%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmResumeInput:
+    cmpq $4,184(%rsp)
+    jne .LwmInputOutOK
+    mov 736(%rsp),%rax
+    mov 8(%rax),%rcx
+    test %rcx,%rcx
+    jz .LwmInputOutOK
+    mov 0(%rax),%rax
+    cmp %rax,%r10
+    jb .LwmInputOutOK
+    lea -1(%rax,%rcx),%rax
     cmp %r9,%rax
     jae .LwmBad
 .LwmInputOutOK:
@@ -1426,6 +1491,25 @@ ailig_word_machine_v4:
     mov $32,%ecx
     rep stosq
     movq $1,216(%rsp)
+    cmpq $4,184(%rsp)
+    jne .LwmStep
+    # Transfer the retained owner only after all preflight checks pass.
+    # It returns on every normal exit; other private owners are cleaned.
+    mov 744(%rsp),%rax
+    shl $5,%rax
+    mov 736(%rsp),%rsi
+    lea 480(%r13,%rax),%rdi
+    mov $4,%ecx
+    rep movsq
+    mov 480(%r13,%rax),%rdx
+    mov %rdx,0(%r14,%rax)
+    mov 488(%r13,%rax),%rdx
+    mov %rdx,8(%r14,%rax)
+    mov 736(%rsp),%rdi
+    xor %eax,%eax
+    mov $4,%ecx
+    rep stosq
+    movq $1,752(%rsp)
 .LwmStep:
     cmpq $0,128(%rsp)
     je .LwmFuel
@@ -1502,11 +1586,15 @@ ailig_word_machine_v4:
     cmp $21,%eax
     je .LwmPairPrefix
     cmpq $3,184(%rsp)
-    jne .LwmBad
+    jb .LwmBad
     cmp $22,%eax
     je .LwmWriteLE
     cmp $23,%eax
     je .LwmWritePrefix
+    cmpq $4,184(%rsp)
+    jne .LwmBad
+    cmp $24,%eax
+    je .LwmMoveBytes
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -1728,6 +1816,62 @@ ailig_word_machine_v4:
     inc %rdi
     dec %rdx
     jnz .LwmWritePrefixByte
+    jmp .LwmStep
+# MOVE_BYTES: a=source offset, b=destination offset, c=byte count;
+# imm low nibble=source slot, next nibble=destination slot. Both byte
+# grants must cover the entire interval before writing. Overlap is
+# handled like memmove (only within the same writable grant). A zero
+# length permits an end offset. Fuel charges one unit for each byte.
+.LwmMoveBytes:
+    test $0xffffff00,%edx
+    jnz .LwmBad
+    mov %edx,%eax
+    and $15,%eax
+    cmp %r15,%rax
+    jae .LwmBad
+    shl $5,%rax
+    lea (%r14,%rax),%rsi
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    shr $4,%edx
+    cmp %r15,%rdx
+    jae .LwmBad
+    shl $5,%rdx
+    lea (%r14,%rdx),%rdi
+    cmpq $1,16(%rdi)
+    jne .LwmBad
+    cmpq $1,24(%rdi)
+    jne .LwmBad
+    mov (%r13,%r11,8),%rcx
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    jb .LwmBad
+    cmp %rcx,%rax
+    jb .LwmBad
+    mov 8(%rdi),%rax
+    sub (%r13,%r10,8),%rax
+    jb .LwmBad
+    cmp %rcx,%rax
+    jb .LwmBad
+    cmp %rcx,128(%rsp)
+    jb .LwmFuel
+    sub %rcx,128(%rsp)
+    test %rcx,%rcx
+    jz .LwmStep
+    mov 0(%rsi),%rsi
+    add (%r13,%r9,8),%rsi
+    mov 0(%rdi),%rdi
+    add (%r13,%r10,8),%rdi
+    cmp %rsi,%rdi
+    jbe .LwmMoveForward
+    lea -1(%rsi,%rcx),%rsi
+    lea -1(%rdi,%rcx),%rdi
+    std
+    rep movsb
+    cld
+    jmp .LwmStep
+.LwmMoveForward:
+    rep movsb
     jmp .LwmStep
 .LwmWrite64:
     mov %rax,(%rdi)
@@ -1978,6 +2122,7 @@ ailig_word_machine_v4:
     ret
 .size ailig_word_machine_v3,.-ailig_word_machine_v3
 .size ailig_word_machine_v4,.-ailig_word_machine_v4
+.size ailig_word_machine_v5,.-ailig_word_machine_v5
 #endif
 
 # Private temporary regions. The caller supplies the previous logical size.

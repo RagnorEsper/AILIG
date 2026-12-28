@@ -803,3 +803,47 @@ coordenação de efeitos até eliminar layout_freestanding_source;
 depois layout_process_cir e layout_validate_tokens.
 Gate integral e reprodução independente pendentes; sem benchmarks.
 Evidência: bootstrap/native-source-headers-schedule.txt.
+
+## M10 — proprietário de bytes V5 e saídas nativas (2026-12-28)
+
+Bloqueio estrutural da eliminação dos imports C: V4 só escreve
+em concessões fixas de bytes; o plano não pode adotar/redimensionar
+um buffer existente entre operações. V5 acrescenta concessões
+owned de bytes e um único proprietário de bytes retomável,
+transferido após preflight e devolvido em toda saída normal,
+inclusive erro/fuel/falha de alocação. Outros owners são liberados.
+O descritor anterior é preservado se o preflight falhar; operações
+já realizadas não são revertidas. MOVE_BYTES(24) valida intervalos
+completos, permissão e fuel antes de escrever; sobreposição na mesma
+concessão tem semântica memmove. V1–V4 preservadas. O host assembly
+fornece apenas mecanismo genérico, sem lógica de compilador.
+
+Ação 135 (38 instruções) assume reserva/crescimento e inserção/
+anexação em buffers de saída, tanto privados quanto emprestados.
+Selagem e fragmentos usam o mesmo plano. Ação 136 (49 instruções)
+assume alocação, materialização e terminação do arena de strings
+CIR e valida spans/ordinais; removido o laço C de cj_parse e a
+alocação/cópia inicial de strings em layout_process_cir.
+A propriedade do output público e a ABI portátil são preservadas.
+C ainda vincula os descritores a ponteiros e as operações de efeitos;
+não se considera removido nenhum import.
+
+Stage1 reconstruído do M9 real; 1.102 comparações funcionais,
+1.785 combinações de movimentos sobrepostos, oráculos de retomada,
+limites/fuel, falhas, arena e edição de saídas. Runtime, composição,
+M4/M9, falhas de alocação e tokens raw aprovados. graph.ailig
+895.553 bytes; limite 1 MiB preservado. Sem benchmarks.
+
+Ordem de fechamento (não avançar M11 antes do M10):
+- layout_freestanding_source: completar extração M4/projection,
+  construção e travessia de descritores indexados, substituir a
+  coordenação de serialização/emissão por planos de saída V5.
+- layout_process_cir: usar índices de nós/strings no lugar de
+  vistas/ponteiros C para verificação, resolução e emissão;
+  integrar mesmos descritores e planos freestanding.
+- layout_validate_tokens: eliminar vistas de ponteiro e ownership
+  C de escopos/assinaturas, usar agendas indexadas e emissão
+  autônoma, incluindo a revalidação do CIR resultante.
+Cada import só é fechado por ligação real sem scopes.c.
+Gate integral e reprodução independente pendentes.
+Evidência: bootstrap/native-output-v5.txt.

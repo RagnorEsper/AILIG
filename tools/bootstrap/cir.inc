@@ -14,7 +14,14 @@
 #endif
 
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
-struct json_buf { char *data; size_t len, cap; int error, borrowed, heap_output; };
+struct json_buf {
+    char *data;
+    size_t len, cap;
+    int error, borrowed, heap_output;
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t generation;
+#endif
+};
 
 static void discard_json(struct json_buf *b) {
     if (b->borrowed) return;
@@ -48,9 +55,51 @@ static void output_finish(struct layout_output *out, struct json_buf *buf, int s
     } else discard_json(buf);
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t output_edit_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==23 || action==215) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+#ifndef AILIG_STANDALONE
+static void *output_heap_resize(void *data,size_t old,size_t requested) {
+    (void)old;
+    if (!requested) {free(data);return NULL;}
+    return realloc(data,requested);
+}
+#endif
+/* The same AILIG plan drives fixed borrowed output and a resumable
+   private owner. The native adapter supplies authority and reflects the
+   returned owner even on failure; no raw alias survives a resize. */
+static int native_output_edit(struct json_buf *b,size_t pos,const char *data,size_t more,
+                              unsigned edit,size_t *next) {
+    if (b->error) return 0;
+    if (b->len>CIR_LIMIT || more>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {b->error=-2;return 0;}
+    struct ailig_region_v1 owner={0};
+    struct ailig_word_region_v1 regions[]={{data,edit?more:0,1,0},{NULL,0,1,1},{NULL,0,1,1}};
+    unsigned slot=1;
+    if (b->borrowed) {regions[1]=(struct ailig_word_region_v1){b->data,b->cap,1,1};slot=2;}
+    else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
+    ailig_resize_grant_v1 provider=ailig_temp_resize;
+#ifndef AILIG_STANDALONE
+    if (b->heap_output) provider=output_heap_resize;
+#endif
+    const struct ailig_word_plan_v1 plan={.initial={b->len,pos,more,edit,!b->borrowed},
+        .regions=regions,.region_count=slot+1,.fuel=128+(edit?b->len+more:0),
+        .program_action=135,.step=output_edit_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1u<<slot,provider,&owner,slot);
+    if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
+    if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return 0;}
+    *next=(size_t)got.value-1;
+    return 1;
+}
+#endif
+
 /* Action 215 returns the committed length and a growth flag. The capacity
    includes the terminator, while the length counts only payload bytes. */
 static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
+#ifdef AILIG_NATIVE_TEMP
+    return native_output_edit(b,b->len,NULL,more,0,next);
+#else
     if (b->error) return 0;
     if (b->len>UINT32_MAX || b->cap>UINT32_MAX) { b->error=-2; return 0; }
     uint64_t state=((uint64_t)b->cap<<32)|b->len;
@@ -73,6 +122,7 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
         b->cap = cap;
     }
     return 1;
+#endif
 }
 
 static void emitv(struct json_buf *b,const char *fmt,va_list args) {
@@ -103,10 +153,14 @@ static void emit(struct json_buf *b,const char *fmt,...) {
 static void append_json(struct json_buf *b, const struct json_buf *item) {
     if (item->error) { b->error = item->error; return; }
     size_t next;
+#ifdef AILIG_NATIVE_TEMP
+    if (!native_output_edit(b,b->len,item->data,item->len,1,&next)) return;
+#else
     if (!reserve_json(b, item->len, &next)) return;
     if (item->len) memcpy(b->data + b->len, item->data, item->len);
+    b->data[next] = 0;
+#endif
     b->len = next;
-    b->data[b->len] = 0;
 }
 
 /* Hash the unsigned object, then insert the field at its sorted position. */
@@ -142,9 +196,13 @@ static void seal(struct json_buf *b, size_t pos, enum hash_member field, char he
     if (n < 0 || (size_t)n >= sizeof(member)) { b->error = -2; return; }
 #endif
     size_t next;
+#ifdef AILIG_NATIVE_TEMP
+    if (!native_output_edit(b,pos,member,n,1,&next)) return;
+#else
     if (!reserve_json(b, n, &next)) return;
     memmove(b->data + pos + n, b->data + pos, (size_t)tail);
     memcpy(b->data + pos, member, n);
+#endif
     b->len = next;
 }
 
@@ -167,10 +225,8 @@ static void emit_fragment(struct json_buf *b,unsigned id) {
     }
     if (!n) { b->error=-2; return; }
     size_t next;
-    if (!reserve_json(b,n,&next)) return;
-    memcpy(b->data+b->len,text,n);
+    if (!native_output_edit(b,b->len,text,n,1,&next)) return;
     b->len=next;
-    b->data[next]=0;
 #else
     static const char *const fragments[]={
         "],\"entrypoints\":[",
