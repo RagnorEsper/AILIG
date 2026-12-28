@@ -39,9 +39,20 @@ static int m4_copy(char *out, size_t cap, const char *s) {
 
 static node m4_item(node array, unsigned i) {
     if (!array_node(array) || i >= cj_count(array)) return NULL;
+#ifdef AILIG_NATIVE_TEMP
+    if (!array->ordinal || !cj_span(array)) return NULL;
+    const size_t span=cj_span(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*span,8,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={i},.regions=grants,.region_count=2,
+        .fuel=64+32*((uint64_t)i+1),.program_action=141,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value && got.value<=span ? array+got.value-1 : NULL;
+#else
     node item = array+1;
     while (i--) item=cj_next(item,cj_end(array));
     return item;
+#endif
 }
 
 #ifndef AILIG_NATIVE_TEMP
@@ -91,20 +102,15 @@ static char *source_next_row(char *data,char *line,const struct source_row *rows
 #endif
 
 /* Scalar decimal parsing shares overflow checks with pure CIR. */
+#ifndef AILIG_NATIVE_TEMP
 static int m4_number(const char **at, uint64_t *value) {
-#ifdef AILIG_NATIVE_TEMP
-    size_t step=source_numbers(*at,0,value);
-    if (!step) return 0;
-    *at+=step-1;
-    return 1;
-#else
     const char *start=*at;
     while (**at>='0' && **at<='9') ++*at;
     size_t n=*at-start;
     struct cj number={.raw=start,.bytes=n};
     return n && n<=20 && cir_literal(&number,T_U64,value);
-#endif
 }
+#endif
 
 static int m4_literals(struct m4 *m, const char *s) {
     if (!m->array || !m->length || m->length>512) return 0;
@@ -223,6 +229,14 @@ static int memory_entry(struct m4 *m,const char *line,size_t n) {
 #endif
 
 #ifdef AILIG_NATIVE_TEMP
+static int memory_buffer(struct m4 *m,const char *line,size_t n) {
+    const struct ailig_word_region_v1 grants[]={{line,n,1,0},{m,sizeof *m,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={offsetof(struct m4,bytes),offsetof(struct m4,length)},
+        .regions=grants,.region_count=3,.fuel=64*(n+1),.program_action=142,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+}
 static int memory_return(char *out,const char *line) {
     const char *first=source_find(line,"\"source\":\"");
     if (!first) return 0;
@@ -249,13 +263,7 @@ static int m4_extract(struct m4 *m,char *data,struct source_row *rows,unsigned c
         else if (event==SRC_UNIT) m->unit=1;
         else if (event==SRC_SPAN) {m->span=1;m->bytes=1;}
         else if (event==SRC_BUF) {
-            m->bytes=source_find(line,"\"name\":\"u8\"")!=NULL;
-            const char *at=source_find(line,"\"length\":");
-            uint64_t length;
-            if (!at) return 0;
-            at+=9;
-            if (!m4_number(&at,&length) || !length || length>2147483647) return 0;
-            m->length=(unsigned)length;
+            if (!memory_buffer(m,line,rows[row].length)) return 0;
         } else if (event==SRC_ENTRY) {
             if (!memory_entry(m,line,rows[row].length)) return 0;
         } else if (event==SRC_LET) {
@@ -407,7 +415,11 @@ static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
 }
 
 static int m4_valid_name(const char *s) {
+#ifdef AILIG_NATIVE_TEMP
+    return indexed_identifier(s,1);
+#else
     return identifier(s) && !strpbrk(s,".-");
+#endif
 }
 
 _Static_assert(M4_MAX+2 == AILIG_SLOT_COUNT, "slot_read.ailig array extent");

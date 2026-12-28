@@ -169,12 +169,23 @@ def render(code,labels,name,start,end):
             lines.extend([f"    let w:u64 = {word(lo)}","    return w"])
             return
         mid=(lo+hi)//2
-        lines.extend([f"    let k:u64 = {mid}","    let v:bool = u64.lt pc k",
-                      f"    branch v then {name}l(pc) else {name}r(pc)"])
+        lines.extend([f"    let k:u64 = {mid}","    let v:bool = u64.lt pc k"])
+        if hi-lo==2:
+            # The two terminal continuations are shared within this chunk.
+            # Values are explicit constants and branch targets stay distinct.
+            lines.extend([f"    let x:u64 = {word(lo)}",f"    let y:u64 = {word(mid)}",
+                          "    branch v then left(x) else right(y)"])
+            return
+        lines.append(f"    branch v then {name}l(pc) else {name}r(pc)")
         tree(lo,mid,name+"l");tree(mid,hi,name+"r")
     for lo in chunks:
         lines.extend([f"fn {function}{lo:03d}(pc:u64) -> u64","  block entry(pc:u64)","    jump b(pc)"])
-        tree(lo,min(lo+16,len(code)),"b");lines.append("end")
+        hi=min(lo+16,len(code))
+        tree(lo,hi,"b")
+        if hi-lo>=2:
+            lines.extend(["  block left(w:u64)","    return w",
+                          "  block right(w:u64)","    return w"])
+        lines.append("end")
     lines.append(end.rstrip())
     return "\n".join(lines)+"\n"
 

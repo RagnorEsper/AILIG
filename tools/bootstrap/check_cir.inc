@@ -135,12 +135,22 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
 /* Zero terminates both printable-ASCII keys. Only equal nonzero bytes
    permit another read. */
 static int cj_before(const char *a, const char *b) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t left=strlen(a),right=strlen(b);
+    const struct ailig_word_region_v1 grants[]={{a,left,1,0},{b,right,1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        .fuel=64+32*((uint64_t)left+right),.program_action=67,.step=token_plan_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+#else
     for (;;) {
         uint64_t order = ailig_module_main(151, (unsigned char)*a, (unsigned char)*b);
         if (order != 2) return order == 1;
         ++a;
         ++b;
     }
+#endif
 }
 
 #ifndef AILIG_NATIVE_TEMP
@@ -400,12 +410,30 @@ static const char *str_field(node v, const char *name) {
 
 static int array_node(node v) { return v && *cj_raw(v) == '['; }
 static int empty_array(node v) { return array_node(v) && !cj_count(v); }
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t identifier_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==144) return ailig_graph_main(action,a,b,c);
+    if (action==145) return ailig_module_main(143,a,b);
+    return UINT64_MAX;
+}
+static int indexed_identifier(const char *s,unsigned local) {
+    size_t n=strlen(s);
+    const struct ailig_word_region_v1 grants[]={{s,n,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={local},.regions=grants,.region_count=2,
+        .fuel=64+16*(uint64_t)n,.program_action=144,.step=identifier_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value==1;
+}
+static int identifier(const char *s) {return indexed_identifier(s,0);}
+#else
 static int identifier(const char *s) {
     if (!*s) return 0;
     for (size_t i = 0; s[i]; ++i)
         if (ailig_module_main(143, (unsigned char)s[i], i) != 1) return 0;
     return 1;
 }
+#endif
 
 static int identity(node v, const char *field, unsigned schema) {
     node hash = member(v, field), ro = member(v, "read_only");

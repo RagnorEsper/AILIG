@@ -1832,6 +1832,91 @@ static int source_projection_oracles(void) {
     if (got.status || got.value) return 247;
     return 0;
 }
+static uint64_t direct_record_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==143 || action==111) return ailig_graph_main(action,a,b,c);
+    if (action==113) return ailig_module_main(887,a,b);
+    if (action==114) return ailig_declaration_body(36,a,a,b,0);
+    if (action==115) return ailig_declaration_body(52,a,0,0,0);
+    if (action==144) return ailig_module_main(143,a,b);
+    if (action==151 || action==199) return ailig_module_main(action,a,b);
+    return UINT64_MAX;
+}
+static uint64_t direct_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==144) return ailig_graph_main(action,a,b,c);
+    if (action==145) return ailig_module_main(143,a,b);
+    return UINT64_MAX;
+}
+static int compact_descriptor_oracles(void) {
+    /* root span 7, three children with spans 2, 3, 1. No C node layout. */
+    uint64_t nodes[21]={0};
+    nodes[1]=7ull<<32;nodes[2]=3;
+    nodes[4]=2ull<<32;nodes[10]=3ull<<32;nodes[19]=1ull<<32;
+    const uint64_t indices[]={2,4,7,0};
+    struct ailig_word_region_v1 index[]={{nodes,21,8,0},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 plan={.regions=index,.region_count=2,.fuel=1024,
+        .program_action=141,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    for (unsigned i=0;i<4;i++) {
+        plan.initial[0]=i;
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value!=indices[i]) return 248;
+    }
+    nodes[4]=8ull<<32;plan.initial[0]=1;
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value) return 249;
+    const char *buffers[]={
+        "type buf = {\"element\":{\"kind\":\"primitive\",\"name\":\"u8\"},\"length\":1}",
+        "type buf = {\"element\":{\"name\":\"u64\"},\"length\":2147483647}",
+        "type buf = {\"length\":0}", "type buf = {\"length\":2147483648}",
+        "type buf = {\"length\":2,\"length\":3}", "type buf = {\"length\":}"};
+    uint8_t metadata[10]={0};metadata[0]=metadata[9]=0x5a;
+    struct ailig_word_region_v1 grants[]={{NULL,0,1,0},{metadata+1,8,1,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.initial={0,4},.regions=grants,.region_count=3,
+        .fuel=8192,.program_action=142,.step=ailig_graph_main};
+    for (unsigned i=0;i<6;i++) {
+        grants[0].base=buffers[i];grants[0].count=strlen(buffers[i]);
+        got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+        uint32_t length;memcpy(&length,metadata+5,4);
+        if (i<2 ? (got.status || got.value!=1 || metadata[1]!=(i==0) ||
+            length!=(i==0?1u:2147483647u)) : (got.status || got.value)) return 250;
+        if (metadata[0]!=0x5a || metadata[9]!=0x5a) return 251;
+    }
+    uint8_t storage[1498]={0};uint8_t *d=storage+1;storage[0]=storage[1497]=0x5a;
+    const unsigned fields[]={128,212,812,896};
+    const char *names[]={"a","b","c","d"},*types[]={"u8","u64","u64","u8"},*values[]={"x","y","y","x"};
+    for (unsigned i=0;i<4;i++) {
+        strcpy((char*)d+fields[i],names[i]);strcpy((char*)d+fields[i]+32,types[i]);strcpy((char*)d+fields[i]+40,values[i]);
+    }
+    strcpy((char*)d+96,"res");d[800]=d[1484]=2;
+    const struct ailig_word_region_v1 record[]={{d,1496,1,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.initial={128},.regions=record,.region_count=2,
+        .fuel=65536,.program_action=143,.step=direct_record_step};
+    got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value!=1 || d[200]!=1 || d[284]!=8 || d[288]!=8 ||
+        d[804]!=16 || d[808]!=8) return 252;
+    plan.initial[0]=812;got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value!=1 || d[884]!=8 || d[892]!=1 || d[972]!=8 ||
+        d[1488]!=16 || d[1492]!=8 || storage[0]!=0x5a || storage[1497]!=0x5a) return 253;
+    strcpy((char*)d+844,"u16");got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value) return 254;
+    strcpy((char*)d+844,"u64");d[852]='z';got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value) return 254;
+    d[252]='x';plan.initial[0]=128;
+    got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value) return 255;
+    const char *names_to_check[]={"native.copy","native-copy","name_1","1name","","a/b","A"};
+    struct ailig_word_region_v1 name_grants[]={{NULL,0,1,0},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.regions=name_grants,.region_count=2,
+        .fuel=1024,.program_action=144,.step=direct_name_step};
+    for (unsigned mode=0;mode<2;mode++) for (unsigned i=0;i<7;i++) {
+        name_grants[0].base=names_to_check[i];name_grants[0].count=strlen(names_to_check[i]);
+        plan.initial[0]=mode;
+        unsigned expect=i==2 || (!mode && i<2);
+        got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value!=expect) return 255;
+    }
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1866,8 +1951,9 @@ int main(int argc,char **argv) {
     if (!status) status=output_edit_oracles();
     if (!status) status=json_text_arena_oracles();
     if (!status) status=source_projection_oracles();
+    if (!status) status=compact_descriptor_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

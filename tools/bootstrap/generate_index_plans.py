@@ -1786,6 +1786,105 @@ def record_values_plan():
     return p
 
 
+def cir_item_plan():
+    # Packed immutable native node triples (three u64 words per node).
+    # Return relative index+1, never a pointer. Validate all visited spans.
+    p=Plan()
+    wanted,span,count,i,at,step,tmp,total,z,one,three,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(three,3);p.count(total,0)
+    p.read(span,one,0);p.shr(span,span,32);p.set(tmp,2);p.read(count,tmp,0);p.mask(count,count,0xffffffff)
+    p.eq(span,z,"bad");p.times3(tmp,span,at);p.ne(tmp,total,"bad")
+    p.lt(wanted,count,"start");p.jmp("bad")
+    p.mark("start");p.set(i,1)
+    p.mark("node");p.lt(i,span,"read");p.jmp("bad")
+    p.mark("read");p.times3(at,i,tmp);p.inc(at,at);p.read(step,at,0);p.shr(step,step,32)
+    p.eq(step,z,"bad");p.sub(tmp,span,i);p.lt(tmp,step,"bad")
+    p.eq(wanted,z,"done");p.inc(wanted,wanted,-1);p.add(i,i,step);p.jmp("node")
+    p.mark("done");p.inc(i,i);p.halt(i)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_buffer_plan():
+    # Bounded source type row, direct byte flag and length in descriptor.
+    p=Plan()
+    bytesoff,lenoff,n,pos,byteflag,length,seen,k,byte,tmp,other,z,one,ten,limit,spare=range(16)
+    p.count(n,0);p.set(pos,0);p.set(z,0);p.set(one,1);p.set(ten,10);p.set(limit,2147483647)
+    p.set(byteflag,0);p.set(length,0);p.set(seen,0)
+    p.mark("scan");p.eq(pos,n,"finish");p.read(byte,pos,0);p.set(tmp,34);p.ne(byte,tmp,"next")
+    def pattern(s,miss):
+        p.sub(tmp,n,pos);p.set(other,len(s));p.lt(tmp,other,miss)
+        for j in range(0,len(s),4):
+            chunk=s[j:j+4];p.inc(tmp,pos,j);p.set(other,len(chunk));p.prefix(byte,tmp,other,0)
+            p.set(other,int.from_bytes(chunk,"little"));p.ne(byte,other,miss)
+    pattern(b'"name":"u8"',"length");p.set(byteflag,1);p.jmp("next")
+    p.mark("length");pattern(b'"length":',"next");p.ne(seen,z,"bad");p.inc(pos,pos,9);p.set(k,0)
+    p.mark("digit");p.eq(pos,n,"digit_end");p.read(byte,pos,0);p.set(tmp,48);p.lt(byte,tmp,"digit_end")
+    p.set(tmp,57);p.lt(tmp,byte,"digit_end");p.set(tmp,48);p.sub(byte,byte,tmp)
+    p.rule(length,length,ten,111);p.add(length,length,byte);p.lt(limit,length,"bad")
+    p.inc(k,k);p.set(tmp,20);p.lt(tmp,k,"bad");p.inc(pos,pos);p.jmp("digit")
+    p.mark("digit_end");p.eq(k,z,"bad");p.eq(length,z,"bad");p.set(seen,1);p.jmp("scan")
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("finish");p.ne(seen,one,"bad");p.op(22,a=bytesoff,b=byteflag,imm=1);p.op(22,a=lenoff,b=length,imm=1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_descriptor_plan():
+    # Direct record layout on the private projection ABI, no metadata
+    # staging arrays. Input layout must be computed before output.
+    p=Plan()
+    base,n,i,at,state,width,source,j,a,b,k,byte,tmp,z,one,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,8);p.set(tmp,128);p.eq(base,tmp,"base_ok")
+    p.set(tmp,812);p.ne(base,tmp,"bad")
+    p.mark("base_ok");p.inc(tmp,base,672);p.op(19,d=n,a=tmp,imm=0)
+    p.eq(n,z,"bad");p.lt(limit,n,"bad");p.set(i,0);p.mov(at,base);p.set(state,0)
+    def name(label,offset):
+        p.inc(a,at,offset);p.set(j,0);p.mark(label)
+        p.set(tmp,32);p.eq(j,tmp,"bad");p.read(byte,a,0);p.eq(byte,z,label+"_end")
+        p.set(tmp,46);p.eq(byte,tmp,"bad");p.set(tmp,45);p.eq(byte,tmp,"bad")
+        p.rule(tmp,byte,j,144);p.ne(tmp,one,"bad");p.inc(j,j);p.inc(a,a);p.jmp(label)
+        p.mark(label+"_end");p.eq(j,z,"bad")
+    p.mark("field");p.eq(i,n,"finish");name("name",0);name("value",40)
+    p.eq(i,z,"width");p.inc(a,at,-84);p.pair(tmp,a,at,151,0,0);p.mask(tmp,tmp,255);p.ne(tmp,one,"bad")
+    p.mark("width");p.inc(a,at,32);p.prefix(tmp,a,limit,0);p.rule(width,tmp,z,115)
+    p.eq(width,z,"bad");p.lt(limit,width,"bad");p.inc(a,at,72);p.op(22,a=a,b=width,imm=0);p.mov(source,width)
+    p.inc(b,at,40);p.set(tmp,812);p.eq(base,tmp,"output")
+    # Input values cannot match result or any preceding input value.
+    p.set(a,96);p.pair(tmp,a,b,199,0,0);p.mask(tmp,tmp,255);p.eq(tmp,one,"bad")
+    p.set(j,0);p.set(a,168)
+    p.mark("duplicates");p.eq(j,i,"layout");p.pair(tmp,a,b,199,0,0);p.mask(tmp,tmp,255);p.eq(tmp,one,"bad")
+    p.inc(a,a,84);p.inc(j,j);p.jmp("duplicates")
+    # Output value must resolve to an input value. Record source index/width.
+    p.mark("output");p.set(tmp,800);p.op(19,d=k,a=tmp,imm=0);p.eq(k,z,"bad");p.lt(limit,k,"bad")
+    p.set(j,0);p.set(a,168)
+    p.mark("lookup");p.eq(j,k,"bad");p.pair(tmp,a,b,199,0,0);p.mask(tmp,tmp,255);p.eq(tmp,one,"found")
+    p.inc(j,j);p.inc(a,a,84);p.jmp("lookup")
+    p.mark("found");p.inc(tmp,a,32);p.op(19,d=source,a=tmp,imm=0);p.eq(source,z,"bad");p.lt(limit,source,"bad")
+    p.inc(tmp,at,80);p.op(22,a=tmp,b=j,imm=0)
+    p.mark("layout");p.set(tmp,256);p.rule(tmp,source,tmp,111);p.add(tmp,tmp,width);p.rule(tmp,tmp,state,113)
+    p.set(k,-1);p.eq(tmp,k,"bad");p.mask(k,tmp,255);p.inc(a,at,76);p.op(22,a=a,b=k,imm=0)
+    p.shr(state,tmp,8);p.inc(i,i);p.inc(at,at,84);p.jmp("field")
+    p.mark("finish");p.shr(a,state,8);p.mask(b,state,255);p.rule(b,a,b,114)
+    p.eq(b,z,"bad");p.set(tmp,64);p.lt(tmp,b,"bad");p.inc(tmp,base,676);p.op(22,a=tmp,b=b,imm=0)
+    p.inc(tmp,tmp,4);p.op(22,a=tmp,b=a,imm=0);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def identifier_plan():
+    # Exact byte grant, mode 0 general identifier, mode 1 local name.
+    p=Plan()
+    mode,n,i,byte,tmp,z,one,*_=range(16)
+    p.set(z,0);p.set(one,1);p.count(n,0);p.eq(n,z,"bad");p.lt(one,mode,"bad");p.set(i,0)
+    p.mark("byte");p.eq(i,n,"done");p.read(byte,i,0);p.rule(tmp,byte,i,145);p.ne(tmp,one,"bad")
+    p.eq(mode,z,"next");p.set(tmp,46);p.eq(byte,tmp,"bad");p.set(tmp,45);p.eq(byte,tmp,"bad")
+    p.mark("next");p.inc(i,i);p.jmp("byte")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1806,12 +1905,14 @@ def main():
                              ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
                              ("cirencodeplan",cir_encode_plan(),"fn cirshape("),
+                             ("ciritemplan",cir_item_plan(),"fn cirshape("),
                              ("descriptorfieldcopy",descriptor_field_copy(),"# BEGIN GENERATED EMISSIONPLAN"),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
                              ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
                              ("fieldplan",fields(),"fn fillplan("),
                              ("flowplan",flow_plan(),"fn frameadvance("),
+                             ("identifierplan",identifier_plan(),"# BEGIN GENERATED INSERTPLAN"),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("jsontextplan",json_text_plan(),"fn loanedge("),
                              ("lookupplan",lookup(),"export fn main("),
@@ -1820,11 +1921,13 @@ def main():
                              ("loanplan",loan_plan(),"fn loanslot("),
                              ("memoryasmplan",memory_asm_plan(),"fn memorysequence("),
                              ("memorycheckplan",memory_check_plan(),"fn memorysequence("),
+                             ("memorybufferplan",memory_buffer_plan(),"# BEGIN GENERATED MEMORYCHECKPLAN"),
                              ("memoryentryplan",memory_entry_plan(),"# BEGIN GENERATED MEMORYLOOKUPPLAN"),
                              ("memorylookupplan",memory_lookup_plan(),"fn memorysequence("),
                              ("memorysourceschedule",memory_source_schedule(),"# BEGIN GENERATED METAPLAN"),
                              ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
                              ("recordencodeplan",record_encode_plan(),"fn rowkeyword("),
+                             ("recorddescriptorplan",record_descriptor_plan(),"# BEGIN GENERATED RECORDENCODEPLAN"),
                              ("recordlayoutplan",record_layout_plan(),"fn rowkeyword("),
                              ("recordsignatureplan",record_signature_plan(),"fn rowkeyword("),
                              ("recordvaluesplan",record_values_plan(),"fn rowkeyword("),

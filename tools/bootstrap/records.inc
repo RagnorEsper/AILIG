@@ -122,7 +122,7 @@ static int r_decode(struct projection *p, node root) {
 }
 
 #ifndef AILIG_NATIVE_TEMP
-static int r_layout_check(struct r_layout *r, const struct projection *p, int output) {
+static int r_layout_check(struct r_layout *r, struct projection *p, int output) {
     for (unsigned i=0;i<r->count;i++) {
         struct r_field *f=&r->fields[i];
         if (!m4_valid_name(f->name) || !m4_valid_name(f->value) ||
@@ -154,43 +154,22 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
 
 #else
 static uint64_t record_layout_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==112) return ailig_graph_main(action,a,b,c);
+    if (action==143 || action==111) return ailig_graph_main(action,a,b,c);
     if (action==113) return ailig_module_main(887,a,b);
     if (action==114) return ailig_declaration_body(36,a,a,b,0);
+    if (action==115) return ailig_declaration_body(52,a,0,0,0);
+    if (action==144) return ailig_module_main(143,a,b);
+    if (action==151 || action==199) return ailig_module_main(action,a,b);
     return UINT64_MAX;
 }
-static int r_layout_check(struct r_layout *r,const struct projection *p,int output) {
-    uint32_t metadata[R_FIELDS],offsets[R_FIELDS+2];
-    for (unsigned i=0;i<r->count;i++) {
-        struct r_field *f=&r->fields[i];
-        if (!m4_valid_name(f->name) || !m4_valid_name(f->value) ||
-            (i && !cj_before(r->fields[i-1].name,f->name))) return 0;
-        f->bytes=(unsigned)ailig_declaration_body(52,cir_label(f->type),0,0,0);
-        if (!f->bytes || f->bytes>8) return 0;
-        unsigned width=f->bytes;
-        if (output) {
-            unsigned j=descriptor_name(p->in.fields[0].value,p->in.count,
-                sizeof(struct r_field),sizeof p->in.fields[0].value,f->value);
-            if (j==p->in.count) return 0;
-            f->index=j;width=p->in.fields[j].bytes;
-        } else {
-            if (!strcmp(f->value,p->result)) return 0;
-            for (unsigned j=0;j<i;j++) if (!strcmp(f->value,r->fields[j].value)) return 0;
-        }
-        metadata[i]=(width<<8)|f->bytes;
-    }
-    const struct ailig_word_region_v1 regions[]={
-        {metadata,r->count,4,0},{offsets,r->count+2,4,1}
-    };
-    const struct ailig_word_plan_v1 plan={
-        .initial={r->count,(r->align<<8)|r->size},.regions=regions,.region_count=2,
-        .fuel=1024,.program_action=112,.step=record_layout_step
-    };
-    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
-    if (got.status || got.value!=1) return 0;
-    for (unsigned i=0;i<r->count;i++) r->fields[i].offset=offsets[i];
-    r->size=offsets[r->count];r->align=offsets[r->count+1];
-    return 1;
+static int r_layout_check(struct r_layout *r,struct projection *p,int output) {
+    if (r!=(output ? &p->out : &p->in)) return 0;
+    const struct ailig_word_region_v1 grants[]={{p,sizeof *p,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={output ? offsetof(struct projection,out) : offsetof(struct projection,in)},
+        .regions=grants,.region_count=2,.fuel=65536,.program_action=143,.step=record_layout_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value==1;
 }
 #endif
 

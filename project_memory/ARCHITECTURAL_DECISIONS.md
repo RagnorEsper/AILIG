@@ -956,3 +956,36 @@ atrás de wrappers. Auditoria de ligação ainda exige
 layout_freestanding_source, layout_process_cir, layout_validate_tokens.
 Nenhuma das três dependências está encerrada. Sem benchmarks.
 Evidência: bootstrap/native-source-projection.txt.
+
+## M10 — compactação comprovada e descritores diretos (2026-12-28)
+
+Resolvido o próximo limite estrutural do gerador: compartilhar duas
+continuações terminais por chunk de seletores, preservando o mesmo
+conjunto de palavras de instrução, destinos distintos e PC inválido
+igual a zero. O graph.ailig caiu de 989.623 para 846.754 bytes só
+com a compactação. Comparação exaustiva do executável AILIG de M9
+antes/depois: 58 seletores, 4.570 palavras e 232 PCs de fronteira,
+todos idênticos (audit_selector_compaction.py).
+
+Novos planos:
+- 141 (33 instruções): seleção de filho CIR por índice/spans
+  sobre nós packed, sem laço C em m4_item.
+- 142 (81): leitura delimitada dos metadados de buffer M4,
+  largura de byte e comprimento 1..2^31-1 diretamente no descritor,
+  sem política decimal/composição intermediária C.
+- 143 (120): layout completo de entrada e saída de registros sobre
+  a concessão do descritor, valida nomes e ordenação, resolve valores,
+  rejeita duplicidade, largura incompatível e campo inexistente,
+  calcula offsets, índices, tamanho e alinhamento. Retiradas as
+  tabelas metadata/offsets e os laços C do caminho nativo de layout.
+- 144 (19): valida identificadores gerais/locais através de byte grant;
+  cj_before usa o plano 67 existente, sem laço C de comparação.
+
+Com novas capacidades, graph.ailig = 887.344 bytes, 161.232 livres
+sob o limite de 1 MiB. O perfil portátil permanece como referência.
+Resolver em seguida as etapas restantes de materialização CIR e
+serialização/efeitos freestanding, depois escopos/assinaturas.
+Não declarar remoção por wrappers: a ligação ainda exige exatamente
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Gate integral e reprodução independente pendentes, sem benchmarks.
+Evidência: bootstrap/native-compact-descriptors.txt.
