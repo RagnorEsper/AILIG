@@ -1,0 +1,34 @@
+M10-B/C/D — 2026-12-27 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+05be4f570fd6eb11eabd59495093cec2da9988b25c7bc3b0803e4bfa844dae9a
+
+PASS: from_m9.sh, both clean runs, all five readers byte-identical.
+PASS: audit_runtime.py: JSON syntax and metadata, runtime ownership,
+three provider traps, AILTOK01 and CSR indexes, 1500 graph oracle cases.
+PASS: audit_json_index: 1566 portable/native cases including malformed
+and prefix cases; 516 independent Python preorder metadata oracles.
+PASS: generate_json_plan.py --check. 189 instructions, action 25.
+PASS: test_machine: 64 padded-prefix combinations with guard page,
+invalid index/width, full 64 MiB grant ending at guard page.
+PASS: audit_composition.py full gate; NativeTests.test_output_allocations
+and test_output_arena (all allocation failure points tested).
+PASS: test_tokens.sh, ten matching streams/statuses, token-only no imports.
+PASS: audit_buffers.py --readers-only; all five native readers accept
+all five modes. M9 emitter remains incomplete for memory fixtures.
+PASS: check_reader_buffers on all five readers.
+PASS: language inventory and normative matrix.
+
+Expected FAIL: audit_host.sh without scopes.c:
+  U layout_freestanding_source
+  U layout_process_cir
+  U layout_validate_tokens
+All three imports remain. JSON syntax, stack, key ordering, growth and
+preorder metadata materialization now execute in AILIG plans; the C
+parser loop is portable control only. Native C still adapts the
+published offsets into pointer views, creates string terminators and
+coordinates lookup/schema, semantic validation and emission.
+The reconstruction functional test deadline is raised to 600 seconds;
+no check removed. No performance benchmarks.
+Independent third-party reproduction pending.

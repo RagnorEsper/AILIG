@@ -19,7 +19,7 @@ static int accepts(const char *s) {
     memcpy(p.strings,s,n+1);
     int ok = cj_parse(&p,0) && p.pos == n && p.nodes[0].span == p.used &&
              p.nodes[0].bytes == n;
-    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    cj_release_nodes(&p);
     free(p.strings);
     return ok;
 }
@@ -438,7 +438,7 @@ static int metadata(void) {
         ok = v->raw == src+expected[i][0] && v->bytes == expected[i][1] &&
              v->span == expected[i][2] && v->count == expected[i][3];
     }
-    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    cj_release_nodes(&p);
     return ok;
 }
 
@@ -457,7 +457,7 @@ static int fields(void) {
          !shape(member(root,"aa"),"") && !member(root,"") &&
          !member(root,"aaa") && !member(root,"zz") && !member(root,"b") &&
          !strcmp(str_field(root,"ab"),"found") && !member(member(root,"aa"),"ab");
-    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    cj_release_nodes(&p);
     return ok;
 }
 
@@ -468,7 +468,7 @@ static int descriptor(const struct cir_check *c, const char *src, unsigned expec
     memcpy(p.strings,src,length+1);
     int ok = cj_parse(&p,0) && p.pos == length &&
         (c ? port_type(c,p.nodes) : primitive_type(p.nodes)) == expected;
-    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    cj_release_nodes(&p);
     free(p.strings);
     return ok;
 }
@@ -733,7 +733,35 @@ done:
     return ok && !assembly.data && !assembly.length;
 }
 
+/* Binary-framed input for differential testing of the actual parser.
+   Emits prefix verdict and exact node metadata, independent of addresses. */
+static int index_stream(void) {
+    uint32_t length;
+    while (fread(&length,1,sizeof length,stdin)==sizeof length) {
+        if (length>1024*1024) return 2;
+        char *src=malloc((size_t)length+1), *strings=malloc((size_t)length+1);
+        if (!src || !strings) return 2;
+        if (fread(src,1,length,stdin)!=length) return 2;
+        src[length]=0;
+        memcpy(strings,src,(size_t)length+1);
+        struct cj_parser p={.src=src,.size=length,.strings=strings};
+        if (cj_parse(&p,0)) {
+            printf("ok %zu %zu %d",p.pos,p.used,p.has_null);
+            for (size_t i=0;i<p.used;i++) {
+                node v=p.nodes+i;
+                printf(";%zu,%zu,%u,%u,%u",(size_t)(v->raw-src),
+                       v->text ? (size_t)(v->text-strings) : 0,
+                       v->bytes,v->span,v->count);
+            }
+            putchar('\n');
+        } else printf("bad %d\n",p.limit);
+        cj_release_nodes(&p);free(strings);free(src);
+    }
+    return ferror(stdin) ? 2 : 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--index-stream")) return index_stream();
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
     if (!interface_decisions()) { fputs("invalid interface plan\n",stderr); return 1; }
     if (!split_digest()) return 1;

@@ -26,8 +26,12 @@ struct cj_parser {
     struct cj *nodes;
     size_t size, pos, used, capacity;
     int limit, has_null;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 node_owner;
+#endif
 };
 
+#ifndef AILIG_NATIVE_TEMP
 static struct cj *cj_at(struct cj_parser *p,size_t index) {
     uint64_t offset=ailig_module_main(543,index,p->capacity);
     return offset==UINT64_MAX ? NULL : (struct cj *)((unsigned char *)p->nodes+offset);
@@ -96,6 +100,8 @@ static int cj_start(struct cj_parser *p, unsigned depth, struct cj_frame *f) {
     return 1;
 }
 
+#endif
+
 /* Zero terminates both printable-ASCII keys. Only equal nonzero bytes
    permit another read. */
 static int cj_before(const char *a, const char *b) {
@@ -107,6 +113,7 @@ static int cj_before(const char *a, const char *b) {
     }
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static int cj_parse(struct cj_parser *p, unsigned depth) {
     /* Keep indices, never pointers into the reallocatable node array. */
     struct cj_frame frames[33];
@@ -157,6 +164,74 @@ static int cj_parse(struct cj_parser *p, unsigned depth) {
             outer->prev = v->text;
         }
     }
+}
+
+#else
+/* The plan shares the exact scalar rules with the portable parser.
+   Only the dispatch and final pointer adaptation remain native C. */
+static uint64_t json_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==24 || action==25 || action==26)
+        return ailig_graph_main(action,a,b,c);
+    return ailig_module_main(action,a,b);
+}
+
+static int cj_parse(struct cj_parser *p,unsigned depth) {
+    if (depth || !p->src || !p->size || !p->strings || p->nodes ||
+        p->node_owner.base) return 0;
+    if (p->size>CIR_LIMIT) {p->limit=1;return 0;}
+    const struct ailig_word_region_v1 grants[]={
+        {p->src,p->size,1,0},{NULL,0,8,1},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        .fuel=128+(uint64_t)p->size*128,.program_action=25,.step=json_plan_step};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(
+        &plan,6,ailig_temp_resize,&p->node_owner,1);
+    if (result.status || result.value==UINT64_MAX) {
+        p->limit=result.status==3 || result.value==UINT64_MAX;
+        return 0;
+    }
+    if (!result.value) return 0;
+    size_t used=(uint32_t)result.value>>1, pos=result.value>>32;
+    size_t capacity=p->node_owner.bytes/sizeof(struct cj);
+    if (!p->node_owner.base || p->node_owner.bytes%sizeof(struct cj) ||
+        !used || used>capacity || capacity>CJ_MAX_NODES || pos>p->size) return 0;
+    unsigned char *index=p->node_owner.base;
+    for (size_t i=0;i<used;i++) {
+        uint64_t fields[4];
+        memcpy(fields,index+i*sizeof(struct cj),sizeof fields);
+        uint64_t begin=fields[0],text=fields[1],width=(uint32_t)fields[2],
+                 span=fields[2]>>32,count=fields[3];
+        if (begin>=pos || !width || width>pos-begin ||
+            !span || span>used-i || count>UINT32_MAX) return 0;
+        const char *string=NULL;
+        if (text) {
+            if (text!=begin+1 || width<2 ||
+                p->src[begin]!='"' || p->src[begin+width-1]!='"') return 0;
+            p->strings[begin+width-1]=0;
+            string=p->strings+text;
+        }
+        struct cj view={p->src+begin,string,(uint32_t)width,
+                        (uint32_t)span,(uint32_t)count};
+        memcpy(index+i*sizeof(struct cj),&view,sizeof view);
+    }
+    p->nodes=p->node_owner.base;
+    p->capacity=capacity;
+    p->used=used;
+    p->pos=pos;
+    p->has_null=(result.value&1)!=0;
+    return 1;
+}
+#endif
+
+static void cj_release_nodes(struct cj_parser *p) {
+#ifdef AILIG_NATIVE_TEMP
+    if (p->node_owner.base &&
+        ailig_region_resize_v1(&p->node_owner,0,0,ailig_temp_resize))
+        __builtin_trap();
+#else
+    temp_release(p->nodes,p->capacity*sizeof(*p->nodes));
+#endif
+    p->nodes=NULL;
+    p->used=p->capacity=0;
 }
 
 /* The parser guarantees strictly ordered keys. A lookup can stop at
@@ -689,7 +764,7 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
         records_free(c.functions);
     }
 finished:
-    temp_release(p.nodes,p.capacity*sizeof(*p.nodes));
+    cj_release_nodes(&p);
     temp_release(p.strings,length);
     return p.limit ? -2 : status;
 }

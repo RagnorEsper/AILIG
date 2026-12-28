@@ -536,10 +536,14 @@ LE32 delimitada de bytes. A ação 23 valida AILTOK01, materializa
 índice por offsets e limites de linha, e publica a região; o leitor
 estático empresta o texto original e usa views no armazenamento
 transferido. O decoder externo conserva o contrato de cópia.
-Próxima frente: eliminar adaptação de ponteiros e links C, aplicar
-ownership explícito à árvore JSON, resolução de símbolos, proveniência
-e lowering geral de efeitos tipados na CIR. A emissão completa ainda
-depende de C.
+A ação 25 materializa a árvore JSON CIR em AILIG, usando
+READ_PREFIX, índices, pilha própria, crescimento e publicação do
+owner; ação 26 normaliza o delimitador na ordenação de chaves.
+O caminho Linux não executa mais o laço C do parser. O controle
+portátil é preservado. Próxima frente: consumidores de registros
+e árvores por offsets (prologue/links, lookup/schema), resolução
+de símbolos, proveniência e lowering geral de efeitos tipados na
+CIR. Adaptação de ponteiros, semântica e emissão ainda dependem de C.
 Não declarar imports zero antes da ligação sem scopes.c.
 A medição de desempenho durante M10 registra gargalos; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

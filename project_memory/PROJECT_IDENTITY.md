@@ -51,3 +51,8 @@ LE32 delimitada. AILTOK01 nativo valida e materializa índice AILIG
 com offsets/limites de linha; usa views temporárias sem copiar texto.
 A adaptação C, árvore JSON, semântica/emissão e os três layout_*
 permanecem. Não equivale a lowering geral de propriedade.
+
+O leitor Linux materializa árvore JSON CIR por plano AILIG de
+offsets, com ownership v3, metadados preorder e ordenação de
+chaves. A adaptação de ponteiros, semântica/emissão e os três
+layout_* permanecem; o parser C é referência portátil.

@@ -143,12 +143,9 @@ static void *table_grow(void *ptr, size_t old, size_t n, size_t width) {
 #endif
 }
 
-/* The native prefix runner calls the existing AILIG lexical rule; keep
-   the original loop only as the independent portable control. */
+/* Portable parser's lexical loop remains an independent control. */
+#ifndef AILIG_NATIVE_TEMP
 static struct ailig_native_result_v1 prefix_scan(const uint8_t *src,size_t length,size_t index,uint64_t action) {
-#ifdef AILIG_NATIVE_TEMP
-    return ailig_byte_prefix_v1(src,length,index,length,action,ailig_module_main);
-#else
     struct ailig_native_result_v1 result={0,0};
     while (result.value<length) {
         uint64_t step=ailig_module_main(action,src[result.value],index+result.value);
@@ -157,8 +154,8 @@ static struct ailig_native_result_v1 prefix_scan(const uint8_t *src,size_t lengt
         ++result.value;
     }
     return result;
-#endif
 }
+#endif
 
 /* Keep names dense. A bucket stores the slot number plus one, zero means empty. */
 struct scope {

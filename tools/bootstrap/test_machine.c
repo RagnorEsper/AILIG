@@ -321,6 +321,47 @@ static int transfer(void) {
     return 0;
 }
 
+/* Padded prefix reads never overread even at an inaccessible next page. */
+static int prefix_machine(void) {
+    long page=sysconf(_SC_PAGESIZE);
+    if(page<=0) return 76;
+    uint8_t *mem=mmap(NULL,(size_t)page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if(mem==MAP_FAILED || mprotect(mem+page,(size_t)page,PROT_NONE)) return 76;
+    uint8_t *last=mem+page-8;
+    for(unsigned i=0;i<8;i++) last[i]=(uint8_t)(i+1);
+    struct ailig_word_region_v1 r[]={{last,8,1,0},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={.regions=r,.region_count=2,.fuel=2,
+                                  .program_action=99,.step=step};
+    struct ailig_region_v1 out={0};
+    program[0]=INS(20,2,0,1,0,0);program[1]=INS(14,0,2,0,0,0);
+    for(unsigned start=0;start<8;start++) for(unsigned width=1;width<=8;width++) {
+        p.initial[0]=start;p.initial[1]=width;
+        uint64_t expect=0;
+        for(unsigned i=0;i<width && start+i<8;i++)
+            expect|=(uint64_t)last[start+i]<<(8*i);
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if(got.status || got.value!=expect || !empty_owner(&out)) return 77;
+    }
+    p.initial[0]=8;
+    if(ailig_word_machine_v3(&p,2,resize_provider,&out,1).status!=2) return 78;
+    p.initial[0]=0;p.initial[1]=0;
+    if(ailig_word_machine_v3(&p,2,resize_provider,&out,1).status!=2) return 79;
+    p.initial[1]=9;
+    if(ailig_word_machine_v3(&p,2,resize_provider,&out,1).status!=2) return 80;
+    if(munmap(mem,(size_t)page*2)) return 81;
+    /* The full 64 MiB CIR input contract must not regress to the
+       32 MiB element ceiling for word grants. Only touch the final byte. */
+    size_t large=64u<<20;
+    mem=mmap(NULL,large+(size_t)page,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if(mem==MAP_FAILED || mprotect(mem+large,(size_t)page,PROT_NONE)) return 82;
+    mem[large-1]=0xab;r[0]=(struct ailig_word_region_v1){mem,large,1,0};
+    p.initial[0]=large-1;p.initial[1]=8;
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+    if(got.status || got.value!=0xab || !empty_owner(&out)) return 83;
+    if(munmap(mem,large+(size_t)page)) return 84;
+    return 0;
+}
+
 static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
     return a==599 || a==607 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
 }
@@ -455,6 +496,7 @@ int main(int argc,char **argv) {
     int status=machine();
     if (!status) status=dynamic_machine();
     if (!status) status=transfer();
+    if (!status) status=prefix_machine();
     if (!status) status=token_materialization();
     if (!status) status=materialization();
     if (!status) status=graphs();

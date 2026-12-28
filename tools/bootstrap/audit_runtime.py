@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 
 from ailig import g_memory_0_4
@@ -70,12 +71,18 @@ def check(reader, obj):
                         ROOT/"tools/bootstrap/test_runtime.c",ROOT/"tools/bootstrap/scopes.c",
                         root/"host.o",obj,*root.glob("*.s"),"-o",root/"probe"],check=True)
         subprocess.run([root/"probe"],check=True,timeout=10)
-        # Exercise the actual native JSON scanner before schema validation
+        # Exercise the actual native JSON parser before schema validation
         # can mask lexical/parser regressions.
         subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-std=c11","-O2","-Wall","-Wextra","-Werror",
                         ROOT/"tools/bootstrap/test_json.c",root/"host.o",obj,"-o",root/"json"],
                        check=True)
         subprocess.run([root/"json",ROOT/"bootstrap/storage/slot_write.ailig"],check=True,timeout=15)
+        subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",
+                        ROOT/"tools/bootstrap/test_json.c",obj,"-o",root/"json-portable"],
+                       check=True)
+        subprocess.run([sys.executable,ROOT/"tools/bootstrap/generate_json_plan.py","--check"],check=True)
+        from tools.bootstrap.audit_json_index import audit
+        audit(root/"json-portable",root/"json")
         subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_machine.c",
                         ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,"-o",root/"machine"],check=True)

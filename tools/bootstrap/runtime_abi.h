@@ -90,7 +90,11 @@ struct ailig_native_result_v1 ailig_word_machine_v2(
    or machine control structure. V3 also accepts read-only byte grants
    and READ_LE32(19): d = little-endian u32 at byte index a in region imm,
    requiring four accessible bytes (unaligned permitted). No pointer
-   becomes a plan scalar. V1/V2 reject these extensions. */
+   becomes a plan scalar. READ_PREFIX(20): d = little-endian word
+   of up to reg[b] bytes (1..8) starting at a valid byte index a;
+   zero-pad the unavailable tail, never read beyond the extent.
+   V3 read-only byte grants permit up to 128 MiB (other widths retain
+   their bounds). V1/V2 reject these extensions. */
 struct ailig_native_result_v1 ailig_word_machine_v3(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *,uint64_t);

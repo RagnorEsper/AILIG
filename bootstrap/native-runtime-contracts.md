@@ -294,6 +294,50 @@ alias, LE32 em página protegida, 512 índices comparados com oráculo
 independente e entradas corrompidas; injeção de falha no percurso
 real layout_validate_tokens. Ver native-word-machine-v3.txt.
 
+## Índice de árvore JSON CIR em AILIG (extensão v3)
+
+READ_PREFIX (20) recebe índice de byte válido e largura de 1 a 8,
+lê apenas os bytes disponíveis e completa o restante com zeros,
+em little endian. A largura é um registrador, não um ponteiro.
+Grants de bytes somente leitura admitem até 128 MiB; isso preserva
+o contrato de entrada CIR de 64 MiB. As autorizações v1/v2 e os
+limites de regiões de palavras não mudam.
+
+A ação 25 de graph.main seleciona 189 instruções, com estado em
+16 registradores, fonte somente leitura, tabela própria de nós e
+pilha própria de 33 quadros de três palavras. O seletor compilado
+é AILIG, gerado por tools/bootstrap/generate_json_plan.py (editor
+opcional com --check, não usado na reconstrução).
+As ações 111/119/127/151/183/559 de module.main permanecem as
+regras de classificação, prefixo, ordenação, crescimento e
+transição de contêiner; 24 empacota bytes/span e 26 mapeia aspas
+delimitadoras a zero para a comparação de chaves.
+
+O plano mantém índices, nunca ponteiros. Escreve cada nó preorder
+em quatro u64: offset bruto, offset de string ou zero, bytes/span
+empacotados, count de filhos diretos (membros para objetos).
+Rejeita truncamento, escapes, caracteres fora do subconjunto,
+profundidade superior a 32, chaves não estritamente crescentes e
+limites anteriores de número/string/árvore. Cresce a tabela
+sob demanda. PUBLISH transfere o owner regional após liberar
+a pilha, com valor que empacota bytes consumidos, número de nós e
+flag null. HALT zero indica sintaxe inválida, HALT UINT64_MAX
+indica limite de recursos; sem publicação. O chamador ainda exige
+consumo integral para um CIR válido.
+
+O leitor Linux converte o índice em views `struct cj` no próprio
+armazenamento; delimita strings na cópia existente. O owner permanece
+com cj_parser até a liberação, inclusive em erro semântico/emissão.
+A implementação C de análise permanece exclusivamente portátil, como
+controle diferencial. Comparações de metadados, 1.566 amostras
+diferenciais (516 também com oráculo independente), página protegida,
+entrada grande e falhas de alocação verificam o contrato.
+
+**Limite:** os consumidores ainda usam ponteiros e strings terminadas
+em NUL; a adaptação C, lookup/schema, resolução semântica, proveniência
+e emissão permanecem. Não é lowering geral de loops/ownership da CIR.
+Nenhuma das três importações layout_* é eliminada por essa migração.
+
 ## Fechamento
 
 O gate de composição das fixtures de memória agora é integralmente

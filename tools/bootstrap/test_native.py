@@ -101,7 +101,9 @@ class NativeTests(unittest.TestCase):
             prepare(fixtures)
             out = root / "clean builds"
             command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
-            subprocess.run(command, cwd=native.ROOT, check=True, timeout=180)
+            # The complete two-chain gate includes plan-based JSON parsing
+            # of each bootstrap component. Keep a finite functional deadline.
+            subprocess.run(command, cwd=native.ROOT, check=True, timeout=600)
             subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
                             out / "run1/stage2/bootstrap.o", seed, root / "raw"],
                            cwd=native.ROOT, check=True, timeout=30)

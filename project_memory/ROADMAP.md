@@ -505,3 +505,25 @@ com owner explícito e efeitos de região tipados; os três layout_*
 ainda não ligam independentemente de scopes.c. Sem benchmarks.
 Ver bootstrap/native-runtime-contracts.md e
 bootstrap/native-word-machine-v3.txt.
+
+## 2026-12-27 — M10-B/C/D: materialização da árvore JSON CIR
+
+READ_PREFIX (20) delimita leitura little-endian de 1–8 bytes,
+com padding sem overread; grants de bytes até 128 MiB preservam
+o contrato CIR de 64 MiB. Ação 25 de graph.main: plano AILIG de
+189 instruções, classificação/prefixos/ordenação e transições
+compartilhadas com module.main; ação 26 normaliza a aspa de
+delimitação para comparar chaves. Pilha de quadros própria, tabela
+de nós por offsets com crescimento e publicação v3. Sintaxe,
+depth, ordem, bytes/span/count e flag null são definidos no plano.
+cj_parser retém owner e adapta views para o consumidor legado
+sem segunda tabela de nós; libera ao fim inclusive falhas.
+Controle portátil C preservado. 1.566 casos diferenciais e 516
+oráculos independentes de metadados passaram. O editor de plano
+é opcional e não integra reconstrução.
+Permanecem os três imports layout_*; prologue/links de tokens,
+conversão para ponteiros, lookup/schema, resolução de nomes,
+proveniência, emissão e lowering geral de efeitos tipados são
+próximas frentes. Sem benchmarks; M10.1 posterior.
+Ver bootstrap/native-runtime-contracts.md e
+bootstrap/native-json-index.txt.

@@ -1376,8 +1376,15 @@ ailig_word_machine_v3:
     jne .LwmBad
 .LwmFixedInput:
     mov 8(%rdi),%rax
+    cmp $1,%rcx
+    je .LwmByteExtent
     cmp $33554432,%rax
     ja .LwmBad
+    jmp .LwmExtent
+.LwmByteExtent:
+    cmp $134217728,%rax
+    ja .LwmBad
+.LwmExtent:
     imul %rcx,%rax
     cmp $134217728,%rax
     ja .LwmBad
@@ -1540,6 +1547,8 @@ ailig_word_machine_v3:
     je .LwmPublish
     cmp $19,%eax
     je .LwmReadLE
+    cmp $20,%eax
+    je .LwmReadPrefix
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -1595,6 +1604,34 @@ ailig_word_machine_v3:
     cmp $4,%rax
     jb .LwmBad
     mov (%rdi),%eax
+    jmp .LwmStore
+# READ_PREFIX: width 1..8, zero-padded only beyond the granted end.
+# No access beyond the grant, including a protected next page.
+.LwmReadPrefix:
+    call .LwmAddress
+    test %rdi,%rdi
+    jz .LwmBad
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    mov (%r13,%r10,8),%rdx
+    test %rdx,%rdx
+    jz .LwmBad
+    cmp $8,%rdx
+    ja .LwmBad
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    cmp %rdx,%rax
+    cmovb %rax,%rdx
+    xor %eax,%eax
+    xor %ecx,%ecx
+.LwmPrefixByte:
+    movzbl (%rdi),%esi
+    shl %cl,%rsi
+    or %rsi,%rax
+    inc %rdi
+    add $8,%ecx
+    dec %rdx
+    jnz .LwmPrefixByte
     jmp .LwmStore
 .LwmWrite:
     call .LwmAddress

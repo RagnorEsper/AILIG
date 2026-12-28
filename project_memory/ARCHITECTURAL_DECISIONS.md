@@ -478,3 +478,17 @@ a validação em C. Usar views sobre fonte emprestada apenas no
 caminho síncrono; manter layout_decode externo com cópia. Não
 confundir adaptação temporária com lowering de efeitos tipados
 nem declarar imports zero sem evidência de ligação.
+
+## 2026-12-27 — Árvore CIR por offsets
+
+READ_PREFIX é uma primitiva genérica de bytes delimitados,
+não uma instrução JSON. AILIG ação 25 governa a máquina de
+análise, pilha e construção dos nós; regras existentes de
+module.main são reutilizadas. Publicação transfere apenas
+a tabela de nós depois de liberar a pilha. Manter views
+síncronas em C como compatibilidade até migrar os consumidores;
+não confundir a publicação com lowering geral de ownership.
+Gerador opcional mantém o seletor auditável; o código AILIG
+versionado é usado pela reconstrução. Aumentar somente o prazo
+funcional do teste de reconstrução para 600 s, sem remover
+verificações nem realizar benchmark.
