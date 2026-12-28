@@ -1,0 +1,37 @@
+M10 — cabeçalhos, roteamento e sequência de descritores
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 872ef80a637ab4e3582ab053fb2c4e49a62afde4f5496a5b99c4d7adfe4a7152
+
+129/130: 78/80 instruções; escrita direta V4 de cabeçalhos de
+operações/funções, nomes e tags dos parâmetros borrowed.
+131/132: tags de ref/u64/bool e acumulação de flags.
+133: 208 instruções; uma passagem de roteamento/contagem de funções.
+134: 85 instruções; schedule de linhas sobre o índice existente.
+Formato request u32: evento | função<<8 | bloco<<16 | operação<<24.
+Offsets e comprimentos preservados. Rejeição de scopes incompletos
+e limites antes de efeitos de alocação. Host vincula os índices a
+regiões e possui os descritores; não há nova tabela de schedule.
+O caminho C portátil conserva sua implementação.
+
+Durante o desenvolvimento o gerador truncava imediatos maiores
+que 32 bits; guard adicionado e comparações são feitas em chunks
+de até quatro bytes. graph.ailig = 878.563 bytes, cap 1 MiB intacto.
+
+PASS: stage1 reconstruído do pacote M9 real; seis módulos e um ciclo.
+PASS: 220 CLI; 252 mutações (249 rejeições); 630 variantes de
+      normalização/terminação (378 rejeições), status/stdout/stderr iguais.
+PASS: 512 combinações de roteamento e prefixos truncados; headers,
+      parâmetros, quarto parâmetro rejeitado, schedule de dois paths,
+      255/256 blocos e 256/257 operações e scopes inválidos.
+PASS: runtime, 1566 casos JSON e 516 oráculos de metadados, composição.
+PASS: memória M4 e registros M9, oito campos.
+PASS: 700 falhas token layout, 324 saída owned, 293 saída borrowed.
+PASS: tokens raw dez fluxos/status, zero imports.
+      SHA-256: 26567de4dac53cf0cb2471b44b637b3be35a4efe469017084115bee3a2a40ca6
+PASS: compilação C portátil e nativa com -Wall -Wextra -Werror.
+AUDIT: três imports diretos ainda exigidos sem scopes.c:
+       layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Não é aceite integral M10; reprodução independente pendente.
+Sem benchmarks.

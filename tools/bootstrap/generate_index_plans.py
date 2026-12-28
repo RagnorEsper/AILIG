@@ -1472,6 +1472,129 @@ def source_edge_plan():
     return p
 
 
+def source_header_plan():
+    # mode 0: let id:type = opcode; mode 1: fn name = ... "result":"tag".
+    # region 1 writable descriptor; initial offsets name and secondary field.
+    p=Plan()
+    mode,name,field,n,pos,dest,k,byte,tmp,stop,limit,phase,z,one,eight,a=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.count(n,0);p.set(phase,0)
+    p.mov(dest,name);p.set(limit,63);p.set(pos,4);p.set(stop,58)
+    p.eq(mode,z,"start");p.set(pos,3);p.set(stop,32)
+    p.mark("start");p.set(k,0)
+    p.mark("copy");p.eq(pos,n,"bad");p.read(byte,pos,0);p.eq(byte,stop,"close")
+    p.eq(k,limit,"bad");p.eq(byte,z,"bad");p.write(dest,byte,1);p.inc(dest,dest);p.inc(k,k);p.inc(pos,pos);p.jmp("copy")
+    p.mark("close");p.eq(k,z,"bad");p.write(dest,z,1);p.ne(phase,z,"done")
+    p.ne(mode,z,"result");p.inc(pos,pos)
+    p.mark("type");p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(tmp,32);p.eq(byte,tmp,"equal");p.inc(pos,pos);p.jmp("type")
+    p.mark("equal");p.inc(pos,pos);p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(tmp,61);p.ne(byte,tmp,"bad")
+    p.inc(pos,pos);p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(tmp,32);p.ne(byte,tmp,"bad")
+    p.inc(pos,pos);p.mov(dest,field);p.set(limit,23);p.set(stop,32);p.set(phase,1);p.jmp("start")
+    p.mark("result");p.sub(tmp,n,pos);p.set(a,10);p.lt(tmp,a,"bad")
+    p.set(a,4);p.prefix(byte,pos,a,0);p.set(tmp,int.from_bytes(b'"res',"little"));p.ne(byte,tmp,"next")
+    p.inc(tmp,pos,4);p.prefix(byte,tmp,a,0);p.set(tmp,int.from_bytes(b'ult"',"little"));p.ne(byte,tmp,"next")
+    p.inc(tmp,pos,8);p.set(a,2);p.prefix(byte,tmp,a,0);p.set(a,int.from_bytes(b':"',"little"));p.ne(byte,a,"next")
+    p.inc(pos,pos,10);p.sub(tmp,n,pos);p.set(a,5);p.lt(tmp,a,"bad")
+    p.prefix(byte,pos,a,0);p.rule(byte,byte,z,131);p.op(22,a=field,b=byte,imm=1);p.jmp("done")
+    p.mark("next");p.inc(pos,pos);p.jmp("result")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def source_parameters_plan():
+    # initial block-name, parameter-array, tags-array, arity, third offsets.
+    # Write names/types directly to arbitrary bounded descriptor offsets.
+    p=Plan()
+    name,params,tags,arity,third,n,pos,argc,dest,k,byte,tmp,stop,z,one,eight=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.count(n,0)
+    p.set(pos,6);p.mov(dest,name);p.set(argc,0);p.set(stop,32);p.set(k,0)
+    p.mark("copy");p.eq(pos,n,"bad");p.read(byte,pos,0);p.eq(byte,stop,"close")
+    p.set(tmp,63);p.eq(k,tmp,"bad");p.eq(byte,z,"bad");p.write(dest,byte,1);p.inc(dest,dest);p.inc(k,k);p.inc(pos,pos);p.jmp("copy")
+    p.mark("close");p.eq(k,z,"bad");p.write(dest,z,1)
+    p.set(tmp,34);p.ne(stop,tmp,"scan");p.inc(pos,pos);p.sub(tmp,n,pos);p.set(byte,14);p.lt(tmp,byte,"bad")
+    p.set(tmp,4);p.prefix(byte,pos,tmp,0);p.set(tmp,int.from_bytes(b',"ty',"little"));p.ne(byte,tmp,"bad")
+    p.inc(tmp,pos,4);p.set(byte,4);p.prefix(byte,tmp,byte,0);p.set(tmp,int.from_bytes(b'pe":',"little"));p.ne(byte,tmp,"bad")
+    p.inc(pos,pos,8);p.read(byte,pos,0);p.set(tmp,34);p.ne(byte,tmp,"bad");p.inc(pos,pos)
+    p.set(tmp,5);p.prefix(byte,pos,tmp,0);p.rule(byte,byte,z,131)
+    p.set(tmp,4);p.rule(dest,argc,tmp,111);p.add(dest,dest,tags);p.op(22,a=dest,b=byte,imm=1)
+    p.inc(argc,argc)
+    p.mark("scan");p.sub(tmp,n,pos);p.lt(tmp,eight,"done")
+    p.set(tmp,4);p.prefix(byte,pos,tmp,0);p.set(tmp,int.from_bytes(b'"nam',"little"));p.ne(byte,tmp,"next")
+    p.inc(tmp,pos,4);p.set(byte,4);p.prefix(byte,tmp,byte,0);p.set(tmp,int.from_bytes(b'e":"',"little"));p.ne(byte,tmp,"next")
+    p.set(tmp,3);p.eq(argc,tmp,"bad");p.set(tmp,64);p.rule(dest,argc,tmp,111);p.add(dest,dest,params)
+    p.inc(pos,pos,8);p.set(stop,34);p.set(k,0);p.jmp("copy")
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("done");p.op(22,a=arity,b=argc,imm=1);p.set(tmp,3);p.eq(argc,tmp,"third");p.op(22,a=third,b=z,imm=1);p.halt(one)
+    p.mark("third");p.op(22,a=third,b=one,imm=1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def source_route_plan():
+    # Scan the original (not yet normalized) source once. Exact same
+    # byte patterns as the prior route and function-count queries.
+    p=Plan()
+    n,pos,functions,blocks,flags,byte,left,tmp,a,b,c,z,one,eight,*_=range(16)
+    p.count(n,0);p.set(pos,0);p.set(functions,0);p.set(blocks,0);p.set(flags,0)
+    p.set(z,0);p.set(one,1);p.set(eight,8)
+    patterns=[(b'\nfn ', "function"),(b'\nblock ', "block"),(b'["ref","ref"]',"pair"),
+              (b'["ref","ref","u64"]',"pair"),(b'["ref","u64"]',"scalar"),
+              (b' = const.value ',"effect"),(b' = mem.alloc ',"effect"),(b' = mem.free ',"effect")]
+    p.mark("scan");p.eq(pos,n,"finish");p.read(byte,pos,0);p.sub(left,n,pos)
+    for i,(pattern,target) in enumerate(patterns):
+        miss=f"match{i+1}" if i+1<len(patterns) else "next"
+        p.mark(f"match{i}");p.set(tmp,pattern[0]);p.ne(byte,tmp,miss)
+        p.set(tmp,len(pattern));p.lt(left,tmp,miss)
+        for j in range(0,len(pattern),4):
+            chunk=pattern[j:j+4];p.set(tmp,len(chunk));p.inc(a,pos,j)
+            p.prefix(b,a,tmp,0);p.set(c,int.from_bytes(chunk,"little"));p.ne(b,c,miss)
+        p.jmp(target)
+    p.mark("function");p.inc(functions,functions);p.jmp("next")
+    p.mark("block");p.inc(blocks,blocks);p.jmp("next")
+    p.mark("pair");p.set(tmp,4);p.rule(flags,flags,tmp,132);p.jmp("next")
+    p.mark("scalar");p.set(tmp,1);p.rule(flags,flags,tmp,132);p.jmp("next")
+    p.mark("effect");p.set(tmp,2);p.rule(flags,flags,tmp,132)
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("finish");p.add(functions,functions,functions);p.lt(one,blocks,"borrowed")
+    p.set(tmp,2);p.lt(tmp,functions,"borrowed");p.lt(tmp,flags,"borrowed");p.halt(functions)
+    p.mark("borrowed");p.inc(functions,functions);p.halt(functions)
+    return p
+
+
+def borrowed_source_schedule():
+    # Region 0: mutable normalized row triples. Rewrite kind in place
+    # to event | path<<8 | block<<16 | operation<<24. Offsets/lengths
+    # never change. Reject incomplete scopes and overflow before effects.
+    p=Plan()
+    n,capacity,i,at,kind,f,b,op,state,out,tmp,k,z,one,two,off=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(i,0);p.set(at,2)
+    p.set(f,0);p.set(b,0);p.set(op,0);p.set(state,0)
+    p.mark("row");p.eq(i,n,"finish");p.read(kind,at,0);p.set(out,0)
+    # module, unit, bool have no path or block.
+    p.eq(kind,one,"plain");p.set(tmp,3);p.eq(kind,tmp,"plain");p.set(tmp,6);p.eq(kind,tmp,"plain")
+    p.set(tmp,7);p.eq(kind,tmp,"function");p.set(tmp,15);p.eq(kind,tmp,"endfunc")
+    p.set(tmp,8);p.eq(kind,tmp,"block");p.set(tmp,9);p.eq(kind,tmp,"block")
+    p.ne(state,two,"write")
+    p.set(tmp,14);p.eq(kind,tmp,"endblock")
+    p.set(tmp,10);p.eq(kind,tmp,"operation")
+    p.set(tmp,11);p.eq(kind,tmp,"term");p.set(tmp,12);p.eq(kind,tmp,"term");p.set(tmp,13);p.eq(kind,tmp,"term")
+    p.jmp("write")
+    p.mark("plain");p.mov(out,kind);p.jmp("write")
+    p.mark("function");p.ne(state,z,"bad");p.eq(f,capacity,"bad");p.set(tmp,256);p.rule(out,f,tmp,111)
+    p.add(out,out,kind);p.inc(f,f);p.set(state,1);p.set(b,0);p.jmp("write")
+    p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0);p.jmp("write")
+    p.mark("block");p.ne(state,one,"bad");p.set(tmp,255);p.eq(b,tmp,"bad")
+    p.set(state,2);p.set(op,0);p.set(tmp,65536);p.rule(out,b,tmp,111);p.inc(b,b);p.jmp("path")
+    p.mark("operation");p.set(tmp,256);p.eq(op,tmp,"bad")
+    p.set(tmp,16777216);p.rule(out,op,tmp,111);p.inc(op,op)
+    p.mark("term");p.inc(k,b,-1);p.set(tmp,65536);p.rule(k,k,tmp,111);p.add(out,out,k)
+    p.mark("path");p.inc(k,f,-1);p.set(tmp,256);p.rule(k,k,tmp,111);p.add(out,out,k);p.add(out,out,kind);p.jmp("write")
+    p.mark("endblock");p.set(state,1)
+    p.mark("write");p.write(at,out,0);p.inc(at,at,3);p.inc(i,i);p.jmp("row")
+    p.mark("finish");p.ne(state,z,"bad");p.ne(f,capacity,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1487,6 +1610,7 @@ def main():
                              ("borrowedframeplan",borrowed_frame_plan(),"# BEGIN GENERATED BORROWEDINTERFACEPLAN"),
                              ("borrowedinterfaceplan",borrowed_interface_plan(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
                              ("borrowedmodulecsr",borrowed_module_csr(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
+                             ("borrowedsourceschedule",borrowed_source_schedule(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
                              ("borrowedtypeplan",borrowed_type_plan(),"fn buffersequence("),
                              ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
@@ -1520,6 +1644,9 @@ def main():
                              ("sourcedelimiterplan",source_delimiter_plan(),"# BEGIN GENERATED SOURCEFINDPLAN"),
                              ("sourceedgeplan",source_edge_plan(),"# BEGIN GENERATED SOURCEFINDPLAN"),
                              ("sourcefindplan",source_find_plan(),"fn sourcenumberplan("),
+                             ("sourceheaderplan",source_header_plan(),"# BEGIN GENERATED SOURCEINDEXPLAN"),
+                             ("sourceparametersplan",source_parameters_plan(),"fn sourcerow("),
+                             ("sourcerouteplan",source_route_plan(),"fn sourcerow("),
                              ("sourceindexplan",source_index_plan(),"# BEGIN GENERATED SOURCENUMBERPLAN"),
                              ("sourcenumberplan",source_number_plan(),"fn tokenplan("),
                              ("sourceoperationplan",source_operation_plan(),"fn sourcerow("),

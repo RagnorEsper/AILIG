@@ -907,3 +907,32 @@ ownership e efeitos até eliminar layout_freestanding_source;
 depois layout_process_cir e layout_validate_tokens.
 Gate integral e reprodução independente pendentes; sem benchmarks.
 Evidência: bootstrap/native-source-operands-growth.txt.
+
+## M10 — roteamento e sequência de descritores freestanding (2026-12-28)
+
+Ações 129/130 (78/80 instruções) materializam cabeçalhos de
+operações/funções e parâmetros de blocos borrowed com grants V4.
+Regras 131/132 classificam tags e acumulam flags do roteamento.
+Ação 133 (208 instruções) classifica a fonte e conta funções em
+uma única passagem de bytes. Ação 134 (85 instruções) valida a
+sequência de funções/blocos/operações e reusa a coluna kind do
+índice de linhas para publicar requests com índices explícitos.
+Não há nova tabela ou alocação para o schedule; offsets e
+comprimentos das linhas são preservados. O host vincula e possui
+regiões, aloca descritores e executa efeitos; C portátil preservado.
+
+Corrigida a truncagem de imediatos do gerador; valores fora de
+32 bits são rejeitados antes da codificação. graph.ailig:
+878.563 bytes, ainda abaixo do limite de 1 MiB.
+
+Stage1 reconstruído do M9 real; 1.102 comparações (220 CLI,
+252 mutações, 630 normalização/terminação), 512 combinações de
+roteamento, oráculos de headers e schedules (incluindo fronteiras
+255 blocos/256 operações), runtime, composição, memória/registros,
+falhas de alocação e tokens raw aprovados. A auditoria de ligação
+ainda encontra três imports C. Próximo: transferir materialização
+dos demais descritores (M4/projection e CIR), propriedade e
+coordenação de efeitos até eliminar layout_freestanding_source;
+depois layout_process_cir e layout_validate_tokens.
+Gate integral e reprodução independente pendentes; sem benchmarks.
+Evidência: bootstrap/native-source-headers-schedule.txt.

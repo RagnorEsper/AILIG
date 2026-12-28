@@ -1518,6 +1518,114 @@ static int source_edge_capacity_oracles(void) {
     }
     return 0;
 }
+static uint64_t route_reference(const char *text) {
+    unsigned functions=0,blocks=0;
+    for (const char *x=text;*x;x++) {
+        functions+=!strncmp(x,"\nfn ",4);
+        blocks+=!strncmp(x,"\nblock ",7);
+    }
+    int borrowed=functions>1 || blocks>1 || strstr(text,"[\"ref\",\"ref\"]") ||
+        strstr(text,"[\"ref\",\"ref\",\"u64\"]") || (strstr(text,"[\"ref\",\"u64\"]") &&
+            (strstr(text," = const.value ") || strstr(text," = mem.alloc ") || strstr(text," = mem.free ")));
+    return 2u*functions+(unsigned)borrowed;
+}
+static int source_header_route_oracles(void) {
+    uint8_t descriptor[300]={0};
+    const char *op="let written:unit = ref.store {}";
+    struct ailig_word_region_v1 grants[]={{op,strlen(op),1,0},{descriptor,sizeof descriptor,1,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={0,1,65},.regions=grants,.region_count=3,.fuel=8192,
+        .program_action=129,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    if (got.status || got.value!=1 || strcmp((char *)descriptor+1,"written") ||
+        strcmp((char *)descriptor+65,"ref.store")) return 202;
+    const char *fn="fn worker = {\"result\":\"ref\"}";
+    grants[0]=(struct ailig_word_region_v1){fn,strlen(fn),1,0};plan.initial[0]=1;
+    got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    uint32_t value=0;memcpy(&value,descriptor+65,4);
+    if (got.status || got.value!=1 || strcmp((char *)descriptor+1,"worker") || value!=2) return 203;
+    const char *bad="let :u64 = ref.load {}";
+    grants[0]=(struct ailig_word_region_v1){bad,strlen(bad),1,0};plan.initial[0]=0;
+    got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 204;
+    const char *block="block next = [{\"name\":\"a\",\"type\":\"ref\"},{\"name\":\"b\",\"type\":\"u64\"},{\"name\":\"c\",\"type\":\"bool\"}]";
+    grants[0]=(struct ailig_word_region_v1){block,strlen(block),1,0};
+    plan=(struct ailig_word_plan_v1){.initial={1,65,257,269,273},.regions=grants,.region_count=3,
+        .fuel=8192,.program_action=130,.step=ailig_graph_main};
+    got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    uint32_t values[5];memcpy(values,descriptor+257,sizeof values);
+    const uint32_t expected[]={2,1,7,3,1};
+    if (got.status || got.value!=1 || strcmp((char *)descriptor+1,"next") ||
+        strcmp((char *)descriptor+65,"a") || strcmp((char *)descriptor+129,"b") ||
+        strcmp((char *)descriptor+193,"c") || memcmp(values,expected,sizeof values)) return 205;
+    const char *four="block next = [{\"name\":\"a\",\"type\":\"ref\"},{\"name\":\"b\",\"type\":\"u64\"},{\"name\":\"c\",\"type\":\"bool\"},{\"name\":\"d\",\"type\":\"ref\"}]";
+    grants[0]=(struct ailig_word_region_v1){four,strlen(four),1,0};
+    got=ailig_word_machine_v4(&plan,4,resize_provider,&unused,2);
+    if (got.status || got.value) return 206;
+    const char *parts[]={"\nfn ","\nblock ","[\"ref\",\"ref\"]","[\"ref\",\"ref\",\"u64\"]",
+        "[\"ref\",\"u64\"]"," = const.value "," = mem.alloc "," = mem.free "};
+    struct ailig_word_region_v1 read[]={{NULL,0,1,0},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.regions=read,.region_count=2,.fuel=65536,.program_action=133,.step=ailig_graph_main};
+    for (unsigned mask=0;mask<256;mask++) {
+        char text[256]="noise";
+        for (unsigned j=0;j<8;j++) if (mask&(1u<<j)) strcat(text,parts[j]);
+        for (unsigned j=0;j<2;j++) {
+            if (j) strcat(text,"\nfn \nfn \nblock \nblock ");
+            read[0]=(struct ailig_word_region_v1){text,strlen(text),1,0};
+            got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+            if (got.status || got.value!=route_reference(text)) return 207;
+        }
+    }
+    /* Truncated patterns must not match beyond the exact grant. */
+    for (unsigned j=0;j<8;j++) for (size_t n=0;n<=strlen(parts[j]);n++) {
+        char text[32]={0};memcpy(text,parts[j],n);
+        read[0]=(struct ailig_word_region_v1){text,n,1,0};
+        got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value!=route_reference(text)) return 208;
+    }
+    return 0;
+}
+static int borrowed_source_schedule_oracles(void) {
+    uint32_t rows[3*1024]={0};
+    const unsigned events[]={1,3,6,7,8,10,10,12,14,9,13,14,15,7,8,10,11,14,15};
+    const uint32_t expected[]={1,3,6,7,8,10,0x0100000a,12,0,0x00010009,0x0001000d,0,0,
+        0x00000107,0x00000108,0x0000010a,0x0000010b,0,0};
+    unsigned count=sizeof events/sizeof *events;
+    struct ailig_word_region_v1 regions[]={{rows,3*count,4,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 plan={.initial={count,2},.regions=regions,.region_count=2,
+        .fuel=100000,.program_action=134,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    for (unsigned i=0;i<count;i++) {rows[3*i]=i*10;rows[3*i+1]=9;rows[3*i+2]=events[i];}
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+    if (got.status || got.value!=1) return 209;
+    for (unsigned i=0;i<count;i++) if (rows[3*i]!=i*10 || rows[3*i+1]!=9 || rows[3*i+2]!=expected[i]) return 210;
+    /* Boundary of 256 operations, then 257 rejected rather than wrapping. */
+    for (unsigned n=256;n<=257;n++) {
+        count=n+4;memset(rows,0,sizeof rows);rows[2]=7;rows[5]=8;
+        for (unsigned i=0;i<n;i++) rows[3*(i+2)+2]=10;
+        rows[3*(n+2)+2]=14;rows[3*(n+3)+2]=15;
+        regions[0].count=3*count;plan.initial[0]=count;plan.initial[1]=1;
+        got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value!=(n==256)) return 211;
+        if (n==256 && rows[3*(n+1)+2]!=0xff00000a) return 212;
+    }
+    for (unsigned n=255;n<=256;n++) {
+        count=2*n+2;memset(rows,0,sizeof rows);rows[2]=7;
+        for (unsigned i=0;i<n;i++) {rows[3*(2*i+1)+2]=9;rows[3*(2*i+2)+2]=14;}
+        rows[3*(count-1)+2]=15;regions[0].count=3*count;plan.initial[0]=count;
+        got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value!=(n==255)) return 213;
+        if (n==255 && rows[3*(2*n-1)+2]!=0x00fe0009) return 214;
+    }
+    const unsigned malformed[][5]={{7,8,15,0,0},{7,7,14,15,0},{7,15,0,0,0},{7,8,14,7,15},{7,8,8,14,15}};
+    for (unsigned j=0;j<sizeof malformed/sizeof *malformed;j++) {
+        for (unsigned i=0;i<5;i++) rows[3*i+2]=malformed[j][i];
+        regions[0].count=15;plan.initial[0]=5;
+        got=ailig_word_machine_v3(&plan,2,resize_provider,&unused,1);
+        if (got.status || got.value) return 215;
+    }
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1546,8 +1654,10 @@ int main(int argc,char **argv) {
     if (!status) status=byte_write_v4_oracles();
     if (!status) status=source_operand_oracles();
     if (!status) status=source_edge_capacity_oracles();
+    if (!status) status=source_header_route_oracles();
+    if (!status) status=borrowed_source_schedule_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, grants, 1500 independent graph cases and long chain");
     return status;
 }
