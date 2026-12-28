@@ -376,6 +376,7 @@ done:
     for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
                           char hashes[][65],const char *scalar) {
     const char *key=source ? "type" : "type_sha256";
@@ -432,6 +433,77 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
     }
 }
 
+#else
+/* AILIG owns the canonical operation-event order. C binds validated
+   names, type identities and literal values to typed fragments. */
+static void memory_encode_ops(struct json_buf *body,const struct m4 *m,int source,
+                              char hashes[][65],const char *scalar,unsigned profile) {
+    uint64_t metadata[M4_MAX],requests[10*M4_MAX+514];
+    for (unsigned i=0;i<m->count;i++) {
+        const struct m4_op *v=&m->ops[i];
+        uint64_t base=ailig_module_main(519,v->kind,!!m->array);
+        uint64_t shape=ailig_graph_main(91,v->kind,profile,base);
+        if (shape==UINT64_MAX) {body->error=-2;return;}
+        metadata[i]=shape|((uint64_t)v->argc<<56);
+    }
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,m->count,8,0},{requests,10*m->count+(m->array ? 514 : 0),8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,!!source,m->length},.regions=regions,.region_count=2,
+        .fuel=256*(m->count+1)+4096,.program_action=90,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>regions[1].count+1) {body->error=-2;return;}
+    const char *key=source ? "type" : "type_sha256";
+    const char *types[9]={0};
+    for (unsigned i=1;i<(profile ? 9u : 8u);i++) types[i]=source ? m4_types[i] : hashes[i];
+    types[M4_NUM]=source ? scalar : hashes[M4_NUM];
+    if (source && profile==2) types[M4_BUF]="span";
+    static const char *const ports[]={"value","reference","index","left","right","slice"};
+    for (size_t j=0;j<r.value-1 && !body->error;j++) {
+        unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
+        if (i>=m->count) {body->error=-2;return;}
+        const struct m4_op *v=&m->ops[i];
+        uint64_t shape=metadata[i];
+        unsigned result=shape&255,port=(shape>>8)&255,tag=(shape>>16)&255,
+            second_port=(shape>>24)&255,second_tag=(shape>>32)&255,flags=(shape>>40)&255;
+        if (result>=9 || tag>=9 || second_tag>=9 || port>=6 || second_port>=6) {body->error=-2;return;}
+        const char *storage=flags&2 ? (v->heap ? M4_HEAP : M4_STACK) : "";
+        switch (code) {
+        case 1: emit_fnode(body,64,v->id,types[result],v->opcode);break;
+        case 2: emit_fnode(body,64,v->id,types[v->result_tag],v->opcode);break;
+        case 3: emit_fnode(body,29);break;
+        case 4: emit_fnode(body,127,v->callee);break;
+        case 5: emit_fnode(body,63,flags&2 ? (v->heap ? M4_HEAP_ALLOC : M4_ALLOC) : "",
+                            flags&4 ? "\"effects\":[]," : M4_EFFECT);break;
+        case 6: emit_fnode(body,62,v->id);break;
+        case 7: emit_fnode(body,128,v->x,key,types[M4_REF],v->y,key,types[v->arg2tag]);break;
+        case 8: emit_fnode(body,144,v->x,key,types[M4_REF],v->y,key,types[M4_REF],v->z,key,types[M4_NUM]);break;
+        case 9: emit_fnode(body,146,(unsigned long long)v->value,key,types[M4_NUM]);break;
+        case 10: emit_fnode(body,61);break;
+        case 11:
+            if (extra>=m->length || extra>=512) {body->error=-2;return;}
+            emit_fnode(body,60,extra ? "," : "",(unsigned long long)m->literal[extra]);break;
+        case 12: emit_fnode(body,59,key,types[M4_ARRAY]);break;
+        case 13: emit_fnode(body,58,ports[port],v->x,key,types[tag]);break;
+        case 14: emit_fnode(body,57,ports[second_port],v->y,key,types[second_tag]);break;
+        case 15: emit_fnode(body,56);break;
+        case 16: emit_fnode(body,55,v->opcode,types[result]);break;
+        case 17: emit_fnode(body,55,v->opcode,types[v->result_tag]);break;
+        case 18: emit_fnode(body,54,storage,source ? "\n" : "");break;
+        case 19: emit_fnode(body,129,source ? "\n" : "");break;
+        default: body->error=-2;return;
+        }
+    }
+}
+
+static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
+                          char hashes[][65],const char *scalar) {
+    memory_encode_ops(body,m,source,hashes,scalar,0);
+}
+#endif
+
 static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
     char array[128], buf[256], fn[512], hashes[9][65]={{0}}, ordered[6][65]={{0}};
     const char *byte="{\"kind\":\"primitive\",\"name\":\"u8\"}";
@@ -464,6 +536,9 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
         for (unsigned i=1;i<5+m->unit;i++) {memcpy(hashes[ids[i]],ordered[i],65);names[ids[i]]=hashes[ids[i]];}
         emit_fnode(&body,13);
     }
+#ifdef AILIG_NATIVE_TEMP
+    memory_encode_ops(&body,m,source,hashes,"u64",m->span ? 2 : 1);
+#else
     const char *key=source ? "type" : "type_sha256";
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
@@ -486,6 +561,7 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
         if (!source) emit_fnode(&body,55,v->opcode,names[tag]);
         emit_fnode(&body,54,"",source ? "\n" : "");
     }
+#endif
     if (source) {emit_fnode(&body,53,m->result); *out=body; return;}
     emit_fnode(&body,52);
     emit_fnode(&body,51,"",m->param[0],names[M4_BUF]);
@@ -1374,6 +1450,7 @@ done:
     return rc;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void borrowed_encode_args(struct json_buf *body,const struct borrowed_path *p,
                                  const struct borrowed_edge *e,int source,char hashes[][65]) {
     for (unsigned i=0;i<e->arity;i++) {
@@ -1382,6 +1459,63 @@ static void borrowed_encode_args(struct json_buf *body,const struct borrowed_pat
         emit_fnode(body,98,e->args[i],source ? "type" : "type_sha256",source ? m4_types[t] : hashes[t]);
     }
 }
+
+#else
+/* Per-block schedule includes parameter rows, operation stream and the
+   canonical false/true order of conditional edges. */
+static void borrowed_encode_block(struct json_buf *body,const struct borrowed_path *p,
+                                  const struct borrowed_block *b,unsigned first,int source,char hashes[][65]) {
+    uint64_t requests[40];
+    const struct ailig_word_region_v1 regions[]={{requests,40,8,1}};
+    /* The block plan writes region 1; region 0 is an empty immutable grant. */
+    const struct ailig_word_region_v1 grants[]={{NULL,0,8,0},regions[0]};
+    const struct ailig_word_plan_v1 plan={
+        .initial={!!source,first,b->arity,b->count,b->edges[0].arity,b->edges[1].arity},
+        .regions=grants,.region_count=2,.fuel=512,.program_action=92,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>41) {body->error=-2;return;}
+    const struct m4 *m=&b->m;
+    const char *key=source ? "type" : "type_sha256";
+    for (size_t k=0;k<r.value-1 && !body->error;k++) {
+        unsigned code=requests[k]&255,i=(requests[k]>>8)&65535,edge=requests[k]>>24;
+        if (edge>1) {body->error=-2;return;}
+        const struct borrowed_edge *e=&b->edges[edge];
+        switch(code) {
+        case 1: emit_fnode(body,91,b->name);break;
+        case 2:
+            if (i>=b->arity) {body->error=-2;return;}
+            emit_fnode(body,92,m->param[i],m4_types[b->tags[i]]);break;
+        case 3: emit_fnode(body,65);break;
+        case 4: emit_fnode(body,13);break;
+        case 5: emit_fnode(body,29);emit_fnode(body,93,b->name);break;
+        case 6: m4_encode_ops(body,m,source,hashes,"u64");break;
+        case 7: emit_fnode(body,52);break;
+        case 8:
+            if (i>=b->arity) {body->error=-2;return;}
+            emit_fnode(body,51,i ? "," : "",m->param[i],hashes[b->tags[i]]);break;
+        case 9: emit_fnode(body,source ? 110 : 121);break;
+        case 10: emit_fnode(body,98,b->condition,key,source ? "bool" : hashes[M4_BOOL]);break;
+        case 11: emit_fnode(body,112);break;
+        case 12: {
+            if (edge>=b->count || i>=e->arity || e->target_index>=p->count) {body->error=-2;return;}
+            unsigned t=p->blocks[e->target_index].tags[i];
+            emit_fnode(body,98,e->args[i],key,source ? m4_types[t] : hashes[t]);break;
+        }
+        case 13: emit_fnode(body,source ? 113 : 114,e->target);break;
+        case 14: emit_fnode(body,source ? 115 : 116,e->target);break;
+        case 15: emit_fnode(body,source ? 94 : 96);break;
+        case 16: emit_fnode(body,source ? 95 : 97,e->target);break;
+        case 17:
+            if (source) emit_fnode(body,143,m->result,m4_types[p->result_tag]);
+            else emit_fnode(body,118,m->result,hashes[p->result_tag]);
+            break;
+        case 19: emit_fnode(body,29);break;
+        default: body->error=-2;return;
+        }
+    }
+}
+#endif
 
 static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int source,char hashes[][65],const struct json_buf *api) {
     struct json_buf body={0};
@@ -1393,6 +1527,9 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
     }
     for (unsigned j=0;j<p->count;j++) {
         const struct borrowed_block *b=&p->blocks[j];
+#ifdef AILIG_NATIVE_TEMP
+        borrowed_encode_block(&body,p,b,!j,source,hashes);
+#else
         const struct m4 *m=&b->m;
         if (source) {
             emit_fnode(&body,91,b->name);
@@ -1423,6 +1560,7 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
             emit_fnode(&body,source ? 95 : 97,b->edges[0].target);
         } else if (source) emit_fnode(&body,143,m->result,m4_types[p->result_tag]);
         else emit_fnode(&body,118,m->result,hashes[p->result_tag]);
+#endif
     }
     if (source) emit_fnode(&body,108);
     else {

@@ -862,6 +862,104 @@ def record_asm_plan():
     return p
 
 
+def cir_encode_plan():
+    # count, source flag, literal count. Metadata: normalized descriptors
+    # from rules 519/91 plus argc high byte. Output: packed requests.
+    p=Plan()
+    n,source,length,i,out,meta,route,flags,code,k,tmp,z,one,two,packed,spare=range(16)
+    def emit(c,extra=z):
+        p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(i,0);p.set(out,0)
+    p.mark("operation");p.eq(i,n,"done");p.read(meta,i,0);p.shr(route,meta,48);p.mask(route,route,255)
+    p.shr(flags,meta,40);p.mask(flags,flags,255);p.lt(two,route,"bad")
+    p.eq(source,z,"comma");p.ne(route,one,"header");emit(2);p.jmp("shape")
+    p.mark("header");emit(1);p.jmp("shape")
+    p.mark("comma");p.eq(i,z,"shape");emit(3)
+    p.mark("shape");p.ne(route,one,"attrs");emit(4);p.ne(source,z,"callargs");emit(6)
+    p.mark("callargs");p.shr(tmp,meta,56);p.set(k,3);p.eq(tmp,k,"three");emit(7);p.jmp("callend")
+    p.mark("three");emit(8)
+    p.mark("callend");p.ne(source,z,"callfinish");emit(17)
+    p.mark("callfinish");emit(19);p.jmp("next")
+    p.mark("attrs");emit(5);p.ne(source,z,"payload");emit(6)
+    p.mark("payload");p.ne(route,two,"generic");emit(9);p.jmp("result")
+    p.mark("generic");p.mask(tmp,flags,1);p.eq(tmp,z,"inputs");emit(10);p.set(k,0)
+    p.mark("literal");p.eq(k,length,"literalend");emit(11,k);p.inc(k,k);p.jmp("literal")
+    p.mark("literalend");emit(12);p.jmp("inputs_end")
+    p.mark("inputs");emit(13);p.shr(tmp,meta,32);p.mask(tmp,tmp,255);p.eq(tmp,z,"inputs_end");emit(14)
+    p.mark("inputs_end");emit(15)
+    p.mark("result");p.ne(source,z,"finish");emit(16)
+    p.mark("finish");emit(18)
+    p.mark("next");p.inc(i,i);p.jmp("operation")
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_block_plan():
+    # source, first-block flag, arity, edge count, true arity, false arity.
+    # Packed requests: index = parameter/edge argument; extra = edge.
+    p=Plan()
+    source,first,arity,edges,yes,no,i,out,code,z,one,two,edge,limit,packed,tmp=range(16)
+    def emit(c,extra=z):
+        p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(out,0);p.set(i,0)
+    p.eq(source,z,"cir");emit(1)
+    p.mark("srcparam");p.eq(i,arity,"srcend");p.eq(i,z,"srcvalue");emit(19)
+    p.mark("srcvalue");emit(2);p.inc(i,i);p.jmp("srcparam")
+    p.mark("srcend");emit(3);p.jmp("ops")
+    p.mark("cir");p.eq(first,z,"later");emit(4);p.jmp("ops")
+    p.mark("later");emit(5)
+    p.mark("ops");emit(6);p.ne(source,z,"term");emit(7);p.set(i,0)
+    p.mark("param");p.eq(i,arity,"term");emit(8);p.inc(i,i);p.jmp("param")
+    p.mark("term");p.eq(edges,z,"return");p.ne(edges,two,"jump")
+    emit(9);emit(10);emit(11);p.set(edge,1);p.mov(limit,no);p.jmp("args")
+    p.mark("jump");p.ne(edges,one,"bad");emit(15);p.set(edge,0);p.mov(limit,yes)
+    p.mark("args");p.set(i,0)
+    p.mark("arg");p.eq(i,limit,"edgeend");p.eq(i,z,"argvalue");emit(19)
+    p.mark("argvalue");emit(12,edge);p.inc(i,i);p.jmp("arg")
+    p.mark("edgeend");p.eq(edges,one,"jumpend");p.eq(edge,z,"trueend");emit(13,edge)
+    p.set(edge,0);p.mov(limit,yes);p.jmp("args")
+    p.mark("trueend");emit(14,edge);p.jmp("done")
+    p.mark("jumpend");emit(16,edge);p.jmp("done")
+    p.mark("return");emit(17)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_encode_plan():
+    # mode: descriptor CIR=0/source=1, projection source=2/CIR=3.
+    # Input widths (0), requests (1), primitive IDs (2), width map (3).
+    p=Plan()
+    mode,ni,no,i,out,code,z,one,two,three,width,known,count,tmp,packed,spare=range(16)
+    def emit(c,extra=z):
+        p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(three,3);p.set(i,0);p.set(out,0)
+    p.eq(mode,two,"source");p.eq(mode,three,"types");p.lt(one,mode,"bad")
+    emit(1)
+    p.mark("field");p.eq(i,ni,"fields_end");p.eq(i,z,"field_value");emit(2)
+    p.mark("field_value");emit(3);p.inc(i,i);p.jmp("field")
+    p.mark("fields_end");emit(4);p.jmp("done")
+    p.mark("source");emit(5);emit(6);emit(7);emit(8);emit(9);emit(6);emit(10)
+    p.mark("get");p.eq(i,ni,"make");emit(11);p.inc(i,i);p.jmp("get")
+    p.mark("make");emit(12);emit(8);emit(13);p.set(i,0)
+    p.mark("value");p.eq(i,no,"return");emit(14);p.inc(i,i);p.jmp("value")
+    p.mark("return");emit(15);p.jmp("done")
+    p.mark("types");p.set(count,3)
+    p.mark("type");p.eq(i,ni,"api");p.read(width,i,0);p.read(known,width,3)
+    p.ne(known,z,"store");p.set(tmp,7);p.eq(count,tmp,"bad")
+    p.mov(known,count);p.write(width,known,3);emit(16,known);p.inc(count,count)
+    p.mark("store");p.write(i,known,2);p.inc(i,i);p.jmp("type")
+    p.mark("api");emit(17,count);emit(18);p.set(i,0)
+    p.mark("extract");p.eq(i,ni,"construct");emit(19);p.inc(i,i);p.jmp("extract")
+    p.mark("construct");emit(20);p.set(i,0)
+    p.mark("output");p.eq(i,no,"close");emit(21);p.inc(i,i);p.jmp("output")
+    p.mark("close");emit(22)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -871,6 +969,8 @@ def main():
     for name,plan,before in (("asmoperationplan",asm_operation_plan(),"fn asmrequest("),
                              ("asmtermplan",asm_term_plan(),"fn assemblysequence("),
                              ("bodyplan",body_plan(),"fn colorposition("),
+                             ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
+                             ("cirencodeplan",cir_encode_plan(),"fn cirshape("),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
                              ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
@@ -883,6 +983,7 @@ def main():
                              ("loanplan",loan_plan(),"fn loanslot("),
                              ("memoryasmplan",memory_asm_plan(),"fn memorysequence("),
                              ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
+                             ("recordencodeplan",record_encode_plan(),"fn rowkeyword("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),

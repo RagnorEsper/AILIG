@@ -682,6 +682,36 @@ materialização de campos, ligação dos efeitos de saída e orquestração
 da validação continuam frentes M10; não antecipar benchmarks M10.1.
 Evidência: bootstrap/native-profile-emission.txt.
 
+## 2026-12-28 — Agenda de serialização CIR e projeção de registros
+
+Ações 90 (124 instruções), 92 (117) e 93 (142), regra 91 e
+empacotamento 85 migram a sequência de emissão canônica para
+memória escalar, buffers, arrays/spans de bytes, DAGs emprestados
+e registros. A regra 91 normaliza os descritores das operações
+de bytes, chamadas e constantes; a regra 519 já existente fornece
+os descritores das operações de memória restantes. A ação 90
+agenda atributos, operandos, expansão de literais, delimitadores,
+tipos de resultado e encerramento. A ação 92 agenda cabeçalhos,
+parâmetros, operações e terminadores, incluindo a ordem canônica
+false/true dos argumentos de desvios. A ação 93 agenda descritores,
+projeções, seleção de campos e identifica tipos primitivos únicos
+pela ordem da primeira ocorrência de largura já validada.
+
+O C fornece metadados e nomes válidos, materializa as solicitações
+em fragmentos tipados, resolve hashes e mantém a publicação
+transacional; a lógica portátil anterior permanece como controle.
+Grants temporários limitados a 10 palavras por operação + 514
+para literais, 40 por bloco e 64 por agenda de registro, sem nova
+alocação persistente. A validação completa e a ABI não mudaram.
+
+Próxima frente: ordem e deduplicação de descritores das interfaces
+gerais, montagem de assinaturas, efeitos de selagem/publicação e
+prólogos emprestados; então substituir as três entradas C por
+orquestração produzida em AILIG. A ligação sem scopes.c ainda falha
+nos três imports layout_*. Gate integral de reconstrução e reprodução
+independente pendentes. Sem benchmarks durante M10.
+Evidência: bootstrap/native-cir-emission.txt.
+
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

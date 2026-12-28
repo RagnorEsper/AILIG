@@ -121,6 +121,7 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
     return 1;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void r_fields(struct json_buf *b, const struct r_layout *r, int source) {
     emit_fnode(b,source ? 30 : 31);
     for (unsigned i=0;i<r->count;i++) {
@@ -197,6 +198,123 @@ done:
     discard_json(&api);
     discard_json(&body);
 }
+
+#else
+/* AILIG determines descriptor order, projection operations and the
+   first-occurrence ordinal of each unsigned primitive width. */
+static size_t r_schedule(unsigned mode,unsigned ni,unsigned no,const uint32_t *widths,
+                         uint32_t *ids,uint64_t requests[64]) {
+    uint32_t width_ids[9]={0};
+    const struct ailig_word_region_v1 grants[]={
+        {widths,mode==3 ? ni : 0,4,0},{requests,64,8,1},
+        {ids,mode==3 ? ni : 0,4,1},{width_ids,9,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={mode,ni,no},.regions=grants,.region_count=4,
+        .fuel=1024,.program_action=93,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    return r.status || !r.value || r.value>65 ? 0 : (size_t)r.value;
+}
+
+static void r_fields(struct json_buf *b,const struct r_layout *r,int source) {
+    uint64_t requests[64];
+    size_t n=r_schedule(!!source,r->count,0,NULL,NULL,requests);
+    if (!n) {b->error=-2;return;}
+    for (size_t j=0;j<n-1 && !b->error;j++) {
+        unsigned code=requests[j]&255,i=(requests[j]>>8)&65535;
+        switch(code) {
+        case 1: emit_fnode(b,source ? 30 : 31);break;
+        case 2: emit_fnode(b,29);break;
+        case 3:
+            if (i>=r->count) {b->error=-2;return;}
+            emit_fnode(b,source ? 28 : 27,r->fields[i].name,r->fields[i].type);break;
+        case 4: emit_fnode(b,source ? 25 : 26);break;
+        default: b->error=-2;return;
+        }
+    }
+}
+
+static void r_source(struct json_buf *b,const struct projection *p) {
+    uint64_t requests[64];
+    size_t n=r_schedule(2,p->in.count,p->out.count,NULL,NULL,requests);
+    if (!n) {b->error=-2;return;}
+    for (size_t j=0;j<n-1 && !b->error;j++) {
+        unsigned code=requests[j]&255,i=(requests[j]>>8)&65535;
+        switch(code) {
+        case 5: emit_fnode(b,24,p->module,p->param);break;
+        case 6: r_fields(b,&p->in,1);break;
+        case 7: emit_fnode(b,23);break;
+        case 8: r_fields(b,&p->out,1);break;
+        case 9: emit_fnode(b,22,p->param);break;
+        case 10: emit_fnode(b,21);break;
+        case 11: {
+            if (i>=p->in.count) {b->error=-2;return;}
+            const struct r_field *f=&p->in.fields[i];
+            emit_fnode(b,20,f->value,f->type,f->name,p->param);break;
+        }
+        case 12: emit_fnode(b,19,p->result);break;
+        case 13: emit_fnode(b,18);break;
+        case 14:
+            if (i>=p->out.count) {b->error=-2;return;}
+            emit_fnode(b,17,p->out.fields[i].value);break;
+        case 15: emit_fnode(b,16,p->result);break;
+        default: b->error=-2;return;
+        }
+    }
+}
+
+static void r_cir(struct json_buf *out,const struct projection *p) {
+    struct json_buf types[7]={{0}},api={0},body={0};
+    char hash[7][65]={{0}};
+    const char *descriptors[7];
+    uint32_t widths[R_FIELDS],ids[R_FIELDS]={0};
+    uint64_t requests[64];
+    for (unsigned i=0;i<p->in.count;i++) widths[i]=p->in.fields[i].bytes;
+    size_t n=r_schedule(3,p->in.count,p->out.count,widths,ids,requests);
+    if (!n) {out->error=-2;return;}
+    r_fields(&types[1],&p->in,0);r_fields(&types[2],&p->out,0);
+    if (types[1].error || types[2].error) {out->error=-2;goto done;}
+    emit_fnode(&types[0],15,types[1].data,types[2].data);
+    for (size_t j=0;j<n-1 && !body.error && !out->error;j++) {
+        unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
+        switch(code) {
+        case 16:
+            if (i>=p->in.count || extra<3 || extra>=7) {out->error=-2;break;}
+            emit_fnode(&types[extra],14,p->in.fields[i].type);break;
+        case 17:
+            if (extra<3 || extra>7) {out->error=-2;break;}
+            for (unsigned t=0;t<extra;t++) {
+                if (types[t].error || !types[t].data) {out->error=-2;goto done;}
+                descriptors[t]=types[t].data;
+            }
+            freestanding_api(&api,DOC_RECORD,p->module,hash,descriptors,extra);break;
+        case 18: emit_fnode(&body,13);break;
+        case 19: {
+            if (i>=p->in.count || ids[i]>=7) {out->error=-2;break;}
+            const struct r_field *f=&p->in.fields[i];
+            emit_fnode(&body,12,f->value,p->param,hash[1],hash[ids[i]],f->name);break;
+        }
+        case 20: emit_fnode(&body,11,p->result);break;
+        case 21: {
+            if (i>=p->out.count) {out->error=-2;break;}
+            const struct r_field *f=&p->out.fields[i];
+            if (f->index>=p->in.count || ids[f->index]>=7) {out->error=-2;break;}
+            emit_fnode(&body,10,i ? "," : "",f->name,f->value,hash[ids[f->index]]);break;
+        }
+        case 22: emit_fnode(&body,9,hash[2],p->param,hash[1],p->result,hash[2]);break;
+        default: out->error=-2;break;
+        }
+    }
+    if (!out->error) {
+        finish_body(&body,DOC_RECORD,NULL,&api);emit_fnode(out,8);
+        append_json(out,&body);finish_document(out,DOC_RECORD,NULL,&api);
+    }
+done:
+    for (unsigned i=0;i<7;i++) discard_json(&types[i]);
+    discard_json(&api);discard_json(&body);
+}
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 static void r_assembly(struct json_buf *out, const struct projection *p) {
