@@ -1498,3 +1498,25 @@ e efeitos de saída em lowering nativo explícito. Os três imports
 layout_* permanecem; autonomia exige ligação integral sem scopes.c,
 reprodução independente e gate completo da reconstrução corrente.
 Evidência: bootstrap/native-provenance-emission.txt.
+
+## 2026-12-28 — Emissão de perfis escalares, buffers, bytes e registros
+
+A ação 87 (99 instruções), a regra 88 e o empacotamento 85
+governam a sequência de fragmentos do perfil escalar de memória,
+buffers fixos, arrays de bytes e spans. O plano agenda prólogo,
+operações, expansão dos literais e retorno. A ação 89 (130
+instruções) agenda a emissão de registros: marca a ocupação dos
+campos de entrada em células u32, encontra padding, zera o destino e
+seleciona cópias de 1/2/4/8 bytes na ordem canônica.
+Os grants temporários são limitados por operação, pela capacidade
+de 512 literais e pelos 64 bytes/8 campos de registros; não há nova
+alocação persistente. O C fornece descritores validados, resolve
+offsets auxiliares por regras AILIG e liga solicitações a fragmentos,
+incluindo formatos por largura. A rota portátil anterior permanece
+como controle independente.
+
+A migração ainda não elimina os três símbolos C de entrada.
+A reconstrução e serialização CIR, prólogos de funções emprestadas,
+materialização de campos, ligação dos efeitos de saída e orquestração
+da validação continuam frentes M10; não antecipar benchmarks M10.1.
+Evidência: bootstrap/native-profile-emission.txt.

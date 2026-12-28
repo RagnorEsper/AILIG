@@ -198,6 +198,7 @@ done:
     discard_json(&body);
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void r_assembly(struct json_buf *out, const struct projection *p) {
     emit_fnode(out,7);
     for (unsigned i=0;i<2;i++) {
@@ -220,3 +221,49 @@ static void r_assembly(struct json_buf *out, const struct projection *p) {
     }
     emit_fnode(out,0);
 }
+#else
+static void r_assembly(struct json_buf *out,const struct projection *p) {
+    uint32_t input[2*R_FIELDS],output[3*R_FIELDS],requests[3*(5+128+R_FIELDS)];
+    uint32_t occupied[64]={0};
+    for (unsigned i=0;i<p->in.count;i++) {
+        input[2*i]=p->in.fields[i].offset;input[2*i+1]=p->in.fields[i].bytes;
+    }
+    for (unsigned i=0;i<p->out.count;i++) {
+        const struct r_field *f=&p->out.fields[i];
+        output[3*i]=p->in.fields[f->index].offset;output[3*i+1]=f->offset;output[3*i+2]=f->bytes;
+    }
+    const struct ailig_word_region_v1 regions[]={
+        {input,2*p->in.count,4,0},{output,3*p->out.count,4,0},
+        {occupied,p->in.size,4,1},{requests,sizeof requests/sizeof *requests,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={p->in.count,p->out.count,p->in.size,p->out.size,p->in.align,p->out.align},
+        .regions=regions,.region_count=4,.fuel=4096,.program_action=89,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>regions[3].count+1 || (r.value-1)%3) {out->error=-2;return;}
+    for (size_t i=0;i<r.value-1 && !out->error;i+=3) {
+        unsigned a=requests[i+1],b=requests[i+2];
+        switch (requests[i]) {
+        case 1: emit_fnode(out,7);break;
+        case 2: {
+            if (a>1) {out->error=-2;return;}
+            const char *reg=a ? "%rdi" : "%rsi";
+            emit_fnode(out,6,reg,reg);
+            if (b>1) emit_fnode(out,5,b-1,reg);
+            break;
+        }
+        case 3: emit_fnode(out,4,a,b);break;
+        case 4: emit_fnode(out,3,a);break;
+        case 5: emit_fnode(out,2,a);break;
+        case 6: case 7: case 8: case 9: {
+            static const char *const regs[]={"%al","%ax","%eax","%rax"};
+            const char *reg=regs[requests[i]-6];
+            emit_fnode(out,1,a,reg,reg,b);break;
+        }
+        case 10: emit_fnode(out,0);break;
+        default: out->error=-2;return;
+        }
+    }
+}
+#endif

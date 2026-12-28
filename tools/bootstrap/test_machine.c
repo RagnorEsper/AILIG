@@ -1022,6 +1022,51 @@ static int asm_request_plans(void) {
     if (got.status || got.value!=4 || requests[0]!=5 || requests[1]!=872 || requests[2]) return 118;
     return 0;
 }
+/* Independent explicit schedules: compare complete prologue, body and
+   return requests, including literal indices and record padding. */
+static int profile_emission_plans(void) {
+    const uint32_t scalar[]={1,2,3,4},buffer[]={1,5,2,3,4,6},
+        bytes[]={13,5,3,2,17,18,14,6,16,15};
+    const unsigned scalars[][7]={{20},{20},{20},{0}},
+        buffers[][7]={{9,10,6},{1,2,3,4,5,6},{1,2,7},{1,8,6},{0},{13,25,28}},
+        byteops[][7]={{11},{14,13,16,18,19,28},{12,21,28},{12,15,22},
+            {23,28},{13,24,28},{13,28},{13,25,28},{13,26,28},{13,27,28}};
+    uint64_t output[128]; uint32_t occupied[16];
+    for (unsigned mode=0;mode<4;mode++) {
+        const uint32_t *kinds=mode==0 ? scalar : mode==1 ? buffer : bytes;
+        unsigned n=mode==0 ? 4 : mode==1 ? 6 : 10;
+        const unsigned (*seq)[7]=mode==0 ? scalars : mode==1 ? buffers : byteops;
+        const unsigned pre[][6]={{30},{31,34,35,36},{31,39,35},{31,37,38}};
+        const struct ailig_word_region_v1 grants[]={{kinds,n,4,0},{output,128,8,1}};
+        struct ailig_word_plan_v1 p={.initial={n,mode,0,4,mode==1 || mode==3,3},
+            .regions=grants,.region_count=2,.fuel=8192,.program_action=87,.step=ailig_graph_main};
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+        unsigned at=0;
+        for (unsigned j=0;pre[mode][j];j++) if (output[at++]!=pre[mode][j]) return 119;
+        for (unsigned i=0;i<n;i++) for (unsigned j=0;seq[i][j];j++) {
+            unsigned code=seq[i][j];
+            if (mode==3 && code==16) code=17;
+            unsigned repeat=code==9 ? 3 : 1;
+            for (unsigned k=0;k<repeat;k++)
+                if (output[at++]!=(code|((uint64_t)i<<8)|((uint64_t)k<<24))) return 120;
+        }
+        if (output[at++]!=((mode==0 ? 40u : 41u)|((uint64_t)n<<8)) ||
+            got.status || got.value!=at+1) return 121;
+    }
+    const uint32_t input[]={0,1,4,4},fields[]={4,0,4,0,4,1};
+    uint32_t req[96];memset(occupied,0,sizeof occupied);
+    const struct ailig_word_region_v1 grants[]={
+        {input,4,4,0},{fields,6,4,0},{occupied,8,4,1},{req,96,4,1}};
+    struct ailig_word_plan_v1 p={.initial={2,2,8,8,4,4},.regions=grants,.region_count=4,
+        .fuel=4096,.program_action=89,.step=ailig_graph_main};
+    const uint32_t expected[]={1,0,0,2,0,4,2,1,4,3,8,8,
+        4,1,0,4,2,0,4,3,0,5,0,0,5,1,0,5,2,0,5,3,0,5,4,0,5,5,0,5,6,0,5,7,0,
+        8,4,0,6,0,4,10,0,0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=sizeof expected/sizeof *expected+1 ||
+        memcmp(req,expected,sizeof expected)) return 122;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1041,8 +1086,9 @@ int main(int argc,char **argv) {
     if (!status) status=loan_plans();
     if (!status) status=loan_edge_plans();
     if (!status) status=asm_request_plans();
+    if (!status) status=profile_emission_plans();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, grants, 1500 independent graph cases and long chain");
     return status;
 }

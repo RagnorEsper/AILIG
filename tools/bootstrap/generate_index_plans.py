@@ -795,6 +795,73 @@ def asm_term_plan():
     return p
 
 
+def memory_asm_plan():
+    # Input count, profile, borrowed flag, width, third, length.
+    # Region 0 op kinds; region 1 packed requests. Include prologue,
+    # literal expansion and return in the same bounded schedule.
+    p=Plan()
+    n,profile,borrow,width,third,length,i,out,program,code,k,tmp,z,one,packed,unused=range(16)
+    def emit(c,extra=z):
+        p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(out,0)
+    p.ne(profile,z,"frame");emit(30);p.jmp("operation")
+    p.mark("frame");emit(31);p.ne(profile,one,"byte")
+    p.eq(borrow,z,"align");p.set(tmp,8);p.ne(width,tmp,"smallbound");emit(32);p.jmp("align")
+    p.mark("smallbound");emit(33)
+    p.mark("align");p.set(tmp,8);p.eq(width,tmp,"arguments");emit(34)
+    p.mark("arguments");emit(35);p.eq(third,z,"operation");emit(36);p.jmp("operation")
+    p.mark("byte");p.set(tmp,3);p.ne(profile,tmp,"array");emit(37)
+    p.eq(third,z,"operation");emit(38);p.jmp("operation")
+    p.mark("array");emit(39);emit(35)
+    p.mark("operation");p.eq(i,n,"return");p.read(tmp,i,0);p.rule(program,tmp,profile,88)
+    p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
+    p.set(tmp,255);p.eq(code,tmp,"bad");p.set(tmp,9);p.eq(code,tmp,"literal")
+    p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
+    p.mark("literal");p.set(k,0)
+    p.mark("item");p.eq(k,length,"request");p.op(9,packed,i,code,k,85);p.write(out,packed,1)
+    p.inc(out,out);p.inc(k,k);p.jmp("item")
+    p.mark("next");p.inc(i,i);p.jmp("operation")
+    p.mark("return");p.ne(profile,z,"returnmemory");emit(40);p.jmp("done")
+    p.mark("returnmemory");emit(41)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_asm_plan():
+    # Input input/output field counts, sizes and alignments. Regions:
+    # 0 input pairs offset/width, 1 output triples src/dst/width,
+    # 2 zeroed byte occupancy (u32), 3 output triples (code,a,b).
+    p=Plan()
+    ni,no,si,so,ai,ao,i,off,out,a,b,w,z,one,code,tmp=range(16)
+    def emit(c,x=z,y=z):
+        p.set(code,c);p.write(out,code,3);p.inc(out,out)
+        p.write(out,x,3);p.inc(out,out);p.write(out,y,3);p.inc(out,out)
+    p.set(z,0);p.set(one,1);p.set(out,0);p.set(off,0);p.set(i,0)
+    emit(1);emit(2,z,ai);emit(2,one,ao);emit(3,si,so)
+    p.mark("field");p.eq(i,ni,"padding_start");p.read(a,off,0);p.inc(off,off)
+    p.read(w,off,0);p.inc(off,off);p.add(b,a,w);p.lt(si,b,"bad")
+    p.mark("occupy");p.eq(a,b,"next");p.write(a,one,2);p.inc(a,a);p.jmp("occupy")
+    p.mark("next");p.inc(i,i);p.jmp("field")
+    p.mark("padding_start");p.set(i,0)
+    p.mark("padding");p.eq(i,si,"zero_start");p.read(tmp,i,2);p.ne(tmp,z,"padding_next");emit(4,i)
+    p.mark("padding_next");p.inc(i,i);p.jmp("padding")
+    p.mark("zero_start");p.set(i,0)
+    p.mark("zero");p.eq(i,so,"copy_start");emit(5,i);p.inc(i,i);p.jmp("zero")
+    p.mark("copy_start");p.set(i,0);p.set(off,0)
+    p.mark("copy");p.eq(i,no,"done");p.read(a,off,1);p.inc(off,off);p.read(b,off,1);p.inc(off,off)
+    p.read(w,off,1);p.inc(off,off);p.set(tmp,1);p.eq(w,tmp,"byte")
+    p.set(tmp,2);p.eq(w,tmp,"word");p.set(tmp,4);p.eq(w,tmp,"dword")
+    p.set(tmp,8);p.ne(w,tmp,"bad");emit(9,a,b);p.jmp("copy_next")
+    p.mark("byte");emit(6,a,b);p.jmp("copy_next")
+    p.mark("word");emit(7,a,b);p.jmp("copy_next")
+    p.mark("dword");emit(8,a,b)
+    p.mark("copy_next");p.inc(i,i);p.jmp("copy")
+    p.mark("done");emit(10);p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -814,6 +881,8 @@ def main():
                              ("loanedgeplan",loan_edge_plan(),"fn loanmerge("),
                              ("loanentryplan",loan_entry_plan(),"fn loanmerge("),
                              ("loanplan",loan_plan(),"fn loanslot("),
+                             ("memoryasmplan",memory_asm_plan(),"fn memorysequence("),
+                             ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),

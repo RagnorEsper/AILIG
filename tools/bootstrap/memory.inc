@@ -559,6 +559,7 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
 }
 
 /* Keep the checked addresses in their own slots. Values never become pointers. */
+#ifndef AILIG_NATIVE_TEMP
 static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     emit_fnode(out,49,m->frame);
     if (m->parameter!=M4_NUM) {
@@ -661,6 +662,91 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
     }
     emit_fnode(out,32,8*m->ret,frame);
 }
+
+#else
+/* Validation produces bounded metadata; AILIG schedules the entire
+   emission stream. The host only binds requests to typed fragments. */
+static void m4_assembly(struct json_buf *out,const struct m4 *m) {
+    uint32_t kinds[M4_MAX];
+    uint64_t requests[6*M4_MAX+512+8];
+    unsigned profile=m->bytes ? (m->span ? 3 : 2) : (m->array || m->parameter!=M4_NUM ? 1 : 0);
+    for (unsigned i=0;i<m->count;i++) kinds[i]=m->ops[i].kind;
+    const struct ailig_word_region_v1 regions[]={
+        {kinds,m->count,4,0},{requests,6*m->count+(profile==1 && m->array ? 512 : 0)+8,8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,profile,m->parameter!=M4_NUM,m->width,m->third,m->length},
+        .regions=regions,.region_count=2,.fuel=200*(m->count+1)+4096,
+        .program_action=87,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>regions[1].count+1) {out->error=-2;return;}
+    for (size_t j=0;j<r.value-1 && !out->error;j++) {
+        unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
+        if (code>=30) {
+            switch(code) {
+            case 30: emit_fnode(out,34,m->frame);break;
+            case 31: emit_fnode(out,49,m->frame);break;
+            case 32: emit_fnode(out,48,8ULL*(m->length ? m->length : 1)-1);break;
+            case 33: emit_fnode(out,84,m->width-1,(unsigned long long)m->width-1);break;
+            case 34: emit_fnode(out,m->width==4 ? 89 : 90);break;
+            case 35: emit_fnode(out,47);break;
+            case 36: emit_fnode(out,46);break;
+            case 37: emit_fnode(out,153,m->base);break;
+            case 38: emit_fnode(out,154);break;
+            case 39: emit_fnode(out,84,0,(unsigned long long)m->length-1);break;
+            case 40: emit_fnode(out,32,8*m->ret,m->frame);break;
+            case 41: emit_fnode(out,35,8*m->ret,m->frame);break;
+            default: out->error=-2;return;
+            }
+            continue;
+        }
+        if (i>=m->count) {out->error=-2;return;}
+        const struct m4_op *v=&m->ops[i];
+        unsigned first=8*v->first,second=8*v->second,dst=8*(i+2+m->third);
+        unsigned pointer=0,scalar=0;
+        if (code>=1 && code<=10) {
+            uint64_t grant=ailig_declaration_body(59,v->kind,v->first,i+m->third,v->second);
+            if (!ailig_module_main(903,grant,m->base)) {out->error=-2;return;}
+            pointer=grant&65535;scalar=(grant>>16)&65535;dst=grant>>32;
+        }
+        switch(code) {
+        case 1: emit_fnode(out,45,pointer);break;
+        case 2: emit_fnode(out,44,scalar);break;
+        case 3: case 16: emit_fnode(out,43,m->length);break;
+        case 4: case 18: emit_fnode(out,42);break;
+        case 5: emit_fnode(out,41);break;
+        case 6: case 28: emit_fnode(out,40,dst);break;
+        case 7: emit_fnode(out,m->width==8 ? 39 : m->width==4 ? 85 : 86);break;
+        case 8: emit_fnode(out,m->width==8 ? 38 : m->width==4 ? 87 : 88);break;
+        case 9:
+            if (extra>=m->length || extra>=512) {out->error=-2;return;}
+            emit_fnode(out,37,(unsigned long long)m->literal[extra],m->base+8*extra);break;
+        case 10: emit_fnode(out,36,m->base);break;
+        case 11: emit_fnode(out,37,(unsigned long long)v->value,dst);break;
+        case 12: emit_fnode(out,45,first);break;
+        case 13: emit_fnode(out,44,first);break;
+        case 14: emit_fnode(out,45,second);break;
+        case 15: emit_fnode(out,44,second);break;
+        case 17: emit_amd64(out,5,"cmpq",m->base);break;
+        case 19: emit_fnode(out,149);break;
+        case 20: {
+            uint64_t move=ailig_declaration_body(54,v->kind,v->first,i,v->second);
+            if (move) emit_fnode(out,33,(unsigned)move,(unsigned)(move>>32));
+            break;
+        }
+        case 21: emit_fnode(out,88);break;
+        case 22: emit_fnode(out,86);break;
+        case 23: emit_fnode(out,44,m->base);break;
+        case 24: emit_fnode(out,155);break;
+        case 25: emit_amd64(out,5,"addq",second);break;
+        case 26: emit_amd64(out,5,"imulq",second);break;
+        case 27: emit_amd64(out,5,"orq",second);break;
+        default: out->error=-2;return;
+        }
+    }
+}
+#endif
 
 /* Borrowed scalar DAGs. All reference values originate at entry; every
    edge copies distinct loans into fresh slots. At a join actual provenance
