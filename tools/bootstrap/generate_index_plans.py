@@ -315,6 +315,101 @@ def schedule():
     p.mark("publish");p.op(18,a=used,imm=1)
     return p
 
+def signature_plan():
+    # Inputs token count, block flag, remaining parameter limit, name
+    # record byte offset (r13). Regions: raw records, source, descriptors.
+    p=Plan()
+    count,block,limit,i,state,used,prev,ev,n,pos,word,j,tmp,other,z,bad=range(16)
+    p.set(z,0);p.set(bad,-1);p.set(state,0);p.set(used,0);p.set(prev,0);p.set(i,0)
+    p.set(tmp,4);p.lt(count,tmp,"bad")
+    p.inc(tmp,other,4);p.op(19,ev,tmp,imm=0);p.set(tmp,1);p.ne(ev,tmp,"bad")
+    p.inc(tmp,other,12);p.op(19,n,tmp,imm=0);p.eq(n,z,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
+    p.mov(tmp,count);p.lt(limit,tmp,"limited");p.jmp("allocate")
+    p.mark("limited");p.mov(tmp,limit)
+    p.mark("allocate");p.add(tmp,tmp,tmp);p.inc(tmp,tmp,2);p.op(16,a=tmp,imm=2)
+    for _ in range(4): p.add(count,count,count)
+    p.mark("token");p.eq(i,count,"end")
+    p.inc(tmp,i,4);p.op(19,ev,tmp,imm=0)
+    p.inc(tmp,i,8);p.op(19,pos,tmp,imm=0)
+    p.inc(tmp,i,12);p.op(19,n,tmp,imm=0)
+    p.set(tmp,1);p.ne(ev,tmp,"word")
+    p.mask(tmp,state,15);p.set(other,4);p.eq(tmp,other,"parameter")
+    p.set(other,5);p.ne(tmp,other,"word")
+    p.mark("parameter");p.set(tmp,96);p.lt(tmp,n,"bad");p.eq(n,z,"bad")
+    p.eq(prev,z,"remember")
+    p.inc(tmp,prev,11);p.op(19,ev,tmp,imm=0)
+    p.inc(tmp,prev,7);p.op(19,word,tmp,imm=0);p.set(j,0)
+    p.mark("compare");p.lt(j,ev,"left");p.lt(j,n,"left");p.jmp("remember")
+    p.mark("left");p.set(other,0);p.lt(j,ev,"left_byte");p.jmp("right")
+    p.mark("left_byte");p.add(tmp,word,j);p.read(other,tmp,1)
+    p.mark("right");p.set(tmp,0);p.lt(j,n,"right_byte");p.jmp("pair")
+    p.mark("right_byte");p.add(tmp,pos,j);p.read(tmp,tmp,1)
+    p.mark("pair");p.rule(other,other,tmp,49);p.set(tmp,9);p.op(9,state,tmp,state,other,50)
+    p.eq(state,bad,"bad");p.inc(j,j);p.jmp("compare")
+    p.mark("remember");p.inc(prev,i);p.set(ev,1)
+    p.mark("word");p.mov(other,ev);p.set(j,0);p.set(tmp,2);p.eq(ev,tmp,"digit")
+    p.set(word,0);p.set(tmp,8);p.lt(tmp,n,"first");p.prefix(word,pos,n,1)
+    p.mark("first");p.ne(i,z,"step");p.eq(block,z,"step")
+    p.set(tmp,1);p.ne(ev,tmp,"bad");p.rule(tmp,word,n,38);p.set(j,6);p.ne(tmp,j,"bad")
+    p.set(word,28262);p.jmp("step")
+    p.mark("digit");p.add(tmp,pos,j);p.read(word,tmp,1);p.inc(j,j)
+    p.mark("step");p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
+    p.mask(tmp,state,15);p.set(word,8);p.ne(tmp,word,"next")
+    p.eq(prev,z,"bad");p.lt(used,limit,"record");p.jmp("bad")
+    p.mark("record");p.add(tmp,used,used);p.inc(tmp,tmp,2);p.shr(word,state,8);p.write(tmp,word,2)
+    p.inc(tmp,tmp);p.inc(word,prev,-1);p.shr(word,word,4);p.write(tmp,word,2);p.inc(used,used)
+    p.mark("next");p.set(tmp,2);p.ne(other,tmp,"advance");p.lt(j,n,"more_digit")
+    p.mark("advance");p.inc(i,i,16);p.jmp("token")
+    p.mark("more_digit");p.set(ev,8);p.jmp("digit")
+    p.mark("end");p.eq(block,z,"eof")
+    p.set(ev,4);p.set(word,15917);p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
+    p.set(ev,1);p.set(word,1819242338);p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
+    p.mark("eof");p.set(ev,5);p.op(9,state,ev,state,z,50);p.eq(state,bad,"bad")
+    p.write(z,state,2);p.set(tmp,1);p.write(tmp,used,2);p.op(18,a=tmp,imm=2)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def parameter_plan():
+    # Input parameter count. Regions: descriptors, raw header, source,
+    # exact zero-filled 112-byte records (type, length, name, padding).
+    p=Plan()
+    count,i,slot,cursor,type_,idx,pos,n,word,width,tmp,remain,z,one,limit,unused=range(16)
+    p.set(z,0);p.set(i,0);p.set(slot,0);p.set(one,1);p.set(limit,96);p.eq(count,z,"bad")
+    p.add(tmp,count,count);p.add(width,tmp,tmp);p.add(word,width,width)
+    p.add(tmp,tmp,width);p.add(tmp,tmp,word);p.op(16,a=tmp,imm=3)
+    p.mark("item");p.eq(i,count,"done")
+    p.add(tmp,i,i);p.inc(tmp,tmp,2);p.read(type_,tmp,0);p.inc(tmp,tmp);p.read(idx,tmp,0)
+    for _ in range(4): p.add(idx,idx,idx)
+    p.inc(tmp,idx,8);p.op(19,pos,tmp,imm=1);p.inc(tmp,idx,12);p.op(19,n,tmp,imm=1)
+    p.eq(n,z,"bad");p.lt(limit,n,"bad");p.count(tmp,2);p.add(word,pos,n);p.lt(tmp,word,"bad")
+    p.write(slot,type_,3);p.inc(cursor,slot);p.set(width,4);p.lt(n,width,"first_short");p.jmp("first")
+    p.mark("first_short");p.mov(width,n)
+    p.mark("first");p.prefix(word,pos,width,2);p.rule(word,n,word,24);p.write(cursor,word,3)
+    p.add(pos,pos,width);p.sub(remain,n,width);p.inc(cursor,cursor)
+    p.mark("copy");p.eq(remain,z,"advance");p.set(width,8);p.lt(remain,width,"short");p.jmp("chunk")
+    p.mark("short");p.mov(width,remain)
+    p.mark("chunk");p.prefix(word,pos,width,2);p.write(cursor,word,3)
+    p.add(pos,pos,width);p.inc(cursor,cursor);p.sub(remain,remain,width);p.jmp("copy")
+    p.mark("advance");p.inc(slot,slot,14);p.inc(i,i);p.jmp("item")
+    p.mark("done");p.op(18,a=count,imm=3)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def payload_plan():
+    # Input type tag, quoted token length. Region0 borrowed bytes.
+    p=Plan()
+    tag,n,i,state,word,z,bad,one=range(8)
+    p.set(z,0);p.set(bad,-1);p.set(one,1);p.set(i,2);p.lt(n,i,"bad")
+    p.inc(n,n,-1);p.set(i,1);p.set(state,0)
+    p.mark("byte");p.eq(i,n,"end");p.read(word,i,0)
+    p.op(9,state,word,tag,state,54);p.eq(state,bad,"bad");p.inc(i,i);p.jmp("byte")
+    p.mark("end");p.set(word,256);p.op(9,state,word,tag,state,54);p.eq(state,bad,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -327,9 +422,12 @@ def main():
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("lookupplan",lookup(),"export fn main("),
                              ("metaplan",metadata(),"fn rowkeyword("),
+                             ("paramplan",parameter_plan(),"fn rowkeyword("),
+                             ("payloadplan",payload_plan(),"fn rowkeyword("),
                              ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scheduleplan",schedule(),"# BEGIN GENERATED SCOPEPLAN"),
-                             ("scopeplan",symbols(),"fn tokenplan(")):
+                             ("scopeplan",symbols(),"fn tokenplan("),
+                             ("signatureplan",signature_plan(),"fn tokenplan(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"
         code=render(plan.code,plan.labels,name,start,end)

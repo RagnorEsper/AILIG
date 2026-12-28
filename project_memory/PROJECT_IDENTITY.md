@@ -110,3 +110,25 @@ Próxima frente: migrar registro de tipos/parâmetros, validação de
 operações/terminadores, resolução de operandos/proveniência e emissão.
 Três imports layout_* permanecem; M10.1 posterior, sem benchmarks.
 Evidência bootstrap/native-semantic-schedule.txt.
+
+## 2026-12-28 — Assinaturas, parâmetros e literais
+
+Ação 51 (133 instruções) governa a leitura do cabeçalho AILTOK01
+original: nome, ordenação lexical de parâmetros, transições decimais
+de capacidade e sufixo sintético de bloco. Regra 50 despacha somente
+a transição escalar declaration.signature; regra 49 empacota bytes.
+Publica descritores de estado final, quantidade, tipo e ordinal.
+Ação 52 (59) transforma os descritores em registros de parâmetros
+de 112 bytes, com extensão exata e nomes copiados por READ_PREFIX.
+Ação 53 (19) valida payloads emprestados byte a byte com a regra 54
+(value.main), consumindo inclusive o evento final. O caminho portátil
+mantém o laço C independente; a rota estática Linux não os usa.
+C ainda concede regiões, aplica records_put (registro persistente),
+resolve escopos, agenda requests e materializa views. Descritores
+ocupam até 16+16*min(tokens_do_cabecalho,limite) bytes; a área de
+parâmetros ocupa 112*quantidade bytes, ambas liberadas no retorno.
+Próximo: retirar os laços de operandos, operações pontuadas e fluxo
+de validate_block/layout_flow; depois proveniência, emissão e lowering
+geral de efeitos tipados. Três imports layout_* permanecem, M10 aberto.
+Otimização profunda em M10.1; sem benchmarks durante a migração.
+Evidência: bootstrap/native-signature-plans.txt.

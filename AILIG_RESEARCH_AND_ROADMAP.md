@@ -550,10 +550,16 @@ Ação 39 migra prologue/links dos tokens, com classificação 38 e
 regra 615. Ações 40–42 materializam metadados de linhas e
 normalizam eventos por índices; ação 44 executa a agenda do módulo
 e de funções, com sentinela de rejeição após prefixo de requests.
-C ainda executa layout_declare/validate_block, aplica os resultados dos
-requests, coordena grafo, owners e views. Próxima frente: registros
-tipados, resolução de operandos e proveniência, emissão e lowering
-geral de efeitos tipados na CIR.
+Ação 51 interpreta assinaturas via declaration.signature, incluindo
+ordenação de nomes, capacidades e sintaxe de bloco. Ação 52 materializa
+registros de parâmetros de 112 bytes; ação 53 valida literais por
+value.main. C concede regions e publica os registros persistentes via
+records_put, executa validate_block/layout_flow e coordena grafo,
+owners e views. Próxima frente: resolução/validação de operandos,
+operações pontuadas, terminadores, proveniência, emissão e lowering
+geral de efeitos tipados na CIR. Os descritores e registros temporários
+adicionam storage limitado; otimização em M10.1.
+Evidência bootstrap/native-signature-plans.txt.
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

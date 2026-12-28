@@ -137,8 +137,8 @@ static void check_token_owner(void) {
         "ailig 0.3\n"
         "module probe\n"
         "profile pure\n"
-        "export fn main() -> u64\n"
-        "  block entry()\n"
+        "export fn main(a:u64) -> u64\n"
+        "  block entry(a:u64)\n"
         "    let value:u64 = 7\n"
         "    return value\n"
         "end\n"
@@ -153,40 +153,47 @@ static void check_token_owner(void) {
         {4,1,43,2},
         {4,1,46,4},
         {4,3,50,1},
-        {4,3,51,1},
-        {4,4,53,2},
-        {4,1,56,3},
-        {5,1,62,5},
-        {5,1,68,5},
-        {5,3,73,1},
-        {5,3,74,1},
-        {6,1,80,3},
-        {6,1,84,5},
-        {6,3,89,1},
+        {4,1,51,1},
+        {4,3,52,1},
+        {4,1,53,3},
+        {4,3,56,1},
+        {4,4,58,2},
+        {4,1,61,3},
+        {5,1,67,5},
+        {5,1,73,5},
+        {5,3,78,1},
+        {5,1,79,1},
+        {5,3,80,1},
+        {5,1,81,3},
+        {5,3,84,1},
         {6,1,90,3},
-        {6,3,94,1},
-        {6,2,96,1},
-        {7,1,102,6},
-        {7,1,109,5},
-        {8,1,115,3},
+        {6,1,94,5},
+        {6,3,99,1},
+        {6,1,100,3},
+        {6,3,104,1},
+        {6,2,106,1},
+        {7,1,112,6},
+        {7,1,119,5},
+        {8,1,125,3},
     };
+    const size_t record_count=sizeof records/sizeof records[0];
     unsigned char bytes[sizeof records+1];
     memcpy(bytes+1,records,sizeof records);
     struct layout_output cir={0};
     calls=fail_at=0;
-    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir) ||
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
         !cir.data || !cir.length || !calls) abort();
     size_t total=calls;
     layout_output_release(&cir);
     if (live) abort();
     for (size_t failure=1;failure<=total;failure++) {
         calls=0;fail_at=failure;
-        if (!layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir) ||
+        if (!layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
             cir.data || cir.length || live) abort();
     }
     calls=fail_at=0;
-    bytes[1+24*16+4]=5; /* illegal EOF event in last record */
-    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,25,&cir)!=-2 ||
+    bytes[1+(record_count-1)*16+4]=5; /* illegal EOF event in last record */
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir)!=-2 ||
         cir.data || cir.length || live) abort();
     printf("Token layout: %zu allocation failures checked\n",total);
 }

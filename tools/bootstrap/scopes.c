@@ -669,6 +669,8 @@ struct layout {
        Only the synchronous static validation route uses this member. */
     struct ailig_region_v1 token_owner;
     uint64_t *row_meta; /* 3-word immutable offset metadata per body row */
+    const unsigned char *native_source, *native_records;
+    size_t native_size, native_count;
 #endif
     struct token_row *rows;
     struct input_token *events;
@@ -832,7 +834,11 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
 /* Dispatch shares exactly the scalar validation rules used by the portable
    decoder. All iteration, line grouping and offset writes are in AILIG. */
 extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
+extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
 static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==50) return ailig_declaration_signature(a,b,c);
+    if (action==54) return ailig_value_main(a,b>>4,b&15,c);
     if (action==45) return ailig_module_main(a,b,c);
     if (action==48) return ailig_declaration_body(32,(uint32_t)a,a>>32,b,c);
     if (action==599 || action==607 || action==615) return ailig_module_main(action,a,b);
@@ -909,7 +915,10 @@ static int decode_rows_native(struct layout *l,const unsigned char *source,uint3
         r->tokens=(struct input_token *)(index+start*16);
         start+=fields[2];
     }
-    return start==count ? 1 : -1;
+    if (start!=count) return -1;
+    l->native_source=source; l->native_records=record;
+    l->native_size=size; l->native_count=count;
+    return 1;
 }
 #endif
 
@@ -1091,11 +1100,59 @@ int layout_flow(const struct layout *l, size_t start, struct scope *symbols,
 
 extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
 
+#ifdef AILIG_NATIVE_TEMP
+_Static_assert(sizeof(struct parameter)==112 && offsetof(struct parameter,name)==12,
+               "AILIG parameter record ABI");
+static void signature_release(struct ailig_region_v1 *owner) {
+    if (owner->base && ailig_region_resize_v1(owner,0,0,ailig_temp_resize)) __builtin_trap();
+}
+static int native_declare(const struct layout *l,size_t row,struct records *table,int block) {
+    const uint64_t meta=l->row_meta[row*3];
+    size_t start=(uint32_t)meta,count=meta>>32;
+    size_t name_index=(l->row_meta[row*3+1]>>32 & 2) ? 2 : 1;
+    if (count<4 || start>l->native_count || count>l->native_count-start) return 0;
+    const unsigned char *raw=l->native_records+16*start;
+    struct ailig_region_v1 descriptors={0},params={0};
+    const struct ailig_word_region_v1 grants[]={
+        {raw,count*16,1,0},{l->native_source,l->native_size,1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={[0]=count,[1]=block!=0,
+        [2]=MAX_ITEMS-table->params_used,[13]=16*name_index},
+        .regions=grants,.region_count=3,.fuel=256+count*64+l->native_size*32,
+        .program_action=51,.step=token_plan_step};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&descriptors,2);
+    int status=0;
+    if (r.status) { status=r.status==3 ? -2 : 0; goto done; }
+    if (!r.value || descriptors.bytes<16 || !descriptors.base) goto done;
+    const uint64_t *desc=descriptors.base;
+    size_t used=desc[1];
+    if (used>MAX_ITEMS-table->params_used || used>(descriptors.bytes-16)/16) goto done;
+    if (used) {
+        const struct ailig_word_region_v1 material[]={
+            {desc,descriptors.bytes/8,8,0},{raw,count*16,1,0},
+            {l->native_source,l->native_size,1,0},{NULL,0,8,1}};
+        const struct ailig_word_plan_v1 fill={.initial={used},.regions=material,
+            .region_count=4,.fuel=64+used*256,.program_action=52,.step=token_plan_step};
+        r=ailig_word_machine_v3(&fill,8,ailig_temp_resize,&params,3);
+        if (r.status) { status=r.status==3 ? -2 : 0; goto done; }
+        if (r.value!=used || params.bytes!=used*sizeof(struct parameter)) goto done;
+    }
+    const struct input_token *name=&l->rows[row].tokens[name_index];
+    status=records_put(table,name->text,token_length(name),
+                       block ? table->ids->used+1 : desc[0],params.base,used);
+done:
+    signature_release(&params); signature_release(&descriptors);
+    return status;
+}
+#endif
+
 /* Feed a function or block header to declaration.signature. A block uses
    the same parameter grammar with a synthetic fn prefix and bool result.
    Publish the record only after the recognizer accepts the final event. */
 int layout_declare(const struct layout *l, size_t row, struct records *table, int block) {
     if (!l || row >= l->used || !table || table->sealed) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    if (l->row_meta && l->native_records) return native_declare(l,row,table,block);
+#endif
     const struct token_row *h = &l->rows[row];
     if (row_count(h) < 4 || (block && !keyword(h->tokens, "block"))) return 0;
     const struct input_token *name = &h->tokens[keyword(h->tokens, "export") ? 2 : 1];
@@ -1172,14 +1229,27 @@ static uint64_t next_type(struct type_cursor *cursor) {
 }
 
 static int valid_payload(uint64_t tag, const struct input_token *payload) {
-    uint64_t kind = tag & 15, capacity = tag >> 4, state = 0;
+    uint64_t kind = tag & 15;
+#ifndef AILIG_NATIVE_TEMP
+    uint64_t capacity = tag >> 4, state = 0;
+#endif
     if (kind >= 3) return !payload;
     if (!payload || token_length(payload) < 2) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 grants[]={{payload->text,token_length(payload),1,0},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={tag,token_length(payload)},
+        .regions=grants,.region_count=2,.fuel=64+8*(uint64_t)token_length(payload),
+        .program_action=53,.step=token_plan_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+    return !r.status && r.value==1;
+#else
     for (size_t i = 1; i + 1 < token_length(payload); ++i) {
         state = ailig_value_main((unsigned char)payload->text[i], capacity, kind, state);
         if (state == UINT64_MAX) return 0;
     }
     return ailig_value_main(256, capacity, kind, state) != UINT64_MAX;
+#endif
 }
 
 /* Dotted operation names use events 11..13. The final component may

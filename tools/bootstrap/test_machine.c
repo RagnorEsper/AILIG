@@ -13,6 +13,8 @@ extern int graph_walk(size_t,const uint32_t *,size_t,const uint32_t *,size_t,con
 extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_declaration_body(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_declaration_signature(uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_value_main(uint64_t,uint64_t,uint64_t,uint64_t);
 
 #define INS(op,d,a,b,c,imm) ((uint64_t)(op)|((uint64_t)(d)<<8)|((uint64_t)(a)<<12)|((uint64_t)(b)<<16)|((uint64_t)(c)<<20)|((uint64_t)(uint32_t)(imm)<<32))
 static uint64_t program[32];
@@ -399,6 +401,8 @@ static int pair_machine(void) {
 static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
     if (a==45) return ailig_module_main(b,c,d);
     if (a==48) return ailig_declaration_body(32,(uint32_t)b,b>>32,c,d);
+    if (a==50) return ailig_declaration_signature(b,c,d);
+    if (a==54) return ailig_value_main(b,c>>4,c&15,d);
     return a==599 || a==607 || a==615 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
 }
 static void put_word(uint8_t *p,uint32_t word) {
@@ -651,6 +655,59 @@ static int semantic_schedules(void) {
     return 0;
 }
 
+/* Independent byte-for-byte oracle for both synthetic block and
+   ordinary function signatures. Every legal parameter name length. */
+static int signature_plans(void) {
+    for (unsigned block=0;block<2;block++) for (unsigned len=1;len<=96;len++) {
+        char name[97];memset(name,'a',len);name[len]=0;
+        const char *tokens[]={block?"block":"fn","f","(",name,":","u64",",","z",":","bool",")","->","bool"};
+        const unsigned events[]={1,1,3,1,3,1,3,1,3,1,3,4,1};
+        unsigned count=block?11:13,used=0;
+        uint8_t storage[1+13*16],*raw=storage+1,source[256];
+        for (unsigned i=0;i<count;i++) {
+            unsigned n=(unsigned)strlen(tokens[i]);
+            put_word(raw+16*i,1);put_word(raw+16*i+4,events[i]);
+            put_word(raw+16*i+8,used);put_word(raw+16*i+12,n);
+            memcpy(source+used,tokens[i],n);used+=n;
+        }
+        struct ailig_word_region_v1 sig[]={{raw,count*16,1,0},{source,used,1,0},{NULL,0,8,1}};
+        struct ailig_word_plan_v1 p={.initial={[0]=count,[1]=block,[2]=2,[13]=16},
+            .regions=sig,.region_count=3,.fuel=8192,.program_action=51,.step=token_step};
+        struct ailig_region_v1 desc={0},params={0};reset_provider(0);
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,4,resize_provider,&desc,2);
+        const uint64_t expect_desc[]={3,2,64*16+4,3,3,7};
+        if (got.status || got.value!=1 || desc.bytes!=sizeof expect_desc ||
+            memcmp(desc.base,expect_desc,sizeof expect_desc) || active!=1) return 107;
+        struct ailig_word_region_v1 fill[]={{desc.base,desc.bytes/8,8,0},
+            {raw,count*16,1,0},{source,used,1,0},{NULL,0,8,1}};
+        struct ailig_word_plan_v1 f={.initial={2},.regions=fill,.region_count=4,
+            .fuel=1024,.program_action=52,.step=token_step};
+        got=ailig_word_machine_v3(&f,8,resize_provider,&params,3);
+        uint8_t expected[224]={0};
+        put_word(expected,64*16+4);put_word(expected+8,len);memcpy(expected+12,name,len);
+        put_word(expected+112,3);put_word(expected+120,1);expected[124]='z';
+        if (got.status || got.value!=2 || params.bytes!=sizeof expected ||
+            memcmp(params.base,expected,sizeof expected) || active!=2 ||
+            ailig_region_resize_v1(&params,0,0,resize_provider) ||
+            ailig_region_resize_v1(&desc,0,0,resize_provider) || active) return 108;
+        desc=(struct ailig_region_v1){0};p.initial[2]=1;reset_provider(0);
+        got=ailig_word_machine_v3(&p,4,resize_provider,&desc,2);
+        if (got.status || got.value || !empty_owner(&desc) || active) return 109;
+    }
+    const char *literal[]={"\"abc\"","\"abcd\"","\"_w\"","\"AB\"","\"a\"","\"ab\""};
+    const uint64_t tags[]={48,48,18,18,65,65};
+    for (unsigned i=0;i<6;i++) {
+        size_t n=strlen(literal[i]);
+        struct ailig_word_region_v1 grants[]={{literal[i],n,1,0},{NULL,0,8,1}};
+        struct ailig_word_plan_v1 p={.initial={tags[i],n},.regions=grants,
+            .region_count=2,.fuel=128,.program_action=53,.step=token_step};
+        struct ailig_region_v1 unused={0};reset_provider(0);
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&unused,1);
+        if (got.status || got.value!=(i%2==0) || active || !empty_owner(&unused)) return 110;
+    }
+    return 0;
+}
+
 static int provider_trap(unsigned mode) {
     struct rlimit core={0,0};
     if (setrlimit(RLIMIT_CORE,&core)) return 97;
@@ -746,9 +803,10 @@ int main(int argc,char **argv) {
     if (!status) status=semantic_metadata();
     if (!status) status=semantic_events();
     if (!status) status=semantic_schedules();
+    if (!status) status=signature_plans();
     if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
     return status;
 }
