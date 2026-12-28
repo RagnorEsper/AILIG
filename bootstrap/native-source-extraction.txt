@@ -1,0 +1,34 @@
+M10 — frente vertical da primeira entrada C, extração freestanding
+2026-12-28
+Fonte: pacote M9 real, artifact 17181427249
+SHA-256 do pacote: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader stage1 da reconstrução corrente:
+cfb57fe16a62ea8f3b51b3220cd0bdf98d78ee15f8ba829241dbf34c0bc13696
+
+Ações 94/95/96/99: 87/35/39/47 instruções; regra 100: classe textual.
+Scanner de campos, busca/contagem de padrões, inteiros/listas e
+índice publicado de linhas executados em AILIG. A concessão dinâmica
+é de 12 bytes por LF; não há nova alocação persistente. O host
+materializa spans nos descritores C e libera a região transferida.
+C portátil preservado. Sem alteração do contrato público ou limites.
+
+PASS — M9 preparou seis componentes e ligou stage1; stage2/run1
+       idêntico byte a byte (mesmo SHA-256).
+PASS — 230 comparações CLI de 46 fontes suportadas, cinco modos;
+       status, stdout e stderr idênticos ao reader anterior.
+PASS — 1008 comparações adicionais de limites/normalização de fonte
+       incluindo CRLF, LF ausente, NUL e alterações/truncamentos.
+PASS — oráculos de scanner, padrões, literais/overflow, classificação
+       de linhas e publicação/limpeza da região; teste arena exit=0.
+PASS — runtime, 1566 casos JSON, 516 oráculos de metadados.
+PASS — composição promovida completa, execução e rejeições nativas.
+PASS — memória escalar e registros: CIR/assembly e execuções exatos.
+PASS — injeção de falhas de alocação slot, span, DAG heap, registro:
+       700 token layout, 324 saída owned, 293 saída borrowed.
+PASS — test_tokens.sh: dez fluxos/status equivalentes, zero imports raw.
+       SHA-256 raw: e8123114648576f82753c707c573820c65517f67399fcfa036b71ee7344a5d72.
+AUDIT — ligação sem scopes.c continua bloqueada por três imports:
+       layout_validate_tokens, layout_process_cir, layout_freestanding_source.
+Nenhuma dependência direta removida nesta etapa. Gate completo da
+reconstrução corrente e reprodução independente pendentes.
+Nenhuma medição de desempenho.

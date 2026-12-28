@@ -40,22 +40,77 @@ static node m4_item(node array, unsigned i) {
     return item;
 }
 
+#ifndef AILIG_NATIVE_TEMP
+#define source_find strstr
+#define source_char strchr
+#endif
+
+/* The published native row index conveys the text boundaries and row
+   class. Portable extraction computes its own boundaries and classes. */
+enum { SRC_MODULE=1,SRC_ARRAY,SRC_UNIT,SRC_SPAN,SRC_BUF,SRC_BOOL,SRC_FN,SRC_ENTRY,
+       SRC_BLOCK,SRC_LET,SRC_JUMP,SRC_BRANCH,SRC_RETURN,SRC_ENDBLOCK,SRC_END };
+#ifndef AILIG_NATIVE_TEMP
+struct source_row { uint32_t start,length,kind; };
+static unsigned source_row_kind(const char *line) {
+    if (!strncmp(line,"module ",7)) return SRC_MODULE;
+    if (!strncmp(line,"type array = ",13)) return SRC_ARRAY;
+    if (!strncmp(line,"type unit = ",12)) return SRC_UNIT;
+    if (!strncmp(line,"type span = ",12)) return SRC_SPAN;
+    if (!strncmp(line,"type buf = ",11)) return SRC_BUF;
+    if (!strncmp(line,"type bool = ",12)) return SRC_BOOL;
+    if (!strncmp(line,"fn ",3)) return SRC_FN;
+    if (!strncmp(line,"block entry = ",14)) return SRC_ENTRY;
+    if (!strncmp(line,"block ",6)) return SRC_BLOCK;
+    if (!strncmp(line,"let ",4)) return SRC_LET;
+    if (!strncmp(line,"jump ",5)) return SRC_JUMP;
+    if (!strncmp(line,"branch ",7)) return SRC_BRANCH;
+    if (!strncmp(line,"return ",7)) return SRC_RETURN;
+    if (!strcmp(line,"endblock")) return SRC_ENDBLOCK;
+    if (!strcmp(line,"end")) return SRC_END;
+    return 0;
+}
+#endif
+
+static char *source_next_row(char *data,char *line,const struct source_row *rows,unsigned count,unsigned row) {
+#ifdef AILIG_NATIVE_TEMP
+    (void)line;
+    return row+1<count ? data+rows[row+1].start : NULL;
+#else
+    (void)data;(void)rows;(void)count;(void)row;
+    char *next=source_char(line,'\n');
+    if (next) *next++=0;
+    return next;
+#endif
+}
+
 /* Scalar decimal parsing shares overflow checks with pure CIR. */
 static int m4_number(const char **at, uint64_t *value) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t step=source_numbers(*at,0,value);
+    if (!step) return 0;
+    *at+=step-1;
+    return 1;
+#else
     const char *start=*at;
     while (**at>='0' && **at<='9') ++*at;
     size_t n=*at-start;
     struct cj number={.raw=start,.bytes=n};
     return n && n<=20 && cir_literal(&number,T_U64,value);
+#endif
 }
 
 static int m4_literals(struct m4 *m, const char *s) {
-    if (!m->array || !m->length || m->length>512 || *s++!='[') return 0;
+    if (!m->array || !m->length || m->length>512) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    return source_numbers(s,m->length,m->literal)!=0;
+#else
+    if (*s++!='[') return 0;
     for (unsigned i=0;i<m->length;i++) {
         if (i && *s++!=',') return 0;
         if (!m4_number(&s,&m->literal[i])) return 0;
     }
     return *s==']';
+#endif
 }
 
 /* Extract just the variable fields. Canonical re-encoding is mandatory
@@ -117,25 +172,29 @@ static int m4_decode(struct m4 *m, node root) {
     return 1;
 }
 
-static int m4_extract(struct m4 *m, char *data) {
+static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsigned count) {
     char *line=data;
     for (unsigned row=0;line;row++) {
-        char *next=strchr(line,'\n');
-        if (next) *next++=0;
+        char *next=source_next_row(data,line,rows,count,row);
+#ifdef AILIG_NATIVE_TEMP
+        unsigned event=rows[row].kind;
+#else
+        unsigned event=source_row_kind(line);
+#endif
         if (row==1 && scan_fields(line,"module %63s",m->module)!=1) return 0;
-        if (!strncmp(line,"type array = ",13)) m->array=1;
-        if (!strncmp(line,"type unit = ",12)) m->unit=1;
-        if (!strncmp(line,"type span = ",12)) { m->span=1; m->bytes=1; }
-        if (!strncmp(line,"type buf = ",11)) {
-            m->bytes=strstr(line,"\"name\":\"u8\"")!=NULL;
-            const char *at=strstr(line,"\"length\":");
+        if (event==SRC_ARRAY) m->array=1;
+        if (event==SRC_UNIT) m->unit=1;
+        if (event==SRC_SPAN) { m->span=1; m->bytes=1; }
+        if (event==SRC_BUF) {
+            m->bytes=source_find(line,"\"name\":\"u8\"")!=NULL;
+            const char *at=source_find(line,"\"length\":");
             uint64_t length;
             if (!at) return 0;
             at+=9;
             if (!m4_number(&at,&length) || !length || length>2147483647) return 0;
             m->length=(unsigned)length;
         }
-        if (!strncmp(line,"block entry = ",14)) {
+        if (event==SRC_ENTRY) {
             char type[8], scalar[8];
             int fields=scan_fields(line,"block entry = [{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]\"},{\"name\":\"%63[^\"]",
                        m->param[0],type,m->param[1],scalar,m->param[2]);
@@ -144,17 +203,17 @@ static int m4_extract(struct m4 *m, char *data) {
             m->width=m4_width(scalar);
             m->parameter=!strcmp(type,"ref") ? M4_REF : (!strcmp(type,"buf") || !strcmp(type,"span")) ? M4_BUF : M4_NUM;
         } else if (m->parameter) {
-            if (!strncmp(line,"return ",7))
+            if (event==SRC_RETURN)
                 return scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",m->result)==1;
             if (m->count==M4_MAX) return 0;
             struct m4_op *v=&m->ops[m->count++];
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
             if (!strcmp(v->opcode,"call.memory")) {
-                const char *callee=strstr(line,"\"callee\":\"");
+                const char *callee=source_find(line,"\"callee\":\"");
                 if (!callee || scan_fields(callee+10,"%63[^\"]",v->callee)!=1) return 0;
             }
             if (m->bytes && !strcmp(v->opcode,"const.value")) {
-                const char *literal=strstr(line,"\"literal\":");
+                const char *literal=source_find(line,"\"literal\":");
                 if (!literal) return 0;
                 literal+=10;
                 if (!m4_number(&literal,&v->value)) return 0;
@@ -162,14 +221,14 @@ static int m4_extract(struct m4 *m, char *data) {
                 continue;
             }
             if (m->array && !strcmp(v->opcode,"mem.alloc")) {
-                const char *at=strstr(line,"\"literal\":");
+                const char *at=source_find(line,"\"literal\":");
                 if (!at || !m4_literals(m,at+10)) return 0;
                 line=next;
                 continue;
             }
-            const char *x=strstr(line,"\"source\":\"");
+            const char *x=source_find(line,"\"source\":\"");
             if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
-            const char *y=strstr(x+10,"\"source\":\"");
+            const char *y=source_find(x+10,"\"source\":\"");
             if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
         }
         line=next;
@@ -900,15 +959,15 @@ static unsigned borrowed_hash_tag(node root,const char *hash) {
 /* Extract only variable fields; canonical re-encoding checks punctuation,
    declared types and every unused/redundant field. */
 static int borrowed_source_edge(struct borrowed_edge *e,const char *line) {
-    const char *end=strchr(line,']');
+    const char *end=source_char(line,']');
     if (!end) return 0;
     const char *x=line;
-    while ((x=strstr(x,"\"source\":\"")) && x<end) {
+    while ((x=source_find(x,"\"source\":\"")) && x<end) {
         if (e->arity==PATH_PORTS || scan_fields(x+10,"%79[^\"]",e->args[e->arity])!=1) return 0;
         e->arity++;
         x+=10;
     }
-    const char *target=strchr(end,':');
+    const char *target=source_char(end,':');
     return target && scan_fields(target,":\"%63[^\"]",e->target)==1;
 }
 
@@ -921,33 +980,38 @@ static int borrowed_cir_edge(struct borrowed_edge *e,node args,const char *targe
     return 1;
 }
 
-static int borrowed_extract(struct borrowed_module *mod,char *data) {
+static int borrowed_extract(struct borrowed_module *mod,char *data,const struct source_row *rows,unsigned count) {
     struct borrowed_block *b=NULL;
     struct borrowed_path *p=NULL;
-    for (char *line=data;line;) {
-        char *next=strchr(line,'\n');
-        if (next) *next++=0;
-        if (!strncmp(line,"module ",7)) {
+    unsigned row=0;
+    for (char *line=data;line;row++) {
+        char *next=source_next_row(data,line,rows,count,row);
+#ifdef AILIG_NATIVE_TEMP
+        unsigned event=rows[row].kind;
+#else
+        unsigned event=source_row_kind(line);
+#endif
+        if (event==SRC_MODULE) {
             if (!m4_copy(mod->module,64,line+7)) return 0;
-        } else if (!strncmp(line,"type unit = ",12)) mod->unit=1;
-        else if (!strncmp(line,"type bool = ",12)) mod->boolean=1;
-        else if (!strncmp(line,"fn ",3)) {
+        } else if ((event==SRC_UNIT)) mod->unit=1;
+        else if ((event==SRC_BOOL)) mod->boolean=1;
+        else if ((event==SRC_FN)) {
             if (p || mod->count==mod->capacity) return 0;
             p=&mod->paths[mod->count++];
             char type[8];
-            const char *result=strstr(line,"\"result\":\"");
+            const char *result=source_find(line,"\"result\":\"");
             if (scan_fields(line,"fn %63s",p->name)!=1 || !result ||
                 scan_fields(result+10,"%7[^\"]",type)!=1) return 0;
             p->result_tag=borrowed_tag(type);
-        } else if (!strcmp(line,"end")) {
+        } else if (event==SRC_END) {
             if (b || !p || !p->count) return 0;
             p=NULL;
         }
-        else if (!strncmp(line,"block ",6)) {
+        else if ((event==SRC_BLOCK || event==SRC_ENTRY)) {
             if (!p || b || !(b=borrowed_add_block(mod,p))) return 0;
             if (scan_fields(line,"block %63s",b->name)!=1) return 0;
             const char *x=line;
-            while ((x=strstr(x,"{\"name\":\""))) {
+            while ((x=source_find(x,"{\"name\":\""))) {
                 char type[8];
                 if (b->arity==PATH_PORTS ||
                     scan_fields(x,"{\"name\":\"%63[^\"]\",\"type\":\"%7[^\"]",b->m.param[b->arity],type)!=2) return 0;
@@ -955,41 +1019,41 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
                 x+=9;
             }
             b->m.third=b->arity==3;
-        } else if (b && !strncmp(line,"let ",4)) {
+        } else if (b && (event==SRC_LET)) {
             if (b->m.count==M4_MAX) return 0;
             struct m4_op *v=&b->m.ops[b->m.count++];
             if (scan_fields(line,"let %63[^:]:%*s = %23s",v->id,v->opcode)!=2) return 0;
             if (!strcmp(v->opcode,"mem.alloc"))
-                v->heap=strstr(line,"\"storage\":\"heap\"")!=NULL;
+                v->heap=source_find(line,"\"storage\":\"heap\"")!=NULL;
             if (!strcmp(v->opcode,"call.memory")) {
-                const char *callee=strstr(line,"\"callee\":\"");
+                const char *callee=source_find(line,"\"callee\":\"");
                 if (!callee || scan_fields(callee+10,"%63[^\"]",v->callee)!=1) return 0;
             }
             if (!strcmp(v->opcode,"const.value")) {
-                const char *literal=strstr(line,"\"literal\":");
+                const char *literal=source_find(line,"\"literal\":");
                 if (!literal) return 0;
                 literal+=10;
                 if (!m4_number(&literal,&v->value)) return 0;
             } else {
-                const char *x=strstr(line,"\"source\":\"");
+                const char *x=source_find(line,"\"source\":\"");
                 if (!x || scan_fields(x+10,"%79[^\"]",v->x)!=1) return 0;
-                const char *y=strstr(x+10,"\"source\":\"");
+                const char *y=source_find(x+10,"\"source\":\"");
                 if (y && scan_fields(y+10,"%79[^\"]",v->y)!=1) return 0;
-                const char *z=y ? strstr(y+10,"\"source\":\"") : NULL;
+                const char *z=y ? source_find(y+10,"\"source\":\"") : NULL;
                 if (z && scan_fields(z+10,"%79[^\"]",v->z)!=1) return 0;
             }
-        } else if (b && !strncmp(line,"jump ",5)) {
+        } else if (b && (event==SRC_JUMP)) {
             b->count=1;
             if (!borrowed_source_edge(&b->edges[0],line+5)) return 0;
-        } else if (b && !strncmp(line,"branch ",7)) {
+        } else if (b && (event==SRC_BRANCH)) {
             b->count=2;
-            const char *f=strstr(line,"\"false_arguments\":[");
-            const char *t=strstr(line,"\"true_arguments\":[");
+            const char *f=source_find(line,"\"false_arguments\":[");
+            const char *t=source_find(line,"\"true_arguments\":[");
             if (!f || !t || scan_fields(line,"branch {\"condition\":{\"source\":\"%79[^\"]",b->condition)!=1 ||
                 !borrowed_source_edge(&b->edges[1],f) || !borrowed_source_edge(&b->edges[0],t)) return 0;
-        } else if (b && !strncmp(line,"return ",7)) {
+        } else if (b && (event==SRC_RETURN)) {
             if (scan_fields(line,"return {\"value\":{\"source\":\"%79[^\"]",b->m.result)!=1) return 0;
-        } else if (b && !strcmp(line,"endblock")) b=NULL;
+        } else if (b && event==SRC_ENDBLOCK) b=NULL;
         line=next;
     }
     return !b && !p && mod->count==mod->capacity;
@@ -1828,10 +1892,15 @@ static unsigned borrowed_functions(const char *data,size_t length,node root) {
         node bodies=member(root,"bodies");
         return array_node(bodies) ? cj_count(bodies) : 0;
     }
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t count=source_match(data,length,"\nfn ",4,1);
+    return count ? (unsigned)(count-1) : 0;
+#else
     unsigned count=0;
     for (size_t i=0;i<length;i++)
         if (data[i]=='\n' && length-i>=4 && !memcmp(data+i,"\nfn ",4)) count++;
     return count;
+#endif
 }
 
 static int borrowed_route(const char *data,size_t length,node root) {
@@ -1848,6 +1917,15 @@ static int borrowed_route(const char *data,size_t length,node root) {
         }
         return 0;
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (source_match(data,length,"\nblock ",7,1)>2) return 1;
+    if (source_match(data,length,"[\"ref\",\"ref\"]",13,0) ||
+        source_match(data,length,"[\"ref\",\"ref\",\"u64\"]",19,0)) return 1;
+    return source_match(data,length,"[\"ref\",\"u64\"]",13,0) &&
+        (source_match(data,length," = const.value ",15,0) ||
+         source_match(data,length," = mem.alloc ",13,0) ||
+         source_match(data,length," = mem.free ",12,0));
+#else
     unsigned blocks=0, scalar_ref=0, constant=0;
     for (size_t i=0;i<length;i++) {
         if (data[i]=='\n' && length-i>=7 && !memcmp(data+i,"\nblock ",7) && ++blocks>1) return 1;
@@ -1859,6 +1937,7 @@ static int borrowed_route(const char *data,size_t length,node root) {
             (length-i>=12 && !memcmp(data+i," = mem.free ",12))) constant=1;
     }
     return scalar_ref && constant;
+#endif
 }
 
 #include "records.inc"
@@ -1876,6 +1955,9 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     struct json_buf canonical={0}, result=output_buffer(output);
     char *copy=NULL;
     size_t copy_size=0;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 row_owner={0};
+#endif
     int rc=-1;
     if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));borrowed_release(borrowed,allocated);return -2;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
@@ -1896,7 +1978,20 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
-            if (!((program&255)==4 ? r_extract(&projection,copy) : path ? borrowed_extract(borrowed,copy) : m4_extract(m,copy))) goto done;
+            const struct source_row *rows=NULL;
+            unsigned row_count=0;
+#ifdef AILIG_NATIVE_TEMP
+            int indexed=source_rows(copy,n,&row_owner);
+            if (indexed) {rc=indexed;goto done;}
+            rows=row_owner.base;row_count=(unsigned)(row_owner.bytes/sizeof *rows);
+            for (unsigned i=0;i<row_count;i++) {
+                size_t at=rows[i].start,len=rows[i].length;
+                if (at>=n || len>=n-at || copy[at+len]!='\n') goto done;
+                copy[at+len]=0;
+            }
+#endif
+            if (!((program&255)==4 ? r_extract(&projection,copy,rows,row_count) :
+                path ? borrowed_extract(borrowed,copy,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto done;
             for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
             data=copy;
             length=n;
@@ -1933,6 +2028,9 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     }
 done:
     discard_json(&canonical);
+#ifdef AILIG_NATIVE_TEMP
+    if (row_owner.base && ailig_region_resize_v1(&row_owner,0,0,ailig_temp_resize)) __builtin_trap();
+#endif
     temp_release(copy,copy_size);
     temp_release(m,sizeof(*m));
     if (borrowed && borrowed->oom) rc=-2;

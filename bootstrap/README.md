@@ -2342,3 +2342,36 @@ orquestração produzida em AILIG. A ligação sem scopes.c ainda falha
 nos três imports layout_*. Gate integral de reconstrução e reprodução
 independente pendentes. Sem benchmarks durante M10.
 Evidência: bootstrap/native-cir-emission.txt.
+
+## 2026-12-28 — Frente vertical: primeira entrada C, extração freestanding
+
+Prioridade operacional M10: eliminar integralmente a necessidade de
+layout_freestanding_source, depois layout_process_cir e
+layout_validate_tokens, compartilhando a infraestrutura necessária.
+Não contar renomeação de símbolos, wrappers ou trampolins que ainda
+dependam de scopes.c como remoção de uma dependência.
+
+Ações 94/95/96 (87/35/39 instruções) agora executam o scanner de
+campos com atribuição parcial, busca/contagem exata de padrões e
+leitura de inteiros/listas de literais. Reutilizam políticas de
+escaneamento do módulo e validação/acumulação de u64 da declaração.
+A ação 99 (47 instruções) e regra 100 constroem diretamente em AILIG
+o índice de linhas normalizadas: triplas u32 de início, comprimento
+e classe. A publicação usa V3 com concessão de região própria,
+dimensionamento exato pelo número de LF e transferência somente
+após consumir todo o texto e conferir a quantidade de linhas.
+Memória, DAGs emprestados e projeções de registros consomem esse
+índice; a busca textual de rota também utiliza os planos.
+C aplica os spans às estruturas existentes e vincula efeitos
+de memória; caminho portátil preservado como controle independente.
+
+A entrada C ainda não foi eliminada. Restam materialização e
+propriedade dos descritores m4/borrowed/projection, validação
+semântica das operações de memória simples/bytes, montagem geral
+de interfaces/assinaturas e orquestração dos efeitos de saída.
+A próxima frente vertical é transferir esses descritores e a
+validação de operações para AILIG e concluir a orquestração
+freestanding; não declarar import removido antes de ligação real
+sem sua implementação C. Gate integral/reprodução independente
+pendentes; não realizar benchmarks antes do M10.1.
+Evidência: bootstrap/native-source-extraction.txt.

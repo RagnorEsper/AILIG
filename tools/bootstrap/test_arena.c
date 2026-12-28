@@ -293,6 +293,51 @@ static int check_sha(void) {
         ailig_module_main(439,67108865,0)==UINT64_MAX;
 }
 
+static int check_source_plans(void) {
+    /* Independent C reference for overlapping substring occurrences. */
+    const char text[]="abababa:1234567890123456:abababa";
+    const char *patterns[]={"","aba","bab","not","1234567890123456","abababa","a",":"};
+    for (unsigned k=0;k<sizeof patterns/sizeof *patterns;k++) {
+        size_t n=strlen(text),w=strlen(patterns[k]);
+        const char *match=strstr(text,patterns[k]);
+        uint64_t expected=match ? (uint64_t)(match-text)+1 : 0;
+        if (source_match(text,n,patterns[k],w,0)!=expected) return 0;
+        if (w) {
+            unsigned count=0;
+            for (size_t i=0;i+w<=n;i++) if (!memcmp(text+i,patterns[k],w)) count++;
+            if (source_match(text,n,patterns[k],w,1)!=count+1) return 0;
+        }
+    }
+    char a[80],b[80],x[80],y[80];
+    const char *samples[]={"abc:123","  abc: 123","abc:","abc","",":123","abc:xyz","ABC:123"};
+    for (unsigned k=0;k<sizeof samples/sizeof *samples;k++) {
+        memset(a,0,sizeof a);memset(b,0,sizeof b);memset(x,0,sizeof x);memset(y,0,sizeof y);
+        int expected=sscanf(samples[k],"%63[^:]:%7s",a,b);if (expected<0) expected=0;
+        if (scan_fields(samples[k],"%63[^:]:%7s",x,y)!=expected || strcmp(a,x) || strcmp(b,y)) return 0;
+    }
+    uint64_t values[4]={0};
+    if (source_numbers("18446744073709551615x",0,values)!=21 || values[0]!=UINT64_MAX ||
+        source_numbers("18446744073709551616",0,values) ||
+        source_numbers("000000000000000000000",0,values) ||
+        source_numbers("[0,42,18446744073709551615,7] tail",4,values)!=30 ||
+        values[0]!=0 || values[1]!=42 || values[2]!=UINT64_MAX || values[3]!=7 ||
+        source_numbers("[0,42]",3,values) || source_numbers("[0,42,7]",2,values)) return 0;
+    const char rows[]="module sample\ntype array = {}\nblock entry = []\nlet value:u64 = const.value {}\nreturn {}\nendblock\nend\nunknown\n\n";
+    const unsigned kinds[]={1,2,8,10,13,14,15,0,0};
+    struct ailig_region_v1 owner={0};
+    if (source_rows(rows,sizeof rows-1,&owner) || owner.bytes!=sizeof kinds/sizeof *kinds*sizeof(struct source_row)) return 0;
+    const struct source_row *got=owner.base;
+    size_t at=0;
+    int valid=1;
+    for (unsigned i=0;i<sizeof kinds/sizeof *kinds;i++) {
+        size_t len=(size_t)(strchr(rows+at,'\n')-(rows+at));
+        if (got[i].start!=at || got[i].length!=len || got[i].kind!=kinds[i]) valid=0;
+        at+=len+1;
+    }
+    if (ailig_region_resize_v1(&owner,0,0,ailig_temp_resize)) return 0;
+    return valid && at==sizeof rows-1;
+}
+
 static int check_text(void) {
     unsigned a[257], b[257];
     for (size_t n=0;n<=257;n++) {
@@ -418,7 +463,7 @@ int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
-    if (!check_node_plans() || !check_storage_cells() || !check_sha() || !check_plans() || !check_text() || !check_hash() || !check_bytes()) return 12;
+    if (!check_node_plans() || !check_storage_cells() || !check_sha() || !check_plans() || !check_text() || !check_source_plans() || !check_hash() || !check_bytes()) return 12;
     /* Same low hash bits, starting at the last bucket for capacity 8. */
     struct scope *s=scope_new();
     char keys[]={16,32,48,64,80,96,112,(char)128,(char)144};

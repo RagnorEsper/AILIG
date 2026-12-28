@@ -960,6 +960,114 @@ def record_encode_plan():
     return p
 
 
+def source_scan_plan():
+    # Byte grants: source and constant format including NUL. Writable
+    # region 2 receives (offset,length) pairs for completed assignments.
+    # Rules 319/351/375/383 are the existing module scanning policies.
+    p=Plan()
+    se,fe,si,fi,assigned,out,fc,byte,width,mode,discard,start,n,tmp,z,one=range(16)
+    p.count(se,0);p.count(fe,1);p.set(z,0);p.set(one,1)
+    p.set(si,0);p.set(fi,0);p.set(assigned,0);p.set(out,0)
+    p.mark("format");p.eq(fi,fe,"done");p.read(fc,fi,1);p.eq(fc,z,"done")
+    p.set(tmp,32);p.eq(fc,tmp,"space");p.set(tmp,37);p.eq(fc,tmp,"conversion")
+    p.read(byte,si,0);p.ne(byte,fc,"done");p.inc(si,si);p.inc(fi,fi);p.jmp("format")
+    p.mark("space");p.read(byte,si,0);p.rule(tmp,byte,z,319);p.eq(tmp,z,"space_end")
+    p.inc(si,si);p.jmp("space")
+    p.mark("space_end");p.inc(fi,fi);p.jmp("format")
+    p.mark("conversion");p.inc(fi,fi);p.read(fc,fi,1);p.set(discard,0);p.set(tmp,42)
+    p.ne(fc,tmp,"width_start");p.set(discard,1);p.inc(fi,fi)
+    p.mark("width_start");p.set(width,0)
+    p.mark("width");p.read(fc,fi,1);p.set(tmp,48);p.lt(fc,tmp,"specifier")
+    p.set(tmp,57);p.lt(tmp,fc,"specifier");p.rule(width,fc,width,383)
+    p.set(tmp,-1);p.eq(width,tmp,"done");p.inc(fi,fi);p.jmp("width")
+    p.mark("specifier");p.set(tmp,8);p.prefix(fc,fi,tmp,1)
+    p.add(tmp,fi,tmp);p.set(byte,0);p.lt(tmp,fe,"ninth");p.jmp("kind")
+    p.mark("ninth");p.read(byte,tmp,1)
+    p.mark("kind");p.rule(mode,fc,byte,375);p.eq(mode,z,"done")
+    p.mask(tmp,mode,255);p.add(fi,fi,tmp);p.shr(mode,mode,8)
+    p.eq(discard,z,"bounded");p.ne(mode,z,"done");p.ne(width,z,"done");p.mov(width,se)
+    p.mark("bounded");p.eq(width,z,"done");p.ne(mode,z,"field")
+    p.mark("wordspace");p.read(byte,si,0);p.rule(tmp,byte,z,319);p.eq(tmp,z,"field")
+    p.inc(si,si);p.jmp("wordspace")
+    p.mark("field");p.mov(start,si);p.set(n,0)
+    p.mark("span");p.eq(n,width,"span_end");p.read(byte,si,0);p.rule(tmp,byte,mode,351)
+    p.eq(tmp,z,"span_end");p.inc(n,n);p.inc(si,si);p.jmp("span")
+    p.mark("span_end");p.eq(n,z,"done");p.ne(discard,z,"format")
+    p.write(out,start,2);p.inc(out,out);p.write(out,n,2);p.inc(out,out);p.inc(assigned,assigned)
+    p.jmp("format")
+    p.mark("done");p.inc(assigned,assigned);p.halt(assigned)
+    return p
+
+
+def source_find_plan():
+    # Search or count an exact pattern in bounded bytes (no NUL required).
+    # Uses the generic prefix reads to compare chunks of up to eight bytes.
+    p=Plan()
+    countmode,n,m,last,pos,off,remaining,width,a,b,aa,bb,count,z,one,eight=range(16)
+    p.count(n,0);p.count(m,1);p.set(z,0);p.set(one,1);p.set(eight,8)
+    p.set(count,0);p.set(pos,0);p.eq(m,z,"empty");p.lt(n,m,"miss");p.sub(last,n,m)
+    p.mark("candidate");p.set(off,0)
+    p.mark("chunk");p.sub(remaining,m,off);p.mov(width,remaining)
+    p.lt(eight,remaining,"wide");p.jmp("compare")
+    p.mark("wide");p.mov(width,eight)
+    p.mark("compare");p.add(a,pos,off);p.prefix(aa,a,width,0);p.prefix(bb,off,width,1)
+    p.ne(aa,bb,"next");p.add(off,off,width);p.ne(off,m,"chunk")
+    p.ne(countmode,z,"foundcount");p.inc(pos,pos);p.halt(pos)
+    p.mark("foundcount");p.inc(count,count)
+    p.mark("next");p.eq(pos,last,"miss");p.inc(pos,pos);p.jmp("candidate")
+    p.mark("empty");p.ne(countmode,z,"miss");p.halt(one)
+    p.mark("miss");p.eq(countmode,z,"absent");p.inc(count,count);p.halt(count)
+    p.mark("absent");p.halt(z)
+    return p
+
+
+def source_number_plan():
+    # count=0: one decimal number, return consumed bytes+1.
+    # count>0: exact bracketed list of count u64 values. The declaration
+    # rules 47/49 are reused via effect bindings 97/98.
+    p=Plan()
+    count,pos,i,start,n,number,byte,tmp,z,one,lo,hi,maxdigits,kind,unused,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(lo,48);p.set(hi,57);p.set(maxdigits,20)
+    p.set(pos,0);p.set(i,0);p.eq(count,z,"number")
+    p.read(byte,pos,0);p.set(tmp,91);p.ne(byte,tmp,"bad");p.inc(pos,pos)
+    p.mark("number");p.set(number,0);p.set(n,0)
+    p.mark("digit");p.read(byte,pos,0);p.lt(byte,lo,"number_end");p.lt(hi,byte,"number_end")
+    p.eq(n,maxdigits,"bad");p.rule(tmp,byte,number,97);p.eq(tmp,z,"bad")
+    p.rule(number,number,byte,98);p.inc(n,n);p.inc(pos,pos);p.jmp("digit")
+    p.mark("number_end");p.eq(n,z,"bad");p.write(i,number,1);p.eq(count,z,"done")
+    p.inc(i,i);p.eq(i,count,"close");p.set(tmp,44);p.ne(byte,tmp,"bad");p.inc(pos,pos);p.jmp("number")
+    p.mark("close");p.set(tmp,93);p.ne(byte,tmp,"bad");p.inc(pos,pos)
+    p.mark("done");p.inc(pos,pos);p.halt(pos)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def source_index_plan():
+    # Exact line count (including terminating LF), normalized byte grant,
+    # and an owned u32 tuple array {start,length,kind}. Publish only after
+    # the entire byte grant and expected line count have been consumed.
+    p=Plan()
+    rows,n,pos,start,index,out,byte,length,first,second,width,tmp,z,one,eight,lf=range(16)
+    p.count(n,0);p.set(z,0);p.set(one,1);p.set(eight,8);p.set(lf,10)
+    p.times3(tmp,rows,width);p.op(16,a=tmp,imm=1)
+    p.set(pos,0);p.set(start,0);p.set(index,0);p.set(out,0)
+    p.mark("byte");p.eq(pos,n,"done");p.read(byte,pos,0)
+    p.ne(byte,lf,"next");p.sub(length,pos,start);p.set(first,0);p.set(second,0)
+    p.eq(length,z,"classify");p.mov(width,length);p.lt(eight,length,"wide");p.jmp("prefix")
+    p.mark("wide");p.mov(width,eight)
+    p.mark("prefix");p.prefix(first,start,width,0);p.eq(width,length,"classify")
+    p.add(tmp,start,width);p.sub(width,length,width);p.lt(eight,width,"second");p.jmp("tail")
+    p.mark("second");p.mov(width,eight)
+    p.mark("tail");p.prefix(second,tmp,width,0)
+    p.mark("classify");p.op(9,byte,first,length,second,100)
+    p.write(out,start,1);p.inc(out,out);p.write(out,length,1);p.inc(out,out);p.write(out,byte,1);p.inc(out,out)
+    p.inc(index,index);p.inc(start,pos)
+    p.mark("next");p.inc(pos,pos);p.jmp("byte")
+    p.mark("done");p.ne(start,n,"bad");p.ne(index,rows,"bad");p.inc(index,index);p.op(18,a=index,imm=1)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -993,6 +1101,10 @@ def main():
                              ("scheduleplan",schedule(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scopeplan",symbols(),"fn tokenplan("),
                              ("signatureplan",signature_plan(),"fn tokenplan("),
+                             ("sourcefindplan",source_find_plan(),"fn sourcenumberplan("),
+                             ("sourceindexplan",source_index_plan(),"# BEGIN GENERATED SOURCENUMBERPLAN"),
+                             ("sourcenumberplan",source_number_plan(),"fn tokenplan("),
+                             ("sourcescanplan",source_scan_plan(),"fn tokenplan("),
                              ("topologyplan",topology_plan(),"fn walkall(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"

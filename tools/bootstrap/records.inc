@@ -27,12 +27,11 @@ static int r_parse(struct r_layout *r, const char *s) {
     return 0;
 }
 
-static int r_extract(struct projection *p, char *text) {
+static int r_extract(struct projection *p,char *text,const struct source_row *rows,unsigned count) {
     char input[360], output[360];
     char *line=text;
     for (unsigned i=0;line;i++) {
-        char *next=strchr(line,'\n');
-        if (next) *next++=0;
+        char *next=source_next_row(text,line,rows,count,i);
         if (i==1 && scan_fields(line,"module %63s",p->module)!=1) return 0;
         if (i==3 && (scan_fields(line,"export fn main(%31[^:]:record<%359[^>]>) -> record<%359[^>]>",
                             p->param,input,output)!=3 || !r_parse(&p->in,input) || !r_parse(&p->out,output))) return 0;
@@ -40,7 +39,7 @@ static int r_extract(struct projection *p, char *text) {
             if (scan_fields(line," let %31[^:]",p->in.fields[i-5].value)!=1) return 0;
         } else if (i==5+p->in.count) {
             if (scan_fields(line," let %31[^:]",p->result)!=1) return 0;
-            const char *args=strstr(line," = record.make ");
+            const char *args=source_find(line," = record.make ");
             if (!args) return 0;
             args+=15;
             for (unsigned j=0;j<p->out.count;j++) {
