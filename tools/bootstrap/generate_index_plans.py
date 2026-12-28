@@ -698,13 +698,112 @@ def loan_plan():
     return p
 
 
+def loan_entry_plan():
+    # state region: three incoming, three owners, live, initialized
+    # tags and output slot grants are exact to the admitted block.
+    p=Plan()
+    j,arity,i,base,bit,live,tag,roots,owner,slot,tmp,z,one,ref,spare,spare2=range(16)
+    p.set(z,0);p.set(one,1);p.set(ref,2);p.set(i,0);p.set(bit,1)
+    p.add(base,j,j);p.add(base,base,base);p.add(base,base,base)
+    p.inc(tmp,base,7);p.ne(j,z,"existing");p.write(tmp,one,0);p.jmp("live")
+    p.mark("existing");p.read(slot,tmp,0);p.ne(slot,one,"bad")
+    p.mark("live");p.inc(tmp,base,6);p.read(live,tmp,0)
+    p.mark("port");p.eq(i,arity,"done");p.read(tag,i,1);p.ne(tag,ref,"next")
+    p.add(tmp,base,i);p.ne(j,z,"incoming");p.write(tmp,bit,0)
+    p.mark("incoming");p.read(roots,tmp,0);p.inc(tmp,tmp,3);p.read(owner,tmp,0)
+    p.op(9,slot,bit,roots,owner,77);p.rule(tmp,slot,live,78)
+    p.eq(tmp,z,"bad");p.write(i,slot,2)
+    p.mark("next");p.add(bit,bit,bit);p.inc(i,i);p.jmp("port")
+    p.mark("done");p.inc(live,live);p.halt(live)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def loan_edge_plan():
+    # Edges: target vertex + three slots (512 means non-reference).
+    # State region is a flattened array of 8 u32 cells per vertex.
+    # Initial: edges, live byte, cumulative returned origins, ret slot or 512.
+    p=Plan()
+    n,live,summary,ret,offset,target,port,slot,seen,carried,tmp,init,mask,roots,owner,z=range(16)
+    p.set(z,0);p.set(offset,0);p.eq(n,z,"terminal")
+    p.mark("edge");p.read(target,offset,0);p.inc(offset,offset)
+    p.add(target,target,target);p.add(target,target,target);p.add(target,target,target)
+    p.inc(tmp,target,7);p.read(init,tmp,2);p.eq(init,z,"ports")
+    p.inc(tmp,target,6);p.read(mask,tmp,2);p.ne(mask,live,"bad")
+    p.mark("ports");p.set(port,0);p.set(seen,0);p.set(carried,0)
+    p.mark("port");p.set(tmp,3);p.eq(port,tmp,"commit")
+    p.read(slot,offset,0);p.inc(offset,offset);p.set(tmp,512);p.eq(slot,tmp,"next")
+    p.read(slot,slot,1);p.op(9,seen,slot,live,seen,80);p.eq(seen,z,"bad")
+    p.shr(roots,slot,8);p.mask(roots,roots,255);p.shr(owner,slot,16);p.mask(owner,owner,255)
+    p.add(tmp,target,port);p.inc(tmp,tmp,3);p.eq(init,z,"save")
+    p.read(mask,tmp,2);p.ne(mask,owner,"bad")
+    p.mark("save");p.write(tmp,owner,2);p.rule(carried,carried,owner,81)
+    p.add(tmp,target,port);p.read(mask,tmp,2);p.rule(mask,mask,roots,81);p.write(tmp,mask,2)
+    p.mark("next");p.inc(port,port);p.jmp("port")
+    p.mark("commit");p.ne(carried,live,"bad");p.inc(tmp,target,6);p.write(tmp,live,2)
+    p.inc(tmp,tmp);p.set(mask,1);p.write(tmp,mask,2);p.inc(n,n,-1);p.ne(n,z,"edge");p.jmp("done")
+    p.mark("terminal");p.ne(live,z,"bad");p.set(tmp,512);p.eq(ret,tmp,"done")
+    p.read(slot,ret,1);p.shr(roots,slot,8);p.mask(roots,roots,255)
+    p.eq(roots,z,"bad");p.set(tmp,3);p.lt(tmp,roots,"bad");p.rule(summary,summary,roots,81)
+    p.mark("done");p.inc(summary,summary);p.halt(summary)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def asm_operation_plan():
+    # One metadata word per validated op. Rule 84 returns requested
+    # emitter actions, not machine code. Expand heap-cell check requests
+    # in the plan rather than in the effect adapter. Return count+1.
+    p=Plan()
+    n,heap,alloc,i,off,meta,program,code,out,k,packed,tmp,z,one,marker,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(marker,17);p.set(i,0);p.set(out,0)
+    p.mark("operation");p.eq(i,n,"done");p.read(meta,i,0);p.rule(program,meta,heap,84)
+    p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
+    p.set(tmp,255);p.eq(code,tmp,"bad");p.eq(code,marker,"checks")
+    p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
+    p.mark("checks");p.set(k,0);p.set(code,18)
+    p.mark("cell");p.eq(k,alloc,"request");p.op(9,packed,i,code,k,85)
+    p.write(out,packed,1);p.inc(out,out);p.inc(k,k);p.jmp("cell")
+    p.mark("next");p.inc(i,i);p.jmp("operation")
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def asm_term_plan():
+    # Each edge record: target index, target base, arity, three slots.
+    # Emit triples {request, byte-offset-or-target, destination-offset}.
+    p=Plan()
+    n,base,predicate,ret,off,out,edge,target,dest,arity,i,slot,tmp,z,code,extra=range(16)
+    def emit(c,a,b):
+        p.set(code,c);p.write(out,code,1);p.inc(out,out)
+        p.write(out,a,1);p.inc(out,out);p.write(out,b,1);p.inc(out,out)
+    def octets(reg):
+        p.add(reg,reg,reg);p.add(reg,reg,reg);p.add(reg,reg,reg)
+    p.set(z,0);p.set(out,0);p.set(off,0);p.set(edge,0)
+    p.eq(n,z,"return");p.set(tmp,2);p.ne(n,tmp,"edge")
+    p.add(tmp,base,predicate);octets(tmp);emit(1,tmp,z)
+    p.mark("edge");p.eq(edge,n,"done");p.read(target,off,0);p.inc(off,off)
+    p.read(dest,off,0);p.inc(off,off);p.read(arity,off,0);p.inc(off,off);p.set(i,0)
+    p.mark("port");p.eq(i,arity,"jump");p.read(slot,off,0);p.inc(off,off)
+    p.add(tmp,base,slot);octets(tmp);p.add(extra,dest,i);octets(extra);emit(2,tmp,extra)
+    p.inc(i,i);p.jmp("port")
+    p.mark("jump");emit(3,target,z);p.set(tmp,3);p.sub(tmp,tmp,arity);p.add(off,off,tmp)
+    p.inc(edge,edge);p.eq(edge,n,"done");emit(4,z,z);p.jmp("edge")
+    p.mark("return");p.add(tmp,base,ret);octets(tmp);emit(5,tmp,z)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
     args=parser.parse_args()
     path=ROOT/"bootstrap/graph.ailig"
     original=source=path.read_text()
-    for name,plan,before in (("bodyplan",body_plan(),"fn colorposition("),
+    for name,plan,before in (("asmoperationplan",asm_operation_plan(),"fn asmrequest("),
+                             ("asmtermplan",asm_term_plan(),"fn assemblysequence("),
+                             ("bodyplan",body_plan(),"fn colorposition("),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
                              ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
@@ -712,7 +811,9 @@ def main():
                              ("flowplan",flow_plan(),"fn frameadvance("),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("lookupplan",lookup(),"export fn main("),
-                             ("loanplan",loan_plan(),"fn loanstep("),
+                             ("loanedgeplan",loan_edge_plan(),"fn loanmerge("),
+                             ("loanentryplan",loan_entry_plan(),"fn loanmerge("),
+                             ("loanplan",loan_plan(),"fn loanslot("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),

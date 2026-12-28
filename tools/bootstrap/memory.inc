@@ -1029,18 +1029,19 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
 struct borrowed_state {
     unsigned incoming[PATH_PORTS], owners[PATH_PORTS], live, initialized;
 };
+_Static_assert(sizeof(struct borrowed_state)==8*sizeof(uint32_t), "loan state ABI");
+_Static_assert(offsetof(struct borrowed_state,owners)==3*sizeof(uint32_t) &&
+               offsetof(struct borrowed_state,live)==6*sizeof(uint32_t) &&
+               offsetof(struct borrowed_state,initialized)==7*sizeof(uint32_t), "loan state offsets");
 #ifdef AILIG_NATIVE_TEMP
 /* Grant normalized operation records and local state. Plan 73 owns the
    operation cursor and calls the scalar rule 74 for ownership and loan
    transitions. C only materializes validated operands/callee summaries
    and publishes the heap-free identity required by the emitter. */
 static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_path *p,
-                                    struct borrowed_block *b,unsigned *local,unsigned *roots,
-                                    unsigned *owner,unsigned *live) {
+                                    struct borrowed_block *b,uint64_t *slots,unsigned *live) {
     struct m4 *m=&b->m;
-    uint64_t ops[3*M4_MAX],slots[M4_MAX+2]={0},freed[M4_MAX];
-    for (unsigned i=0;i<b->arity;i++)
-        slots[i]=local[i]|((uint64_t)roots[i]<<8)|((uint64_t)owner[i]<<16);
+    uint64_t ops[3*M4_MAX],freed[M4_MAX];
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         uint64_t meta=v->kind,first=0,second=0;
@@ -1066,9 +1067,6 @@ static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_
     struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
     if (r.status || !r.value || r.value>256) return 0;
     *live=(unsigned)(r.value-1);
-    for (unsigned i=0;i<b->arity+m->count;i++) {
-        local[i]=slots[i]&255;roots[i]=(slots[i]>>8)&255;owner[i]=(slots[i]>>16)&255;
-    }
     if (p->heap) for (unsigned i=0;i<m->count;i++) if (freed[i]) {
         unsigned index=0;
         while (index<p->allocations && freed[i]!=(1u<<(3+index))) index++;
@@ -1077,7 +1075,54 @@ static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_
     }
     return 1;
 }
-#endif
+/* Entry parameters and edge/return joins are separate plans over the
+   same packed loan slots. The host supplies storage and normalized
+   target/slot indices; it does not decide alias or ownership merges. */
+static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
+                                    const uint32_t *order,struct borrowed_state *states) {
+    struct borrowed_path *p=&mod->paths[f];
+    unsigned returned=0;
+    for (unsigned step=0;step<p->count;step++) {
+        unsigned j=order[step];
+        if (j>=p->count) return 0;
+        struct borrowed_block *b=&p->blocks[j];
+        struct m4 *m=&b->m;
+        uint64_t slots[M4_MAX+2]={0};
+        const struct ailig_word_region_v1 entry_grants[3]={
+            {states,8*p->count,4,1},{b->tags,b->arity,4,0},{slots,b->arity+m->count,8,1}
+        };
+        const struct ailig_word_plan_v1 entry={
+            .initial={j,b->arity},.regions=entry_grants,.region_count=3,
+            .fuel=48*(b->arity+1),.program_action=76,.step=ailig_graph_main
+        };
+        struct ailig_native_result_v1 r=ailig_word_machine_v1(&entry);
+        if (r.status || !r.value || r.value>256) return 0;
+        unsigned live=(unsigned)(r.value-1);
+        if (!borrowed_loan_operations(mod,p,b,slots,&live)) return 0;
+        uint32_t edges[2][4];
+        for (unsigned k=0;k<b->count;k++) {
+            const struct borrowed_edge *e=&b->edges[k];
+            const struct borrowed_block *next=&p->blocks[e->target_index];
+            edges[k][0]=e->target_index;
+            for (unsigned i=0;i<PATH_PORTS;i++)
+                edges[k][i+1]=i<e->arity && next->tags[i]==M4_REF ? e->slots[i] : 512;
+        }
+        const struct ailig_word_region_v1 edge_grants[3]={
+            {edges,4*b->count,4,0},{slots,b->arity+m->count,8,0},{states,8*p->count,4,1}
+        };
+        const struct ailig_word_plan_v1 edge={
+            .initial={b->count,live,returned,!b->count && p->result_tag==M4_REF ? m->ret : 512},
+            .regions=edge_grants,.region_count=3,.fuel=160*(b->count+1),
+            .program_action=79,.step=ailig_graph_main
+        };
+        r=ailig_word_machine_v1(&edge);
+        if (r.status || !r.value || r.value>4) return 0;
+        returned=(unsigned)(r.value-1);
+    }
+    p->return_origins=returned;
+    return p->result_tag!=M4_REF || returned!=0;
+}
+#else
 static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
                                     const uint32_t *order,struct borrowed_state *states) {
     struct borrowed_path *p=&mod->paths[f];
@@ -1098,9 +1143,6 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
             owner[i]=states[j].owners[i];
             if (!roots[i] || (roots[i]&~(3u|live))) return 0;
         }
-#ifdef AILIG_NATIVE_TEMP
-        if (!borrowed_loan_operations(mod,p,b,local,roots,owner,&live)) return 0;
-#else
         for (unsigned i=0;i<m->count;i++) {
             struct m4_op *v=&m->ops[i];
             unsigned dst=i+b->arity;
@@ -1136,7 +1178,6 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
                 if (!local[i+b->arity] || !roots[i+b->arity]) return 0;
             }
         }
-#endif
         for (unsigned k=0;k<b->count;k++) {
             const struct borrowed_edge *e=&b->edges[k];
             const struct borrowed_block *next=&p->blocks[e->target_index];
@@ -1162,6 +1203,8 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
     p->return_origins=returned;
     return p->result_tag!=M4_REF || returned!=0;
 }
+
+#endif
 
 /* CSR grants are exact to actual graph extent. The AILIG schedule
    owns graph ordering; the effect adapter applies provenance in that order.
@@ -1364,6 +1407,7 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
     discard_json(&api);
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static void borrowed_emit_edge(struct json_buf *out,const struct borrowed_path *p,
                                 const struct borrowed_block *b,const struct borrowed_edge *e,const char *symbol) {
     for (unsigned i=0;i<e->arity;i++)
@@ -1371,10 +1415,104 @@ static void borrowed_emit_edge(struct json_buf *out,const struct borrowed_path *
     emit_fnode(out,134,symbol,e->target_index);
 }
 
+#endif
+
 static void borrowed_symbol(char *symbol,size_t cap,const struct borrowed_module *mod,unsigned i) {
     if (i==mod->entry) m4_copy(symbol,cap,mod->paths[i].heap ? "ailig_entry_heap_v1" : "ailig_entry");
     else render_fnode(symbol,cap,138,i);
 }
+
+#ifdef AILIG_NATIVE_TEMP
+/* AILIG selects operation requests, expands heap-cell checks, and
+   schedules exact edge transfers. The C adapter binds those requests
+   to existing typed text fragments and symbol grants, not op semantics. */
+static void borrowed_asm_operations(struct json_buf *out,const struct borrowed_module *mod,
+                                    const struct borrowed_path *p,const struct borrowed_block *b,
+                                    unsigned grant) {
+    const struct m4 *m=&b->m;
+    uint32_t metadata[M4_MAX];
+    uint64_t requests[10*M4_MAX];
+    for (unsigned i=0;i<m->count;i++) metadata[i]=m->ops[i].kind|(m->ops[i].argc<<8);
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,m->count,4,0},{requests,10*m->count,8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,p->heap!=0,p->allocations},.regions=regions,.region_count=2,
+        .fuel=128*(m->count+1),.program_action=83,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>10*m->count+1) {out->error=-2;return;}
+    for (size_t i=0;i<r.value-1 && !out->error;i++) {
+        unsigned code=requests[i]&255,index=(requests[i]>>8)&65535,extra=requests[i]>>24;
+        if (index>=m->count) {out->error=-2;return;}
+        const struct m4_op *v=&m->ops[index];
+        unsigned first=8*(b->base+v->first),second=8*(b->base+v->second),dst=8*(b->base+index+b->arity);
+        unsigned storage=8*(p->storage_base+v->allocation);
+        switch (code) {
+        case 1: case 2: {
+            char callee[32];
+            borrowed_symbol(callee,sizeof callee,mod,v->callee_index);
+            if (code==2) emit_fnode(out,145,first,second,8*(b->base+v->third),callee,dst);
+            else emit_fnode(out,135,first,second,callee,dst);
+            break;
+        }
+        case 3: emit_fnode(out,37,(unsigned long long)v->value,dst);break;
+        case 4: emit_fnode(out,44,first);break;
+        case 5: emit_amd64(out,5,"addq",second);break;
+        case 6: emit_amd64(out,5,"cmpq",second);break;
+        case 8: emit_amd64(out,19,"movzbl");break;
+        case 9: emit_fnode(out,40,dst);break;
+        case 10: emit_fnode(out,45,first);break;
+        case 11: emit_fnode(out,44,second);break;
+        case 12: emit_fnode(out,39);break;
+        case 13: emit_fnode(out,38);break;
+        case 14: emit_fnode(out,40,storage);break;
+        case 15: emit_fnode(out,36,storage);break;
+        case 16: emit_fnode(out,159,grant,grant+8);break;
+        case 18:
+            if (extra>=p->allocations) {out->error=-2;return;}
+            emit_fnode(out,160,8*(p->storage_base+extra));break;
+        case 19: emit_fnode(out,161);break;
+        case 20: emit_fnode(out,162,grant,first,grant+16);break;
+        case 21: emit_fnode(out,158,storage);break;
+        case 22: case 23: case 24: case 25: case 26: {
+            static const char *const cc[]={"sete","setb","setbe","seta","setae"};
+            emit_amd64(out,18,cc[code-22]);break;
+        }
+        default: out->error=-2;return;
+        }
+    }
+}
+static void borrowed_asm_terminator(struct json_buf *out,const struct borrowed_path *p,
+                                    const struct borrowed_block *b,const char *symbol,unsigned j) {
+    uint32_t edges[2][6]={{0}},requests[30];
+    for (unsigned k=0;k<b->count;k++) {
+        const struct borrowed_edge *e=&b->edges[k];
+        edges[k][0]=e->target_index;edges[k][1]=p->blocks[e->target_index].base;edges[k][2]=e->arity;
+        for (unsigned i=0;i<e->arity;i++) edges[k][3+i]=e->slots[i];
+    }
+    const struct ailig_word_region_v1 regions[]={
+        {edges,6*b->count,4,0},{requests,30,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={b->count,b->base,b->predicate,b->m.ret},.regions=regions,.region_count=2,
+        .fuel=384,.program_action=86,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>31 || (r.value-1)%3) {out->error=-2;return;}
+    for (size_t i=0;i<r.value-1 && !out->error;i+=3) {
+        unsigned a=requests[i+1],d=requests[i+2];
+        switch (requests[i]) {
+        case 1: emit_amd64(out,28,a,symbol,j);break;
+        case 2: emit_fnode(out,104,a,d);break;
+        case 3: emit_fnode(out,134,symbol,a);break;
+        case 4: emit_amd64(out,29,symbol,j);break;
+        case 5: emit_fnode(out,119,a,p->frame);break;
+        default: out->error=-2;return;
+        }
+    }
+}
+#endif
 
 static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_module *mod,unsigned f) {
     const struct borrowed_path *p=&mod->paths[f];
@@ -1396,6 +1534,11 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
     }
     for (unsigned j=0;j<p->count;j++) {
         const struct borrowed_block *b=&p->blocks[j];
+#ifdef AILIG_NATIVE_TEMP
+        emit_fnode(out,133,symbol,j);
+        borrowed_asm_operations(out,mod,p,b,grant);
+        borrowed_asm_terminator(out,p,b,symbol,j);
+#else
         const struct m4 *m=&b->m;
         emit_fnode(out,133,symbol,j);
         for (unsigned i=0;i<m->count;i++) {
@@ -1446,6 +1589,7 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
             borrowed_emit_edge(out,p,b,&b->edges[1],symbol);
         } else if (b->count==1) borrowed_emit_edge(out,p,b,&b->edges[0],symbol);
         else emit_fnode(out,119,8*(b->base+m->ret),p->frame);
+#endif
     }
     emit_fnode(out,136,symbol,symbol,symbol);
 }

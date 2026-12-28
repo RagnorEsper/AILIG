@@ -915,6 +915,113 @@ static int loan_plans(void) {
     if (got.status || got.value) return 101;
     return 0;
 }
+/* Exercise state transitions independently from the C effect adapter.
+   Each test reaches a high-index vertex, including an initialized join,
+   varied local masks and live ownership, and exact return policy. */
+static int loan_edge_plans(void) {
+    enum { N=74 };
+    uint32_t states[N*8],tags[]={2,2,1};
+    uint64_t slots[5];
+    const struct ailig_word_region_v1 entry_grants[]={
+        {states,N*8,4,1},{tags,3,4,0},{slots,5,8,1}
+    };
+    struct ailig_word_plan_v1 ep={.initial={0,3},.regions=entry_grants,.region_count=3,
+        .fuel=192,.program_action=76,.step=ailig_graph_main};
+    memset(states,0,sizeof states);memset(slots,0,sizeof slots);
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&ep);
+    if (got.status || got.value!=1 || states[0]!=1 || states[1]!=2 ||
+        states[7]!=1 || slots[0]!=0x101 || slots[1]!=0x202 || slots[2]) return 102;
+    ep.initial[0]=73;got=ailig_word_machine_v1(&ep);
+    if (got.status || got.value) return 103;
+    uint32_t edges[]={73,0,1,512,72,1,0,512};
+    const struct ailig_word_region_v1 grants[]={
+        {edges,8,4,0},{slots,5,8,0},{states,N*8,4,1}
+    };
+    struct ailig_word_plan_v1 plan={.initial={2,0,0,512},.regions=grants,.region_count=3,
+        .fuel=480,.program_action=79,.step=ailig_graph_main};
+    got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=1 || states[73*8]!=1 || states[73*8+1]!=2 ||
+        states[72*8]!=2 || states[72*8+1]!=1 || states[73*8+7]!=1) return 104;
+    ep.initial[0]=73;got=ailig_word_machine_v1(&ep);
+    if (got.status || got.value!=1 || slots[0]!=0x101 || slots[1]!=0x202) return 105;
+    edges[1]=1;edges[2]=0;plan.initial[0]=1;
+    got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=1 || states[73*8]!=3 || states[73*8+1]!=3) return 106;
+    edges[2]=1;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 107;
+    edges[1]=0;edges[2]=1;
+    /* live owner must be carried and remain the same at a join. */
+    for (unsigned trial=0;trial<256;trial++) {
+        unsigned live=trial&1 ? 8 : 0,initialized=(trial>>1)&1;
+        unsigned owner=(trial>>2)&1 ? 8 : 0;
+        unsigned roots=(trial>>3)&1 ? 8 : 1;
+        unsigned local=(trial>>4)&1 ? 2 : 1;
+        unsigned incoming_owner=(trial>>5)&1 ? 8 : 0;
+        unsigned incoming_live=(trial>>6)&1 ? 8 : 0;
+        unsigned old_roots=(trial>>7)&1 ? 2 : 0;
+        memset(states,0,sizeof states);slots[0]=local|(roots<<8)|(owner<<16);slots[1]=0x202;
+        uint32_t *target=states+73*8;
+        target[0]=old_roots;target[3]=incoming_owner;target[6]=incoming_live;target[7]=initialized;
+        plan.initial[1]=live;
+        int valid=!(local&2) && !(roots&~(3u|live)) && owner==live &&
+            (!initialized || (incoming_live==live && incoming_owner==owner));
+        got=ailig_word_machine_v1(&plan);
+        if (got.status || (got.value!=0)!=valid) return 108;
+        if (valid && (target[0]!=(roots|old_roots) || target[1]!=2 ||
+            target[3]!=owner || target[6]!=live || target[7]!=1)) return 109;
+    }
+    plan.initial[0]=0;plan.initial[1]=0;plan.initial[2]=2;plan.initial[3]=0;
+    slots[0]=0x101;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=4) return 110;
+    slots[0]=0x80808;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 111;
+    plan.initial[1]=8;plan.initial[3]=512;got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value) return 112;
+    return 0;
+}
+/* Reference request lists are independent of the generated plan.
+   Compare exact action identity, source operation and heap-cell ordinal. */
+static int asm_request_plans(void) {
+    const uint32_t metadata[]={1,2,3,4,6,7,8,9,10,11,12|(2<<8),12|(3<<8),13};
+    const unsigned seq[][7]={
+        {4,14,15,9},{10,11,12},{10,13,9},{0},{4,5,9},
+        {4,6,22,8,9},{4,6,23,8,9},{4,6,24,8,9},{4,6,25,8,9},{4,6,26,8,9},{1},{2},{3}
+    };
+    const unsigned heap_alloc[]={16,17,14,9,10,19,0},heap_free[]={20,21,0};
+    uint64_t out[130];
+    const struct ailig_word_region_v1 grants[]={{metadata,13,4,0},{out,130,8,1}};
+    struct ailig_word_plan_v1 p={.initial={13,0,0},.regions=grants,.region_count=2,
+        .fuel=1792,.program_action=83,.step=ailig_graph_main};
+    for (unsigned heap=0;heap<2;heap++) for (unsigned alloc=0;alloc<=5;alloc++) {
+        p.initial[1]=heap;p.initial[2]=alloc;
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+        size_t count=0;
+        for (unsigned i=0;i<13;i++) {
+            const unsigned *list=heap && i==0 ? heap_alloc : heap && i==3 ? heap_free : seq[i];
+            for (;*list;list++) {
+                if (*list==17) {
+                    for (unsigned k=0;k<alloc;k++)
+                        if (out[count++]!=(18|((uint64_t)i<<8)|((uint64_t)k<<24))) return 113;
+                } else if (out[count++]!=(*list|((uint64_t)i<<8))) return 114;
+            }
+        }
+        if (got.status || got.value!=count+1) return 115;
+    }
+    uint32_t edges[12]={73,200,3,0,4,5,71,400,2,2,1,0},requests[30];
+    const struct ailig_word_region_v1 eg[]={{edges,12,4,0},{requests,30,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={2,100,7,9},.regions=eg,.region_count=2,
+        .fuel=384,.program_action=86,.step=ailig_graph_main};
+    const uint32_t expected[]={1,856,0,2,800,1600,2,832,1608,2,840,1616,3,73,0,
+        4,0,0,2,816,3200,2,808,3208,3,71,0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=sizeof expected/sizeof *expected+1 ||
+        memcmp(requests,expected,sizeof expected)) return 116;
+    p.initial[0]=1;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=13 || memcmp(requests,expected+3,12*sizeof(uint32_t))) return 117;
+    p.initial[0]=0;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=4 || requests[0]!=5 || requests[1]!=872 || requests[2]) return 118;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -932,8 +1039,10 @@ int main(int argc,char **argv) {
     if (!status) status=materialization();
     if (!status) status=topology_plans();
     if (!status) status=loan_plans();
+    if (!status) status=loan_edge_plans();
+    if (!status) status=asm_request_plans();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences, grants, 1500 independent graph cases and long chain");
     return status;
 }

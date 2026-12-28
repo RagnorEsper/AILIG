@@ -1463,3 +1463,38 @@ e emissão de CIR/freestanding e lowering geral de efeitos tipados.
 Três imports layout_* continuam, ligação integral sem scopes.c e
 reprodução independente pendentes. Sem benchmarks.
 Evidência: bootstrap/native-dynamic-topology.txt.
+
+## 2026-12-28 — Junções de proveniência e agenda de emissão nativa
+
+Ações 76 (35 instruções) e 79 (65) agora governam a entrada de
+blocos, junções, transferências de origem/proprietário, estado vivo e
+retornos. Regras 77/78/80/81 empacotam slots, verificam autoridade,
+não-alias e combinam origens. A concessão por vértice tem oito células
+u32 (três origens, três proprietários, live, initialized); AILIG lê
+e escreve diretamente os estados no percurso topológico. O host fornece
+índices de alvo/slot e tags, sem executar os laços semânticos de
+proveniência na rota Linux. O caminho portátil independente mantém
+essas verificações como controle.
+
+Ações 83 (31 instruções) e 86 (79) governam as solicitações de emissão
+de operações e terminadores do perfil de memória emprestada. Regras
+84/85 escolhem a sequência e empacotam índice de operação/célula;
+o plano expande verificações de células heap. A ação 86 calcula
+transferências de slots, offsets, condição, salto e retorno. C liga
+as solicitações admitidas às funções de fragmentos tipados e símbolos;
+não escolhe a ordem de instruções pelo opcode nessa rota.
+Grants temporários: até dez palavras u64 por operação de um bloco,
+30 células u32 por terminador, sem nova alocação persistente.
+O prólogo/epílogo e os demais perfis de emissão permanecem C.
+
+Os testes confirmam CIR e assembly idênticos ao controle para os
+casos promovidos, inclusive 64 funções e 255 blocos, negativos de
+alias/ciclo tardios, heap, e 256 oráculos de junção. Não houve
+mudança de contrato, de limites formais nem benchmarks.
+
+Próxima frente: generalizar emissão de solicitações tipadas para
+outros perfis e reconstrução CIR, converter materialização de campos
+e efeitos de saída em lowering nativo explícito. Os três imports
+layout_* permanecem; autonomia exige ligação integral sem scopes.c,
+reprodução independente e gate completo da reconstrução corrente.
+Evidência: bootstrap/native-provenance-emission.txt.
