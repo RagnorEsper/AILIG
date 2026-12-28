@@ -1068,6 +1068,129 @@ def source_index_plan():
     return p
 
 
+def memory_check_plan():
+    # Count, arity, parameter tag, array flag|width<<8, length, return slot.
+    # Metadata packed: kind/route/first/second in 8/8/16/16 bits.
+    # Second slot 65535 means absent, not an unresolved reference.
+    # Region 1 is the writable type table; the VM owns live/expiry state.
+    p=Plan()
+    n,arity,param,array,length,ret,i,meta,kind,route,a,b,x,y,live,alloc=range(16)
+    p.set(i,0);p.set(live,0);p.set(alloc,0);p.set(x,0);p.write(x,param,1)
+    p.set(x,1);p.write(x,x,1);p.set(y,3);p.ne(arity,y,"operation")
+    p.set(x,2);p.set(y,1);p.write(x,y,1)
+    p.mark("operation");p.eq(i,n,"return");p.read(meta,i,0)
+    p.mask(kind,meta,255);p.shr(route,meta,8);p.mask(route,route,255)
+    p.shr(a,meta,16);p.mask(a,a,65535);p.shr(b,meta,32);p.mask(b,b,65535)
+    p.set(x,1);p.eq(route,x,"allocate")
+    p.add(x,i,arity);p.lt(a,x,"second");p.jmp("bad")
+    p.mark("second");p.set(y,65535);p.eq(b,y,"absent")
+    p.lt(b,x,"read_second");p.jmp("bad")
+    p.mark("read_second");p.read(y,b,1);p.jmp("left")
+    p.mark("absent");p.set(y,0)
+    p.mark("left");p.read(x,a,1)
+    p.set(b,4);p.eq(route,b,"add");p.set(b,2);p.eq(route,b,"index")
+    p.set(b,3);p.eq(route,b,"expire");p.set(b,0);p.ne(route,b,"bad")
+    p.rule(x,x,y,105);p.set(y,1);p.eq(param,y,"local")
+    p.op(9,x,kind,x,y,109);p.jmp("result")
+    p.mark("local");p.op(9,x,kind,x,live,109)
+    p.mark("result");p.set(y,1);p.lt(x,y,"bad");p.set(y,3);p.lt(y,x,"bad")
+    p.add(y,i,arity);p.write(y,x,1);p.set(y,2);p.ne(x,y,"release")
+    p.inc(live,live)
+    p.mark("release");p.set(y,4);p.ne(kind,y,"next");p.write(a,y,1);p.inc(live,live,-1);p.jmp("next")
+    p.mark("allocate");p.set(x,0);p.ne(alloc,x,"bad");p.eq(length,x,"bad")
+    p.set(x,512);p.lt(x,length,"bad");p.add(alloc,i,arity);p.set(x,5);p.write(alloc,x,1)
+    p.set(live,1);p.jmp("next")
+    p.mark("index");p.rule(x,x,y,106);p.set(y,2);p.ne(x,y,"bad")
+    p.add(y,i,arity);p.write(y,x,1);p.jmp("next")
+    p.mark("expire");p.set(x,0);p.ne(y,x,"bad");p.op(9,x,live,alloc,a,107)
+    p.set(y,3);p.ne(x,y,"bad");p.mov(b,alloc);p.add(y,i,arity)
+    p.mark("expiry");p.eq(b,y,"expired");p.read(x,b,1);p.rule(x,x,x,108);p.write(b,x,1)
+    p.inc(b,b);p.jmp("expiry")
+    p.mark("expired");p.set(x,3);p.write(y,x,1);p.set(live,0);p.jmp("next")
+    p.mark("add");p.set(b,1);p.ne(x,b,"bad");p.ne(y,b,"bad");p.shr(x,array,8)
+    p.set(y,8);p.ne(x,y,"bad");p.ne(param,b,"add_valid")
+    p.mask(x,array,1);p.set(y,0);p.eq(x,y,"bad")
+    p.mark("add_valid");p.add(y,i,arity);p.write(y,b,1)
+    p.mark("next");p.inc(i,i);p.jmp("operation")
+    p.mark("return");p.mask(x,array,1);p.set(y,0);p.eq(x,y,"return_slot");p.eq(alloc,y,"bad")
+    p.mark("return_slot");p.add(x,n,arity);p.lt(ret,x,"return_type");p.jmp("bad")
+    p.mark("return_type");p.read(x,ret,1);p.set(y,0);p.rule(x,x,y,105)
+    p.set(kind,5);p.op(9,x,kind,x,live,109);p.set(y,1);p.ne(x,y,"bad");p.halt(y)
+    p.mark("bad");p.set(x,0);p.halt(x)
+    return p
+
+
+def byte_check_plan():
+    # Count, arity, span|unit<<1, return slot. Same metadata layout.
+    p=Plan()
+    n,arity,flags,ret,i,meta,kind,a,b,dest,x,y,indexed,writes,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(indexed,0);p.set(writes,0)
+    p.set(x,5);p.write(z,x,1);p.write(one,one,1)
+    p.set(x,3);p.ne(arity,x,"operation");p.set(x,2);p.write(x,one,1)
+    p.mark("operation");p.eq(i,n,"return");p.read(meta,i,0);p.mask(kind,meta,255)
+    p.add(dest,i,arity);p.set(x,13);p.eq(kind,x,"constant")
+    p.shr(a,meta,16);p.mask(a,a,65535);p.shr(b,meta,32);p.mask(b,b,65535)
+    p.lt(a,dest,"left");p.jmp("bad")
+    p.mark("left");p.read(x,a,1);p.set(y,65535);p.eq(b,y,"absent")
+    p.lt(b,dest,"right");p.jmp("bad")
+    p.mark("right");p.read(y,b,1);p.jmp("policy")
+    p.mark("absent");p.set(y,0)
+    p.mark("policy");p.rule(x,x,y,105);p.op(9,x,kind,x,flags,104);p.eq(x,z,"bad")
+    p.set(y,5);p.eq(kind,y,"indexed");p.set(y,19);p.eq(kind,y,"indexed")
+    p.set(y,2);p.ne(kind,y,"store");p.inc(writes,writes);p.jmp("store")
+    p.mark("indexed");p.inc(indexed,indexed);p.jmp("store")
+    p.mark("constant");p.mov(x,one)
+    p.mark("store");p.write(dest,x,1);p.inc(i,i);p.jmp("operation")
+    p.mark("return");p.eq(writes,z,"return_slot");p.ne(indexed,one,"bad")
+    p.mark("return_slot");p.add(x,n,arity);p.lt(ret,x,"return_type");p.jmp("bad")
+    p.mark("return_type");p.read(x,ret,1);p.ne(x,one,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_lookup_plan():
+    # Input start,end,arity,query length, operation stride.
+    # Byte grants: 64-byte parameter names; operation records with id at 0;
+    # exact query bytes. Return first matching logical slot+1 or zero.
+    p=Plan()
+    i,end,arity,n,stride,base,off,width,at,a,b,region,z,one,eight,tmp=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.set(tmp,64)
+    p.eq(n,z,"miss");p.lt(n,tmp,"candidate");p.jmp("miss")
+    p.mark("candidate");p.lt(i,end,"select");p.jmp("miss")
+    p.mark("select");p.lt(i,arity,"parameter")
+    p.sub(base,i,arity);p.rule(base,base,stride,111);p.set(region,1)
+    p.add(at,base,n);p.read(tmp,at,1);p.jmp("length")
+    p.mark("parameter");p.set(tmp,64);p.rule(base,i,tmp,111);p.set(region,0)
+    p.add(at,base,n);p.read(tmp,at,0)
+    p.mark("length");p.ne(tmp,z,"next");p.set(off,0)
+    p.mark("chunk");p.sub(width,n,off);p.lt(eight,width,"wide");p.jmp("compare")
+    p.mark("wide");p.mov(width,eight)
+    p.mark("compare");p.add(at,base,off);p.prefix(b,off,width,2);p.eq(region,z,"param_read")
+    p.prefix(a,at,width,1);p.jmp("match")
+    p.mark("param_read");p.prefix(a,at,width,0)
+    p.mark("match");p.ne(a,b,"next");p.add(off,off,width);p.ne(off,n,"chunk")
+    p.inc(i,i);p.halt(i)
+    p.mark("next");p.inc(i,i);p.jmp("candidate")
+    p.mark("miss");p.halt(z)
+    return p
+
+
+def record_layout_plan():
+    # Count and initial align/size packed as in module rule 887.
+    # Metadata: field width (low byte), resolved source width (high byte).
+    # Result region: offsets followed by size and alignment.
+    p=Plan()
+    n,state,i,meta,layout,offset,align,size,tmp,z,one,limit,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(limit,64)
+    p.mark("field");p.eq(i,n,"finish");p.read(meta,i,0);p.rule(layout,meta,state,113)
+    p.set(tmp,-1);p.eq(layout,tmp,"bad");p.mask(offset,layout,255);p.write(i,offset,1)
+    p.shr(state,layout,8);p.inc(i,i);p.jmp("field")
+    p.mark("finish");p.shr(align,state,8);p.mask(size,state,255);p.rule(size,align,size,114)
+    p.eq(size,z,"bad");p.lt(limit,size,"bad");p.write(i,size,1);p.inc(i,i);p.write(i,align,1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1077,6 +1200,7 @@ def main():
     for name,plan,before in (("asmoperationplan",asm_operation_plan(),"fn asmrequest("),
                              ("asmtermplan",asm_term_plan(),"fn assemblysequence("),
                              ("bodyplan",body_plan(),"fn colorposition("),
+                             ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
                              ("cirencodeplan",cir_encode_plan(),"fn cirshape("),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
@@ -1090,8 +1214,11 @@ def main():
                              ("loanentryplan",loan_entry_plan(),"fn loanmerge("),
                              ("loanplan",loan_plan(),"fn loanslot("),
                              ("memoryasmplan",memory_asm_plan(),"fn memorysequence("),
+                             ("memorycheckplan",memory_check_plan(),"fn memorysequence("),
+                             ("memorylookupplan",memory_lookup_plan(),"fn memorysequence("),
                              ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
                              ("recordencodeplan",record_encode_plan(),"fn rowkeyword("),
+                             ("recordlayoutplan",record_layout_plan(),"fn rowkeyword("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),

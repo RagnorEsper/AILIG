@@ -316,3 +316,27 @@ freestanding; não declarar import removido antes de ligação real
 sem sua implementação C. Gate integral/reprodução independente
 pendentes; não realizar benchmarks antes do M10.1.
 Evidência: bootstrap/native-source-extraction.txt.
+
+## M10 — políticas de memória, nomes e layout (2026-12-28)
+
+Ações 101/102/110/112 de graph.ailig executam a validação de
+tipos e empréstimos locais (incluindo expiração e retorno),
+operações de bytes/slices (incluindo exclusividade de escrita),
+busca exata de nomes em regiões de bytes somente leitura e cálculo
+de offsets/alinhamento/tamanho dos registros. Regras 103/104/105/111
+classificam opcodes, assinaturas, pares de tipos e stride; bindings
+106–109 e 113–114 reutilizam as regras de declaração/módulo.
+C materializa metadados de operações, valida cabeçalhos e nomes,
+resolve campos de projeção, vincula regras e copia offsets.
+As validações anteriores continuam no perfil portátil.
+
+Stage1 e stage2/run1 reconstruídos do M9 real são idênticos.
+230 comparações CLI, oráculos diretos positivos/negativos, runtime,
+composição, execução de memória/registros e falhas de alocação
+passaram. Auditoria de ligação confirma os mesmos três imports.
+Próximo: transferir materialização/propriedade de descritores,
+interfaces/assinaturas e orquestração de efeitos freestanding;
+depois eliminar layout_freestanding_source por ligação integral.
+layout_process_cir e layout_validate_tokens continuam na fila.
+Gate integral e reprodução independente ainda pendentes; sem
+benchmarks nesta etapa. Evidência: bootstrap/native-memory-policy.txt.

@@ -236,6 +236,7 @@ static int m4_extract(struct m4 *m,char *data,const struct source_row *rows,unsi
     return 0;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 /* Compare identifiers in bounded chunks. */
 static int m4_equal(const char *a, size_t n, const char *b) {
     size_t len=strlen(b);
@@ -263,6 +264,29 @@ static unsigned m4_search(const struct m4 *m, const char *id, size_t length,
     return M4_MAX+2;
 }
 
+#else
+/* V3 compares name bytes directly through bounded, read-only grants.
+   The logical slot and the stride stay scalar; no pointer enters AILIG. */
+_Static_assert(offsetof(struct m4_op,id)==0 && sizeof(((struct m4_op *)0)->id)==64 &&
+               sizeof(((struct m4 *)0)->param[0])==64,"memory name grant");
+static unsigned m4_search(const struct m4 *m,const char *id,size_t length,unsigned first,unsigned end) {
+    unsigned arity=2+m->third;
+    if (end>M4_MAX+2 || first>=end || !length || length>=64) return M4_MAX+2;
+    const struct ailig_word_region_v1 regions[]={
+        {m->param,sizeof m->param,1,0},{m->ops,sizeof m->ops,1,0},
+        {id,length,1,0},{NULL,0,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={first,end,arity,length,sizeof(struct m4_op)},.regions=regions,.region_count=4,
+        .fuel=128*(end-first+1),.program_action=110,.step=ailig_graph_main
+    };
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    return result.status || !result.value || result.value>end || result.value<=first ?
+        M4_MAX+2 : (unsigned)(result.value-1);
+}
+#endif
+
 static unsigned m4_find(const struct m4 *m, const char *name, unsigned count) {
     size_t n=strlen(name);
     unsigned arity=2+m->third;
@@ -286,6 +310,7 @@ static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
     return ailig_slot_write(slots,index,type)==type;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 /* Fixed byte arrays and runtime slices carry real extents. Slice ABI is
    (base, length, index[, value]); writes require one derived byte loan. */
 static int byte_check(struct m4 *m,uint64_t *types) {
@@ -413,6 +438,122 @@ static int m4_check(struct m4 *m, uint64_t *types) {
     m->ret=m4_find(m,m->result,m->count);
     return m->ret<m->count+arity && ailig_declaration_body(35,5,ailig_slot_read(types,m->ret),0,live)==1;
 }
+
+#else
+/* Native validation plans own all slot-type evolution, operation policy,
+   local loan liveness and bulk expiry. C only grants resolved identifiers
+   and binds existing AILIG declaration rules to the word-machine ABI. */
+static uint64_t memory_check_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch(action) {
+    case 101: case 102: case 104: case 105: return ailig_graph_main(action,a,b,c);
+    case 106: return ailig_declaration_body(55,a,b,0,0);
+    case 107: return ailig_declaration_body(57,a,b,0,c);
+    case 108: return ailig_declaration_body(58,a,0,0,0);
+    case 109: return ailig_declaration_body(35,a,b&255,b>>8,c);
+    default: return UINT64_MAX;
+    }
+}
+
+static uint64_t memory_metadata(const struct m4_op *v,unsigned kind,unsigned route) {
+    unsigned second=*v->y ? v->second : 65535;
+    return kind|((uint64_t)route<<8)|((uint64_t)v->first<<16)|((uint64_t)second<<32);
+}
+
+static unsigned byte_opcode(const struct m4_op *v) {
+    size_t n=strlen(v->opcode);
+    uint64_t words[3]={0};
+    for (unsigned i=0;i<3 && 8*i<n;i++) {
+        size_t k=n-8*i;
+        words[i]=cir_word(v->opcode+8*i,k>8 ? 8 : k);
+    }
+    return (unsigned)ailig_graph_main(103,words[0],words[1],words[2]);
+}
+
+static int memory_identity(const struct m4 *m,const struct m4_op *v,unsigned i,unsigned arity) {
+    return m4_valid_name(v->id) && strcmp(v->id,"param") &&
+        m4_search(m,v->id,strlen(v->id),arity,i+arity)==M4_MAX+2;
+}
+
+static int byte_check(struct m4 *m,uint64_t *types) {
+    unsigned arity=2+m->third;
+    if (m->parameter!=M4_BUF || m->width!=8 || m->array ||
+        (!m->span && (m->third || m->unit || !m->length)) ||
+        (m->span && m->length) || !m->count || m->length>2147483647 ||
+        m->count>M4_MAX-m->third || !identifier(m->module)) return 0;
+    for (unsigned i=0;i<arity;i++)
+        if (!m4_valid_name(m->param[i]) || (i && !cj_before(m->param[i-1],m->param[i]))) return 0;
+    m->base=8*(m->count+arity);
+    m->frame=(m->base+8*m->span+7)/16*16+8;
+    if (m->frame>4096) return 0;
+    uint64_t metadata[M4_MAX];
+    for (unsigned i=0;i<m->count;i++) {
+        struct m4_op *v=&m->ops[i];
+        if (!memory_identity(m,v,i,arity)) return 0;
+        unsigned op=byte_opcode(v);
+        if (!op) return 0;
+        v->kind=op>>8;
+        if (v->kind!=M4_CONST) {v->first=m4_find(m,v->x,i);v->second=m4_find(m,v->y,i);}
+        metadata[i]=memory_metadata(v,op&255,0);
+    }
+    m->ret=m4_find(m,m->result,m->count);
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,m->count,8,0},{types,M4_MAX+2,8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,arity,m->span|(m->unit<<1),m->ret},.regions=regions,.region_count=2,
+        .fuel=128*(m->count+1),.program_action=102,.step=memory_check_step
+    };
+    struct ailig_native_result_v1 result=ailig_word_machine_v1(&plan);
+    return !result.status && result.value==1;
+}
+
+static int m4_check(struct m4 *m,uint64_t *types) {
+    if (m->bytes) return byte_check(m,types);
+    if (!identifier(m->module) || !m4_valid_name(m->param[0]) || !m4_valid_name(m->param[1]) ||
+        !cj_before(m->param[0],m->param[1]) || !m->count) return 0;
+    unsigned flags=m->third | (m->array<<1) | (m->unit<<2);
+    uint64_t header=ailig_module_main(871,((uint64_t)m->count<<12)|(flags<<8)|
+                                      (m->parameter<<4)|m->width,m->length);
+    if (header==UINT64_MAX) return 0;
+    unsigned arity=header&255;
+    if (m->third && (!m4_valid_name(m->param[2]) || !cj_before(m->param[1],m->param[2]))) return 0;
+    m->base=(unsigned)ailig_module_main(87,0,(header>>8)*8);
+    m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
+    if (!m->frame || m->frame>4096) return 0;
+    uint64_t metadata[M4_MAX];
+    for (unsigned i=0;i<m->count;i++) {
+        struct m4_op *v=&m->ops[i];
+        if (!memory_identity(m,v,i,arity)) return 0;
+        size_t n=strlen(v->opcode);
+        uint64_t route;
+        if (n==16) {
+            v->kind=(unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8));
+            if (v->kind!=M4_ADD) return 0;
+            route=4;
+        } else {
+            if (n<8 || n>9) return 0;
+            v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
+                (unsigned char)v->opcode[8],0,0);
+            route=ailig_module_main(879,v->kind,
+                m->width|(m->parameter<<4)|(m->array<<8)|(m->unit<<9));
+            if (route==UINT64_MAX) return 0;
+        }
+        if (route!=1) {v->first=m4_find(m,v->x,i);v->second=m4_find(m,v->y,i);}
+        metadata[i]=memory_metadata(v,v->kind,(unsigned)route);
+    }
+    m->ret=m4_find(m,m->result,m->count);
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,m->count,8,0},{types,M4_MAX+2,8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,arity,m->parameter,m->array|(m->width<<8),m->length,m->ret},
+        .regions=regions,.region_count=2,.fuel=192*(m->count+1),
+        .program_action=101,.step=memory_check_step
+    };
+    struct ailig_native_result_v1 result=ailig_word_machine_v1(&plan);
+    return !result.status && result.value==1;
+}
+#endif
 
 /* Hash and sort the distinct descriptors for a single exported main. */
 static void freestanding_api(struct json_buf *api, enum document_kind kind,

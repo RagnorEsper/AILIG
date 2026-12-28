@@ -1125,6 +1125,95 @@ static int cir_encoding_plans(void) {
         if (requests[i]!=cir_request(rec[i][0],rec[i][1],rec[i][2])) return 129;
     return 0;
 }
+/* Independent fixed type-table and layout oracles, including rejection. */
+static uint64_t semantic_profile_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch (action) {
+    case 106: return ailig_declaration_body(55,a,b,0,0);
+    case 107: return ailig_declaration_body(57,a,b,0,c);
+    case 108: return ailig_declaration_body(58,a,0,0,0);
+    case 109: return ailig_declaration_body(35,a,b&255,b>>8,c);
+    case 113: return ailig_module_main(887,a,b);
+    case 114: return ailig_declaration_body(36,a,a,b,0);
+    default: return ailig_graph_main(action,a,b,c);
+    }
+}
+static uint64_t profile_meta(unsigned k,unsigned r,unsigned a,unsigned b) {
+    return k|((uint64_t)r<<8)|((uint64_t)a<<16)|((uint64_t)b<<32);
+}
+static int memory_semantic_plans(void) {
+    uint64_t meta[5],types[8]={0};
+    struct ailig_word_region_v1 grants[]={{meta,4,8,0},{types,8,8,1}};
+    struct ailig_word_plan_v1 p={.initial={4,2,1,8<<8,0,4},.regions=grants,
+        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+    meta[0]=profile_meta(1,0,0,65535);meta[1]=profile_meta(2,0,2,1);
+    meta[2]=profile_meta(3,0,2,65535);meta[3]=profile_meta(4,0,2,65535);
+    /* Source order: borrow, store, load, release. */
+    const uint64_t scalar[]={1,1,4,3,1,3};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || memcmp(types,scalar,sizeof scalar)) return 130;
+    p.initial[5]=2;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 131;
+    meta[0]=profile_meta(1,1,0,65535);meta[1]=profile_meta(5,2,1,2);
+    meta[2]=profile_meta(3,0,3,65535);meta[3]=profile_meta(4,3,2,65535);
+    p=(struct ailig_word_plan_v1){.initial={4,2,1,(8<<8)|1,32,4},.regions=grants,
+        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+    const uint64_t array[]={1,1,4,4,1,3};
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || memcmp(types,array,sizeof array)) return 132;
+    p.initial[5]=3;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 133;
+    meta[0]=profile_meta(19,0,1,0);meta[1]=profile_meta(18,0,2,65535);
+    meta[2]=profile_meta(2,0,3,4);meta[3]=profile_meta(14,0,4,65535);
+    p=(struct ailig_word_plan_v1){.initial={4,3,3,6},.regions=grants,
+        .region_count=2,.fuel=2048,.program_action=102,.step=semantic_profile_step};
+    const uint64_t span[]={5,1,1,2,8,3,1};
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || memcmp(types,span,sizeof span)) return 134;
+    p.initial[2]=0;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 135;
+    const char opcode[24]="slice.index";uint64_t words[3];
+    memcpy(words,opcode,sizeof words);
+    if (ailig_graph_main(103,words[0],words[1],words[2])!=1299 ||
+        ailig_graph_main(103,words[0],words[1],1)) return 136;
+    const char params[3][64]={"alpha","beta","charlie"};
+    const struct {char id[64];uint64_t padding;} ops[]={{"alphabet",0},{"alpha",0},{"long_identifier_abc",0}};
+    const char query[]="alpha";
+    struct ailig_word_region_v1 names[]={{params,sizeof params,1,0},{ops,sizeof ops,1,0},
+        {query,5,1,0},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    p=(struct ailig_word_plan_v1){.initial={0,6,3,5,sizeof ops[0]},.regions=names,
+        .region_count=4,.fuel=2048,.program_action=110,.step=ailig_graph_main};
+    got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value!=1) return 137;
+    p.initial[0]=3;got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value!=5) return 138;
+    p.initial[3]=4;names[2].count=4;got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 139;
+    const char longname[]="long_identifier_abc";
+    names[2]=(struct ailig_word_region_v1){longname,sizeof longname-1,1,0};
+    p.initial[3]=sizeof longname-1;
+    got=ailig_word_machine_v3(&p,8,resize_provider,&unused,3);
+    if (got.status || got.value!=6) return 142;
+    meta[0]=profile_meta(5,2,1,0);meta[1]=profile_meta(3,0,2,65535);
+    meta[2]=profile_meta(6,4,3,1);
+    grants[0].count=3;
+    p=(struct ailig_word_plan_v1){.initial={3,2,5,8<<8,32,4},.regions=grants,
+        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+    const uint64_t borrowed[]={5,1,2,1,1};
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || memcmp(types,borrowed,sizeof borrowed)) return 143;
+    p.initial[3]=4<<8;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 144;
+    uint32_t fields[]={0x0101,0x0808,0x0202},offsets[5],expected[]={0,8,16,24,8};
+    const struct ailig_word_region_v1 record[]={{fields,3,4,0},{offsets,5,4,1}};
+    p=(struct ailig_word_plan_v1){.initial={3,0},.regions=record,.region_count=2,
+        .fuel=1024,.program_action=112,.step=semantic_profile_step};
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || memcmp(offsets,expected,sizeof expected)) return 140;
+    fields[0]=0x0201;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 141;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -1146,8 +1235,9 @@ int main(int argc,char **argv) {
     if (!status) status=asm_request_plans();
     if (!status) status=profile_emission_plans();
     if (!status) status=cir_encoding_plans();
+    if (!status) status=memory_semantic_plans();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

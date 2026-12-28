@@ -90,6 +90,7 @@ static int r_decode(struct projection *p, node root) {
     return 1;
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static int r_layout_check(struct r_layout *r, const struct projection *p, int output) {
     for (unsigned i=0;i<r->count;i++) {
         struct r_field *f=&r->fields[i];
@@ -119,6 +120,48 @@ static int r_layout_check(struct r_layout *r, const struct projection *p, int ou
     r->size=(unsigned)size;
     return 1;
 }
+
+#else
+static uint64_t record_layout_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==112) return ailig_graph_main(action,a,b,c);
+    if (action==113) return ailig_module_main(887,a,b);
+    if (action==114) return ailig_declaration_body(36,a,a,b,0);
+    return UINT64_MAX;
+}
+static int r_layout_check(struct r_layout *r,const struct projection *p,int output) {
+    uint32_t metadata[R_FIELDS],offsets[R_FIELDS+2];
+    for (unsigned i=0;i<r->count;i++) {
+        struct r_field *f=&r->fields[i];
+        if (!m4_valid_name(f->name) || !m4_valid_name(f->value) ||
+            (i && !cj_before(r->fields[i-1].name,f->name))) return 0;
+        f->bytes=(unsigned)ailig_declaration_body(52,cir_label(f->type),0,0,0);
+        if (!f->bytes || f->bytes>8) return 0;
+        unsigned width=f->bytes;
+        if (output) {
+            unsigned j=0;
+            while (j<p->in.count && strcmp(p->in.fields[j].value,f->value)) j++;
+            if (j==p->in.count) return 0;
+            f->index=j;width=p->in.fields[j].bytes;
+        } else {
+            if (!strcmp(f->value,p->result)) return 0;
+            for (unsigned j=0;j<i;j++) if (!strcmp(f->value,r->fields[j].value)) return 0;
+        }
+        metadata[i]=(width<<8)|f->bytes;
+    }
+    const struct ailig_word_region_v1 regions[]={
+        {metadata,r->count,4,0},{offsets,r->count+2,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={r->count,(r->align<<8)|r->size},.regions=regions,.region_count=2,
+        .fuel=1024,.program_action=112,.step=record_layout_step
+    };
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    if (got.status || got.value!=1) return 0;
+    for (unsigned i=0;i<r->count;i++) r->fields[i].offset=offsets[i];
+    r->size=offsets[r->count];r->align=offsets[r->count+1];
+    return 1;
+}
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 static void r_fields(struct json_buf *b, const struct r_layout *r, int source) {
