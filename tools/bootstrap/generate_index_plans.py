@@ -28,6 +28,7 @@ class Plan:
     def halt(self,a): self.op(14,a=a)
     def inc(self,d,a,n=1): self.op(15,d,a,imm=n)
     def count(self,d,r): self.op(17,d,imm=r)
+    def prefix(self,d,a,b,r): self.op(20,d,a,b,imm=r)
     def times3(self,d,a,tmp):
         self.add(tmp,a,a);self.add(d,tmp,a)
     def pair(self,d,a,b,action,ra,rb):
@@ -107,6 +108,110 @@ def symbols():
     return p
 
 
+def lookup():
+    # Input used, name length. Slots byte grant, buckets u32 grant,
+    # query byte grant. Return bucket+1 (low32) and slot id (high32).
+    p=Plan()
+    used,n,capacity,i,h,mask,bucket,slot,base,pos,temp,z,one,limit,j,word=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,96)
+    p.eq(n,z,"bad");p.lt(limit,n,"bad")
+    p.count(capacity,1);p.eq(capacity,z,"bad");p.inc(mask,capacity,-1)
+    p.rule(temp,capacity,mask,31);p.ne(temp,z,"bad")
+    p.shr(temp,capacity,1);p.lt(temp,used,"bad")
+    p.rule(h,z,z,32);p.set(i,0)
+    p.mark("hash")
+    p.read(temp,i,2);p.rule(h,h,temp,30);p.inc(i,i);p.lt(i,n,"hash")
+    p.rule(bucket,h,mask,31);p.set(j,0)
+    p.mark("probe")
+    p.read(slot,bucket,1);p.eq(slot,z,"found");p.lt(used,slot,"bad")
+    p.inc(base,slot,-1);p.rule(base,base,z,37)
+    p.inc(pos,base,8);p.read(temp,pos,0);p.ne(temp,n,"collision")
+    p.inc(pos,pos);p.set(i,0)
+    p.mark("compare")
+    p.sub(temp,n,i);p.set(word,8);p.lt(temp,word,"short")
+    p.jmp("chunk")
+    p.mark("short");p.mov(word,temp)
+    p.mark("chunk")
+    p.prefix(h,pos,word,0);p.prefix(temp,i,word,2);p.ne(h,temp,"collision")
+    p.add(i,i,word);p.add(pos,pos,word);p.lt(i,n,"compare")
+    p.mark("found");p.inc(bucket,bucket);p.rule(temp,bucket,slot,24);p.halt(temp)
+    p.mark("collision");p.inc(j,j);p.eq(j,capacity,"bad")
+    p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def insertion():
+    # Input value, slot id, name length. Region 0 = single writable
+    # 14-word slot, region 1 = single writable bucket, region 2 = name.
+    p=Plan()
+    value,slot,n,pos,dst,width,word,z,one,limit,temp=range(11)
+    p.set(z,0);p.set(one,1);p.set(limit,96)
+    p.eq(slot,z,"bad");p.eq(n,z,"bad");p.lt(limit,n,"bad")
+    p.count(temp,2);p.ne(temp,n,"bad")
+    p.read(temp,z,1);p.ne(temp,z,"bad")
+    p.write(z,value,0);p.set(width,7);p.prefix(word,z,width,2)
+    p.rule(word,word,n,34);p.write(one,word,0)
+    p.set(pos,7);p.set(dst,2);p.set(width,8)
+    p.mark("next");p.lt(pos,n,"copy");p.jmp("publish")
+    p.mark("copy");p.prefix(word,pos,width,2);p.write(dst,word,0)
+    p.inc(pos,pos,8);p.inc(dst,dst);p.jmp("next")
+    p.mark("publish");p.write(z,slot,1);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def rows():
+    # Inputs record count, line count. Index of token records (u32),
+    # source bytes, zeroed 4-word row records. Return 1 closed/2 open,
+    # zero invalid; no C header/link decisions.
+    p=Plan()
+    total,lines,start,row,open_,fn,block,z,one,two,three,stop,count,pos,tmp,flags=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(three,3)
+    p.lt(lines,three,"bad");p.inc(lines,lines,-3)
+    p.add(total,total,total);p.add(total,total,total)
+    # Exact row boundaries for version, module and profile prologue.
+    for at,expected in ((3,4),(7,12),(15,20)):
+        p.set(pos,at);p.read(tmp,pos,0);p.set(flags,expected);p.ne(tmp,flags,"bad")
+    # Check token classes by event, exact length and bounded word.
+    for at,event,n,kind in ((0,7,9,1),(4,1,6,2),(12,1,7,3),(16,1,4,4)):
+        p.set(pos,at);p.read(tmp,pos,0);p.set(flags,event);p.ne(tmp,flags,"bad")
+        p.inc(pos,pos);p.read(tmp,pos,0);p.set(flags,n);p.ne(tmp,flags,"bad")
+        p.inc(pos,pos);p.read(pos,pos,0);p.set(tmp,min(n,8));p.prefix(flags,pos,tmp,1)
+        p.set(tmp,n);p.rule(flags,flags,tmp,38);p.set(tmp,kind);p.ne(flags,tmp,"bad")
+        if kind==1:
+            p.inc(pos,pos,8);p.read(tmp,pos,1);p.set(flags,ord("3"));p.ne(tmp,flags,"bad")
+    p.set(pos,8);p.read(tmp,pos,0);p.ne(tmp,one,"bad")
+    p.set(start,20);p.set(row,0);p.set(open_,0);p.set(fn,0);p.set(block,0)
+    p.mark("row");p.eq(row,lines,"done")
+    p.inc(pos,start,3);p.read(stop,pos,0)
+    p.lt(total,stop,"bad");p.lt(start,stop,"extent");p.jmp("bad")
+    p.mark("extent");p.sub(count,stop,start);p.mask(tmp,count,3);p.ne(tmp,z,"bad");p.shr(count,count,2)
+    p.add(pos,row,row);p.add(pos,pos,pos)
+    p.shr(tmp,start,2);p.write(pos,tmp,2)
+    p.inc(pos,pos,2);p.write(pos,count,2);p.inc(pos,pos)
+    p.set(flags,0)
+    p.read(tmp,start,0);p.ne(tmp,one,"link")
+    p.inc(tmp,start);p.read(tmp,tmp,0);p.eq(tmp,three,"keyword")
+    p.set(flags,5);p.ne(tmp,flags,"ordinary")
+    p.mark("keyword")
+    p.inc(flags,start,2);p.read(flags,flags,0);p.prefix(flags,flags,tmp,1)
+    p.rule(flags,flags,tmp,38);p.set(tmp,5);p.ne(flags,tmp,"block")
+    p.ne(count,one,"ordinary");p.set(flags,1);p.jmp("link")
+    p.mark("block");p.set(tmp,6);p.ne(flags,tmp,"ordinary");p.set(flags,2);p.jmp("link")
+    p.mark("ordinary");p.set(flags,0)
+    p.mark("link");p.rule(flags,flags,open_,615)
+    p.eq(flags,z,"advance");p.eq(flags,one,"begin");p.eq(flags,two,"end")
+    p.ne(flags,three,"bad");p.eq(block,fn,"nextblock");p.write(block,row,2)
+    p.mark("nextblock");p.mov(block,pos);p.jmp("advance")
+    p.mark("begin");p.mov(fn,pos);p.mov(block,pos);p.set(open_,1);p.jmp("advance")
+    p.mark("end");p.write(fn,row,2);p.write(block,row,2);p.set(open_,0)
+    p.mark("advance");p.mov(start,stop);p.inc(row,row);p.jmp("row")
+    p.mark("done");p.ne(start,total,"bad");p.inc(open_,open_);p.halt(open_)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -114,6 +219,9 @@ def main():
     path=ROOT/"bootstrap/graph.ailig"
     original=source=path.read_text()
     for name,plan,before in (("fieldplan",fields(),"fn fillplan("),
+                             ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
+                             ("lookupplan",lookup(),"export fn main("),
+                             ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scopeplan",symbols(),"fn tokenplan(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"

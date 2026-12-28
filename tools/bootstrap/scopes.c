@@ -179,8 +179,33 @@ _Static_assert(sizeof(struct slot)==112 && offsetof(struct slot,length)==8 &&
     offsetof(struct slot,name)==9 && offsetof(struct scope,capacity)==8 &&
     offsetof(struct scope,slots)==16 && offsetof(struct scope,buckets)==24,
     "Linux symbol lookup ABI");
-extern uint32_t *ailig_bucket(struct scope *,const char *,size_t);
-#define bucket ailig_bucket
+extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
+static uint64_t scope_lookup(struct scope *s,const char *name,size_t n) {
+    const struct ailig_word_region_v1 grants[]={
+        {s->slots,s->used*sizeof(struct slot),1,0},{s->buckets,2*s->capacity,4,0},
+        {name,n,1,0},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 plan={.initial={s->used,n},
+        .regions=grants,.region_count=4,.fuel=1024+(uint64_t)s->capacity*512,
+        .program_action=33,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (r.status || !(uint32_t)r.value || (uint32_t)r.value>2*s->capacity || r.value>>32>s->used)
+        __builtin_trap();
+    return r.value;
+}
+
+static int scope_insert(struct scope *s,const char *name,size_t n,uint64_t value,size_t index) {
+    if (index>=2*s->capacity || s->used>=s->capacity) return -1;
+    const struct ailig_word_region_v1 grants[]={
+        {s->slots+s->used,14,8,1},{s->buckets+index,1,4,1},{name,n,1,0},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 plan={.initial={value,s->used+1,n},
+        .regions=grants,.region_count=4,.fuel=128,.program_action=35,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (r.status || r.value!=1) return -1;
+    ailig_cell_add(&s->used,1);
+    return 1;
+}
 #else
 static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
     uint64_t hash = UINT64_C(14695981039346656037);
@@ -200,7 +225,11 @@ static uint32_t *bucket(struct scope *s, const char *name, size_t n) {
 
 static struct slot *find(struct scope *s, const char *name, size_t n) {
     if (!s->used) return NULL;
+#ifdef AILIG_NATIVE_TEMP
+    uint32_t id=(uint32_t)(scope_lookup(s,name,n)>>32);
+#else
     uint32_t id=ailig_cell32_read(bucket(s,name,n),0);
+#endif
     return id ? &s->slots[id-1] : NULL;
 }
 
@@ -220,7 +249,12 @@ static int scope_rehash(struct scope *s,uint32_t *index,size_t cap) {
 
 int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     if (!s || !name || !n || n>NAME_LIMIT || value==UINT64_MAX) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t location=s->capacity ? scope_lookup(s,name,n) : 0;
+    if (location>>32) return 0;
+#else
     if (find(s,name,n)) return 0;
+#endif
     if (s->used==MAX_ITEMS) return -1;
     if (s->used==s->capacity) {
         size_t cap=grown(s->capacity,s->used+1);
@@ -235,11 +269,17 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
         s->capacity=cap;
         s->slots=slots;
         s->buckets=index;
-#ifndef AILIG_NATIVE_TEMP
+#ifdef AILIG_NATIVE_TEMP
+        location=scope_lookup(s,name,n);
+#else
         for (size_t i=0;i<s->used;i++)
             ailig_cell32_write(bucket(s,slots[i].name,ailig_cell8_read(&slots[i].length,0)),(uint32_t)i+1);
 #endif
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (location>>32 || !(uint32_t)location) __builtin_trap();
+    return scope_insert(s,name,n,value,(uint32_t)location-1);
+#else
     uint32_t *entry=bucket(s,name,n);
     struct slot *p=&s->slots[s->used];
     memcpy(p->name,name,n);
@@ -247,6 +287,7 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     ailig_cell_write(&p->value,value);
     ailig_cell32_write(entry,(uint32_t)ailig_cell_add(&s->used,1));
     return 1;
+#endif
 }
 
 uint64_t scope_get(struct scope *s, const char *name, size_t n) {
@@ -789,7 +830,7 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
 /* Dispatch shares exactly the scalar validation rules used by the portable
    decoder. All iteration, line grouping and offset writes are in AILIG. */
 static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==599 || action==607) return ailig_module_main(action,a,b);
+    if (action==599 || action==607 || action==615) return ailig_module_main(action,a,b);
     return ailig_graph_main(action,a,b,c);
 }
 
@@ -817,34 +858,39 @@ static int decode_rows_native(struct layout *l,const unsigned char *source,uint3
         l->capacity=body_rows;
     }
     unsigned char *index=l->token_owner.base;
-    size_t start=0;
-    for (size_t line=0;line<lines;line++) {
-        uint32_t end_word;
-        memcpy(&end_word,index+start*16+12,4);
-        if (end_word%4) return -1;
-        size_t stop=end_word/4;
-        if (stop<=start || stop>count) return -1;
-        size_t bytes=0;
-        for (size_t i=start;i<stop;i++) {
-            uint32_t fields[4];
-            memcpy(fields,index+i*16,sizeof fields);
-            if (!fields[1] || fields[2]>size || fields[1]>size-fields[2]) return -1;
-            struct input_token view={fields[0],fields[1],(const char *)source+fields[2]};
-            memcpy(index+i*16,&view,sizeof view);
-            bytes+=fields[1];
-        }
-        struct input_token *row=(struct input_token *)(index+start*16);
-        size_t used=stop-start;
-        if (line==0) {
-            if (used!=1 || token_event(row)!=7 || token_length(row)!=9 ||
-                memcmp(row->text,"ailig 0.3",9)) return 0;
-        } else if (line==1) {
-            if (used!=2 || !keyword(row,"module") || token_event(row+1)!=1) return 0;
-            *name=row[1];
-        } else if (line==2) {
-            if (used!=2 || !keyword(row,"profile") || !keyword(row+1,"pure")) return 0;
-        } else append_row(l,row,used,bytes);
-        start=stop;
+    const struct ailig_word_region_v1 rows_grants[]={
+        {index,(uint64_t)count*4,4,0},{source,size,1,0},
+        {l->rows,body_rows*4,4,1},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 row_plan={.initial={count,lines},
+        .regions=rows_grants,.region_count=4,.fuel=256+(uint64_t)lines*96,
+        .program_action=39,.step=token_plan_step};
+    result=ailig_word_machine_v3(&row_plan,8,ailig_temp_resize,&unused,3);
+    if (result.status || result.value>2) return -1;
+    if (!result.value) return 0;
+    l->open=(int)result.value-1;
+    l->used=body_rows;
+    /* Confirm extent and install borrowed source views only. Prologue,
+       row counts and links are already determined by the AILIG plan. */
+    for (size_t i=0;i<count;i++) {
+        uint32_t fields[4];
+        memcpy(fields,index+i*16,sizeof fields);
+        if (!fields[1] || fields[2]>size || fields[1]>size-fields[2]) return -1;
+        struct input_token view={fields[0],fields[1],(const char *)source+fields[2]};
+        memcpy(index+i*16,&view,sizeof view);
+        if (i==2) *name=view;
+        if (i>=5) l->bytes+=fields[1];
+    }
+    l->tokens=count-5;
+    size_t start=5;
+    for (size_t line=0;line<body_rows;line++) {
+        uint32_t fields[4];
+        struct token_row *r=l->rows+line;
+        memcpy(fields,r,sizeof fields);
+        if (fields[0]!=start || fields[1] || !fields[2] ||
+            fields[2]>count-start || fields[3]>=body_rows) return -1;
+        r->tokens=(struct input_token *)(index+start*16);
+        start+=fields[2];
     }
     return start==count ? 1 : -1;
 }

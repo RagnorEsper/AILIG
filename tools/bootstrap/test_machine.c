@@ -396,7 +396,7 @@ static int pair_machine(void) {
 }
 
 static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
-    return a==599 || a==607 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
+    return a==599 || a==607 || a==615 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
 }
 static void put_word(uint8_t *p,uint32_t word) {
     for (unsigned i=0;i<4;i++) p[i]=(uint8_t)(word>>(8*i));
@@ -438,6 +438,88 @@ static int token_materialization(void) {
         r[0].count--;
         got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
         if(got.status || got.value || active || !empty_owner(&out)) return 75;
+    }
+    return 0;
+}
+
+/* Exact dense slot and bucket encoding oracle independent of the
+   native scope facade. Check all lengths and a forged bucket ID. */
+static int symbol_plans(void) {
+    unsigned char key[96];
+    for (unsigned i=0;i<96;i++) key[i]=(uint8_t)(i*113u);
+    for (unsigned n=1;n<=96;n++) {
+        uint64_t slot[14]={0};uint32_t bucket[16]={0};
+        uint64_t hash=UINT64_C(14695981039346656037);
+        for (unsigned i=0;i<n;i++) hash=(hash^key[i])*UINT64_C(1099511628211);
+        unsigned pos=(unsigned)(hash&15);
+        struct ailig_word_region_v1 r[]={{slot,14,8,1},{bucket+pos,1,4,1},
+                                       {key,n,1,0},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 p={.initial={0x123456789abcdef0,1,n},.regions=r,
+            .region_count=4,.fuel=128,.program_action=35,.step=ailig_graph_main};
+        struct ailig_region_v1 out={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
+        const unsigned char *bytes=(const unsigned char *)slot;
+        if (got.status || got.value!=1 || slot[0]!=p.initial[0] ||
+            bytes[8]!=n || memcmp(bytes+9,key,n) || bucket[pos]!=1) return 95;
+        r[0]=(struct ailig_word_region_v1){slot,sizeof(slot),1,0};
+        r[1]=(struct ailig_word_region_v1){bucket,16,4,0};
+        p.initial[0]=1;p.initial[1]=n;p.fuel=8192;p.program_action=33;
+        got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
+        if (got.status || got.value!=(UINT64_C(1)<<32 | (pos+1))) return 96;
+        bucket[pos]=2;
+        got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
+        if (got.status || got.value) return 97;
+    }
+    return 0;
+}
+
+/* Independent row/prologue oracle. The plan consumes a previously
+   verified token index, not raw token-stream records. */
+static unsigned indexed_token(uint32_t *index,unsigned i,char *src,unsigned *offset,
+                              unsigned event,const char *word) {
+    unsigned n=(unsigned)strlen(word);
+    index[4*i]=event;index[4*i+1]=n;index[4*i+2]=*offset;index[4*i+3]=0;
+    memcpy(src+*offset,word,n);*offset+=n;
+    return i+1;
+}
+static int row_materialization(void) {
+    for (unsigned trial=0;trial<512;trial++) {
+        uint32_t index[4*128]={0},rows[4*64]={0},expected[4*64]={0};
+        char src[1024];unsigned offset=0,i=0,open=0,fn=0,block=0;
+        i=indexed_token(index,i,src,&offset,7,"ailig 0.3");index[3]=4;
+        i=indexed_token(index,i,src,&offset,1,"module");
+        i=indexed_token(index,i,src,&offset,1,"probe");index[7]=12;
+        i=indexed_token(index,i,src,&offset,1,"profile");
+        i=indexed_token(index,i,src,&offset,1,"pure");index[15]=20;
+        unsigned count=trial%33;
+        for (unsigned row=0;row<count;row++) {
+            const char *words[]={"end","block","other","end","block","endx"};
+            unsigned kind=(trial*17+row*13+row*row)%6;
+            unsigned event=kind==4 ? 2 : 1,extra=kind==3;
+            unsigned start=i;
+            i=indexed_token(index,i,src,&offset,event,words[kind]);
+            if (extra) i=indexed_token(index,i,src,&offset,1,"x");
+            index[4*start+3]=4*i;
+            expected[4*row]=start;expected[4*row+2]=i-start;
+            if (!open) {open=1;fn=block=row;}
+            else if (kind==0) {expected[4*fn+3]=expected[4*block+3]=row;open=0;}
+            else if (kind==1) {if (block!=fn) expected[4*block+3]=row;block=row;}
+        }
+        struct ailig_word_region_v1 r[]={{index,4*i,4,0},{src,offset,1,0},
+                                      {rows,4*count,4,1},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 p={.initial={i,count+3},.regions=r,.region_count=4,
+            .fuel=256+96*(count+3),.program_action=39,.step=token_step};
+        struct ailig_region_v1 out={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
+        if (got.status || got.value!=open+1 || memcmp(rows,expected,16*count)) return 92;
+        /* Mutate each exact header token byte; header errors must not
+           write body metadata. Module name is deliberately unconstrained. */
+        unsigned header[]={0,1,3,4},h=header[trial%4];
+        unsigned byte=index[4*h+2]+trial%index[4*h+1];
+        src[byte]^=1;memset(rows,0,sizeof rows);
+        got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
+        if (got.status || got.value) return 93;
+        for (unsigned j=0;j<4*count;j++) if (rows[j]) return 94;
     }
     return 0;
 }
@@ -532,9 +614,11 @@ int main(int argc,char **argv) {
     if (!status) status=prefix_machine();
     if (!status) status=pair_machine();
     if (!status) status=token_materialization();
+    if (!status) status=row_materialization();
+    if (!status) status=symbol_plans();
     if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, CSR materialization, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
     return status;
 }

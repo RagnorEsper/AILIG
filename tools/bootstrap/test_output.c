@@ -95,6 +95,19 @@ static void check_dense_scope(void) {
         if (scope_get(s,(const char *)name,sizeof name)!=(i<512 ? i+17 : UINT64_MAX)) abort();
         if (i<512 && scope_put(s,(const char *)name,sizeof name,0)!=0) abort();
     }
+    /* Every name length, including the packing boundaries, must retain
+       embedded zeros and distinguish the last byte from a shared prefix. */
+    unsigned char name[97]={0xde,0,0xad};
+    for (unsigned n=1;n<=96;n++) {
+        name[n-1]^=0x80;
+        if (scope_put(s,(const char *)name,n,1000+n)!=1 ||
+            scope_get(s,(const char *)name,n)!=1000+n ||
+            scope_get(s,(const char *)name,n-1)!=(n==1 ? UINT64_MAX : 999+n)) abort();
+        name[n-1]^=1;
+        if (scope_get(s,(const char *)name,n)!=UINT64_MAX) abort();
+        name[n-1]^=1;
+    }
+    if (scope_put(s,(const char *)name,97,1)!=-1 || scope_get(s,(const char *)name,97)!=UINT64_MAX) abort();
     scope_free(s);
     if (live) abort();
 }

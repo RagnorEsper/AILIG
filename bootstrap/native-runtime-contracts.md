@@ -353,10 +353,29 @@ transacional; falha preserva a tabela anterior. Controle portátil C
 continua separado. Os seletores são versionados; gerador opcional
 generate_index_plans.py --check verifica sua atualização.
 
+## Busca, inserção e vínculos dos tokens
+
+A ação 33 executa FNV-1a, sondagem linear limitada, validação de IDs
+e comparação exata de nomes binários por intervalos de até oito bytes;
+retorna slot ID (zero se ausente) e ordinal do bucket. A ação 37
+calcula o deslocamento de slot validado. Ação 35 recebe grants separados
+para um slot u64, um bucket u32 e o nome somente leitura; grava valor,
+comprimento e nome empacotados (regra 34), publica o bucket por último.
+C conserva aquisição e expansão das regiões, atualização do contador
+e leitura do valor resolvido. Removida a rotina AMD64 específica
+ailig_bucket; o executor genérico e o controle C portátil permanecem.
+
+A ação 39 recebe o índice AILTOK01 previamente validado pela ação 23,
+bytes de origem e tabela de linhas de quatro u32. Valida prologue
+(versão, módulo e perfil), classifica nomes reservados (ação 38), usa
+a regra 615 para localizar início, bloco e fim e grava start/count/next.
+Retorna fechado/aberto ou inválido; nenhum ponteiro é produzido.
+C apenas materializa as views de token e linha, retém owner e coordena
+o ciclo de vida; layout_decode externo mantém a cópia e controle C.
+
 **Limite:** leitores acessam strings NUL e endereços sob demanda;
-a adaptação C, inserção/busca individual de símbolos (rotina AMD64),
-semântica, proveniência e emissão permanecem. Não é lowering geral
-de loops/ownership da CIR.
+a adaptação C, coordenação da validação semântica, proveniência,
+emissão e lowering geral de loops/ownership da CIR permanecem.
 Nenhuma das três importações layout_* é eliminada por essa migração.
 
 ## Fechamento

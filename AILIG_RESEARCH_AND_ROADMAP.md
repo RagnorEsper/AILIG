@@ -544,14 +544,17 @@ portátil é preservado. O índice permanece em registros compactos de
 24 bytes; ação 28 governa lookup/schema por offsets e PAIR_PREFIX
 delimita comparação de bytes. Ação 29 reorganiza o índice de símbolos
 em AILIG, preservando publicação transacional e controle portátil.
-Próxima frente: prologue/links, inserção/busca individual de símbolos,
-resolução semântica, proveniência, emissão e lowering geral de efeitos
-tipados na CIR. Endereçamento sob demanda e coordenação dependem de C.
+Ação 33 migra busca individual de símbolos, incluindo hash, colisões
+e comparação binária; ação 35 materializa slot e publica bucket.
+Ação 39 migra prologue/links dos tokens, com classificação 38 e
+regra 615. Próxima frente: travessia/coordenação semântica, proveniência,
+emissão e lowering geral de efeitos tipados na CIR. Endereçamento,
+views e gestão de storage ainda dependem de C.
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,
-resultados e intervalos de assinatura, quadros e cores. A reorganização agora é plano AILIG; inserção, busca individual,
-outros campos e coordenação permanecem no host. A [auditoria de símbolos](bootstrap/native-output-host.txt)
+resultados e intervalos de assinatura, quadros e cores. A reorganização, busca e inserção agora são planos AILIG;
+a aquisição, publicação de contadores e coordenação permanecem no host. A [auditoria de símbolos](bootstrap/native-output-host.txt)
 mede o que falta na ligação. A redução de símbolos isoladamente não comprova
 independência. Verificar também os objetos efetivamente ligados, as bibliotecas,
 o ponto de entrada e as ferramentas usadas durante a reconstrução.

@@ -546,3 +546,37 @@ links dos tokens, inserção/busca de símbolos no host, validação
 semântica, proveniência e emissão. Não declarar autonomia até ligação
 sem scopes.c. M10.1 posterior; sem benchmarks nesta migração.
 Ver bootstrap/native-offset-consumers.txt e native-runtime-contracts.md.
+
+## 2026-12-28 — Resolução de símbolos e vínculos AILTOK01
+
+Ação 33 migra busca ordenada por FNV-1a e sondagem linear, valida
+slot IDs, compara nomes binários em grupos de até oito bytes.
+Ação 35 grava slot e bucket por grants separados; regra 34 empacota
+comprimento e primeiro grupo; 37 calcula stride de slot validado.
+A rotina especializada ailig_bucket em AMD64 foi removida.
+Ação 39 consome índice AILTOK01 da ação 23, valida as três linhas
+do prologue, materializa start/count/next das linhas com regra 615
+e classificação 38. C apenas adapta views e controla os owners;
+o decoder externo portátil permanece como controle independente.
+Os três imports layout_* permanecem: falta migrar coordenação
+semântica, proveniência, reconstrução/emissão e lowering geral
+de efeitos tipados. A eliminação deve ser comprovada por ligação sem
+scopes.c; não por ocultação dos símbolos. Sem benchmarks, M10.1
+posterior. Evidência bootstrap/native-symbol-rows.txt.
+
+### Próxima fatia executável (M10-B/C/D)
+
+1. Normalização do corpo em layout_events: programação de intervalo,
+   terminador, contagem, separadores e cópia por grants; preservar
+   contrato do buffer emprestado.
+2. layout_module/layout_function: plano de agenda de declarações,
+   corpos e grafo, com estado de registros e chamadas explícito,
+   sem callbacks que deleguem a semântica inteira a C.
+3. validate_block e check_cir.inc: migrar vinculação de referências,
+   passagem de parâmetros, validação de operações/terminadores e
+   proveniência por índices com registros tipados.
+4. cir.inc/records.inc/amd64.inc: consumir índices e programas de
+   emissão para produzir saída canônica; reduzir coordenação C.
+5. Promover lowering geral de regiões, loops e efeitos tipados
+   quando os padrões requeridos não couberem no executor atual.
+   Gate: ligação sem scopes.c, modos CLI atuais e reconstrução M9.

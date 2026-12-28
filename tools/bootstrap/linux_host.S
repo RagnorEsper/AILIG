@@ -729,69 +729,6 @@ bytefn strstr
     xor %eax,%eax
     ret
 
-# Dense scope lookup. module.main owns hash, initial index and wraparound.
-bytefn bucket
-    push %rbx
-    push %r12
-    push %r13
-    push %r14
-    push %r15
-    mov %rdi,%r12
-    mov %rsi,%r13
-    mov %rdx,%r14
-    movabs $14695981039346656037,%r15
-    xor %ebx,%ebx
-.LhashByte:
-    mov $279,%edi
-    mov %r15,%rsi
-    movzbl (%r13,%rbx),%edx
-    call ailig_module_main
-    mov %rax,%r15
-    inc %rbx
-    cmp %r14,%rbx
-    jb .LhashByte
-    mov $287,%edi
-    mov %r15,%rsi
-.LsymbolProbe:
-    mov 8(%r12),%rdx
-    call ailig_module_main
-    mov %rax,%r15
-    mov 8(%r12),%rcx
-    add %rcx,%rcx
-    cmp %rcx,%rax
-    jae .LinvalidScope
-    mov 24(%r12),%rbx
-    lea (%rbx,%rax,4),%rbx
-    mov (%rbx),%eax
-    test %eax,%eax
-    jz .LbucketDone
-    dec %eax
-    cmp (%r12),%rax
-    jae .LinvalidScope
-    imul $112,%rax,%rdi
-    add 16(%r12),%rdi
-    cmp %r14b,8(%rdi)
-    jne .Lcollision
-    add $9,%rdi
-    mov %r13,%rsi
-    mov %r14,%rdx
-    call ailig_memcmp
-    test %eax,%eax
-    je .LbucketDone
-.Lcollision:
-    mov $295,%edi
-    mov %r15,%rsi
-    jmp .LsymbolProbe
-.LbucketDone:
-    mov %rbx,%rax
-    pop %r15
-    pop %r14
-    pop %r13
-    pop %r12
-    pop %rbx
-    ret
-.LinvalidScope:
-    ud2
 .purgem bytefn
 #endif
 

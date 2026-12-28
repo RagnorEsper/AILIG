@@ -1342,3 +1342,20 @@ links dos tokens, inserção/busca de símbolos no host, validação
 semântica, proveniência e emissão. Não declarar autonomia até ligação
 sem scopes.c. M10.1 posterior; sem benchmarks nesta migração.
 Ver bootstrap/native-offset-consumers.txt e native-runtime-contracts.md.
+
+## 2026-12-28 — Resolução de símbolos e vínculos AILTOK01
+
+Ação 33 migra busca ordenada por FNV-1a e sondagem linear, valida
+slot IDs, compara nomes binários em grupos de até oito bytes.
+Ação 35 grava slot e bucket por grants separados; regra 34 empacota
+comprimento e primeiro grupo; 37 calcula stride de slot validado.
+A rotina especializada ailig_bucket em AMD64 foi removida.
+Ação 39 consome índice AILTOK01 da ação 23, valida as três linhas
+do prologue, materializa start/count/next das linhas com regra 615
+e classificação 38. C apenas adapta views e controla os owners;
+o decoder externo portátil permanece como controle independente.
+Os três imports layout_* permanecem: falta migrar coordenação
+semântica, proveniência, reconstrução/emissão e lowering geral
+de efeitos tipados. A eliminação deve ser comprovada por ligação sem
+scopes.c; não por ocultação dos símbolos. Sem benchmarks, M10.1
+posterior. Evidência bootstrap/native-symbol-rows.txt.
