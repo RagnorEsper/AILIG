@@ -2218,3 +2218,40 @@ emissão e lowering de efeitos tipados. Permanecem os três imports
 layout_validate_tokens, layout_process_cir e layout_freestanding_source.
 M10 aberto: ligação sem scopes.c e reprodução independente pendentes.
 Evidência: bootstrap/native-body-effects-and-capacity.txt.
+
+## 2026-12-28 — Topologia dinâmica e transições de proveniência
+
+Superado o limite artificial de 31 vértices. Ação 72 (58 instruções)
+valida CSR, calcula graus de entrada e publica a ordem topológica em
+fila de tamanho exato; CFG exige raiz única entry, chamadas usam todas
+as raízes e ordem invertida para resumir callee antes do caller.
+A representação usa índices u32 e arrays de tamanho do grafo, sem
+máscaras por identidade de vértice. O controle portátil executa
+Kahn independente; o controle Python usa seu ordenamento de dependências.
+Blocos agora têm regiões de armazenamento por função, crescem sob
+ownership explícito e são liberados mesmo em falha. Os tipos de
+assinatura repetidos são compartilhados durante a emissão.
+
+Ações 73 (33 instruções), 74 e 75 governam cursor e transições de
+empréstimo/propriedade por operação: origem viva, alocação, free,
+não-alias de argumentos e substituição de origem do retorno. O
+host materializa registros de três palavras e estados compactados,
+publica identidades de free e aplica junções/terminadores e saída.
+As máscaras de oito bits restantes designam somente as duas origens
+de argumento e até cinco células locais (ABI), nunca vértices.
+
+Validados módulos de 64 funções dependentes e 255 blocos/510 slots
+com execução nativa, e junção em 74 blocos nos dois caminhos.
+Permanecem limites formais de CIR memória 0.4 (64 funções, 4096
+blocos totais, 10000 operações) e frame escalar de 4096 bytes;
+65 funções e 256 blocos de dois slots são rejeitados. Não se alterou
+o schema congelado nem o limite de profundidade do intérprete.
+Plano 72 testado até 1025 vértices; isso não amplia o perfil CIR.
+Regiões dos blocos mantêm orçamento agregado de 128 MiB; a
+folga de storage por bloco e a performance são frentes M10.1.
+
+Próximo: migrar junções/terminadores de proveniência, materialização
+e emissão de CIR/freestanding e lowering geral de efeitos tipados.
+Três imports layout_* continuam, ligação integral sem scopes.c e
+reprodução independente pendentes. Sem benchmarks.
+Evidência: bootstrap/native-dynamic-topology.txt.

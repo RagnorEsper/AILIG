@@ -645,6 +645,59 @@ def name_order():
     return p
 
 
+def topology_plan():
+    # CSR input, zeroed degree grant, queue doubles as complete order.
+    # mode=0 requires unique root 0 (reachable CFG), mode=1 all roots.
+    p=Plan()
+    n,m,mode,i,j,end,target,degree,head,tail,cur,tmp,z,one,start,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(j,0)
+    p.eq(n,z,"bad");p.lt(one,mode,"bad")
+    p.read(tmp,z,0);p.ne(tmp,z,"bad")
+    p.mark("row");p.eq(i,n,"last");p.inc(tmp,i);p.read(end,tmp,0)
+    p.lt(end,j,"bad");p.lt(m,end,"bad")
+    p.mark("edge");p.eq(j,end,"nextrow");p.read(target,j,1)
+    p.lt(target,n,"count");p.jmp("bad")
+    p.mark("count");p.read(degree,target,2);p.inc(degree,degree);p.write(target,degree,2)
+    p.inc(j,j);p.jmp("edge")
+    p.mark("nextrow");p.inc(i,i);p.jmp("row")
+    p.mark("last");p.ne(j,m,"bad");p.set(i,0);p.set(head,0);p.set(tail,0)
+    p.mark("roots");p.eq(i,n,"process");p.read(degree,i,2)
+    p.ne(degree,z,"nextroot");p.eq(mode,one,"enqueue_root");p.ne(i,z,"bad")
+    p.mark("enqueue_root");p.write(tail,i,3);p.inc(tail,tail)
+    p.mark("nextroot");p.inc(i,i);p.jmp("roots")
+    p.mark("process");p.eq(head,tail,"finish");p.read(cur,head,3);p.inc(head,head)
+    p.read(j,cur,0);p.inc(tmp,cur);p.read(end,tmp,0)
+    p.mark("visit");p.eq(j,end,"process");p.read(target,j,1);p.read(degree,target,2)
+    p.eq(degree,z,"bad");p.inc(degree,degree,-1);p.write(target,degree,2)
+    p.ne(degree,z,"nextedge");p.eq(tail,n,"bad");p.write(tail,target,3);p.inc(tail,tail)
+    p.mark("nextedge");p.inc(j,j);p.jmp("visit")
+    p.mark("finish");p.ne(tail,n,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def loan_plan():
+    # One row = (metadata, left slot, right slot); state slots contain
+    # local/entry-origin/owner bytes. The free-result grant is write-only
+    # by convention. Returns live+1, zero on any violation.
+    p=Plan()
+    n,arity,live,i,off,meta,a,b,left,right,dst,res,tmp,z,one,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(off,0)
+    p.mark("next");p.eq(i,n,"done")
+    p.read(meta,off,0);p.inc(off,off);p.read(a,off,0);p.inc(off,off);p.read(b,off,0);p.inc(off,off)
+    p.add(dst,i,arity);p.lt(a,dst,"left");p.jmp("bad")
+    p.mark("left");p.lt(b,dst,"right");p.jmp("bad")
+    p.mark("right");p.read(left,a,1);p.read(right,b,1)
+    p.rule(meta,meta,live,75);p.op(9,res,meta,left,right,74)
+    p.eq(res,z,"bad");p.sub(res,res,one);p.mask(tmp,res,0xffffff);p.write(dst,tmp,1)
+    p.shr(live,res,24);p.mask(live,live,255)
+    p.shr(tmp,res,32);p.write(i,tmp,2)
+    p.inc(i,i);p.jmp("next")
+    p.mark("done");p.inc(live,live);p.halt(live)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -659,6 +712,7 @@ def main():
                              ("flowplan",flow_plan(),"fn frameadvance("),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("lookupplan",lookup(),"export fn main("),
+                             ("loanplan",loan_plan(),"fn loanstep("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),
@@ -667,7 +721,8 @@ def main():
                              ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scheduleplan",schedule(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scopeplan",symbols(),"fn tokenplan("),
-                             ("signatureplan",signature_plan(),"fn tokenplan(")):
+                             ("signatureplan",signature_plan(),"fn tokenplan("),
+                             ("topologyplan",topology_plan(),"fn walkall(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"
         code=render(plan.code,plan.labels,name,start,end)

@@ -110,6 +110,8 @@ class NativeTests(unittest.TestCase):
             check_reader_buffers(self, seed, root / "buffers-stage1")
             from tools.bootstrap.audit_composition import check
             self.assertEqual(check(seed, supported_only=True), 0)
+            from tools.bootstrap.audit_dynamic_capacity import check as check_dynamic_capacity
+            check_dynamic_capacity(seed)
             expected = (out / "run1/stage2/reader").read_bytes()
             reader = out / "run1/stage2/reader"
             self.assertEqual(subprocess.check_output(["nm", "-u", reader]), b"")

@@ -301,23 +301,6 @@ extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
 /* The pure AILIG graph plan owns CSR materialization, validation, root
    scheduling and DFS. C provides grants; v2 owns dynamic scratch. The
    machine cannot index outside grants. */
-static int graph_plan_check(struct ailig_word_plan_v1 *plan) {
-    struct ailig_native_result_v1 checked=ailig_word_machine_v1(plan);
-    return !checked.status && !checked.value;
-}
-static int graph_plan_walk(struct ailig_word_plan_v1 *plan,
-                           struct ailig_word_region_v1 regions[5],
-                           uint64_t *colors,uint64_t *stack) {
-    size_t n=plan->initial[0],m=plan->initial[1],count=plan->initial[2];
-    regions[3]=(struct ailig_word_region_v1){colors,(n+31)/32,8,1};
-    regions[4]=(struct ailig_word_region_v1){stack,n,8,1};
-    plan->region_count=5;
-    plan->entry=29; /* PC traverse in bootstrap/graph.ailig */
-    plan->fuel=64*(n+m+count+1)+32;
-    struct ailig_native_result_v1 walked=ailig_word_machine_v1(plan);
-    return walked.status || (walked.value!=0 && walked.value!=3 && walked.value!=4)
-        ? -1 : (int)walked.value;
-}
 static int graph_walk_mode(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
                            size_t count, const uint32_t *roots,int all_roots) {
     if (!n || n>MAX_ITEMS || m>MAX_ITEMS || count>MAX_ITEMS) return -1;
@@ -340,34 +323,6 @@ static int graph_walk_mode(size_t n, const uint32_t *offsets, size_t m, const ui
 int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edges,
                size_t count, const uint32_t *roots) {
     return graph_walk_mode(n,offsets,m,edges,count,roots,0);
-}
-
-/* Materialize bounded masks into CSR with the AILIG plan (action 18).
-   Stack grants preserve the existing no-allocation memory-CIR path. */
-enum { MASK_GRAPH_LIMIT=31, MASK_GRAPH_EDGES=MASK_GRAPH_LIMIT*MASK_GRAPH_LIMIT };
-static int graph_small_mask(unsigned n,const unsigned *masks,int all_roots) {
-    if (!n || n>MASK_GRAPH_LIMIT) return 0;
-    uint32_t offsets[MASK_GRAPH_LIMIT+1],edges[MASK_GRAPH_EDGES],roots[MASK_GRAPH_LIMIT];
-    size_t count=all_roots ? n : 1;
-    const struct ailig_word_region_v1 materialize[4]={
-        {masks,n,4,0},{offsets,n+1,4,1},{edges,MASK_GRAPH_EDGES,4,1},{roots,n,4,1}
-    };
-    const struct ailig_word_plan_v1 build={
-        .initial={n},.regions=materialize,.region_count=4,
-        .fuel=8*n*n+16*n+16,.program_action=18,.step=ailig_graph_main
-    };
-    struct ailig_native_result_v1 packed=ailig_word_machine_v1(&build);
-    if (packed.status || packed.value>MASK_GRAPH_EDGES) return 0;
-    size_t m=(size_t)packed.value;
-    uint64_t colors[1]={0},stack[MASK_GRAPH_LIMIT]={0};
-    struct ailig_word_region_v1 regions[5]={
-        {offsets,n+1,4,0},{edges,m,4,0},{roots,count,4,0},{0},{0}
-    };
-    struct ailig_word_plan_v1 plan={
-        .initial={n,m,count},.regions=regions,.region_count=3,
-        .fuel=8*(n+m+count+1)+32,.entry=0,.program_action=16,.step=ailig_graph_main
-    };
-    return graph_plan_check(&plan) && graph_plan_walk(&plan,regions,colors,stack)==0;
 }
 
 /* Fill an authorized CSR range with a constant or its own indices.
@@ -474,6 +429,60 @@ done:
 }
 
 #endif
+
+/* All graph identities are indices, not bits in a machine word. The
+   output is a forward topological order; reversing it gives callee-first
+   order. In CFG mode, a unique zero-degree root at index 0 plus complete
+   acyclic order proves entry reachability. Duplicate edges are counted
+   and consumed individually. */
+static int graph_schedule(size_t n,const uint32_t *offsets,size_t m,
+                          const uint32_t *edges,int all_roots,uint32_t *order) {
+    if (!n || n>MAX_ITEMS || m>MAX_ITEMS || !offsets || (m && !edges) || !order)
+        return -1;
+    uint32_t *degrees=table_new(n,sizeof(*degrees));
+    if (!degrees) return -2;
+    int rc=-1;
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 regions[4]={
+        {offsets,n+1,4,0},{edges,m,4,0},{degrees,n,4,1},{order,n,4,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={n,m,(unsigned)!!all_roots},.regions=regions,.region_count=4,
+        .fuel=64*(n+m+1),.program_action=72,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (!r.status && r.value==1) rc=0;
+#else
+    if (offsets[0] || offsets[n]!=m) goto done;
+    for (size_t i=0;i<n;i++) {
+        if (offsets[i]>offsets[i+1] || offsets[i+1]>m) goto done;
+        for (size_t j=offsets[i];j<offsets[i+1];j++) {
+            if (edges[j]>=n) goto done;
+            degrees[edges[j]]++;
+        }
+    }
+    size_t head=0,tail=0;
+    for (size_t i=0;i<n;i++) if (!degrees[i]) {
+        if (!all_roots && i) goto done;
+        order[tail++]=(uint32_t)i;
+    }
+    while (head<tail) {
+        uint32_t i=order[head++];
+        for (size_t j=offsets[i];j<offsets[i+1];j++) {
+            uint32_t target=edges[j];
+            if (!degrees[target]) goto done;
+            if (!--degrees[target]) {
+                if (tail==n) goto done;
+                order[tail++]=target;
+            }
+        }
+    }
+    if (tail==n) rc=0;
+done:
+#endif
+    temp_release(degrees,n*sizeof(*degrees));
+    return rc;
+}
 
 /* Declarations and edges arrive in source order. Store parameter and edge
    slices by offset so realloc never invalidates a stored reference. */

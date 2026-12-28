@@ -219,18 +219,19 @@ def check(reader, supported_only=False):
             if run(reader,mode,canonical_bytes(invalid)).returncode!=1:
                 raise AssertionError(f"native accepted re-signed {kind}")
     print("PASS: acyclic contract, reachability, distinct branch targets and bool condition")
-    # Check the widened 31-block boundary with genuine acyclic chains.
+    # Check the dynamic graph beyond the former mask boundary and real frame bound.
     example = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_cfg.ailig").read_text()
     entry_jump = example[example.index("jump "):example.index("block work")]
     header = 'block {name} = [{"name":"cell","type":"ref"},{"name":"delta","type":"u64"}]\n'
-    for extra in (6, 7, 29, 30):
-        names = [f"path{i:02d}" for i in range(extra)] + ["work"]
+    for extra in (6, 7, 29, 30, 62, 126, 251, 252, 254):
+        names = [f"path{i:03d}" for i in range(extra)] + ["work"]
         chain = entry_jump.replace('"target":"work"', f'"target":"{names[0]}"')
         for name, target in zip(names, names[1:]):
             chain += header.replace("{name}", name) + entry_jump.replace('"target":"work"', f'"target":"{target}"')
         data = example.replace(entry_jump, chain).encode()
-        raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
-        expected = 0 if extra <= 29 else 1
+        compiled = g_memory_0_4.compile(data.decode())
+        raw = canonical_bytes(compiled)
+        expected = 0 if sum(len(b["parameters"])+len(b["operations"]) for b in compiled["bodies"][0]["blocks"]) <= 510 else 1
         for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
                             ("--asm",data), ("--asm-cir",raw)):
             result = run(reader, mode, value)
@@ -240,7 +241,14 @@ def check(reader, supported_only=False):
                 raise AssertionError("borrowed path CIR differs")
             if expected == 0 and mode.startswith("--asm") and result.stdout != assembly(raw):
                 raise AssertionError("borrowed path assembly differs")
-    print("PASS: eight-, nine-, 31-block chains and 32-block capacity rejection")
+        if expected:
+            try:
+                assembly(raw)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("reference backend accepted oversized frame")
+    print("PASS: 8/9/31/32/64/128-block chains and exact frame-bound rejection")
 
     # Duplicate a live reference on a CFG edge; re-sign all affected identities.
     valid = g_memory_0_4.compile((ROOT / "tools/bootstrap/fixtures/gaps/borrowed_swap.ailig").read_text())
@@ -293,17 +301,28 @@ def check(reader, supported_only=False):
     prologue=call_source[:call_source.index("fn helper = ")]
     helper=call_source[call_source.index("fn helper = "):call_source.index("fn main = ")]
     template=call_source[call_source.index("fn write = "):]
-    for count in (5, 31, 32):
-        pieces=[prologue+helper.replace("fn helper = ", "fn f00 = ", 1)]
+    for count in (5, 31, 32, 63, 64, 65):
+        pieces=[prologue+helper.replace("fn helper = ", "fn f000 = ", 1)]
         for i in range(1,count-1):
-            pieces.append(template.replace("fn write = ",f"fn f{i:02d} = ",1)
-                          .replace('"callee":"helper"',f'"callee":"f{i-1:02d}"'))
+            pieces.append(template.replace("fn write = ",f"fn f{i:03d} = ",1)
+                          .replace('"callee":"helper"',f'"callee":"f{i-1:03d}"'))
         pieces.append(template.replace("fn write = ","fn main = ",1)
                       .replace('"export":false','"export":true',1)
-                      .replace('"callee":"helper"',f'"callee":"f{count-2:02d}"'))
+                      .replace('"callee":"helper"',f'"callee":"f{count-2:03d}"'))
         data="".join(pieces).encode()
+        if count == 65:
+            try:
+                g_memory_0_4.compile(data.decode())
+            except ValidationError:
+                pass
+            else:
+                raise AssertionError("schema unexpectedly admitted 65 declarations")
+            for mode in ("--validate","--cir","--asm"):
+                if run(reader,mode,data).returncode!=1:
+                    raise AssertionError("native accepted 65 declarations beyond schema")
+            continue
         raw = canonical_bytes(g_memory_0_4.compile(data.decode()))
-        expected = 0 if count<=31 else 1
+        expected = 0
         for mode, value in (("--validate",data), ("--cir",data), ("--check-cir",raw),
                             ("--asm",data), ("--asm-cir",raw)):
             result=run(reader,mode,value)
@@ -313,14 +332,7 @@ def check(reader, supported_only=False):
                 raise AssertionError(f"function capacity {count} CIR differs")
             if expected==0 and mode.startswith("--asm") and result.stdout!=assembly(raw):
                 raise AssertionError(f"function capacity {count} assembly differs")
-        if expected:
-            try:
-                assembly(raw)
-            except ValueError:
-                pass
-            else:
-                raise AssertionError("reference backend accepted 32-function module")
-    print("PASS: five-/31-function graph and 32-function capacity rejection")
+    print("PASS: 5/31/32/63/64-function dependency chains; schema rejects 65")
 
     # Distinct SSA values can still be aliases through a reference-returning callee.
     distinct = (ROOT / "tools/bootstrap/fixtures/gaps/borrowed_distinct.ailig").read_text()

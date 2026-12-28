@@ -9,7 +9,8 @@ Final capacity candidate: dad5cbf255abf9a7db4719fd16ba0c5405482bf25f2540da64a617
 PASS: body-only two clean reconstruction chains, all stages identical.
 PASS: final capacity stage1 and run1/stage2 identical, each six
 bootstrap modules accepted and a cycle rejected.
-Full final reproducibility gate: pending completion of both chains.
+PASS: both clean chains completed; all five readers, CIR, assembly,
+and component objects identical. audit_buffers --readers-only passed.
 PASS: 883 semantic schedule, 106 signature and 227 body-effect
 differential comparisons (1216 total) with previous reader.
 PASS: runtime: 1984 CSR mask oracles, 1..31 vertices; 1500 independent

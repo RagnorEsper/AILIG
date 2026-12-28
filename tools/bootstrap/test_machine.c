@@ -790,6 +790,131 @@ static int graphs(void) {
         graph_walk(1,NULL,0,NULL,0,NULL)!=-1) return 28;
     return 0;
 }
+/* Native plan 72 is checked against a separately constructed
+   permutation oracle, including high indices, duplicate edges, malformed
+   CSR and cycles. Input grants are immutable and output extents exact. */
+static int topology_plans(void) {
+    enum { LIMIT=1025 };
+    const unsigned sizes[]={1,2,31,32,33,63,64,65,127,128,129,257,LIMIT};
+    uint32_t off[LIMIT+1],edges[3*LIMIT],degree[LIMIT],order[LIMIT],rank[LIMIT];
+    uint32_t perm[LIMIT],inverse[LIMIT],rng=UINT32_C(0x98bc3712);
+    for (unsigned si=0;si<sizeof sizes/sizeof sizes[0];si++) {
+        unsigned n=sizes[si];
+        for (unsigned trial=0;trial<16;trial++) {
+            for (unsigned i=0;i<n;i++) perm[i]=i;
+            for (unsigned i=n-1;i>1;i--) {
+                rng=rng*UINT32_C(1664525)+UINT32_C(1013904223);
+                unsigned j=1+rng%i,t=perm[i];perm[i]=perm[j];perm[j]=t;
+            }
+            for (unsigned i=0;i<n;i++) inverse[perm[i]]=i;
+            unsigned m=0;
+            for (unsigned i=0;i<n;i++) {
+                off[i]=m;
+                unsigned k=inverse[i];
+                if (k+1<n) {
+                    edges[m++]=perm[k+1];
+                    if (trial&1) edges[m++]=perm[k+1]; /* duplicates */
+                    if (k+2<n) edges[m++]=perm[k+2];
+                }
+            }
+            off[n]=m;
+            memset(degree,0,n*sizeof(*degree));memset(order,0xff,n*sizeof(*order));
+            const struct ailig_word_region_v1 r[]={
+                {off,n+1,4,0},{edges,m,4,0},{degree,n,4,1},{order,n,4,1}
+            };
+            struct ailig_word_plan_v1 p={.initial={n,m,trial&1},.regions=r,.region_count=4,
+                .fuel=64*(n+m+1),.program_action=72,.step=ailig_graph_main};
+            struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+            if (got.status || got.value!=1) return 90;
+            memset(rank,0xff,n*sizeof(*rank));
+            for (unsigned i=0;i<n;i++) {
+                if (order[i]>=n || rank[order[i]]!=UINT32_MAX) return 91;
+                rank[order[i]]=i;
+            }
+            for (unsigned i=0;i<n;i++) for (unsigned j=off[i];j<off[i+1];j++)
+                if (rank[i]>=rank[edges[j]]) return 92;
+            /* Deliberate self-cycle (same extents). */
+            if (m) {
+                unsigned src=0;while (off[src]==off[src+1]) src++;
+                unsigned save=edges[off[src]];edges[off[src]]=src;
+                memset(degree,0,n*sizeof(*degree));got=ailig_word_machine_v1(&p);
+                if (got.status || got.value) return 93;
+                edges[off[src]]=n;
+                memset(degree,0,n*sizeof(*degree));got=ailig_word_machine_v1(&p);
+                if (got.status || got.value) return 94;
+                edges[off[src]]=save;
+            }
+            off[n]=m+1;
+            memset(degree,0,n*sizeof(*degree));got=ailig_word_machine_v1(&p);
+            if (got.status || got.value) return 95;
+        }
+    }
+    /* Two disconnected vertices: valid in a module, invalid CFG. */
+    uint32_t o[]={0,0,0},d[2]={0},q[2]={0};
+    const struct ailig_word_region_v1 r[]={{o,3,4,0},{NULL,0,4,0},{d,2,4,1},{q,2,4,1}};
+    struct ailig_word_plan_v1 p={.initial={2,0,0},.regions=r,.region_count=4,
+        .fuel=192,.program_action=72,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 96;
+    p.initial[2]=1;got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || q[0]!=0 || q[1]!=1) return 97;
+    return 0;
+}
+static unsigned origin_union(unsigned mask,unsigned a,unsigned b) {
+    return ((mask&1)?a:0)|((mask&2)?b:0);
+}
+static uint64_t loan_oracle(unsigned meta,unsigned live,unsigned left,unsigned right) {
+    unsigned kind=meta&255,bit=(meta>>8)&255,mask=(meta>>16)&3,argref=(meta>>24)&1;
+    unsigned local=left&255,roots=(left>>8)&255,owner=left>>16;
+    unsigned rlocal=argref?(right&255):0,rroots=argref?((right>>8)&255):0;
+    unsigned state=0,freed=0;
+    if (kind==1) {state=bit|(bit<<8)|(bit<<16);live|=bit;}
+    else if (kind==2 || kind==3 || kind==4 || kind==12) {
+        if (!roots || (roots&~(3u|live))) return 0;
+        if (kind==4) {
+            if (!owner || roots!=owner || !(live&owner)) return 0;
+            live&=~owner;freed=owner;
+        }
+        if (kind==12) {
+            if (argref && (!rroots || (rroots&~(3u|live)))) return 0;
+            if (!local || (argref && (!rlocal || (local&rlocal)))) return 0;
+            if (mask) {
+                unsigned a=origin_union(mask,local,rlocal),b=origin_union(mask,roots,rroots);
+                if (!a || !b) return 0;
+                state=a|(b<<8);
+            }
+        }
+    }
+    return 1+((uint64_t)state|((uint64_t)live<<24)|((uint64_t)freed<<32));
+}
+static int loan_plans(void) {
+    const unsigned kinds[]={1,2,3,4,12,13};
+    const unsigned slots[]={0,0x101,0x202,0x301,0x80808,0x101010,0x809,0x303};
+    for (unsigned k=0;k<sizeof kinds/sizeof kinds[0];k++)
+        for (unsigned i=0;i<sizeof slots/sizeof slots[0];i++)
+            for (unsigned j=0;j<sizeof slots/sizeof slots[0];j++)
+                for (unsigned v=0;v<8;v++) {
+                    unsigned live=(v&1)?24:0;
+                    unsigned meta=kinds[k]|(8u<<8)|((v>>1)<<16)|((v&1)<<24);
+                    uint64_t got=ailig_graph_main(74,(uint64_t)meta|((uint64_t)live<<32),slots[i],slots[j]);
+                    if (got!=loan_oracle(meta,live,slots[i],slots[j])) return 98;
+                }
+    uint64_t rows[]={1|(8u<<8),0,0,12|(1u<<16)|(1u<<24),0,1,4,2,0,3,3,0};
+    uint64_t state[]={0x101,0x202,0,0,0,0},freed[4]={0};
+    const struct ailig_word_region_v1 r[]={{rows,12,8,0},{state,6,8,1},{freed,4,8,1}};
+    struct ailig_word_plan_v1 p={.initial={4,2,0},.regions=r,.region_count=3,
+        .fuel=240,.program_action=73,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+    if (got.status || got.value!=1 || state[2]!=0x80808 || state[3]!=0x101 ||
+        state[4] || state[5] || freed[0] || freed[1] || freed[2]!=8 || freed[3]) return 99;
+    rows[10]=2; /* load through a freed owner */
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 100;
+    rows[10]=6; /* invalid future slot */
+    got=ailig_word_machine_v1(&p);
+    if (got.status || got.value) return 101;
+    return 0;
+}
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -805,8 +930,10 @@ int main(int argc,char **argv) {
     if (!status) status=semantic_schedules();
     if (!status) status=signature_plans();
     if (!status) status=materialization();
+    if (!status) status=topology_plans();
+    if (!status) status=loan_plans();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 CSR mask cases (1..31 vertices), grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, grants, 1500 independent graph cases and long chain");
     return status;
 }

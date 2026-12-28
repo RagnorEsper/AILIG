@@ -665,9 +665,10 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 /* Borrowed scalar DAGs. All reference values originate at entry; every
    edge copies distinct loans into fresh slots. At a join actual provenance
    is path-specific, so no two distinct loans can alias on any path. */
-/* One unsigned 32-bit adjacency/provenance mask; bit 31 is reserved
-   for the out-of-range proof. More than 31 requires a dynamic bitset. */
-enum { PATH_MAX = 31, PATH_PORTS = 3, PATH_FUNCTIONS = 31 };
+/* Graph identities are dynamic indices. The remaining frame and loan
+   bounds belong to the scalar ABI, not to graph cardinality. Every block
+   has at least two slots, so the 510-slot frame allows at most 255 blocks. */
+enum { PATH_PORTS = 3, PATH_FRAME_BLOCKS = 255, PATH_SCHEMA_FUNCTIONS = 64, PATH_SCHEMA_BLOCKS = 4096, PATH_SCHEMA_OPS = 10000, PATH_STORAGE_BUDGET = 128u<<20 };
 struct borrowed_edge {
     char target[64], args[PATH_PORTS][80];
     unsigned arity, target_index, slots[PATH_PORTS];
@@ -681,16 +682,40 @@ struct borrowed_block {
 struct borrowed_path {
     char module[64], name[64];
     unsigned count, unit, boolean, frame, result_tag, return_origins, allocations, storage_base, heap;
-    struct borrowed_block blocks[PATH_MAX];
+    struct borrowed_block *blocks;
+    unsigned capacity;
 };
 
 struct borrowed_module {
     char module[64];
     unsigned count, capacity, unit, boolean, entry;
+    size_t block_bytes;
+    int oom;
     struct borrowed_path paths[];
 };
-_Static_assert(sizeof(struct borrowed_module)+PATH_FUNCTIONS*sizeof(struct borrowed_path)
-               <= (128u<<20), "borrowed module exceeds native region limit");
+/* An allocation failure leaves all previous owners intact. Only the
+   initialized prefix of paths is released; no block pointers survive grow. */
+static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,struct borrowed_path *p) {
+    if (p->count==PATH_FRAME_BLOCKS) return NULL;
+    if (p->count==p->capacity) {
+        unsigned cap=p->capacity ? 2*p->capacity : 1;
+        if (cap>PATH_FRAME_BLOCKS) cap=PATH_FRAME_BLOCKS;
+        size_t old=p->capacity*sizeof(*p->blocks),bytes=cap*sizeof(*p->blocks);
+        if (bytes-old>PATH_STORAGE_BUDGET-mod->block_bytes) {mod->oom=1;return NULL;}
+        struct borrowed_block *blocks=p->capacity ? table_grow(p->blocks,p->capacity,cap,sizeof(*blocks)) :
+            table_new(cap,sizeof(*blocks));
+        if (!blocks) {mod->oom=1;return NULL;}
+        memset((char *)blocks+old,0,bytes-old);
+        mod->block_bytes+=bytes-old;
+        p->blocks=blocks;p->capacity=cap;
+    }
+    return &p->blocks[p->count++];
+}
+static void borrowed_release(struct borrowed_module *mod,size_t allocated) {
+    if (mod) for (unsigned i=0;i<mod->count;i++)
+        temp_release(mod->paths[i].blocks,mod->paths[i].capacity*sizeof(*mod->paths[i].blocks));
+    temp_release(mod,allocated);
+}
 
 static unsigned borrowed_tag(const char *name) {
     return !strcmp(name,"ref") ? M4_REF : !strcmp(name,"u64") ? M4_NUM :
@@ -757,8 +782,7 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
             p=NULL;
         }
         else if (!strncmp(line,"block ",6)) {
-            if (!p || b || p->count==PATH_MAX) return 0;
-            b=&p->blocks[p->count++];
+            if (!p || b || !(b=borrowed_add_block(mod,p))) return 0;
             if (scan_fields(line,"block %63s",b->name)!=1) return 0;
             const char *x=line;
             while ((x=strstr(x,"{\"name\":\""))) {
@@ -809,9 +833,9 @@ static int borrowed_extract(struct borrowed_module *mod,char *data) {
     return !b && !p && mod->count==mod->capacity;
 }
 
-static int borrowed_decode_path(struct borrowed_path *p,node root,node body) {
+static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path *p,node root,node body) {
     node blocks=member(body,"blocks");
-    if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_MAX ||
+    if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_FRAME_BLOCKS ||
         !m4_copy(p->name,64,str_field(body,"function"))) return 0;
     node api=member(root,"interface"), funcs=member(api,"functions"), desc=member(api,"types");
     if (!array_node(funcs) || !array_node(desc)) return 0;
@@ -827,7 +851,8 @@ static int borrowed_decode_path(struct borrowed_path *p,node root,node body) {
     }
     if (!p->result_tag) return 0;
     for (node n=blocks+1;n<cj_end(blocks);n=cj_next(n,cj_end(blocks))) {
-        struct borrowed_block *b=&p->blocks[p->count++];
+        struct borrowed_block *b=borrowed_add_block(mod,p);
+        if (!b) return 0;
         node params=member(n,"parameters"), ops=member(n,"operations"), term=member(n,"terminator");
         if (!m4_copy(b->name,64,str_field(n,"name")) || !array_node(params) ||
             cj_count(params)<2 || cj_count(params)>PATH_PORTS || !array_node(ops) || cj_count(ops)>M4_MAX) return 0;
@@ -878,7 +903,7 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
         if (!strcmp(type,"bool")) mod->boolean=1;
     }
     for (node d=bodies+1;d<cj_end(bodies);d=cj_next(d,cj_end(bodies)))
-        if (!borrowed_decode_path(&mod->paths[mod->count++],root,d)) return 0;
+        if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,d)) return 0;
     return 1;
 }
 
@@ -890,13 +915,12 @@ static int borrowed_signature(const struct borrowed_path *p) {
          (b->arity==3 && b->tags[1]==M4_REF && b->tags[2]==M4_NUM));
 }
 
-static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *calls) {
+static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
     struct borrowed_path *p=&mod->paths[f];
 
     if (!p->count || strcmp(p->blocks[0].name,"entry") ||
         !borrowed_signature(p)) return 0;
     unsigned slots=0;
-    unsigned reach[PATH_MAX]={0};
     for (unsigned j=0;j<p->count;j++) {
         struct borrowed_block *b=&p->blocks[j];
         struct m4 *m=&b->m;
@@ -942,7 +966,6 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
                     if (v->third>=i+arity || ailig_slot_read(types,v->third)!=M4_NUM) return 0;
                 } else if (*v->z) return 0;
                 v->kind=M4_CALL; v->callee_index=callee; v->arg2tag=second;
-                *calls|=1u<<callee;
                 result=v->result_tag=target->result_tag;
             } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
                 if (left!=M4_NUM || right!=M4_NUM || (v->kind!=M4_ADD && !p->boolean)) return 0;
@@ -977,7 +1000,6 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
                 struct borrowed_block *next=&p->blocks[target];
                 if (next->arity<2 || next->arity>PATH_PORTS || e->arity!=next->arity) return 0;
                 e->target_index=target;
-                reach[j]|=1u<<target;
                 for (unsigned i=0;i<e->arity;i++) {
                     e->slots[i]=m4_find(m,e->args[i],m->count);
                     if (e->slots[i]>=m->count+arity || ailig_slot_read(types,e->slots[i])!=next->tags[i]) return 0;
@@ -990,18 +1012,6 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
             if (m->ret>=m->count+arity || ailig_slot_read(types,m->ret)!=p->result_tag) return 0;
         }
     }
-#ifdef AILIG_NATIVE_TEMP
-    if (!graph_small_mask(p->count,reach,0)) return 0;
-#else
-    /* Bounded transitive closure. Edges may go backwards in lexical order,
-       but cycles and unreachable blocks are invalid in memory CIR 0.4. */
-    for (unsigned k=0;k<p->count;k++)
-        for (unsigned j=0;j<p->count;j++)
-            if (reach[j]&(1u<<k)) reach[j]|=reach[k];
-    for (unsigned j=0;j<p->count;j++)
-        if (reach[j]&(1u<<j)) return 0;
-    if ((reach[0]|1u)!=(1u<<p->count)-1) return 0;
-#endif
     /* Native heap ABI v1: one exported (ref,u64) function; heap-only
        allocations and no internal calls. The runtime grant is explicit. */
     if (p->heap && (p->heap!=p->allocations || mod->count!=1 ||
@@ -1016,30 +1026,81 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f,unsigned *
 /* A block's distinct input loans are fresh symbolic origins. Propagate
    entry-origin masks separately: this preserves correlation at joins while
    still conservatively summarizing every possible returned argument. */
-static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
+struct borrowed_state {
+    unsigned incoming[PATH_PORTS], owners[PATH_PORTS], live, initialized;
+};
+#ifdef AILIG_NATIVE_TEMP
+/* Grant normalized operation records and local state. Plan 73 owns the
+   operation cursor and calls the scalar rule 74 for ownership and loan
+   transitions. C only materializes validated operands/callee summaries
+   and publishes the heap-free identity required by the emitter. */
+static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_path *p,
+                                    struct borrowed_block *b,unsigned *local,unsigned *roots,
+                                    unsigned *owner,unsigned *live) {
+    struct m4 *m=&b->m;
+    uint64_t ops[3*M4_MAX],slots[M4_MAX+2]={0},freed[M4_MAX];
+    for (unsigned i=0;i<b->arity;i++)
+        slots[i]=local[i]|((uint64_t)roots[i]<<8)|((uint64_t)owner[i]<<16);
+    for (unsigned i=0;i<m->count;i++) {
+        const struct m4_op *v=&m->ops[i];
+        uint64_t meta=v->kind,first=0,second=0;
+        if (v->kind==1) meta|=(uint64_t)(1u<<(3+v->allocation))<<8;
+        if (v->kind==2 || v->kind==3 || v->kind==4 || v->kind==M4_CALL) first=v->first;
+        if (v->kind==M4_CALL) {
+            if (v->arg2tag==M4_REF) {second=v->second;meta|=UINT64_C(1)<<24;}
+            if (v->result_tag==M4_REF) {
+                unsigned mask=mod->paths[v->callee_index].return_origins;
+                if (!mask || mask>3) return 0;
+                meta|=(uint64_t)mask<<16;
+            }
+        }
+        ops[3*i]=meta;ops[3*i+1]=first;ops[3*i+2]=second;
+    }
+    const struct ailig_word_region_v1 grants[3]={
+        {ops,3*m->count,8,0},{slots,b->arity+m->count,8,1},{freed,m->count,8,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={m->count,b->arity,*live},.regions=grants,.region_count=3,
+        .fuel=48*(m->count+1),.program_action=73,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    if (r.status || !r.value || r.value>256) return 0;
+    *live=(unsigned)(r.value-1);
+    for (unsigned i=0;i<b->arity+m->count;i++) {
+        local[i]=slots[i]&255;roots[i]=(slots[i]>>8)&255;owner[i]=(slots[i]>>16)&255;
+    }
+    if (p->heap) for (unsigned i=0;i<m->count;i++) if (freed[i]) {
+        unsigned index=0;
+        while (index<p->allocations && freed[i]!=(1u<<(3+index))) index++;
+        if (index==p->allocations) return 0;
+        m->ops[i].allocation=index;
+    }
+    return 1;
+}
+#endif
+static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
+                                    const uint32_t *order,struct borrowed_state *states) {
     struct borrowed_path *p=&mod->paths[f];
-    unsigned preds[PATH_MAX]={0}, incoming[PATH_MAX][PATH_PORTS]={{0}};
-    unsigned owners[PATH_MAX][PATH_PORTS]={{0}}, lives[PATH_MAX]={0}, initialized[PATH_MAX]={1};
-    for (unsigned j=0;j<p->count;j++)
-        for (unsigned k=0;k<p->blocks[j].count;k++)
-            preds[p->blocks[j].edges[k].target_index]|=1u<<j;
+    states[0].initialized=1;
     for (unsigned i=0;i<p->blocks[0].arity;i++)
-        if (p->blocks[0].tags[i]==M4_REF) incoming[0][i]=1u<<i;
-    unsigned done=0, returned=0;
+        if (p->blocks[0].tags[i]==M4_REF) states[0].incoming[i]=1u<<i;
+    unsigned returned=0;
     for (unsigned step=0;step<p->count;step++) {
-        unsigned j=0;
-        while (j<p->count && ((done&(1u<<j)) || (preds[j]&~done))) j++;
-        if (j==p->count) return 0;
+        unsigned j=order[step];
+        if (j>=p->count) return 0;
         struct borrowed_block *b=&p->blocks[j];
         struct m4 *m=&b->m;
         unsigned local[M4_MAX+2]={0}, roots[M4_MAX+2]={0}, owner[M4_MAX+2]={0};
-        unsigned live=lives[j];
-        if (!initialized[j]) return 0;
+        unsigned live=states[j].live;
+        if (!states[j].initialized) return 0;
         for (unsigned i=0;i<b->arity;i++) if (b->tags[i]==M4_REF) {
-            local[i]=1u<<i; roots[i]=incoming[j][i];
-            owner[i]=owners[j][i];
+            local[i]=1u<<i; roots[i]=states[j].incoming[i];
+            owner[i]=states[j].owners[i];
             if (!roots[i] || (roots[i]&~(3u|live))) return 0;
         }
+#ifdef AILIG_NATIVE_TEMP
+        if (!borrowed_loan_operations(mod,p,b,local,roots,owner,&live)) return 0;
+#else
         for (unsigned i=0;i<m->count;i++) {
             struct m4_op *v=&m->ops[i];
             unsigned dst=i+b->arity;
@@ -1075,65 +1136,113 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
                 if (!local[i+b->arity] || !roots[i+b->arity]) return 0;
             }
         }
+#endif
         for (unsigned k=0;k<b->count;k++) {
             const struct borrowed_edge *e=&b->edges[k];
             const struct borrowed_block *next=&p->blocks[e->target_index];
             unsigned seen=0, carried=0, target=e->target_index;
-            if (initialized[target] && lives[target]!=live) return 0;
+            if (states[target].initialized && states[target].live!=live) return 0;
             for (unsigned i=0;i<e->arity;i++) if (next->tags[i]==M4_REF) {
                 unsigned slot=e->slots[i], mask=local[slot];
                 if (!mask || (seen&mask) || (roots[slot]&~(3u|live))) return 0;
-                if (initialized[target] && owners[target][i]!=owner[slot]) return 0;
+                if (states[target].initialized && states[target].owners[i]!=owner[slot]) return 0;
                 seen|=mask; carried|=owner[slot];
-                owners[target][i]=owner[slot];
-                incoming[target][i]|=roots[slot];
+                states[target].owners[i]=owner[slot];
+                states[target].incoming[i]|=roots[slot];
             }
             if (carried!=live) return 0;
-            lives[target]=live; initialized[target]=1;
+            states[target].live=live; states[target].initialized=1;
         }
         if (!b->count && live) return 0;
         if (!b->count && p->result_tag==M4_REF) {
             if (!roots[m->ret] || (roots[m->ret]&~3u)) return 0;
             returned|=roots[m->ret];
         }
-        done|=1u<<j;
     }
     p->return_origins=returned;
     return p->result_tag!=M4_REF || returned!=0;
 }
 
+/* CSR grants are exact to actual graph extent. The AILIG schedule
+   owns graph ordering; the effect adapter applies provenance in that order.
+   This uses O(vertices + edges) space instead of a quadratic bit matrix. */
+static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
+    struct borrowed_path *p=&mod->paths[f];
+    size_t n=p->count,m=0;
+    for (size_t j=0;j<n;j++) m+=p->blocks[j].count;
+    uint32_t *offsets=table_new(n+1,sizeof(*offsets));
+    uint32_t *edges=m ? table_new(m,sizeof(*edges)) : NULL;
+    uint32_t *order=table_new(n,sizeof(*order));
+    struct borrowed_state *states=table_new(n,sizeof(*states));
+    int rc=-2;
+    if (!offsets || (m && !edges) || !order || !states) goto done;
+    size_t at=0;
+    for (size_t j=0;j<n;j++) {
+        offsets[j]=(uint32_t)at;
+        for (unsigned k=0;k<p->blocks[j].count;k++)
+            edges[at++]=p->blocks[j].edges[k].target_index;
+    }
+    offsets[n]=(uint32_t)at;
+    rc=graph_schedule(n,offsets,m,edges,0,order);
+    if (!rc && !borrowed_provenance_order(mod,f,order,states)) rc=-1;
+done:
+    temp_release(states,n*sizeof(*states));
+    temp_release(order,n*sizeof(*order));
+    temp_release(edges,m*sizeof(*edges));
+    temp_release(offsets,(n+1)*sizeof(*offsets));
+    return rc;
+}
+
 static int borrowed_check(struct borrowed_module *mod) {
-    if (!identifier(mod->module) || !mod->count || mod->count>PATH_FUNCTIONS) return 0;
-    unsigned main_count=0, calls[PATH_FUNCTIONS]={0};
+    if (!identifier(mod->module) || !mod->count) return -1;
+    unsigned main_count=0;
     for (unsigned i=0;i<mod->count;i++) {
         struct borrowed_path *p=&mod->paths[i];
         if (!m4_valid_name(p->name) || (i && !cj_before(mod->paths[i-1].name,p->name)) ||
-            !p->count || !borrowed_signature(p)) return 0;
+            !p->count || !borrowed_signature(p)) return -1;
         if (!strcmp(p->name,"main")) {mod->entry=i; main_count++;}
         p->unit=mod->unit; p->boolean=mod->boolean;
     }
-    if (main_count!=1) return 0;
-    for (unsigned i=0;i<mod->count;i++)
-        if (!borrowed_check_path(mod,i,&calls[i])) return 0;
-#ifdef AILIG_NATIVE_TEMP
-    /* Direct dependencies suffice for the subsequent topological
-       provenance pass; the AILIG walker proves all roots acyclic. */
-    if (!graph_small_mask(mod->count,calls,1)) return 0;
-#else
-    for (unsigned k=0;k<mod->count;k++)
-        for (unsigned j=0;j<mod->count;j++)
-            if (calls[j]&(1u<<k)) calls[j]|=calls[k];
-    for (unsigned j=0;j<mod->count;j++)
-        if (calls[j]&(1u<<j)) return 0;
-#endif
-    unsigned done=0;
-    for (unsigned step=0;step<mod->count;step++) {
-        unsigned f=0;
-        while (f<mod->count && ((done&(1u<<f)) || (calls[f]&~done))) f++;
-        if (f==mod->count || !borrowed_provenance(mod,f)) return 0;
-        done|=1u<<f;
+    if (main_count!=1) return -1;
+    size_t n=mod->count,m=0,blocks=0,ops=0;
+    for (size_t i=0;i<n;i++) {
+        if (!borrowed_check_path(mod,i)) return -1;
+        const struct borrowed_path *p=&mod->paths[i];
+        blocks+=p->count;
+        if (blocks>PATH_SCHEMA_BLOCKS) return -1;
+        for (unsigned j=0;j<p->count;j++) {
+            ops+=p->blocks[j].m.count;
+            if (ops>PATH_SCHEMA_OPS) return -1;
+            for (unsigned k=0;k<p->blocks[j].m.count;k++)
+                if (p->blocks[j].m.ops[k].kind==M4_CALL) m++;
+        }
     }
-    return 1;
+    uint32_t *offsets=table_new(n+1,sizeof(*offsets));
+    uint32_t *edges=m ? table_new(m,sizeof(*edges)) : NULL;
+    uint32_t *order=table_new(n,sizeof(*order));
+    int rc=-2;
+    if (!offsets || (m && !edges) || !order) goto done;
+    size_t at=0;
+    for (size_t i=0;i<n;i++) {
+        const struct borrowed_path *p=&mod->paths[i];
+        offsets[i]=(uint32_t)at;
+        for (unsigned j=0;j<p->count;j++)
+            for (unsigned k=0;k<p->blocks[j].m.count;k++)
+                if (p->blocks[j].m.ops[k].kind==M4_CALL)
+                    edges[at++]=p->blocks[j].m.ops[k].callee_index;
+    }
+    offsets[n]=(uint32_t)at;
+    rc=graph_schedule(n,offsets,m,edges,1,order);
+    if (rc) goto done;
+    while (n) {
+        rc=borrowed_provenance(mod,order[--n]);
+        if (rc) break;
+    }
+done:
+    temp_release(order,mod->count*sizeof(*order));
+    temp_release(edges,m*sizeof(*edges));
+    temp_release(offsets,(mod->count+1)*sizeof(*offsets));
+    return rc;
 }
 
 static void borrowed_encode_args(struct json_buf *body,const struct borrowed_path *p,
@@ -1211,8 +1320,9 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
         emit_fnode(out,70);
         if (mod->unit) emit_fnode(out,69);
     } else {
-        struct cir_type types[4+PATH_FUNCTIONS]={0};
-        const struct cir_type *sorted[4+PATH_FUNCTIONS];
+        struct cir_type types[10]={0};
+        const struct cir_type *sorted[10];
+        struct cir_type *signatures[3][2]={{0}};
         unsigned count=0;
         const unsigned tags[]={M4_NUM,M4_REF,M4_UNIT,M4_BOOL};
         const char *descriptors[]={M4_U,M4_R,M4_V,M4_B};
@@ -1227,13 +1337,18 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
         emit_fnode(&api,124);
         for (unsigned i=0;i<mod->count;i++) {
             const struct borrowed_path *p=&mod->paths[i];
-            struct cir_type *t=&types[count];
-            sorted[count++]=t;
-            type_begin(&t->json,DOC_MEMORY);
-            const char *result=p->result_tag==M4_REF ? M4_R : M4_U;
-            if (p->blocks[0].arity==3) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,result);
-            else emit_fnode(&t->json,79,M4_R,p->blocks[0].tags[1]==M4_REF ? M4_R : M4_U,result);
-            type_end(t);
+            unsigned shape=p->blocks[0].arity==3 ? 2 : p->blocks[0].tags[1]==M4_REF;
+            unsigned returns=p->result_tag==M4_REF;
+            struct cir_type *t=signatures[shape][returns];
+            if (!t) {
+                t=signatures[shape][returns]=&types[count];
+                sorted[count++]=t;
+                type_begin(&t->json,DOC_MEMORY);
+                const char *result=returns ? M4_R : M4_U;
+                if (shape==2) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,result);
+                else emit_fnode(&t->json,79,M4_R,shape==1 ? M4_R : M4_U,result);
+                type_end(t);
+            }
             emit_fnode(&api,125,i ? "," : "", i==mod->entry ? "true" : "false",p->name,t->hash);
         }
         emit_fnode(&api,126,mod->module);
@@ -1384,7 +1499,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     struct m4 *m=table_new(1,sizeof(*m));
     int path=!record && borrowed_route(data,length,root);
     unsigned functions=path ? borrowed_functions(data,length,root) : 0;
-    if (path && (!functions || functions>PATH_FUNCTIONS)) {temp_release(m,sizeof(*m)); return -1;}
+    if (path && (!functions || functions>PATH_SCHEMA_FUNCTIONS)) {temp_release(m,sizeof(*m)); return -1;}
     size_t allocated=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path);
     struct borrowed_module *borrowed=path ? table_new(1,allocated) : NULL;
     if (borrowed) borrowed->capacity=functions;
@@ -1394,7 +1509,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     char *copy=NULL;
     size_t copy_size=0;
     int rc=-1;
-    if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));temp_release(borrowed,allocated);return -2;}
+    if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));borrowed_release(borrowed,allocated);return -2;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
@@ -1419,7 +1534,10 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             length=n;
             break;
         }
-        case 5: if (!(path ? borrowed_check(borrowed) : m4_check(m,types))) goto done; break;
+        case 5:
+            if (path) {int status=borrowed_check(borrowed);if (status) {rc=status;goto done;}}
+            else if (!m4_check(m,types)) goto done;
+            break;
         case 6:
             if (!identifier(projection.module) || !m4_valid_name(projection.param) ||
                 !m4_valid_name(projection.result) || !r_layout_check(&projection.in,&projection,0) ||
@@ -1449,7 +1567,8 @@ done:
     discard_json(&canonical);
     temp_release(copy,copy_size);
     temp_release(m,sizeof(*m));
-    temp_release(borrowed,allocated);
+    if (borrowed && borrowed->oom) rc=-2;
+    borrowed_release(borrowed,allocated);
     return rc;
 }
 
