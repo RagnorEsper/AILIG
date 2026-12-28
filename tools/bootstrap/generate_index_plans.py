@@ -212,16 +212,123 @@ def rows():
     return p
 
 
+def metadata():
+    # Index, source, row index, writable metadata (3 u64 per row).
+    p=Plan()
+    rows,row,rp,mp,start,count,next_,flags,word,pos,n,event,tmp,j,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(row,0);p.set(rp,0);p.set(mp,0)
+    p.mark("row");p.eq(row,rows,"done")
+    p.read(start,rp,2);p.inc(tmp,rp,2);p.read(count,tmp,2);p.inc(tmp,tmp);p.read(next_,tmp,2)
+    p.eq(count,z,"bad");p.rule(tmp,start,count,24);p.write(mp,tmp,3)
+    p.add(pos,start,start);p.add(pos,pos,pos);p.read(event,pos,0)
+    p.inc(tmp,pos);p.read(n,tmp,0);p.inc(tmp,tmp);p.read(pos,tmp,0)
+    p.set(flags,0);p.set(word,0);p.ne(event,one,"second")
+    p.eq(n,z,"second");p.set(j,0)
+    p.mark("scan");p.add(tmp,pos,j);p.read(tmp,tmp,1);p.eq(tmp,z,"second")
+    p.inc(j,j);p.lt(j,n,"scan");p.set(flags,1)
+    p.set(tmp,8);p.lt(tmp,n,"second")
+    p.prefix(word,pos,n,1);p.rule(tmp,word,n,47);p.set(j,2);p.ne(tmp,j,"second")
+    p.inc(flags,flags,2)
+    p.mark("second")
+    p.eq(count,one,"write");p.inc(pos,start);p.add(pos,pos,pos);p.add(pos,pos,pos)
+    p.read(event,pos,0);p.ne(event,one,"write")
+    p.inc(tmp,pos);p.read(n,tmp,0);p.set(j,5);p.ne(n,j,"write")
+    p.inc(tmp,tmp);p.read(pos,tmp,0);p.prefix(tmp,pos,n,1)
+    p.rule(tmp,tmp,n,47);p.set(j,4);p.ne(tmp,j,"write");p.inc(flags,flags,4)
+    p.mark("write");p.inc(tmp,mp);p.rule(j,next_,flags,24);p.write(tmp,j,3)
+    p.inc(tmp,tmp);p.write(tmp,word,3);p.inc(mp,mp,3);p.inc(rp,rp,4);p.inc(row,row);p.jmp("row")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def event_size():
+    # Inputs start/stop/used. Metadata contains packed start/count,
+    # next/flags and first word. Return count and 1(edge)/2(return).
+    p=Plan()
+    start,stop,used,index,total,count,base,words,flags,word,n,next_,tmp,z,one,invalid=range(16)
+    p.set(z,0);p.set(one,1);p.set(invalid,-1)
+    p.inc(tmp,start);p.lt(tmp,stop,"range");p.jmp("bad")
+    p.mark("range");p.lt(stop,used,"init");p.jmp("bad")
+    p.mark("init");p.sub(total,stop,start);p.set(index,0);p.set(count,0)
+    p.mark("row");p.add(base,start,index);p.times3(base,base,tmp)
+    p.read(words,base,0);p.shr(n,words,32);p.eq(n,z,"bad")
+    p.inc(tmp,base);p.read(flags,tmp,0);p.shr(flags,flags,32);p.mask(flags,flags,1);p.eq(flags,z,"bad")
+    p.inc(tmp,tmp);p.read(word,tmp,0)
+    p.rule(tmp,index,total,24);p.op(9,next_,tmp,n,word,48)
+    p.eq(next_,invalid,"bad");p.eq(next_,z,"ret")
+    p.inc(tmp,invalid,-1);p.eq(next_,tmp,"edge")
+    p.inc(tmp,index);p.ne(next_,tmp,"bad");p.lt(next_,total,"more");p.jmp("bad")
+    p.mark("more");p.add(count,count,n);p.inc(count,count);p.mov(index,next_);p.jmp("row")
+    p.mark("ret");p.inc(tmp,index);p.ne(tmp,total,"bad");p.add(count,count,n);p.inc(count,count,2)
+    p.set(tmp,2);p.rule(tmp,count,tmp,24);p.halt(tmp)
+    p.mark("edge");p.inc(tmp,index);p.ne(tmp,total,"bad");p.rule(tmp,count,one,24);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def event_fill():
+    # Inputs start/last/count, return flag. Region1 is a writable
+    # four-u32 event record array. Only word zero is an ordinal selector.
+    p=Plan()
+    row,last,expected,returns,base,word,src,n,i,dst,out,tmp,z,one,sep,entry=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(dst,0)
+    p.set(sep,-1);p.mask(sep,sep,0xffffffff);p.inc(entry,sep,-1)
+    p.mark("row");p.eq(row,last,"finish")
+    p.times3(base,row,tmp);p.read(word,base,0);p.mask(src,word,0xffffffff);p.shr(n,word,32)
+    p.mark("token");p.eq(n,z,"separator")
+    p.write(dst,src,1);p.inc(dst,dst,4);p.inc(i,i);p.inc(src,src);p.inc(n,n,-1);p.jmp("token")
+    p.mark("separator");p.write(dst,sep,1);p.inc(dst,dst,4);p.inc(i,i);p.inc(row,row);p.jmp("row")
+    p.mark("finish");p.eq(returns,z,"patch");p.inc(tmp,entry,-1);p.write(dst,tmp,1);p.inc(i,i)
+    p.mark("patch");p.ne(i,expected,"bad");p.set(tmp,4);p.write(tmp,entry,1);p.halt(i)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def schedule():
+    # Inputs base/count/function-mode. Region0 metadata; owned region1
+    # request words. A sentinel preserves failure order after valid prefix.
+    p=Plan()
+    base,count,mode,state,budget,offset,phase,row,mp,flags,next_,event,used,tmp,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(used,0);p.set(state,2);p.mov(budget,count)
+    p.inc(tmp,count);p.op(16,a=tmp,imm=1)
+    p.mark("step");p.set(tmp,5);p.eq(state,tmp,"publish")
+    p.eq(budget,z,"bad");p.inc(budget,budget,-1)
+    p.shr(offset,state,3);p.lt(offset,count,"request");p.jmp("bad")
+    p.mark("request");p.mask(phase,state,7);p.set(tmp,2);p.lt(phase,tmp,"bad")
+    p.set(tmp,4);p.lt(tmp,phase,"bad")
+    p.add(row,base,offset);p.times3(mp,row,tmp);p.inc(mp,mp);p.read(flags,mp,0)
+    p.mask(next_,flags,0xffffffff);p.shr(flags,flags,32)
+    p.eq(mode,z,"module")
+    # Function block interval check occurs before semantic request.
+    p.inc(tmp,row);p.lt(tmp,next_,"bound");p.jmp("bad")
+    p.mark("bound");p.add(tmp,base,count);p.lt(tmp,next_,"bad")
+    p.sub(next_,next_,base);p.inc(next_,next_,-1);p.shr(flags,flags,2);p.jmp("record")
+    p.mark("module");p.shr(flags,flags,1)
+    p.mark("record");p.mask(flags,flags,1)
+    p.add(tmp,row,row);p.add(tmp,tmp,tmp);p.add(tmp,tmp,tmp);p.add(tmp,tmp,phase)
+    p.write(used,tmp,1);p.inc(used,used)
+    p.add(event,next_,next_);p.add(event,event,flags)
+    p.op(9,state,state,event,count,45)
+    p.set(tmp,-1);p.ne(state,tmp,"step")
+    p.mark("bad");p.set(tmp,-1);p.mask(tmp,tmp,0xffffffff);p.write(used,tmp,1);p.inc(used,used)
+    p.mark("publish");p.op(18,a=used,imm=1)
+    return p
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
     args=parser.parse_args()
     path=ROOT/"bootstrap/graph.ailig"
     original=source=path.read_text()
-    for name,plan,before in (("fieldplan",fields(),"fn fillplan("),
+    for name,plan,before in (("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
+                             ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
+                             ("fieldplan",fields(),"fn fillplan("),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("lookupplan",lookup(),"export fn main("),
+                             ("metaplan",metadata(),"fn rowkeyword("),
                              ("rowplan",rows(),"# BEGIN GENERATED SCOPEPLAN"),
+                             ("scheduleplan",schedule(),"# BEGIN GENERATED SCOPEPLAN"),
                              ("scopeplan",symbols(),"fn tokenplan(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"

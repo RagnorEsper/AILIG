@@ -12,6 +12,7 @@
 extern int graph_walk(size_t,const uint32_t *,size_t,const uint32_t *,size_t,const uint32_t *);
 extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_declaration_body(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t);
 
 #define INS(op,d,a,b,c,imm) ((uint64_t)(op)|((uint64_t)(d)<<8)|((uint64_t)(a)<<12)|((uint64_t)(b)<<16)|((uint64_t)(c)<<20)|((uint64_t)(uint32_t)(imm)<<32))
 static uint64_t program[32];
@@ -396,6 +397,8 @@ static int pair_machine(void) {
 }
 
 static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
+    if (a==45) return ailig_module_main(b,c,d);
+    if (a==48) return ailig_declaration_body(32,(uint32_t)b,b>>32,c,d);
     return a==599 || a==607 || a==615 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
 }
 static void put_word(uint8_t *p,uint32_t word) {
@@ -524,6 +527,130 @@ static int row_materialization(void) {
     return 0;
 }
 
+static uint64_t textword(const char *s,size_t n) {
+    uint64_t word=0;
+    if (n>8) return 0;
+    for (size_t i=0;i<n;i++) word|=(uint64_t)(unsigned char)s[i]<<(8*i);
+    return word;
+}
+static int semantic_metadata(void) {
+    /* Exact first token words, flags and offset/count/next. Include
+       embedded NUL and a keyword-shaped token with the wrong event. */
+    uint32_t index[32*4]={0},rows[8*4]={0};
+    uint64_t meta[8*3]={0},expected[8*3]={0};
+    char source[256];unsigned used=0,offset=0;
+    const char *first[]={"export","block","let","return","verylongword","export","entry","end"};
+    for (unsigned i=0;i<8;i++) {
+        unsigned start=used,event=i==5 ? 2 : 1;
+        used=indexed_token(index,used,source,&offset,event,first[i]);
+        used=indexed_token(index,used,source,&offset,1,i==1 ? "entry" : "name");
+        rows[4*i]=start;rows[4*i+2]=2;rows[4*i+3]=i+1;
+        unsigned flags=i==5 || i==6 ? 0 : 1;
+        if (i==0) flags|=2;
+        if (i==1) flags|=4;
+        expected[3*i]=(UINT64_C(2)<<32)|start;
+        expected[3*i+1]=((uint64_t)flags<<32)|(i+1);
+        expected[3*i+2]=flags&1 ? textword(first[i],strlen(first[i])) : 0;
+        if (i==6) source[index[start*4+2]+1]=0;
+    }
+    struct ailig_word_region_v1 r[]={{index,used*4,4,0},{source,offset,1,0},
+        {rows,32,4,0},{meta,24,8,1},{NULL,0,4,1}};
+    struct ailig_word_plan_v1 p={.initial={8},.regions=r,.region_count=5,
+        .fuel=4096,.program_action=40,.step=token_step};
+    struct ailig_region_v1 out={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,16,resize_provider,&out,4);
+    if (got.status || got.value!=1 || memcmp(meta,expected,sizeof meta)) return 101;
+    return 0;
+}
+
+static int semantic_events(void) {
+    for (unsigned trial=0;trial<256;trial++) {
+        uint64_t meta[3*20]={0};uint32_t output[4*160]={0},expected[160]={0};
+        unsigned rows=2+trial%13,returns=(trial/13)&1,start=2,stop=start+rows,token=5,n=0;
+        for (unsigned i=0;i<rows;i++) {
+            unsigned count=i==0 ? 4 : i==rows-1 ? (returns ? 2 : 4) : 6;
+            const char *word=i==0 ? "block" : i==rows-1 ? (returns ? "return" : "jump") : "let";
+            meta[3*(start+i)]=(uint64_t)count<<32|token;
+            meta[3*(start+i)+1]=UINT64_C(1)<<32;
+            meta[3*(start+i)+2]=textword(word,strlen(word));
+            if (returns || i+1<rows) {
+                for (unsigned j=0;j<count;j++) expected[n++]=token+j;
+                expected[n++]=UINT32_MAX;
+            }
+            token+=count;
+        }
+        if (returns) expected[n++]=UINT32_MAX-2;
+        expected[1]=UINT32_MAX-1;
+        struct ailig_word_region_v1 r[]={{meta,60,8,0},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 p={.initial={start,stop,stop+1},.regions=r,.region_count=2,
+            .fuel=4096,.program_action=41,.step=token_step};
+        struct ailig_region_v1 out={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if (got.status || got.value!=((uint64_t)(returns+1)<<32|n)) return 102;
+        struct ailig_word_region_v1 fill[]={{meta,60,8,0},{output,4*n,4,1},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 f={.initial={start,returns ? stop : stop-1,n,returns},
+            .regions=fill,.region_count=3,.fuel=4096,.program_action=42,.step=token_step};
+        got=ailig_word_machine_v3(&f,4,resize_provider,&out,2);
+        if (got.status || got.value!=n) return 103;
+        for (unsigned i=0;i<n;i++) if (output[4*i]!=expected[i]) return 104;
+        /* NUL/event validity, premature terminator, malformed width. */
+        meta[3*(start+trial%rows)+1]=0;
+        got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if (got.status || got.value) return 105;
+    }
+    return 0;
+}
+
+/* Independent two-pass scheduling oracle, including the exact failure
+   marker after the requests the old controller would already execute. */
+static unsigned schedule_oracle(const uint64_t *meta,unsigned base,unsigned count,
+                                unsigned function,uint32_t *out) {
+    unsigned state=2,row=0,used=0,budget=count;
+    while (state!=5) {
+        if (!budget-- || row>=count || state<2 || state>4) break;
+        unsigned absolute=base+row,next=(uint32_t)meta[3*absolute+1];
+        unsigned flags=(unsigned)(meta[3*absolute+1]>>32),last=next;
+        if (function && (next<=absolute+1 || next>base+count)) break;
+        out[used++]=absolute*8+state;
+        if (function) last=next-base-1;
+        if (last<=row || last>=count) break;
+        if (state!=4 && (flags&(function ? 4 : 2))) state=3;
+        row=last+1;
+        if (row==count) {
+            if (state==2) break;
+            if (state==3) {state=4;row=0;}
+            else if (state==4) state=5;
+        }
+    }
+    if (state!=5) out[used++]=UINT32_MAX;
+    return used;
+}
+static int semantic_schedules(void) {
+    for (unsigned trial=0;trial<512;trial++) {
+        uint64_t meta[3*128]={0};uint32_t expected[129]={0};
+        unsigned function=trial&1,base=function?1:0,count=0;
+        unsigned parts=1+trial%16;
+        for (unsigned i=0;i<parts;i++) {
+            unsigned span=2+(i+trial)%4,row=base+count;
+            unsigned flagged=(i==trial%parts && trial%7!=0);
+            unsigned next=row+span-(function ? 0 : 1);
+            meta[3*row+1]=(uint64_t)(flagged?(function?4:2):0)<<32|next;
+            count+=span;
+        }
+        if (trial%5==0) meta[3*base+1]=(uint64_t)0xffffffff;
+        unsigned n=schedule_oracle(meta,base,count,function,expected);
+        struct ailig_word_region_v1 r[]={{meta,3*128,8,0},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 p={.initial={base,count,function},.regions=r,.region_count=2,
+            .fuel=64+64*count,.program_action=44,.step=token_step};
+        struct ailig_region_v1 out={0};reset_provider(0);
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
+        if (got.status || got.value!=n || out.bytes!=4*(count+1) ||
+            memcmp(out.base,expected,n*4) ||
+            ailig_region_resize_v1(&out,0,0,resize_provider) || active) return 106;
+    }
+    return 0;
+}
+
 static int provider_trap(unsigned mode) {
     struct rlimit core={0,0};
     if (setrlimit(RLIMIT_CORE,&core)) return 97;
@@ -616,9 +743,12 @@ int main(int argc,char **argv) {
     if (!status) status=token_materialization();
     if (!status) status=row_materialization();
     if (!status) status=symbol_plans();
+    if (!status) status=semantic_metadata();
+    if (!status) status=semantic_events();
+    if (!status) status=semantic_schedules();
     if (!status) status=materialization();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, CSR materialization, grants, 1500 independent graph cases and long chain");
     return status;
 }

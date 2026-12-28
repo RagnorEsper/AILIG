@@ -566,10 +566,10 @@ posterior. Evidência bootstrap/native-symbol-rows.txt.
 
 ### Próxima fatia executável (M10-B/C/D)
 
-1. Normalização do corpo em layout_events: programação de intervalo,
+1. **Executado no caminho estático:** normalização do corpo em layout_events: programação de intervalo,
    terminador, contagem, separadores e cópia por grants; preservar
    contrato do buffer emprestado.
-2. layout_module/layout_function: plano de agenda de declarações,
+2. **Agenda executada; operações semânticas pendentes:** layout_module/layout_function: plano de agenda de declarações,
    corpos e grafo, com estado de registros e chamadas explícito,
    sem callbacks que deleguem a semântica inteira a C.
 3. validate_block e check_cir.inc: migrar vinculação de referências,
@@ -580,3 +580,21 @@ posterior. Evidência bootstrap/native-symbol-rows.txt.
 5. Promover lowering geral de regiões, loops e efeitos tipados
    quando os padrões requeridos não couberem no executor atual.
    Gate: ligação sem scopes.c, modos CLI atuais e reconstrução M9.
+
+## 2026-12-28 — Agenda semântica e eventos normalizados
+
+Ação 40 (67 instruções) materializa três palavras de metadados por
+linha AILTOK01 (start/count, next/flags, primeiro token); regra 47
+classifica export/entry. Ação 41 (50) calcula tamanho e terminador
+por declaration.body/32 (regra 48); ação 42 (34) materializa seletores
+de tokens e separadores/entry/end. C resolve views no buffer de eventos.
+Ação 44 (54) publica agenda de módulo/função por fases, usa module.main
+(regra 45), limita requests e preserva ordem de falhas por sentinela.
+C executa os requests individuais de declaração, corpo e grafo;
+não há callbacks que escondam a semântica toda dentro do runner.
+API externa copia e mantém controle C. Custo de storage adicional:
+24 bytes por linha e até count+1 palavras u32 por agenda.
+Próxima frente: migrar registro de tipos/parâmetros, validação de
+operações/terminadores, resolução de operandos/proveniência e emissão.
+Três imports layout_* permanecem; M10.1 posterior, sem benchmarks.
+Evidência bootstrap/native-semantic-schedule.txt.

@@ -92,3 +92,21 @@ semântica, proveniência, reconstrução/emissão e lowering geral
 de efeitos tipados. A eliminação deve ser comprovada por ligação sem
 scopes.c; não por ocultação dos símbolos. Sem benchmarks, M10.1
 posterior. Evidência bootstrap/native-symbol-rows.txt.
+
+## 2026-12-28 — Agenda semântica e eventos normalizados
+
+Ação 40 (67 instruções) materializa três palavras de metadados por
+linha AILTOK01 (start/count, next/flags, primeiro token); regra 47
+classifica export/entry. Ação 41 (50) calcula tamanho e terminador
+por declaration.body/32 (regra 48); ação 42 (34) materializa seletores
+de tokens e separadores/entry/end. C resolve views no buffer de eventos.
+Ação 44 (54) publica agenda de módulo/função por fases, usa module.main
+(regra 45), limita requests e preserva ordem de falhas por sentinela.
+C executa os requests individuais de declaração, corpo e grafo;
+não há callbacks que escondam a semântica toda dentro do runner.
+API externa copia e mantém controle C. Custo de storage adicional:
+24 bytes por linha e até count+1 palavras u32 por agenda.
+Próxima frente: migrar registro de tipos/parâmetros, validação de
+operações/terminadores, resolução de operandos/proveniência e emissão.
+Três imports layout_* permanecem; M10.1 posterior, sem benchmarks.
+Evidência bootstrap/native-semantic-schedule.txt.

@@ -668,6 +668,7 @@ struct layout {
     /* Borrowed-source pointer views backed by a transferred plan owner.
        Only the synchronous static validation route uses this member. */
     struct ailig_region_v1 token_owner;
+    uint64_t *row_meta; /* 3-word immutable offset metadata per body row */
 #endif
     struct token_row *rows;
     struct input_token *events;
@@ -686,6 +687,7 @@ void layout_free(struct layout *l) {
         temp_release(chunk,sizeof(*chunk)+chunk->capacity);
     }
 #ifdef AILIG_NATIVE_TEMP
+    temp_release(l->row_meta,l->capacity*3*sizeof(uint64_t));
     if (l->token_owner.base &&
         ailig_region_resize_v1(&l->token_owner,0,0,ailig_temp_resize))
         __builtin_trap();
@@ -829,7 +831,10 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
 #ifdef AILIG_NATIVE_TEMP
 /* Dispatch shares exactly the scalar validation rules used by the portable
    decoder. All iteration, line grouping and offset writes are in AILIG. */
+extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==45) return ailig_module_main(a,b,c);
+    if (action==48) return ailig_declaration_body(32,(uint32_t)a,a>>32,b,c);
     if (action==599 || action==607 || action==615) return ailig_module_main(action,a,b);
     return ailig_graph_main(action,a,b,c);
 }
@@ -869,6 +874,18 @@ static int decode_rows_native(struct layout *l,const unsigned char *source,uint3
     if (result.status || result.value>2) return -1;
     if (!result.value) return 0;
     l->open=(int)result.value-1;
+    if (body_rows) {
+        l->row_meta=table_new(body_rows,3*sizeof(uint64_t));
+        if (!l->row_meta) return -2;
+        const struct ailig_word_region_v1 metadata_grants[]={
+            {index,(uint64_t)count*4,4,0},{source,size,1,0},
+            {l->rows,body_rows*4,4,0},{l->row_meta,body_rows*3,8,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 metadata_plan={.initial={body_rows},
+            .regions=metadata_grants,.region_count=5,.fuel=64+body_rows*128+(uint64_t)size*8,
+            .program_action=40,.step=token_plan_step};
+        result=ailig_word_machine_v3(&metadata_plan,16,ailig_temp_resize,&unused,4);
+        if (result.status || result.value!=1) return -1;
+    }
     l->used=body_rows;
     /* Confirm extent and install borrowed source views only. Prologue,
        row counts and links are already determined by the AILIG plan. */
@@ -913,12 +930,59 @@ int layout_decode(struct layout *l, const unsigned char *data, size_t length,
 static uint64_t token_word(const struct input_token *t);
 extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 
+#ifdef AILIG_NATIVE_TEMP
+static int native_layout_events(struct layout *l,size_t start,struct token_row *body,
+                                struct token_row *edge) {
+    size_t stop=row_next(l->rows+start);
+    const struct ailig_word_region_v1 size_grants[]={
+        {l->row_meta,3*l->used,8,0},{NULL,0,4,1}};
+    struct ailig_region_v1 unused={0};
+    const struct ailig_word_plan_v1 size_plan={.initial={start,stop,l->used},
+        .regions=size_grants,.region_count=2,.fuel=64+64*(stop>start ? stop-start : 0),
+        .program_action=41,.step=token_plan_step};
+    struct ailig_native_result_v1 result=ailig_word_machine_v3(&size_plan,2,ailig_temp_resize,&unused,1);
+    if (result.status || !result.value) return 0;
+    size_t count=(uint32_t)result.value;
+    unsigned returns=(result.value>>32)==2;
+    if (!count || result.value>>32<1 || result.value>>32>2 || count>2*MAX_ITEMS+2) return 0;
+    if (count>l->event_capacity) {
+        struct input_token *out=table_grow(l->events,l->event_capacity,count,sizeof(*out));
+        if (!out) return -2;
+        l->events=out;l->event_capacity=count;
+    }
+    const struct ailig_word_region_v1 fill_grants[]={
+        {l->row_meta,3*l->used,8,0},{l->events,4*count,4,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 fill_plan={.initial={start,returns ? stop : stop-1,count,returns},
+        .regions=fill_grants,.region_count=3,.fuel=64+count*24,.program_action=42,.step=token_plan_step};
+    result=ailig_word_machine_v3(&fill_plan,4,ailig_temp_resize,&unused,2);
+    if (result.status || result.value!=count) return 0;
+    const struct input_token *source=l->token_owner.base;
+    size_t source_count=l->token_owner.bytes/sizeof(*source);
+    for (size_t i=0;i<count;i++) {
+        uint32_t selector=token_event(l->events+i);
+        if (selector==UINT32_MAX) token_set(l->events+i,10,0,"");
+        else if (selector==UINT32_MAX-1) token_set(l->events+i,1,5,"entry");
+        else if (selector==UINT32_MAX-2) token_set(l->events+i,1,3,"end");
+        else {
+            if (selector>=source_count) return 0;
+            l->events[i]=source[selector];
+        }
+    }
+    row_set(body,l->events,(uint32_t)count,0);
+    *edge=returns ? (struct token_row){0} : l->rows[stop-1];
+    return 1;
+}
+#endif
+
 /* Normalize a block for the AILIG body recognizer. The flow recognizer
    consumes jump/branch separately after local bindings have been checked.
    Both outputs borrow layout storage until the next call or layout_free. */
 int layout_events(struct layout *l, size_t start, struct token_row *body,
                   struct token_row *edge) {
     if (!l || !body || !edge || start >= l->used) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    if (l->row_meta) return native_layout_events(l,start,body,edge);
+#endif
     const struct token_row *header = &l->rows[start];
     size_t stop = row_next(header);
     if (stop <= start + 1 || stop >= l->used) return 0;
@@ -1243,6 +1307,24 @@ static int validate_block(struct layout *l, size_t start, struct scope *symbols,
    module and the entry block for a function. */
 enum pass_request { DECLARE = 2, DECLARE_SEEN, CHECK_BODY, CHECK_GRAPH };
 
+#ifdef AILIG_NATIVE_TEMP
+static int layout_schedule(const struct layout *l,size_t base,size_t count,unsigned function,
+                           struct ailig_region_v1 *owner,size_t *requests) {
+    const struct ailig_word_region_v1 grants[]={
+        {l->row_meta,3*l->used,8,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={base,count,function},
+        .regions=grants,.region_count=2,.fuel=64+count*64,.program_action=44,.step=token_plan_step};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,owner,1);
+    if (r.status) return r.status==3 ? -2 : -1;
+    if (!r.value || r.value>count+1 || owner->bytes!=(count+1)*4) return -1;
+    *requests=(size_t)r.value;
+    return 0;
+}
+static void schedule_release(struct ailig_region_v1 *owner) {
+    if (owner->base && ailig_region_resize_v1(owner,0,0,ailig_temp_resize)) __builtin_trap();
+}
+#endif
+
 /* Validate each function against the complete signature table. Calls become
    visible to the module graph only after the entire function succeeds. */
 int layout_function(struct layout *l, size_t start, struct records *functions) {
@@ -1263,13 +1345,36 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
        Each block spans at least its header and a terminator. */
     size_t base = start + 1, count = stop - base, budget = count;
     uint64_t state = DECLARE;
-    while (state != CHECK_GRAPH) {
-        size_t offset = state >> 3;
-        unsigned phase = state & 7;
-        if (!budget-- || offset >= count) goto done;
-        size_t i = base + offset;
-        const struct token_row *block = l->rows + i;
-        if (row_next(block) <= i + 1 || row_next(block) > stop) goto done;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 schedule={0};
+    size_t requests=0,cursor=0;
+    if (l->row_meta) {
+        result=layout_schedule(l,base,count,1,&schedule,&requests);
+        if (result) goto done;
+        result=-1;
+    }
+#endif
+    for (;;) {
+        size_t i;
+        unsigned phase;
+#ifdef AILIG_NATIVE_TEMP
+        if (schedule.base) {
+            if (cursor==requests) break;
+            uint32_t request=ailig_cell32_read((uint32_t *)schedule.base+cursor++,0);
+            if (request==UINT32_MAX) goto done;
+            i=request>>3;phase=request&7;
+        } else
+#endif
+        {
+            if (state==CHECK_GRAPH) break;
+            size_t offset=state>>3;
+            phase=state&7;
+            if (!budget-- || offset>=count) goto done;
+            i=base+offset;
+            const struct token_row *header_row=l->rows+i;
+            if (row_next(header_row)<=i+1 || row_next(header_row)>stop) goto done;
+        }
+        const struct token_row *block=l->rows+i;
         if (phase == DECLARE || phase == DECLARE_SEEN) {
             int rc = layout_declare(l, i, targets, 1);
             if (rc != 1) { result = rc < 0 ? -2 : -1; goto done; }
@@ -1280,6 +1385,9 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
             scope_free(symbols);
             if (rc != 1) { result = rc == -2 ? -2 : -1; goto done; }
         } else goto done;
+#ifdef AILIG_NATIVE_TEMP
+        if (schedule.base) continue;
+#endif
         uint64_t last = row_next(block) - base - 1;
         uint64_t event = (last << 1) | keyword(block->tokens + 1, roots[0]);
         state = ailig_module_main(state, event, count);
@@ -1288,6 +1396,9 @@ int layout_function(struct layout *l, size_t start, struct records *functions) {
     result = records_walk(targets, roots, lengths, 1);
     if (!result && calls.count) result = append_edges(functions, id, calls.ids, calls.count);
 done:
+#ifdef AILIG_NATIVE_TEMP
+    schedule_release(&schedule);
+#endif
     temp_release(calls.ids,calls.capacity*sizeof(*calls.ids));
     records_free(targets);
     return result;
@@ -1315,10 +1426,31 @@ int layout_module(struct layout *l) {
     /* A well-formed module visits each header twice, at most once per row
        on average because every function has a separate end row. */
     size_t budget = l->used;
-    while (state != CHECK_GRAPH) {
-        size_t i = state >> 3;
-        unsigned phase = state & 7;
-        if (!budget-- || i >= l->used) goto done;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 schedule={0};
+    size_t requests=0,cursor=0;
+    if (l->row_meta) {
+        result=layout_schedule(l,0,l->used,0,&schedule,&requests);
+        if (result) goto done;
+        result=-1;
+    }
+#endif
+    for (;;) {
+        size_t i;
+        unsigned phase;
+#ifdef AILIG_NATIVE_TEMP
+        if (schedule.base) {
+            if (cursor==requests) break;
+            uint32_t request=ailig_cell32_read((uint32_t *)schedule.base+cursor++,0);
+            if (request==UINT32_MAX) goto done;
+            i=request>>3;phase=request&7;
+        } else
+#endif
+        {
+            if (state==CHECK_GRAPH) break;
+            i=state>>3;phase=state&7;
+            if (!budget-- || i>=l->used) goto done;
+        }
         const struct token_row *header = l->rows + i;
         int exported = keyword(header->tokens, "export");
         if (phase == DECLARE || phase == DECLARE_SEEN) {
@@ -1331,6 +1463,9 @@ int layout_module(struct layout *l) {
             int rc = layout_function(l, i, functions);
             if (rc) { result = rc; goto done; }
         } else goto done;
+#ifdef AILIG_NATIVE_TEMP
+        if (schedule.base) continue;
+#endif
         uint64_t event = ((uint64_t)row_next(header) << 1) | exported;
         state = ailig_module_main(state, event, l->used);
         if (state == UINT64_MAX) goto done;
@@ -1338,6 +1473,9 @@ int layout_module(struct layout *l) {
     result = records_walk(functions, NULL, NULL, 0);
     l->validated = result == 0;
 done:
+#ifdef AILIG_NATIVE_TEMP
+    schedule_release(&schedule);
+#endif
     records_free(functions);
     return result;
 }

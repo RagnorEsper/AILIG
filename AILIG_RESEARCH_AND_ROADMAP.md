@@ -547,9 +547,13 @@ em AILIG, preservando publicação transacional e controle portátil.
 Ação 33 migra busca individual de símbolos, incluindo hash, colisões
 e comparação binária; ação 35 materializa slot e publica bucket.
 Ação 39 migra prologue/links dos tokens, com classificação 38 e
-regra 615. Próxima frente: travessia/coordenação semântica, proveniência,
-emissão e lowering geral de efeitos tipados na CIR. Endereçamento,
-views e gestão de storage ainda dependem de C.
+regra 615. Ações 40–42 materializam metadados de linhas e
+normalizam eventos por índices; ação 44 executa a agenda do módulo
+e de funções, com sentinela de rejeição após prefixo de requests.
+C ainda executa layout_declare/validate_block, aplica os resultados dos
+requests, coordena grafo, owners e views. Próxima frente: registros
+tipados, resolução de operandos e proveniência, emissão e lowering
+geral de efeitos tipados na CIR.
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda
 do SHA-256 e demais caminhos fica no M10.1. cell_read/cell_write leem e gravam valores de escopo, tipos de parâmetros,

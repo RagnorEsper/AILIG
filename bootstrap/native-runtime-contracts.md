@@ -373,9 +373,38 @@ Retorna fechado/aberto ou inválido; nenhum ponteiro é produzido.
 C apenas materializa as views de token e linha, retém owner e coordena
 o ciclo de vida; layout_decode externo mantém a cópia e controle C.
 
+## Agenda semântica e eventos normalizados
+
+A ação 40 converte o índice AILTOK01, o texto e o índice de linhas
+em metadados imutáveis de três palavras por linha (24 bytes):
+start/count, next/flags, primeiro token empacotado. Flags registram
+evento 1 sem NUL, export e segundo token entry (regra 47). O plano
+não lê ponteiros C. A tabela é exclusiva do caminho estático Linux;
+a API layout_add/layout_decode externa mantém o controle original.
+
+A ação 41 usa o cursor 32 de declaration.body por regra 48
+(índice/total empacotados), calcula tamanho e terminador. Ação 42
+preenche ordinais de tokens e seletores reservados de separador,
+entry e end no buffer existente. C aloca e materializa views.
+Os resultados de layout_events continuam emprestados até próxima
+chamada ou layout_free.
+
+A ação 44 calcula a agenda de declarações/corpos do módulo ou função,
+limitada pela quantidade de linhas. Usa o cursor puro module.main
+(regra 45), metadados e flags. Publica um owner u32 de no máximo
+count+1 entradas; cada request empacota índice absoluto e fase.
+Sentinela UINT32_MAX registra erro estrutural após requests anteriores,
+para não suprimir erros semânticos já encontrados. C executa em ordem
+layout_declare/validate_block/layout_function e o gate de grafo;
+não há callback de semântica inteira dentro do executor. Owner é
+liberado em todos os caminhos. Falha de aquisição retorna -2.
+Há custo explícito adicional de 24 bytes por linha e agenda regional
+de 4*(count+1) bytes; otimização fica para M10.1.
+
 **Limite:** leitores acessam strings NUL e endereços sob demanda;
-a adaptação C, coordenação da validação semântica, proveniência,
-emissão e lowering geral de loops/ownership da CIR permanecem.
+C ainda adapta views e executa validações semânticas individuais,
+registro de tipos/operandos, proveniência, emissão e coordenação
+de storage. Não é lowering geral de loops/ownership da CIR.
 Nenhuma das três importações layout_* é eliminada por essa migração.
 
 ## Fechamento
