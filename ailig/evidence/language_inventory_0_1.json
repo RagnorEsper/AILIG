@@ -2610,7 +2610,7 @@
           {
             "hash_mode": "utf8-lf",
             "path": "AILIG_RESEARCH_AND_ROADMAP.md",
-            "sha256": "f415a453fa4dd7dffd3fdf5af593b36b6623d8d03d5acb8a4fcb0df24aec18d0"
+            "sha256": "2d5d7af8cfbc02eac1d59139f07decd8ef0a806c9236111a9d6172e97f0efb22"
           }
         ],
         "python": [
@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "3aef7cb0eeb2350c2462ef78140529485530ef12b0da052ef8539a9176423ddd",
+  "inventory_sha256": "ee91c11bf7d5d97816ef324570882e5a609de87709a967dc4f9ecf79a9c3d593",
   "normative_matrix_sha256": "06b554270edb5657a736df83fb11901171d5d8a17b7a906550dc1c8319cfcb20",
   "operations": [
     {

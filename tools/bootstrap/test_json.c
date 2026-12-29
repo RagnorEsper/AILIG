@@ -1145,6 +1145,115 @@ static int scalar_effect_projections(void) {
     return 1;
 }
 
+static int target_and_csr_projections(void) {
+    struct records *r=records_new();
+    struct parameter par={.type=T_U64,.length=1,.name="x"};
+    if (!r) return 0;
+    for (unsigned i=0;i<129;i++) {
+        char name[16];snprintf(name,sizeof name,"vertex%03u",i);
+        if (records_put(r,name,strlen(name),(i%3)+1,&par,i%2)!=1) return 0;
+    }
+    unsigned targets=0,stages=0;
+    for (unsigned i=0;i<129;i++) {
+        char name[16];snprintf(name,sizeof name,"vertex%03u",i);
+        uint64_t row[4]={0};
+        if (!target_signature_plan(r,name,i%2,(i%3)+1,0,row) || row[0]!=i ||
+            row[1]!=i/2 || row[2]!=i%2 || row[3]!=(i%3)+1) {
+            fprintf(stderr,"target at %u rejected\n",i);return 0;
+        }
+        if (!target_signature_plan(r,name,0,0,1,row) || row[0]!=i ||
+            target_signature_plan(r,name,2,0,0,row) ||
+            target_signature_plan(r,name,i%2,((i+1)%3)+1,0,row)) return 0;
+        targets+=4;
+    }
+    uint64_t row[4]={0};
+    if (target_signature_plan(r,"missing",0,0,1,row) ||
+        target_signature_plan(r,"",0,0,1,row)) return 0;
+    targets+=2;
+    uint64_t saved=r->items[0].range;r->items[0].range=UINT64_C(1)<<32 | UINT32_MAX;
+    if (target_signature_plan(r,"vertex000",0,0,1,row)) return 0;
+    r->items[0].range=saved;targets++;
+    uint32_t bad[]={1,129};
+    if (append_edges(r,0,bad,2)!=-1 || r->sealed || r->edge_count || r->offsets || r->edges) return 0;
+    stages++;
+    uint32_t values[1025],expected[1025];size_t used=0,current=0;
+    uint32_t offsets[130]={0};
+    for (size_t vertex=0;vertex<129;vertex+=3) {
+        size_t n=vertex%11+1;
+        for (size_t i=0;i<n;i++) values[i]=(uint32_t)((vertex+i+1)%129);
+        while (current<vertex) offsets[++current]=(uint32_t)used;
+        if (append_edges(r,vertex,values,n)) {fprintf(stderr,"CSR append %zu failed\n",vertex);return 0;}
+        memcpy(expected+used,values,n*sizeof(*values));used+=n;
+        if (r->row!=current || r->edge_count!=used || r->edge_capacity<used ||
+            memcmp(r->edges,expected,used*sizeof(*expected)) ||
+            memcmp(r->offsets,offsets,(current+1)*sizeof(*offsets))) return 0;
+        stages++;
+        if (vertex==0) {
+            if (append_edges(r,vertex,values,n)) return 0;
+            memcpy(expected+used,values,n*sizeof(*values));used+=n;stages++;
+        }
+    }
+    size_t old_capacity=r->edge_capacity;
+    uint64_t generation=r->edge_owner.generation;
+    if (append_edges(r,0,values,1)!=-1 || append_edges(r,128,bad,2)!=-1 ||
+        r->row!=current || r->edge_count!=used || r->edge_capacity!=old_capacity ||
+        r->edge_owner.generation!=generation || memcmp(r->edges,expected,used*sizeof(*expected))) return 0;
+    stages+=2;
+    while (current<129) offsets[++current]=(uint32_t)used;
+    if (advance_row(r,129) || advance_row(r,129) || memcmp(r->offsets,offsets,sizeof offsets) ||
+        r->edge_count!=used || r->row!=129 || append_edges(r,128,values,1)!=-1) return 0;
+    stages+=3;
+    records_free(r);
+    r=records_new();
+    if (!r || records_put(r,"entry",5,0,NULL,0)!=1 || advance_row(r,1) ||
+        r->edge_count || r->edges || r->offsets[0] || r->offsets[1]) return 0;
+    records_free(r);stages++;
+    printf("CIR destination/signature %u cases; CSR publication %u stages\n",targets,stages);
+    return 1;
+}
+
+static int amd64_verified_call_schedules(void) {
+    unsigned cases=0;
+    for (unsigned v=0;v<8;v++) {
+        size_t count=v==0?0:v==1?128:3,edge_count=0;
+        uint64_t plans[384]={0};
+        struct slot slots[128]={0};
+        uint32_t edges[129]={0};
+        for (size_t i=0;i<count;i++) {
+            slots[i].value=UINT64_MAX;
+            plans[3*i]=65;
+            plans[3*i+1]=i%3==0?1524032:i%3==1?1523989:390152726;
+            plans[3*i+2]=T_U64;
+            if (i%3==0) edges[edge_count++]=(uint32_t)(i%7);
+        }
+        size_t available=edge_count;
+        if (v==2) available=0;
+        if (v==3) edges[0]=7;
+        if (v==5) plans[4]=UINT64_MAX;
+        if (v==6) slots[1].value=0;
+        if (v==7) edges[available++]=0;
+        uint64_t base=v==4?UINT64_MAX:24;
+        const struct ailig_word_region_v1 grants[]={{count?plans:NULL,3*count,8,1},
+            {count?slots:NULL,14*count,8,1},{available?edges:NULL,available,4,0},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={count,base,7},
+            .regions=grants,.region_count=4,.fuel=128+128*count,.program_action=181,.step=cir_name_step};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+        uint64_t want=v<2 || v==7?edge_count+1:0;
+        if (got.status || got.value!=want) {
+            fprintf(stderr,"AMD64 graph slot schedule %u: %llu/%llu want %llu\n",v,
+                (unsigned long long)got.status,(unsigned long long)got.value,(unsigned long long)want);return 0;
+        }
+        if (want) for (size_t i=0,j=0;i<count;i++) {
+            if (slots[i].value!=24+8*i ||
+                plans[3*i]!=(i%3==0?edges[j++]:UINT64_MAX)) return 0;
+        }
+        cases++;
+    }
+    printf("CIR verified AMD64 call and slot schedule: %u cases\n",cases);
+    return 1;
+}
+
 #endif
 
 static int interface_decisions(void) {
@@ -1369,7 +1478,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!local_effect_continuations() || !scalar_effect_projections()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+    if (!local_effect_continuations() || !scalar_effect_projections() || !target_and_csr_projections() || !amd64_verified_call_schedules()) { fputs("invalid local effect continuation\n",stderr); return 1; }
 #endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }

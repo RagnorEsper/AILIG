@@ -95,6 +95,10 @@ SELECTORS = {
     175: "cireffectcontinuation",
     176: "cirscalaroperands",
     177: "cirscalarliteral",
+    178: "cirtargetsignature",
+    179: "recordcsrappend",
+    180: "recordcsroffsets",
+    181: "ciramd64localschedule",
 }
 
 SHARDS = ("graphplans", "layoutplans")

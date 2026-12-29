@@ -99,6 +99,9 @@ struct frame_amd64 {
     struct scope *names, *args, *values;
     uint32_t *base;
     int trap;
+#ifdef AILIG_NATIVE_TEMP
+    size_t call_cursor,call_end;
+#endif
 };
 
 static unsigned slot_amd64(struct frame_amd64 *f, node input) {
@@ -124,9 +127,15 @@ static uint64_t *argument_schedule(struct json_buf *out,struct frame_amd64 *f,no
 #endif
 
 static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct records *functions,
-                       const char *callee, node inputs) {
+                       const char *callee, node inputs,uint64_t resolved) {
+#ifdef AILIG_NATIVE_TEMP
+    (void)callee;
+    uint64_t id=resolved;
+#else
+    (void)resolved;
     uint64_t id = scope_get(functions->ids,callee,strlen(callee));
-    if (id == UINT64_MAX) { out->error = -1; return; }
+#endif
+    if (id >= records_count(functions)) { out->error = -1; return; }
     uint64_t size = ailig_module_main(87,1,cj_count(inputs));
     if (size > 8*MAX_ITEMS || size % 16) { out->error = -1; return; }
     unsigned outgoing = (unsigned)size;
@@ -199,8 +208,11 @@ static void render_amd64(struct json_buf *out, struct frame_amd64 *f,
 
 static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
                             struct records *functions,struct cir_op_view d,unsigned dest,
-                            uint64_t program,unsigned result_type) {
-    const char *op=d.op,*id=d.id;
+                            uint64_t program,unsigned result_type,uint64_t target) {
+    const char *op=d.op;
+#ifndef AILIG_NATIVE_TEMP
+    const char *id=d.id;
+#endif
     node inputs=d.inputs,first=inputs+1;
     if (program==UINT64_MAX) { out->error=-1; return; }
     for (;program && !out->error;program>>=8) {
@@ -215,8 +227,12 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
         }
         case 22: emit_amd64(out,22,slot_amd64(f,first)); break;
         case 23: emit_amd64(out,23,dest); break;
-        case 64: call_amd64(out,f,functions,d.callee,inputs); break;
-        case 65: if (scope_put(f->values,id,strlen(id),dest)!=1) out->error=-2; break;
+        case 64: call_amd64(out,f,functions,d.callee,inputs,target); break;
+        case 65:
+#ifndef AILIG_NATIVE_TEMP
+            if (scope_put(f->values,id,strlen(id),dest)!=1) out->error=-2;
+#endif
+            break;
         case 66: {
             node second=cj_count(inputs)==2 ? cj_end(first) : NULL;
             uint64_t plan=scalar_operation(op,port_type(f->check,first),
@@ -256,6 +272,29 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
     emit_amd64(out,25,f->symbol,(unsigned)id);
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* The already accepted call graph and local recipe rows drive emission.
+   No new call-name lookup or repeated local symbol insertion is needed. */
+static int amd64_local_schedule(struct frame_amd64 *f,struct records *functions,
+                                 struct cir_recipe_index *recipes,unsigned base) {
+    int opened=cir_local_index_open(f->values,f->args,recipes);
+    if (opened!=1) return opened==-2?-2:-1;
+    if (f->call_cursor>f->call_end || f->call_end>functions->edge_count) return -1;
+    size_t remaining=f->call_end-f->call_cursor;
+    const struct ailig_word_region_v1 grants[]={{recipes->plans,3*recipes->count,8,1},
+        {f->values->slots,14*recipes->count,8,1},
+        {remaining?functions->edges+f->call_cursor:NULL,remaining,4,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={recipes->count,base,records_count(functions)},
+        .regions=grants,.region_count=4,.fuel=128+128*(uint64_t)recipes->count,
+        .program_action=181,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (got.status || !got.value || got.value-1>remaining) return -1;
+    f->call_cursor+=(size_t)got.value-1;
+    return 1;
+}
+#endif
+
 static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
                         struct records *functions, struct cir_projection fields, unsigned index,unsigned result) {
     node params=project_at(&fields,2),ops=project_at(&fields,1);
@@ -272,10 +311,19 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     struct cir_recipe_index recipes={0};
     int opened=cir_recipe_open(f->check,&recipes,ops,0,result);
     if (opened!=1) { out->error=opened==-2?-2:-1;return; }
+#ifdef AILIG_NATIVE_TEMP
+    int scheduled=amd64_local_schedule(f,functions,&recipes,offset);
+    if (scheduled!=1) out->error=scheduled;
+#endif
     for (size_t i=0;i<recipes.count && !out->error;i++) {
         const uint64_t *r=recipes.plans+3*i;
-        operation_amd64(out,f,functions,recipe_operation_at(&recipes,i),offset,r[1],(unsigned)r[2]);
+#ifdef AILIG_NATIVE_TEMP
+        unsigned dest=(unsigned)ailig_cell_read(&f->values->slots[i].value,0);
+        operation_amd64(out,f,functions,recipe_operation_at(&recipes,i),dest,r[1],(unsigned)r[2],r[0]);
+#else
+        operation_amd64(out,f,functions,recipe_operation_at(&recipes,i),offset,r[1],(unsigned)r[2],UINT64_MAX);
         if (!advance_amd64(out,&offset,1)) break;
+#endif
     }
     cir_recipe_close(&recipes);
     if (out->error) return;
@@ -354,6 +402,11 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
     struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
                             .base=table_new(cj_count(blocks),sizeof(unsigned))};
     if (!f.names || !f.base) { out->error = -2; goto done; }
+#ifdef AILIG_NATIVE_TEMP
+    f.call_cursor=ailig_cell32_read(functions->offsets+id,0);
+    f.call_end=ailig_cell32_read(functions->offsets+id+1,0);
+    if (f.call_cursor>f.call_end || f.call_end>functions->edge_count) {out->error=-1;goto done;}
+#endif
     int label=format_amd64(f.symbol,sizeof(f.symbol),30,component,id);
     if (label<0 || (size_t)label>=sizeof f.symbol) { out->error=-1; goto done; }
     unsigned offset=0,i=0;
@@ -392,6 +445,9 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
         scope_free(f.args);
         scope_free(f.values);
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (!out->error && f.call_cursor!=f.call_end) out->error=-1;
+#endif
     uint64_t suffix=ailig_module_main(783,(unsigned)f.trap+2*(exported!=NULL),0);
     if (suffix==UINT64_MAX) { out->error=-1; goto done; }
     for (;suffix && !out->error;suffix>>=8) {

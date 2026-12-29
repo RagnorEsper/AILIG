@@ -79,6 +79,38 @@ static void check_growth(void) {
     }
 }
 
+struct records;
+struct parameter;
+extern struct records *records_new(void);
+extern void records_free(struct records *);
+extern int records_put(struct records *,const char *,size_t,uint64_t,const struct parameter *,size_t);
+extern int records_edge(struct records *,const char *,size_t,const char *,size_t);
+extern int records_walk(struct records *,const char *const *,const size_t *,size_t);
+
+/* Offset-owner creation and edge-arena growth must preserve the logical
+   graph on provider failure, allowing a successful retry. */
+static void check_csr_retry(void) {
+    for (size_t point=1;point<=2;point++) {
+        struct records *r=records_new();
+        if (!r || records_put(r,"entry",5,0,NULL,0)!=1 ||
+            records_put(r,"tail",4,0,NULL,0)!=1) abort();
+        calls=0;fail_at=point;
+        if (records_edge(r,"entry",5,"tail",4)!=-2) abort();
+        fail_at=0;
+        for (unsigned i=0;i<8;i++)
+            if (records_edge(r,"entry",5,"tail",4)) abort();
+        calls=0;fail_at=1;
+        if (records_edge(r,"entry",5,"tail",4)!=-2) abort();
+        fail_at=0;
+        if (records_edge(r,"entry",5,"tail",4)) abort();
+        const char *roots[]={"entry"};size_t lengths[]={5};
+        if (records_walk(r,roots,lengths,1)) abort();
+        records_free(r);
+        if (live) abort();
+    }
+    puts("CSR allocation failure/retry: 4 cases");
+}
+
 /* Binary names with a shared prefix cross repeated index growth;
    the value oracle is independent of hash-table placement. */
 static void check_dense_scope(void) {
@@ -269,6 +301,7 @@ static void check_token_owner(void) {
 
 int main(int argc, char **argv) {
     check_growth();
+    check_csr_retry();
     check_dense_scope();
     check_token_owner();
     char source[16384]; /* Includes the 8-byte composition fixture. */

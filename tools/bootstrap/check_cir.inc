@@ -481,6 +481,9 @@ struct cir_check {
     struct parameter *params;
     node root;
     int limit;
+#ifdef AILIG_NATIVE_TEMP
+    size_t function_index, block_index;
+#endif
 };
 
 /* The parser stores unescaped printable ASCII. Reject oversized words
@@ -499,7 +502,7 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -1096,14 +1099,42 @@ static int entry_signature_match(const struct parameter *a,const struct paramete
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Resolve a canonical target once, with exact record and parameter grants.
+   AILIG verifies arity, result and signature range before exposing IDs. */
+static int target_signature_plan(const struct records *r,const char *name,size_t argc,
+                                  unsigned result,unsigned mode,uint64_t target[4]) {
+    const struct scope *ids=r->ids;
+    const struct ailig_word_region_v1 grants[]={{name,strlen(name),1,0},
+        {ids->slots,ids->used*sizeof(struct slot),1,0},{ids->buckets,2*ids->capacity,4,0},
+        {r->items,2*ids->used,8,0},{target,4,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={
+        .initial={ids->used,r->params_used,argc,result,mode},.regions=grants,.region_count=6,
+        .fuel=2048+1024*(uint64_t)ids->capacity,.program_action=178,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    return !got.status && got.value==1;
+}
+#endif
+
 static int check_args(struct cir_check *c, node args, struct records *table,
                       const char *from, const char *to, unsigned result) {
+#ifdef AILIG_NATIVE_TEMP
+    (void)from;
+    if (!array_node(args)) return 0;
+    uint64_t target[4]={0};
+    if (!target_signature_plan(table,to,cj_count(args),result,0,target) ||
+        !arguments_match(c,args,target[2]?table->params+target[1]:NULL,(size_t)target[2],result!=0)) return 0;
+    uint32_t id=(uint32_t)target[0];
+    int rc=append_edges(table,result?c->function_index:c->block_index,&id,1);
+#else
     uint64_t id = scope_get(table->ids,to,strlen(to));
     if (id == UINT64_MAX || !array_node(args)) return 0;
     struct signature_view sig=signature_at(&table->items[id]);
     if (!ailig_declaration_body(44,cj_count(args),sig.count,result,sig.result) ||
         !arguments_match(c,args,sig.count?table->params+sig.first:NULL,sig.count,result!=0)) return 0;
     int rc = records_edge(table,from,strlen(from),to,strlen(to));
+#endif
     if (rc == -2) c->limit = 1;
     return rc == 0;
 }
@@ -1325,8 +1356,7 @@ static int check_term_effect(struct cir_check *c,struct cir_term_view d,const ch
 /* Allocate once. AILIG builds the unique index with UNBOUND values;
    future names can be looked up but cannot resolve as typed operands.
    Only a successful continuation publishes each result type. */
-static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_index *idx) {
-    struct scope *s=c->locals;
+static int cir_local_index_open(struct scope *s,struct scope *params,const struct cir_recipe_index *idx) {
     size_t count=idx->count;
     if (!s || s->used || s->capacity || count>MAX_ITEMS) return 0;
     if (!count) return 1;
@@ -1342,7 +1372,7 @@ static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_inde
     const struct ailig_word_region_v1 grants[]={{idx->rows,8*count,8,0},
         {v,3*(size_t)cj_span(v),8,0},{ctx->strings,ctx->size,1,0},
         {slots,count*sizeof(*slots),1,1},{buckets,2*cap,4,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.initial={count,scope_get(c->parameters,"value",5)!=UINT64_MAX},
+    const struct ailig_word_plan_v1 plan={.initial={count,scope_get(params,"value",5)!=UINT64_MAX},
         .regions=grants,.region_count=6,.fuel=128+count*(2048+1024*(uint64_t)cap),
         .program_action=174,.step=cir_name_step};
     struct ailig_region_v1 unused={0};
@@ -1352,6 +1382,10 @@ static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_inde
     }
     *s=(struct scope){.used=count,.capacity=cap,.slots=slots,.buckets=buckets};
     return 1;
+}
+
+static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_index *idx) {
+    return cir_local_index_open(c->locals,c->parameters,idx);
 }
 
 static uint64_t cir_effect_step(const struct cir_recipe_index *idx,struct scope *locals,
@@ -1396,8 +1430,15 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
     if (!array_node(ops) || !array_node(params)) return 0;
     const char *name=project_string(&fields,0);
     const struct parameter *ports=NULL;
+#ifdef AILIG_NATIVE_TEMP
+    if (c->block_index>=records_count(c->blocks)) return 0;
+    struct signature_view block_signature=signature_at(&c->blocks->items[c->block_index]);
+    int count=(int)block_signature.count;
+    ports=count?c->blocks->params+block_signature.first:NULL;
+#else
     uint64_t ignored=0;
     int count=records_get(c->blocks,name,strlen(name),&ignored,&ports);
+#endif
     if (count<0 || (unsigned)count!=cj_count(params)) return 0;
     int bound=scope_from_parameters(c->parameters,ports,(size_t)count,0,0);
     if (bound!=1) { if (bound==-2) c->limit=1; return 0; }
@@ -1448,14 +1489,26 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
         const char *name=project_string(&block,0);
         if (!declare_ports(c,c->blocks,name,project_at(&block,2),0,0)) goto done;
     }
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t target[4]={0};
+    if (!target_signature_plan(c->blocks,entry,0,0,1,target)) goto done;
+    uint64_t id=target[0];
+    struct signature_view sig=signature_at(&c->functions->items[index]);
+    struct signature_view head={.result=target[3],.first=(uint32_t)target[1],.count=(uint32_t)target[2]};
+    c->function_index=index;
+#else
     size_t length = strlen(entry);
     uint64_t id = scope_get(c->blocks->ids,entry,length);
     if (id == UINT64_MAX) goto done;
     struct signature_view sig=signature_at(&c->functions->items[index]), head=signature_at(&c->blocks->items[id]);
+#endif
     if (!ailig_declaration_body(44,sig.count,head.count,0,0)) goto done;
     if (!entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
             head.count?c->blocks->params+head.first:NULL,sig.count)) goto done;
     for (size_t i=0;i<idx.count;i++) {
+#ifdef AILIG_NATIVE_TEMP
+        c->block_index=i;
+#endif
         c->locals = scope_new();
         c->parameters = scope_new();
         if (!c->locals || !c->parameters) c->limit = 1;
@@ -1464,7 +1517,14 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
         scope_free(c->parameters);
         if (!block_ok) goto done;
     }
+#ifdef AILIG_NATIVE_TEMP
+    int status=advance_row(c->blocks,records_count(c->blocks));
+    uint32_t root=(uint32_t)id;
+    if (!status) status=graph_walk(records_count(c->blocks),c->blocks->offsets,
+                                   c->blocks->edge_count,c->blocks->edges,1,&root);
+#else
     int status = records_walk(c->blocks,&entry,&length,1);
+#endif
     if (status == -2) c->limit = 1;
     ok=status==0;
 done:

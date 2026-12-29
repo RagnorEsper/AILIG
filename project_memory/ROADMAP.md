@@ -1363,9 +1363,33 @@ o ciclo; CIR de lexeme idêntico ao pin. No gate anterior (172–173),
 stage2 e stage3 do primeiro run já produziram ELF idêntico ao stage1.
 Evidência: bootstrap/native-cir-scalar-effects.txt.
 
-Próxima frente: resolver destinos/assinaturas e publicar arestas por
-índices/CSR sob grants, inclusive crescimento de arenas e fronteiras
-entre corpos; depois retirar a coordenação de nível superior. A ligação
+## M10 — destinos, CSR e reutilização do grafo AMD64 (29/12/2026)
+
+178 resolve o destino CIR uma única vez e valida ID, aridade, resultado
+e limites da assinatura; a entrada de corpo e as arestas usam índices
+numéricos. 179 valida lotes de arestas, amplia a arena de bytes adotada
+via V5, preenche linhas CSR e publica cursor/contagem só após sucesso.
+180 aloca e publica o vetor exato de offsets por grant V3. A implementação
+serve tanto aos grafos do fonte quanto do CIR. O C fornece o provedor
+de memória e a vida útil dos donos, não o algoritmo de crescimento.
+181 reutiliza os destinos de chamadas do CSR sem nova busca por nome
+e materializa coletivamente offsets de símbolos locais AMD64, sem
+scope_put individual. O caminho C portátil independente foi preservado.
+
+519 casos de destino/assinatura, 51 etapas CSR, 8 schedules AMD64 e
+4 casos de falha/retry em cada modo. 93 seletores/8.305 PCs e 461 rotas
+preservados; 130 CLI, 37 rejeições re-seladas, 640 mutações CIR,
+runtime, composição, M4/M9 e injeção de falhas passaram. Layoutplans 856.674 bytes, 191.902
+livres. M9 fixado, stage1 isolado aceitou oito módulos e rejeitou ciclo;
+CIR/ASM de lexeme idênticos ao pin. Comparação independente local
+confirmou os artefatos dos quatro stages 2/3 de 172–173 idênticos ao
+stage1/pin e os dois stages do run1 de 174–177 também idênticos;
+o gate integral da revisão atual permanece em andamento. Evidência:
+bootstrap/native-cir-csr-publication.txt.
+
+Próxima frente: registro de declarações/assinaturas e seus donos
+de arenas, reaproveitamento dos índices CFG de blocos na emissão,
+e a coordenação superior dos corpos e rotas freestanding. A ligação
 sem scopes.c continua exigindo layout_freestanding_source,
 layout_process_cir e layout_validate_tokens; nenhum import fechado.
 Gate isolado integral de dois runs e reprodução independente por

@@ -1,0 +1,37 @@
+M10 — destination contracts, owned CSR publication and AMD64 reuse (2026-12-29)
+Baseline PR 67 commit e30786a91f80c9adf2d73670d91a6631a2eb7dae.
+178: exact indexed target identity; checked parameter range, arity and
+result, numeric entry and edge IDs. CIR uses known function/block indexes,
+no second source/destination lookup after argument validation.
+179: validate target batch, row order, extent and capacity; adopt/grow
+persistent byte owner via V5; fill omitted CSR rows, write checked u32 IDs,
+publish logical state only after successful growth and writes. No stale
+pointer alias over adoption. Applies to source and CIR graph records.
+180: exact zero-filled CSR offset vector allocated and transferred via V3.
+181: checked recipes and accepted function CSR edge slice -> local AMD64
+frame slots and resolved call target IDs, exact consumption per function.
+No repeated call-name resolution or operation-local insertion in native
+emitter. Portable C implementation remains independent. Host binds
+grants/providers, retains ownership/lifetime and upper-level coordination.
+Largest shard 856674 bytes; 191902 bytes headroom.
+Evidence:
+- 519 destination/signature cases, 51 CSR append/finalize stages, 8
+  AMD64 call/slot schedule cases including malformed and boundary input.
+- Four allocation failure/retry cases in both modes (first offset/edge
+  allocation and later growth); logical graph remains usable.
+- 93 existing selectors, 8305 matching words/boundary PCs, 461 routes.
+- 130 differential CLI cases, 37 re-signed semantic rejections, and
+  640 deterministic malformed CIR differential cases.
+- Runtime, native scope smoke, composition, M4/M9 passed. Fault injection:
+  native 124/120 owned/borrowed, portable 122/118; token layout 188/182.
+- Pinned M9; isolated stage1 eight valid modules, cycle rejected.
+  Pinned lexeme CIR and ASM byte-identical.
+  ELF 510c0a9ca68de053a2b6d0783d5043e70da9400e1e5e786bca30a3241f4b8d27
+  Object 701eb217ce66bb2a3a49a709f6c5407850d285b945fc67ec51dd6f124834ddac
+  Independent local byte comparison: all four stage2/3 artifacts in
+  revision 172–173 and both run1 stages in revision 174–177 match
+  their respective stage1/pinned outputs. Current full isolated
+  two-run gate pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir and layout_validate_tokens. No import eliminated.
+- No benchmarks. Third-party reproduction pending.

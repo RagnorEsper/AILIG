@@ -2913,6 +2913,114 @@ def cir_scalar_literal_plan():
     return p
 
 
+def cir_target_signature_plan():
+    # Input record count, parameter count, argument count, result, mode.
+    # Regions query bytes, dense symbol slots, bucket index, signature
+    # words, output [record ID, parameter first/count, result].
+    # Mode 0 verifies an edge/call contract, mode 1 resolves entry.
+    p=Plan()
+    used,params,argc,result,mode,n,cap,mask,h,i,bucket,slot,base,tmp,x,y=range(16)
+    p.set(tmp,1);p.lt(tmp,mode,"bad");p.count(n,0)
+    p.set(tmp,0);p.eq(tmp,n,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
+    p.set(tmp,1048576);p.lt(tmp,used,"bad");p.lt(tmp,params,"bad")
+    p.add(x,used,used);p.count(tmp,3);p.ne(x,tmp,"bad")
+    p.set(tmp,112);p.rule(x,used,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
+    p.set(tmp,4);p.count(x,4);p.ne(tmp,x,"bad")
+    p.count(cap,2);p.set(tmp,0);p.eq(cap,tmp,"bad");p.inc(mask,cap,-1)
+    p.rule(x,cap,mask,31);p.ne(x,tmp,"bad");p.shr(x,cap,1);p.lt(x,used,"bad")
+    p.set(i,0);p.rule(h,tmp,tmp,32)
+    p.mark("hash");p.eq(i,n,"seek");p.read(x,i,0);p.rule(h,h,x,30);p.inc(i,i);p.jmp("hash")
+    p.mark("seek");p.rule(bucket,h,mask,31);p.set(y,0)
+    p.mark("probe");p.read(slot,bucket,2);p.set(tmp,0);p.eq(slot,tmp,"bad");p.lt(used,slot,"bad")
+    p.inc(slot,slot,-1);p.rule(base,slot,tmp,37);p.inc(tmp,base,8);p.read(x,tmp,1);p.ne(x,n,"collision")
+    p.set(i,0)
+    p.mark("match");p.eq(i,n,"found");p.inc(tmp,base,9);p.add(tmp,tmp,i);p.read(x,tmp,1);p.read(tmp,i,0)
+    p.ne(x,tmp,"collision");p.inc(i,i);p.jmp("match")
+    p.mark("collision");p.inc(y,y);p.eq(y,cap,"bad");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("found");p.set(tmp,8);p.prefix(x,base,tmp,1);p.ne(x,slot,"bad")
+    p.add(base,slot,slot);p.read(h,base,3);p.inc(base,base);p.read(x,base,3)
+    p.mask(i,x,0xffffffff);p.shr(n,x,32);p.lt(params,i,"bad");p.sub(tmp,params,i);p.lt(tmp,n,"bad")
+    p.set(tmp,3);p.lt(tmp,h,"bad");p.set(tmp,0);p.ne(mode,tmp,"publish");p.ne(argc,n,"bad")
+    p.eq(result,tmp,"publish");p.ne(result,h,"bad")
+    p.mark("publish");p.set(tmp,0);p.write(tmp,slot,4);p.inc(tmp,tmp);p.write(tmp,i,4)
+    p.inc(tmp,tmp);p.write(tmp,n,4);p.inc(tmp,tmp);p.write(tmp,h,4);p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def records_csr_append_plan():
+    # Region0 u32 target IDs, 1 fixed u32 offsets, 2 state [edge_count,row],
+    # 3 adopted byte edge owner. Validate before resize or any write.
+    # Mode 0 append to a vertex, mode 1 finish all remaining rows.
+    p=Plan()
+    vertices,from_,mode,n,count,row,need,cap,i,x,tmp,z,one,limit,at,newcap=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576)
+    p.lt(limit,vertices,"bad");p.lt(one,mode,"bad")
+    p.count(n,0);p.count(tmp,1);p.inc(x,vertices);p.ne(tmp,x,"bad")
+    p.count(tmp,2);p.set(x,2);p.ne(tmp,x,"bad")
+    p.read(count,z,2);p.read(row,one,2);p.lt(limit,count,"bad");p.lt(vertices,row,"bad")
+    p.lt(from_,row,"bad");p.eq(mode,z,"append")
+    p.ne(from_,vertices,"bad");p.ne(n,z,"bad");p.jmp("extent")
+    p.mark("append");p.lt(from_,vertices,"extent");p.jmp("bad")
+    p.mark("extent");p.sub(tmp,limit,count);p.lt(tmp,n,"bad");p.add(need,count,n)
+    p.count(cap,3);p.mask(tmp,cap,3);p.ne(tmp,z,"bad");p.shr(cap,cap,2)
+    p.lt(limit,cap,"bad");p.lt(cap,count,"bad")
+    p.read(tmp,z,1);p.ne(tmp,z,"bad");p.read(tmp,row,1);p.lt(count,tmp,"bad")
+    # Every new target must be a valid vertex before growing or filling.
+    p.set(i,0);p.mark("validate");p.eq(i,n,"growth");p.read(x,i,0)
+    p.lt(x,vertices,"valid");p.jmp("bad")
+    p.mark("valid");p.inc(i,i);p.jmp("validate")
+    p.mark("growth");p.mov(newcap,cap)
+    p.mark("grow");p.lt(newcap,need,"step");p.jmp("reserve")
+    p.mark("step");p.rule(tmp,newcap,need,271);p.lt(newcap,tmp,"larger");p.jmp("bad")
+    p.mark("larger");p.lt(limit,tmp,"bad");p.mov(newcap,tmp);p.jmp("grow")
+    p.mark("reserve");p.eq(newcap,cap,"fill");p.add(tmp,newcap,newcap);p.add(tmp,tmp,tmp);p.op(16,a=tmp,imm=3)
+    p.mark("fill");p.eq(row,from_,"edges");p.inc(row,row);p.write(row,count,1);p.jmp("fill")
+    p.mark("edges");p.set(i,0);p.add(at,count,count);p.add(at,at,at)
+    p.mark("copy");p.eq(i,n,"commit");p.read(x,i,0);p.op(22,a=at,b=x,imm=3)
+    p.inc(i,i);p.inc(at,at,4);p.jmp("copy")
+    p.mark("commit");p.write(z,need,2);p.write(one,from_,2);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def records_csr_offsets_plan():
+    # Exact zero-filled offset owner: one u32 per vertex plus final end.
+    p=Plan()
+    n,z,one,limit,tmp,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576);p.lt(limit,n,"bad")
+    p.count(tmp,0);p.ne(tmp,z,"bad");p.inc(n,n);p.op(16,a=n,imm=0)
+    p.op(18,a=one,imm=0)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_amd64_local_schedule():
+    # Checked recipe triples, dense UNBOUND slots, and the remaining
+    # validated function CSR edge slice. Repurpose semantic recipe word
+    # for the resolved call target only in this private emission index.
+    # Return consumed edge count + 1, zero invalid.
+    p=Plan()
+    count,base,vertices,i,row,at,word,target,used,edges,dest,tmp,x,z,one,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576);p.lt(limit,count,"bad");p.lt(limit,vertices,"bad")
+    p.times3(x,count,tmp);p.count(tmp,0);p.ne(x,tmp,"bad")
+    p.set(tmp,14);p.rule(x,count,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
+    p.count(edges,2);p.set(i,0);p.set(row,0);p.set(at,0);p.set(used,0)
+    p.mark("item");p.eq(i,count,"done");p.read(x,at,1);p.set(tmp,-1);p.ne(x,tmp,"bad")
+    p.rule(dest,base,i,743);p.eq(dest,tmp,"bad")
+    p.inc(tmp,row);p.read(word,tmp,0)
+    p.set(tmp,1524032);p.eq(word,tmp,"call")
+    p.set(tmp,1523989);p.eq(word,tmp,"not_call");p.set(tmp,390152726);p.ne(word,tmp,"bad")
+    p.mark("not_call");p.set(target,-1);p.jmp("publish")
+    p.mark("call");p.lt(used,edges,"resolve");p.jmp("bad")
+    p.mark("resolve");p.read(target,used,2);p.lt(target,vertices,"selected");p.jmp("bad")
+    p.mark("selected");p.inc(used,used)
+    p.mark("publish");p.write(at,dest,1);p.write(row,target,0);p.inc(i,i);p.inc(row,row,3);p.inc(at,at,14);p.jmp("item")
+    p.mark("done");p.inc(used,used);p.halt(used)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2999,6 +3107,10 @@ def main():
         ("cireffectcontinuation",cir_effect_continuation()),
         ("cirscalaroperands",cir_arguments_plan(scalar=True)),
         ("cirscalarliteral",cir_scalar_literal_plan()),
+        ("cirtargetsignature",cir_target_signature_plan()),
+        ("recordcsrappend",records_csr_append_plan()),
+        ("recordcsroffsets",records_csr_offsets_plan()),
+        ("ciramd64localschedule",cir_amd64_local_schedule()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

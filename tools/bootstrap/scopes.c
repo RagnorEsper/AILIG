@@ -325,19 +325,6 @@ int graph_walk(size_t n, const uint32_t *offsets, size_t m, const uint32_t *edge
     return graph_walk_mode(n,offsets,m,edges,count,roots,0);
 }
 
-/* Fill an authorized CSR range with a constant or its own indices.
-   No pointer-valued state is visible to the plan. */
-static int graph_fill(uint32_t *base,size_t count,size_t start,size_t end,
-                      uint32_t value,int indices) {
-    if (start>end || end>count) return 0;
-    const struct ailig_word_region_v1 region={base,count,4,1};
-    const struct ailig_word_plan_v1 plan={
-        .initial={start,end,value,(uint64_t)indices},.regions=&region,.region_count=1,
-        .fuel=8*(end-start)+4,.program_action=21,.step=ailig_graph_main
-    };
-    struct ailig_native_result_v1 filled=ailig_word_machine_v1(&plan);
-    return !filled.status && !filled.value;
-}
 #else
 /* Packed two-bit colors and u64 frames use only genuine u64 cells. The
    external CSR interface remains uint32_t and retains its original checks. */
@@ -509,6 +496,9 @@ struct records {
     size_t capacity, params_capacity, edge_capacity;
     size_t params_used, edge_count, row;
     int sealed;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 edge_owner;
+#endif
 };
 
 void *records_new(void) {
@@ -525,7 +515,12 @@ void records_free(struct records *r) {
     temp_release(r->params,r->params_capacity*sizeof(*r->params));
     temp_release(r->offsets,(r->ids->used+1)*sizeof(*r->offsets));
     scope_free(r->ids);
+#ifdef AILIG_NATIVE_TEMP
+    r->edges=NULL;
+    if (ailig_region_resize_v1(&r->edge_owner,0,0,ailig_temp_resize)) __builtin_trap();
+#else
     temp_release(r->edges,r->edge_capacity*sizeof(*r->edges));
+#endif
     temp_release(r,sizeof(*r));
 }
 
@@ -575,7 +570,66 @@ int records_get(struct records *r, const char *name, size_t len, uint64_t *resul
     return (int)s.count;
 }
 
-/* Once all declarations are known, stream each row directly into CSR. */
+/* Once all declarations are known, stream each row directly into CSR.
+   Native AILIG owns the offset allocation, validated append, growth and
+   cursor transition. C supplies disjoint region grants and owns lifetime. */
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t records_csr_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==271) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+static int records_native_offsets(size_t count,struct ailig_region_v1 *owner) {
+    const struct ailig_word_region_v1 grant={NULL,0,4,1};
+    const struct ailig_word_plan_v1 plan={.initial={count},.regions=&grant,.region_count=1,
+        .fuel=64,.program_action=180,.step=records_csr_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,1,ailig_temp_resize,owner,0);
+    if (got.status==3) return -2;
+    return !got.status && got.value==1 ? 0 : -1;
+}
+
+static int records_native_update(struct records *r,size_t from,
+                                  const uint32_t *ids,size_t n,unsigned mode) {
+    if (!r || (n && !ids)) return -1;
+    size_t vertices=r->ids->used;
+    struct ailig_region_v1 new_offsets={0};
+    uint32_t *offsets=r->offsets;
+    if (!r->sealed) {
+        int rc=records_native_offsets(vertices,&new_offsets);
+        if (rc) return rc;
+        offsets=new_offsets.base;
+    }
+    uint64_t state[]={r->edge_count,r->row};
+    const struct ailig_word_region_v1 grants[]={{ids,n,4,0},{offsets,vertices+1,4,1},
+        {state,2,8,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={vertices,from,mode},.regions=grants,.region_count=4,
+        .fuel=512+16*(uint64_t)vertices+32*(uint64_t)n,.program_action=179,.step=records_csr_step};
+    /* V5 adopts the live edge owner. Do not retain a raw alias over growth. */
+    r->edges=NULL;
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&r->edge_owner,3);
+    r->edges=r->edge_owner.base;
+    r->edge_capacity=r->edge_owner.bytes/sizeof(*r->edges);
+    if (got.status || got.value!=1) {
+        if (new_offsets.base && ailig_region_resize_v1(&new_offsets,0,0,ailig_temp_resize)) __builtin_trap();
+        return got.status==3 ? -2 : -1;
+    }
+    r->edge_count=state[0];r->row=state[1];
+    if (!r->sealed) {
+        r->offsets=offsets;r->sealed=1;
+        /* Offset allocation transferred once to the records lifetime. */
+        new_offsets=(struct ailig_region_v1){0};
+    }
+    return 0;
+}
+
+static int advance_row(struct records *r,size_t row) {
+    return records_native_update(r,row,NULL,0,1);
+}
+
+static int append_edges(struct records *r,size_t from,const uint32_t *ids,size_t n) {
+    return records_native_update(r,from,ids,n,0);
+}
+#else
 static int advance_row(struct records *r, size_t row) {
     if (row < r->row || row > r->ids->used) return -1;
     if (!r->sealed) {
@@ -583,13 +637,7 @@ static int advance_row(struct records *r, size_t row) {
         if (!r->offsets) return -2;
         r->sealed = 1;
     }
-#ifdef AILIG_NATIVE_TEMP
-    if (r->row<row && !graph_fill(r->offsets,r->ids->used+1,r->row+1,row+1,
-                                 (uint32_t)r->edge_count,0)) return -1;
-    r->row=row;
-#else
     while (r->row < row) ailig_cell32_write(r->offsets+(++r->row),(uint32_t)r->edge_count);
-#endif
     return 0;
 }
 
@@ -608,6 +656,8 @@ static int append_edges(struct records *r, size_t from, const uint32_t *ids, siz
     ailig_cell_add(&r->edge_count,n);
     return 0;
 }
+
+#endif
 
 int records_edge(struct records *r, const char *src, size_t slen,
                  const char *dst, size_t dlen) {
