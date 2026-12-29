@@ -128,14 +128,25 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
 static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     if (b->error) return;
     va_list copy;
+#ifdef AILIG_NATIVE_TEMP
+    struct format_schedule schedule;
+    if (!prepare_format(fmt,&schedule)) {b->error=-2;return;}
+    va_copy(copy,args);
+    int n=render_scheduled(NULL,0,fmt,&schedule,copy);
+#else
     va_copy(copy,args);
     int n=render_args(NULL,0,fmt,copy);
+#endif
     va_end(copy);
     if (n<0) { b->error=-2; return; }
     size_t next;
     if (!reserve_json(b,n,&next)) return;
     va_copy(copy,args);
+#ifdef AILIG_NATIVE_TEMP
+    int written=render_scheduled(b->data+b->len,(size_t)n+1,fmt,&schedule,copy);
+#else
     int written=render_args(b->data+b->len,(size_t)n+1,fmt,copy);
+#endif
     va_end(copy);
     if (written!=n) { b->error=-2; return; }
     b->len=next;
@@ -316,20 +327,8 @@ static void emit_node(struct json_buf *b,unsigned id,...) {
     if (b->error) return;
 #ifdef AILIG_NATIVE_TEMP
     char text[129];
-    size_t n=0;
-    for (unsigned i=0;i<16;i++) {
-        uint64_t word=ailig_module_main(471,id,i);
-        if (!word) break;
-        const char *bytes=(const char *)&word;
-        const char *zero=memchr(bytes,0,8);
-        size_t take=zero?(size_t)(zero-bytes):8;
-        memcpy(text+n,bytes,take);
-        n+=take;
-        if (zero) break;
-    }
-    if (!n) { b->error=-2; return; }
-    text[n]=0;
-    const char *fmt=text;
+    const char *fmt=native_text_bank(471,id,text,sizeof text);
+    if (!fmt) {b->error=-2;return;}
 #else
     static const char *const formats[]={
         "{\"kind\":\"primitive\",\"name\":\"%.*s\"}",
@@ -386,20 +385,7 @@ static void emit_node(struct json_buf *b,unsigned id,...) {
    words and supplies already validated arguments to the common formatter. */
 static const char *fnode_format(unsigned id,char text[513]) {
 #ifdef AILIG_NATIVE_TEMP
-    size_t n=0;
-    for (unsigned i=0;i<64;i++) {
-        uint64_t word=ailig_module_main(511,id,i);
-        if (!word) break;
-        const char *bytes=(const char *)&word;
-        const char *zero=memchr(bytes,0,8);
-        size_t take=zero?(size_t)(zero-bytes):8;
-        memcpy(text+n,bytes,take);
-        n+=take;
-        if (zero) break;
-    }
-    if (!n) return NULL;
-    text[n]=0;
-    return text;
+    return native_text_bank(511,id,text,513);
 #else
     (void)text;
     #include "freestanding_formats.h"

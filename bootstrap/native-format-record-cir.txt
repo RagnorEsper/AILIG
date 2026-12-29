@@ -1,0 +1,39 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: c980118df9895bae48fc2eb9c50147ca14c7a64736ee3c27d7c03cc6222c3843
+Prior stage1: 0f4eba278c31aa9145704e967f1a91a36ab474b781e26644e2f4d1a6fd16133a
+
+145: 61 instructions, exact format request schedule.
+146: 26 instructions, scalar/freestanding/AMD64 word bank materialization.
+148: 45 instructions, unsigned decimal/hex group rendering.
+149: 18 instructions, checked snprintf logical length, physical clipping
+     and bounded MOVE_BYTES. 147 is a scalar bank binding.
+150: 96 instructions, packed CIR record field names/types.
+151: 156 instructions, packed CIR record operation ids/make inputs.
+Canonical node shape, exact bounds, suffix and count enforced; re-encoding
+still verifies the complete document. C still binds varargs/regions/roots
+and coordinates emission, rather than interpreting the template, number
+groups and record field/value lists itself. Portable reference preserved.
+
+PASS: 62 previous selectors, 5071 matching words/boundary PCs.
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph oracle suite, 339 bank/id cases,
+      60 numeric cases, format requests/invalid format, clipping,
+      packed record fields/operations, malformed span/width/suffix.
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: native runtime grants/lifetimes and ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: cf25440866a5600cd725d89145bf5a343bd8f18a5656e7d1e80e1733822dd5d7
+PASS: portable and native C builds -Wall -Wextra -Werror.
+graph.ailig: 951414 bytes; 97162 bytes remain under 1 MiB.
+AUDIT: layout_freestanding_source, layout_process_cir and
+       layout_validate_tokens still required by actual link.
+Full gate and independent reproduction pending. No benchmarks.

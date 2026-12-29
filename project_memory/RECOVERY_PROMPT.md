@@ -980,3 +980,38 @@ Não declarar remoção por wrappers: a ligação ainda exige exatamente
 layout_freestanding_source, layout_process_cir, layout_validate_tokens.
 Gate integral e reprodução independente pendentes, sem benchmarks.
 Evidência: bootstrap/native-compact-descriptors.txt.
+
+## M10 — serialização nativa e materialização CIR de registros (2026-12-28)
+
+Ações 145 (61 instruções), 146 (26), 148 (45), 149 (18):
+o caminho nativo de formatação não interpreta mais templates byte a
+byte nem converte números por laços C. AILIG materializa os bancos
+471/511/727 (147 é o binding escalar), produz a agenda de fragmentos
+delimitados, renderiza números unsigned em base 10/16, e decide e
+executa a cópia recortada através de MOVE_BYTES V5. A mesma agenda
+é reusada na medição/emissão. C ainda vincula argumentos va_list,
+strings e destino, itera os pedidos e termina o buffer; não confundir
+essa camada de efeitos restante com serialização plenamente autônoma.
+O formato portátil de referência e o contrato de comprimento,
+truncamento e terminador são preservados.
+
+Ações 150 (96) e 151 (156): materializam nomes/tipos dos campos e
+ids/argumentos de record.get/record.make diretamente dos nós packed
+CIR e arena de strings para projeção. O plano exige a forma canônica
+de nós e limita contagens, spans, larguras e sufixo ":value"; a
+re-serialização integral continua obrigatória para conferir chaves,
+discriminantes e hashes. Retirados os laços C de materialização
+dessas listas e scan_fields do percurso nativo de registros CIR.
+C ainda seleciona o descritor de função e os nós-raiz.
+
+graph.ailig: 951.414 bytes (97.162 livres sob 1 MiB).
+Próxima frente: materialização indexada dos demais descritores CIR e
+argumentos de emissão, substituindo o binding va_list por um contrato
+de fragmentos/argumentos delimitados. O word machine atual admite
+oito grants e MOVE_BYTES usa ids imediatos; estudar extensão de
+concessões indexadas ou um arena de argumentos sem ponteiros.
+A auditoria de ligação permanece com os três imports C:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Nenhum import declarado fechado; gate integral e reprodução
+independente pendentes. Sem benchmarks.
+Evidência: bootstrap/native-format-record-cir.txt.

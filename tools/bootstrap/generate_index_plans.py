@@ -1885,6 +1885,151 @@ def identifier_plan():
     return p
 
 
+def format_schedule_plan():
+    # Region 0: exact format bytes; 1: request triples [format, start, len].
+    # A zero format means literal. All other requests are decoded by rule 367.
+    p=Plan()
+    n,pos,start,out,byte,tmp,key,ninth,fmt,k,kind,z,one,eight,cap,unused=range(16)
+    p.count(n,0);p.count(cap,1);p.set(z,0);p.set(one,1);p.set(eight,8)
+    p.set(pos,0);p.set(start,0);p.set(out,0)
+    def literal(label):
+        p.eq(start,pos,label);p.sub(tmp,pos,start)
+        p.write(out,z,1);p.inc(out,out);p.write(out,start,1);p.inc(out,out);p.write(out,tmp,1);p.inc(out,out)
+        p.mark(label)
+    p.mark("scan");p.eq(pos,n,"finish");p.read(byte,pos,0);p.set(tmp,37);p.ne(byte,tmp,"next")
+    literal("format");p.inc(pos,pos);p.eq(pos,n,"bad")
+    p.prefix(key,pos,eight,0);p.set(ninth,0);p.inc(tmp,pos,8);p.lt(tmp,n,"ninth");p.jmp("decode")
+    p.mark("ninth");p.read(ninth,tmp,0)
+    p.mark("decode");p.rule(fmt,key,ninth,367);p.eq(fmt,z,"bad");p.mask(k,fmt,255);p.eq(k,z,"bad")
+    p.sub(tmp,n,pos);p.lt(tmp,k,"bad");p.shr(kind,fmt,8);p.mask(kind,kind,255)
+    p.eq(kind,z,"bad");p.set(tmp,5);p.lt(tmp,kind,"bad")
+    p.write(out,fmt,1);p.inc(out,out);p.write(out,z,1);p.inc(out,out);p.write(out,z,1);p.inc(out,out)
+    p.add(pos,pos,k);p.mov(start,pos);p.jmp("scan")
+    p.mark("next");p.inc(pos,pos);p.jmp("scan")
+    p.mark("finish");literal("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def text_bank_plan():
+    # Input bank action, template id. Region 0 writable char buffer.
+    # Word bank selection is an effect binding to module actions 471/511/727.
+    p=Plan()
+    bank,id_,cap,pos,index,word,j,byte,tmp,z,one,eight,*_=range(16)
+    p.count(cap,0);p.set(z,0);p.set(one,1);p.set(eight,8)
+    p.eq(cap,z,"bad");p.inc(cap,cap,-1);p.set(pos,0);p.set(index,0)
+    p.mark("group");p.eq(pos,cap,"end");p.op(9,word,bank,id_,index,147);p.set(j,0)
+    p.mark("byte");p.mask(byte,word,255);p.eq(byte,z,"end");p.eq(pos,cap,"bad")
+    p.write(pos,byte,0);p.inc(pos,pos);p.shr(word,word,8);p.inc(j,j);p.lt(j,eight,"byte")
+    p.inc(index,index);p.jmp("group")
+    p.mark("end");p.eq(pos,z,"bad");p.write(pos,z,0);p.inc(pos,pos);p.halt(pos)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def number_text_plan():
+    # Input unsigned value, base, minimum width; region 0 writable bytes.
+    # Module rules select groups; AILIG schedules reverse group emission.
+    p=Plan()
+    n,base,width,mode,g0,g1,g2,idx,pos,word,byte,tmp,z,one,cap,unused=range(16)
+    p.set(z,0);p.set(one,1);p.count(cap,0);p.set(pos,0)
+    p.set(tmp,8);p.lt(tmp,width,"bad");p.set(tmp,10);p.eq(base,tmp,"base_ok")
+    p.set(tmp,16);p.ne(base,tmp,"bad")
+    p.mark("base_ok");p.set(tmp,256);p.rule(mode,width,tmp,111);p.add(mode,mode,base)
+    p.rule(g0,n,mode,335);p.rule(n,n,base,343);p.eq(n,z,"low")
+    p.rule(g1,n,base,335);p.rule(n,n,base,343);p.eq(n,z,"middle")
+    p.rule(g2,n,base,335);p.rule(n,n,base,343);p.ne(n,z,"bad");p.set(idx,2);p.mov(word,g2);p.jmp("emit")
+    p.mark("middle");p.set(idx,1);p.mov(word,g1);p.jmp("emit")
+    p.mark("low");p.set(idx,0);p.mov(word,g0)
+    p.mark("emit");p.mask(byte,word,255);p.eq(byte,z,"group_end");p.lt(pos,cap,"write");p.jmp("bad")
+    p.mark("write");p.write(pos,byte,0);p.inc(pos,pos);p.shr(word,word,8);p.jmp("emit")
+    p.mark("group_end");p.eq(idx,z,"done");p.eq(idx,one,"low")
+    p.jmp("middle")
+    p.mark("done");p.eq(pos,z,"bad");p.inc(pos,pos);p.halt(pos)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def format_append_plan():
+    # Exact bytes and fixed destination grant. Keep snprintf logical
+    # length even beyond capacity; only the admitted prefix is written.
+    p=Plan()
+    length,cap,n,state,next_,copy,tmp,z,one,scale,*_=range(16)
+    p.count(cap,1);p.count(n,0);p.set(z,0);p.set(one,1)
+    p.set(tmp,0xffffffff);p.lt(tmp,cap,"bad");p.lt(tmp,length,"bad")
+    p.rule(state,length,cap,24);p.rule(next_,state,n,527)
+    p.set(tmp,-1);p.eq(next_,tmp,"bad");p.shr(copy,next_,32);p.mask(next_,next_,0xffffffff)
+    p.eq(copy,z,"done");p.op(24,a=z,b=length,c=copy,imm=0x10)
+    p.mark("done");p.inc(next_,next_);p.halt(next_)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_cir_fields_plan():
+    # Exact canonical record field-object shape: nine packed nodes.
+    # Region 0 nodes, 1 text arena, 2 writable layout, 3 empty owner.
+    p=Plan()
+    span,count,i,node,at,meta,txt,n,dest,tmp,cap,z,one,two,expected,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.read(span,one,0);p.shr(span,span,32)
+    p.read(count,two,0);p.mask(count,count,0xffffffff);p.eq(count,z,"bad")
+    p.set(tmp,8);p.lt(tmp,count,"bad");p.set(tmp,9);p.rule(expected,count,tmp,111);p.inc(expected,expected);p.ne(span,expected,"bad")
+    p.times3(tmp,span,at);p.count(expected,0);p.ne(tmp,expected,"bad")
+    p.set(i,0);p.set(node,1);p.set(dest,0)
+    def shape(delta,expected_span,expected_count):
+        p.inc(tmp,node,delta);p.times3(at,tmp,meta);p.inc(at,at)
+        p.read(meta,at,0);p.shr(tmp,meta,32);p.set(meta,expected_span);p.ne(tmp,meta,"bad")
+        p.inc(at,at);p.read(meta,at,0);p.mask(tmp,meta,0xffffffff);p.set(meta,expected_count);p.ne(tmp,meta,"bad")
+    def field(delta,offset,maxlen):
+        p.inc(tmp,node,delta);p.times3(at,tmp,meta);p.read(txt,at,0);p.shr(txt,txt,32);p.eq(txt,z,"bad")
+        p.inc(at,at);p.read(meta,at,0);p.shr(tmp,meta,32);p.ne(tmp,one,"bad");p.mask(n,meta,0xffffffff)
+        p.lt(n,two,"bad");p.sub(n,n,two);p.eq(n,z,"bad");p.set(tmp,maxlen);p.lt(tmp,n,"bad")
+        p.inc(tmp,dest,offset);p.op(24,a=txt,b=tmp,c=n,imm=0x21);p.add(tmp,tmp,n);p.write(tmp,z,2)
+    p.mark("field");p.eq(i,count,"end");shape(0,9,2);shape(4,5,2);field(2,0,31);field(8,32,7)
+    p.inc(i,i);p.inc(node,node,9);p.inc(dest,dest,84);p.jmp("field")
+    p.mark("end");p.set(tmp,672);p.op(22,a=tmp,b=count,imm=2);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_cir_values_plan():
+    # Exact operation array shape for record.get* + record.make.
+    # All accesses are bounded; final canonical re-encoding verifies keys,
+    # hashes, names and discriminants, not merely these projected fields.
+    p=Plan()
+    span,incount,outcount,i,node,at,meta,txt,n,dest,tmp,k,z,one,two,expected=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2)
+    p.set(tmp,800);p.op(19,d=incount,a=tmp,imm=2);p.set(tmp,1484);p.op(19,d=outcount,a=tmp,imm=2)
+    p.eq(incount,z,"bad");p.eq(outcount,z,"bad");p.set(tmp,8);p.lt(tmp,incount,"bad");p.lt(tmp,outcount,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.read(meta,two,0);p.mask(meta,meta,0xffffffff);p.inc(tmp,incount);p.ne(meta,tmp,"bad")
+    p.set(tmp,25);p.rule(expected,incount,tmp,111);p.set(tmp,7);p.rule(tmp,outcount,tmp,111);p.add(expected,expected,tmp);p.inc(expected,expected,17);p.ne(span,expected,"bad")
+    p.times3(tmp,span,at);p.count(expected,0);p.ne(tmp,expected,"bad")
+    p.set(i,0);p.set(node,1);p.set(dest,168)
+    def read_text(delta):
+        p.inc(tmp,node,delta);p.times3(at,tmp,meta);p.read(txt,at,0);p.shr(txt,txt,32);p.eq(txt,z,"bad")
+        p.inc(at,at);p.read(meta,at,0);p.shr(tmp,meta,32);p.ne(tmp,one,"bad");p.mask(n,meta,0xffffffff)
+        p.lt(n,two,"bad");p.sub(n,n,two);p.eq(n,z,"bad")
+    def copy():
+        p.set(tmp,31);p.lt(tmp,n,"bad");p.op(24,a=txt,b=dest,c=n,imm=0x21);p.add(tmp,dest,n);p.write(tmp,z,2)
+    p.mark("get");p.eq(i,incount,"make")
+    p.times3(at,node,tmp);p.inc(at,at);p.read(meta,at,0);p.shr(meta,meta,32);p.set(tmp,25);p.ne(meta,tmp,"bad")
+    read_text(4);copy();p.inc(i,i);p.inc(node,node,25);p.inc(dest,dest,84);p.jmp("get")
+    p.mark("make");p.times3(at,node,tmp);p.inc(at,at);p.read(meta,at,0);p.shr(meta,meta,32)
+    p.set(tmp,7);p.rule(expected,outcount,tmp,111);p.inc(expected,expected,16);p.ne(meta,expected,"bad")
+    p.set(dest,96);read_text(4);copy()
+    p.inc(node,node,6);p.times3(at,node,tmp);p.inc(at,at);p.read(meta,at,0);p.shr(meta,meta,32)
+    p.set(tmp,7);p.rule(expected,outcount,tmp,111);p.inc(expected,expected);p.ne(meta,expected,"bad")
+    p.inc(at,at);p.read(meta,at,0);p.mask(meta,meta,0xffffffff);p.ne(meta,outcount,"bad")
+    p.inc(node,node);p.set(i,0);p.set(dest,852)
+    p.mark("arg");p.eq(i,outcount,"done");p.times3(at,node,tmp);p.inc(at,at);p.read(meta,at,0);p.shr(meta,meta,32);p.set(tmp,7);p.ne(meta,tmp,"bad")
+    read_text(4);p.set(tmp,6);p.lt(tmp,n,"suffix");p.jmp("bad")
+    p.mark("suffix");p.sub(n,n,tmp);p.add(at,txt,n);p.set(tmp,4);p.prefix(meta,at,tmp,1);p.set(tmp,int.from_bytes(b":val","little"));p.ne(meta,tmp,"bad")
+    p.inc(at,at,4);p.set(tmp,2);p.prefix(meta,at,tmp,1);p.set(tmp,int.from_bytes(b"ue","little"));p.ne(meta,tmp,"bad")
+    copy();p.inc(i,i);p.inc(node,node,7);p.inc(dest,dest,84);p.jmp("arg")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -1912,6 +2057,8 @@ def main():
                              ("eventsize",event_size(),"# BEGIN GENERATED FIELDPLAN"),
                              ("fieldplan",fields(),"fn fillplan("),
                              ("flowplan",flow_plan(),"fn frameadvance("),
+                             ("formatappendplan",format_append_plan(),"fn frameadvance("),
+                             ("formatscheduleplan",format_schedule_plan(),"fn frameadvance("),
                              ("identifierplan",identifier_plan(),"# BEGIN GENERATED INSERTPLAN"),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("jsontextplan",json_text_plan(),"fn loanedge("),
@@ -1928,12 +2075,15 @@ def main():
                              ("recordasmplan",record_asm_plan(),"fn rowkeyword("),
                              ("recordencodeplan",record_encode_plan(),"fn rowkeyword("),
                              ("recorddescriptorplan",record_descriptor_plan(),"# BEGIN GENERATED RECORDENCODEPLAN"),
+                             ("recordcirfieldsplan",record_cir_fields_plan(),"# BEGIN GENERATED RECORDDESCRIPTORPLAN"),
+                             ("recordcirvaluesplan",record_cir_values_plan(),"# BEGIN GENERATED RECORDDESCRIPTORPLAN"),
                              ("recordlayoutplan",record_layout_plan(),"fn rowkeyword("),
                              ("recordsignatureplan",record_signature_plan(),"fn rowkeyword("),
                              ("recordvaluesplan",record_values_plan(),"fn rowkeyword("),
                              ("metaplan",metadata(),"fn rowkeyword("),
                              ("nameplan",name_order(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("operationplan",operation_plan(),"# BEGIN GENERATED PARAMPLAN"),
+                             ("numbertextplan",number_text_plan(),"# BEGIN GENERATED OPERATIONPLAN"),
                              ("outputeditplan",output_edit_plan(),"fn packtags("),
                              ("paramplan",parameter_plan(),"fn rowkeyword("),
                              ("payloadplan",payload_plan(),"fn rowkeyword("),
@@ -1951,6 +2101,7 @@ def main():
                              ("sourcenumberplan",source_number_plan(),"fn tokenplan("),
                              ("sourceoperationplan",source_operation_plan(),"fn sourcerow("),
                              ("sourcescanplan",source_scan_plan(),"fn tokenplan("),
+                             ("textbankplan",text_bank_plan(),"fn tokenplan("),
                              ("topologyplan",topology_plan(),"fn walkall(")):
         start=f"# BEGIN GENERATED {name.upper()}\n"
         end=f"# END GENERATED {name.upper()}\n"

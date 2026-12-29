@@ -89,6 +89,16 @@ static int r_extract(struct projection *p,char *text,const struct source_row *ro
 static int r_decode_fields(struct r_layout *r, node type) {
     node fields=member(type,"fields");
     if (!array_node(fields) || !cj_count(fields) || cj_count(fields)>R_FIELDS) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    const struct cj_context *ctx=cj_context(fields);
+    const struct ailig_word_region_v1 grants[]={{fields,3*(size_t)cj_span(fields),8,0},
+        {ctx->strings,ctx->size,1,0},{r,sizeof *r,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,
+        .program_action=150,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+#else
     for (unsigned i=0;i<cj_count(fields);i++) {
         node item=m4_item(fields,i);
         struct r_field *f=&r->fields[r->count++];
@@ -96,6 +106,7 @@ static int r_decode_fields(struct r_layout *r, node type) {
             !m4_copy(f->type,8,str_field(member(item,"type"),"name"))) return 0;
     }
     return 1;
+#endif
 }
 
 static int r_decode(struct projection *p, node root) {
@@ -110,6 +121,17 @@ static int r_decode(struct projection *p, node root) {
     node block=m4_item(member(m4_item(member(root,"bodies"),0),"blocks"),0);
     node ops=member(block,"operations");
     if (!m4_copy(p->param,32,str_field(m4_item(member(block,"parameters"),0),"name"))) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    if (!array_node(ops) || !cj_span(ops)) return 0;
+    const struct cj_context *ctx=cj_context(ops);
+    const struct ailig_word_region_v1 grants[]={{ops,3*(size_t)cj_span(ops),8,0},
+        {ctx->strings,ctx->size,1,0},{p,sizeof *p,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,
+        .program_action=151,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+#else
     for (unsigned i=0;i<p->in.count;i++)
         if (!m4_copy(p->in.fields[i].value,32,str_field(m4_item(ops,i),"id"))) return 0;
     node make=m4_item(ops,p->in.count);
@@ -119,6 +141,7 @@ static int r_decode(struct projection *p, node root) {
         if (scan_fields(s,"%31[a-z0-9_]",p->out.fields[i].value)!=1) return 0;
     }
     return 1;
+#endif
 }
 
 #ifndef AILIG_NATIVE_TEMP

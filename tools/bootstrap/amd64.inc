@@ -35,19 +35,8 @@ enum { AMD64_REGISTER_BASE=39, AMD64_FORMAT_COUNT=45, AMD64_TEXT_CAP=129 };
 
 static const char *amd64_text(unsigned id,char text[AMD64_TEXT_CAP]) {
 #ifdef AILIG_NATIVE_TEMP
-    size_t n=0;
     if (id>=AMD64_FORMAT_COUNT) return NULL;
-    for (unsigned i=0;i<16;i++) {
-        uint64_t word=ailig_module_main(727,id,i);
-        if (!word) break;
-        for (unsigned j=0;j<8;j++) {
-            unsigned char byte=(unsigned char)(word>>(8*j));
-            if (!byte) { text[n]=0; return n ? text : NULL; }
-            text[n++]=(char)byte;
-        }
-    }
-    text[n]=0;
-    return n ? text : NULL;
+    return native_text_bank(727,id,text,AMD64_TEXT_CAP);
 #else
     (void)text;
     #include "amd64_formats.h"

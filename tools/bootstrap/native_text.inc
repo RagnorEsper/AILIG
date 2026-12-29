@@ -45,74 +45,106 @@ static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) 
     }
 }
 
+/* The C adapter is limited to binding the native varargs ABI. Parsing,
+   bank expansion, number grouping and clipping are word-machine plans. */
+static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch (action) {
+    case 24: case 111: case 145: case 146: case 148: case 149:
+        return ailig_graph_main(action,a,b,c);
+    case 335: case 343: case 367: case 527:
+        return ailig_module_main(action,a,b);
+    case 147:
+        if (a==471 || a==511 || a==727) return ailig_module_main(a,b,c);
+        return 0;
+    default: return UINT64_MAX;
+    }
+}
+
 static int write_part(char *dst,size_t cap,size_t *len,const char *s,size_t n) {
-    /* The contract of render_args is bounded by INT32_MAX. AILIG chooses
-       the committed logical length and physically writable payload. */
-    if (*len>UINT32_MAX || cap>UINT32_MAX) return 0;
-    uint64_t plan=ailig_module_main(527,((uint64_t)cap<<32)|*len,n);
-    if (plan==UINT64_MAX) return 0;
-    size_t copy=plan>>32;
-    if (copy) memcpy(dst+*len,s,copy);
-    *len=(uint32_t)plan;
+    const struct ailig_word_region_v1 grants[]={{s,n,1,0},{dst,cap,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={*len},.regions=grants,.region_count=3,
+        .fuel=64+(uint64_t)n,.program_action=149,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
+    if (got.status || !got.value || got.value>INT32_MAX+UINT64_C(1)) return 0;
+    *len=(size_t)got.value-1;
     return 1;
 }
 
-/* Read at most nine bytes, stopping at the template terminator. The low
-   byte of each plan is the number of bytes consumed after the percent. */
-static uint64_t format_plan(const char *fmt,unsigned action) {
-    uint64_t key=0;
-    size_t i=0;
-    for (;i<8 && fmt[i];i++) key|=(uint64_t)(unsigned char)fmt[i]<<(8*i);
-    return ailig_module_main(action,key,i==8?(unsigned char)fmt[8]:0);
+static const char *native_text_bank(unsigned bank,unsigned id,char *dst,size_t cap) {
+    const struct ailig_word_region_v1 grants[]={{dst,cap,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={bank,id},.regions=grants,.region_count=2,
+        .fuel=64+16*(uint64_t)cap,.program_action=146,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value && got.value<=cap ? dst : NULL;
 }
 
-static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
+enum { NATIVE_FORMAT_MAX=512 };
+struct format_schedule {
+    uint64_t words[3*NATIVE_FORMAT_MAX];
+    size_t used;
+};
+static int prepare_format(const char *fmt,struct format_schedule *schedule) {
+    size_t n=strlen(fmt);
+    if (n>NATIVE_FORMAT_MAX) return 0;
+    const struct ailig_word_region_v1 grants[]={{fmt,n,1,0},
+        {schedule->words,sizeof schedule->words/sizeof *schedule->words,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        .fuel=64+64*(uint64_t)n,.program_action=145,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    if (got.status || !got.value || got.value>grants[1].count+1 || (got.value-1)%3) return 0;
+    schedule->used=(size_t)got.value-1;
+    return 1;
+}
+
+static size_t number_text(char bytes[24],uint64_t number,unsigned base,unsigned width) {
+    const struct ailig_word_region_v1 grants[]={{bytes,24,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={number,base,width},.regions=grants,.region_count=2,
+        .fuel=512,.program_action=148,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value && got.value<=25 ? (size_t)got.value-1 : 0;
+}
+
+static int render_scheduled(char *dst,size_t cap,const char *fmt,
+                            const struct format_schedule *schedule,va_list args) {
     size_t len=0;
-    while (*fmt) {
-        const char *start=fmt;
-        while (*fmt && *fmt!='%') fmt++;
-        if (!write_part(dst,cap,&len,start,(size_t)(fmt-start))) return -1;
-        if (!*fmt) break;
-        fmt++;
-        uint64_t plan=format_plan(fmt,367);
-        if (!plan) return -1;
-        unsigned kind=(plan>>8)&255;
-        fmt+=plan&255;
+    for (size_t i=0;i<schedule->used;i+=3) {
+        uint64_t request=schedule->words[i];
+        if (!request) {
+            if (!write_part(dst,cap,&len,fmt+schedule->words[i+1],schedule->words[i+2])) return -1;
+            continue;
+        }
+        unsigned kind=(request>>8)&255;
         if (kind==1) {
             if (!write_part(dst,cap,&len,"%",1)) return -1;
-            continue;
-        }
-        if (kind==2 || kind==3) {
+        } else if (kind==2 || kind==3) {
             int limit=kind==3?va_arg(args,int):-1;
             const char *s=va_arg(args,const char *);
-            size_t n=0;
+            size_t n;
             if (limit<0) n=strlen(s);
-            else while (n<(size_t)limit && s[n]) n++;
+            else {
+                const char *end=limit ? memchr(s,0,(size_t)limit) : s;
+                n=end ? (size_t)(end-s) : (size_t)limit;
+            }
             if (!write_part(dst,cap,&len,s,n)) return -1;
-            continue;
-        }
-        if (kind!=4 && kind!=5) return -1;
-        unsigned base=(plan>>16)&255, width=plan>>24;
-        uint64_t n=kind==5?va_arg(args,unsigned long long):va_arg(args,unsigned);
-        /* At most three little-endian groups for an unsigned 64-bit value.
-           AILIG pads every non-leading group to eight digits. */
-        uint64_t groups[3];
-        size_t first=3;
-        do {
-            uint64_t mode=base|((uint64_t)width<<8);
-            groups[--first]=ailig_module_main(335,n,mode);
-            n=ailig_module_main(343,n,base);
-            width=0;
-        } while (n && first);
-        if (n) return -1;
-        for (size_t i=first;i<3;i++) {
-            const char *part=(const char *)&groups[i];
-            const char *end=memchr(part,0,8);
-            if (!write_part(dst,cap,&len,part,end?(size_t)(end-part):8)) return -1;
-        }
+        } else if (kind==4 || kind==5) {
+            uint64_t number=kind==5?va_arg(args,unsigned long long):va_arg(args,unsigned);
+            char bytes[24];
+            size_t n=number_text(bytes,number,(request>>16)&255,(unsigned)(request>>24));
+            if (!n || !write_part(dst,cap,&len,bytes,n)) return -1;
+        } else return -1;
     }
     if (cap) dst[len<cap?len:cap-1]=0;
     return (int)len;
+}
+
+static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
+    struct format_schedule schedule;
+    if (!prepare_format(fmt,&schedule)) return -1;
+    return render_scheduled(dst,cap,fmt,&schedule,args);
 }
 
 static int render(char *dst,size_t cap,const char *fmt,...) {
