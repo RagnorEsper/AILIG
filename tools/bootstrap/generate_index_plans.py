@@ -12,7 +12,10 @@ class Plan:
         self.code=[]; self.labels={}
     def op(self,op,d=0,a=0,b=0,c=0,imm=0,note=""):
         self.code.append((op,d,a,b,c,imm,note or f"op{op} d{d} a{a} b{b} imm={imm}"))
-    def mark(self,name): self.labels[name]=len(self.code)
+    def mark(self,name):
+        if name in self.labels:
+            raise ValueError("duplicate plan label: "+name)
+        self.labels[name]=len(self.code)
     def set(self,d,n): self.op(1,d,imm=n)
     def mov(self,d,a): self.op(2,d,a)
     def add(self,d,a,b): self.op(3,d,a,b)
@@ -3430,6 +3433,276 @@ def memory_cir_route():
     return p
 
 
+def memory_operations_decode():
+    # Whole operation-array projection into private zeroed m4_op rows.
+    # Region 5 carries mode, literal-effect count, then packed requests
+    # (low32 relative literal node, high32 descriptor offset + effect ID).
+    # Numeric materialization remains a separately bounded AILIG effect.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,base,z,one,outer,scratch=range(16)
+    # Bank offsets generated together with the host literal bank.
+    # id, op, inputs, callee, storage, literal, heap, const.value, mem.alloc, call.memory
+    keys={};offset=0
+    for key in ("id","op","inputs","callee","storage","literal","heap","const.value","mem.alloc","call.memory"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key,name,missing="bad"):
+        memory_member(p,name,keys[key],missing,obj,end,k,bound,at,text,tmp,event,total,z,one)
+    def copy_text(dest,width):
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"bad")
+        p.inc(at,at);p.read(tmp,at,0);p.shr(k,tmp,32);p.ne(k,one,"bad")
+        p.mask(k,tmp,0xffffffff);p.set(tmp,3);p.lt(k,tmp,"bad");p.inc(k,k,-2)
+        p.set(tmp,width);p.lt(k,tmp,dest+"copy");p.jmp("bad")
+        p.mark(dest+"copy");p.inc(bound,base,{"id":0,"opcode":64,"callee":328}[dest])
+        p.op(24,a=text,b=bound,c=k,imm=0x41);p.add(bound,bound,k);p.write(bound,z,4)
+    def match(key,target):
+        p.set(tmp,keys[key]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,target)
+    p.set(z,0);p.set(one,1)
+    p.count(tmp,5);p.set(k,258);p.ne(tmp,k,"bad")
+    p.read(tmp,z,5);p.set(k,4);p.lt(k,tmp,"bad");p.read(tmp,one,5);p.ne(tmp,z,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff)
+    p.set(tmp,256);p.lt(tmp,outer,"bad");p.set(tmp,440);p.rule(tmp,outer,tmp,111);p.count(at,4);p.ne(tmp,at,"bad")
+    p.set(item,1);p.set(base,0)
+    p.mark("operation");p.eq(outer,z,"done");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item);member("id","id");copy_text("id",64)
+    p.mov(obj,item);member("op","opcode");copy_text("opcode",24)
+    p.read(scratch,z,5);p.set(tmp,4);p.eq(scratch,tmp,"borrowed")
+    p.mask(tmp,scratch,1);p.eq(tmp,z,"array_check");match("const.value","scalar_literal")
+    p.mark("array_check");p.mask(tmp,scratch,2);p.eq(tmp,z,"normal");match("mem.alloc","array_literal");p.jmp("normal")
+    p.mark("borrowed");match("const.value","scalar_literal");match("mem.alloc","heap");match("call.memory","callee");p.jmp("normal")
+    p.mark("heap");p.mov(obj,item);member("storage","storage","normal")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"normal")
+    p.set(tmp,keys["heap"]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.ne(event,one,"normal")
+    p.inc(tmp,base,428);p.op(22,a=tmp,b=one,imm=4);p.jmp("normal")
+    p.mark("callee");p.mov(obj,item);member("callee","callee");copy_text("callee",64);p.jmp("normal")
+    p.mark("scalar_literal");p.set(scratch,1);p.jmp("literal")
+    p.mark("array_literal");p.set(scratch,2)
+    p.mark("literal")
+    # Insert effect kind into private descriptor offset before lookup;
+    # scratch is not clobbered by member lookup.
+    p.mov(obj,item);member("inputs","literalinputs")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff);p.read(tmp,text,2)
+    p.set(event,91);p.ne(tmp,event,"bad");p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32)
+    p.set(bound,2);p.lt(tmp,bound,"bad");p.inc(at,at);p.read(tmp,at,0);p.mask(tmp,tmp,0xffffffff);p.ne(tmp,one,"bad")
+    p.inc(obj,obj);member("literal","literalvalue")
+    p.add(tmp,base,scratch);p.rule(event,obj,tmp,24);p.read(k,one,5)
+    p.set(tmp,256);p.lt(k,tmp,"effect");p.jmp("bad")
+    p.mark("effect");p.inc(tmp,k,2);p.write(tmp,event,5);p.inc(k,k);p.write(one,k,5);p.jmp("next")
+    p.mark("normal");p.mov(obj,item);member("inputs","normalinputs")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff);p.read(tmp,text,2)
+    p.set(event,91);p.ne(tmp,event,"bad")
+    p.inc(at,at);p.read(bound,at,0);p.shr(bound,bound,32);p.add(bound,obj,bound);p.lt(end,bound,"bad")
+    p.inc(at,at);p.read(total,at,0);p.mask(total,total,0xffffffff);p.eq(total,z,"bad")
+    p.read(tmp,z,5);p.set(k,4);p.eq(tmp,k,"three");p.set(k,2);p.jmp("arity")
+    p.mark("three");p.set(k,3)
+    p.mark("arity");p.lt(k,total,"bad")
+    p.inc(k,obj);p.inc(scratch,base,88)
+    p.mark("arg");p.eq(total,z,"argend");p.lt(k,bound,"argextent");p.jmp("bad")
+    p.mark("argextent");p.times3(at,k,tmp);p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32)
+    p.set(event,7);p.ne(tmp,event,"bad");p.sub(tmp,bound,k);p.lt(tmp,event,"bad")
+    p.inc(tmp,k,4);p.times3(at,tmp,event);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"bad")
+    p.inc(at,at);p.read(tmp,at,0);p.shr(event,tmp,32);p.ne(event,one,"bad")
+    p.mask(tmp,tmp,0xffffffff);p.set(event,3);p.lt(tmp,event,"bad");p.inc(tmp,tmp,-2)
+    p.set(event,80);p.lt(tmp,event,"argcopy");p.jmp("bad")
+    p.mark("argcopy");p.op(24,a=text,b=scratch,c=tmp,imm=0x41);p.add(event,scratch,tmp);p.write(event,z,4)
+    p.inc(scratch,scratch,80);p.inc(k,k,7);p.inc(total,total,-1);p.jmp("arg")
+    p.mark("argend");p.ne(k,bound,"bad")
+    p.mark("next");p.mov(item,end);p.inc(base,base,440);p.inc(outer,outer,-1);p.jmp("operation")
+    p.mark("done");p.ne(item,span,"bad");p.set(tmp,2);p.read(tmp,tmp,0);p.mask(tmp,tmp,0xffffffff);p.inc(tmp,tmp);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_function_lookup(result=False):
+    # Shared descriptor scan. Input mode selects function-row name→hash
+    # (return relative hash node +1) or hash→result tag. Last matching
+    # valid row wins as in the portable reference; canonical validation
+    # rejects ambiguous/duplicate definitions before emission.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,found,z,one,outer,*_=range(16)
+    keys={};offset=0
+    for key in ("name","type_sha256","type","result","kind","reference","u64"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key,name,missing="next"):
+        memory_member(p,name,keys[key],missing,obj,end,k,bound,at,text,tmp,event,total,z,one)
+    def text_at():
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.set(z,0);p.set(one,1);p.set(found,0)
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff);p.set(item,1)
+    p.mark("row");p.eq(outer,z,"done");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item);member("type_sha256" if result else "name","key");text_at()
+    p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
+    p.mov(obj,item)
+    if result:
+        member("type","type");member("result","result")
+        # Preserve the result object in found? Use spare register 15.
+        p.mov(15,obj);member("kind","kind","name");text_at()
+        p.set(tmp,keys["reference"]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"ref")
+        p.mark("name");p.mov(obj,15);member("name","name","unrecognized");text_at()
+        p.set(tmp,keys["u64"]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"num")
+        p.mark("unrecognized");p.set(found,0);p.jmp("next")
+        p.mark("ref");p.set(found,2);p.jmp("next")
+        p.mark("num");p.set(found,1)
+    else:
+        member("type_sha256","hash");text_at();p.inc(found,obj)
+    p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("row")
+    p.mark("done");p.ne(item,span,"bad");p.halt(found)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_type_catalogue():
+    # Mode 0 scalar memory, 1 flat record, 2 borrowed memory.
+    # state: mode, bit flags(array/unit/bool), function node+1,
+    # reference length count, up to six length-node indices+1.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,scratch=range(16)
+    keys={};offset=0
+    for key in ("type","kind","name","function","array","reference","target","length","unit","bool"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key,name,missing="next"):
+        memory_member(p,name,keys[key],missing,obj,end,k,bound,at,text,tmp,event,total,z,one)
+    def text_at(missing):
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,missing)
+    def match(key,target):
+        p.set(tmp,keys[key]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,target)
+    def flag(value):
+        p.read(tmp,one,4);p.set(event,value);p.rule(tmp,tmp,event,132);p.write(one,tmp,4)
+    p.set(z,0);p.set(one,1);p.count(tmp,4);p.set(k,10);p.ne(tmp,k,"bad")
+    p.read(scratch,z,4);p.set(tmp,2);p.lt(tmp,scratch,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff)
+    p.eq(scratch,tmp,"start");p.set(tmp,6);p.add(tmp,tmp,scratch);p.lt(tmp,outer,"bad")
+    p.mark("start");p.set(item,1)
+    p.mark("row");p.eq(outer,z,"done");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item);member("type","type");p.mov(candidate,obj)
+    p.set(tmp,2);p.eq(scratch,tmp,"name")
+    member("kind","kind","name");text_at("name");match("function","function")
+    p.ne(scratch,z,"next");match("array","array");match("reference","ref");p.jmp("name")
+    p.mark("function");p.set(tmp,2);p.inc(event,candidate);p.write(tmp,event,4);p.jmp("next")
+    p.mark("array");flag(1);p.jmp("next")
+    p.mark("ref");p.mov(obj,candidate);member("target","target");member("length","length")
+    p.set(tmp,3);p.read(k,tmp,4);p.set(event,6);p.lt(k,event,"length_store");p.jmp("bad")
+    p.mark("length_store");p.inc(event,obj);p.inc(bound,k,4);p.write(bound,event,4);p.inc(k,k);p.write(tmp,k,4);p.jmp("next")
+    p.mark("name");p.mov(obj,candidate);member("name","name");text_at("next");match("unit","unit")
+    p.set(tmp,2);p.ne(scratch,tmp,"next");match("bool","bool");p.jmp("next")
+    p.mark("unit");flag(2);p.jmp("next")
+    p.mark("bool");flag(4)
+    p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("row")
+    p.mark("done");p.ne(item,span,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_function_layout():
+    # Scalar memory function descriptor: result width, parameter class,
+    # slice/byte flags. Output four fixed u64 values, no host string tests.
+    p=Plan()
+    span,obj,k,bound,at,text,tmp,event,total,candidate,target,z,one,parameter,bytes_,scratch=range(16)
+    keys={};offset=0
+    for key in ("result","name","u64","u32","u8","parameters","kind","slice","element","reference","target","array"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key,name,missing):
+        memory_member(p,name,keys[key],missing,obj,span,k,bound,at,text,tmp,event,total,z,one)
+    def text_at(missing):
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,missing)
+    def match(key,dest):
+        p.set(tmp,keys[key]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,dest)
+    p.set(z,0);p.set(one,1);p.count(tmp,4);p.set(k,4);p.ne(tmp,k,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(obj,0);member("result","result","parameter");member("name","resultname","parameter");text_at("parameter")
+    match("u64","width8");match("u32","width4");match("u8","width1");p.jmp("parameter")
+    p.mark("width8");p.set(tmp,8);p.jmp("width")
+    p.mark("width4");p.set(tmp,4);p.jmp("width")
+    p.mark("width1");p.set(tmp,1)
+    p.mark("width");p.write(z,tmp,4)
+    p.mark("parameter");p.set(parameter,1);p.set(bytes_,0);p.set(obj,0);member("parameters","parameters","finish")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff);p.read(tmp,text,2);p.set(event,91);p.ne(tmp,event,"finish")
+    p.inc(at,at,2);p.read(tmp,at,0);p.mask(tmp,tmp,0xffffffff);p.eq(tmp,z,"finish")
+    p.inc(obj,obj);p.mov(candidate,obj)
+    member("kind","kind","target");text_at("target");match("slice","slice");match("reference","ref");p.jmp("target")
+    p.mark("slice");p.mov(obj,candidate);member("element","element","target");member("name","elementname","target");text_at("target")
+    match("u8","span");p.jmp("target")
+    p.mark("span");p.set(parameter,5);p.set(bytes_,1);p.set(tmp,2);p.write(tmp,one,4);p.jmp("finish")
+    p.mark("ref");p.set(parameter,2)
+    p.mark("target");p.mov(obj,candidate);member("target","target","finish");p.mov(target,obj)
+    p.set(tmp,2);p.ne(parameter,tmp,"bytes")
+    member("kind","targetkind","bytes");text_at("bytes");match("array","buffer");p.jmp("bytes")
+    p.mark("buffer");p.set(parameter,5)
+    p.mark("bytes");p.mov(obj,target);member("element","targetelement","finish");member("name","targetelementname","finish");text_at("finish")
+    match("u8","byteflag");p.jmp("finish")
+    p.mark("byteflag");p.set(bytes_,1)
+    p.mark("finish");p.write(one,parameter,4);p.set(tmp,3);p.write(tmp,bytes_,4);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_terminator_decode():
+    # Regions 4=result, 5=condition, 6=two private borrowed_edge rows.
+    # Result 1 return, 2 jump, 3 branch. Target/arguments use one common
+    # bounded materialization loop, with true edge before false.
+    p=Plan()
+    span,obj,k,bound,at,text,tmp,event,total,base,z,one,stage,edge,unused1,unused2=range(16)
+    keys={};offset=0
+    for key in ("kind","return","jump","branch","value","source","condition","target","arguments","true_target","true_arguments","false_target","false_arguments"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key,name):
+        memory_member(p,name,keys[key],"bad",obj,span,k,bound,at,text,tmp,event,total,z,one)
+    def text_at():
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"bad")
+    def match(key,target):
+        p.set(tmp,keys[key]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,target)
+    def copy(name,maximum,destination,region):
+        text_at();p.inc(at,at);p.read(tmp,at,0);p.shr(k,tmp,32);p.ne(k,one,"bad")
+        p.mask(k,tmp,0xffffffff);p.set(tmp,3);p.lt(k,tmp,"bad");p.inc(k,k,-2)
+        p.set(tmp,maximum);p.lt(k,tmp,name+"copy");p.jmp("bad")
+        p.mark(name+"copy");p.op(24,a=text,b=destination,c=k,imm=(region<<4)|1)
+        p.add(tmp,destination,k);p.write(tmp,z,region)
+    p.set(z,0);p.set(one,1);p.set(base,0)
+    for region,size in ((4,80),(5,80),(6,648)):
+        p.count(tmp,region);p.set(k,size);p.ne(tmp,k,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(obj,0);member("kind","kind");text_at();match("return","return");match("jump","jump");match("branch","branch");p.jmp("bad")
+    p.mark("return");p.set(obj,0);member("value","value");member("source","returnsource");copy("result",80,z,4);p.halt(one)
+    p.mark("jump");p.set(stage,1);p.set(obj,0);member("target","jump_target");p.jmp("targetproject")
+    p.mark("branch");p.set(obj,0);member("condition","condition");member("source","conditionsource");copy("condition",80,z,5)
+    p.set(stage,2);p.set(obj,0);member("true_target","true_target");p.jmp("targetproject")
+    p.mark("false_target");p.set(stage,3);p.set(base,324);p.set(obj,0);member("false_target","false_target")
+    p.mark("targetproject");copy("target",64,base,6);p.set(obj,0)
+    p.eq(stage,one,"jump_args");p.set(tmp,2);p.eq(stage,tmp,"true_args")
+    member("false_arguments","false_args");p.jmp("args")
+    p.mark("jump_args");member("arguments","jump_args");p.jmp("args")
+    p.mark("true_args");member("true_arguments","true_args")
+    p.mark("args")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff);p.read(tmp,text,2)
+    p.set(event,91);p.ne(tmp,event,"bad")
+    p.inc(at,at);p.read(bound,at,0);p.shr(bound,bound,32);p.add(bound,obj,bound);p.lt(span,bound,"bad")
+    p.inc(at,at);p.read(total,at,0);p.mask(total,total,0xffffffff)
+    p.set(tmp,3);p.lt(tmp,total,"bad");p.inc(tmp,base,304);p.op(22,a=tmp,b=total,imm=6)
+    p.inc(k,obj);p.inc(edge,base,64)
+    p.mark("arg");p.eq(total,z,"argend");p.lt(k,bound,"argextent");p.jmp("bad")
+    p.mark("argextent");p.times3(at,k,tmp);p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32)
+    p.set(event,5);p.ne(tmp,event,"bad");p.sub(tmp,bound,k);p.lt(tmp,event,"bad")
+    p.inc(tmp,k,2);p.times3(at,tmp,event);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"bad")
+    p.inc(at,at);p.read(tmp,at,0);p.shr(event,tmp,32);p.ne(event,one,"bad")
+    p.mask(tmp,tmp,0xffffffff);p.set(event,3);p.lt(tmp,event,"bad");p.inc(tmp,tmp,-2)
+    p.set(event,80);p.lt(tmp,event,"argcopy");p.jmp("bad")
+    p.mark("argcopy");p.op(24,a=text,b=edge,c=tmp,imm=0x61);p.add(event,edge,tmp);p.write(event,z,6)
+    p.inc(edge,edge,80);p.inc(k,k,5);p.inc(total,total,-1);p.jmp("arg")
+    p.mark("argend");p.ne(k,bound,"bad");p.set(tmp,2);p.eq(stage,tmp,"false_target")
+    p.eq(stage,one,"jump_done");p.set(tmp,3);p.halt(tmp)
+    p.mark("jump_done");p.set(tmp,2);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3531,6 +3804,12 @@ def main():
         ("freestandingcontrol",freestanding_control_plan()),
         ("memoryhashresolver",memory_hash_resolver()),
         ("memorycirroute",memory_cir_route()),
+        ("memoryoperationsdecode",memory_operations_decode()),
+        ("memoryfunctionlookup",memory_function_lookup()),
+        ("memoryfunctionresult",memory_function_lookup(True)),
+        ("memorytypecatalogue",memory_type_catalogue()),
+        ("memoryfunctionlayout",memory_function_layout()),
+        ("memoryterminatordecode",memory_terminator_decode()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

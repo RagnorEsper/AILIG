@@ -14,7 +14,7 @@ test "$(cat "$inputs/package.sha256")" = a05e6f03120328b1a7595fcf3bff577662966e3
 (cd "$inputs" && sha256sum -c SHA256SUMS)
 sha256sum -c "$inputs/sources.sha256"
 host=tools/bootstrap
-components="lexeme declaration value flow graph graphplans layoutplans controlplans module"
+components="lexeme declaration value flow graph graphplans layoutplans controlplans decodeplans module"
 mkdir "$root/stage1" "$root/tmp"
 export TMPDIR=$root/tmp
 for name in $components; do

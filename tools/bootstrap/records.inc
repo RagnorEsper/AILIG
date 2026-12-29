@@ -112,10 +112,16 @@ static int r_decode_fields(struct r_layout *r, node type) {
 static int r_decode(struct projection *p, node root) {
     node api=member(root,"interface"), types=member(api,"types"), fn=NULL;
     if (!array_node(types) || cj_count(types)>7 || !m4_copy(p->module,64,str_field(api,"module"))) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t state[10]={0};
+    if (!memory_catalogue(types,1,state) || !state[2] || state[2]>cj_span(types)) return 0;
+    fn=types+state[2]-1;
+#else
     for (unsigned i=0;i<cj_count(types);i++) {
         node type=member(m4_item(types,i),"type");
         if (!strcmp(str_field(type,"kind"),"function")) fn=type;
     }
+#endif
     if (!r_decode_fields(&p->in,m4_item(member(fn,"parameters"),0)) ||
         !r_decode_fields(&p->out,member(fn,"result"))) return 0;
     node block=m4_item(member(m4_item(member(root,"bodies"),0),"blocks"),0);

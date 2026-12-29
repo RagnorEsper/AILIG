@@ -1617,3 +1617,29 @@ escalar; consolidar donos e publicação sem esconder C em wrappers.
 Continuam `layout_freestanding_source`, `layout_process_cir` e
 `layout_validate_tokens` na ligação sem scopes.c. Não há fechamento
 do M10, gate integral da revisão nem reprodução independente de terceiros.
+
+## M10 — projeção nativa de operações, assinaturas e terminadores
+
+Seis seletores AILIG passam a materializar diretamente operações (195),
+busca de função e tipo de retorno (196–197), catálogo de tipos (198),
+layout da assinatura (200) e terminadores (201). A travessia imutável
+desses descritores deixa o caminho C nativo; o adaptador ainda concede
+regiões, liga efeitos numéricos e publica os resultados após sucesso.
+A referência portátil permanece independente. A quarta partição,
+`bootstrap/decodeplans.ailig` (398.227 bytes), separa o novo conteúdo sem
+alterar os 110 seletores anteriores. O gerador agora rejeita rótulos
+duplicados (corrigido um salto de projeção de terminador).
+
+Stage1 isolado: dez módulos válidos e um ciclo rejeitado; M4/M9 com CIR
+e assembly idênticos; 27 novos oráculos de decodificação, 130 comparações
+CLI, 37 rejeições semânticas reassinadas, 640 CIR malformados,
+composição, falhas de alocação e roteamento de seletores passaram.
+Evidência: `bootstrap/native-memory-decode.txt`. Sem benchmarks.
+
+Continuam as três importações diretas do host C:
+`layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens`. Próxima frente: materializar corpos/blocos
+e respectivas capacidades/efeitos, avançar sobre extração de fonte,
+semântica/emissão e ciclo de vida de layout escalar. Não substituir
+implementações C por meros wrappers. O gate integral desta revisão e a
+reprodução independente por terceiros seguem requisitos de fechamento.

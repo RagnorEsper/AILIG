@@ -1585,6 +1585,96 @@ static int borrowed_descriptor_route_oracles(void) {
     return 1;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Direct projection oracles: no canonical re-encoder can hide a
+   missing/incorrect decoded field. */
+static int memory_decode_oracles(void) {
+    static const char *const valid[]={
+        "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"value\",\"source\":\"p:param\",\"type_sha256\":\"x\"}],\"op\":\"mem.load\"}]",
+        "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"literal\",\"literal\":18446744073709551615,\"type_sha256\":\"x\"}],\"op\":\"const.value\"}]",
+        "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"literal\",\"literal\":[3,18446744073709551615],\"type_sha256\":\"x\"}],\"op\":\"mem.alloc\"}]",
+        "[{\"callee\":\"helper\",\"id\":\"a\",\"inputs\":[{\"kind\":\"value\",\"source\":\"p:param\",\"type_sha256\":\"x\"},{\"kind\":\"value\",\"source\":\"q:param\",\"type_sha256\":\"x\"},{\"kind\":\"value\",\"source\":\"r:param\",\"type_sha256\":\"x\"}],\"op\":\"call.memory\"},{\"id\":\"b\",\"inputs\":[{\"kind\":\"value\",\"source\":\"a:value\",\"type_sha256\":\"x\"}],\"op\":\"mem.alloc\",\"storage\":\"heap\"}]",
+        "[]"
+    };
+    const unsigned modes[]={0,1,2,4,4};
+    for(size_t i=0;i<sizeof valid/sizeof *valid;i++) {
+        struct cj_parser p={.src=valid[i],.size=strlen(valid[i])};
+        struct m4 *m=calloc(1,sizeof *m);if(!m)return 0;m->length=2;
+        int ok=cj_parse(&p,0) && m4_decode_operations(m,p.nodes,modes[i]);
+        if(ok) {
+            if(i==0) ok=m->count==1 && !strcmp(m->ops[0].id,"a") && !strcmp(m->ops[0].x,"p:param") && !strcmp(m->ops[0].opcode,"mem.load");
+            if(i==1) ok=m->count==1 && m->ops[0].value==UINT64_MAX && !m->ops[0].x[0];
+            if(i==2) ok=m->count==1 && m->literal[0]==3 && m->literal[1]==UINT64_MAX;
+            if(i==3) ok=m->count==2 && !strcmp(m->ops[0].callee,"helper") && !strcmp(m->ops[0].z,"r:param") &&
+                !strcmp(m->ops[1].id,"b") && m->ops[1].heap==1 && !strcmp(m->ops[1].x,"a:value");
+            if(i==4) ok=!m->count;
+        }
+        cj_release_nodes(&p);free(m);
+        if(!ok) {fprintf(stderr,"memory operation oracle %zu failed\n",i);return 0;}
+    }
+    static const char *const invalid[]={
+        "[{\"inputs\":[],\"op\":\"mem.load\"}]",
+        "[{\"id\":\"a\",\"inputs\":[],\"op\":\"mem.load\"}]",
+        "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"literal\",\"literal\":18446744073709551616,\"type_sha256\":\"x\"}],\"op\":\"const.value\"}]",
+        "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"value\",\"source\":\"p:param\",\"type_sha256\":\"x\"}],\"op\":\"call.memory\"}]"
+    };
+    for(size_t i=0;i<sizeof invalid/sizeof *invalid;i++) {
+        struct cj_parser p={.src=invalid[i],.size=strlen(invalid[i])};
+        struct m4 *m=calloc(1,sizeof *m);if(!m)return 0;
+        int ok=cj_parse(&p,0) && !m4_decode_operations(m,p.nodes,i==2?1:4) && !m->count;
+        cj_release_nodes(&p);free(m);if(!ok)return 0;
+    }
+    const char *params[]={"{\"kind\":\"primitive\",\"name\":\"u64\"}",
+        "{\"kind\":\"reference\",\"target\":{\"kind\":\"primitive\",\"name\":\"u64\"}}",
+        "{\"kind\":\"reference\",\"target\":{\"element\":{\"name\":\"u8\"},\"kind\":\"array\",\"length\":4}}",
+        "{\"element\":{\"name\":\"u8\"},\"kind\":\"slice\"}"};
+    const char *result[]={"u64","u32","u8"};
+    const unsigned width[]={8,4,1},tag[]={M4_NUM,M4_REF,M4_BUF,M4_BUF};
+    for(unsigned a=0;a<4;a++) for(unsigned b=0;b<3;b++) {
+        char src[1800];
+        snprintf(src,sizeof src,"{\"functions\":[{\"name\":\"main\",\"type_sha256\":\"sig\"}],\"types\":[{\"type\":{\"kind\":\"function\",\"parameters\":[%s],\"result\":{\"kind\":\"primitive\",\"name\":\"%s\"}},\"type_sha256\":\"sig\"},{\"type\":{\"kind\":\"array\"}},{\"type\":{\"kind\":\"reference\",\"target\":{\"length\":4}}},{\"type\":{\"name\":\"unit\"}},{\"type\":{\"name\":\"bool\"}}]}",params[a],result[b]);
+        struct cj_parser p={.src=src,.size=strlen(src)};
+        if(!cj_parse(&p,0))return 0;
+        node types=member(p.nodes,"types"),funcs=member(p.nodes,"functions");
+        uint64_t state[10]={0},borrowed[10]={0},record[10]={0},len=0,found=memory_function_query(funcs,"main",196);
+        struct m4 *m=calloc(1,sizeof *m);if(!m)return 0;
+        int ok=found && !strcmp(cj_text(funcs+found-1),"sig") && !memory_function_query(funcs,"absent",196) &&
+            memory_function_query(types,"sig",197)==(b==0?M4_NUM:0) &&
+            memory_catalogue(types,0,state) && state[1]==3 && state[2] && state[3]==1 &&
+            cir_literal(types+state[4]-1,T_U32,&len) && len==4 &&
+            memory_catalogue(types,1,record) && record[2]==state[2] &&
+            memory_catalogue(types,2,borrowed) && borrowed[1]==6 &&
+            memory_function_header(m,types+state[2]-1) && m->width==width[b] && m->parameter==tag[a] &&
+            m->span==(a==3) && m->bytes==(a>=2);
+        cj_release_nodes(&p);free(m);
+        if(!ok) {fprintf(stderr,"memory signature/catalogue oracle %u/%u failed\n",a,b);return 0;}
+    }
+    const char *terms[]={
+        "{\"kind\":\"return\",\"value\":{\"source\":\"v:value\"}}",
+        "{\"arguments\":[{\"source\":\"a:param\",\"type_sha256\":\"h\"}],\"kind\":\"jump\",\"target\":\"next\"}",
+        "{\"condition\":{\"source\":\"predicate:value\"},\"false_arguments\":[{\"source\":\"b:param\",\"type_sha256\":\"h\"}],\"false_target\":\"no\",\"kind\":\"branch\",\"true_arguments\":[{\"source\":\"a:param\",\"type_sha256\":\"h\"},{\"source\":\"v:value\",\"type_sha256\":\"h\"}],\"true_target\":\"yes\"}",
+        "{\"arguments\":[],\"kind\":\"jump\",\"target\":\"empty\"}",
+        "{\"kind\":\"return\"}",
+        "{\"arguments\":[{\"source\":\"a:param\"}],\"kind\":\"jump\",\"target\":\"invalid\"}"
+    };
+    unsigned expected[]={1,2,3,2,0,0};
+    for(size_t i=0;i<sizeof terms/sizeof *terms;i++) {
+        struct cj_parser p={.src=terms[i],.size=strlen(terms[i])};
+        char result_value[80]={0},condition[80]={0};struct borrowed_edge edges[2]={0};
+        int ok=cj_parse(&p,0) && memory_decode_terminator(p.nodes,result_value,condition,edges)==expected[i];
+        if(ok && i==0) ok=!strcmp(result_value,"v:value");
+        if(ok && i==1) ok=edges[0].arity==1 && !strcmp(edges[0].target,"next") && !strcmp(edges[0].args[0],"a:param");
+        if(ok && i==2) ok=!strcmp(condition,"predicate:value") && edges[0].arity==2 && edges[1].arity==1 &&
+            !strcmp(edges[0].target,"yes") && !strcmp(edges[1].target,"no") &&
+            !strcmp(edges[0].args[1],"v:value") && !strcmp(edges[1].args[0],"b:param");
+        if(ok && i==3) ok=!edges[0].arity && !strcmp(edges[0].target,"empty");
+        cj_release_nodes(&p);if(!ok){fprintf(stderr,"memory terminator oracle %zu failed\n",i);return 0;}
+    }
+    puts("PASS: 5 whole operation arrays, 4 malformed arrays and 12 independent signature/catalogue layouts, 6 terminator projections");
+    return 1;
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--index-stream")) return index_stream();
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
@@ -1600,6 +1690,9 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
+#ifdef AILIG_NATIVE_TEMP
+    if (!memory_decode_oracles()) return 1;
+#endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
     if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }

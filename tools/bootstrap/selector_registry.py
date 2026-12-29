@@ -112,9 +112,15 @@ SELECTORS = {
     192: "freestandingcontrol",
     193: "memoryhashresolver",
     194: "memorycirroute",
+    195: "memoryoperationsdecode",
+    196: "memoryfunctionlookup",
+    197: "memoryfunctionresult",
+    198: "memorytypecatalogue",
+    200: "memoryfunctionlayout",
+    201: "memoryterminatordecode",
 }
 
-SHARDS = ("graphplans", "layoutplans", "controlplans")
+SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")
 
 def shard(action):
-    return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2]
+    return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3]

@@ -3,7 +3,7 @@
 .globl ailig_graph_main
 .type ailig_graph_main,@function
 ailig_graph_main:
-    cmpq $194, %rdi
+    cmpq $201, %rdi
     ja ailig_graph_core
     leaq .Lgraph_route(%rip), %rax
     movzbl (%rax,%rdi), %eax
@@ -13,6 +13,8 @@ ailig_graph_main:
     je ailig_layoutplans_main
     cmpb $3, %al
     je ailig_controlplans_main
+    cmpb $4, %al
+    je ailig_decodeplans_main
     jmp ailig_graph_core
 .size ailig_graph_main,.-ailig_graph_main
 .section .rodata
@@ -29,5 +31,5 @@ ailig_graph_main:
     .byte 2,2,2,0,2,2,2,2,2,2,2,2,2,2,2,0
     .byte 3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
     .byte 3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
-    .byte 3,3,3
+    .byte 3,3,3,4,4,4,4,0,4,4
 .text
