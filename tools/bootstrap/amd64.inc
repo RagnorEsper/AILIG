@@ -259,9 +259,7 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
 }
 
 static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
-                        struct records *functions, node block, unsigned index) {
-    struct cir_projection fields;
-    if (!project_shape(block,VS_BLOCK,4,&fields)) { out->error=-1; return; }
+                        struct records *functions, struct cir_projection fields, unsigned index) {
     node params=project_at(&fields,2),ops=project_at(&fields,1);
     unsigned offset=ailig_cell32_read(f->base+index,0);
     size_t count=cj_count(params);
@@ -296,24 +294,66 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     }
 }
 
-static void function_amd64(struct json_buf *out, struct cir_check *check, node body,
+/* Build names and frame bases as one private AILIG materialization.
+   Only the existing hash-index publication and grants are host-owned. */
+static int block_frame_index(struct scope *names,const struct cir_array_index *idx,
+                             uint32_t *bases,unsigned *offset) {
+    if (!idx->count || !names || names->used || names->capacity || !bases || idx->width!=4) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    size_t cap=grown(0,idx->count);
+    if (cap<idx->count || cap>MAX_ITEMS) return -2;
+    struct slot *slots=table_new(cap,sizeof(*slots));
+    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
+    if (!slots || !buckets) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -2;
+    }
+    node array=idx->array;
+    const struct cj_context *ctx=cj_context(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {idx->rows,5*idx->count,8,0},{ctx->strings,ctx->size,1,0},{slots,idx->count*sizeof(*slots),1,1},
+        {bases,idx->count,4,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=6,
+        .fuel=128+512*(uint64_t)idx->count,.program_action=170,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
+    struct scope prepared={.used=idx->count,.capacity=cap,.slots=slots,.buckets=buckets};
+    if (got.status || !got.value || got.value>UINT32_MAX+UINT64_C(1) || !scope_rehash(&prepared,buckets,cap)) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -1;
+    }
+    *names=prepared;*offset=(unsigned)(got.value-1);return 1;
+#else
+    unsigned pos=0;
+    for (size_t i=0;i<idx->count;i++) {
+        struct cir_projection row=cir_index_row(idx,i);
+        const char *name=project_string(&row,0);
+        if (scope_put(names,name,strlen(name),i)!=1) return -2;
+        ailig_cell32_write(bases+i,pos);
+        uint64_t next=ailig_module_main(743,pos,cj_count(project_at(&row,2)));
+        if (next==UINT64_MAX) return -1;
+        next=ailig_module_main(743,next,cj_count(project_at(&row,1)));
+        if (next==UINT64_MAX) return -1;
+        pos=(unsigned)next;
+    }
+    *offset=pos;return 1;
+#endif
+}
+
+static void function_amd64(struct json_buf *out, struct cir_check *check, struct cir_projection body,
                            const char *component, unsigned id, const char *exported) {
-    node blocks = member(body,"blocks");
-    const char *entry = str_field(body,"entry_block");
+    node blocks=project_at(&body,0);
+    const char *entry=project_string(&body,2);
     struct records *functions = check->functions;
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
+    if (opened!=1) { out->error=opened==-2?-2:-1;return; }
     struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
                             .base=table_new(cj_count(blocks),sizeof(unsigned))};
     if (!f.names || !f.base) { out->error = -2; goto done; }
     int label=format_amd64(f.symbol,sizeof(f.symbol),30,component,id);
     if (label<0 || (size_t)label>=sizeof f.symbol) { out->error=-1; goto done; }
-    unsigned offset = 0, i = 0;
-    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks)), ++i) {
-        const char *name = str_field(b,"name");
-        if (scope_put(f.names,name,strlen(name),i) != 1) { out->error = -2; goto done; }
-        ailig_cell32_write(f.base+i,offset);
-        if (!advance_amd64(out,&offset,cj_count(member(b,"parameters"))) ||
-            !advance_amd64(out,&offset,cj_count(member(b,"operations")))) goto done;
-    }
+    unsigned offset=0,i=0;
+    int framed=block_frame_index(f.names,&idx,f.base,&offset);
+    if (framed!=1) { out->error=framed;goto done; }
     uint64_t first = scope_get(f.names,entry,strlen(entry));
     if (first == UINT64_MAX) { out->error = -1; goto done; }
     /* The return address consumes eight bytes at entry. Align before calls. */
@@ -338,12 +378,11 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
         if (!advance_amd64(out,&dst,1)) goto done;
     }
     emit_amd64(out,25,f.symbol,(unsigned)first);
-    i = 0;
-    for (node b = blocks + 1; !out->error && b < cj_end(blocks); b = cj_next(b,cj_end(blocks)), ++i) {
+    for (i=0;!out->error && i<idx.count;++i) {
         f.args = scope_new();
         f.values = scope_new();
         if (!f.args || !f.values) out->error = -2;
-        else block_amd64(out,&f,functions,b,i);
+        else block_amd64(out,&f,functions,cir_index_row(&idx,i),i);
         scope_free(f.args);
         scope_free(f.values);
     }
@@ -360,6 +399,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, node b
 done:
     scope_free(f.names);
     temp_release(f.base,cj_count(blocks)*sizeof(*f.base));
+    cir_index_close(&idx);
 }
 
 static int public_amd64(node entries,const char *name) {
@@ -369,8 +409,10 @@ static int public_amd64(node entries,const char *name) {
 }
 
 static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
-    node root = c->root, entries = member(root,"entrypoints"), bodies = member(root,"bodies");
-    const char *module = str_field(member(root,"interface"),"module");
+    struct cir_projection linked,api;
+    if (!project_shape(c->root,VS_LINKED,6,&linked) || !project_shape(project_at(&linked,2),VS_INTERFACE,7,&api)) return -1;
+    node entries=project_at(&linked,1),bodies=project_at(&linked,0);
+    const char *module=project_string(&api,1);
     if (strncmp(module,"bootstrap.",10)) return -1;
     const char *component = module + 10;
     size_t required=0;
@@ -391,11 +433,14 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         ++required;
     }
     if (!required) return -1;
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,bodies,VS_BODY,7,4,1);
+    if (opened!=1) return opened==-2?-2:-1;
     struct json_buf out = output_buffer(assembly);
     emit_amd64(&out,37);
-    unsigned id = 0;
-    for (node b = bodies + 1; !out.error && b < cj_end(bodies); b = cj_next(b,cj_end(bodies)), ++id) {
-        const char *name = str_field(b,"function");
+    for (size_t id=0;!out.error && id<idx.count;id++) {
+        struct cir_projection body=cir_index_row(&idx,id);
+        const char *name=project_string(&body,3);
         char symbol[64] = {0};
         for (unsigned j=0;j<AMD64_EXPORTS;j++) {
             const struct bootstrap_export *e=&exports[j];
@@ -405,8 +450,8 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
                 if (label<0 || (size_t)label>=sizeof symbol) out.error=-1;
             }
         }
-        function_amd64(&out,c,b,component,id,*symbol ? symbol : NULL);
+        function_amd64(&out,c,body,component,(unsigned)id,*symbol ? symbol : NULL);
     }
     output_finish(assembly,&out,out.error);
-    return out.error;
+    cir_index_close(&idx);return out.error;
 }

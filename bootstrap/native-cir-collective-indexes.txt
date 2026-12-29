@@ -1,0 +1,34 @@
+M10 — collective CIR indexes, block frame and export selection (2026-12-29)
+Baseline PR 67 commit 8b38e3775376ee4fd53c684c1b465d0d55f0faf4.
+169: exact homogeneous object array projection into dense relative
+node indexes, structural schema, span, strict ordering and optional
+identifier validation. Type, function, body and block consumers use
+published rows instead of their own native traversal/projection.
+170: private dense name slots and checked cumulative AMD64 frame bases;
+the host publishes the existing AILIG rehash index after successful build.
+171: ordered entrypoint selection, export flag policy and exact exhaustion.
+Retains the prior rule that an exported declaration may be unselected.
+Digest/record publication, allocation and semantic effect dispatch
+remain host-coordinated. Portable reference paths retained.
+Largest shard 650985 bytes; 397591 bytes headroom.
+Evidence:
+- Both modes: 9 schema/order cases, 2 frame schedules (including 128
+  blocks, destination guard), 8 export list schedules.
+- 84 previous selectors, 6893 matching words/boundary PCs, 451 routes.
+- Runtime, composition, M4/M9, 130 CLI comparisons, 32 re-signed
+  semantic rejections and 640 malformed CIR differential cases passed.
+- Eight-argument scalar call/branch assembly unchanged. Fault injection:
+  native 106 owned/102 borrowed, portable 102 owned/98 borrowed;
+  token layout 180 native/172 portable.
+- Fixed mutable-worktree interference: prior revision stage3 produced
+  a different layoutplans CIR while the source tree was being changed.
+  It cannot establish a same-input divergence. New snapshot_sources.sh
+  copies the bootstrap source closure and verifies SHA256 before/after;
+  from_m9.sh and rebuild.sh work in isolated copied trees. Isolation test
+  passed; isolated stage1 exactly matches the dev and initial stage1.
+  ELF 09093888d40ad00b630b21996feac01458b093bf85c929b83c5cbf12754e3fd1
+  Object d7033fce70fcb82a20dc441ee67ae5df9f38a6de7aa1ffff09dca24cf786fb5d
+  Eight recognizers accepted, cycle rejected. Full isolated gate pending.
+- Link without scopes.c requires layout_freestanding_source,
+  layout_process_cir, layout_validate_tokens. No host import closed.
+- No benchmarks; third-party reproduction pending.

@@ -8,6 +8,8 @@ test "$#" = 2 || exit 2
 case "$1" in /*) inputs=$1 ;; *) inputs=$PWD/$1 ;; esac
 case "$2" in /*) root=$2 ;; *) root=$PWD/$2 ;; esac
 mkdir "$root"
+sh tools/bootstrap/snapshot_sources.sh "$root/source"
+cd "$root/source"
 test "$(cat "$inputs/package.sha256")" = a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
 (cd "$inputs" && sha256sum -c SHA256SUMS)
 sha256sum -c "$inputs/sources.sha256"

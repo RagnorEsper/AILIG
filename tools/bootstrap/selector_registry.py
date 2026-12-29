@@ -86,6 +86,9 @@ SELECTORS = {
     166: "cirreferencelookupplan",
     167: "cirargumentsplan",
     168: "cirentrysignatureplan",
+    169: "cirobjectarrayplan",
+    170: "cirblockframeplan",
+    171: "cirexportsplan",
 }
 
 SHARDS = ("graphplans", "layoutplans")

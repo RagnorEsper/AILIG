@@ -2557,6 +2557,107 @@ def cir_entry_signature_plan():
     return p
 
 
+def cir_object_array_plan():
+    # Regions: packed array nodes, string arena, exact schema, output
+    # rows (object, absolute field indexes), raw JSON. Optional ordered
+    # string field and identifier validation. No per-object C projection.
+    p=Plan()
+    width,count,order,ident,span,i,item,end,k,pos,actual,event,step,tmp,row,field=range(16)
+    p.set(tmp,1);p.lt(width,tmp,"bad");p.lt(tmp,ident,"bad");p.set(tmp,8);p.lt(tmp,width,"bad")
+    p.lt(width,order,"bad");p.set(tmp,1);p.read(span,tmp,0);p.shr(span,span,32)
+    p.times3(tmp,span,step);p.count(event,0);p.ne(tmp,event,"bad")
+    p.set(tmp,2);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,count,"bad")
+    p.inc(tmp,width);p.rule(event,tmp,count,111);p.count(tmp,3);p.ne(event,tmp,"bad")
+    p.set(i,0);p.set(item,1);p.set(row,0)
+    p.mark("item");p.eq(i,count,"finish_rows");p.lt(item,span,"object");p.jmp("bad")
+    p.mark("object");p.times3(tmp,item,step);p.read(actual,tmp,0);p.mask(actual,actual,0xffffffff)
+    p.read(event,actual,4);p.set(actual,123);p.ne(event,actual,"bad")
+    p.inc(tmp,tmp);p.read(end,tmp,0);p.shr(end,end,32);p.set(actual,0);p.eq(end,actual,"bad")
+    p.add(end,item,end);p.lt(span,end,"bad")
+    p.inc(tmp,tmp);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,width,"bad")
+    p.write(row,item,3);p.inc(row,row);p.inc(k,item);p.set(pos,0);p.set(field,0)
+    p.mark("field");p.sub(tmp,end,k);p.set(event,2);p.lt(tmp,event,"bad")
+    p.times3(tmp,k,step);p.read(actual,tmp,0);p.shr(actual,actual,32)
+    p.set(event,0);p.eq(actual,event,"bad");p.read(step,actual,1);p.eq(step,event,"bad")
+    p.read(step,pos,2);p.eq(step,event,"bad")
+    p.pair(event,actual,pos,191,1,2);p.shr(step,event,8);p.mask(event,event,255)
+    p.inc(k,k);p.write(row,k,3);p.inc(row,row)
+    p.inc(tmp,tmp,4);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
+    p.add(k,k,actual);p.lt(end,k,"bad");p.inc(field,field);p.eq(field,width,"last")
+    p.set(tmp,3);p.ne(event,tmp,"bad");p.add(pos,pos,step);p.inc(pos,pos);p.jmp("field")
+    p.mark("last");p.set(tmp,1);p.ne(event,tmp,"bad");p.ne(k,end,"bad")
+    p.mov(item,end);p.inc(i,i);p.jmp("item")
+    p.mark("finish_rows");p.ne(item,span,"bad");p.set(tmp,0);p.eq(order,tmp,"done")
+    p.set(i,0);p.set(row,0);p.set(k,0) # previous text offset
+    p.mark("order");p.eq(i,count,"done");p.add(tmp,row,order);p.read(actual,tmp,3)
+    p.times3(tmp,actual,step);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
+    p.read(event,actual,1);p.eq(event,tmp,"bad");p.eq(ident,tmp,"compare")
+    p.set(field,0)
+    p.mark("identifier");p.add(tmp,actual,field);p.read(event,tmp,1);p.set(tmp,0);p.eq(event,tmp,"compare")
+    p.rule(step,event,field,145);p.set(tmp,1);p.ne(step,tmp,"bad");p.inc(field,field);p.jmp("identifier")
+    p.mark("compare");p.set(tmp,0);p.eq(i,tmp,"next")
+    p.pair(event,k,actual,151,1,1);p.mask(event,event,255);p.set(tmp,1);p.ne(event,tmp,"bad")
+    p.mark("next");p.mov(k,actual);p.inc(i,i);p.add(row,row,width);p.inc(row,row);p.jmp("order")
+    p.mark("done");p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def cir_block_frame_plan():
+    # Validated 5-word block rows -> dense name slots and cumulative
+    # AMD64 frame bases, using existing checked offset and rehash rules.
+    # Regions: nodes, rows, strings, writable byte slots, writable u32 bases.
+    p=Plan()
+    count,i,row,offset,at,tag,name,length,src,k,end,tmp,x,z,one,eight=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8)
+    p.set(tmp,5);p.rule(x,count,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
+    p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,3);p.ne(x,tmp,"bad")
+    p.count(tmp,4);p.ne(tmp,count,"bad")
+    p.set(i,0);p.set(row,0);p.set(offset,0);p.set(at,0)
+    p.mark("item");p.eq(i,count,"done");p.write(i,offset,4)
+    p.inc(tmp,row);p.read(name,tmp,1);p.times3(tmp,name,x);p.read(src,tmp,0);p.shr(src,src,32);p.eq(src,z,"bad")
+    p.inc(tmp,tmp);p.read(length,tmp,0);p.mask(length,length,0xffffffff)
+    p.set(tmp,3);p.lt(length,tmp,"bad");p.set(tmp,98);p.lt(tmp,length,"bad");p.inc(length,length,-2)
+    p.mov(k,at);p.inc(end,at,112)
+    p.mark("clear");p.eq(k,end,"store");p.op(23,a=k,b=z,c=eight,imm=3);p.inc(k,k,8);p.jmp("clear")
+    p.mark("store");p.op(23,a=at,b=i,c=eight,imm=3);p.inc(tmp,at,8);p.write(tmp,length,3);p.inc(tmp,tmp)
+    p.op(24,a=src,b=tmp,c=length,imm=0x32)
+    for j in (3,2): # parameters, then operations
+        p.inc(tmp,row,j);p.read(tag,tmp,1);p.times3(tmp,tag,x);p.inc(tmp,tmp,2);p.read(tag,tmp,0);p.mask(tag,tag,0xffffffff)
+        p.rule(offset,offset,tag,743);p.set(tmp,-1);p.eq(offset,tmp,"bad")
+    p.inc(at,at,112);p.inc(row,row,5);p.inc(i,i);p.jmp("item")
+    p.mark("done");p.inc(offset,offset);p.halt(offset)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_exports_plan():
+    # Function rows with validated ordered names, entrypoint array,
+    # common string arena and raw JSON. Exact ordered selection of
+    # exports and consumption of every entry, without a host cursor.
+    p=Plan()
+    count,ix,row,entry,end,at,name,txt,flag,selected,step,tmp,x,one,z,scan=range(16)
+    p.set(z,0);p.set(one,1);p.set(tmp,4);p.rule(x,count,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
+    p.read(end,one,2);p.shr(end,end,32);p.times3(tmp,end,x);p.count(x,2);p.ne(tmp,x,"bad")
+    p.set(tmp,2);p.read(tmp,tmp,2);p.mask(tmp,tmp,0xffffffff);p.eq(tmp,z,"bad")
+    p.set(ix,0);p.set(row,0);p.set(entry,1)
+    p.mark("function");p.eq(ix,count,"finish")
+    p.inc(tmp,row,1);p.read(at,tmp,1);p.times3(tmp,at,x);p.read(flag,tmp,0);p.mask(flag,flag,0xffffffff);p.read(flag,flag,4)
+    p.inc(tmp,row,2);p.read(at,tmp,1);p.times3(tmp,at,x);p.read(name,tmp,0);p.shr(name,name,32);p.eq(name,z,"bad")
+    p.set(selected,0);p.eq(entry,end,"decision")
+    p.lt(end,entry,"bad");p.times3(at,entry,tmp);p.read(txt,at,2);p.shr(txt,txt,32);p.eq(txt,z,"decision")
+    p.set(scan,0)
+    p.mark("equal");p.add(tmp,name,scan);p.read(x,tmp,3);p.add(tmp,txt,scan);p.read(step,tmp,3)
+    p.ne(x,step,"decision");p.eq(x,z,"selected");p.inc(scan,scan);p.jmp("equal")
+    p.mark("selected");p.set(selected,1)
+    p.mark("decision");p.op(9,step,flag,selected,one,43);p.eq(step,z,"bad");p.set(tmp,2);p.ne(step,tmp,"next")
+    p.times3(at,entry,tmp);p.inc(at,at);p.read(tmp,at,2);p.shr(tmp,tmp,32);p.eq(tmp,z,"bad");p.add(entry,entry,tmp);p.lt(end,entry,"bad")
+    p.mark("next");p.inc(ix,ix);p.inc(row,row,4);p.jmp("function")
+    p.mark("finish");p.ne(entry,end,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2634,6 +2735,9 @@ def main():
         ("cirreferencelookupplan",cir_reference_lookup_plan()),
         ("cirargumentsplan",cir_arguments_plan()),
         ("cirentrysignatureplan",cir_entry_signature_plan()),
+        ("cirobjectarrayplan",cir_object_array_plan()),
+        ("cirblockframeplan",cir_block_frame_plan()),
+        ("cirexportsplan",cir_exports_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

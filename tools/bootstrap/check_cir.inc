@@ -495,11 +495,11 @@ static inline uint64_t cir_word(const char *s, size_t length) {
 static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
-    case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 743: case 759: case 855: return ailig_module_main(action,a,b);
+    case 43: case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
+    case 151: case 191: case 743: case 759: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -514,6 +514,60 @@ static uint64_t cir_name_class(unsigned mode,const char *primary,const char *sec
     return got.status?0:got.value;
 }
 #endif
+
+/* Complete schema projection for object arrays. Rows contain only checked
+   relative indexes; publication follows success of the whole plan. */
+struct cir_array_index { node array; size_t count,width; uint64_t *rows; };
+static void cir_index_close(struct cir_array_index *idx) {
+    temp_release(idx->rows,idx->count*(idx->width+1)*sizeof(uint64_t));
+    *idx=(struct cir_array_index){0};
+}
+static int cir_index_open(struct cir_array_index *idx,node array,unsigned schema,
+                         unsigned width,unsigned order,unsigned ident) {
+    if (!array_node(array) || !width || width>8 || order>width || ident>1) return 0;
+    size_t count=cj_count(array),words=count*(width+1);
+    uint64_t *rows=count?table_new(words,sizeof(*rows)):NULL;
+    if (count && !rows) return -2;
+    *idx=(struct cir_array_index){array,count,width,rows};
+#ifdef AILIG_NATIVE_TEMP
+    char keys[VS_CAP];
+    if (!array->ordinal || !cj_span(array) || !validation_string(schema,keys)) goto bad;
+    const struct cj_context *ctx=cj_context(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {ctx->strings,ctx->size,1,0},{keys,strlen(keys)+1,1,0},{rows,words,8,1},
+        {ctx->src,ctx->size,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={width,count,order,ident},.regions=grants,.region_count=6,
+        .fuel=128+count*(1024+512*width),.program_action=169,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    if (got.status || got.value!=1) goto bad;
+#else
+    size_t i=0;
+    const char *prev="";
+    for (node item=array+1;item<cj_end(array);item=cj_next(item,cj_end(array)),++i) {
+        struct cir_projection p;
+        if (i>=count || !project_shape(item,schema,width,&p)) goto bad;
+        if (order) {
+            const char *name=project_string(&p,order-1);
+            if ((ident && !identifier(name)) || !cj_before(prev,name)) goto bad;
+            prev=name;
+        }
+        size_t at=i*(width+1);
+        rows[at]=(uint64_t)(item-array);
+        for (unsigned j=0;j<width;j++) rows[at+j+1]=(uint64_t)(project_at(&p,j)-array);
+    }
+    if (i!=count) goto bad;
+#endif
+    return 1;
+bad:
+    cir_index_close(idx);return 0;
+}
+static struct cir_projection cir_index_row(const struct cir_array_index *idx,size_t i) {
+    const uint64_t *row=idx->rows+i*(idx->width+1);
+    struct cir_projection got={.object=idx->array+row[0]};
+    for (size_t j=0;j<idx->width;j++) got.field[j]=row[j+1]-row[0];
+    return got;
+}
 
 static unsigned primitive_type(node v) {
     struct cir_projection fields;
@@ -749,30 +803,33 @@ static int scope_from_parameters(struct scope *s,const struct parameter *params,
 }
 
 static int check_types(struct cir_check *c, node types) {
-    if (!array_node(types)) return 0;
-    const char *prev = "";
-    for (node t = types + 1; t < cj_end(types); t = cj_next(t,cj_end(types))) {
-        struct cir_projection fields;
-        if (!project_shape(t,VS_DESCRIPTOR,5,&fields) ||
-            !identity_fields(t,project_at(&fields,4),project_at(&fields,1),
-                project_string(&fields,2),VS_TYPE_SCHEMA)) return 0;
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,types,VS_DESCRIPTOR,5,5,0);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    int ok=0;
+    for (size_t i=0;i<idx.count;i++) {
+        struct cir_projection fields=cir_index_row(&idx,i);
+        node t=fields.object;
+        if (!identity_fields(t,project_at(&fields,4),project_at(&fields,1),
+                project_string(&fields,2),VS_TYPE_SCHEMA)) goto done;
         const char *hash=project_string(&fields,4);
         node type=project_at(&fields,3);
-        uint64_t kind = ailig_declaration_body(50,primitive_type(type),cj_before(prev,hash),
+        uint64_t kind = ailig_declaration_body(50,primitive_type(type),1,
             matches_id(project_string(&fields,0),VS_PURE),0);
-        if (!kind || kind > 4) return 0;
-        prev = hash;
+        if (!kind || kind > 4) goto done;
         if (kind <= T_U64) { c->hash[kind] = hash; continue; }
         struct cir_projection sig;
         if (!project_shape(type,VS_SIGNATURE,5,&sig) ||
             !ailig_declaration_body(40,cir_label(project_string(&sig,0)),
                 cir_label(project_string(&sig,2)),empty_array(project_at(&sig,1)),
-                primitive_type(project_at(&sig,4)))) return 0;
+                primitive_type(project_at(&sig,4)))) goto done;
         node args=project_at(&sig,3);
-        if (!signature_types(args,7,NULL,0)) return 0;
-        if (scope_put(c->signatures,hash,64,type - c->root) != 1) return 0;
+        if (!signature_types(args,7,NULL,0)) goto done;
+        if (scope_put(c->signatures,hash,64,type - c->root) != 1) goto done;
     }
-    return 1;
+    ok=1;
+done:
+    cir_index_close(&idx);return ok;
 }
 
 static int declare_ports(struct cir_check *c, struct records *table, const char *name,
@@ -794,6 +851,34 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
     return rc == 1;
 }
 
+static int cir_exports_match(const struct cir_array_index *idx,node entries) {
+    if (idx->width!=3 || !array_node(entries) || !cj_count(entries)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    const struct cj_context *ctx=cj_context(idx->array);
+    if (ctx!=cj_context(entries)) return 0;
+    const struct ailig_word_region_v1 grants[]={{idx->array,3*(size_t)cj_span(idx->array),8,0},
+        {idx->rows,4*idx->count,8,0},{entries,3*(size_t)cj_span(entries),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=6,
+        .fuel=128+1024*(uint64_t)idx->count,.program_action=171,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    return !got.status && got.value==1;
+#else
+    node entry=entries+1;
+    for (size_t i=0;i<idx->count;i++) {
+        struct cir_projection fn=cir_index_row(idx,i);
+        const char *name=project_string(&fn,1);
+        char flag=*cj_raw(project_at(&fn,0));
+        int selected=entry<cj_end(entries) && cj_text(entry) && !strcmp(cj_text(entry),name);
+        uint64_t action=ailig_declaration_body(43,flag,selected,1,0);
+        if (!action) return 0;
+        if (action==2) entry=cj_next(entry,cj_end(entries));
+    }
+    return entry==cj_end(entries);
+#endif
+}
+
 static int check_interface(struct cir_check *c, node api, node entries) {
     struct cir_projection fields;
     if (!project_shape(api,VS_INTERFACE,7,&fields) ||
@@ -802,37 +887,33 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         !identifier(project_string(&fields,1)) || !matches_id(project_string(&fields,3),VS_PURE) ||
         !check_types(c,project_at(&fields,6)) || !array_node(entries) || !cj_count(entries)) return 0;
     node functions=project_at(&fields,0);
-    if (!array_node(functions)) return 0;
-    node entry = entries + 1;
-    const char *prev = "";
-    size_t used = 0;
-    for (node f = functions + 1; f < cj_end(functions); f = cj_next(f,cj_end(functions))) {
-        struct cir_projection fn;
-        if (!project_shape(f,VS_FUNCTION,3,&fn)) return 0;
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,functions,VS_FUNCTION,3,2,1);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    int ok=0;
+    if (!cir_exports_match(&idx,entries)) goto done;
+    size_t used=0;
+    for (size_t i=0;i<idx.count;i++) {
+        struct cir_projection fn=cir_index_row(&idx,i);
         const char *name=project_string(&fn,1),*key=project_string(&fn,2);
-        char flag=*cj_raw(project_at(&fn,0));
-        int selected = entry < cj_end(entries) && cj_text(entry) && !strcmp(cj_text(entry),name);
-        uint64_t action = ailig_declaration_body(43,flag,selected,
-            identifier(name) && cj_before(prev,name),0);
-        if (!action) return 0;
-        prev = name;
-        if (action == 2) entry = cj_next(entry,cj_end(entries));
-        if (strlen(key) != 64 || !c->signatures->used) return 0;
+        if (strlen(key) != 64 || !c->signatures->used) goto done;
         struct slot *slot = find(c->signatures,key,64);
-        if (!slot) return 0;
+        if (!slot) goto done;
         /* Node indexes fit in 32 bits. Mark referenced function descriptors. */
         uint64_t marked=ailig_cell_read(&slot->value,0);
         uint64_t next=ailig_module_main(815,marked,cj_span(c->root));
-        if (next==UINT64_MAX) return 0;
+        if (next==UINT64_MAX) goto done;
         node type=c->root+(uint32_t)next;
         ailig_cell_mark(&slot->value,&used,next);
         struct cir_projection sig;
-        if (!project_shape(type,VS_SIGNATURE,5,&sig)) return 0;
+        if (!project_shape(type,VS_SIGNATURE,5,&sig)) goto done;
         unsigned result=primitive_type(project_at(&sig,4));
         if (!c->hash[result] || !declare_ports(c,c->functions,name,project_at(&sig,3),result,1))
-            return 0;
+            goto done;
     }
-    return entry == cj_end(entries) && used == c->signatures->used;
+    ok=used == c->signatures->used;
+done:
+    cir_index_close(&idx);return ok;
 }
 
 static inline uint64_t cir_binding_reference(struct scope *locals,struct scope *params,const char *s) {
@@ -1076,9 +1157,7 @@ static int check_op(struct cir_check *c, node v, const char *fn) {
     return 1;
 }
 
-static int check_block(struct cir_check *c, node v, const char *fn, unsigned result) {
-    struct cir_projection fields;
-    if (!project_shape(v,VS_BLOCK,4,&fields)) return 0;
+static int check_block(struct cir_check *c, struct cir_projection fields, const char *fn, unsigned result) {
     node params=project_at(&fields,2),ops=project_at(&fields,1),term=project_at(&fields,3);
     if (!array_node(ops) || !array_node(params)) return 0;
     const char *name=project_string(&fields,0);
@@ -1117,44 +1196,43 @@ static int check_block(struct cir_check *c, node v, const char *fn, unsigned res
     return 1;
 }
 
-static int check_body(struct cir_check *c, node body, node api, size_t index) {
-    struct cir_projection fields;
-    if (!project_shape(body,VS_BODY,7,&fields) ||
-        !identity_fields(body,project_at(&fields,1),project_at(&fields,5),
+static int check_body(struct cir_check *c, struct cir_projection fields, node api, size_t index) {
+    if (!identity_fields(fields.object,project_at(&fields,1),project_at(&fields,5),
             project_string(&fields,6),VS_BODY_SCHEMA)) return 0;
     node copy=project_at(&fields,4),blocks=project_at(&fields,0);
     const char *fn=project_string(&fields,3),*entry=project_string(&fields,2);
     if (cj_bytes(copy) != cj_bytes(api) || memcmp(cj_raw(copy),cj_raw(api),cj_bytes(api)) ||
         scope_get(c->functions->ids,fn,strlen(fn)) != index || !array_node(blocks)) return 0;
-    const char *prev = "";
-    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {
-        struct cir_projection block;
-        if (!project_shape(b,VS_BLOCK,4,&block)) return 0;
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    int ok=0;
+    for (size_t i=0;i<idx.count;i++) {
+        struct cir_projection block=cir_index_row(&idx,i);
         const char *name=project_string(&block,0);
-        if (!identifier(name) ||
-            !cj_before(prev,name) || !declare_ports(c,c->blocks,name,project_at(&block,2),0,0))
-            return 0;
-        prev = name;
+        if (!declare_ports(c,c->blocks,name,project_at(&block,2),0,0)) goto done;
     }
     size_t length = strlen(entry);
     uint64_t id = scope_get(c->blocks->ids,entry,length);
-    if (id == UINT64_MAX) return 0;
+    if (id == UINT64_MAX) goto done;
     struct signature_view sig=signature_at(&c->functions->items[index]), head=signature_at(&c->blocks->items[id]);
-    if (!ailig_declaration_body(44,sig.count,head.count,0,0)) return 0;
+    if (!ailig_declaration_body(44,sig.count,head.count,0,0)) goto done;
     if (!entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
-            head.count?c->blocks->params+head.first:NULL,sig.count)) return 0;
-    for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {
+            head.count?c->blocks->params+head.first:NULL,sig.count)) goto done;
+    for (size_t i=0;i<idx.count;i++) {
         c->locals = scope_new();
         c->parameters = scope_new();
         if (!c->locals || !c->parameters) c->limit = 1;
-        int ok = !c->limit && check_block(c,b,fn,sig.result);
+        int block_ok = !c->limit && check_block(c,cir_index_row(&idx,i),fn,sig.result);
         scope_free(c->locals);
         scope_free(c->parameters);
-        if (!ok) return 0;
+        if (!block_ok) goto done;
     }
     int status = records_walk(c->blocks,&entry,&length,1);
     if (status == -2) c->limit = 1;
-    return status == 0;
+    ok=status==0;
+done:
+    cir_index_close(&idx);return ok;
 }
 
 static int check_linked(struct cir_check *c) {
@@ -1166,17 +1244,22 @@ static int check_linked(struct cir_check *c) {
     node api=project_at(&fields,2),bodies=project_at(&fields,0);
     if (!check_interface(c,api,project_at(&fields,1)) || !array_node(bodies) ||
         cj_count(bodies) != records_count(c->functions)) return 0;
-    size_t i = 0;
-    for (node body = bodies + 1; body < cj_end(bodies); body = cj_next(body,cj_end(bodies))) {
-        c->blocks = records_new();
-        if (!c->blocks) { c->limit = 1; return 0; }
-        int ok = check_body(c,body,api,i++);
+    struct cir_array_index idx={0};
+    int opened=cir_index_open(&idx,bodies,VS_BODY,7,4,1);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    int ok=0;
+    for (size_t i=0;i<idx.count;i++) {
+        c->blocks=records_new();
+        if (!c->blocks) { c->limit=1;goto done; }
+        int checked=check_body(c,cir_index_row(&idx,i),api,i);
         records_free(c->blocks);
-        if (!ok) return 0;
+        if (!checked) goto done;
     }
-    int status = records_walk(c->functions,NULL,NULL,0);
-    if (status == -2) c->limit = 1;
-    return status == 0;
+    int status=records_walk(c->functions,NULL,NULL,0);
+    if (status==-2) c->limit=1;
+    ok=status==0;
+done:
+    cir_index_close(&idx);return ok;
 }
 
 #include "amd64.inc"

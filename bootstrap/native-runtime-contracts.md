@@ -1111,11 +1111,40 @@ Layoutplans: 608.156 bytes, 440.420 livres. M9 fixado: stage1 byte a byte
 idêntico ao dev, oito módulos aceitos e ciclo rejeitado; gate integral
 de dois runs ainda pendente. Evidência: bootstrap/native-cir-arguments.txt.
 
-Próxima frente: reduzir coordenação restante de check_op/check_block,
-check_types e interface/catálogo em planos de efeitos tipados;
-agregar a emissão de blocos e publicar os efeitos sob grants explícitos.
-A ligação sem scopes.c continua exigindo layout_freestanding_source,
-layout_process_cir e layout_validate_tokens; nenhum import fechado.
+### M10 — índices coletivos, frames e exportações (29/12/2026)
+
+Ações 169–171: 169 projeta arrays homogêneos de objetos CIR em linhas
+densas de offsets com esquema exato, extensão, ordem estrita e
+identificadores opcionais verificados. Catálogo de tipos, declarações
+de funções, corpos e blocos consomem as linhas; validação e AMD64
+reutilizam os campos projetados. 170 materializa slots de nomes dos
+blocos e bases cumulativas do frame; o host publica o índice de hash
+existente após sucesso. 171 valida o cursor de seleção das exportações
+e consumo integral da lista de entradas, preservando a regra anterior
+que admite exportação declarada mas não selecionada. C mantém digest,
+publicação de registros, recursos e despacho dos efeitos.
+
+9 casos de esquema/ordem, 2 schedules de frame e 8 schedules de
+exportação por modo; 84 seletores/6.893 PCs e 451 rotas preservados.
+130 comparações CLI, 32 rejeições re-seladas, 640 mutações CIR,
+runtime, composição, M4/M9 e falhas de alocação passaram.
+Layoutplans 650.985 bytes, 397.591 livres. M9 fixado e stage1
+idêntico ao dev, oito módulos aceitos e ciclo rejeitado.
+Evidência: bootstrap/native-cir-collective-indexes.txt.
+
+Impedimento operacional resolvido: a execução longa anterior chegou
+ao stage3 enquanto a árvore era editada, produzindo um shard
+diferente do pin da revisão anterior. Não é prova de divergência
+em fontes idênticas. from_m9.sh/rebuild.sh agora copiam o fechamento
+dos fontes em diretório isolado, confirmam o manifesto SHA-256
+antes/depois da cópia e executam ali. Teste de isolamento passou;
+o novo gate isolado fez stage1 idêntico. Dois runs completos pendentes.
+
+Próxima frente: migrar o catálogo e despacho de efeitos semânticos
+de operações/terminadores e publicação superior para planos tipados;
+não substituir apenas o nome das funções C. A ligação sem scopes.c
+continua exigindo layout_freestanding_source, layout_process_cir e
+layout_validate_tokens; nenhum import fechado.
 Sem benchmarks. Reprodução independente por terceiros ainda pendente.
 
 ## Fechamento

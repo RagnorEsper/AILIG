@@ -877,6 +877,78 @@ static int argument_projections(void) {
     return 1;
 }
 
+static int object_array_projections(void) {
+    unsigned cases=0,frames=0,exports=0;
+    for (unsigned variant=0;variant<9;variant++) {
+        unsigned count=variant==0?0:variant==1?128:2;
+        char *raw=malloc(32768),*strings=malloc(32768);
+        if (!raw || !strings) exit(2);
+        size_t size=0;raw[size++]='[';
+        for (unsigned i=0;i<count;i++) {
+            char name[100];snprintf(name,sizeof name,"b%03u",i);
+            if (variant==2) strcpy(name,i?"ab":"a");
+            if (variant==3) strcpy(name,"repeat");
+            if (variant==4) strcpy(name,i?"a":"b");
+            if (variant==5 && i) strcpy(name,"9bad");
+            if (variant==6 && i) { memset(name,'a',97);name[97]=0; }
+            if (variant==7 && i) name[0]=0;
+            const char *key=variant==8 && i?"other":"operations";
+            size+=(size_t)snprintf(raw+size,32768-size,"%s{\"name\":\"%s\",\"%s\":[0,1],\"parameters\":[2],\"terminator\":{}}",i?",":"",name,key);
+        }
+        raw[size++]=']';raw[size]=0;memcpy(strings,raw,size+1);
+        struct cj_parser p={.src=raw,.size=size,.strings=strings};
+        if (!cj_parse(&p,0) || p.pos!=size) return 0;
+        struct cir_array_index idx={0};
+        int got=cir_index_open(&idx,p.nodes,VS_BLOCK,4,1,1),valid=variant<=2;
+        if (got!=valid) {
+            fprintf(stderr,"object index variant=%u expected=%d got=%d\n",variant,valid,got);return 0;
+        }
+        if (got) {
+            size_t i=0;
+            for (node b=p.nodes+1;b<cj_end(p.nodes);b=cj_next(b,cj_end(p.nodes)),++i) {
+                struct cir_projection oracle,row=cir_index_row(&idx,i);
+                if (!project_shape(b,VS_BLOCK,4,&oracle) || row.object!=b ||
+                    memcmp(oracle.field,row.field,4*sizeof(uint64_t))) return 0;
+            }
+            if (count) {
+                struct scope *names=scope_new();
+                uint32_t bases[129];
+                memset(bases,0xa5,sizeof bases);
+                unsigned end=0;
+                if (!names || block_frame_index(names,&idx,bases,&end)!=1 || end!=24*count) return 0;
+                for (unsigned j=0;j<count;j++) {
+                    struct cir_projection row=cir_index_row(&idx,j);
+                    const char *name=project_string(&row,0);
+                    if (bases[j]!=24*j || scope_get(names,name,strlen(name))!=j) return 0;
+                }
+                if (bases[count]!=UINT32_C(0xa5a5a5a5)) return 0;
+                scope_free(names);frames++;
+            }
+            cir_index_close(&idx);
+        }
+        cases++;cj_release_nodes(&p);free(raw);free(strings);
+    }
+    const char *entries[]={"[\"a\",\"c\"]","[\"a\"]","[\"a\",\"b\",\"c\"]","[\"c\",\"a\"]",
+        "[\"a\",\"c\",\"c\"]","[]","[0,\"c\"]","[\"a\",\"cc\"]"};
+    for (unsigned variant=0;variant<sizeof entries/sizeof *entries;variant++) {
+        char raw[512],strings[512];
+        int size=snprintf(raw,sizeof raw,"[[{\"export\":true,\"name\":\"a\",\"type_sha256\":\"x\"},{\"export\":false,\"name\":\"b\",\"type_sha256\":\"x\"},{\"export\":true,\"name\":\"c\",\"type_sha256\":\"x\"}],%s]",entries[variant]);
+        if (size<0 || (size_t)size>=sizeof raw) return 0;
+        memcpy(strings,raw,(size_t)size+1);
+        struct cj_parser p={.src=raw,.size=(size_t)size,.strings=strings};
+        if (!cj_parse(&p,0) || p.pos!=(size_t)size) return 0;
+        node functions=p.nodes+1,entry=cj_end(functions);
+        struct cir_array_index idx={0};
+        if (cir_index_open(&idx,functions,VS_FUNCTION,3,2,1)!=1) return 0;
+        if (cir_exports_match(&idx,entry)!=(variant<=1)) {
+            fprintf(stderr,"export index variant=%u\n",variant);return 0;
+        }
+        exports++;cir_index_close(&idx);cj_release_nodes(&p);
+    }
+    printf("CIR collective indexes: %u schema/order cases; %u frame schedules; %u export schedules\n",cases,frames,exports);
+    return 1;
+}
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -1098,7 +1170,7 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
-    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
+    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }

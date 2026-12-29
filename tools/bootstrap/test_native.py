@@ -15,6 +15,23 @@ from tools.bootstrap.replay import replay
 
 
 class NativeTests(unittest.TestCase):
+    @unittest.skipUnless(platform.system() == "Linux", "uses GNU cp and sha256sum")
+    def test_bootstrap_source_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            first=root/"first"
+            second=root/"second"
+            script="tools/bootstrap/snapshot_sources.sh"
+            subprocess.run(["sh",script,first],cwd=native.ROOT,check=True)
+            subprocess.run(["sh",script,second],cwd=first,check=True)
+            component=Path("bootstrap/layoutplans.ailig")
+            expected=(second/component).read_bytes()
+            self.assertEqual(expected,(native.ROOT/component).read_bytes())
+            (first/component).write_bytes(b"changed after snapshot")
+            self.assertEqual(expected,(second/component).read_bytes())
+            subprocess.run(["sha256sum","-c","source-inputs.sha256"],cwd=second,
+                           stdout=subprocess.DEVNULL,check=True)
+
     @unittest.skipUnless(platform.system() == "Linux", "uses GNU ld allocation wrappers")
     def test_output_allocations(self):
         with tempfile.TemporaryDirectory() as tmp:

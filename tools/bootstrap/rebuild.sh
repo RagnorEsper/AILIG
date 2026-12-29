@@ -12,6 +12,8 @@ fi
 case "$1" in /*) seed=$1 ;; *) seed=$PWD/$1 ;; esac
 case "$2" in /*) out=$2 ;; *) out=$PWD/$2 ;; esac
 mkdir "$out"
+sh tools/bootstrap/snapshot_sources.sh "$out/source"
+cd "$out/source"
 host=tools/bootstrap
 components="lexeme declaration value flow graph graphplans layoutplans module"
 {
