@@ -1383,3 +1383,47 @@ Persistem layout_freestanding_source, layout_process_cir e
 layout_validate_tokens, confirmados pela tentativa de ligação
 sem scopes.c. Gate isolado integral de dois runs e reprodução
 independente por terceiros pendentes. Sem benchmarks.
+
+## M10 — múltiplos donos V6 e publicação integral de registros (29/12/2026)
+
+Superada a limitação de adoção de um único dono por execução: V6
+estende o runtime experimental AMD64, sem novos opcodes. Adota até
+oito donos de bytes explicitamente autorizados, com máscaras e
+descritores por slot. Antes de alterar qualquer dono, verifica todas
+as extensões, empréstimos, sobreposições e estruturas de controle.
+Devolve todos os donos selecionados em HALT, falta de fuel, entrada
+inválida ou falha de alocação; não promete rollback de byte/resize.
+PUBLISH de V3/V5 permanece separado; V6 usa HALT.
+
+186 encadeia as etapas de parâmetros e assinaturas em uma execução.
+187 realiza a alocação das novas tabelas densas e buckets, cópia,
+inserção e rehash coletivo, mantendo as antigas até confirmação.
+188 integra as quatro arenas com V6, calcula faixa e nome, prepara
+o índice de destino e devolve o efeito final: trocar as duas tabelas
+novas, ou publicar um bucket quando já existe capacidade. Falha
+preserva o prefixo lógico visível e permite retry. C mantém o
+adaptador de grants, verificação inicial via seletor de lookup e
+commit/lifetime dos ponteiros; sem nova busca, alocação ou decisão
+semântica entre os estágios de publicação. O C portátil permanece
+independente. O crescimento do índice pode manter duas tabelas
+temporariamente vivas; não medimos impacto de memória/desempenho.
+
+Testes V6: 12 rejeições de preflight, falha da segunda alocação,
+fuel, publicação inválida, release e dois traps de provedor
+sobrepondo outros donos/descritores. 257 inserções/consultas/
+duplicatas, 44 cópias internas, 4 falhas/retry de declaração em
+cada modo, runtime, composição e M4/M9 passaram. 130 comparações
+CLI, 37 rejeições re-seladas e 640 mutações CIR passaram.
+101 seletores e 8.747 PCs
+preservados; 468 rotas. Layoutplans 954.994 bytes, 93.582 livres.
+Stage1 isolado aceitou oito módulos e rejeitou ciclo. Evidência:
+bootstrap/native-v6-declaration-publication.txt.
+
+Próxima frente: migrar a coordenação superior de corpos, ciclo de
+vida dos layouts e dos documentos CIR e rotas freestanding para
+planos AILIG. O limite V5 não impede mais essa frente, mas não
+equivale a autonomia do compilador. Antecipar nova partição de
+seletores antes do limite de 1 MiB. A tentativa de ligação sem
+scopes.c ainda exige layout_freestanding_source, layout_process_cir,
+layout_validate_tokens. Gate integral de dois runs e reprodução
+independente por terceiros pendentes. Sem benchmarks.

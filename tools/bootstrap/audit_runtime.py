@@ -93,7 +93,7 @@ def check(reader, obj):
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_format.c",
                         root/"host.o",obj,"-Wl,--wrap=ailig_temp_resize","-o",root/"format"],check=True)
         subprocess.run([root/"format"],check=True,timeout=15)
-        for mode in ("1","2","3"):
+        for mode in ("1","2","3","4","5"):
             result=subprocess.run([root/"machine",mode],timeout=10)
             assert result.returncode == -signal.SIGILL, ("machine",mode,result.returncode)
         for mode in range(1,11):

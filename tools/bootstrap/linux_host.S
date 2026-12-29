@@ -1181,6 +1181,14 @@ ailig_word_machine_v4:
 ailig_word_machine_v5:
     mov %rcx,%r9
     mov $4,%ecx
+    jmp .LwmEntry
+.globl ailig_word_machine_v6
+.hidden ailig_word_machine_v6
+.type ailig_word_machine_v6,@function
+ailig_word_machine_v6:
+    mov %rcx,%r9
+    xor %r8d,%r8d
+    mov $5,%ecx
 .LwmEntry:
     push %rbx
     push %r12
@@ -1192,7 +1200,7 @@ ailig_word_machine_v5:
     # 168 provider; 176 original region list; 184 v2 flag; 192/200
     # saved result; 208/216 scratch; 224..479 private region views;
     # 480..735 private owner descriptors; 736 output; 744 slot;
-    # 752 publish flag. V3/V4 have a nonzero output pointer.
+    # 752 publish flag; 760 inclusive end of output descriptor span.
     movq $0,736(%rsp)
     movq $0,752(%rsp)
     cmp $2,%ecx
@@ -1230,19 +1238,30 @@ ailig_word_machine_v5:
 .LwmMaskOK:
     cmpq $2,184(%rsp)
     jb .LwmPreControl
+    cmpq $5,184(%rsp)
+    je .LwmMultiMask
     mov 744(%rsp),%rax
     cmp %r15,%rax
     jae .LwmBad
     bt %rax,160(%rsp)
     jnc .LwmBad
+    mov $31,%r10d
+    jmp .LwmOutCheck
+.LwmMultiMask:
+    cmpq $0,160(%rsp)
+    je .LwmBad
+    mov %r15,%r10
+    shl $5,%r10
+    dec %r10
+.LwmOutCheck:
     mov 736(%rsp),%r9
     test %r9,%r9
     jz .LwmBad
     test $7,%r9
     jnz .LwmBad
-    mov %r9,%r10
-    add $31,%r10
+    add %r9,%r10
     jc .LwmBad
+    mov %r10,760(%rsp)
     cmp %r13,%r10
     jb .LwmOutPlan
     lea 879(%r13),%rax
@@ -1281,7 +1300,7 @@ ailig_word_machine_v5:
     cmpq $2,184(%rsp)
     jb .LwmRegionStart
     mov 736(%rsp),%r9
-    lea 31(%r9),%r10
+    mov 760(%rsp),%r10
     cmp %r14,%r10
     jb .LwmOutEmpty
     mov %r15,%rax
@@ -1290,6 +1309,8 @@ ailig_word_machine_v5:
     cmp %r9,%rax
     jae .LwmBad
 .LwmOutEmpty:
+    cmpq $5,184(%rsp)
+    je .LwmRegionStart
     cmpq $4,184(%rsp)
     je .LwmResumeCheck
     mov 0(%r9),%rax
@@ -1358,7 +1379,7 @@ ailig_word_machine_v5:
     # V3 byte grants remain read-only; V4 permits fixed writable
     # bytes, V5 additionally permits owned byte regions.
     cmpq $4,184(%rsp)
-    je .LwmWidthOK
+    jae .LwmWidthOK
     bt %r8,160(%rsp)
     jc .LwmBad
     cmpq $3,184(%rsp)
@@ -1414,7 +1435,7 @@ ailig_word_machine_v5:
     mov 736(%rsp),%rax
     cmp %rax,%r10
     jb .LwmResumeInput
-    add $31,%rax
+    mov 760(%rsp),%rax
     cmp %r9,%rax
     jae .LwmBad
 .LwmResumeInput:
@@ -1475,6 +1496,105 @@ ailig_word_machine_v5:
     inc %r8
     jmp .LwmRegion
 .LwmCopy:
+    cmpq $5,184(%rsp)
+    jne .LwmCopyReady
+    # V6: every selected slot is a retained byte owner. All descriptors
+    # and all live spans must validate before any ownership is moved.
+    xor %r8d,%r8d
+.LwmMultiOwner:
+    cmp %r15,%r8
+    je .LwmCopyReady
+    mov %r8,%rdi
+    shl $5,%rdi
+    add 736(%rsp),%rdi
+    bt %r8,160(%rsp)
+    jc .LwmMultiSelected
+    mov 0(%rdi),%rax
+    or 8(%rdi),%rax
+    or 16(%rdi),%rax
+    or 24(%rdi),%rax
+    jnz .LwmBad
+    jmp .LwmMultiNext
+.LwmMultiSelected:
+    mov %r8,%rax
+    shl $5,%rax
+    cmpq $1,16(%r14,%rax)
+    jne .LwmBad
+    push %r12
+    mov %rdi,%r12
+    call .LregionCheck
+    pop %r12
+    test %eax,%eax
+    jz .LwmBad
+    cmpq $0,24(%rdi)
+    jne .LwmBad
+    mov 8(%rdi),%r10
+    test %r10,%r10
+    jz .LwmMultiNext
+    mov 0(%rdi),%r9
+    lea -1(%r9,%r10),%r10
+    cmp %r13,%r10
+    jb .LwmMultiPlan
+    lea 879(%r13),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmMultiPlan:
+    cmp %r12,%r10
+    jb .LwmMultiDesc
+    lea 175(%r12),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmMultiDesc:
+    cmp %r14,%r10
+    jb .LwmMultiOut
+    mov %r15,%rax
+    shl $5,%rax
+    lea -1(%r14,%rax),%rax
+    cmp %r9,%rax
+    jae .LwmBad
+.LwmMultiOut:
+    cmp 736(%rsp),%r10
+    jb .LwmMultiPairs
+    cmp 760(%rsp),%r9
+    jbe .LwmBad
+.LwmMultiPairs:
+    xor %r11d,%r11d
+.LwmMultiPair:
+    cmp %r15,%r11
+    je .LwmMultiNext
+    cmp %r8,%r11
+    je .LwmMultiPairNext
+    mov %r11,%rsi
+    shl $5,%rsi
+    bt %r11,160(%rsp)
+    jnc .LwmMultiFixed
+    # Only earlier retained owners have been checked. Later owners
+    # will compare themselves against this one on their own pass.
+    cmp %r8,%r11
+    ja .LwmMultiPairNext
+    add 736(%rsp),%rsi
+    mov 8(%rsi),%rax
+    jmp .LwmMultiPairExtent
+.LwmMultiFixed:
+    add %r14,%rsi
+    mov 8(%rsi),%rax
+    imul 16(%rsi),%rax
+.LwmMultiPairExtent:
+    test %rax,%rax
+    jz .LwmMultiPairNext
+    dec %rax
+    add 0(%rsi),%rax
+    cmp %r9,%rax
+    jb .LwmMultiPairNext
+    cmp 0(%rsi),%r10
+    jae .LwmBad
+.LwmMultiPairNext:
+    inc %r11
+    jmp .LwmMultiPair
+.LwmMultiNext:
+    inc %r8
+    jmp .LwmMultiOwner
+.LwmCopyReady:
     mov %r12,%rsi
     mov %r13,%rdi
     mov $16,%ecx
@@ -1491,6 +1611,8 @@ ailig_word_machine_v5:
     mov $32,%ecx
     rep stosq
     movq $1,216(%rsp)
+    cmpq $5,184(%rsp)
+    je .LwmMultiAdopt
     cmpq $4,184(%rsp)
     jne .LwmStep
     # Transfer the retained owner only after all preflight checks pass.
@@ -1510,6 +1632,33 @@ ailig_word_machine_v5:
     mov $4,%ecx
     rep stosq
     movq $1,752(%rsp)
+    jmp .LwmStep
+.LwmMultiAdopt:
+    xor %r8d,%r8d
+.LwmMultiAdoptLoop:
+    cmp %r15,%r8
+    je .LwmStep
+    bt %r8,160(%rsp)
+    jnc .LwmMultiAdoptNext
+    mov %r8,%rdx
+    shl $5,%rdx
+    mov 736(%rsp),%rsi
+    add %rdx,%rsi
+    lea 480(%r13,%rdx),%rdi
+    mov $4,%ecx
+    rep movsq
+    mov 480(%r13,%rdx),%rax
+    mov %rax,0(%r14,%rdx)
+    mov 488(%r13,%rdx),%rax
+    mov %rax,8(%r14,%rdx)
+    mov 736(%rsp),%rdi
+    add %rdx,%rdi
+    xor %eax,%eax
+    mov $4,%ecx
+    rep stosq
+.LwmMultiAdoptNext:
+    inc %r8
+    jmp .LwmMultiAdoptLoop
 .LwmStep:
     cmpq $0,128(%rsp)
     je .LwmFuel
@@ -1592,7 +1741,7 @@ ailig_word_machine_v5:
     cmp $23,%eax
     je .LwmWritePrefix
     cmpq $4,184(%rsp)
-    jne .LwmBad
+    jb .LwmBad
     cmp $24,%eax
     je .LwmMoveBytes
     jmp .LwmBad
@@ -1980,7 +2129,7 @@ ailig_word_machine_v5:
     mov 736(%rsp),%rax
     cmp %rax,%r10
     jb .LwmResizeOutOK
-    add $31,%rax
+    mov 760(%rsp),%rax
     cmp %r9,%rax
     jae .LwmProviderTrap
 .LwmResizeOutOK:
@@ -2037,6 +2186,8 @@ ailig_word_machine_v5:
     mov %rax,(%r13,%r8,8)
     jmp .LwmStep
 .LwmPublish:
+    cmpq $5,184(%rsp)
+    je .LwmBad
     cmp 744(%rsp),%rdx
     jne .LwmBad
     shl $5,%rdx
@@ -2059,6 +2210,8 @@ ailig_word_machine_v5:
     mov %rdx,200(%rsp)
     cmpq $0,216(%rsp)
     je .LwmRestore
+    cmpq $5,184(%rsp)
+    je .LwmMultiReturn
     xor %ebx,%ebx
 .LwmCleanup:
     cmp %r15,%rbx
@@ -2093,6 +2246,24 @@ ailig_word_machine_v5:
     mov 736(%rsp),%rdi
     mov $4,%ecx
     rep movsq
+    jmp .LwmRestore
+.LwmMultiReturn:
+    xor %ebx,%ebx
+.LwmMultiReturnLoop:
+    cmp %r15,%rbx
+    je .LwmRestore
+    bt %rbx,160(%rsp)
+    jnc .LwmMultiReturnNext
+    mov %rbx,%rax
+    shl $5,%rax
+    lea 480(%r13,%rax),%rsi
+    mov 736(%rsp),%rdi
+    add %rax,%rdi
+    mov $4,%ecx
+    rep movsq
+.LwmMultiReturnNext:
+    inc %rbx
+    jmp .LwmMultiReturnLoop
 .LwmRestore:
     mov 192(%rsp),%rax
     mov 200(%rsp),%rdx
@@ -2123,6 +2294,7 @@ ailig_word_machine_v5:
 .size ailig_word_machine_v3,.-ailig_word_machine_v3
 .size ailig_word_machine_v4,.-ailig_word_machine_v4
 .size ailig_word_machine_v5,.-ailig_word_machine_v5
+.size ailig_word_machine_v6,.-ailig_word_machine_v6
 #endif
 
 # Private temporary regions. The caller supplies the previous logical size.

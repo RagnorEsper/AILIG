@@ -3073,6 +3073,124 @@ def record_signature_append_plan():
     return p
 
 
+def record_declaration_append_plan(full=False):
+    # Combine the two verified arena plans in one V6 execution.
+    # Input registers match 182; region 2 is the signature owner,
+    # region 3 immutable [record_count, signature_capacity, result].
+    # Neither logical prefix changes until the caller publishes the ID.
+    p=record_parameter_append_plan()
+    p.code=p.code[:p.labels["done"]]
+    del p.labels["bad"]
+    # Remap live parameter metadata before signature stage.
+    if full:
+        p.mov(3,1);p.mov(2,0);p.set(11,8)
+        p.set(0,0);p.prefix(0,0,11,3)
+        p.set(1,8);p.prefix(1,1,11,3)
+        p.set(4,16);p.prefix(4,4,11,3)
+    else:
+        p.set(11,3);p.count(6,3);p.ne(6,11,"bad")
+        p.mov(3,1);p.mov(2,0);p.set(0,0);p.read(0,0,3)
+        p.set(1,1);p.read(1,1,3);p.set(4,2);p.read(4,4,3)
+    signature=record_signature_append_plan()
+    offset=len(p.code)
+    for label,pc in signature.labels.items():
+        if label!="bad": p.labels["sig_"+label]=offset+pc
+    for op,d,a,b,c,imm,note in signature.code[:signature.labels["bad"]]:
+        if op==14:
+            if full:
+                p.add(0,2,3);p.set(11,40);p.set(12,8);p.op(23,a=11,b=0,c=12,imm=3)
+            else:
+                p.add(0,2,3);p.inc(0,0);p.halt(0)
+        else:
+            if op in (10,11,12,13) and imm!="bad": imm="sig_"+imm
+            if op in (16,17,23): imm=2
+            p.op(op,d,a,b,c,imm)
+    if full:
+        # The four retained owners are parameter/signature plus fresh
+        # dense/bucket candidates. Old symbol tables stay visible until
+        # successful HALT. Existing dense capacity permits a staged row
+        # and a returned bucket index; no bucket is written here.
+        used,cap,value,n,newcap,mask,i,base,length,j,h,bucket,tmp,x,z,one=range(16)
+        p.set(z,0);p.set(one,1);p.set(tmp,8)
+        p.prefix(used,z,tmp,3);p.mov(value,used)
+        p.set(cap,24);p.prefix(cap,cap,tmp,3)
+        p.set(n,32);p.prefix(n,n,tmp,3)
+        p.set(tmp,1048576);p.lt(tmp,cap,"bad");p.lt(cap,used,"bad")
+        p.eq(n,z,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
+        p.inc(tmp,n,48);p.count(x,3);p.ne(x,tmp,"bad")
+        p.set(tmp,112);p.rule(x,cap,tmp,111);p.count(tmp,4);p.ne(x,tmp,"bad")
+        p.set(tmp,8);p.rule(x,cap,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
+        p.eq(used,cap,"grow_scope");p.inc(tmp,cap,-1);p.rule(tmp,cap,tmp,31);p.ne(tmp,z,"bad")
+        p.count(tmp,6);p.ne(tmp,z,"bad");p.count(tmp,7);p.ne(tmp,z,"bad")
+        p.add(mask,cap,cap);p.inc(mask,mask,-1)
+        p.set(i,0);p.rule(h,z,z,32)
+        p.mark("name_hash");p.eq(i,n,"name_probe");p.inc(tmp,i,48);p.read(x,tmp,3)
+        p.rule(h,h,x,30);p.inc(i,i);p.jmp("name_hash")
+        p.mark("name_probe");p.rule(bucket,h,mask,31);p.set(j,0)
+        p.mark("probe");p.add(tmp,bucket,bucket);p.add(tmp,tmp,tmp);p.op(19,x,tmp,imm=5)
+        p.eq(x,z,"name_stage");p.lt(used,x,"bad");p.inc(j,j);p.lt(mask,j,"bad")
+        p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+        p.mark("name_stage");p.set(tmp,112);p.rule(base,used,tmp,111)
+        # Existing uncommitted row might have stale bytes after retry; clear it.
+        p.set(i,0);p.set(tmp,8)
+        p.mark("clear");p.set(x,112);p.eq(i,x,"store_name");p.add(x,base,i)
+        p.op(23,a=x,b=z,c=tmp,imm=4);p.inc(i,i,8);p.jmp("clear")
+        p.mark("store_name");p.op(23,a=base,b=value,c=tmp,imm=4)
+        p.inc(tmp,base,8);p.write(tmp,n,4);p.inc(tmp,tmp);p.set(i,48);p.op(24,a=i,b=tmp,c=n,imm=0x43)
+        p.inc(bucket,bucket);p.rule(tmp,z,bucket,24);p.halt(tmp)
+        p.mark("grow_scope")
+        growth=scope_grow_insert_plan(full=True)
+        offset=len(p.code)
+        for label,pc in growth.labels.items():
+            if label!="bad": p.labels["scope_"+label]=offset+pc
+        for op,d,a,b,c,imm,note in growth.code[:growth.labels["bad"]]:
+            if op in (10,11,12,13) and imm!="bad": imm="scope_"+imm
+            p.op(op,d,a,b,c,imm)
+    p.mark("bad");p.set(0,0);p.halt(0)
+    return p
+
+
+def scope_grow_insert_plan(full=False):
+    # Fresh dense and bucket owners; only publish them after both
+    # allocations, old slot copy, new slot write and rehash succeed.
+    # Regions: prior dense slots, key, new dense bytes, new bucket bytes.
+    p=Plan()
+    old,key,dense,buckets=(4,3,6,7) if full else (0,1,2,3)
+    used,cap,value,n,newcap,mask,i,base,length,j,h,bucket,tmp,x,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(tmp,1048576);p.lt(tmp,used,"bad")
+    p.eq(tmp,used,"bad");p.ne(cap,used,"bad")
+    p.set(tmp,-1);p.eq(value,tmp,"bad");p.eq(n,z,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
+    p.count(tmp,key)
+    if full: p.inc(x,n,48);p.ne(tmp,x,"bad")
+    else: p.ne(tmp,n,"bad")
+    p.set(tmp,112);p.rule(x,used,tmp,111);p.count(tmp,old);p.ne(x,tmp,"bad")
+    p.count(tmp,dense);p.ne(tmp,z,"bad");p.count(tmp,buckets);p.ne(tmp,z,"bad")
+    p.inc(tmp,used);p.rule(newcap,cap,tmp,271);p.lt(newcap,tmp,"bad")
+    p.set(tmp,1048576);p.lt(tmp,newcap,"bad")
+    p.inc(tmp,newcap,-1);p.rule(tmp,newcap,tmp,31);p.ne(tmp,z,"bad")
+    p.set(tmp,112);p.rule(tmp,newcap,tmp,111);p.op(16,a=tmp,imm=dense)
+    p.set(tmp,8);p.rule(tmp,newcap,tmp,111);p.op(16,a=tmp,imm=buckets)
+    p.op(24,a=z,b=z,c=x,imm=(dense<<4)|old)
+    p.set(tmp,8);p.op(23,a=x,b=value,c=tmp,imm=dense)
+    p.inc(tmp,x,8);p.write(tmp,n,dense);p.inc(tmp,tmp)
+    if full: p.set(j,48)
+    p.op(24,a=j if full else z,b=tmp,c=n,imm=(dense<<4)|key)
+    p.inc(used,used);p.add(mask,newcap,newcap);p.inc(mask,mask,-1)
+    p.set(i,0);p.set(base,0)
+    p.mark("row");p.eq(i,used,"done");p.inc(tmp,base,8);p.read(length,tmp,dense)
+    p.eq(length,z,"bad");p.set(x,96);p.lt(x,length,"bad")
+    p.inc(tmp,tmp);p.set(j,0);p.rule(h,z,z,32)
+    p.mark("hash");p.eq(j,length,"probe_start");p.read(x,tmp,dense);p.rule(h,h,x,30)
+    p.inc(j,j);p.inc(tmp,tmp);p.jmp("hash")
+    p.mark("probe_start");p.rule(bucket,h,mask,31)
+    p.mark("probe");p.add(tmp,bucket,bucket);p.add(tmp,tmp,tmp);p.op(19,x,tmp,imm=buckets)
+    p.eq(x,z,"insert");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("insert");p.inc(i,i);p.op(22,a=tmp,b=i,imm=buckets);p.inc(base,base,112);p.jmp("row")
+    p.mark("done");p.halt(newcap)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def cir_verified_frame_plan():
     # Already checked block rows -> exact frame bases from validated array
     # extents. No new name or parameter index.
@@ -3210,6 +3328,9 @@ def main():
         ("ciramd64localschedule",cir_amd64_local_schedule()),
         ("recordparameterappend",record_parameter_append_plan()),
         ("recordsignatureappend",record_signature_append_plan()),
+        ("recorddeclarationappend",record_declaration_append_plan()),
+        ("scopegrowinsert",scope_grow_insert_plan()),
+        ("recordfullpublication",record_declaration_append_plan(True)),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

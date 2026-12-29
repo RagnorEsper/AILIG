@@ -717,7 +717,16 @@ static int provider_trap(unsigned mode) {
                                   .fuel=8,.program_action=99,.step=step};
     program[0]=INS(16,0,0,0,0,0);program[1]=INS(14,0,0,0,0,0);
     malicious=mode;alias=&fixed;
-    if (mode>=3) {
+    if (mode==4 || mode==5) {
+        struct ailig_region_v1 owners[2]={{0}};
+        const struct ailig_word_region_v1 bytes[]={{NULL,0,1,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 multi=p;
+        multi.regions=bytes;multi.initial[0]=8;
+        malicious=0;
+        if (mode==5 && ailig_region_resize_v1(&owners[1],8,1,resize_provider)) return 97;
+        malicious=1;alias=mode==4?(void *)&owners[1]:owners[1].base;
+        (void)ailig_word_machine_v6(&multi,3,resize_provider,owners);
+    } else if (mode>=3) {
         struct ailig_region_v1 out={0};
         malicious=1;alias=&out;
         (void)ailig_word_machine_v3(&p,1,resize_provider,&out,0);
@@ -1705,6 +1714,66 @@ static int resumed_byte_owner_oracles(void) {
     return 0;
 }
 
+static int multi_owner_oracles(void) {
+    uint8_t input[8]={1,2,3,4,5,6,7,8};
+    struct ailig_word_region_v1 r[]={{input,8,1,0},{NULL,0,1,1},{NULL,0,1,1}};
+    struct ailig_word_plan_v1 p={.initial={0,8,16},.regions=r,.region_count=3,
+        .fuel=64,.program_action=99,.step=step};
+    struct ailig_region_v1 owners[3]={{0}};
+    program[0]=INS(16,0,1,0,0,1);program[1]=INS(16,0,2,0,0,2);
+    program[2]=INS(24,0,0,0,1,0x10);program[3]=INS(24,0,0,1,1,0x21);
+    program[4]=INS(14,0,2,0,0,0);
+    reset_provider(0);
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&p,6,resize_provider,owners);
+    uint8_t expected[16]={0,0,0,0,0,0,0,0,1,2,3,4,5,6,7,8};
+    if (got.status || got.value!=16 || active!=2 || owners[1].bytes!=8 ||
+        owners[2].bytes!=16 || memcmp(owners[1].base,input,8) ||
+        memcmp(owners[2].base,expected,16)) return 285;
+    struct ailig_region_v1 saved[3];memcpy(saved,owners,sizeof saved);
+    /* All malformed preflights must leave every descriptor untouched. */
+    for (unsigned v=0;v<12;v++) {
+        memcpy(owners,saved,sizeof saved);r[0]=(struct ailig_word_region_v1){input,8,1,0};
+        r[1]=(struct ailig_word_region_v1){NULL,0,1,1};uint64_t mask=6;
+        struct ailig_region_v1 *out=owners;
+        switch(v) {
+        case 0: owners[2].borrowed=1;break;
+        case 1: owners[2]=owners[1];break;
+        case 2: r[0].base=owners[2].base;break;
+        case 3: owners[0].generation=1;break;
+        case 4: mask=0;break;
+        case 5: mask=8;break;
+        case 6: r[1].width=4;break;
+        case 7: r[0]=(struct ailig_word_region_v1){owners,1,8,0};break;
+        case 8: out=(void *)&p;break;
+        case 9: out=(void *)r;break;
+        case 10: owners[1]=(struct ailig_region_v1){&owners[2],8,1,0};break;
+        case 11: owners[1]=(struct ailig_region_v1){&p,8,1,0};break;
+        }
+        struct ailig_region_v1 snapshot[3];memcpy(snapshot,owners,sizeof snapshot);
+        calls=0;got=ailig_word_machine_v6(&p,mask,resize_provider,out);
+        if (got.status!=2 || calls || active!=2 || memcmp(snapshot,owners,sizeof snapshot)) return 286;
+    }
+    memcpy(owners,saved,sizeof saved);r[0]=(struct ailig_word_region_v1){input,8,1,0};
+    r[1]=(struct ailig_word_region_v1){NULL,0,1,1};
+    p.initial[1]=32;p.initial[2]=64;fail_at=allocations+2;
+    got=ailig_word_machine_v6(&p,6,resize_provider,owners);
+    if (got.status!=3 || active!=2 || owners[1].bytes!=32 ||
+        owners[1].generation!=2 || memcmp(owners[1].base,input,8) ||
+        memcmp(&owners[2],&saved[2],sizeof owners[2])) return 287;
+    fail_at=0;p.fuel=1;got=ailig_word_machine_v6(&p,6,resize_provider,owners);
+    if (got.status!=1 || active!=2 || owners[1].bytes!=32 || owners[2].bytes!=16) return 288;
+    p.fuel=64;program[0]=INS(18,0,1,0,0,1);
+    got=ailig_word_machine_v6(&p,6,resize_provider,owners);
+    if (got.status!=2 || active!=2 || owners[1].bytes!=32 || owners[2].bytes!=16) return 289;
+    program[0]=INS(16,0,0,0,0,1);program[1]=INS(16,0,0,0,0,2);
+    program[2]=INS(14,0,0,0,0,0);
+    got=ailig_word_machine_v6(&p,6,resize_provider,owners);
+    if (got.status || active || owners[1].bytes || owners[2].bytes ||
+        owners[1].generation!=3 || owners[2].generation!=2) return 290;
+    puts("V6 multiple owners: disjoint preflight, allocation failure, fuel, invalid publication and release passed");
+    return 0;
+}
+
 static uint64_t output_edit_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     if (action==23 || action==215) return ailig_module_main(action,a,b);
     return ailig_graph_main(action,a,b,c);
@@ -2223,6 +2292,7 @@ int main(int argc,char **argv) {
     if (!status) status=source_header_route_oracles();
     if (!status) status=borrowed_source_schedule_oracles();
     if (!status) status=resumed_byte_owner_oracles();
+    if (!status) status=multi_owner_oracles();
     if (!status) status=output_edit_oracles();
     if (!status) status=json_text_arena_oracles();
     if (!status) status=source_projection_oracles();
@@ -2232,6 +2302,6 @@ int main(int argc,char **argv) {
     if (!status) status=cir_array_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

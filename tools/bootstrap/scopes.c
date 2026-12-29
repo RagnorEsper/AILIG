@@ -247,6 +247,34 @@ static int scope_rehash(struct scope *s,uint32_t *index,size_t cap) {
 }
 #endif
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t scope_growth_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==271) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+static int scope_grow_insert(struct scope *s,const char *name,size_t n,uint64_t value) {
+    const struct ailig_word_region_v1 grants[]={{s->slots,s->used*sizeof(*s->slots),1,0},
+        {name,n,1,0},{NULL,0,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={s->used,s->capacity,value,n},
+        .regions=grants,.region_count=4,.fuel=4096+(s->used+1)*(2048+64*(uint64_t)s->capacity),
+        .program_action=187,.step=scope_growth_step};
+    struct ailig_region_v1 owners[4]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,12,ailig_temp_resize,owners);
+    if (got.status || !got.value) {
+        if (ailig_region_resize_v1(&owners[2],0,0,ailig_temp_resize) ||
+            ailig_region_resize_v1(&owners[3],0,0,ailig_temp_resize)) __builtin_trap();
+        return -1;
+    }
+    temp_release(s->slots,s->capacity*sizeof(*s->slots));
+    temp_release(s->buckets,2*s->capacity*sizeof(*s->buckets));
+    s->slots=owners[2].base;s->buckets=owners[3].base;
+    s->capacity=got.value;
+    ailig_cell_add(&s->used,1);
+    return 1;
+}
+#endif
+
 int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     if (!s || !name || !n || n>NAME_LIMIT || value==UINT64_MAX) return -1;
 #ifdef AILIG_NATIVE_TEMP
@@ -256,26 +284,23 @@ int scope_put(struct scope *s, const char *name, size_t n, uint64_t value) {
     if (find(s,name,n)) return 0;
 #endif
     if (s->used==MAX_ITEMS) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    if (s->used==s->capacity) return scope_grow_insert(s,name,n,value);
+#else
     if (s->used==s->capacity) {
         size_t cap=grown(s->capacity,s->used+1);
         uint32_t *index=table_new(2*cap,sizeof(*index));
         if (!index) return -1;
-#ifdef AILIG_NATIVE_TEMP
-        if (!scope_rehash(s,index,cap)) {temp_release(index,2*cap*sizeof(*index));return -1;}
-#endif
         struct slot *slots=table_grow(s->slots,s->capacity,cap,sizeof(*slots));
         if (!slots) { temp_release(index,2*cap*sizeof(*index)); return -1; }
         temp_release(s->buckets,2*s->capacity*sizeof(*index));
         s->capacity=cap;
         s->slots=slots;
         s->buckets=index;
-#ifdef AILIG_NATIVE_TEMP
-        location=scope_lookup(s,name,n);
-#else
         for (size_t i=0;i<s->used;i++)
             ailig_cell32_write(bucket(s,slots[i].name,ailig_cell8_read(&slots[i].length,0)),(uint32_t)i+1);
-#endif
     }
+#endif
 #ifdef AILIG_NATIVE_TEMP
     if (location>>32 || !(uint32_t)location) __builtin_trap();
     return scope_insert(s,name,n,value,(uint32_t)location-1);
@@ -554,25 +579,49 @@ static int records_native_put(struct records *r,const char *name,size_t len,uint
         if (offset%sizeof(*params)) return -1;
         inside=1;source=offset/sizeof(*params);
     }
-    char key[NAME_LIMIT];memcpy(key,name,len);
-    const struct ailig_word_region_v1 grants[]={{count&&!inside?params:NULL,inside?0:count*sizeof(*params),1,0},{NULL,0,1,1}};
+    struct scope *ids=r->ids;
+    struct { uint64_t words[6]; char key[NAME_LIMIT]; } meta={
+        .words={n,r->capacity,result,ids->capacity,len,0}};
+    memcpy(meta.key,name,len);
+    const struct ailig_word_region_v1 grants[]={{count&&!inside?params:NULL,inside?0:count*sizeof(*params),1,0},
+        {NULL,0,1,1},{NULL,0,1,1},{&meta,48+len,1,1},
+        {ids->slots,ids->capacity*sizeof(*ids->slots),1,1},
+        {ids->buckets,2*ids->capacity*sizeof(*ids->buckets),1,0},
+        {NULL,0,1,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 append={.initial={r->params_used,count,r->params_capacity,inside,source},
-        .regions=grants,.region_count=2,.fuel=512+160*(uint64_t)count,
-        .program_action=182,.step=records_arena_step};
-    r->params=NULL;
-    struct ailig_native_result_v1 end=ailig_word_machine_v5(&append,2,ailig_temp_resize,&r->parameter_owner,1);
-    r->params=r->parameter_owner.base;
+        .regions=grants,.region_count=8,
+        .fuel=8192+160*(uint64_t)count+(n==ids->capacity?(n+1)*(2048+64*(uint64_t)n):128*(uint64_t)ids->capacity),
+        .program_action=188,.step=records_arena_step};
+    struct ailig_region_v1 owners[8]={{0},r->parameter_owner,r->signature_owner};
+    r->params=NULL;r->items=NULL;
+    r->parameter_owner=(struct ailig_region_v1){0};
+    r->signature_owner=(struct ailig_region_v1){0};
+    struct ailig_native_result_v1 end=ailig_word_machine_v6(&append,198,ailig_temp_resize,owners);
+    r->parameter_owner=owners[1];r->signature_owner=owners[2];
+    r->params=r->parameter_owner.base;r->items=r->signature_owner.base;
     r->params_capacity=r->parameter_owner.bytes/sizeof(*r->params);
-    if (end.status || !end.value) return -1;
-    const struct ailig_word_region_v1 grant={NULL,0,1,1};
-    const struct ailig_word_plan_v1 signature={.initial={n,r->capacity,r->params_used,count,result},
-        .regions=&grant,.region_count=1,.fuel=512,.program_action=183,.step=records_arena_step};
-    r->items=NULL;
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&signature,1,ailig_temp_resize,&r->signature_owner,0);
-    r->items=r->signature_owner.base;
     r->capacity=r->signature_owner.bytes/sizeof(*r->items);
-    if (got.status || got.value!=1 || scope_put(r->ids,key,len,n)!=1) return -1;
-    r->params_used=end.value-1;
+    if (end.status || !end.value) {
+        if (ailig_region_resize_v1(&owners[6],0,0,ailig_temp_resize) ||
+            ailig_region_resize_v1(&owners[7],0,0,ailig_temp_resize)) __builtin_trap();
+        return -1;
+    }
+    /* The plan has staged all writes and selected the publication effect:
+       either swap both fresh symbol owners or publish exactly one bucket.
+       No further allocation, lookup or fallible semantic operation. */
+    size_t newcap=(uint32_t)end.value,bucket=end.value>>32;
+    if (newcap) {
+        if (bucket || owners[6].bytes!=newcap*sizeof(*ids->slots) ||
+            owners[7].bytes!=2*newcap*sizeof(*ids->buckets)) __builtin_trap();
+        temp_release(ids->slots,ids->capacity*sizeof(*ids->slots));
+        temp_release(ids->buckets,2*ids->capacity*sizeof(*ids->buckets));
+        ids->slots=owners[6].base;ids->buckets=owners[7].base;ids->capacity=newcap;
+    } else {
+        if (!bucket || bucket>2*ids->capacity || owners[6].base || owners[7].base) __builtin_trap();
+        ailig_cell32_write(ids->buckets+bucket-1,(uint32_t)n+1);
+    }
+    ids->used=n+1;
+    r->params_used=meta.words[5];
     return 1;
 }
 #endif

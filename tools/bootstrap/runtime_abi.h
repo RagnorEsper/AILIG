@@ -130,4 +130,16 @@ struct ailig_native_result_v1 ailig_word_machine_v5(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *,uint64_t);
 
+/* V6 retains every owned slot, indexed by the same slot number in an
+   array of region_count descriptors. Mask must be nonzero; unselected
+   descriptors must be zero. Selected slots are writable empty byte
+   grants; their descriptors may be empty or live/unborrowed. Preflight
+   checks owner spans against each other, all grants and controls before
+   any adoption; fixed grants retain the earlier overlap rules. All
+   owners return on every normal exit; no rollback of prior resize/write. HALT returns the scalar result; PUBLISH is
+   invalid (there is no single designated output). No new opcodes. */
+struct ailig_native_result_v1 ailig_word_machine_v6(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
+    struct ailig_region_v1 *);
+
 #endif

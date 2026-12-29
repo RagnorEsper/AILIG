@@ -103,6 +103,9 @@ SELECTORS = {
     183: "recordsignatureappend",
     184: "cirverifiedframe",
     185: "cirverifiedtargets",
+    186: "recorddeclarationappend",
+    187: "scopegrowinsert",
+    188: "recordfullpublication",
 }
 
 SHARDS = ("graphplans", "layoutplans")
