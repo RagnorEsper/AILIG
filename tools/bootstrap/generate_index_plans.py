@@ -2229,6 +2229,34 @@ def cir_port_hash_plan():
     return p
 
 
+def cir_schema_projection_plan():
+    # Regions: immutable packed subtree, text arena, exact schema string
+    # (including NUL), exact output vector of u64 relative node indices.
+    # Only successful completion publishes the vector to the consumer.
+    p=Plan()
+    span,count,k,pos,actual,event,step,tmp,offset,child,next_,i,z,one,two,three=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(three,3)
+    p.count(span,0);p.count(count,3)
+    p.eq(count,z,"bad");p.set(tmp,8);p.lt(tmp,count,"bad")
+    p.read(tmp,one,0);p.shr(child,tmp,32)
+    p.times3(tmp,child,offset);p.ne(tmp,span,"bad");p.mov(span,child)
+    p.read(tmp,two,0);p.mask(tmp,tmp,0xffffffff);p.ne(tmp,count,"bad")
+    p.set(k,1);p.set(pos,0);p.set(i,0)
+    p.mark("field");p.sub(tmp,span,k);p.lt(tmp,two,"bad")
+    p.times3(offset,k,tmp);p.read(actual,offset,0);p.shr(actual,actual,32)
+    p.eq(actual,z,"bad");p.read(tmp,actual,1);p.eq(tmp,z,"bad")
+    p.read(tmp,pos,2);p.eq(tmp,z,"bad")
+    p.pair(event,actual,pos,191,1,2);p.shr(step,event,8);p.mask(event,event,255)
+    p.inc(child,k);p.inc(tmp,offset,4);p.read(next_,tmp,0);p.shr(next_,next_,32)
+    p.eq(next_,z,"bad");p.sub(tmp,span,child);p.lt(tmp,next_,"bad")
+    p.add(k,child,next_);p.write(i,child,3);p.inc(i,i)
+    p.eq(i,count,"last");p.ne(event,three,"bad");p.add(pos,pos,step);p.inc(pos,pos)
+    p.jmp("field")
+    p.mark("last");p.ne(event,one,"bad");p.ne(k,span,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2297,6 +2325,7 @@ def main():
         ("ciritemplan",cir_item_plan()),
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),
         ("cirporthashplan",cir_port_hash_plan()),
+        ("cirschemaprojectionplan",cir_schema_projection_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

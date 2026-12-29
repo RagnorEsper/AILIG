@@ -168,8 +168,10 @@ static void render_amd64(struct json_buf *out, struct frame_amd64 *f,
 
 static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
                             struct records *functions, node v, unsigned dest) {
-    const char *op = str_field(v,"op"), *id = str_field(v,"id");
-    node inputs = member(v,"inputs"), first = inputs + 1;
+    struct cir_op_view d;
+    if (!project_operation(v,&d)) { out->error=-1; return; }
+    const char *op=d.op,*id=d.id;
+    node inputs=d.inputs,first=inputs+1;
     uint64_t program=ailig_module_main(775,cir_operation(op),cj_count(inputs));
     if (program==UINT64_MAX) { out->error=-1; return; }
     for (;program && !out->error;program>>=8) {
@@ -184,12 +186,12 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
         }
         case 22: emit_amd64(out,22,slot_amd64(f,first)); break;
         case 23: emit_amd64(out,23,dest); break;
-        case 64: call_amd64(out,f,functions,str_field(v,"callee"),inputs); break;
+        case 64: call_amd64(out,f,functions,d.callee,inputs); break;
         case 65: if (scope_put(f->values,id,strlen(id),dest)!=1) out->error=-2; break;
         case 66: {
             node second=cj_count(inputs)==2 ? cj_end(first) : NULL;
             uint64_t plan=scalar_operation(op,port_type(f->check,first),
-                second ? port_type(f->check,second) : 0,port_type(f->check,member(v,"outputs")+1));
+                second ? port_type(f->check,second) : 0,port_type(f->check,d.outputs+1));
             render_amd64(out,f,plan,second ? slot_amd64(f,second) : 0);
             break;
         }
@@ -232,16 +234,18 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     }
     if (out->error) return;
     node end = member(block,"terminator");
-    uint64_t program=ailig_module_main(751,cir_terminator(str_field(end,"kind")),0);
+    struct cir_term_view d;
+    if (!project_terminator(end,&d)) { out->error=-1; return; }
+    uint64_t program=ailig_module_main(751,cir_terminator(d.kind),0);
     if (program==UINT64_MAX) { out->error=-1; return; }
     for (;program && !out->error;program>>=8) {
         switch (program&255) {
-        case 27: emit_amd64(out,27,slot_amd64(f,member(end,"value")),f->symbol); break;
-        case 28: emit_amd64(out,28,slot_amd64(f,member(end,"condition")),f->symbol,index); break;
+        case 27: emit_amd64(out,27,slot_amd64(f,d.value),f->symbol); break;
+        case 28: emit_amd64(out,28,slot_amd64(f,d.condition),f->symbol,index); break;
         case 29: emit_amd64(out,29,f->symbol,index); break;
-        case 64: edge_amd64(out,f,str_field(end,"target"),member(end,"arguments")); break;
-        case 65: edge_amd64(out,f,str_field(end,"true_target"),member(end,"true_arguments")); break;
-        case 66: edge_amd64(out,f,str_field(end,"false_target"),member(end,"false_arguments")); break;
+        case 64: edge_amd64(out,f,d.yes,d.yes_args); break;
+        case 65: edge_amd64(out,f,d.yes,d.yes_args); break;
+        case 66: edge_amd64(out,f,d.no,d.no_args); break;
         default: out->error=-1; break;
         }
     }

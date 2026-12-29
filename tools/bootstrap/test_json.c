@@ -456,6 +456,53 @@ static int fields(void) {
     return ok;
 }
 
+/* Independent schema-bank oracle: vary nested lengths and every schema
+   cross-pair. Compare published offsets with the legacy name lookup. */
+static int schema_projections(void) {
+    #include "cir_validation_text.h"
+    unsigned checked=0;
+    for (unsigned schema=VS_PRIMITIVE;schema<=VS_LINKED;schema++) {
+        for (unsigned variant=0;variant<4;variant++) {
+            char src[4096],strings[4096],keys[VS_CAP],names[8][VS_CAP];
+            strcpy(keys,validation_text[schema]);
+            size_t used=0;
+            src[used++]='{';
+            unsigned count=0;
+            for (char *k=strtok(keys," ");k;k=strtok(NULL," ")) {
+                if (count>=8) return 0;
+                strcpy(names[count],k);
+                const char *value=variant==0?"0":variant==1?"[1,{\"x\":[true,false]}]":
+                    variant==2?"{\"a\":{\"b\":[0,1]},\"z\":{}}":"\"text\"";
+                used+=(size_t)snprintf(src+used,sizeof src-used,"%s\"%s\":%s",count?",":"",k,value);
+                count++;
+            }
+            src[used++]='}';src[used]=0;
+            memcpy(strings,src,used+1);
+            struct cj_parser p={.src=src,.size=used,.strings=strings};
+            int ok=cj_parse(&p,0) && p.pos==used;
+            for (unsigned candidate=VS_PRIMITIVE;ok && candidate<=VS_LINKED;candidate++) {
+                struct cir_projection view;
+                unsigned n=1;
+                for (const char *k=validation_text[candidate];*k;k++) if (*k==' ') n++;
+                int accepted=project_shape(p.nodes,candidate,n,&view);
+                if (accepted!=(candidate==schema)) { ok=0; break; }
+                if (accepted) {
+                    for (unsigned i=0;i<count;i++)
+                        if (project_at(&view,i)!=member(p.nodes,names[i])) ok=0;
+                    if (project_shape(p.nodes,candidate,count-1,&view) ||
+                        project_shape(p.nodes,candidate,count+1,&view)) ok=0;
+                }
+                checked++;
+            }
+            cj_release_nodes(&p);
+            if (!ok) return 0;
+        }
+    }
+    printf("CIR schema projection: %u cross-schema cases with independent member offsets\n",checked);
+    return 1;
+}
+
+
 static int wide_fields(void) {
     char src[8192],schema[1024],strings[8192],key[16];
     size_t used=0,n=0;
@@ -790,7 +837,7 @@ int main(int argc, char **argv) {
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }
     if (!policy()) { fputs("invalid CIR policy\n", stderr); return 1; }
     if (!types()) { fputs("invalid CIR type resolution\n", stderr); return 1; }
-    if (!fields() || !wide_fields()) { fputs("invalid field traversal\n", stderr); return 1; }
+    if (!fields() || !wide_fields() || !schema_projections()) { fputs("invalid field traversal\n", stderr); return 1; }
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;

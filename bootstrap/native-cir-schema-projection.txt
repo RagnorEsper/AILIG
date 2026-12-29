@@ -1,0 +1,35 @@
+M10 — scalar CIR schema projection (2026-12-28)
+Baseline public commit 810b0ea59cb142eb5e05317da6b3f69f26e7e4ec.
+Action 160 in layoutplans: immutable subtree nodes/string arena/schema,
+exact <=8 word output grant, checked key order, subtree bounds, count,
+and complete consumption. Returns success only on exact match. Failed
+partial vectors are never used. The portable traversal is independent.
+All 17 scalar structural schemas use projection in validation; operation
+and terminator views shared by validation and scalar AMD64 lowering.
+Identity checks consume projected node fields, not repeat member lookups.
+Host still selects schema variants, binds grants, orchestrates effects.
+Largest module 469366 bytes; source limit unchanged (1048576 bytes).
+
+Results:
+- 1156 cross-schema cases per native and portable mode, independent
+  field offset comparison with existing lookup, nested values and count errors.
+- 75 existing selectors / 5916 word and boundary PCs preserved; 440 routes.
+- Native reader from prior pinned M9 stage compiled changed layoutplans;
+  development compiler produced identical CIR and linked object.
+- Newly linked reader reproduced layoutplans CIR and assembly byte for byte.
+  CIR: 76c5e67fd71cefb5939a1732e2e19d073719b4a9c20f7125a619f8ea479dd614
+  ASM: 884b3cfbbbf5715027fb7a3b3ef3f8acddda85147b8a9655d699a15d67359f6e
+  ELF: 38285859774dcbfc3de62a7183b601201ad067070bc80c16aadce48346327c04
+  Object: 8336a864a0334b11eb62e80e0b2cf869cc9be492920b3dba0063906e7424f4f6
+- Runtime, 1566 JSON index comparisons and 516 metadata oracles passed.
+- Composition gate with all supported memory cases, re-signed invalid
+  calls/loans and chain limits passed.
+- M4 identical CIR/assembly and three executions; M9 identical CIR/assembly,
+  field copy, padding, eight-field projection, four widths, 48 output bytes.
+- The expected M9 input pin updated from matching native/development
+  outputs and prior verified unchanged assets. A fresh ZIP preparation
+  was not performed: available local ZIP had a different digest, and was
+  rejected by the unchanged package pin check. Full two-run gate pending.
+- Link without scopes.c still has layout_freestanding_source,
+  layout_process_cir and layout_validate_tokens. No import closed.
+- No benchmarks; independent third-party reproduction pending.

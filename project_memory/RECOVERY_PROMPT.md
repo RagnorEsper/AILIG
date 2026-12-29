@@ -1130,9 +1130,37 @@ e o rebuild já incluem os oito componentes. Seed M9 e seed de desenvolvimento
 produziram objetos idênticos; o primeiro stage2 reproduziu o ELF stage1.
 Evidência: bootstrap/native-selector-partition.txt.
 
-Próxima frente: materializar descritores de operação/terminador, catálogo
-de tipos e orquestrar validação/emissão sob efeitos tipados. C ainda
-seleciona subárvores, vincula grants e executa coordenação superior.
-A ligação sem scopes.c confirma os três imports layout_freestanding_source,
-layout_process_cir e layout_validate_tokens; nenhum fechado.
+### M10 — projeção estrutural do CIR escalar (28/12/2026)
+
+A ação 160 (cirschemaprojectionplan) materializa os índices relativos
+dos campos de uma subárvore em um vetor limitado, em uma única passagem
+sobre os pares chave/valor. Compara o esquema exato contra o banco de
+chaves, valida contagem, spans, limites e encerramento. O consumidor
+só usa o vetor se a execução for concluída com sucesso. O caminho
+portátil mantém o percurso independente de referência.
+
+Validação escalar usa a projeção nos 17 esquemas: descritor e primitivo,
+assinatura, portas/referências/literal, operação/chamada, terminadores,
+interface/função/bloco/corpo/módulo vinculado. Identidade usa campos
+projetados; validação e lowering AMD64 compartilham os descritores de
+operações e terminadores. A seleção do esquema e os vínculos de
+grants/serviços ainda ocorrem no adaptador C; não se trata de fechar
+layout_process_cir. Layoutplans: 469.366 bytes, 579.210 livres.
+
+Projeção validada em 1.156 cruzamentos de esquemas por modo;
+75 seletores anteriores/5.916 PCs e 440 rotas preservados. O leitor
+nativo da etapa anterior compilou o shard alterado, com CIR/objeto
+idênticos ao caminho de desenvolvimento; o leitor novo reproduziu
+CIR/ASM do shard. Runtime, composição, M4 e M9 passaram. O pin esperado é derivado
+dessas saídas concordantes; a preparação fresca a partir do ZIP M9
+exato não foi repetida porque o arquivo local disponível tem outro
+digest. O gate integral continua pendente.
+Evidência: bootstrap/native-cir-schema-projection.txt.
+
+Próxima frente: migrar classificação e decomposição de nomes de
+operações, catálogo de tipos/assinaturas completo, e transformar
+a coordenação de validação/emissão em efeitos tipados. C ainda
+vincula grants e executa coordenação superior. A ligação sem scopes.c
+confirma os três imports layout_freestanding_source, layout_process_cir
+e layout_validate_tokens; nenhum fechado.
 Sem benchmarks. Reprodução independente por terceiros ainda pendente.

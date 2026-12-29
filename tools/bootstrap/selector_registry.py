@@ -77,6 +77,7 @@ SELECTORS = {
     156: "cirarrayprojectionplan",
     157: "cirnumericmaterializeplan",
     158: "cirporthashplan",
+    160: "cirschemaprojectionplan",
 }
 
 SHARDS = ("graphplans", "layoutplans")
