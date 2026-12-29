@@ -713,6 +713,98 @@ static int signature_projections(void) {
     return 1;
 }
 
+/* Named-port projection and bulk binding: test exact names and type
+   catalog, order, guard record, long arrays, both scope value modes,
+   and reference resolution against the portable lookup oracle. */
+static int named_port_projections(void) {
+    char hashes[3][65];
+    for (unsigned i=0;i<3;i++) { memset(hashes[i],'a'+i,64);hashes[i][64]=0; }
+    char maxname[97],longname[98];memset(maxname,'a',96);maxname[96]=0;
+    memset(longname,'a',97);longname[97]=0;
+    unsigned checked=0,lookups=0;
+    for (unsigned variant=0;variant<12;variant++) {
+        unsigned count=variant==0?0:variant==1?128:variant==2?1:2;
+        char *src=malloc(32768),*strings=malloc(32768);
+        if (!src || !strings) exit(2);
+        char names[128][98];unsigned tags[128],needed=0;size_t used=0;
+        src[used++]='[';
+        for (unsigned i=0;i<count;i++) {
+            unsigned tag=i%3;tags[i]=tag+1;needed|=1u<<tag;
+            snprintf(names[i],sizeof names[i],"p%03u",i);
+            if (variant==2) strcpy(names[i],maxname);
+            if (variant==3) strcpy(names[i],i?"ab":"a");
+            if (variant==4) strcpy(names[i],"same");
+            if (variant==5) strcpy(names[i],i?"a":"b");
+            if (variant==6 && i==1) strcpy(names[i],longname);
+            if (variant==7 && i==1) strcpy(names[i],"9bad");
+            if (variant==8 && i==1) names[i][0]=0;
+            const char *hash=variant==9 && i==1?"unknown":hashes[tag];
+            if (variant==10 && i==1)
+                used+=(size_t)snprintf(src+used,32768-used,"%s{\"name\":\"%s\",\"type_sha256\":\"%s\",\"z\":0}",i?",":"",names[i],hash);
+            else if (variant==11 && i==1)
+                used+=(size_t)snprintf(src+used,32768-used,"%s{\"name\":0,\"type_sha256\":\"%s\"}",i?",":"",hash);
+            else
+                used+=(size_t)snprintf(src+used,32768-used,"%s{\"name\":\"%s\",\"type_sha256\":\"%s\"}",i?",":"",names[i],hash);
+        }
+        src[used++]=']';src[used]=0;memcpy(strings,src,used+1);
+        struct cj_parser p={.src=src,.size=used,.strings=strings};
+        if (!cj_parse(&p,0) || p.pos!=used) return 0;
+        for (unsigned mask=0;mask<8;mask++) {
+            struct cir_check c={0};
+            for (unsigned t=0;t<3;t++) c.hash[t+1]=(mask&(1u<<t))?hashes[t]:NULL;
+            struct parameter records[129];
+            memset(records,0xa5,sizeof records);
+            int valid=variant<4 && (mask&needed)==needed;
+            int got=named_ports(&c,p.nodes,records),ok=got==valid;
+            if (valid && got) {
+                for (unsigned i=0;i<count;i++) {
+                    if (parameter_type(records+i)!=tags[i] || records[i].length!=strlen(names[i]) ||
+                        memcmp(records[i].name,names[i],records[i].length)) ok=0;
+                    for (unsigned j=records[i].length;j<NAME_LIMIT;j++) if (records[i].name[j]) ok=0;
+                }
+                struct scope *locals=scope_new(),*args=scope_new();
+                if (!locals || !args) exit(2);
+                if (scope_from_parameters(locals,records,count,0,0)!=1 ||
+                    scope_from_parameters(args,records,count,1,24)!=1) ok=0;
+                for (unsigned i=0;ok && i<count;i++) {
+                    char srcname[110];
+                    if (scope_get(locals,names[i],strlen(names[i]))!=tags[i] ||
+                        scope_get(args,names[i],strlen(names[i]))!=24+8*i) ok=0;
+                    snprintf(srcname,sizeof srcname,"%.96s:value",names[i]);
+                    if (cir_binding(locals,args,srcname)!=tags[i] ||
+                        cir_binding(locals,args,srcname)!=cir_binding_reference(locals,args,srcname)) ok=0;
+                    snprintf(srcname,sizeof srcname,"param:%.96s",names[i]);
+                    if (cir_binding(locals,args,srcname)!=24+8*i ||
+                        cir_binding(locals,args,srcname)!=cir_binding_reference(locals,args,srcname)) ok=0;
+                    lookups+=2;
+                }
+                scope_free(locals);scope_free(args);
+            }
+            const unsigned char *guard=(const unsigned char *)&records[count];
+            for (unsigned j=0;j<sizeof records[count];j++) if (guard[j]!=0xa5) ok=0;
+            if (!ok) { fprintf(stderr,"named port projection variant=%u mask=%u expected=%d got=%d\n",variant,mask,valid,got);return 0; }
+            checked++;
+        }
+        cj_release_nodes(&p);free(strings);free(src);
+    }
+    struct scope *local=scope_new(),*param=scope_new();
+    if (!local || !param) exit(2);
+    if (scope_put(local,"param:x",7,11)!=1 || scope_put(param,"x:value",7,22)!=1 ||
+        scope_put(param,"y:value",7,33)!=1) return 0;
+    const char *queries[]={"param:x:value","param:y:value","param:z:value","param:","",
+        "x:value","x:valuex","averylongname:value","param:y","param:value","value","param:x:value:value"};
+    for (unsigned i=0;i<sizeof queries/sizeof *queries;i++) {
+        if (cir_binding(local,param,queries[i])!=cir_binding_reference(local,param,queries[i])) return 0;
+        lookups++;
+    }
+    if (cir_binding(local,param,"param:x:value")!=11 ||
+        cir_binding(local,param,"param:y:value")!=33 ||
+        cir_binding(NULL,NULL,"param:y:value")!=UINT64_MAX) return 0;
+    scope_free(local);scope_free(param);
+    printf("CIR named ports: %u catalog/order/extent cases; %u reference lookups\n",checked,lookups);
+    return 1;
+}
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -934,7 +1026,7 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
-    if (!validator_plans() || !mnemonic_projections() || !signature_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
+    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }

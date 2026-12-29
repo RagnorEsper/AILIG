@@ -1,0 +1,32 @@
+M10 — named port records, dense scopes and reference resolution (2026-12-29)
+Baseline PR 67 commit 7d8a73a7636f06c035c61b7eeb0b4f7cef1396a3.
+Selectors 164–166:
+164 validates exact canonical named port extent, identifier, strict order,
+registered scalar hash and materializes complete 112-byte parameter records.
+165 builds private dense slots in semantic-type or AMD64-offset mode;
+the existing selector 29 publishes the hash index after successful binding.
+166 classifies reference syntax, hashes and probes two immutable scopes
+with exact byte identity; local precedence then parameter fallback.
+Validation consumes block records already published and AMD64 uses the same
+projection and bulk scope initialization. C manages grants, ownership and
+higher-level orchestration. Independent portable path retained.
+Fixed the empty V5 grant width to one byte as specified by the owner ABI.
+Largest shard: 556673 bytes, headroom 491903 bytes.
+Evidence:
+- Native and portable: 96 catalog/order/extent cases and 284 reference
+  lookups each, including 128 ports, 96-byte identifiers, malformed names,
+  unknown hashes, guard record and local precedence.
+- 79 previous selectors, 6216 matching words/boundary PCs and 446 routes.
+- Runtime, supported composition, M4 and M9 fixtures passed.
+- 130 CLI comparisons, 32 re-signed semantic rejections and 640
+  deterministic malformed CIR differential cases passed.
+- 175 token allocation fault injections; slot_write owned 67/borrowed 60;
+  M4 owned 62/borrowed 56; M9 owned 82/borrowed 75.
+- Exact pinned M9 package and inputs verified; stage1 accepted eight modules
+  and rejected one cycle. Development and stage1 ELF/object byte-identical.
+  ELF: 083199e4f16120a9bcfde57a4dd13d61420cde14bc6621be86528c8725612bd7
+  Object: 18955ed4c59a9db8b3bd5d8bc57d052a5c22bbabcc2c7967e4b53353012f1a9d
+  Full two-run stage2/stage3 gate pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir, layout_validate_tokens. No host import closed.
+- No performance benchmarks; independent third-party reproduction pending.

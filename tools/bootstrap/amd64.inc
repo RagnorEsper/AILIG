@@ -220,20 +220,25 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
 
 static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
                         struct records *functions, node block, unsigned index) {
-    node params = member(block,"parameters"), ops = member(block,"operations");
-    unsigned offset = ailig_cell32_read(f->base+index,0);
+    struct cir_projection fields;
+    if (!project_shape(block,VS_BLOCK,4,&fields)) { out->error=-1; return; }
+    node params=project_at(&fields,2),ops=project_at(&fields,1);
+    unsigned offset=ailig_cell32_read(f->base+index,0);
+    size_t count=cj_count(params);
+    struct parameter *ports=count?table_new(count,sizeof(*ports)):NULL;
+    if (count && !ports) { out->error=-2; return; }
+    int bound=named_ports(f->check,params,ports)?
+        scope_from_parameters(f->args,ports,count,1,offset):-1;
+    temp_release(ports,count*sizeof(*ports));
+    if (bound!=1) { out->error=bound; return; }
     emit_amd64(out,26,f->symbol,index);
-    for (node p = params + 1; p < cj_end(params); p = cj_next(p,cj_end(params))) {
-        const char *key = str_field(p,"name");
-        if (scope_put(f->args,key,strlen(key),offset) != 1) { out->error = -2; return; }
-        if (!advance_amd64(out,&offset,1)) return;
-    }
+    if (!advance_amd64(out,&offset,count)) return;
     for (node op=ops+1;op<cj_end(ops) && !out->error;op=cj_next(op,cj_end(ops))) {
         operation_amd64(out,f,functions,op,offset);
         if (!advance_amd64(out,&offset,1)) return;
     }
     if (out->error) return;
-    node end = member(block,"terminator");
+    node end=project_at(&fields,3);
     struct cir_term_view d;
     if (!project_terminator(end,&d)) { out->error=-1; return; }
     uint64_t program=ailig_module_main(751,cir_terminator(d.kind),0);

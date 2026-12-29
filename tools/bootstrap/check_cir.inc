@@ -496,8 +496,10 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 855: return ailig_module_main(855,a,b);
-    case 24: case 31: case 111: case 161: case 162: case 163: return ailig_graph_main(action,a,b,c);
+    case 743: case 855: return ailig_module_main(action,a,b);
+    case 145: return ailig_module_main(143,a,b);
+    case 24: case 30: case 31: case 32: case 37: case 111:
+    case 161: case 162: case 163: case 164: case 165: case 166: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -664,6 +666,88 @@ static int signature_types(node args,unsigned mask,struct parameter *output,unsi
 #endif
 }
 
+/* Named ports carry their validated names into the records table. This
+   permits both semantic binding and lowering to consume a parameter
+   record rather than re-walk the JSON tree. */
+static int named_ports(const struct cir_check *c,node args,struct parameter *output) {
+    if (!array_node(args) || (cj_count(args) && !output)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    _Static_assert(sizeof(struct parameter)==112 && offsetof(struct parameter,length)==8 &&
+                   offsetof(struct parameter,name)==12,"named port projection ABI");
+    if (!args->ordinal || !cj_span(args)) return 0;
+    const struct cj_context *ctx=cj_context(args);
+    size_t count=cj_count(args);
+    const struct ailig_word_region_v1 grants[]={{args,3*(size_t)cj_span(args),8,0},
+        {ctx->src,ctx->size,1,0},{c->hash[1],c->hash[1]?64:0,1,0},
+        {c->hash[2],c->hash[2]?64:0,1,0},{c->hash[3],c->hash[3]?64:0,1,0},
+        {output,count*sizeof(*output),1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=7,
+        .fuel=128+3072*(uint64_t)count,.program_action=164,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,64,ailig_temp_resize,&unused,6);
+    return !got.status && got.value==1;
+#else
+    const char *prev="";
+    size_t i=0;
+    for (node a=args+1;a<cj_end(args);a=cj_next(a,cj_end(args))) {
+        struct cir_projection port;
+        if (!project_shape(a,VS_PORT,2,&port)) return 0;
+        unsigned type=port_hash(c,project_string(&port,1));
+        const char *key=project_string(&port,0);
+        size_t n=strlen(key);
+        if (type>T_U64 || !n || n>NAME_LIMIT ||
+            !ailig_declaration_body(41,type,c->hash[type]!=NULL,identifier(key),cj_before(prev,key))) return 0;
+        prev=key;
+        output[i]=(struct parameter){0};
+        ailig_cell_write(&output[i].type,type);
+        ailig_cell32_write(&output[i].length,(uint32_t)n);
+        memcpy(output[i].name,key,n);
+        ++i;
+    }
+    return i==cj_count(args);
+#endif
+}
+
+/* Only already validated named ports may initialize an empty scope.
+   Native materialization produces dense slots and then reuses the
+   AILIG hash-index builder. The caller observes no partial publication. */
+static int scope_from_parameters(struct scope *s,const struct parameter *params,size_t count,
+                                 unsigned mode,uint64_t base) {
+    if (!s || s->used || s->capacity || count>MAX_ITEMS || (count && !params) || mode>1) return -1;
+    if (!count) return 1;
+#ifdef AILIG_NATIVE_TEMP
+    size_t cap=grown(0,count);
+    if (cap<count || cap>MAX_ITEMS) return -2;
+    struct slot *slots=table_new(cap,sizeof(*slots));
+    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
+    if (!slots || !buckets) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));
+        return -2;
+    }
+    const struct ailig_word_region_v1 grants[]={{params,count*sizeof(*params),1,0},
+        {slots,count*sizeof(*slots),1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count,mode,base},.regions=grants,.region_count=3,
+        .fuel=128+512*(uint64_t)count,.program_action=165,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
+    struct scope prepared={.used=count,.capacity=cap,.slots=slots,.buckets=buckets};
+    if (got.status || got.value!=1 || !scope_rehash(&prepared,buckets,cap)) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));
+        return -1;
+    }
+    *s=prepared;
+    return 1;
+#else
+    for (size_t i=0;i<count;i++) {
+        uint64_t type=parameter_type(params+i);
+        if (!type || type>T_U64) return -1;
+        uint64_t value=mode?ailig_module_main(743,base,i):type;
+        if (scope_put(s,params[i].name,params[i].length,value)!=1) return -1;
+    }
+    return 1;
+#endif
+}
+
 static int check_types(struct cir_check *c, node types) {
     if (!array_node(types)) return 0;
     const char *prev = "";
@@ -704,22 +788,7 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
     if (signature) {
         unsigned mask=(c->hash[T_BOOL]!=NULL)|((c->hash[T_U32]!=NULL)<<1)|((c->hash[T_U64]!=NULL)<<2);
         if (!signature_types(args,mask,c->params,1)) return 0;
-    } else {
-        const char *prev="";
-        size_t i=0;
-        for (node a=args+1;a<cj_end(args);a=cj_next(a,cj_end(args))) {
-            struct cir_projection port;
-            if (!project_shape(a,VS_PORT,2,&port)) return 0;
-            unsigned type=port_hash(c,project_string(&port,1));
-            const char *key=project_string(&port,0);
-            if (type>T_U64 || !ailig_declaration_body(41,type,c->hash[type]!=NULL,
-                identifier(key),cj_before(prev,key))) return 0;
-            prev=key;
-            struct parameter *param=&c->params[i++];
-            *param=(struct parameter){0};
-            ailig_cell_write(&param->type,type);
-        }
-    }
+    } else if (!named_ports(c,args,c->params)) return 0;
     int rc = records_put(table,name,strlen(name),result,c->params,cj_count(args));
     if (rc < 0) c->limit = 1;
     return rc == 1;
@@ -766,17 +835,31 @@ static int check_interface(struct cir_check *c, node api, node entries) {
     return entry == cj_end(entries) && used == c->signatures->used;
 }
 
-static uint64_t cir_binding(struct scope *locals, struct scope *params, const char *s) {
-    size_t n = strlen(s);
-    if (n < 6) return UINT64_MAX;
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t mode=cir_name_class(4,s,NULL);
-#else
+static inline uint64_t cir_binding_reference(struct scope *locals,struct scope *params,const char *s) {
+    size_t n=strlen(s);
+    if (n<6) return UINT64_MAX;
     uint64_t mode=ailig_declaration_body(45,cir_word(s+n-6,6),cir_word(s,6),n,0);
-#endif
-    uint64_t value = mode & 1 ? scope_get(locals,s,n-6) : UINT64_MAX;
-    if (value == UINT64_MAX && (mode & 2)) value = scope_get(params,s+6,n-6);
+    uint64_t value=mode&1?scope_get(locals,s,n-6):UINT64_MAX;
+    if (value==UINT64_MAX && (mode&2)) value=scope_get(params,s+6,n-6);
     return value;
+}
+static uint64_t cir_binding(struct scope *locals,struct scope *params,const char *s) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t n=strlen(s);
+    const struct ailig_word_region_v1 grants[]={{s,n,1,0},
+        {locals?locals->slots:NULL,locals?locals->used*sizeof(struct slot):0,1,0},
+        {locals?locals->buckets:NULL,locals?2*locals->capacity:0,4,0},
+        {params?params->slots:NULL,params?params->used*sizeof(struct slot):0,1,0},
+        {params?params->buckets:NULL,params?2*params->capacity:0,4,0},{NULL,0,4,1}};
+    size_t cap=(locals?locals->capacity:0)+(params?params->capacity:0);
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
+        .fuel=2048+1024*(uint64_t)cap,.program_action=166,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    return got.status?UINT64_MAX:got.value;
+#else
+    return cir_binding_reference(locals,params,s);
+#endif
 }
 
 static unsigned source_type(struct cir_check *c, node ref, int port) {
@@ -940,15 +1023,15 @@ static int check_block(struct cir_check *c, node v, const char *fn, unsigned res
     if (!project_shape(v,VS_BLOCK,4,&fields)) return 0;
     node params=project_at(&fields,2),ops=project_at(&fields,1),term=project_at(&fields,3);
     if (!array_node(ops) || !array_node(params)) return 0;
-    for (node p = params + 1; p < cj_end(params); p = cj_next(p,cj_end(params))) {
-        struct cir_projection port;
-        if (!project_shape(p,VS_PORT,2,&port)) return 0;
-        const char *key=project_string(&port,0);
-        if (scope_put(c->parameters,key,strlen(key),port_hash(c,project_string(&port,1)))!=1) return 0;
-    }
+    const char *name=project_string(&fields,0);
+    const struct parameter *ports=NULL;
+    uint64_t ignored=0;
+    int count=records_get(c->blocks,name,strlen(name),&ignored,&ports);
+    if (count<0 || (unsigned)count!=cj_count(params)) return 0;
+    int bound=scope_from_parameters(c->parameters,ports,(size_t)count,0,0);
+    if (bound!=1) { if (bound==-2) c->limit=1; return 0; }
     for (node op = ops + 1; op < cj_end(ops); op = cj_next(op,cj_end(ops)))
         if (!check_op(c,op,fn)) return 0;
-    const char *name=project_string(&fields,0);
     struct cir_term_view d;
     if (!project_terminator(term,&d)) return 0;
     uint64_t program=ailig_module_main(807,cir_terminator(d.kind),result);

@@ -2357,6 +2357,116 @@ def cir_signature_types_plan():
     return p
 
 
+def cir_named_ports_plan():
+    # Exact canonical named port arrays. Regions 0/1: packed nodes/raw
+    # JSON, 2..4: optional registered scalar hashes, 5: exact writable
+    # parameter bytes. Names are validated and sorted before publication.
+    p=Plan()
+    count,i,node,pos,length,prev,prevlen,at,end,tag,tmp,x,y,z,one,k=range(16)
+    p.set(z,0);p.set(one,1);p.read(tmp,one,0);p.shr(end,tmp,32)
+    p.set(tmp,2);p.read(count,tmp,0);p.mask(count,count,0xffffffff)
+    p.set(tmp,5);p.rule(tmp,count,tmp,111);p.inc(tmp,tmp);p.ne(tmp,end,"bad")
+    p.times3(tmp,end,x);p.count(x,0);p.ne(tmp,x,"bad")
+    p.set(tmp,112);p.rule(tmp,count,tmp,111);p.count(x,5);p.ne(tmp,x,"bad")
+    p.set(i,0);p.set(prev,0);p.set(prevlen,0)
+    p.mark("item");p.eq(i,count,"done");p.set(tmp,5);p.rule(node,i,tmp,111);p.inc(node,node)
+    p.times3(at,node,tmp);p.read(pos,at,0);p.mask(pos,pos,0xffffffff)
+    p.inc(at,at);p.read(tmp,at,0);p.shr(x,tmp,32);p.set(y,5);p.ne(x,y,"bad")
+    p.mask(length,tmp,0xffffffff);p.set(x,93);p.lt(length,x,"bad")
+    p.set(x,188);p.lt(x,length,"bad");p.add(end,pos,length);p.count(x,1);p.lt(x,end,"bad")
+    p.inc(length,length,-92)
+    def literal(register,text):
+        for off in range(0,len(text),4):
+            chunk=text[off:off+4]
+            p.set(tmp,len(chunk));p.prefix(x,register,tmp,1)
+            p.set(y,int.from_bytes(chunk,"little"));p.ne(x,y,"bad");p.inc(register,register,len(chunk))
+    literal(pos,b'{"name":"')
+    p.set(k,0)
+    p.mark("identifier");p.eq(k,length,"order_start")
+    p.add(at,pos,k);p.read(x,at,1);p.rule(tmp,x,k,145);p.ne(tmp,one,"bad")
+    p.inc(k,k);p.jmp("identifier")
+    p.mark("order_start");p.set(k,0)
+    p.mark("order");p.eq(k,prevlen,"prefix_order");p.eq(k,length,"bad")
+    p.add(at,prev,k);p.read(x,at,1);p.add(at,pos,k);p.read(y,at,1)
+    p.lt(x,y,"ordered");p.ne(x,y,"bad");p.inc(k,k);p.jmp("order")
+    p.mark("prefix_order");p.ne(k,length,"ordered");p.jmp("bad")
+    p.mark("ordered");p.add(at,pos,length);literal(at,b'","type_sha256":"')
+    # Exact trailing quote and brace; full hash extent is inside object.
+    p.inc(tmp,at,64);p.set(x,2);p.prefix(x,tmp,x,1);p.set(y,32034);p.ne(x,y,"bad")
+    for r in range(2,5):
+        nxt="hash_next"+str(r)
+        p.count(tmp,r);p.set(x,64);p.ne(tmp,x,nxt);p.set(k,0)
+        p.mark("hash_loop"+str(r));p.add(tmp,at,k);p.set(y,8);p.prefix(x,tmp,y,1)
+        p.prefix(y,k,y,r);p.ne(x,y,nxt);p.inc(k,k,8);p.set(tmp,64);p.lt(k,tmp,"hash_loop"+str(r))
+        p.set(tag,r-1);p.jmp("found");p.mark(nxt)
+    p.jmp("bad")
+    p.mark("found");p.set(tmp,112);p.rule(at,i,tmp,111)
+    p.mov(k,at);p.inc(end,at,112);p.set(tmp,8)
+    p.mark("clear");p.eq(k,end,"publish");p.op(23,a=k,b=z,c=tmp,imm=5);p.inc(k,k,8);p.jmp("clear")
+    p.mark("publish");p.op(23,a=at,b=tag,c=tmp,imm=5);p.inc(at,at,8)
+    p.op(22,a=at,b=length,imm=5);p.inc(at,at,4)
+    p.op(24,a=pos,b=at,c=length,imm=0x51)
+    p.mov(prev,pos);p.mov(prevlen,length);p.inc(i,i);p.jmp("item")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_parameter_scope_plan():
+    # Validated named parameter records -> private dense symbol slots.
+    # mode=0 semantic type; mode=1 AMD64 stack offset, advanced via rules.
+    # Bucket publication is the existing scope rehash plan, after success.
+    p=Plan()
+    count,mode,base,i,pos,length,value,at,end,tmp,x,k,z,one,eight,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.set(limit,96)
+    p.lt(one,mode,"bad");p.set(tmp,112);p.rule(end,count,tmp,111)
+    p.count(x,0);p.ne(x,end,"bad");p.count(x,1);p.ne(x,end,"bad");p.set(i,0);p.set(pos,0)
+    p.mark("item");p.eq(i,count,"done");p.inc(at,pos,8);p.op(19,length,at,imm=0)
+    p.eq(length,z,"bad");p.lt(limit,length,"bad");p.prefix(value,pos,eight,0)
+    p.eq(value,z,"bad");p.set(x,3);p.lt(x,value,"bad");p.eq(mode,z,"write")
+    p.rule(value,base,i,743);p.set(x,-1);p.eq(value,x,"bad")
+    p.mark("write");p.mov(k,pos);p.inc(end,pos,112)
+    p.mark("clear");p.eq(k,end,"store");p.op(23,a=k,b=z,c=eight,imm=1);p.inc(k,k,8);p.jmp("clear")
+    p.mark("store");p.op(23,a=pos,b=value,c=eight,imm=1)
+    p.inc(at,pos,8);p.write(at,length,1);p.inc(at,at);p.inc(x,pos,12);p.op(24,a=x,b=at,c=length,imm=0x10)
+    p.inc(pos,pos,112);p.inc(i,i);p.jmp("item")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_reference_lookup_plan():
+    # Region 0 query; 1/2 local slots/buckets; 3/4 parameter slots/buckets.
+    # Classify source syntax, then perform exact scope lookup with local
+    # precedence. No host cursor, slice selection, or lookup fallback.
+    p=Plan()
+    n,mode,start,length,cap,mask,h,j,bucket,slot,base,at,tmp,z,one,probe=range(16)
+    p.set(z,0);p.set(one,1);p.count(n,0);p.set(tmp,7);p.lt(n,tmp,"bad")
+    p.set(tmp,102);p.lt(tmp,n,"bad");p.inc(length,n,-6)
+    p.set(tmp,6);p.prefix(h,length,tmp,0);p.prefix(at,z,tmp,0);p.op(9,mode,h,at,n,45)
+    p.mask(tmp,mode,1);p.eq(tmp,z,"param");p.set(start,0);p.jmp("local_init")
+    p.mark("param");p.mask(tmp,mode,2);p.eq(tmp,z,"bad");p.set(start,6);p.jmp("param_init")
+    for label,sr,br,missing in (("local",1,2,"param"),("param",3,4,"bad")):
+        p.mark(label+"_init");p.count(cap,br);p.eq(cap,z,missing);p.inc(mask,cap,-1)
+        p.rule(tmp,cap,mask,31);p.ne(tmp,z,"bad")
+        p.set(j,0);p.rule(h,z,z,32)
+        p.mark(label+"_hash");p.eq(j,length,label+"_probe_start")
+        p.add(at,start,j);p.read(tmp,at,0);p.rule(h,h,tmp,30);p.inc(j,j);p.jmp(label+"_hash")
+        p.mark(label+"_probe_start");p.rule(bucket,h,mask,31);p.set(probe,0)
+        p.mark(label+"_probe");p.read(slot,bucket,br);p.eq(slot,z,missing)
+        p.inc(base,slot,-1);p.rule(base,base,z,37);p.inc(at,base,112)
+        p.count(tmp,sr);p.lt(tmp,at,"bad");p.inc(at,base,8);p.read(tmp,at,sr)
+        p.ne(tmp,length,label+"_collision");p.set(j,0)
+        p.mark(label+"_match");p.eq(j,length,label+"_found")
+        p.inc(at,base,9);p.add(at,at,j);p.read(h,at,sr);p.add(at,start,j);p.read(tmp,at,0)
+        p.ne(h,tmp,label+"_collision");p.inc(j,j);p.jmp(label+"_match")
+        p.mark(label+"_collision");p.inc(probe,probe);p.eq(probe,cap,"bad")
+        p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp(label+"_probe")
+        p.mark(label+"_found");p.set(tmp,8);p.prefix(h,base,tmp,sr);p.halt(h)
+    p.mark("bad");p.set(tmp,-1);p.halt(tmp)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2429,6 +2539,9 @@ def main():
         ("cirmnemonicplan",cir_mnemonic_plan()),
         ("cirnameclassplan",cir_name_class_plan()),
         ("cirsignaturetypesplan",cir_signature_types_plan()),
+        ("cirnamedportsplan",cir_named_ports_plan()),
+        ("cirparameterscopeplan",cir_parameter_scope_plan()),
+        ("cirreferencelookupplan",cir_reference_lookup_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

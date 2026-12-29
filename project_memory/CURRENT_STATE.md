@@ -1115,9 +1115,29 @@ confirmados. ELF/objeto stage1 M9 idênticos aos caminhos nativo/dev;
 oito módulos aceitos, ciclo rejeitado. O gate completo de dois
 runs/stages ainda precisa terminar.
 
-Próxima frente: unificar o catálogo de tipos/assinaturas com portas
-nomeadas, integrar tabelas de referências e coordenação superior em
-efeitos tipados, incluindo validação e emissão. A ligação sem scopes.c
-confirma os três imports layout_freestanding_source, layout_process_cir
-e layout_validate_tokens; nenhum fechado.
+### M10 — portas nomeadas, escopos e referências (29/12/2026)
+
+Seletores 164–166 em layoutplans: projeção de portas nomeadas diretamente
+dos offsets e bytes CIR canônicos para registros de 112 bytes, com
+identificador, ordem estrita, catálogo de hashes e extensão verificados;
+materialização de slots densos a partir dos registros validados (tipo
+semântico ou offset AMD64); resolução exata de referências em dois
+escopos, com precedência local e fallback de parâmetro. O índice de
+hash reutiliza a ação 29. O validador consome os registros publicados,
+sem reler cada porta; a emissão AMD64 usa a mesma projeção e vinculação.
+O C ainda fornece regiões, grants e coordenação de recursos; mantém-se
+o caminho portátil independente. O grant vazio V5 deve ter largura 1.
+
+96 casos de catálogo/ordem/extensão e 284 consultas por modo aprovados;
+79 seletores anteriores/6.216 PCs e 446 rotas preservados. Runtime,
+composição, M4/M9, 130 comparações CLI, 32 rejeições re-seladas
+e 640 mutações CIR diferenciais aprovados. Layoutplans: 556.673 bytes, 491.903 livres. A preparação
+M9 com o ZIP interno fixado e stage1 passou, objeto e ELF idênticos
+ao desenvolvimento; o gate completo de dois runs não está concluído.
+Evidência: bootstrap/native-cir-named-ports.txt.
+
+Próxima frente: coordenação de check_args/check_op/check_block e
+check_types em planos de efeitos tipados, incluindo publicação e
+emissão. A ligação sem scopes.c continua exigindo layout_freestanding_source,
+layout_process_cir e layout_validate_tokens; nenhum import fechado.
 Sem benchmarks. Reprodução independente por terceiros ainda pendente.
