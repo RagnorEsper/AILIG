@@ -1919,9 +1919,9 @@ static int compact_descriptor_oracles(void) {
 }
 static uint64_t format_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch (action) {
-    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153:
+    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153: case 154: case 155:
         return ailig_graph_main(action,a,b,c);
-    case 335: case 343: case 367: case 527:
+    case 23: case 215: case 335: case 343: case 367: case 527:
         return ailig_module_main(action,a,b);
     case 147: return ailig_module_main(a,b,c);
     default: return UINT64_MAX;
@@ -2025,6 +2025,58 @@ static int format_oracles(void) {
     join[3].count=6;join[0].count=26;
     got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
     if (got.status || got.value) return 263;
+    /* Independently verify exact typed descriptor consumption. */
+    uint64_t tags[]={2,2,1,2},effects[9]={0};
+    struct ailig_word_region_v1 typed[]={{schedule,27,8,0},{tags,4,8,0},
+        {effects,9,8,1},{NULL,0,4,1}};
+    plan=(struct ailig_word_plan_v1){.regions=typed,.region_count=4,.fuel=4096,
+        .program_action=155,.step=format_oracle_step};
+    got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value!=10 || effects[0]!=schedule[3] || effects[1]!=0 ||
+        effects[2]!=UINT64_MAX || effects[3]!=schedule[15] || effects[4]!=2 ||
+        effects[5]!=1 || effects[6]!=schedule[21] || effects[7]!=3 || effects[8]!=UINT64_MAX) return 264;
+    tags[1]=1;
+    got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 265;
+    tags[1]=2;typed[1].count=3;
+    got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 266;
+    uint64_t extra[]={2,2,1,2,2};
+    typed[1]=(struct ailig_word_region_v1){extra,5,8,0};
+    got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
+    if (got.status || got.value) return 267;
+
+    /* A complete append: existing prefix, exact borrowed capacity,
+       insufficient borrowed capacity, malformed tail, resumed owner. */
+    join[0].count=27;join[4]=(struct ailig_word_region_v1){target+1,sizeof wanted+3,1,1};
+    plan=(struct ailig_word_plan_v1){.initial={3,0},.regions=join,.region_count=6,.fuel=8192,
+        .program_action=154,.step=format_oracle_step};
+    memset(target,0x5a,sizeof target);memcpy(target+1,"pre",4);
+    got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
+    if (got.status || got.value!=sizeof wanted+3 || memcmp(target+1,"pre",3) ||
+        strcmp(target+4,wanted) || target[0]!=0x5a || target[sizeof wanted+4]!=0x5a) return 268;
+    memset(target,0x5a,sizeof target);memcpy(target+1,"pre",4);
+    join[4].count=sizeof wanted+2;
+    got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
+    if (got.status || got.value || strcmp(target+1,"pre") || target[5]!=0x5a) return 269;
+    join[4].count=sizeof wanted+3;spans[4]=UINT64_MAX;
+    got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
+    if (got.status || got.value || strcmp(target+1,"pre") || target[5]!=0x5a) return 270;
+    spans[4]=11;join[4]=(struct ailig_word_region_v1){NULL,0,1,1};
+    plan.region_count=5;plan.initial[0]=0;plan.initial[1]=1;unused=(struct ailig_region_v1){0};
+    reset_provider(1);
+    got=ailig_word_machine_v5(&plan,16,resize_provider,&unused,4);
+    if (got.status!=3 || unused.base || active) return 271;
+    reset_provider(0);
+    got=ailig_word_machine_v5(&plan,16,resize_provider,&unused,4);
+    if (got.status || got.value!=sizeof wanted || !unused.base || strcmp(unused.base,wanted)) return 272;
+    uint64_t generation=unused.generation;
+    plan.initial[0]=sizeof wanted-1;
+    got=ailig_word_machine_v5(&plan,16,resize_provider,&unused,4);
+    if (got.status || got.value!=2*(sizeof wanted-1)+1 || unused.generation!=generation ||
+        memcmp(unused.base,wanted,sizeof wanted-1) ||
+        strcmp((char *)unused.base+sizeof wanted-1,wanted)) return 273;
+    if (ailig_region_resize_v1(&unused,0,0,resize_provider) || active) return 274;
     return 0;
 }
 static int record_cir_materialization_oracles(void) {
@@ -2113,6 +2165,6 @@ int main(int argc,char **argv) {
     if (!status) status=record_cir_materialization_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed format argument/join oracles, packed CIR record materialization oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record materialization oracles, grants, 1500 independent graph cases and long chain");
     return status;
 }

@@ -45,13 +45,13 @@ static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) 
     }
 }
 
-/* The C adapter is limited to binding the native varargs ABI. Parsing,
+/* The C adapter is limited to binding explicit argument descriptors. Parsing,
    bank expansion, number grouping and clipping are word-machine plans. */
 static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch (action) {
-    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153:
+    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153: case 154: case 155:
         return ailig_graph_main(action,a,b,c);
-    case 335: case 343: case 367: case 527:
+    case 23: case 215: case 335: case 343: case 367: case 527:
         return ailig_module_main(action,a,b);
     case 147:
         if (a==471 || a==511 || a==727) return ailig_module_main(a,b,c);
@@ -97,6 +97,59 @@ static size_t number_text(char bytes[24],uint64_t number,unsigned base,unsigned 
     return !got.status && got.value && got.value<=25 ? (size_t)got.value-1 : 0;
 }
 
+/* Native emitters bind typed values at the call site, not a platform
+   va_list. The zero sentinel permits an empty argument list. The mapping
+   expands TEXT(t) into its existing precision and string expressions.
+   Each expression is evaluated exactly once, in a compound literal. */
+struct format_argument {
+    const char *text;
+    uint64_t number;
+    unsigned kind;
+};
+struct format_input {
+    const struct format_argument *args;
+    size_t count;
+};
+static struct format_argument format_text_arg(const char *s) {
+    return (struct format_argument){.text=s,.kind=1};
+}
+static struct format_argument format_numeric_arg(uint64_t n) {
+    return (struct format_argument){.number=n,.kind=2};
+}
+#define FMT_ARG(x) _Generic((x), char *:format_text_arg, const char *:format_text_arg, default:format_numeric_arg)(x)
+#define FMT_COUNT_IMPL(a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14,a15,a16,a17,a18,a19,a20,a21,a22,a23,a24,n,...) n
+#define FMT_COUNT(...) FMT_COUNT_IMPL(__VA_ARGS__,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0)
+#define FMT_CAT_IMPL(a,b) a##b
+#define FMT_CAT(a,b) FMT_CAT_IMPL(a,b)
+#define FMT_MAP1(a) FMT_ARG(a)
+#define FMT_MAP2(a,...) FMT_ARG(a),FMT_MAP1(__VA_ARGS__)
+#define FMT_MAP3(a,...) FMT_ARG(a),FMT_MAP2(__VA_ARGS__)
+#define FMT_MAP4(a,...) FMT_ARG(a),FMT_MAP3(__VA_ARGS__)
+#define FMT_MAP5(a,...) FMT_ARG(a),FMT_MAP4(__VA_ARGS__)
+#define FMT_MAP6(a,...) FMT_ARG(a),FMT_MAP5(__VA_ARGS__)
+#define FMT_MAP7(a,...) FMT_ARG(a),FMT_MAP6(__VA_ARGS__)
+#define FMT_MAP8(a,...) FMT_ARG(a),FMT_MAP7(__VA_ARGS__)
+#define FMT_MAP9(a,...) FMT_ARG(a),FMT_MAP8(__VA_ARGS__)
+#define FMT_MAP10(a,...) FMT_ARG(a),FMT_MAP9(__VA_ARGS__)
+#define FMT_MAP11(a,...) FMT_ARG(a),FMT_MAP10(__VA_ARGS__)
+#define FMT_MAP12(a,...) FMT_ARG(a),FMT_MAP11(__VA_ARGS__)
+#define FMT_MAP13(a,...) FMT_ARG(a),FMT_MAP12(__VA_ARGS__)
+#define FMT_MAP14(a,...) FMT_ARG(a),FMT_MAP13(__VA_ARGS__)
+#define FMT_MAP15(a,...) FMT_ARG(a),FMT_MAP14(__VA_ARGS__)
+#define FMT_MAP16(a,...) FMT_ARG(a),FMT_MAP15(__VA_ARGS__)
+#define FMT_MAP17(a,...) FMT_ARG(a),FMT_MAP16(__VA_ARGS__)
+#define FMT_MAP18(a,...) FMT_ARG(a),FMT_MAP17(__VA_ARGS__)
+#define FMT_MAP19(a,...) FMT_ARG(a),FMT_MAP18(__VA_ARGS__)
+#define FMT_MAP20(a,...) FMT_ARG(a),FMT_MAP19(__VA_ARGS__)
+#define FMT_MAP21(a,...) FMT_ARG(a),FMT_MAP20(__VA_ARGS__)
+#define FMT_MAP22(a,...) FMT_ARG(a),FMT_MAP21(__VA_ARGS__)
+#define FMT_MAP23(a,...) FMT_ARG(a),FMT_MAP22(__VA_ARGS__)
+#define FMT_MAP24(a,...) FMT_ARG(a),FMT_MAP23(__VA_ARGS__)
+#define FMT_MAP(...) FMT_CAT(FMT_MAP,FMT_COUNT(__VA_ARGS__))(__VA_ARGS__)
+/* A mandatory final sentinel makes the empty case strictly C11. */
+#define FMT_HEAD(first,...) first
+#define FMT_TAIL_INPUT(first,...) ((struct format_input){(const struct format_argument[]){FMT_MAP(__VA_ARGS__)},FMT_COUNT(__VA_ARGS__)-1})
+
 enum { NATIVE_ARGUMENT_MAX=NATIVE_FORMAT_MAX/2, NATIVE_ARGUMENT_INLINE=1024 };
 struct format_arguments {
     uint64_t spans[2*NATIVE_ARGUMENT_MAX];
@@ -110,44 +163,53 @@ static void release_format(struct format_arguments *bound) {
     bound->bytes=NULL;
 }
 
-/* One pass over the platform va_list: bind actual pointers/lengths only.
+/* One pass over the typed argument array: bind actual pointers/lengths only.
    AILIG chooses the packed offsets, total size, and output schedule. */
-static int bind_format(const struct format_schedule *schedule,va_list args,
+static int bind_format(const struct format_schedule *schedule,struct format_input input,
                        struct format_arguments *bound) {
     const char *pieces[NATIVE_ARGUMENT_MAX];
     uint64_t lengths[NATIVE_ARGUMENT_MAX];
     char numbers[NATIVE_ARGUMENT_MAX][24];
-    size_t count=0;
+    uint64_t tags[NATIVE_FORMAT_MAX],requests[3*NATIVE_ARGUMENT_MAX];
     bound->bytes=NULL;
-    for (size_t i=0;i<schedule->used;i+=3) {
-        uint64_t request=schedule->words[i];
-        if (!request || ((request>>8)&255)==1) continue;
-        if (count==NATIVE_ARGUMENT_MAX) return 0;
+    if (input.count>NATIVE_FORMAT_MAX || (input.count && !input.args)) return 0;
+    for (size_t i=0;i<input.count;i++) tags[i]=input.args[i].kind;
+    const struct ailig_word_region_v1 typed_grants[]={{schedule->words,schedule->used,8,0},
+        {tags,input.count,8,0},{requests,3*NATIVE_ARGUMENT_MAX,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 typed_plan={.regions=typed_grants,.region_count=4,
+        .fuel=64+32*(uint64_t)schedule->used,.program_action=155,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&typed_plan,8,ailig_temp_resize,&unused,3);
+    if (got.status || !got.value || got.value>3*NATIVE_ARGUMENT_MAX+1 || (got.value-1)%3) return 0;
+    size_t count=(size_t)(got.value-1)/3;
+    for (size_t i=0;i<count;i++) {
+        uint64_t request=requests[3*i],index=requests[3*i+1],precision=requests[3*i+2];
+        if (index>=input.count || (precision!=UINT64_MAX && precision>=input.count)) return 0;
         unsigned kind=(request>>8)&255;
         if (kind==2 || kind==3) {
-            int limit=kind==3?va_arg(args,int):-1;
-            const char *s=va_arg(args,const char *);
+            int limit=precision==UINT64_MAX ? -1 : (int)input.args[precision].number;
+            const char *s=input.args[index].text;
+            if (!s) return 0;
             size_t n;
             if (limit<0) n=strlen(s);
             else {
                 const char *end=limit ? memchr(s,0,(size_t)limit) : s;
                 n=end ? (size_t)(end-s) : (size_t)limit;
             }
-            pieces[count]=s;lengths[count]=n;
+            pieces[i]=s;lengths[i]=n;
         } else if (kind==4 || kind==5) {
-            uint64_t number=kind==5?va_arg(args,unsigned long long):va_arg(args,unsigned);
-            size_t n=number_text(numbers[count],number,(request>>16)&255,(unsigned)(request>>24));
+            uint64_t number=input.args[index].number;
+            if (kind==4) number=(unsigned)number;
+            size_t n=number_text(numbers[i],number,(request>>16)&255,(unsigned)(request>>24));
             if (!n) return 0;
-            pieces[count]=numbers[count];lengths[count]=n;
+            pieces[i]=numbers[i];lengths[i]=n;
         } else return 0;
-        count++;
     }
     const struct ailig_word_region_v1 grants[]={{lengths,count,8,0},
         {bound->spans,count*2,8,1},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
         .fuel=64+32*(uint64_t)count,.program_action=152,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
     if (got.status || !got.value || got.value>134217729) return 0;
     bound->count=count;bound->size=(size_t)got.value-1;
     bound->bytes=bound->size<=sizeof bound->inline_bytes ? bound->inline_bytes :
@@ -176,22 +238,16 @@ static int render_bound(char *dst,size_t cap,const char *fmt,
     return (int)(got.value-1);
 }
 
-static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
+static int render_input(char *dst,size_t cap,const char *fmt,struct format_input input) {
     struct format_schedule schedule;
     struct format_arguments bound;
-    if (!prepare_format(fmt,&schedule) || !bind_format(&schedule,args,&bound)) return -1;
+    if (!prepare_format(fmt,&schedule) || !bind_format(&schedule,input,&bound)) return -1;
     int result=render_bound(dst,cap,fmt,&schedule,&bound);
     release_format(&bound);
     return result;
 }
 
-static int render(char *dst,size_t cap,const char *fmt,...) {
-    va_list args;
-    va_start(args,fmt);
-    int result=render_args(dst,cap,fmt,args);
-    va_end(args);
-    return result;
-}
+#define render(dst,cap,...) render_input((dst),(cap),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
 
 /* The scanner, exact substring matcher and numeric list parser all run
    bounded AILIG plans. This dispatcher only binds existing rule families;

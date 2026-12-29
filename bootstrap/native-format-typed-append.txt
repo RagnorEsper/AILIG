@@ -1,0 +1,41 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 7b545debc4fc4c6d4e123a7cea22a925bae9099e4d4a441bd43c856df32cc637
+Prior stage1: 744184f356ce81a3e5d58b5870b41f2d8a1c2c1ce82fc889695c630ed4b4ee7b
+
+154: 89 instructions, prevalidate all spans, calculate final length and
+     reserve/grow, replay to the V5 owner or fixed writable grant, NUL.
+155: 48 instructions, exact typed descriptor tag matching and consumption,
+     indexed effects with explicit precision index or sentinel.
+Native scalar, freestanding and AMD64 emitters and fixed formatting
+use C11 typed descriptors; no native emission va_list. Portable reference
+and native input scanner varargs retained. C facade captures expressions,
+binds authorized pointers and copies into the existing packed arena.
+No raw pointer enters AILIG. No V5 ABI change. 23 explicit arguments
+plus sentinel supported by the internal C facade; no public ABI change.
+No performance measurement. Higher-level compiler orchestration remains C.
+
+PASS: 70 previous selectors, 5604 matching words/boundary PCs.
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph oracles; exact typed mapping, missing,
+      extra and wrong tags; append preserving prefix, borrowed capacity,
+      malformed span before write, provider failure, resumed owner.
+PASS: private typed adapter: inline/owned arena, cap zero, truncation,
+      exact descriptors, single evaluation, borrowed/owned append and cleanup.
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: native runtime grants/lifetimes and ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: 6d04619bfa379baadd86eea38309780d6aa6bd4d3399afae4ed2a82be5548ec8
+PASS: portable and native -Wall -Wextra -Werror.
+graph.ailig: 989289 bytes; 59287 bytes remain under 1 MiB.
+AUDIT: layout_freestanding_source, layout_process_cir and
+       layout_validate_tokens still required by actual link.
+Full gate and independent reproduction pending. No benchmarks.

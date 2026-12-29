@@ -2018,6 +2018,77 @@ def format_join_plan():
     return p
 
 
+def format_owned_append_plan():
+    # Same four input grants as format_join_plan; region 4 is either
+    # a fixed writable buffer or a V5 adopted byte owner. First validate
+    # the complete schedule and calculate final length, then grow once
+    # if allowed and replay the verified schedule into the destination.
+    p=Plan()
+    start,grow,end,i,j,length,mode,kind,at,n,bound,tmp,total,z,one,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,67108864)
+    p.lt(limit,start,"bad");p.lt(one,grow,"bad")
+    p.count(bound,4);p.inc(tmp,limit);p.lt(tmp,bound,"bad")
+    p.count(end,0);p.set(mode,0)
+    p.mark("restart");p.set(i,0);p.set(j,0);p.mov(length,start)
+    p.mark("loop");p.eq(i,end,"finish");p.sub(tmp,end,i);p.set(kind,3);p.lt(tmp,kind,"bad")
+    p.read(tmp,i,0);p.inc(i,i);p.eq(tmp,z,"literal")
+    p.shr(kind,tmp,8);p.mask(kind,kind,255);p.eq(kind,z,"bad")
+    p.set(tmp,5);p.lt(tmp,kind,"bad");p.inc(i,i,2);p.eq(kind,one,"percent")
+    p.count(bound,3);p.sub(tmp,bound,j);p.set(kind,2);p.lt(tmp,kind,"bad")
+    p.read(at,j,3);p.inc(j,j);p.read(n,j,3);p.inc(j,j)
+    p.count(bound,2);p.jmp("span")
+    p.mark("literal");p.read(at,i,0);p.inc(i,i);p.read(n,i,0);p.inc(i,i)
+    p.count(bound,1);p.set(kind,0)
+    p.mark("span");p.lt(bound,at,"bad");p.sub(tmp,bound,at);p.lt(tmp,n,"bad")
+    p.jmp("length")
+    p.mark("percent");p.set(n,1)
+    p.mark("length");p.sub(tmp,limit,length);p.lt(tmp,n,"bad")
+    p.eq(mode,z,"advance");p.eq(n,z,"advance")
+    p.eq(kind,z,"copy_literal");p.eq(kind,one,"copy_percent")
+    p.op(24,a=at,b=length,c=n,imm=0x42);p.jmp("advance")
+    p.mark("copy_literal");p.op(24,a=at,b=length,c=n,imm=0x41);p.jmp("advance")
+    p.mark("copy_percent");p.set(tmp,37);p.write(length,tmp,4)
+    p.mark("advance");p.add(length,length,n);p.jmp("loop")
+    p.mark("finish");p.count(tmp,3);p.ne(j,tmp,"bad");p.ne(mode,z,"commit")
+    p.mov(total,length);p.sub(n,length,start);p.count(bound,4)
+    p.rule(tmp,start,bound,24);p.rule(tmp,tmp,n,215);p.set(at,-1);p.eq(tmp,at,"bad")
+    p.mask(at,tmp,0xffffffff);p.ne(at,total,"bad")
+    p.shr(tmp,tmp,32);p.eq(tmp,z,"replay");p.eq(grow,z,"bad")
+    p.rule(bound,start,n,23);p.lt(bound,total,"bad");p.lt(limit,bound,"bad")
+    p.inc(bound,bound);p.op(16,a=bound,imm=4)
+    p.mark("replay");p.set(mode,1);p.jmp("restart")
+    p.mark("commit");p.ne(length,total,"bad");p.write(length,z,4)
+    p.inc(length,length);p.halt(length)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def format_typed_requests_plan():
+    # Region 0: template schedule; region 1: descriptor tags only.
+    # Region 2: [request, value index, precision index (or -1)].
+    # No pointer enters the machine. Require exact consumption, including
+    # the two descriptors of %.*s, before the adapter applies effects.
+    p=Plan()
+    end,argc,i,arg,out,request,kind,tag,precision,tmp,z,one,two,three,five,none=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.set(three,3);p.set(five,5);p.set(none,-1)
+    p.count(end,0);p.count(argc,1);p.set(i,0);p.set(arg,0);p.set(out,0)
+    p.mark("loop");p.eq(i,end,"done");p.sub(tmp,end,i);p.lt(tmp,three,"bad")
+    p.read(request,i,0);p.inc(i,i,3);p.eq(request,z,"loop")
+    p.shr(kind,request,8);p.mask(kind,kind,255);p.eq(kind,z,"bad");p.lt(five,kind,"bad")
+    p.eq(kind,one,"loop");p.mov(precision,none)
+    p.eq(kind,three,"prec");p.jmp("value")
+    p.mark("prec");p.eq(arg,argc,"bad");p.read(tag,arg,1);p.ne(tag,two,"bad")
+    p.mov(precision,arg);p.inc(arg,arg)
+    p.mark("value");p.eq(arg,argc,"bad");p.read(tag,arg,1)
+    p.lt(three,kind,"number");p.ne(tag,one,"bad");p.jmp("emit")
+    p.mark("number");p.ne(tag,two,"bad")
+    p.mark("emit");p.write(out,request,2);p.inc(out,out);p.write(out,arg,2);p.inc(out,out)
+    p.write(out,precision,2);p.inc(out,out);p.inc(arg,arg);p.jmp("loop")
+    p.mark("done");p.ne(arg,argc,"bad");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def record_cir_fields_plan():
     # Exact canonical record field-object shape: nine packed nodes.
     # Region 0 nodes, 1 text arena, 2 writable layout, 3 empty owner.
@@ -2113,7 +2184,9 @@ def main():
                              ("formatappendplan",format_append_plan(),"fn frameadvance("),
                              ("formatbindplan",format_bind_plan(),"# BEGIN GENERATED FORMATSCHEDULEPLAN"),
                              ("formatjoinplan",format_join_plan(),"# BEGIN GENERATED FORMATSCHEDULEPLAN"),
+                             ("formatownedappendplan",format_owned_append_plan(),"# BEGIN GENERATED FORMATSCHEDULEPLAN"),
                              ("formatscheduleplan",format_schedule_plan(),"fn frameadvance("),
+                             ("formattypedrequestsplan",format_typed_requests_plan(),"fn frameadvance("),
                              ("identifierplan",identifier_plan(),"# BEGIN GENERATED INSERTPLAN"),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
                              ("jsontextplan",json_text_plan(),"fn loanedge("),

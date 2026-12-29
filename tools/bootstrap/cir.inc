@@ -96,10 +96,38 @@ static int native_output_edit(struct json_buf *b,size_t pos,const char *data,siz
 
 /* Action 215 returns the committed length and a growth flag. The capacity
    includes the terminator, while the length counts only payload bytes. */
-static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
 #ifdef AILIG_NATIVE_TEMP
-    return native_output_edit(b,b->len,NULL,more,0,next);
-#else
+static void emit_input(struct json_buf *b,const char *fmt,struct format_input input) {
+    if (b->error) return;
+    struct format_schedule schedule;
+    struct format_arguments bound;
+    if (!prepare_format(fmt,&schedule) || !bind_format(&schedule,input,&bound)) {b->error=-2;return;}
+    if (b->len>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {release_format(&bound);b->error=-2;return;}
+    struct ailig_region_v1 owner={0};
+    struct ailig_word_region_v1 regions[]={{schedule.words,schedule.used,8,0},
+        {fmt,strlen(fmt),1,0},{bound.bytes,bound.size,1,0},{bound.spans,bound.count*2,8,0},
+        {NULL,0,1,1},{NULL,0,1,1}};
+    unsigned slot=4;
+    if (b->borrowed) {regions[4]=(struct ailig_word_region_v1){b->data,b->cap,1,1};slot=5;}
+    else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
+    ailig_resize_grant_v1 provider=ailig_temp_resize;
+#ifndef AILIG_STANDALONE
+    if (b->heap_output) provider=output_heap_resize;
+#endif
+    const struct ailig_word_plan_v1 plan={.initial={b->len,!b->borrowed},
+        .regions=regions,.region_count=slot+1,
+        .fuel=256+96*(uint64_t)schedule.used+bound.size+strlen(fmt),
+        .program_action=154,.step=format_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1u<<slot,provider,&owner,slot);
+    if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
+    release_format(&bound);
+    if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return;}
+    b->len=(size_t)got.value-1;
+}
+#endif
+
+#ifndef AILIG_NATIVE_TEMP
+static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
     if (b->error) return 0;
     if (b->len>UINT32_MAX || b->cap>UINT32_MAX) { b->error=-2; return 0; }
     uint64_t state=((uint64_t)b->cap<<32)|b->len;
@@ -122,27 +150,12 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
         b->cap = cap;
     }
     return 1;
-#endif
 }
 
 static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     if (b->error) return;
     va_list copy;
     size_t next;
-#ifdef AILIG_NATIVE_TEMP
-    struct format_schedule schedule;
-    struct format_arguments bound;
-    if (!prepare_format(fmt,&schedule)) {b->error=-2;return;}
-    va_copy(copy,args);
-    int ok=bind_format(&schedule,copy,&bound);
-    va_end(copy);
-    if (!ok) {b->error=-2;return;}
-    int n=render_bound(NULL,0,fmt,&schedule,&bound);
-    if (n<0) {release_format(&bound);b->error=-2;return;}
-    if (!reserve_json(b,n,&next)) {release_format(&bound);return;}
-    int written=render_bound(b->data+b->len,(size_t)n+1,fmt,&schedule,&bound);
-    release_format(&bound);
-#else
     va_copy(copy,args);
     int n=render_args(NULL,0,fmt,copy);
     va_end(copy);
@@ -151,10 +164,10 @@ static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     va_copy(copy,args);
     int written=render_args(b->data+b->len,(size_t)n+1,fmt,copy);
     va_end(copy);
-#endif
     if (written!=n) { b->error=-2; return; }
     b->len=next;
 }
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 static void emit(struct json_buf *b,const char *fmt,...) {
@@ -327,7 +340,11 @@ static int scalar_id(tok t) {
 }
 
 /* Scalar node formats are internal constants, never supplied by input. */
+#ifdef AILIG_NATIVE_TEMP
+static void emit_node_input(struct json_buf *b,unsigned id,struct format_input input) {
+#else
 static void emit_node(struct json_buf *b,unsigned id,...) {
+#endif
     if (b->error) return;
 #ifdef AILIG_NATIVE_TEMP
     char text[129];
@@ -378,10 +395,14 @@ static void emit_node(struct json_buf *b,unsigned id,...) {
     if (id>=sizeof formats/sizeof *formats) { b->error=-2; return; }
     const char *fmt=formats[id];
 #endif
+#ifdef AILIG_NATIVE_TEMP
+    emit_input(b,fmt,input);
+#else
     va_list args;
     va_start(args,id);
     emitv(b,fmt,args);
     va_end(args);
+#endif
 }
 
 /* Freestanding source, CIR and assembly templates are controlled by AILIG.
@@ -397,27 +418,49 @@ static const char *fnode_format(unsigned id,char text[513]) {
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static void emit_fnode_input(struct json_buf *b,unsigned id,struct format_input input) {
+#else
 static void emit_fnode(struct json_buf *b,unsigned id,...) {
+#endif
     if (b->error) return;
     char text[513];
     const char *fmt=fnode_format(id,text);
     if (!fmt) { b->error=-2; return; }
+#ifdef AILIG_NATIVE_TEMP
+    emit_input(b,fmt,input);
+#else
     va_list args;
     va_start(args,id);
     emitv(b,fmt,args);
     va_end(args);
+#endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int render_fnode_input(char *dst,size_t cap,unsigned id,struct format_input input) {
+#else
 static int render_fnode(char *dst,size_t cap,unsigned id,...) {
+#endif
     char text[513];
     const char *fmt=fnode_format(id,text);
     if (!fmt) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    return render_input(dst,cap,fmt,input);
+#else
     va_list args;
     va_start(args,id);
     int n=render_args(dst,cap,fmt,args);
     va_end(args);
     return n;
+#endif
 }
+
+#ifdef AILIG_NATIVE_TEMP
+#define emit_node(b,...) emit_node_input((b),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
+#define emit_fnode(b,...) emit_fnode_input((b),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
+#define render_fnode(dst,cap,...) render_fnode_input((dst),(cap),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
+#endif
 
 static void primitive(struct json_buf *b, tok t) {
     emit_node(b,0, TEXT(t));

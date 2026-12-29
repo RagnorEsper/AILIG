@@ -2681,3 +2681,41 @@ de análise, emissão e validação. Permanecem os três imports C
 layout_freestanding_source, layout_process_cir, layout_validate_tokens;
 a ligação sem scopes.c ainda falha. Gate integral e reprodução
 independente pendentes; sem benchmarks.
+
+## Descritores tipados e append de saída V5 (28/12/2026)
+
+Ação 155 (48 instruções) valida a sequência de tags dos argumentos,
+consumindo exatamente o contrato da agenda 145 (inclusive os dois
+argumentos de %.*s). Produz triplas de efeito com índice do valor e
+índice de precisão ou sentinela. Nenhum ponteiro entra na máquina.
+Os emissores nativos escalar, freestanding e AMD64, e renderizações
+fixas, agora vinculam descritores tipados via C11 _Generic e
+compound literals, sem va_list na emissão nativa. O adaptador
+verifica índices antes de aplicar efeitos de leitura/cópia; o
+percurso portátil e a varargs do scanner de entrada permanecem.
+A fachada de macros admite até 23 argumentos explícitos (mais
+sentinela); não altera a linguagem AILIG nem sua ABI pública.
+
+Ação 154 (89 instruções) valida a agenda e todos os spans em uma
+primeira passagem, calcula o comprimento final, aplica a política
+215/23 de crescimento ao dono V5 ou grant fixo e escreve na segunda
+passagem dentro da mesma execução. Preserva prefixo e NUL, rejeita
+insuficiência de grant emprestado/malformed antes de escrever, e
+reflete o dono inclusive no erro do provedor. Retiradas chamadas
+C separadas de medida, reserva e escrita na emissão dinâmica.
+Não muda a ABI V5, não encobre os imports. A cópia de argumentos
+para a arena e a coordenação superior continuam em C.
+
+Stage1 M9 real; 70 seletores/5.604 PCs anteriores idênticos,
+1.102 comparações diferenciais, oráculos de tags, dono retomável,
+grant insuficiente, falha e efeitos, runtime, composição, M4/M9,
+ownership e tokens raw passaram. Graph 989.289 bytes (59.287 livres).
+Evidência: bootstrap/native-format-typed-append.txt.
+Sem benchmarks; gate integral e reprodução independente pendentes.
+
+Próxima frente: materializar os descritores restantes de CIR e
+orquestrar análise/validação/emissão por efeitos tipados AILIG.
+Preparar uma partição do graph caso o limite de 1 MiB impeça
+novas migrações; não substituir o host C por um wrapper.
+A ligação sem scopes.c ainda exige layout_freestanding_source,
+layout_process_cir e layout_validate_tokens.

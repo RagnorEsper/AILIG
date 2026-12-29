@@ -44,27 +44,48 @@ static const char *amd64_text(unsigned id,char text[AMD64_TEXT_CAP]) {
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static void emit_amd64_input(struct json_buf *out,unsigned id,struct format_input input) {
+#else
 static void emit_amd64(struct json_buf *out,unsigned id,...) {
+#endif
     if (out->error) return;
     char text[AMD64_TEXT_CAP];
     const char *fmt=amd64_text(id,text);
     if (!fmt) { out->error=-1; return; }
+#ifdef AILIG_NATIVE_TEMP
+    emit_input(out,fmt,input);
+#else
     va_list args;
     va_start(args,id);
     emitv(out,fmt,args);
     va_end(args);
+#endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int format_amd64_input(char *dst,size_t cap,unsigned id,struct format_input input) {
+#else
 static int format_amd64(char *dst,size_t cap,unsigned id,...) {
+#endif
     char text[AMD64_TEXT_CAP];
     const char *fmt=amd64_text(id,text);
     if (!fmt) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    return render_input(dst,cap,fmt,input);
+#else
     va_list args;
     va_start(args,id);
     int n=render_args(dst,cap,fmt,args);
     va_end(args);
     return n;
+#endif
 }
+
+#ifdef AILIG_NATIVE_TEMP
+#define emit_amd64(out,...) emit_amd64_input((out),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
+#define format_amd64(dst,cap,...) format_amd64_input((dst),(cap),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
+#endif
 
 static const char *amd64_register(unsigned index,char text[AMD64_TEXT_CAP]) {
     return index<6 ? amd64_text(AMD64_REGISTER_BASE+index,text) : NULL;

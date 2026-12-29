@@ -38,6 +38,30 @@ int main(void) {
     if (render(actual,sizeof actual,"%s:%.*s","",0,input)!=1 || strcmp(actual,":") || live) return 3;
     if (render(actual,sizeof actual,"") || actual[0] || live) return 4;
     if (render(actual,sizeof actual,"literal %%")!=9 || strcmp(actual,"literal %") || live) return 5;
-    puts("PASS: native format adapter, inline/owned arena, cap zero and truncation, allocation failure and cleanup");
+    if (render(actual,sizeof actual,"%u","wrong")!=-1 ||
+        render(actual,sizeof actual,"%s",3u)!=-1 ||
+        render(actual,sizeof actual,"%.*s",input,input)!=-1 ||
+        render(actual,sizeof actual,"%s")!=-1 ||
+        render(actual,sizeof actual,"literal",1u)!=-1 || live) return 6;
+    unsigned value=0;
+    if (render(actual,sizeof actual,"%u",++value)!=1 || value!=1 || strcmp(actual,"1")) return 7;
+    struct json_buf b={0};
+    emit_input(&b,"%s",FMT_TAIL_INPUT(0,"pre",0));
+    if (b.error || b.len!=3 || strcmp(b.data,"pre") || live!=1) return 8;
+    emit_input(&b,"%s",FMT_TAIL_INPUT(0,input,0));
+    if (b.error || b.len!=3+sizeof input-1 || memcmp(b.data,"pre",3) ||
+        strcmp(b.data+3,input) || live!=1) return 9;
+    discard_json(&b);
+    if (live) return 10;
+    char fixed[8]="pre";
+    b=(struct json_buf){.data=fixed,.len=3,.cap=sizeof fixed,.borrowed=1};
+    emit_input(&b,"%s",FMT_TAIL_INPUT(0,"abcd",0));
+    if (b.error || b.len!=7 || strcmp(fixed,"preabcd")) return 11;
+    emit_input(&b,"%s",FMT_TAIL_INPUT(0,"x",0));
+    if (!b.error || b.len!=7 || strcmp(fixed,"preabcd") || live) return 12;
+    b=(struct json_buf){0};fail_next=1;
+    emit_input(&b,"%s",FMT_TAIL_INPUT(0,"x",0));
+    if (!b.error || b.data || live || fail_next) return 13;
+    puts("PASS: typed format adapter, inline/owned arena, cap zero and truncation, exact descriptors, borrowed and owned append, allocation failure and cleanup");
     return 0;
 }

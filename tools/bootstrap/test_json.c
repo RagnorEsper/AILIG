@@ -4,12 +4,7 @@
 
 #ifdef AILIG_NATIVE_TEMP
 /* Synthetic fixture formatting only; production native paths use banks. */
-static void emit(struct json_buf *b,const char *fmt,...) {
-    va_list args;
-    va_start(args,fmt);
-    emitv(b,fmt,args);
-    va_end(args);
-}
+#define emit(b,...) emit_input((b),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
 #endif
 
 static int accepts(const char *s) {
