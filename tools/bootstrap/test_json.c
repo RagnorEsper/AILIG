@@ -1030,6 +1030,123 @@ static int collective_recipe_projections(void) {
     return 1;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int local_effect_continuations(void) {
+    struct cir_check c={0};
+    char hash[65];memset(hash,'c',64);hash[64]=0;c.hash[T_U64]=hash;
+    unsigned cases=0;
+    for (unsigned variant=0;variant<9;variant++) {
+        size_t count=variant==0?0:variant==1?128:3;
+        char *raw=malloc(65536),*strings=malloc(65536);
+        if (!raw || !strings) exit(2);
+        size_t n=0;raw[n++]='[';
+        for (size_t i=0;i<count;i++) {
+            char name[101];snprintf(name,sizeof name,"item%04zu",variant==2?0:i);
+            if (variant==3 && i==1) strcpy(name,"param");
+            if ((variant==4 || variant==7) && i==1) {size_t len=variant==4?97:96;memset(name,'x',len);name[len]=0;}
+            n+=(size_t)snprintf(raw+n,65536-n,"%s{\"effects\":[],\"id\":\"%s\",\"inputs\":[0],\"op\":\"const.u64\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}",i?",":"",name,hash);
+        }
+        raw[n++]=']';raw[n]=0;memcpy(strings,raw,n+1);
+        struct cj_parser parser={.src=raw,.size=n,.strings=strings};
+        if (!cj_parse(&parser,0) || parser.pos!=n) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+        struct cir_recipe_index idx={0};
+        int opened=cir_recipe_open(&c,&idx,parser.nodes,0,T_U64);
+        if (variant==4 && opened==0) {cj_release_nodes(&parser);free(raw);free(strings);cases++;continue;}
+        if (opened!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+        c.parameters=scope_new();c.locals=scope_new();
+        if (!c.parameters || !c.locals || scope_put(c.parameters,"value",5,T_U64)!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+        int expected=variant<2 || variant>4;
+        int got=cir_local_scope_open(&c,&idx);
+        if (got!=expected) {fprintf(stderr,"local index variant=%u got=%d\n",variant,got);return 0;}
+        if (got) {
+            for (size_t i=0;i<count;i++) {
+                struct cir_op_view d=recipe_operation_at(&idx,i);
+                if (scope_get(c.locals,d.id,strlen(d.id))!=UINT64_MAX) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+            }
+            uint64_t ctx[4]={0};
+            if (count && cir_binding(c.locals,c.parameters,"item0000:value")!=UINT64_MAX) return 0;
+            if (variant==5) {
+                if (cir_effect_step(&idx,c.locals,0,ctx)!=65) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+                ctx[3]=0;
+                if (cir_effect_step(&idx,c.locals,0,ctx)!=0 || scope_get(c.locals,"item0000",8)!=UINT64_MAX) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+            } else if (variant==6) {
+                if (cir_effect_step(&idx,c.locals,0,ctx)!=65) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+                ctx[2]=64;ctx[3]=1;
+                if (cir_effect_step(&idx,c.locals,0,ctx)!=0 || scope_get(c.locals,"item0000",8)!=UINT64_MAX) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+            } else {
+                for (size_t i=0;i<count;i++) {
+                    uint64_t req=cir_effect_step(&idx,c.locals,0,ctx);
+                    if (req!=65 || ctx[0]!=i) {fprintf(stderr,"effect cursor variant=%u at=%zu req=%llu\n",variant,i,(unsigned long long)req);return 0;}
+                    for (size_t j=i?i-1:0;j<count && j<=i+1;j++) {
+                        struct cir_op_view d=recipe_operation_at(&idx,j);
+                        uint64_t val=scope_get(c.locals,d.id,strlen(d.id));
+                        if (val!=(j<i?T_U64:UINT64_MAX)) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+                    }
+                    ctx[3]=1;
+                }
+                if (cir_effect_step(&idx,c.locals,0,ctx)!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+                if (count && cir_binding(c.locals,c.parameters,"item0000:value")!=T_U64) return 0;
+                for (size_t i=0;i<count;i++) {
+                    struct cir_op_view d=recipe_operation_at(&idx,i);
+                    if (scope_get(c.locals,d.id,strlen(d.id))!=T_U64) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+                }
+            }
+        }
+        scope_free(c.locals);scope_free(c.parameters);cir_recipe_close(&idx);
+        cj_release_nodes(&parser);free(raw);free(strings);cases++;
+    }
+    printf("CIR ordered local index and continuation: %u cases\n",cases);
+    return 1;
+}
+static int scalar_effect_projections(void) {
+    struct cir_check c={0};
+    char hashes[3][65];
+    for (unsigned t=0;t<3;t++) {memset(hashes[t],'a'+t,64);hashes[t][64]=0;c.hash[t+1]=hashes[t];}
+    c.locals=scope_new();c.parameters=scope_new();
+    if (!c.locals || !c.parameters || scope_put(c.locals,"x",1,T_U64)!=1 ||
+        scope_put(c.parameters,"flag",4,T_BOOL)!=1 || scope_put(c.parameters,"y",1,T_U32)!=1) return 0;
+    const char *refs[]={"x:value","param:flag","param:y","missing:value","x:value","param:flag","x:value"};
+    unsigned tags[]={T_U64,T_BOOL,T_U32,T_U64,T_U32,T_BOOL,T_U64};
+    unsigned cases=0;
+    for (unsigned v=0;v<7;v++) for (unsigned mode=0;mode<3;mode++) {
+        unsigned count=mode==2?2:1;
+        const char *first=mode==1?"value":mode==2?"left":"";
+        if (v==5) first="wrong";
+        char raw[512],strings[512];int n;
+        if (!mode) n=snprintf(raw,sizeof raw,"{\"source\":\"%s\",\"type_sha256\":\"%s\"}",refs[v],hashes[tags[v]-1]);
+        else if (mode==1) n=snprintf(raw,sizeof raw,"[{\"name\":\"%s\",\"source\":\"%s\",\"type_sha256\":\"%s\"}]",first,refs[v],hashes[tags[v]-1]);
+        else n=snprintf(raw,sizeof raw,"[{\"name\":\"%s\",\"source\":\"%s\",\"type_sha256\":\"%s\"},{\"name\":\"%s\",\"source\":\"param:y\",\"type_sha256\":\"%s\"}]",first,refs[v],hashes[tags[v]-1],v==6?"left":"right",hashes[T_U32-1]);
+        memcpy(strings,raw,(size_t)n+1);
+        struct cj_parser parser={.src=raw,.size=(size_t)n,.strings=strings};
+        if (!cj_parse(&parser,0) || parser.pos!=(size_t)n) return 0;
+        uint64_t types[2]={0};int got=scalar_operands_plan(&c,parser.nodes,count,mode!=0,types);
+        int want=v!=3 && v!=4 && !(v==5 && mode) && !(v==6 && mode==2);
+        if (got!=want || (got && (types[0]!=tags[v] || (count==2 && types[1]!=T_U32)))) {
+            fprintf(stderr,"scalar operand case %u mode %u got %d want %d\n",v,mode,got,want);return 0;
+        }
+        cj_release_nodes(&parser);cases++;
+    }
+    const char *values[]={"true","false","0","4294967295","4294967296","18446744073709551615","18446744073709551616","true","1","1","1","-1"};
+    const char *ops[]={"const.bool","const.bool","const.u32","const.u32","const.u32","const.u64","const.u64","const.u64","const.bool","const.u32","const.u64","const.u64"};
+    unsigned types[]={T_BOOL,T_BOOL,T_U32,T_U32,T_U32,T_U64,T_U64,T_U64,T_BOOL,T_U64,T_U64,T_U64};
+    for (unsigned v=0;v<sizeof types/sizeof *types;v++) {
+        char raw[256],strings[256];
+        int n=snprintf(raw,sizeof raw,"[{\"literal\":%s,\"name\":\"%s\",\"type_sha256\":\"%s\"}]",values[v],v==10?"value":"literal",hashes[types[v]-1]);
+        memcpy(strings,raw,(size_t)n+1);
+        struct cj_parser parser={.src=raw,.size=(size_t)n,.strings=strings};
+        int parsed=cj_parse(&parser,0) && parser.pos==(size_t)n;
+        int want=v<4 || v==5;
+        int got=parsed && scalar_literal_plan(&c,parser.nodes,ops[v],types[v]);
+        if (got!=want) {fprintf(stderr,"scalar literal case %u got %d want %d\n",v,got,want);return 0;}
+        cj_release_nodes(&parser);cases++;
+    }
+    scope_free(c.locals);scope_free(c.parameters);
+    printf("CIR native scalar operand and literal effects: %u cases\n",cases);
+    return 1;
+}
+
+#endif
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -1251,6 +1368,9 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
+#ifdef AILIG_NATIVE_TEMP
+    if (!local_effect_continuations() || !scalar_effect_projections()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+#endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }

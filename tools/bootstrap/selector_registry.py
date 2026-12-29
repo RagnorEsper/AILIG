@@ -91,6 +91,10 @@ SELECTORS = {
     171: "cirexportsplan",
     172: "cirmixedreciperows",
     173: "cirrecipepreflight",
+    174: "cirlocalindexplan",
+    175: "cireffectcontinuation",
+    176: "cirscalaroperands",
+    177: "cirscalarliteral",
 }
 
 SHARDS = ("graphplans", "layoutplans")

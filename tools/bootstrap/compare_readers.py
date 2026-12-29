@@ -92,6 +92,13 @@ def semantic_mutations(readers):
             (("bodies", 1, "blocks", 0, "operations", 0, "op"), "u64.add.wrapping.extra"),
             (("bodies", 1, "blocks", 0, "operations", 0, "inputs", 0, "name"), "right"),
             (("bodies", 1, "blocks", 0, "operations", 0, "inputs"), []),
+            # Predeclared native local names must never resolve before their
+            # semantic effect is accepted and their type is published.
+            (("bodies", 1, "blocks", 0, "operations", 0, "inputs", 0, "source"), "sum:value"),
+            (("bodies", 1, "blocks", 0, "operations", 0, "inputs", 0, "source"), "param:value"),
+            (("bodies", 1, "blocks", 0, "operations", 1, "id"), "sum"),
+            (("bodies", 1, "blocks", 1, "operations", 1, "id"), "more"),
+            (("bodies", 1, "blocks", 1, "operations", 0, "id"), "param"),
             (("bodies", 1, "blocks", 0, "operations", 0, "outputs", 0, "name"), "literal"),
             (("bodies", 1, "blocks", 0, "terminator", "target"), "missing"),
             (("bodies", 1, "blocks", 0, "terminator", "arguments"), []),

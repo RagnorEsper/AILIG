@@ -499,7 +499,7 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -943,7 +943,7 @@ static uint64_t cir_binding(struct scope *locals,struct scope *params,const char
 #endif
 }
 
-static unsigned source_type(struct cir_check *c, node ref, int port) {
+static inline unsigned source_type(struct cir_check *c, node ref, int port) {
     struct cir_projection fields;
     if (!project_shape(ref,port?VS_NAMED_REF:VS_REF,2+port,&fields)) return 0;
     const char *s=project_string(&fields,port);
@@ -1220,46 +1220,176 @@ bad:
     cir_recipe_close(idx);return 0;
 }
 
-static int check_op(struct cir_check *c,struct cir_op_view d,const char *fn,
-                    uint64_t program,unsigned out) {
-    const char *op=d.op,*id=d.id;
+#ifdef AILIG_NATIVE_TEMP
+/* Canonical scalar inputs share the argument plan's exact hash and scope
+   lookup contract. A bare reference is used by return/branch effects. */
+static int scalar_operands_plan(struct cir_check *c,node inputs,unsigned count,unsigned named,
+                                 uint64_t types[2]) {
+    const struct scope *l=c->locals,*p=c->parameters;
+    unsigned char hashes[3][64]={{0}};
+    if (!inputs || !count || count>2) return 0;
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes[i],c->hash[i+1],64);
+    const struct ailig_word_region_v1 grants[]={{cj_raw(inputs),cj_bytes(inputs),1,0},
+        {l?l->slots:NULL,l?l->used*sizeof(struct slot):0,1,0},
+        {l?l->buckets:NULL,l?2*l->capacity:0,4,0},
+        {p?p->slots:NULL,p?p->used*sizeof(struct slot):0,1,0},
+        {p?p->buckets:NULL,p?2*p->capacity:0,4,0},
+        {types,count,8,1},{hashes,sizeof hashes,1,0},{NULL,0,4,1}};
+    uint64_t cap=(l?l->capacity:0)+(p?p->capacity:0);
+    const struct ailig_word_plan_v1 plan={.initial={count,named},.regions=grants,.region_count=8,
+        .fuel=128+count*(4096+1024*cap),.program_action=176,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
+    return !got.status && got.value==1;
+}
+
+static int scalar_literal_plan(struct cir_check *c,node inputs,const char *op,unsigned out) {
+    unsigned char hashes[3][64]={{0}};
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes[i],c->hash[i+1],64);
+    size_t bytes=cj_bytes(inputs);
+    const struct ailig_word_region_v1 grants[]={{cj_raw(inputs),bytes,1,0},{op,strlen(op),1,0},
+        {hashes,sizeof hashes,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={out},.regions=grants,.region_count=4,
+        .fuel=512+32*bytes,.program_action=177,.step=cir_numeric_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+}
+#endif
+
+/* Pure effect handlers consume already projected operands. Native AILIG
+   controls the cursor, the continuation, and ordered publication. */
+static int check_op_effect(struct cir_check *c,struct cir_op_view d,const char *fn,
+                           unsigned effect,unsigned out) {
+    const char *op=d.op;
     node in=d.inputs;
+    switch (effect) {
+    case 64:
+        return check_args(c,in,c->functions,fn,d.callee,out);
+    case 65: {
+#ifdef AILIG_NATIVE_TEMP
+        return scalar_literal_plan(c,in,op,out);
+#else
+        uint64_t kind=ailig_module_main(839,4,out);
+        struct cir_projection literal;
+        return matches_id(op+6,(unsigned)kind) && project_shape(in+1,VS_LITERAL,3,&literal) &&
+            matches_id(project_string(&literal,1),VS_LITERAL_NAME) &&
+            ailig_module_main(831,port_hash(c,project_string(&literal,2)),out) &&
+            cir_literal(project_at(&literal,0),out,NULL);
+#endif
+    }
+    case 66: case 67: {
+#ifdef AILIG_NATIVE_TEMP
+        uint64_t types[2]={0};
+        unsigned arity=effect==66?1:2;
+        return scalar_operands_plan(c,in,arity,1,types) && scalar_operation(op,(unsigned)types[0],(unsigned)types[1],out);
+#else
+        node first=in+1;
+        unsigned a=source_type(c,first,1),b=0,arity=effect==66?1:2;
+        uint64_t port=ailig_module_main(839,arity,0);
+        if (!a || !matches_id(str_field(first,"name"),(unsigned)port)) return 0;
+        if (arity==2) {
+            node second=cj_end(first);
+            b=source_type(c,second,1);
+            if (!b || !matches_id(str_field(second,"name"),VS_RIGHT)) return 0;
+        }
+        return scalar_operation(op,a,b,out)!=0;
+#endif
+    }
+    default: return 0;
+    }
+}
+
+static int check_term_effect(struct cir_check *c,struct cir_term_view d,const char *name,
+                             unsigned effect,unsigned result) {
+    switch (effect) {
+    case 64:
+#ifdef AILIG_NATIVE_TEMP
+    { uint64_t types[2]={0};return scalar_operands_plan(c,d.value,1,0,types) && ailig_module_main(831,types[0],result); }
+#else
+        return ailig_module_main(831,source_type(c,d.value,0),result)!=0;
+#endif
+    case 65: case 67: return check_args(c,d.yes_args,c->blocks,name,d.yes,0);
+    case 66:
+#ifdef AILIG_NATIVE_TEMP
+    { uint64_t types[2]={0};return scalar_operands_plan(c,d.condition,1,0,types) && types[0]==T_BOOL; }
+#else
+        return source_type(c,d.condition,0)==T_BOOL;
+#endif
+    case 68: return check_args(c,d.no_args,c->blocks,name,d.no,0);
+    default: return 0;
+    }
+}
+
+#ifdef AILIG_NATIVE_TEMP
+/* Allocate once. AILIG builds the unique index with UNBOUND values;
+   future names can be looked up but cannot resolve as typed operands.
+   Only a successful continuation publishes each result type. */
+static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_index *idx) {
+    struct scope *s=c->locals;
+    size_t count=idx->count;
+    if (!s || s->used || s->capacity || count>MAX_ITEMS) return 0;
+    if (!count) return 1;
+    size_t cap=grown(0,count);
+    if (cap<count || cap>MAX_ITEMS) return -2;
+    struct slot *slots=table_new(cap,sizeof(*slots));
+    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
+    if (!slots || !buckets) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -2;
+    }
+    node v=idx->root;
+    const struct cj_context *ctx=cj_context(v);
+    const struct ailig_word_region_v1 grants[]={{idx->rows,8*count,8,0},
+        {v,3*(size_t)cj_span(v),8,0},{ctx->strings,ctx->size,1,0},
+        {slots,count*sizeof(*slots),1,1},{buckets,2*cap,4,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count,scope_get(c->parameters,"value",5)!=UINT64_MAX},
+        .regions=grants,.region_count=6,.fuel=128+count*(2048+1024*(uint64_t)cap),
+        .program_action=174,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
+    if (got.status || got.value!=1) {
+        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return 0;
+    }
+    *s=(struct scope){.used=count,.capacity=cap,.slots=slots,.buckets=buckets};
+    return 1;
+}
+
+static uint64_t cir_effect_step(const struct cir_recipe_index *idx,struct scope *locals,
+                                unsigned mode,uint64_t state[4]) {
+    const struct ailig_word_region_v1 grants[]={{idx->plans,3*idx->count,8,0},
+        {mode?NULL:locals->slots,mode?0:14*locals->used,8,1},{state,4,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={idx->count,mode},.regions=grants,.region_count=4,
+        .fuel=128+128*(uint64_t)idx->count,.program_action=175,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    return got.status?0:got.value;
+}
+
+static int cir_effects(struct cir_check *c,const struct cir_recipe_index *idx,
+                        const char *name,unsigned result,unsigned mode) {
+    uint64_t state[4]={0};
+    for (size_t budget=3*idx->count+2;budget;--budget) {
+        uint64_t effect=cir_effect_step(idx,c->locals,mode,state);
+        if (effect==1) return 1;
+        if (effect<64 || effect>68 || state[0]>=idx->count) return 0;
+        state[3]=(uint64_t)(mode?check_term_effect(c,recipe_terminator_at(idx),name,(unsigned)effect,result):
+            check_op_effect(c,recipe_operation_at(idx,state[0]),name,(unsigned)effect,
+                (unsigned)idx->plans[3*state[0]+2]));
+    }
+    return 0;
+}
+#else
+static int check_op(struct cir_check *c,struct cir_op_view d,const char *fn,uint64_t program,unsigned out) {
     for (;program;program>>=8) {
-        switch (program&255) {
-        case 64:
-            if (!check_args(c,in,c->functions,fn,d.callee,out)) return 0;
-            break;
-        case 65: {
-            uint64_t kind=ailig_module_main(839,4,out);
-            struct cir_projection literal;
-            if (!matches_id(op+6,(unsigned)kind) || !project_shape(in+1,VS_LITERAL,3,&literal) ||
-                !matches_id(project_string(&literal,1),VS_LITERAL_NAME) ||
-                !ailig_module_main(831,port_hash(c,project_string(&literal,2)),out) ||
-                !cir_literal(project_at(&literal,0),out,NULL)) return 0;
-            break;
-        }
-        case 66: case 67: {
-            node first=in+1;
-            unsigned a=source_type(c,first,1),b=0,arity=(program&255)==66?1:2;
-            uint64_t port=ailig_module_main(839,arity,0);
-            if (!a || !matches_id(str_field(first,"name"),(unsigned)port)) return 0;
-            if (arity==2) {
-                node second=cj_end(first);
-                b=source_type(c,second,1);
-                if (!b || !matches_id(str_field(second,"name"),VS_RIGHT)) return 0;
-            }
-            if (!scalar_operation(op,a,b,out)) return 0;
-            break;
-        }
-        case 68:
-            if (matches_id(id,VS_PARAM) && scope_get(c->parameters,"value",5)!=UINT64_MAX) return 0;
-            if (scope_put(c->locals,id,strlen(id),out)!=1) return 0;
-            break;
-        default: return 0;
-        }
+        unsigned effect=program&255;
+        if (effect==68) {
+            if (matches_id(d.id,VS_PARAM) && scope_get(c->parameters,"value",5)!=UINT64_MAX) return 0;
+            if (scope_put(c->locals,d.id,strlen(d.id),out)!=1) return 0;
+        } else if (!check_op_effect(c,d,fn,effect,out)) return 0;
     }
     return 1;
 }
+#endif
 
 static int check_block(struct cir_check *c, struct cir_projection fields, const char *fn, unsigned result) {
     node params=project_at(&fields,2),ops=project_at(&fields,1),term=project_at(&fields,3);
@@ -1274,39 +1404,32 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
     struct cir_recipe_index index={0};
     int opened=cir_recipe_open(c,&index,ops,0,result);
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+#ifdef AILIG_NATIVE_TEMP
+    int published=cir_local_scope_open(c,&index);
+    if (published==-2) c->limit=1;
+    int valid=published==1 && cir_effects(c,&index,fn,result,0);
+#else
     int valid=1;
     for (size_t i=0;i<index.count;i++) {
         const uint64_t *recipe=index.plans+3*i;
         if (!check_op(c,recipe_operation_at(&index,i),fn,recipe[0],(unsigned)recipe[2])) { valid=0;break; }
     }
+#endif
     cir_recipe_close(&index);
     if (!valid) return 0;
     opened=cir_recipe_open(c,&index,term,1,result);
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+#ifdef AILIG_NATIVE_TEMP
+    valid=cir_effects(c,&index,name,result,1);
+#else
     struct cir_term_view d=recipe_terminator_at(&index);
     uint64_t program=index.plans[0];
-    cir_recipe_close(&index);
     for (;program;program>>=8) {
-        switch (program&255) {
-        case 64:
-            if (!ailig_module_main(831,source_type(c,d.value,0),result)) return 0;
-            break;
-        case 65:
-            if (!check_args(c,d.yes_args,c->blocks,name,d.yes,0)) return 0;
-            break;
-        case 66:
-            if (source_type(c,d.condition,0)!=T_BOOL) return 0;
-            break;
-        case 67:
-            if (!check_args(c,d.yes_args,c->blocks,name,d.yes,0)) return 0;
-            break;
-        case 68:
-            if (!check_args(c,d.no_args,c->blocks,name,d.no,0)) return 0;
-            break;
-        default: return 0;
-        }
+        if (!check_term_effect(c,d,name,program&255,result)) { valid=0;break; }
     }
-    return 1;
+#endif
+    cir_recipe_close(&index);
+    return valid;
 }
 
 static int check_body(struct cir_check *c, struct cir_projection fields, node api, size_t index) {

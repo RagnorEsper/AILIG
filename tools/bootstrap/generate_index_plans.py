@@ -2467,7 +2467,7 @@ def cir_reference_lookup_plan():
     return p
 
 
-def cir_arguments_plan():
+def cir_arguments_plan(scalar=False):
     # One immutable array byte span; two indexed scopes; expected parameter
     # records and three hash lanes (modes 0/1), or typed u64 output
     # pairs and placement base (modes 2/3). Modes 1/3 are named calls.
@@ -2479,36 +2479,60 @@ def cir_arguments_plan():
             chunk=text[off:off+4]
             p.set(tmp,len(chunk));p.prefix(x,pos,tmp,0)
             p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(pos,pos,len(chunk))
-    p.set(tmp,3);p.lt(tmp,mode,"bad");p.set(tmp,2);p.lt(mode,tmp,"validation")
-    p.add(x,count,count);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(tmp,1);p.count(x,6);p.ne(x,tmp,"bad");p.jmp("init")
-    p.mark("validation");p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
-    p.set(tmp,192);p.count(x,6);p.ne(x,tmp,"bad");p.mark("init")
-    p.set(i,0);p.set(pos,0);literal(b"[")
-    p.mark("item");p.eq(i,count,"finish");p.set(tmp,0);p.eq(i,tmp,"object");literal(b",")
-    p.mark("object");literal(b"{")
-    p.mask(x,mode,1);p.set(tmp,0);p.eq(x,tmp,"source");literal(b'"name":"arg')
-    # Decimal index, exactly max(4, decimal width) digits.
-    p.set(h,0);p.set(j,0);p.read(base,pos,0)
-    p.mark("digit");p.read(x,pos,0);p.set(tmp,34);p.eq(x,tmp,"digits_done")
-    p.set(tmp,48);p.lt(x,tmp,"bad");p.set(tmp,57);p.lt(tmp,x,"bad")
-    p.set(tmp,7);p.eq(j,tmp,"bad");p.set(tmp,10);p.rule(h,h,tmp,111);p.inc(x,x,-48);p.add(h,h,x)
-    p.inc(pos,pos);p.inc(j,j);p.jmp("digit")
-    p.mark("digits_done");p.ne(h,i,"bad");p.set(tmp,4);p.lt(j,tmp,"bad");p.eq(j,tmp,"name_done")
-    p.set(tmp,48);p.eq(base,tmp,"bad")
-    p.mark("name_done");literal(b'",')
+    if scalar:
+        # Count 1/2 named operands, or one bare terminator reference.
+        p.set(tmp,1);p.lt(count,tmp,"bad");p.lt(tmp,mode,"bad")
+        p.set(tmp,2);p.lt(tmp,count,"bad");p.count(tmp,5);p.ne(tmp,count,"bad")
+        p.set(tmp,192);p.count(x,6);p.ne(tmp,x,"bad")
+        p.set(i,0);p.set(pos,0);p.set(tmp,0);p.eq(mode,tmp,"bare")
+        literal(b"[");p.jmp("item")
+        p.mark("bare");p.set(tmp,1);p.ne(count,tmp,"bad");p.jmp("object")
+        p.mark("item");p.eq(i,count,"finish");p.set(tmp,0);p.eq(i,tmp,"object");literal(b",")
+        p.mark("object");literal(b"{")
+        p.set(tmp,0);p.eq(mode,tmp,"source")
+        p.set(tmp,1);p.ne(count,tmp,"pair");literal(b'"name":"value",');p.jmp("source")
+        p.mark("pair");p.set(tmp,0);p.ne(i,tmp,"right");literal(b'"name":"left",');p.jmp("source")
+        p.mark("right");literal(b'"name":"right",')
+    else:
+        p.set(tmp,3);p.lt(tmp,mode,"bad");p.set(tmp,2);p.lt(mode,tmp,"validation")
+        p.add(x,count,count);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(tmp,1);p.count(x,6);p.ne(x,tmp,"bad");p.jmp("init")
+        p.mark("validation");p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
+        p.set(tmp,192);p.count(x,6);p.ne(x,tmp,"bad");p.mark("init")
+        p.set(i,0);p.set(pos,0);literal(b"[")
+        p.mark("item");p.eq(i,count,"finish");p.set(tmp,0);p.eq(i,tmp,"object");literal(b",")
+        p.mark("object");literal(b"{")
+        p.mask(x,mode,1);p.set(tmp,0);p.eq(x,tmp,"source");literal(b'"name":"arg')
+        # Decimal index, exactly max(4, decimal width) digits.
+        p.set(h,0);p.set(j,0);p.read(base,pos,0)
+        p.mark("digit");p.read(x,pos,0);p.set(tmp,34);p.eq(x,tmp,"digits_done")
+        p.set(tmp,48);p.lt(x,tmp,"bad");p.set(tmp,57);p.lt(tmp,x,"bad")
+        p.set(tmp,7);p.eq(j,tmp,"bad");p.set(tmp,10);p.rule(h,h,tmp,111);p.inc(x,x,-48);p.add(h,h,x)
+        p.inc(pos,pos);p.inc(j,j);p.jmp("digit")
+        p.mark("digits_done");p.ne(h,i,"bad");p.set(tmp,4);p.lt(j,tmp,"bad");p.eq(j,tmp,"name_done")
+        p.set(tmp,48);p.eq(base,tmp,"bad")
+        p.mark("name_done");literal(b'",')
     p.mark("source");literal(b'"source":"')
     p.mov(start,pos);p.set(length,0)
     p.mark("source_byte");p.read(x,pos,0);p.set(tmp,34);p.eq(x,tmp,"source_done")
     p.set(tmp,102);p.eq(length,tmp,"bad");p.inc(pos,pos);p.inc(length,length);p.jmp("source_byte")
     p.mark("source_done");p.set(tmp,7);p.lt(length,tmp,"bad");p.inc(length,length,-6)
     literal(b'","type_sha256":"')
-    p.set(tmp,2);p.lt(mode,tmp,"hash_validate");p.inc(pos,pos,64);p.jmp("hash_done")
-    p.mark("hash_validate");p.set(tmp,112);p.rule(base,i,tmp,111);p.set(tmp,8);p.prefix(expected,base,tmp,5)
-    p.set(tmp,1);p.lt(expected,tmp,"bad");p.set(tmp,3);p.lt(tmp,expected,"bad")
-    p.inc(base,expected,-1);p.set(tmp,64);p.rule(base,base,tmp,111);p.set(j,0)
-    p.mark("hash");p.add(tmp,base,j);p.set(x,8);p.prefix(h,tmp,x,6)
-    p.add(tmp,pos,j);p.prefix(slot,tmp,x,0);p.ne(h,slot,"bad")
-    p.inc(j,j,8);p.set(tmp,64);p.lt(j,tmp,"hash");p.inc(pos,pos,64);p.mark("hash_done");literal(b'"}')
+    if scalar:
+        p.set(expected,1);p.set(base,0)
+        p.mark("hash_lane");p.set(j,0)
+        p.mark("hash");p.add(tmp,base,j);p.set(x,8);p.prefix(h,tmp,x,6)
+        p.add(tmp,pos,j);p.prefix(slot,tmp,x,0);p.ne(h,slot,"hash_next")
+        p.inc(j,j,8);p.set(tmp,64);p.lt(j,tmp,"hash");p.jmp("hash_found")
+        p.mark("hash_next");p.inc(expected,expected);p.inc(base,base,64);p.set(tmp,4);p.eq(expected,tmp,"bad");p.jmp("hash_lane")
+        p.mark("hash_found");p.inc(pos,pos,64);literal(b'"}')
+    else:
+        p.set(tmp,2);p.lt(mode,tmp,"hash_validate");p.inc(pos,pos,64);p.jmp("hash_done")
+        p.mark("hash_validate");p.set(tmp,112);p.rule(base,i,tmp,111);p.set(tmp,8);p.prefix(expected,base,tmp,5)
+        p.set(tmp,1);p.lt(expected,tmp,"bad");p.set(tmp,3);p.lt(tmp,expected,"bad")
+        p.inc(base,expected,-1);p.set(tmp,64);p.rule(base,base,tmp,111);p.set(j,0)
+        p.mark("hash");p.add(tmp,base,j);p.set(x,8);p.prefix(h,tmp,x,6)
+        p.add(tmp,pos,j);p.prefix(slot,tmp,x,0);p.ne(h,slot,"bad")
+        p.inc(j,j,8);p.set(tmp,64);p.lt(j,tmp,"hash");p.inc(pos,pos,64);p.mark("hash_done");literal(b'"}')
     # Existing reference classification, then exact hash-index lookup.
     p.add(tmp,start,length);p.set(x,6);p.prefix(h,tmp,x,0);p.prefix(base,start,x,0)
     p.inc(tmp,length,6);p.op(9,slot,h,base,tmp,45)
@@ -2533,13 +2557,19 @@ def cir_arguments_plan():
         p.mark(label+"_collision");p.inc(slot,slot);p.eq(slot,cap,"bad")
         p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp(label+"_probe")
         p.mark(label+"_found");p.set(tmp,8);p.prefix(h,base,tmp,sr);p.jmp("resolved")
-    p.mark("resolved");p.set(tmp,2);p.lt(mode,tmp,"type_check")
-    p.set(tmp,-1);p.eq(h,tmp,"bad");p.set(tmp,0);p.read(base,tmp,6)
-    p.set(tmp,3);p.eq(mode,tmp,"call_place");p.rule(x,base,i,743);p.jmp("place")
-    p.mark("call_place");p.rule(x,base,i,759)
-    p.mark("place");p.set(tmp,-1);p.eq(x,tmp,"bad");p.add(tmp,i,i);p.write(tmp,h,5);p.inc(tmp,tmp);p.write(tmp,x,5);p.jmp("next")
-    p.mark("type_check");p.ne(h,expected,"bad");p.mark("next");p.inc(i,i);p.jmp("item")
-    p.mark("finish");literal(b"]");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
+    if scalar:
+        p.mark("resolved");p.ne(h,expected,"bad");p.write(i,h,5);p.inc(i,i)
+        p.set(tmp,0);p.eq(mode,tmp,"bare_finish");p.jmp("item")
+        p.mark("finish");literal(b"]")
+        p.mark("bare_finish");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
+    else:
+        p.mark("resolved");p.set(tmp,2);p.lt(mode,tmp,"type_check")
+        p.set(tmp,-1);p.eq(h,tmp,"bad");p.set(tmp,0);p.read(base,tmp,6)
+        p.set(tmp,3);p.eq(mode,tmp,"call_place");p.rule(x,base,i,743);p.jmp("place")
+        p.mark("call_place");p.rule(x,base,i,759)
+        p.mark("place");p.set(tmp,-1);p.eq(x,tmp,"bad");p.add(tmp,i,i);p.write(tmp,h,5);p.inc(tmp,tmp);p.write(tmp,x,5);p.jmp("next")
+        p.mark("type_check");p.ne(h,expected,"bad");p.mark("next");p.inc(i,i);p.jmp("item")
+        p.mark("finish");literal(b"]");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
     p.mark("bad");p.set(x,0);p.halt(x)
     return p
 
@@ -2777,6 +2807,112 @@ def cir_recipe_preflight():
     return p
 
 
+def cir_local_index_plan():
+    # Predeclare exact operation IDs in private slots with an UNBOUND
+    # sentinel. A later continuation publishes types in program order.
+    # Region 0 recipe rows, 1 nodes, 2 strings, 3 slots, 4 buckets.
+    p=Plan()
+    count,reserved,i,row,at,pos,n,base,h,bucket,mask,j,old,tmp,x,y=range(16)
+    p.set(tmp,8);p.rule(x,count,tmp,111);p.count(tmp,0);p.ne(x,tmp,"bad")
+    p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,3);p.ne(x,tmp,"bad")
+    p.count(mask,4);p.set(tmp,0);p.eq(mask,tmp,"bad");p.inc(x,mask,-1)
+    p.rule(y,mask,x,31);p.ne(y,tmp,"bad");p.shr(y,mask,1);p.lt(y,count,"bad");p.mov(mask,x)
+    p.set(i,0);p.set(row,0);p.set(base,0)
+    p.mark("item");p.eq(i,count,"done")
+    p.inc(at,row);p.read(x,at,0);p.set(tmp,6);p.eq(x,tmp,"call");p.set(tmp,5);p.ne(x,tmp,"bad")
+    p.inc(at,row,3);p.jmp("id")
+    p.mark("call");p.inc(at,row,4)
+    p.mark("id");p.read(at,at,0);p.times3(at,at,tmp);p.read(pos,at,1);p.shr(pos,pos,32)
+    p.set(tmp,0);p.eq(pos,tmp,"bad");p.inc(at,at);p.read(n,at,1);p.mask(n,n,0xffffffff)
+    p.set(tmp,3);p.lt(n,tmp,"bad");p.inc(n,n,-2);p.set(tmp,96);p.lt(tmp,n,"bad")
+    p.set(tmp,0);p.eq(reserved,tmp,"hash_init");p.set(tmp,5);p.ne(n,tmp,"hash_init")
+    p.prefix(x,pos,tmp,2);p.set(tmp,int.from_bytes(b"para","little"));p.set(y,109);p.rule(tmp,tmp,y,24);p.eq(x,tmp,"bad")
+    p.mark("hash_init");p.set(j,0);p.set(tmp,0);p.rule(h,tmp,tmp,32)
+    p.mark("hash");p.eq(j,n,"seek");p.add(at,pos,j);p.read(x,at,2);p.rule(h,h,x,30);p.inc(j,j);p.jmp("hash")
+    p.mark("seek");p.rule(bucket,h,mask,31);p.set(y,0)
+    p.mark("probe");p.read(old,bucket,4);p.set(tmp,0);p.eq(old,tmp,"insert")
+    p.lt(i,old,"bad");p.inc(old,old,-1);p.rule(old,old,tmp,37);p.inc(at,old,8);p.read(x,at,3);p.ne(x,n,"collision")
+    p.set(j,0)
+    p.mark("compare");p.eq(j,n,"bad");p.inc(at,old,9);p.add(at,at,j);p.read(x,at,3);p.add(at,pos,j);p.read(tmp,at,2)
+    p.ne(x,tmp,"collision");p.inc(j,j);p.jmp("compare")
+    p.mark("collision");p.inc(y,y);p.lt(mask,y,"bad");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("insert");p.set(tmp,-1);p.set(x,8);p.op(23,a=base,b=tmp,c=x,imm=3)
+    p.inc(at,base,8);p.write(at,n,3);p.inc(at,at);p.op(24,a=pos,b=at,c=n,imm=0x32)
+    p.inc(i,i);p.write(bucket,i,4);p.inc(row,row,8);p.inc(base,base,112);p.jmp("item")
+    p.mark("done");p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def cir_effect_continuation():
+    # Region 0 recipe triples, 1 dense slot words, 2 continuation.
+    # State [cursor, remaining recipe, pending effect, reply]. Return
+    # 1 complete, 64..68 effect request, zero rejection. All local type
+    # publication belongs here and cannot precede a successful reply.
+    p=Plan()
+    count,mode,i,word,pending,reply,row,tag,step,at,tmp,x,z,one,*_=range(16)
+    def get(reg,k): p.set(tmp,k);p.read(reg,tmp,2)
+    def put(k,reg): p.set(tmp,k);p.write(tmp,reg,2)
+    p.set(z,0);p.set(one,1);p.lt(one,mode,"bad")
+    p.times3(x,count,tmp);p.count(tmp,0);p.ne(x,tmp,"bad")
+    p.count(tmp,2);p.set(x,4);p.ne(tmp,x,"bad")
+    p.ne(mode,z,"state");p.set(x,14);p.rule(x,count,x,111);p.count(tmp,1);p.ne(tmp,x,"bad")
+    p.mark("state");get(i,0);get(word,1);get(pending,2);get(reply,3)
+    p.lt(count,i,"bad");p.eq(pending,z,"fresh");p.ne(reply,one,"bad")
+    p.set(x,64);p.lt(pending,x,"bad");p.set(x,68);p.lt(x,pending,"bad");p.mask(x,word,255);p.ne(pending,x,"bad")
+    p.shr(word,word,8);put(1,word);put(2,z);put(3,z);p.jmp("execute")
+    p.mark("fresh");p.ne(word,z,"bad");p.ne(reply,z,"bad")
+    p.mark("next");p.eq(i,count,"complete");p.times3(row,i,tmp);p.read(word,row,0);p.eq(word,z,"bad")
+    p.mark("execute");p.eq(i,count,"bad");p.eq(word,z,"term_done")
+    p.mask(step,word,255);p.set(x,64);p.lt(step,x,"bad");p.set(x,68);p.lt(x,step,"bad")
+    p.ne(mode,z,"request");p.ne(step,x,"request")
+    # Final bind effect: must be last, and slot must still be UNBOUND.
+    p.shr(x,word,8);p.ne(x,z,"bad");p.times3(row,i,tmp);p.inc(row,row,2);p.read(tag,row,0)
+    p.lt(tag,one,"bad");p.set(x,3);p.lt(x,tag,"bad")
+    p.set(x,14);p.rule(at,i,x,111);p.read(x,at,1);p.set(tmp,-1);p.ne(x,tmp,"bad");p.write(at,tag,1)
+    p.jmp("advance")
+    p.mark("term_done");p.eq(mode,z,"bad")
+    p.mark("advance");p.inc(i,i);put(0,i);put(1,z);p.jmp("next")
+    p.mark("request");put(0,i);put(1,word);put(2,step);p.halt(step)
+    p.mark("complete");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_scalar_literal_plan():
+    # Region0 raw input array, region1 mnemonic, region2 three hash lanes.
+    # Input type. AILIG validates exact form, suffix, numeric range and type.
+    p=Plan()
+    tag,pos,n,at,x,y,tmp,j,base,number,byte,z,one,*_=range(16)
+    def literal(text,region=0,cursor=pos):
+        for off in range(0,len(text),4):
+            chunk=text[off:off+4];p.set(tmp,len(chunk));p.prefix(x,cursor,tmp,region)
+            p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(cursor,cursor,len(chunk))
+    p.set(z,0);p.set(one,1);p.lt(tag,one,"bad");p.set(tmp,3);p.lt(tmp,tag,"bad")
+    p.count(tmp,2);p.set(x,192);p.ne(tmp,x,"bad")
+    p.set(pos,0);literal(b"const.",1);p.eq(tag,one,"bool_name")
+    p.set(tmp,2);p.eq(tag,tmp,"u32_name");literal(b"u64",1);p.jmp("mnemonic_end")
+    p.mark("u32_name");literal(b"u32",1);p.jmp("mnemonic_end")
+    p.mark("bool_name");literal(b"bool",1)
+    p.mark("mnemonic_end");p.count(tmp,1);p.ne(pos,tmp,"bad")
+    p.set(pos,0);literal(b'[{"literal":');p.eq(tag,one,"boolean")
+    p.set(number,0);p.set(n,0)
+    p.mark("digit");p.read(byte,pos,0);p.set(tmp,44);p.eq(byte,tmp,"numeric_end")
+    p.op(9,tmp,tag,byte,number,159);p.eq(tmp,z,"bad");p.rule(number,number,byte,98)
+    p.inc(pos,pos);p.inc(n,n);p.jmp("digit")
+    p.mark("numeric_end");p.eq(n,z,"bad");p.jmp("port")
+    p.mark("boolean");p.read(x,pos,0);p.set(tmp,116);p.eq(x,tmp,"true")
+    literal(b"false");p.jmp("port")
+    p.mark("true");literal(b"true")
+    p.mark("port");literal(b',"name":"literal","type_sha256":"')
+    p.inc(base,tag,-1);p.set(tmp,64);p.rule(base,base,tmp,111);p.set(j,0)
+    p.mark("hash");p.add(at,base,j);p.set(tmp,8);p.prefix(x,at,tmp,2)
+    p.add(at,pos,j);p.prefix(y,at,tmp,0);p.ne(x,y,"bad");p.inc(j,j,8);p.set(tmp,64);p.lt(j,tmp,"hash")
+    p.inc(pos,pos,64);literal(b'"}]');p.count(tmp,0);p.ne(pos,tmp,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2859,6 +2995,10 @@ def main():
         ("cirexportsplan",cir_exports_plan()),
         ("cirmixedreciperows",cir_mixed_recipe_rows()),
         ("cirrecipepreflight",cir_recipe_preflight()),
+        ("cirlocalindexplan",cir_local_index_plan()),
+        ("cireffectcontinuation",cir_effect_continuation()),
+        ("cirscalaroperands",cir_arguments_plan(scalar=True)),
+        ("cirscalarliteral",cir_scalar_literal_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

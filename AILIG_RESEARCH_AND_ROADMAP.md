@@ -1291,10 +1291,34 @@ Layoutplans 719.182 bytes, 329.394 livres. M9 fixado, stage1
 isolado idêntico ao dev; oito módulos aceitos e ciclo rejeitado.
 Evidência: bootstrap/native-cir-collective-recipes.txt.
 
-Próxima frente: efeitos semânticos dependentes de escopos mutáveis
-(operandos, literais, publicação de símbolos e arestas), com efeitos
-tipados retomáveis sob grants, sem callbacks de ponteiro bruto.
-A ligação sem scopes.c continua exigindo layout_freestanding_source,
+## M10 — efeitos escalares retomáveis e escopos locais (29/12/2026)
+
+174 constrói diretamente em AILIG um índice privado dos nomes locais
+com sentinela UNBOUND, detecção de duplicatas, limite de nomes e colisão
+da referência param:value. 175 controla cursor, receita, pedido e
+resposta tipados e publicação de tipo em ordem; uma referência futura
+ou à própria operação não pode resolver antes da validação. Não há
+callback de ponteiro bruto. 176 valida os operandos nomeados e referências
+de retorno/desvio com hashes e resolução nos escopos; 177 valida o
+literal, porta, hash de tipo, sufixo do mnemonic e faixa numérica.
+O C portátil continua como caminho independente. O host ainda oferece
+alocação, encaminhamento da chamada/aresta, publicação CSR e coordenação
+de nível superior; não houve eliminação de import.
+
+9 casos de índices/continuação e 33 de efeitos escalares; 37 rejeições
+re-seladas (incluindo antecipação, autorreferência e duplicatas), 130
+comparações CLI, 640 mutações CIR diferenciais, runtime, composição,
+M4/M9 e falhas de alocação passaram.
+89 seletores/7.632 PCs e 457 rotas preservados. Layoutplans 820.690 bytes,
+227.886 livres. M9 fixado; stage1 isolado aceitou oito módulos e rejeitou
+o ciclo; CIR de lexeme idêntico ao pin. No gate anterior (172–173),
+stage2 e stage3 do primeiro run já produziram ELF idêntico ao stage1.
+Evidência: bootstrap/native-cir-scalar-effects.txt.
+
+Próxima frente: resolver destinos/assinaturas e publicar arestas por
+índices/CSR sob grants, inclusive crescimento de arenas e fronteiras
+entre corpos; depois retirar a coordenação de nível superior. A ligação
+sem scopes.c continua exigindo layout_freestanding_source,
 layout_process_cir e layout_validate_tokens; nenhum import fechado.
 Gate isolado integral de dois runs e reprodução independente por
 terceiros pendentes. Sem benchmarks.

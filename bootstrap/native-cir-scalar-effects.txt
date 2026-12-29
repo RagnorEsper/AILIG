@@ -1,0 +1,35 @@
+M10 — resumable CIR scalar effects and local scope publication (2026-12-29)
+Baseline PR 67 commit 27cc8a6dd32a951a0b652bb9c9ff6f31db1e7bd2.
+174: operation IDs -> private dense slots and hash index; exact duplicate
+and reserved param:value collision rejection, name limit, UNBOUND sentinel.
+175: bounded typed continuation over immutable recipe triples, internal
+cursor and reply, ordered type publication after successful effect.
+176: exact unary/binary canonical input ports or bare terminator reference,
+registered type hash selection and two-scope resolution using the existing
+argument plan generator's lookup algorithm. 167 itself remains identical.
+177: canonical constant operand array, mnemonic/result agreement, literal
+port, exact registered hash, numeric rules including u32/u64 bounds.
+No host callback with raw pointers. Host still owns allocation and request
+routing, target/edge resolution/publication and upper-level coordination;
+portable C reference retains ordered validation and insertion.
+Largest shard 820690 bytes; 227886 bytes headroom.
+Evidence:
+- Native direct tests: 9 ordered local index/continuation cases including
+  empty/128 records, duplicates, reserved collision, max name length,
+  unsuccessful and mismatched replies, future references; 33 scalar
+  operand/literal cases. Hosted reference parser/regression suite passed.
+- 89 existing selectors/7632 matching words and boundary PCs, 457 routes.
+- 130 differential CLI cases, 37 re-signed semantic rejections (five
+  additional self/future reference, duplicate and reserved-name cases),
+  640 deterministic malformed CIR differential cases.
+- Runtime audit, composition, M4/M9 passed. Fault injection: 126/122
+  native owned/borrowed, 122/118 portable; token layout 190/182.
+- Pinned M9, isolated stage1 eight valid modules and cycle rejected;
+  pinned lexeme CIR byte-identical.
+  ELF ce72b1732c6e637b332590bcf8eb2ba1b2e2ac6a174260fa8ff81bc7267fc976
+  Object f375d45d6db302a8db7cbcac3cf46e824a49d0b35cc642e03a3467a8e3769bde
+  Prior revision 172–173 reached identical stage2 and stage3 ELF in run1.
+  Full current isolated two-run gate pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir and layout_validate_tokens. No import eliminated.
+- No benchmarks. Third-party reproduction pending.
