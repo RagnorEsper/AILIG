@@ -124,10 +124,12 @@ static int r_decode(struct projection *p, node root) {
 #endif
     if (!r_decode_fields(&p->in,m4_item(member(fn,"parameters"),0)) ||
         !r_decode_fields(&p->out,member(fn,"result"))) return 0;
-    node block=m4_item(member(m4_item(member(root,"bodies"),0),"blocks"),0);
-    node ops=member(block,"operations");
-    if (!m4_copy(p->param,32,str_field(m4_item(member(block,"parameters"),0),"name"))) return 0;
 #ifdef AILIG_NATIVE_TEMP
+    struct memory_hierarchy_row row={0};
+    node blocks=memory_single_block(root,&row);
+    if (!blocks || row.arity!=1) return 0;
+    node ops=memory_hierarchy_node(blocks,row.second),params=memory_hierarchy_node(blocks,row.first);
+    if (!params || !m4_project_strings(params,p->param,32,1,5,2)) return 0;
     if (!array_node(ops) || !cj_span(ops)) return 0;
     const struct cj_context *ctx=cj_context(ops);
     const struct ailig_word_region_v1 grants[]={{ops,3*(size_t)cj_span(ops),8,0},
@@ -138,6 +140,9 @@ static int r_decode(struct projection *p, node root) {
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
     return !got.status && got.value==1;
 #else
+    node block=m4_item(member(m4_item(member(root,"bodies"),0),"blocks"),0);
+    node ops=member(block,"operations");
+    if (!m4_copy(p->param,32,str_field(m4_item(member(block,"parameters"),0),"name"))) return 0;
     for (unsigned i=0;i<p->in.count;i++)
         if (!m4_copy(p->in.fields[i].value,32,str_field(m4_item(ops,i),"id"))) return 0;
     node make=m4_item(ops,p->in.count);

@@ -3147,3 +3147,33 @@ e respectivas capacidades/efeitos, avançar sobre extração de fonte,
 semântica/emissão e ciclo de vida de layout escalar. Não substituir
 implementações C por meros wrappers. O gate integral desta revisão e a
 reprodução independente por terceiros seguem requisitos de fechamento.
+
+## M10 — hierarquia freestanding e terminadores de fonte
+
+Seletores 202–203 geram linhas privadas de efeitos de 96 bytes para
+todo o vetor de corpos ou blocos: nome, offsets relativos dos filhos,
+aridade e quantidade de operações. Perfis escalar, borrowed e record
+passam a consumir essas linhas no caminho nativo, sem percorrer objetos
+JSON no laço C; o host ainda vincula os grants, aloca os blocos e aplica
+efeitos. O seletor 204 materializa diretamente da linha-fonte canônica
+return/jump/branch, incluindo condição, destinos e argumentos. O
+adaptador genérico scan_fields mantém seus oráculos, mas não é mais
+chamado pelo fluxo nativo de produção. A referência portátil continua
+independente. Inicialização de vetores privados usa a operação de
+memória do próprio host, evitando uma importação implícita de libc.
+
+Decodeplans agora tem 600.533 bytes; 116 seletores anteriores preservados
+(12.449 PCs/487 rotas). Stage1 isolado: dez módulos aceitos e ciclo
+rejeitado. M4/M9 mantiveram CIR e assembly idênticos. 17 novos oráculos
+cobrem hierarquia e terminadores da fonte. Runtime, composição, falhas
+de alocação e arena passaram; corrigidas declarações/grants do teste
+isolado de arena, com oráculos de banco e delimitadores. Evidência:
+`bootstrap/native-memory-hierarchy.txt`. Sem benchmarks.
+
+Próxima frente: substituir a montagem de metadados semânticos de
+borrowed_type_block, os efeitos de materialização/emissão e o ciclo de
+vida de layout escalar, realizando a migração do conteúdo dos efeitos,
+não apenas da interface. Continuam os três imports diretos:
+`layout_freestanding_source`, `layout_process_cir`,
+`layout_validate_tokens`. Gate integral e reprodução independente
+permanecem requisitos de fechamento do M10.

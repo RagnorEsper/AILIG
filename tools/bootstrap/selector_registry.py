@@ -118,6 +118,9 @@ SELECTORS = {
     198: "memorytypecatalogue",
     200: "memoryfunctionlayout",
     201: "memoryterminatordecode",
+    202: "memorybodydecode",
+    203: "memoryblockdecode",
+    204: "memorysourceterminators",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")

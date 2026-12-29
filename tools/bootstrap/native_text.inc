@@ -279,7 +279,7 @@ static int source_copy_field(const char *s,size_t n,size_t at,size_t len,char *o
     struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
 }
-static int scan_fields(const char *s,const char *fmt,...) {
+static __attribute__((unused)) int scan_fields(const char *s,const char *fmt,...) {
     size_t n=strlen(s),f=strlen(fmt);
     if (n>UINT32_MAX-1 || f>UINT32_MAX-1) return 0;
     uint32_t spans[32];

@@ -3703,6 +3703,106 @@ def memory_terminator_decode():
     return p
 
 
+def memory_hierarchy_decode(block=False):
+    # Entire array -> fixed 96-byte effect rows. Region 4 is private
+    # until success; offsets are 1-based relative packed-node ordinals.
+    # Body row: name, blocks, count. Block row: name, parameters,
+    # operations, terminator, arity, operation count. No host traversal.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,base,z,one,outer,scratch=range(16)
+    keys={};offset=0
+    for key in ("function","blocks","name","parameters","operations","terminator"):
+        keys[key]=offset;offset+=len(key)+1
+    def member(key):
+        p.mov(obj,item)
+        memory_member(p,key,keys[key],"bad",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    def field(dest):
+        p.inc(tmp,obj);p.inc(at,base,dest);p.op(22,a=at,b=tmp,imm=4)
+    def array_count(dest,minimum,maximum,key):
+        p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff)
+        p.read(tmp,text,2);p.set(event,91);p.ne(tmp,event,"bad")
+        p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32);p.eq(tmp,z,"bad")
+        p.sub(event,end,obj);p.lt(event,tmp,"bad")
+        p.inc(at,at);p.read(total,at,0);p.mask(total,total,0xffffffff)
+        p.set(tmp,minimum);p.lt(total,tmp,"bad");p.set(tmp,maximum);p.lt(tmp,total,"bad")
+        p.inc(at,base,dest);p.op(22,a=at,b=total,imm=4)
+    p.set(z,0);p.set(one,1);p.set(base,0)
+    p.read(tmp,z,0);p.mask(tmp,tmp,0xffffffff);p.read(tmp,tmp,2);p.set(event,91);p.ne(tmp,event,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff)
+    p.set(tmp,255 if block else 64);p.lt(tmp,outer,"bad")
+    p.set(tmp,96);p.rule(tmp,outer,tmp,111);p.count(at,4);p.ne(tmp,at,"bad")
+    p.set(item,1)
+    p.mark("row");p.eq(outer,z,"done");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    member("name" if block else "function")
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"bad")
+    p.inc(at,at);p.read(tmp,at,0);p.shr(k,tmp,32);p.ne(k,one,"bad")
+    p.mask(k,tmp,0xffffffff);p.set(tmp,3);p.lt(k,tmp,"bad");p.inc(k,k,-2)
+    p.set(tmp,64);p.lt(k,tmp,"namecopy");p.jmp("bad")
+    p.mark("namecopy");p.op(24,a=text,b=base,c=k,imm=0x41);p.add(tmp,base,k);p.write(tmp,z,4)
+    if block:
+        member("parameters");field(64);array_count(76,1,3,"parameters")
+        member("operations");field(68);array_count(80,0,256,"operations")
+        member("terminator");field(72)
+        p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff)
+        p.read(tmp,text,2);p.set(event,123);p.ne(tmp,event,"bad")
+    else:
+        member("blocks");field(64);array_count(68,1,255,"blocks")
+    p.mov(item,end);p.inc(base,base,96);p.inc(outer,outer,-1);p.jmp("row")
+    p.mark("done");p.ne(item,span,"bad");p.set(tmp,2);p.read(tmp,tmp,0);p.mask(tmp,tmp,0xffffffff);p.inc(tmp,tmp);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_source_terminator_decode():
+    # Exact canonical row grammar. Source bytes only, direct fixed
+    # result/condition/edge grants; no host substring scans or offsets.
+    p=Plan()
+    mode,n,pos,dest,k,byte,tmp,want,argc,base,limit,z,one,*_=range(16)
+    def expect(literal):
+        for i in range(0,len(literal),4):
+            raw=literal[i:i+4].encode()
+            p.sub(tmp,n,pos);p.set(want,len(raw));p.lt(tmp,want,"bad")
+            p.prefix(byte,pos,want,0);p.set(want,int.from_bytes(raw,"little"));p.ne(byte,want,"bad")
+            p.inc(pos,pos,len(raw))
+    def quoted(name,region,maximum,skip=False):
+        p.set(k,0);p.set(limit,maximum)
+        p.mark(name+"scan");p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(want,34);p.eq(byte,want,name+"end")
+        p.eq(k,limit,"bad");p.eq(byte,z,"bad")
+        if not skip:
+            p.write(dest,byte,region);p.inc(dest,dest)
+        p.inc(k,k);p.inc(pos,pos);p.jmp(name+"scan")
+        p.mark(name+"end");p.eq(k,z,"bad")
+        if not skip: p.write(dest,z,region)
+        p.inc(pos,pos)
+    def value(name,region):
+        expect('{"source":"');quoted(name+"source",region,79)
+        expect(',"type":"');quoted(name+"type",region,63,True);expect('}')
+    def edge(name,offset,target):
+        p.set(base,offset);p.set(argc,0)
+        p.mark(name+"args");p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(want,93);p.eq(byte,want,name+"target")
+        p.set(tmp,3);p.eq(argc,tmp,"bad");p.set(tmp,80);p.rule(dest,argc,tmp,111);p.add(dest,dest,base);p.inc(dest,dest,64)
+        value(name+"arg",3);p.inc(argc,argc)
+        p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(want,93);p.eq(byte,want,name+"target")
+        expect(',');p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(want,93);p.eq(byte,want,"bad");p.jmp(name+"args")
+        p.mark(name+"target");expect('],"'+target+'":"');p.mov(dest,base);quoted(name+"targetvalue",3,63)
+        p.inc(tmp,base,304);p.op(22,a=tmp,b=argc,imm=3)
+    p.set(z,0);p.set(one,1);p.set(pos,0);p.count(n,0)
+    for region,size in ((1,80),(2,80),(3,648)):
+        p.count(tmp,region);p.set(want,size);p.ne(tmp,want,"bad")
+    p.eq(mode,one,"return");p.set(tmp,2);p.eq(mode,tmp,"jump");p.set(tmp,3);p.ne(mode,tmp,"bad")
+    expect('branch {"condition":');p.set(dest,0);value("condition",2)
+    expect(',"false_arguments":[');edge("false",324,"false_target")
+    expect(',"true_arguments":[');edge("true",0,"true_target");p.jmp("end")
+    p.mark("jump");expect('jump {"arguments":[');edge("jump",0,"target");p.jmp("end")
+    p.mark("return");expect('return {"value":');p.set(dest,0);value("return",1)
+    p.mark("end");expect('}');p.ne(pos,n,"bad");p.halt(mode)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3810,6 +3910,9 @@ def main():
         ("memorytypecatalogue",memory_type_catalogue()),
         ("memoryfunctionlayout",memory_function_layout()),
         ("memoryterminatordecode",memory_terminator_decode()),
+        ("memorybodydecode",memory_hierarchy_decode()),
+        ("memoryblockdecode",memory_hierarchy_decode(True)),
+        ("memorysourceterminators",memory_source_terminator_decode()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

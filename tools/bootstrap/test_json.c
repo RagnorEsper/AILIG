@@ -1670,6 +1670,72 @@ static int memory_decode_oracles(void) {
         if(ok && i==3) ok=!edges[0].arity && !strcmp(edges[0].target,"empty");
         cj_release_nodes(&p);if(!ok){fprintf(stderr,"memory terminator oracle %zu failed\n",i);return 0;}
     }
+    const char *hierarchy[]={
+        "[{\"blocks\":[{\"name\":\"entry\",\"operations\":[],\"parameters\":[{}],\"terminator\":{}},{\"name\":\"next\",\"operations\":[{}],\"parameters\":[{},{},{}],\"terminator\":{}}],\"function\":\"main\"},{\"blocks\":[{\"name\":\"entry\",\"operations\":[{},{}],\"parameters\":[{},{}],\"terminator\":{}}],\"function\":\"helper\"}]",
+        "[{\"blocks\":[],\"function\":\"main\"}]",
+        "[{\"blocks\":[{}],\"function\":\"\"}]",
+        "[{\"blocks\":{},\"function\":\"main\"}]",
+        "[{\"blocks\":[{\"name\":\"b\",\"operations\":[],\"parameters\":[],\"terminator\":{}}],\"function\":\"main\"}]",
+        "[{\"blocks\":[{\"name\":\"b\",\"operations\":{},\"parameters\":[{}],\"terminator\":{}}],\"function\":\"main\"}]",
+        "[{\"blocks\":[{\"name\":\"b\",\"operations\":[],\"parameters\":[{}],\"terminator\":[]}],\"function\":\"main\"}]",
+        "[{\"blocks\":[{\"name\":\"b\",\"operations\":[],\"parameters\":[{},{},{},{}],\"terminator\":{}}],\"function\":\"main\"}]",
+        "[]"
+    };
+    for(size_t i=0;i<sizeof hierarchy/sizeof *hierarchy;i++) {
+        struct cj_parser p={.src=hierarchy[i],.size=strlen(hierarchy[i])};
+        struct memory_hierarchy_row bodies[2]={0},blocks[2]={0};
+        int ok=cj_parse(&p,0);
+        if(ok) {
+            int projected=memory_hierarchy_rows(p.nodes,bodies,2,0);
+            if(i==0) {
+                ok=projected && !memory_hierarchy_rows(p.nodes,bodies,1,0) &&
+                    !strcmp(bodies[0].name,"main") && bodies[0].second==2 &&
+                    !strcmp(bodies[1].name,"helper") && bodies[1].second==1;
+                for(unsigned j=0;ok && j<2;j++) {
+                    node array=memory_hierarchy_node(p.nodes,bodies[j].first);
+                    ok=array==member(m4_item(p.nodes,j),"blocks") && memory_hierarchy_rows(array,blocks,2,1);
+                    for(unsigned k=0;ok && k<bodies[j].second;k++) {
+                        node ref=m4_item(array,k);
+                        ok=!strcmp(blocks[k].name,str_field(ref,"name")) &&
+                            memory_hierarchy_node(array,blocks[k].first)==member(ref,"parameters") &&
+                            memory_hierarchy_node(array,blocks[k].second)==member(ref,"operations") &&
+                            memory_hierarchy_node(array,blocks[k].third)==member(ref,"terminator") &&
+                            blocks[k].arity==cj_count(member(ref,"parameters")) &&
+                            blocks[k].operations==cj_count(member(ref,"operations"));
+                    }
+                }
+            } else if(i<4) ok=!projected;
+            else if(i<8) ok=projected && !memory_hierarchy_rows(memory_hierarchy_node(p.nodes,bodies[0].first),blocks,2,1);
+            else ok=projected;
+        }
+        cj_release_nodes(&p);
+        if(!ok){fprintf(stderr,"memory hierarchy oracle %zu failed\n",i);return 0;}
+    }
+    const char *source_terms[]={
+        "return {\"value\":{\"source\":\"v:value\",\"type\":\"u64\"}}",
+        "jump {\"arguments\":[{\"source\":\"a:param\",\"type\":\"ref\"}],\"target\":\"next\"}",
+        "branch {\"condition\":{\"source\":\"p:value\",\"type\":\"bool\"},\"false_arguments\":[{\"source\":\"a:param\",\"type\":\"ref\"}],\"false_target\":\"no\",\"true_arguments\":[{\"source\":\"b:param\",\"type\":\"u64\"},{\"source\":\"v:value\",\"type\":\"u64\"}],\"true_target\":\"yes\"}",
+        "jump {\"arguments\":[],\"target\":\"empty\"}",
+        "return {\"value\":{\"source\":\"\",\"type\":\"u64\"}}",
+        "jump {\"arguments\":[{\"source\":\"a:param\",\"type\":\"ref\"},],\"target\":\"next\"}",
+        "return {\"value\":{\"source\":\"v:value\",\"type\":\"u64\"}}extra",
+        "jump {\"arguments\":[],\"target\":\"\"}"
+    };
+    const unsigned kind[]={1,2,3,2,1,2,1,2};
+    for(size_t i=0;i<sizeof source_terms/sizeof *source_terms;i++) {
+        char result[80]={0},condition[80]={0};struct borrowed_edge edges[2]={0};
+        unsigned got=memory_source_terminator(source_terms[i],strlen(source_terms[i]),kind[i],result,condition,edges);
+        int ok=got==(i<4?kind[i]:0);
+        if(ok && i==0) ok=!strcmp(result,"v:value");
+        if(ok && i==1) ok=edges[0].arity==1 && !strcmp(edges[0].target,"next") && !strcmp(edges[0].args[0],"a:param");
+        if(ok && i==2) ok=!strcmp(condition,"p:value") && edges[0].arity==2 && edges[1].arity==1 &&
+            !strcmp(edges[0].target,"yes") && !strcmp(edges[1].target,"no") &&
+            !strcmp(edges[0].args[1],"v:value") && !strcmp(edges[1].args[0],"a:param");
+        if(ok && i==3) ok=!edges[0].arity && !strcmp(edges[0].target,"empty");
+        if(!ok){fprintf(stderr,"memory source terminator oracle %zu failed\n",i);return 0;}
+    }
+    puts("PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows");
+    puts("PASS: 9 hierarchy oracles including multi-body/block offsets, empty array, capacity and malformed fields");
     puts("PASS: 5 whole operation arrays, 4 malformed arrays and 12 independent signature/catalogue layouts, 6 terminator projections");
     return 1;
 }

@@ -160,6 +160,40 @@ static uint64_t memory_cir_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c
     if (action==199) return ailig_module_main(action,a,b);
     return ailig_graph_main(action,a,b,c);
 }
+/* Immutable hierarchy becomes bounded effect rows before any body or
+   block is materialized. C binds only the already-projected node grants. */
+struct memory_hierarchy_row {
+    char name[64];
+    uint32_t first,second,third,arity,operations,reserved[3];
+};
+_Static_assert(sizeof(struct memory_hierarchy_row)==96 &&
+    offsetof(struct memory_hierarchy_row,first)==64 &&
+    offsetof(struct memory_hierarchy_row,arity)==76,"memory hierarchy projection ABI");
+
+static node memory_hierarchy_node(node array,uint32_t offset) {
+    return offset && offset<=cj_span(array) ? array+offset-1 : NULL;
+}
+static int memory_hierarchy_rows(node array,struct memory_hierarchy_row *rows,
+                                 unsigned capacity,unsigned block) {
+    if (!array_node(array) || !array->ordinal || cj_count(array)>capacity) return 0;
+    static const char bank[]="function\0blocks\0name\0parameters\0operations\0terminator";
+    const struct cj_context *ctx=cj_context(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},
+        {rows,cj_count(array)*sizeof(*rows),1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
+        .fuel=256+2048*(uint64_t)cj_span(array),.program_action=block?203:202,.step=memory_cir_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
+    return !got.status && got.value==cj_count(array)+1u;
+}
+static node memory_single_block(node root,struct memory_hierarchy_row *row) {
+    struct memory_hierarchy_row body={0};
+    node bodies=member(root,"bodies");
+    if (!memory_hierarchy_rows(bodies,&body,1,0) || cj_count(bodies)!=1 || body.second!=1) return NULL;
+    node blocks=memory_hierarchy_node(bodies,body.first);
+    return memory_hierarchy_rows(blocks,row,1,1) && cj_count(blocks)==1 ? blocks : NULL;
+}
 _Static_assert(sizeof(struct m4_op)==440 && offsetof(struct m4_op,id)==0 &&
     offsetof(struct m4_op,opcode)==64 && offsetof(struct m4_op,x)==88 &&
     offsetof(struct m4_op,callee)==328 && offsetof(struct m4_op,heap)==428,
@@ -252,9 +286,18 @@ static int memory_function_header(struct m4 *m,node fn) {
 static int memory_scalar_return(struct m4 *m,node term);
 #endif
 static int m4_decode(struct m4 *m, node root) {
+#ifdef AILIG_NATIVE_TEMP
+    struct memory_hierarchy_row row={0};
+    node blocks=memory_single_block(root,&row);
+    if (!blocks || row.arity<2) return 0;
+    node ops=memory_hierarchy_node(blocks,row.second),params=memory_hierarchy_node(blocks,row.first);
+    node term=memory_hierarchy_node(blocks,row.third);
+    if (!ops || !params || !term) return 0;
+#else
     node body = m4_item(member(root,"bodies"),0);
     node block = m4_item(member(body,"blocks"),0);
     node ops = member(block,"operations");
+#endif
     node desc=member(member(root,"interface"),"types");
     if (!array_node(desc) || cj_count(desc)>6) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -294,16 +337,16 @@ static int m4_decode(struct m4 *m, node root) {
     if (!array_node(ops) || cj_count(ops) > M4_MAX ||
         !m4_copy(m->module,64,str_field(member(root,"interface"),"module"))) return 0;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_scalar_return(m,member(block,"terminator"))) return 0;
+    if (!memory_scalar_return(m,term)) return 0;
 #else
     if (!m4_copy(m->result,80,str_field(member(member(block,"terminator"),"value"),"source"))) return 0;
 #endif
-    m->third=m4_item(member(block,"parameters"),2)!=NULL;
 #ifdef AILIG_NATIVE_TEMP
-    node params=member(block,"parameters");
+    m->third=row.arity==3;
     if (!array_node(params) || cj_count(params)!=2+m->third ||
         !m4_project_strings(params,(char *)m->param,64,3,5,2)) return 0;
 #else
+    m->third=m4_item(member(block,"parameters"),2)!=NULL;
     for (unsigned i=0;i<2+m->third;i++)
         if (!m4_copy(m->param[i],64,str_field(m4_item(member(block,"parameters"),i),"name"))) return 0;
 #endif
@@ -385,13 +428,21 @@ static int memory_buffer(struct m4 *m,const char *line,size_t n) {
     struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
 }
+/* Canonical source terminators are now materialized as a complete
+   bounded row, matching the CIR projection's result/condition/edges. */
+static unsigned memory_source_terminator(const char *line,size_t n,unsigned kind,
+                                         char result[80],char condition[80],void *edges) {
+    const struct ailig_word_region_v1 grants[]={{line,n,1,0},{result,80,1,1},
+        {condition,80,1,1},{edges,648,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={kind},.regions=grants,.region_count=5,
+        .fuel=128*(n+1),.program_action=204,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,16,ailig_temp_resize,&unused,4);
+    return !got.status && got.value==kind ? kind:0;
+}
 static int memory_return(char *out,const char *line) {
-    const char *first=source_find(line,"\"source\":\"");
-    if (!first) return 0;
-    first+=10;
-    const char *end=source_char(first,'"');
-    return end && end>first && end-first<80 &&
-        source_copy_field(first,strlen(first),0,(size_t)(end-first),out);
+    char condition[80]={0},edges[648]={0};
+    return memory_source_terminator(line,strlen(line),1,out,condition,edges)==1;
 }
 static int m4_extract(struct m4 *m,char *data,struct source_row *rows,unsigned count) {
     const struct ailig_word_region_v1 regions[]={{rows,(size_t)count*3,4,1},{NULL,0,4,1}};
@@ -1396,17 +1447,8 @@ static unsigned borrowed_hash_tag(node root,const char *hash) {
 
 /* Extract only variable fields; canonical re-encoding checks punctuation,
    declared types and every unused/redundant field. */
+#ifndef AILIG_NATIVE_TEMP
 static int borrowed_source_edge(struct borrowed_edge *e,const char *line) {
-#ifdef AILIG_NATIVE_TEMP
-    size_t n=strlen(line);
-    const struct ailig_word_region_v1 regions[]={{line,n,1,0},{e,sizeof(*e),1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={offsetof(struct borrowed_edge,args),
-        offsetof(struct borrowed_edge,target),offsetof(struct borrowed_edge,arity)},
-        .regions=regions,.region_count=3,.fuel=64*(n+1),.program_action=127,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
-    return !got.status && got.value==1;
-#else
     const char *end=source_char(line,']');
     if (!end) return 0;
     const char *x=line;
@@ -1417,8 +1459,8 @@ static int borrowed_source_edge(struct borrowed_edge *e,const char *line) {
     }
     const char *target=source_char(end,':');
     return target && scan_fields(target,":\"%63[^\"]",e->target)==1;
-#endif
 }
+#endif
 
 #ifdef AILIG_NATIVE_TEMP
 _Static_assert(sizeof(struct borrowed_edge)==324 && offsetof(struct borrowed_edge,arity)==304 &&
@@ -1508,17 +1550,11 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,struct source
             if (oi!=b->m.count || oi>=M4_MAX) return 0;
             struct m4_op *v=&b->m.ops[b->m.count++];
             if (!source_operation(&b->m,v,line,3)) return 0;
-        } else if (event==SRC_JUMP) {
-            b->count=1;
-            if (!borrowed_source_edge(&b->edges[0],line+5)) return 0;
-        } else if (event==SRC_BRANCH) {
-            b->count=2;
-            const char *f=source_find(line,"\"false_arguments\":[");
-            const char *t=source_find(line,"\"true_arguments\":[");
-            if (!f || !t || scan_fields(line,"branch {\"condition\":{\"source\":\"%79[^\"]",b->condition)!=1 ||
-                !borrowed_source_edge(&b->edges[1],f) || !borrowed_source_edge(&b->edges[0],t)) return 0;
-        } else if (event==SRC_RETURN) {
-            if (!memory_return(b->m.result,line)) return 0;
+        } else if (event==SRC_JUMP || event==SRC_BRANCH || event==SRC_RETURN) {
+            unsigned decoded=memory_source_terminator(line,rows[row].length,
+                event==SRC_RETURN?1:event==SRC_JUMP?2:3,b->m.result,b->condition,b->edges);
+            if (!decoded) return 0;
+            b->count=decoded-1;
         } else return 0;
     }
     return mod->count==mod->capacity;
@@ -1601,10 +1637,21 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,struct source
 
 #endif
 
-static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path *p,node root,node body) {
+static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path *p,node root,
+#ifdef AILIG_NATIVE_TEMP
+                                node bodies,const struct memory_hierarchy_row *body) {
+    node blocks=memory_hierarchy_node(bodies,body->first);
+    struct memory_hierarchy_row rows[PATH_FRAME_BLOCKS];
+    memset(rows,0,sizeof rows);
+    if (!body->second || body->second>PATH_FRAME_BLOCKS ||
+        !memory_hierarchy_rows(blocks,rows,PATH_FRAME_BLOCKS,1) || cj_count(blocks)!=body->second) return 0;
+    memcpy(p->name,body->name,sizeof p->name);
+#else
+                                node body) {
     node blocks=member(body,"blocks");
     if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_FRAME_BLOCKS ||
         !m4_copy(p->name,64,str_field(body,"function"))) return 0;
+#endif
     node api=member(root,"interface"), funcs=member(api,"functions"), desc=member(api,"types");
     if (!array_node(funcs) || !array_node(desc)) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -1625,6 +1672,17 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
     }
 #endif
     if (!p->result_tag) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    for (unsigned index=0;index<body->second;index++) {
+        const struct memory_hierarchy_row *row=&rows[index];
+        struct borrowed_block *b=borrowed_add_block(mod,p);
+        if (!b) return 0;
+        node params=memory_hierarchy_node(blocks,row->first),ops=memory_hierarchy_node(blocks,row->second),
+             term=memory_hierarchy_node(blocks,row->third);
+        if (!params || !ops || !term || row->arity<2) return 0;
+        memcpy(b->name,row->name,sizeof b->name);
+        b->arity=row->arity;b->m.third=b->arity==3;
+#else
     for (node n=blocks+1;n<cj_end(blocks);n=cj_next(n,cj_end(blocks))) {
         struct borrowed_block *b=borrowed_add_block(mod,p);
         if (!b) return 0;
@@ -1632,6 +1690,7 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
         if (!m4_copy(b->name,64,str_field(n,"name")) || !array_node(params) ||
             cj_count(params)<2 || cj_count(params)>PATH_PORTS || !array_node(ops) || cj_count(ops)>M4_MAX) return 0;
         b->arity=cj_count(params); b->m.third=b->arity==3;
+#endif
 #ifdef AILIG_NATIVE_TEMP
         char hashes[PATH_PORTS][65];
         if (!m4_project_strings(params,(char *)b->m.param,64,PATH_PORTS,5,2) ||
@@ -1700,8 +1759,16 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
         if (!strcmp(type,"bool")) mod->boolean=1;
     }
 #endif
+#ifdef AILIG_NATIVE_TEMP
+    struct memory_hierarchy_row rows[PATH_SCHEMA_FUNCTIONS];
+    memset(rows,0,sizeof rows);
+    if (!memory_hierarchy_rows(bodies,rows,PATH_SCHEMA_FUNCTIONS,0)) return 0;
+    for (unsigned i=0;i<mod->capacity;i++)
+        if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,bodies,&rows[i])) return 0;
+#else
     for (node d=bodies+1;d<cj_end(bodies);d=cj_next(d,cj_end(bodies)))
         if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,d)) return 0;
+#endif
     return 1;
 }
 

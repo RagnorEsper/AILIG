@@ -46,6 +46,17 @@ extern __typeof__(strstr) ailig_strstr;
 static int sign(int x) { return (x>0)-(x<0); }
 
 extern uint64_t ailig_module_main(uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
+#include "runtime_abi.h"
+/* Local grants for the independently linked text adapter under test. */
+static void *temp_resize(void *p,size_t old,size_t size) {
+    struct ailig_region_v1 owner={p,old,p!=NULL,0};
+    if (ailig_region_resize_v1(&owner,size,size?1:0,ailig_temp_resize)) return size?NULL:p;
+    return owner.base;
+}
+static void temp_release(void *p,size_t size) {
+    if (p && temp_resize(p,size,0)) abort();
+}
 #include "native_text.inc"
 #include "sha256.h"
 
@@ -58,7 +69,9 @@ static int cmp_unsigned(const void *a,const void *b) {
 
 static int check_freestanding_plans(void) {
     size_t count=sizeof freestanding_formats/sizeof *freestanding_formats;
+    char text[1024];
     for (size_t id=0;id<count;id++) {
+        if (!native_text_bank(511,(unsigned)id,text,sizeof text) || strcmp(text,freestanding_formats[id])) return 0;
         size_t len=strlen(freestanding_formats[id]);
         for (size_t j=0;j<64;j++) {
             uint64_t expected=0;
@@ -461,6 +474,9 @@ static int invoke(char *mode, char *path) {
 
 int main(int argc, char **argv) {
     if (argc!=2 || check_regions()) return 1;
+    char row_text[]="a\nb\n";const struct source_row rows[]={{0,1,0},{2,1,0}};
+    if (!source_delimiters(row_text,4,rows,2,0) || memcmp(row_text,"a\0b\0",4) ||
+        !source_delimiters(row_text,4,rows,2,1) || memcmp(row_text,"a\nb\n",4)) return 1;
     struct rlimit limit={192UL<<20,192UL<<20};
     if (setrlimit(RLIMIT_AS,&limit)) return 2;
     if (!check_node_plans() || !check_storage_cells() || !check_sha() || !check_plans() || !check_text() || !check_source_plans() || !check_hash() || !check_bytes()) return 12;
