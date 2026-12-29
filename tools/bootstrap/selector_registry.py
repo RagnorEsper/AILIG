@@ -106,9 +106,11 @@ SELECTORS = {
     186: "recorddeclarationappend",
     187: "scopegrowinsert",
     188: "recordfullpublication",
+    189: "cirbodyschedule",
+    190: "tokenpipelinecontrol",
 }
 
-SHARDS = ("graphplans", "layoutplans")
+SHARDS = ("graphplans", "layoutplans", "controlplans")
 
 def shard(action):
-    return SHARDS[0] if action < 100 else SHARDS[1]
+    return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2]

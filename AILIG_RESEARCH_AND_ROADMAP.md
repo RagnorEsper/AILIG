@@ -1546,3 +1546,36 @@ seletores antes do limite de 1 MiB. A tentativa de ligação sem
 scopes.c ainda exige layout_freestanding_source, layout_process_cir,
 layout_validate_tokens. Gate integral de dois runs e reprodução
 independente por terceiros pendentes. Sem benchmarks.
+
+
+## M10 — partição de controle e coordenação superior (2026-12-29)
+
+A terceira partição `bootstrap/controlplans.ailig` recebe os seletores
+160–190; `graphplans` (425.116 bytes), `layoutplans` (460.567 bytes)
+e `controlplans` (507.601 bytes) ficam abaixo de 1 MiB.
+O dispatch, catálogo de exports (15), preparação M9 e reprodução a
+nove módulos acompanham a partição. Todos os 104 seletores anteriores
+mantêm as 9.194 palavras/PCs auditados e 470 casos de roteamento passam.
+
+O plano 189 publica por V3 a sequência completa de efeitos de corpo
+(declarar portas, validar assinatura de entrada, validar blocos, fechar
+grafo) e de módulo ligado (validar corpos, fechar grafo). O plano 190
+controla a progressão token → decode → módulo → CIR → revalidação,
+incluindo mapeamento de falhas e revogação da saída. C executa os
+efeitos tipados e conserva as responsabilidades de aquisição/liberação
+dos donos; a implementação portátil continua independente. A lista
+de controle possui custo de memória adicional proporcional ao número
+de linhas; não há avaliação de desempenho nesta fase.
+
+258 oráculos de cronograma e 84 transições, preflight/rejeição/falha
+de alocação, M4/M9, testes de composição e de propriedade passaram.
+Stage1 isolado validou nove módulos e rejeitou um ciclo. Evidência:
+`bootstrap/native-upper-control.txt`.
+
+Próximo: continuar o ciclo de vida de layout/documento CIR, reutilizar
+projeções e índices já validados na emissão, migrar as rotas
+freestanding e materializar efeitos ainda em C. Continuam os três
+imports de host: `layout_freestanding_source`, `layout_process_cir`,
+`layout_validate_tokens`. Não declarar autonomia até ligação sem
+scopes.c, gate integral reproduzido e reprodução independente por
+terceiros. Sem benchmarks; otimização sistemática após a migração.

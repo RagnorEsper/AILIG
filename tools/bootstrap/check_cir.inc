@@ -523,7 +523,7 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -1494,6 +1494,23 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
     return valid;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* The plan owns the ordering and publishes only a complete request list.
+   Host code binds each request to its typed effect and stops on failure. */
+static int cir_control_schedule(size_t count,unsigned mode,struct ailig_region_v1 *owner) {
+    const struct ailig_word_region_v1 grant={NULL,0,4,1};
+    const struct ailig_word_plan_v1 plan={.initial={mode,count},.regions=&grant,.region_count=1,
+        .fuel=128+64*(uint64_t)count,.program_action=189,.step=cir_name_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,1,ailig_temp_resize,owner,0);
+    size_t expected=(count+1)*(mode?2:1);
+    if (got.status || got.value!=expected || owner->bytes!=4*expected) {
+        if (ailig_region_resize_v1(owner,0,0,ailig_temp_resize)) __builtin_trap();
+        return got.status==3?-2:0;
+    }
+    return 1;
+}
+#endif
+
 static int check_body(struct cir_check *c, struct cir_projection fields, node api, size_t index) {
     if (!identity_fields(fields.object,project_at(&fields,1),project_at(&fields,5),
             project_string(&fields,6),VS_BODY_SCHEMA)) return 0;
@@ -1505,31 +1522,76 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
     int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
     int ok=0;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 schedule={0};
+    int scheduled=cir_control_schedule(idx.count,1,&schedule);
+    if (scheduled!=1) {if (scheduled==-2) c->limit=1;goto native_done;}
+    uint64_t id=UINT64_MAX;
+    struct signature_view sig=signature_at(&c->functions->items[index]);
+    c->function_index=index;
+    for (size_t j=0;j<schedule.bytes/4;j++) {
+        uint32_t request=((const uint32_t *)schedule.base)[j];
+        size_t row=request>>3;
+        switch (request&7) {
+        case 2: {
+            if (row>=idx.count) goto native_done;
+            struct cir_projection block=cir_index_row(&idx,row);
+            if (!declare_ports(c,c->blocks,project_string(&block,0),project_at(&block,2),0,0)) goto native_done;
+            break;
+        }
+        case 3: {
+            uint64_t target[4]={0};
+            if (!target_signature_plan(c->blocks,entry,0,0,1,target)) goto native_done;
+            id=target[0];
+            struct signature_view head={.result=target[3],.first=(uint32_t)target[1],.count=(uint32_t)target[2]};
+            if (!ailig_declaration_body(44,sig.count,head.count,0,0) ||
+                !entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
+                    head.count?c->blocks->params+head.first:NULL,sig.count)) goto native_done;
+            break;
+        }
+        case 4: {
+            if (row>=idx.count) goto native_done;
+            c->block_index=row;
+            c->locals=scope_new();c->parameters=scope_new();
+            if (!c->locals || !c->parameters) c->limit=1;
+            int checked=!c->limit && check_block(c,cir_index_row(&idx,row),fn,sig.result);
+            scope_free(c->locals);scope_free(c->parameters);
+            if (!checked) goto native_done;
+            break;
+        }
+        case 5: {
+            int status=advance_row(c->blocks,records_count(c->blocks));
+            uint32_t root=(uint32_t)id;
+            if (!status) status=graph_walk(records_count(c->blocks),c->blocks->offsets,
+                c->blocks->edge_count,c->blocks->edges,1,&root);
+            if (status==-2) c->limit=1;
+            ok=status==0;
+            if (ok && c->cfg) {
+                struct records *r=c->blocks;
+                c->cfg[index]=(struct cir_verified_cfg){records_count(r),r->edge_count,id,r->offsets,r->edge_owner};
+                r->offsets=NULL;r->edges=NULL;r->edge_owner=(struct ailig_region_v1){0};
+            }
+            goto native_done;
+        }
+        default: goto native_done;
+        }
+    }
+native_done:
+    if (ailig_region_resize_v1(&schedule,0,0,ailig_temp_resize)) __builtin_trap();
+#else
     for (size_t i=0;i<idx.count;i++) {
         struct cir_projection block=cir_index_row(&idx,i);
         const char *name=project_string(&block,0);
         if (!declare_ports(c,c->blocks,name,project_at(&block,2),0,0)) goto done;
     }
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t target[4]={0};
-    if (!target_signature_plan(c->blocks,entry,0,0,1,target)) goto done;
-    uint64_t id=target[0];
-    struct signature_view sig=signature_at(&c->functions->items[index]);
-    struct signature_view head={.result=target[3],.first=(uint32_t)target[1],.count=(uint32_t)target[2]};
-    c->function_index=index;
-#else
     size_t length = strlen(entry);
     uint64_t id = scope_get(c->blocks->ids,entry,length);
     if (id == UINT64_MAX) goto done;
     struct signature_view sig=signature_at(&c->functions->items[index]), head=signature_at(&c->blocks->items[id]);
-#endif
     if (!ailig_declaration_body(44,sig.count,head.count,0,0)) goto done;
     if (!entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
             head.count?c->blocks->params+head.first:NULL,sig.count)) goto done;
     for (size_t i=0;i<idx.count;i++) {
-#ifdef AILIG_NATIVE_TEMP
-        c->block_index=i;
-#endif
         c->locals = scope_new();
         c->parameters = scope_new();
         if (!c->locals || !c->parameters) c->limit = 1;
@@ -1538,24 +1600,11 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
         scope_free(c->parameters);
         if (!block_ok) goto done;
     }
-#ifdef AILIG_NATIVE_TEMP
-    int status=advance_row(c->blocks,records_count(c->blocks));
-    uint32_t root=(uint32_t)id;
-    if (!status) status=graph_walk(records_count(c->blocks),c->blocks->offsets,
-                                   c->blocks->edge_count,c->blocks->edges,1,&root);
-#else
     int status = records_walk(c->blocks,&entry,&length,1);
-#endif
     if (status == -2) c->limit = 1;
     ok=status==0;
-#ifdef AILIG_NATIVE_TEMP
-    if (ok && c->cfg) {
-        struct records *r=c->blocks;
-        c->cfg[index]=(struct cir_verified_cfg){records_count(r),r->edge_count,id,r->offsets,r->edge_owner};
-        r->offsets=NULL;r->edges=NULL;r->edge_owner=(struct ailig_region_v1){0};
-    }
-#endif
 done:
+#endif
     cir_index_close(&idx);return ok;
 }
 
@@ -1573,15 +1622,36 @@ static int check_linked(struct cir_check *c) {
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
     int ok=0;
 #ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 schedule={0};
+    int scheduled=cir_control_schedule(idx.count,0,&schedule);
+    if (scheduled!=1) {if (scheduled==-2) c->limit=1;goto done;}
     if (c->retain_cfg) {
         c->cfg=table_new(idx.count,sizeof(*c->cfg));
         if (!c->cfg) {c->limit=1;goto done;}
         c->cfg_count=idx.count;
     }
-#endif
+    for (size_t j=0;j<schedule.bytes/4;j++) {
+        uint32_t request=((const uint32_t *)schedule.base)[j];
+        size_t row=request>>3;
+        if ((request&7)==4) {
+            if (row>=idx.count) goto done;
+            c->blocks=records_new();
+            if (!c->blocks) {c->limit=1;goto done;}
+            int checked=check_body(c,cir_index_row(&idx,row),api,row);
+            records_free(c->blocks);
+            if (!checked) goto done;
+        } else if (request==5) {
+            int status=records_walk(c->functions,NULL,NULL,0);
+            if (status==-2) c->limit=1;
+            ok=status==0;goto done;
+        } else goto done;
+    }
+done:
+    if (ailig_region_resize_v1(&schedule,0,0,ailig_temp_resize)) __builtin_trap();
+#else
     for (size_t i=0;i<idx.count;i++) {
         c->blocks=records_new();
-        if (!c->blocks) { c->limit=1;goto done; }
+        if (!c->blocks) {c->limit=1;goto done;}
         int checked=check_body(c,cir_index_row(&idx,i),api,i);
         records_free(c->blocks);
         if (!checked) goto done;
@@ -1590,6 +1660,7 @@ static int check_linked(struct cir_check *c) {
     if (status==-2) c->limit=1;
     ok=status==0;
 done:
+#endif
     cir_index_close(&idx);return ok;
 }
 

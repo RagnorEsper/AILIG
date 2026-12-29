@@ -1,0 +1,35 @@
+M10 upper-control migration / 2026-12-29
+Baseline: 1174a743c46db809fd842f6c427473f8e8e23c99
+Pinned M9 package SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b5e8173137072c0b439
+Stage1 ELF SHA256: 691977845750da7421357404dcd914056ab13ecefef1226befa57242f41301f2
+Partition: graphplans 425116, layoutplans 460567, controlplans 507601 bytes.
+Action 189: fully published V3 owned u32 effect list, indexed by row;
+two modes, zero rows supported, allocation failure and malformed mode/count rejected.
+Action 190: bounded V1 transition, exact signed terminal status, discard-on-recheck failure.
+Portable C reference unchanged in semantics. Host effects and lifecycle remain in C.
+No benchmark. Extra schedule owner grows linearly with rows and is freed after effects.
+PASS: 104 selectors, 9194 matching words/boundary PCs
+PASS: 470 core/hole/high-ID and disjoint-shard routing cases
+V6 multiple owners: disjoint preflight, allocation failure, fuel, invalid publication and release passed
+PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, grants, 1500 independent graph cases and long chain
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 122 allocation failures checked
+Output borrowed: 118 allocation failures checked
+M9: identical CIR and assembly, field copy and padding passed
+M9: eight-field projection, all four widths and 48 output bytes passed
+M4: identical CIR and assembly, 3 executions passed
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: 8/9/31/32/64/128-block chains and exact frame-bound rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected
+PASS: 5/31/32/63/64-function dependency chains; schema rejects 65
+PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes
+PASS: owned stack lifetime, eight canonical violations, five-cell capacity
+PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested reference returns, conditional counting and eleven terminal traps
+691977845750da7421357404dcd914056ab13ecefef1226befa57242f41301f2  stage1/reader
+stage1/reader: 9 valid modules, 1 cycle rejected
+Link without scopes.c: still unresolved layout_freestanding_source,
+layout_process_cir, layout_validate_tokens. Full two-run gate not yet established.
+Third-party independent reproduction pending.

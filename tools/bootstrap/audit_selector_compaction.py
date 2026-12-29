@@ -14,6 +14,8 @@ import subprocess
 import sys
 import tempfile
 
+from selector_registry import SHARDS, shard
+
 
 def selectors(source):
     plans = {name.lower().replace(" ", ""): int(count)
@@ -41,7 +43,7 @@ def selectors(source):
 def source_registry(path):
     # Monolithic historical source or partitioned source directory.
     paths = [path] if path.is_file() else [path / name for name in
-             ("graph.ailig", "graphplans.ailig", "layoutplans.ailig") if (path/name).exists()]
+             ("graph.ailig", *(f"{name}.ailig" for name in SHARDS)) if (path/name).exists()]
     result = {}
     for source in paths:
         found = selectors(source.read_text())
@@ -57,7 +59,8 @@ def load(assembly, library):
     parts = [assembly]
     dispatch = assembly.with_name("graph_dispatch.s")
     if dispatch.exists():
-        parts.extend(assembly.with_name(name+".s") for name in ("graphplans","layoutplans"))
+        parts.extend(assembly.with_name(name+".s") for name in SHARDS
+                     if assembly.with_name(name+".s").exists())
         parts.append(dispatch)
     subprocess.run(["cc", "-shared", "-nostdlib", "-Wl,-z,noexecstack,-z,defs",
                     "-o", str(library), *map(str,parts)], check=True)
@@ -82,7 +85,7 @@ def main():
         after, shard_bind = load(new_assembly, tmp / "new.so")
         checked = 0
         for action, (name, count) in sorted(old.items()):
-            direct = shard_bind("ailig_graphplans_main" if action<100 else "ailig_layoutplans_main") if shard_bind else None
+            direct = shard_bind("ailig_"+shard(action)+"_main") if shard_bind else None
             for pc in [*range(count + 2), 0xffffffff, (1 << 64) - 1]:
                 a, b = before(action, pc, 0, 0), after(action, pc, 0, 0)
                 if a != b or (direct and b!=direct(action,pc,0,0)):
@@ -95,13 +98,12 @@ def main():
             # Bounded public scalar dispatch and all holes of the route
             # table. Test high IDs to catch low-byte aliasing.
             core = shard_bind("ailig_graph_core")
-            a = shard_bind("ailig_graphplans_main")
-            b = shard_bind("ailig_layoutplans_main")
+            direct_shards = {name: shard_bind("ailig_"+name+"_main") for name in SHARDS}
             routes=0
             for action in [*range(max(new)+2), 255,256,281,0xffffffff,(1<<64)-1]:
                 if action in new:
-                    other=b if action<100 else a
-                    if other(action,0,0,0)!=0:
+                    if any(run(action,0,0,0)!=0 for name,run in direct_shards.items()
+                           if name!=shard(action)):
                         raise ValueError("unassigned action accepted by wrong shard")
                     routes+=1
                 if action in old or action in new:
@@ -110,7 +112,7 @@ def main():
                     x=before(action,*args)
                     if x!=after(action,*args) or x!=core(action,*args):
                         raise ValueError(f"nonselector route changed: {action}, {args}")
-                    if a(action,*args)!=0 or b(action,*args)!=0:
+                    if any(run(action,*args)!=0 for run in direct_shards.values()):
                         raise ValueError(f"nonselector accepted by shard: {action}")
                     routes+=1
             print(f"PASS: {routes} core/hole/high-ID and disjoint-shard routing cases")

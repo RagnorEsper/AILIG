@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = {
     "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5},
     "value": {"main": 4}, "flow": {"main": 4}, "graph": {"core": 4},
-    "graphplans": {"main": 4}, "layoutplans": {"main": 4},
+    "graphplans": {"main": 4}, "layoutplans": {"main": 4}, "controlplans": {"main": 4},
     "module": {"main": 3, "normalizebyte": 2, "shafeed": 2, "shapermute": 3, "sharound": 5, "shaschedule": 2},
 }
 

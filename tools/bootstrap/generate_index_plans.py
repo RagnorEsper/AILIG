@@ -3236,6 +3236,61 @@ def cir_verified_targets_plan():
     return p
 
 
+def cir_body_schedule_plan():
+    # Mode 0 linked bodies, mode 1 individual body. Emit checked
+    # effect requests (row<<3 | kind): 2 declare, 3 entry signature,
+    # 4 body/block check, 5 graph close. Publish only the complete list.
+    p=Plan()
+    mode,count,n,i,at,word,tmp,z,one,limit,effect,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576)
+    p.lt(one,mode,"bad");p.lt(limit,count,"bad")
+    p.count(tmp,0);p.ne(tmp,z,"bad")
+    p.inc(n,count);p.eq(mode,z,"reserve");p.add(n,n,n)
+    p.mark("reserve");p.op(16,a=n,imm=0);p.set(at,0);p.set(i,0)
+    p.eq(mode,z,"check_init")
+    p.mark("declare");p.eq(i,count,"entry")
+    p.set(tmp,8);p.rule(word,i,tmp,111);p.inc(word,word,2)
+    p.write(at,word,0);p.inc(at,at);p.inc(i,i);p.jmp("declare")
+    p.mark("entry");p.set(word,3);p.write(at,word,0);p.inc(at,at)
+    p.mark("check_init");p.set(i,0)
+    p.mark("check");p.eq(i,count,"walk")
+    p.set(tmp,8);p.rule(word,i,tmp,111);p.inc(word,word,4)
+    p.write(at,word,0);p.inc(at,at);p.inc(i,i);p.jmp("check")
+    p.mark("walk");p.set(word,5);p.write(at,word,0);p.inc(at,at);p.ne(at,n,"bad")
+    p.op(18,a=n,imm=0)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def token_pipeline_control_plan():
+    # One effect/response transition, no storage or callbacks beyond
+    # pure selector words. Low32 action: 1 decode, 2 module validation,
+    # 3 CIR emission, 4 CIR recheck, 5 finish, 6 discard and finish.
+    # Terminal high32 is the exact result (including cycle/reachability).
+    p=Plan()
+    phase,want,status,tmp,action,z,one,encoded,*_=range(16)
+    p.set(z,0);p.set(one,1);p.lt(one,want,"bad")
+    p.eq(phase,z,"start")
+    p.eq(phase,one,"decode")
+    p.set(tmp,2);p.eq(phase,tmp,"module")
+    p.eq(want,z,"bad");p.set(tmp,3);p.eq(phase,tmp,"emit")
+    p.set(tmp,4);p.ne(phase,tmp,"bad")
+    p.eq(status,z,"success");p.set(action,6);p.jmp("terminal")
+    p.mark("start");p.ne(status,z,"bad");p.halt(one)
+    p.mark("decode");p.eq(status,one,"module_next")
+    p.eq(status,z,"invalid");p.set(status,-2);p.jmp("finish")
+    p.mark("module_next");p.set(action,2);p.halt(action)
+    p.mark("module");p.ne(status,z,"finish");p.eq(want,z,"success")
+    p.set(action,3);p.halt(action)
+    p.mark("emit");p.ne(status,z,"finish");p.set(action,4);p.halt(action)
+    p.mark("invalid");p.set(status,-1);p.jmp("finish")
+    p.mark("success");p.set(status,0)
+    p.mark("finish");p.set(action,5)
+    p.mark("terminal");p.mask(status,status,0xffffffff);p.rule(encoded,action,status,24);p.halt(encoded)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3331,6 +3386,8 @@ def main():
         ("recorddeclarationappend",record_declaration_append_plan()),
         ("scopegrowinsert",scope_grow_insert_plan()),
         ("recordfullpublication",record_declaration_append_plan(True)),
+        ("cirbodyschedule",cir_body_schedule_plan()),
+        ("tokenpipelinecontrol",token_pipeline_control_plan()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

@@ -1896,12 +1896,35 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
     if (!source || !records || !ailig_module_main(591,size,count)) return -2;
     struct layout *l = layout_new();
     if (!l) return -2;
-    struct input_token name;
+    struct input_token name={0};
 #ifdef AILIG_NATIVE_TEMP
-    int rc = decode_rows_native(l, source, size, records, count, &name);
+    int result=-1,response=0;
+    uint64_t phase=0;
+    /* The AILIG continuation owns successor selection, error mapping
+       and whether a published output must be revoked. Host effects
+       remain typed entry points; cleanup always runs below. */
+    for (unsigned budget=0;budget<5;budget++) {
+        const struct ailig_word_plan_v1 plan={.initial={phase,cir!=NULL,(uint64_t)(int64_t)response},
+            .fuel=64,.program_action=190,.step=ailig_graph_main};
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+        if (got.status || !got.value) break;
+        phase=(uint32_t)got.value;
+        switch (phase) {
+        case 1: response=decode_rows_native(l,source,size,records,count,&name);break;
+        case 2: response=layout_module(l);break;
+        case 3: response=layout_cir(l,name.text,token_length(&name),cir);break;
+        case 4: response=layout_check_cir(cir->data,cir->length);break;
+        case 6:
+            if (cir->capacity) cir->length=0;
+            else layout_output_release(cir);
+            /* fall through */
+        case 5: result=(int32_t)(got.value>>32);goto done;
+        default: goto done;
+        }
+    }
+done:
 #else
     int rc = decode_rows(l, source, size, records, count, &name);
-#endif
     int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
     if (!result && cir) {
         result = layout_cir(l, name.text, token_length(&name), cir);
@@ -1913,6 +1936,7 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
             }
         }
     }
+#endif
     layout_free(l);
     return result;
 }
