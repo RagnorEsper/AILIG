@@ -33,3 +33,12 @@ stage1/reader: 9 valid modules, 1 cycle rejected
 Link without scopes.c: still unresolved layout_freestanding_source,
 layout_process_cir, layout_validate_tokens. Full two-run gate not yet established.
 Third-party independent reproduction pending.
+
+Final functional gates (all exit 0):
+PASS: 130 CLI comparisons
+37 re-signed semantic CIR rejections passed
+640 deterministic malformed CIR differential cases passed
+PASS: typed format adapter, inline/owned arena, cap zero and truncation, exact descriptors, borrowed and owned append, allocation failure and cleanup
+PASS: 1566 JSON index differential cases; 516 independent metadata oracles
+PASS: explicit heap grant, lifetime and multiple allocations; ten terminal traps; bounded byte filter, region lifetimes and scalar/prefix runners
+M4, M9 and supported composition gate all exit 0.
