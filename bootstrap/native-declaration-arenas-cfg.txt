@@ -1,0 +1,30 @@
+M10 declaration arenas and verified CFG, 2026-12-29
+Base: f62617a81e701bcb246d95057128689940ee663e, PR 67.
+Selectors 182-185. Native V5 adopted parameter and signature arenas,
+staged publication, checked borrowed slice reuse; V3 verified frame
+and terminal CSR destination schedules. Portable C path remains.
+
+Native JSON test: 257 inserts, 257 lookups, 257 duplicates, 44 borrowed
+copies, 3 reject cases, 2 frame schedules and 10 verified CFG cases.
+Native failure injection: 4 declaration growth/retry, 4 CSR retry,
+188 token layout, 119 owned and 115 borrowed output allocations.
+Portable failure injection: 4 declaration growth/retry, 4 CSR retry,
+182 token layout, 122 owned and 118 borrowed output allocations
+(final revision, independent portable C control).
+Selector audit: 97 selectors, 8544 existing words/boundary PCs;
+465 core/hole/high-ID/disjoint-shard routes. Layoutplans: 887395 bytes.
+M9 input bundle independently prepared and verified with SHA256SUMS.
+Isolated stage1 ELF SHA256:
+dfa7a36ddacbd8bbee0b664ae15b79e2d6c37e91a89b633eca6f127fe1b403b4
+Eight accepted modules and one rejected cycle.
+130 differential CLI comparisons against prior stage1.
+37 re-signed semantic CIR rejections and 640 malformed CIR differential cases passed.
+Memory M4, records M9 and supported composition gate passed.
+Runtime audit: native and portable JSON, word machine, typed format,
+metadata, graph, trap, region and loan checks passed.
+Host audit link without scopes.c fails on the three existing imports:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+No import removed in this revision; C still coordinates logical
+record publication across independent owners and higher-level routes.
+No performance benchmarks. Complete two-run rebuild and independent
+third-party reproduction are not claimed.

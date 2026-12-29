@@ -472,6 +472,25 @@ static int identity_fields(node v,node hash,node ro,const char *tag,unsigned sch
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
+#ifdef AILIG_NATIVE_TEMP
+/* Retain only the verified CSR and entry ID, not the temporary symbol
+   and signature arenas. Validation-only calls do not retain any CFG. */
+struct cir_verified_cfg {
+    size_t vertices,edge_count,entry;
+    uint32_t *offsets;
+    struct ailig_region_v1 edges;
+};
+
+static void cir_verified_release(struct cir_verified_cfg *cfg,size_t count) {
+    if (!cfg) return;
+    for (size_t i=0;i<count;i++) {
+        temp_release(cfg[i].offsets,(cfg[i].vertices+1)*sizeof(*cfg[i].offsets));
+        if (ailig_region_resize_v1(&cfg[i].edges,0,0,ailig_temp_resize)) __builtin_trap();
+    }
+    temp_release(cfg,count*sizeof(*cfg));
+}
+#endif
+
 struct cir_check {
     size_t params_capacity;
     const char *hash[4];
@@ -482,7 +501,9 @@ struct cir_check {
     node root;
     int limit;
 #ifdef AILIG_NATIVE_TEMP
-    size_t function_index, block_index;
+    size_t function_index, block_index, cfg_count;
+    struct cir_verified_cfg *cfg;
+    int retain_cfg;
 #endif
 };
 
@@ -502,7 +523,7 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -1527,6 +1548,13 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
 #endif
     if (status == -2) c->limit = 1;
     ok=status==0;
+#ifdef AILIG_NATIVE_TEMP
+    if (ok && c->cfg) {
+        struct records *r=c->blocks;
+        c->cfg[index]=(struct cir_verified_cfg){records_count(r),r->edge_count,id,r->offsets,r->edge_owner};
+        r->offsets=NULL;r->edges=NULL;r->edge_owner=(struct ailig_region_v1){0};
+    }
+#endif
 done:
     cir_index_close(&idx);return ok;
 }
@@ -1544,6 +1572,13 @@ static int check_linked(struct cir_check *c) {
     int opened=cir_index_open(&idx,bodies,VS_BODY,7,4,1);
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
     int ok=0;
+#ifdef AILIG_NATIVE_TEMP
+    if (c->retain_cfg) {
+        c->cfg=table_new(idx.count,sizeof(*c->cfg));
+        if (!c->cfg) {c->limit=1;goto done;}
+        c->cfg_count=idx.count;
+    }
+#endif
     for (size_t i=0;i<idx.count;i++) {
         c->blocks=records_new();
         if (!c->blocks) { c->limit=1;goto done; }
@@ -1586,12 +1621,18 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
         if (route!=1) goto finished;
         struct cir_check c = {.root=p.nodes,
                               .signatures=scope_new(), .functions=records_new()};
+#ifdef AILIG_NATIVE_TEMP
+        c.retain_cfg=assembly!=NULL;
+#endif
         if (!c.signatures || !c.functions) c.limit = 1;
         if (!c.limit && check_linked(&c)) status = assembly ? assembly_amd64(&c,assembly) : 0;
         if (c.limit) status = -2;
         temp_release(c.params,c.params_capacity*sizeof(*c.params));
         scope_free(c.signatures);
         records_free(c.functions);
+#ifdef AILIG_NATIVE_TEMP
+        cir_verified_release(c.cfg,c.cfg_count);
+#endif
     }
 finished:
     cj_release_nodes(&p);

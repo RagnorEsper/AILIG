@@ -3021,6 +3021,103 @@ def cir_amd64_local_schedule():
     return p
 
 
+def record_parameter_append_plan():
+    # Input used/count/capacity. Region 0 checked parameter records,
+    # region 1 adopted parameter owner. The returned logical end is not
+    # published until the signature and name index also succeed.
+    p=Plan()
+    used,count,cap,mode,source,n,need,extent,i,at,length,tmp,z,limit,width,newcap=range(16)
+    p.set(z,0);p.set(limit,1048576);p.set(width,112)
+    p.lt(limit,cap,"bad");p.lt(cap,used,"bad");p.sub(tmp,limit,used);p.lt(tmp,count,"bad")
+    p.rule(n,count,width,111);p.count(tmp,0);p.eq(mode,z,"external")
+    p.set(length,1);p.ne(mode,length,"bad");p.ne(tmp,z,"bad");p.lt(used,source,"bad")
+    p.sub(tmp,used,source);p.lt(tmp,count,"bad");p.rule(source,source,width,111);p.jmp("extent")
+    p.mark("external");p.ne(tmp,n,"bad");p.ne(source,z,"bad")
+    p.mark("extent");p.rule(extent,cap,width,111);p.count(tmp,1);p.ne(tmp,extent,"bad")
+    p.add(need,used,count);p.set(i,0);p.inc(at,source,8)
+    p.mark("validate");p.eq(i,count,"growth");p.eq(mode,z,"read_external")
+    p.op(19,length,at,imm=1);p.jmp("check")
+    p.mark("read_external");p.op(19,length,at,imm=0)
+    p.mark("check");p.set(tmp,96);p.lt(tmp,length,"bad");p.inc(i,i);p.inc(at,at,112);p.jmp("validate")
+    p.mark("growth");p.mov(newcap,cap)
+    p.mark("grow");p.lt(newcap,need,"step");p.jmp("reserve")
+    p.mark("step");p.rule(tmp,newcap,need,271);p.lt(newcap,tmp,"larger");p.jmp("bad")
+    p.mark("larger");p.lt(limit,tmp,"bad");p.mov(newcap,tmp);p.jmp("grow")
+    p.mark("reserve");p.eq(newcap,cap,"copy");p.rule(tmp,newcap,width,111);p.op(16,a=tmp,imm=1)
+    p.mark("copy");p.eq(n,z,"done");p.rule(at,used,width,111);p.eq(mode,z,"copy_external")
+    p.op(24,a=source,b=at,c=n,imm=0x11);p.jmp("done")
+    p.mark("copy_external");p.op(24,a=z,b=at,c=n,imm=0x10)
+    p.mark("done");p.inc(need,need);p.halt(need)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def record_signature_append_plan():
+    # Input IDs used/capacity, parameter first/count and result.
+    # Region 0 adopted signature owner, unpublished row at IDs used.
+    p=Plan()
+    used,cap,first,count,result,need,extent,packed,at,tmp,z,one,limit,width,eight,newcap=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576);p.set(width,16);p.set(eight,8)
+    p.lt(limit,cap,"bad");p.lt(cap,used,"bad");p.eq(used,limit,"bad")
+    p.lt(limit,first,"bad");p.sub(tmp,limit,first);p.lt(tmp,count,"bad")
+    p.rule(packed,first,count,535);p.set(tmp,-1);p.eq(packed,tmp,"bad")
+    p.rule(extent,cap,width,111);p.count(tmp,0);p.ne(tmp,extent,"bad")
+    p.inc(need,used);p.mov(newcap,cap)
+    p.mark("grow");p.lt(newcap,need,"step");p.jmp("reserve")
+    p.mark("step");p.rule(tmp,newcap,need,271);p.lt(newcap,tmp,"larger");p.jmp("bad")
+    p.mark("larger");p.lt(limit,tmp,"bad");p.mov(newcap,tmp);p.jmp("grow")
+    p.mark("reserve");p.eq(newcap,cap,"store");p.rule(tmp,newcap,width,111);p.op(16,a=tmp,imm=0)
+    p.mark("store");p.rule(at,used,width,111);p.op(23,a=at,b=result,c=eight,imm=0)
+    p.inc(at,at,8);p.op(23,a=at,b=packed,c=eight,imm=0);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_verified_frame_plan():
+    # Already checked block rows -> exact frame bases from validated array
+    # extents. No new name or parameter index.
+    p=Plan()
+    count,i,row,offset,tag,at,tmp,x,range_,argc,z,one,limit,span,first,end=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576)
+    p.eq(count,z,"bad");p.lt(limit,count,"bad")
+    p.set(tmp,5);p.rule(x,count,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
+    p.count(tmp,2);p.ne(tmp,count,"bad");p.count(span,0);p.set(i,0);p.set(row,0);p.set(offset,0)
+    p.mark("item");p.eq(i,count,"done");p.write(i,offset,2)
+    for j in (3,2):
+        p.inc(tmp,row,j);p.read(tag,tmp,1);p.times3(at,tag,x);p.inc(at,at,2)
+        p.read(tag,at,0);p.mask(tag,tag,0xffffffff)
+        p.rule(offset,offset,tag,743);p.set(tmp,-1);p.eq(offset,tmp,"bad")
+    p.inc(row,row,5);p.inc(i,i);p.jmp("item")
+    p.mark("done");p.inc(offset,offset);p.halt(offset)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_verified_targets_plan():
+    # CSR offsets/edges + checked lowering recipe -> exact target IDs
+    # for the current terminator (0 return, 1 jump, 2 branch).
+    p=Plan()
+    vertices,row,program,start,end,edges,n,i,code,x,tmp,z,one,two,expected,at=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2)
+    p.lt(row,vertices,"extent");p.jmp("bad")
+    p.mark("extent");p.inc(x,vertices);p.count(tmp,0);p.ne(x,tmp,"bad")
+    p.count(edges,1);p.count(tmp,2);p.ne(tmp,two,"bad")
+    p.read(start,row,0);p.inc(tmp,row);p.read(end,tmp,0)
+    p.lt(end,start,"bad");p.lt(edges,end,"bad");p.sub(n,end,start);p.lt(two,n,"bad")
+    p.set(expected,0)
+    p.mark("recipe");p.eq(program,z,"verify");p.mask(code,program,255);p.shr(program,program,8)
+    p.set(tmp,64);p.eq(code,tmp,"edge");p.set(tmp,65);p.eq(code,tmp,"edge");p.set(tmp,66);p.eq(code,tmp,"edge")
+    p.set(tmp,27);p.eq(code,tmp,"recipe");p.set(tmp,28);p.eq(code,tmp,"recipe");p.set(tmp,29);p.eq(code,tmp,"recipe");p.jmp("bad")
+    p.mark("edge");p.inc(expected,expected);p.lt(two,expected,"bad");p.jmp("recipe")
+    p.mark("verify");p.ne(n,expected,"bad");p.set(i,0)
+    p.mark("target");p.eq(i,n,"done");p.add(at,start,i);p.read(x,at,1)
+    p.lt(x,vertices,"publish");p.jmp("bad")
+    p.mark("publish");p.write(i,x,2);p.inc(i,i);p.jmp("target")
+    p.mark("done");p.inc(n,n);p.halt(n)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3111,6 +3208,10 @@ def main():
         ("recordcsrappend",records_csr_append_plan()),
         ("recordcsroffsets",records_csr_offsets_plan()),
         ("ciramd64localschedule",cir_amd64_local_schedule()),
+        ("recordparameterappend",record_parameter_append_plan()),
+        ("recordsignatureappend",record_signature_append_plan()),
+        ("cirverifiedframe",cir_verified_frame_plan()),
+        ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

@@ -99,6 +99,10 @@ SELECTORS = {
     179: "recordcsrappend",
     180: "recordcsroffsets",
     181: "ciramd64localschedule",
+    182: "recordparameterappend",
+    183: "recordsignatureappend",
+    184: "cirverifiedframe",
+    185: "cirverifiedtargets",
 }
 
 SHARDS = ("graphplans", "layoutplans")

@@ -80,12 +80,51 @@ static void check_growth(void) {
 }
 
 struct records;
-struct parameter;
+struct parameter { uint64_t type; uint32_t length; char name[96]; };
 extern struct records *records_new(void);
 extern void records_free(struct records *);
 extern int records_put(struct records *,const char *,size_t,uint64_t,const struct parameter *,size_t);
+extern size_t records_count(struct records *);
+extern int records_get(struct records *,const char *,size_t,uint64_t *,const struct parameter **);
 extern int records_edge(struct records *,const char *,size_t,const char *,size_t);
 extern int records_walk(struct records *,const char *const *,const size_t *,size_t);
+
+/* At the ninth row both declaration arenas and both symbol structures
+   grow. Every provider failure must leave the first eight rows intact. */
+static void check_declaration_retry(void) {
+    size_t points=0;
+    for (size_t point=0;point<=points;point++) {
+        struct records *r=records_new();
+        struct parameter par={.type=17,.length=96,.name="wide"};
+        if (!r) abort();
+        for (unsigned i=0;i<8;i++)
+            if (records_put(r,(const char *)&i,sizeof i,i+100,&par,1)!=1) abort();
+        calls=0;fail_at=point;
+        int rc=records_put(r,"retry",5,42,&par,1);
+        if (!point) {
+            if (rc!=1) abort();
+            points=calls;
+            if (points<2 || points>8) abort();
+        } else {
+            fail_at=0;
+            if (rc!=-1 || records_count(r)!=8) abort();
+            uint64_t result;const struct parameter *params;
+            if (records_get(r,"retry",5,&result,&params)!=-1) abort();
+            for (unsigned i=0;i<8;i++) {
+                if (records_get(r,(const char *)&i,sizeof i,&result,&params)!=1 ||
+                    result!=i+100 || params->type!=17 || params->length!=96 ||
+                    memcmp(params->name,par.name,96)) abort();
+            }
+            if (records_put(r,"retry",5,42,&par,1)!=1) abort();
+        }
+        uint64_t result;const struct parameter *params;
+        if (records_count(r)!=9 || records_get(r,"retry",5,&result,&params)!=1 ||
+            result!=42 || params->type!=17 || params->length!=96) abort();
+        records_free(r);
+        if (live) abort();
+    }
+    printf("Declaration allocation failure/retry: %zu cases\n",points);
+}
 
 /* Offset-owner creation and edge-arena growth must preserve the logical
    graph on provider failure, allowing a successful retry. */
@@ -302,6 +341,7 @@ static void check_token_owner(void) {
 int main(int argc, char **argv) {
     check_growth();
     check_csr_retry();
+    check_declaration_retry();
     check_dense_scope();
     check_token_owner();
     char source[16384]; /* Includes the 8-byte composition fixture. */

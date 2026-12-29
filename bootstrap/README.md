@@ -2965,3 +2965,44 @@ sem scopes.c continua exigindo layout_freestanding_source,
 layout_process_cir e layout_validate_tokens; nenhum import fechado.
 Gate isolado integral de dois runs e reprodução independente por
 terceiros pendentes. Sem benchmarks.
+
+## M10 — arenas de declarações e CFG verificado na emissão (29/12/2026)
+
+182 valida previamente os registros de parâmetros, calcula o novo
+limite lógico, amplia a arena adotada via V5 e copia bytes em lote.
+Uma fatia emprestada da própria arena é representada por índice,
+não por ponteiro mantido durante o resize. 183 usa a arena adotada
+de assinaturas para crescer, empacotar a faixa e escrever a nova
+linha de 16 bytes. O C publica a inserção no índice de nomes e a
+contagem de parâmetros somente depois das duas etapas; falhas
+permitem retry preservando o prefixo publicado. A API portátil C
+permanece independente.
+
+184 calcula coletivamente as bases de frame AMD64 a partir das
+linhas verificadas, sem materializar um segundo índice de nomes.
+185 verifica a cardinalidade do terminador e extrai os IDs dos
+destinos do CSR validado, sem lookup textual. A emissão conserva
+somente os offsets, dono das arestas e ID de entrada de cada corpo
+até o fim; validação sem emissão não conserva os CFGs. A troca
+evita reconstrução mas aumenta a duração de vida dos grafos
+compactos durante emissão; não há medição de desempenho.
+
+257 inserções, 257 consultas, 257 duplicatas, 44 cópias internas
+com crescimento, 3 rejeições, 4 falhas/retry em cada modo, 2
+schedules de frame e 10 casos CFG. 130 comparações CLI idênticas,
+37 rejeições re-seladas e 640 mutações CIR; runtime, composição,
+M4/M9 passaram. 97 seletores/8.544 PCs preservados e 465 rotas de dispatch.
+Stage1 isolado aceita oito módulos e rejeita um ciclo.
+Layoutplans 887.395 bytes, 161.181 livres. Evidência:
+bootstrap/native-declaration-arenas-cfg.txt.
+
+Próxima frente: levar a coordenação de publicação de múltiplos
+donos e os efeitos superiores de corpos e rotas freestanding
+para AILIG. V5 adota apenas um dono por execução; o commit lógico
+entre arenas e índice ainda é coordenado pelo C. Avaliar
+continuações com grants e estados explícitos, ou contrato de
+múltiplos donos se indispensável, sem esconder C em wrappers.
+Persistem layout_freestanding_source, layout_process_cir e
+layout_validate_tokens, confirmados pela tentativa de ligação
+sem scopes.c. Gate isolado integral de dois runs e reprodução
+independente por terceiros pendentes. Sem benchmarks.

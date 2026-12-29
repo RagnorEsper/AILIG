@@ -101,6 +101,9 @@ struct frame_amd64 {
     int trap;
 #ifdef AILIG_NATIVE_TEMP
     size_t call_cursor,call_end;
+    const struct cir_verified_cfg *cfg;
+    uint32_t targets[2];
+    size_t target_count,target_cursor;
 #endif
 };
 
@@ -253,8 +256,14 @@ static int advance_amd64(struct json_buf *out,unsigned *offset,size_t count) {
 }
 
 static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *target, node args) {
+#ifdef AILIG_NATIVE_TEMP
+    (void)target;
+    if (f->target_cursor>=f->target_count) {out->error=-1;return;}
+    uint64_t id=f->targets[f->target_cursor++];
+#else
     uint64_t id = scope_get(f->names,target,strlen(target));
     if (id == UINT64_MAX) { out->error = -1; return; }
+#endif
     unsigned dst = ailig_cell32_read(f->base+id,0);
 #ifdef AILIG_NATIVE_TEMP
     size_t count=cj_count(args);
@@ -273,6 +282,34 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
 }
 
 #ifdef AILIG_NATIVE_TEMP
+/* Resolve the terminator exclusively from its verified CSR row. */
+static int amd64_verified_targets(struct frame_amd64 *f,size_t row,uint64_t program) {
+    const struct cir_verified_cfg *cfg=f->cfg;
+    if (!cfg || cfg->vertices>MAX_ITEMS || cfg->edge_count>MAX_ITEMS ||
+        cfg->edge_count>cfg->edges.bytes/sizeof(uint32_t)) return 0;
+    const struct ailig_word_region_v1 grants[]={{cfg->offsets,cfg->vertices+1,4,0},
+        {cfg->edges.base,cfg->edge_count,4,0},{f->targets,2,4,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={cfg->vertices,row,program},
+        .regions=grants,.region_count=4,.fuel=256,.program_action=185,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (got.status || !got.value || got.value>3) return 0;
+    f->target_cursor=0;f->target_count=got.value-1;return 1;
+}
+
+static int amd64_verified_frame(const struct cir_array_index *idx,uint32_t *bases,unsigned *offset) {
+    if (!idx->count || idx->width!=4 || !bases) return -1;
+    node array=idx->array;
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {idx->rows,5*idx->count,8,0},{bases,idx->count,4,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=4,
+        .fuel=128+64*(uint64_t)idx->count,.program_action=184,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    if (got.status || !got.value || got.value>UINT32_MAX+UINT64_C(1)) return -1;
+    *offset=got.value-1;return 1;
+}
+
 /* The already accepted call graph and local recipe rows drive emission.
    No new call-name lookup or repeated local symbol insertion is needed. */
 static int amd64_local_schedule(struct frame_amd64 *f,struct records *functions,
@@ -334,6 +371,9 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     uint64_t program=recipes.plans[1];
     cir_recipe_close(&recipes);
     if (program==UINT64_MAX) { out->error=-1; return; }
+#ifdef AILIG_NATIVE_TEMP
+    if (!amd64_verified_targets(f,index,program)) {out->error=-1;return;}
+#endif
     for (;program && !out->error;program>>=8) {
         switch (program&255) {
         case 27: emit_amd64(out,27,slot_amd64(f,d.value),f->symbol); break;
@@ -345,11 +385,14 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
         default: out->error=-1; break;
         }
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (!out->error && f->target_cursor!=f->target_count) out->error=-1;
+#endif
 }
 
 /* Build names and frame bases as one private AILIG materialization.
    Only the existing hash-index publication and grants are host-owned. */
-static int block_frame_index(struct scope *names,const struct cir_array_index *idx,
+static inline int block_frame_index(struct scope *names,const struct cir_array_index *idx,
                              uint32_t *bases,unsigned *offset) {
     if (!idx->count || !names || names->used || names->capacity || !bases || idx->width!=4) return -1;
 #ifdef AILIG_NATIVE_TEMP
@@ -394,25 +437,38 @@ static int block_frame_index(struct scope *names,const struct cir_array_index *i
 static void function_amd64(struct json_buf *out, struct cir_check *check, struct cir_projection body,
                            const char *component, unsigned id, const char *exported) {
     node blocks=project_at(&body,0);
+#ifndef AILIG_NATIVE_TEMP
     const char *entry=project_string(&body,2);
+#endif
     struct records *functions = check->functions;
     struct cir_array_index idx={0};
     int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
     if (opened!=1) { out->error=opened==-2?-2:-1;return; }
-    struct frame_amd64 f = {.check=check, .component=component, .names=scope_new(),
+    struct frame_amd64 f = {.check=check, .component=component,
                             .base=table_new(cj_count(blocks),sizeof(unsigned))};
-    if (!f.names || !f.base) { out->error = -2; goto done; }
+    if (!f.base) { out->error = -2; goto done; }
 #ifdef AILIG_NATIVE_TEMP
+    if (!check->cfg || id>=check->cfg_count) {out->error=-1;goto done;}
+    f.cfg=check->cfg+id;
+    if (f.cfg->vertices!=idx.count || f.cfg->entry>=idx.count) {out->error=-1;goto done;}
     f.call_cursor=ailig_cell32_read(functions->offsets+id,0);
     f.call_end=ailig_cell32_read(functions->offsets+id+1,0);
     if (f.call_cursor>f.call_end || f.call_end>functions->edge_count) {out->error=-1;goto done;}
+#else
+    f.names=scope_new();
+    if (!f.names) {out->error=-2;goto done;}
 #endif
     int label=format_amd64(f.symbol,sizeof(f.symbol),30,component,id);
     if (label<0 || (size_t)label>=sizeof f.symbol) { out->error=-1; goto done; }
     unsigned offset=0,i=0;
+#ifdef AILIG_NATIVE_TEMP
+    int framed=amd64_verified_frame(&idx,f.base,&offset);
+    uint64_t first=f.cfg->entry;
+#else
     int framed=block_frame_index(f.names,&idx,f.base,&offset);
+    uint64_t first=scope_get(f.names,entry,strlen(entry));
+#endif
     if (framed!=1) { out->error=framed;goto done; }
-    uint64_t first = scope_get(f.names,entry,strlen(entry));
     if (first == UINT64_MAX) { out->error = -1; goto done; }
     /* The return address consumes eight bytes at entry. Align before calls. */
     uint64_t size = ailig_module_main(87,0,offset);

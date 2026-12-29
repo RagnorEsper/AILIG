@@ -922,6 +922,12 @@ static int object_array_projections(void) {
                     if (bases[j]!=24*j || scope_get(names,name,strlen(name))!=j) return 0;
                 }
                 if (bases[count]!=UINT32_C(0xa5a5a5a5)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+                memset(bases,0xa5,sizeof bases);end=0;
+                if (amd64_verified_frame(&idx,bases,&end)!=1 || end!=24*count) return 0;
+                for (unsigned j=0;j<count;j++) if (bases[j]!=24*j) return 0;
+                if (bases[count]!=UINT32_C(0xa5a5a5a5)) return 0;
+#endif
                 scope_free(names);frames++;
             }
             cir_index_close(&idx);
@@ -1145,6 +1151,55 @@ static int scalar_effect_projections(void) {
     return 1;
 }
 
+static int declaration_arenas(void) {
+    struct records *r=records_new();
+    if (!r) return 0;
+    size_t total=0;
+    struct parameter par[7]={0};
+    for (size_t j=0;j<7;j++) {
+        par[j].type=UINT64_MAX-j;par[j].length=j==0?0:j==1?96:(uint32_t)j;
+        memset(par[j].name,(int)('a'+j),sizeof par[j].name);
+    }
+    for (unsigned i=0;i<257;i++) {
+        char name[16];snprintf(name,sizeof name,"decl%03u",i);
+        if (records_put(r,name,strlen(name),UINT64_MAX-i,par,i%7)!=1) return 0;
+        total+=i%7;
+        if (r->params_used!=total || r->ids->used!=i+1 ||
+            r->parameter_owner.base!=r->params || r->signature_owner.base!=r->items ||
+            r->parameter_owner.bytes!=r->params_capacity*sizeof(*par) ||
+            r->signature_owner.bytes!=r->capacity*sizeof(*r->items)) return 0;
+    }
+    for (unsigned i=0;i<257;i++) {
+        char name[16];snprintf(name,sizeof name,"decl%03u",i);
+        uint64_t result;const struct parameter *params;
+        if (records_get(r,name,strlen(name),&result,&params)!=(int)(i%7) ||
+            result!=UINT64_MAX-i || (i%7?memcmp(params,par,(i%7)*sizeof(*par)):params!=NULL) ||
+            records_put(r,name,strlen(name),0,NULL,0)!=0) return 0;
+    }
+    /* Copy a live borrowed parameter slice even over owner growth. */
+    uint64_t result;const struct parameter *params;
+    if (records_get(r,"decl006",7,&result,&params)!=6) return 0;
+    size_t before=r->params_capacity;
+    unsigned copies=0;
+    while (r->params_capacity==before) {
+        char name[16];snprintf(name,sizeof name,"copy%03u",copies);
+        if (records_get(r,"decl006",7,&result,&params)!=6 ||
+            records_put(r,name,strlen(name),77,params,6)!=1 ||
+            records_get(r,name,strlen(name),&result,&params)!=6 ||
+            result!=77 || memcmp(params,par,6*sizeof(*par))) return 0;
+        total+=6;copies++;
+    }
+    uint64_t g=r->parameter_owner.generation;
+    par[6].length=97;
+    if (records_put(r,"bad",3,0,par,7)!=-1 || r->params_used!=total ||
+        r->ids->used!=257+copies || r->parameter_owner.generation!=g ||
+        records_put(r,"decl000",7,0,par,7)!=0) return 0;
+    if (advance_row(r,257+copies) || records_put(r,"sealed",6,0,NULL,0)!=-1) return 0;
+    records_free(r);
+    printf("Declaration stages: 257 insertions, 257 lookups, 257 duplicates, %u borrowed copies, 3 rejection cases\n",copies);
+    return 1;
+}
+
 static int target_and_csr_projections(void) {
     struct records *r=records_new();
     struct parameter par={.type=T_U64,.length=1,.name="x"};
@@ -1209,6 +1264,28 @@ static int target_and_csr_projections(void) {
         r->edge_count || r->edges || r->offsets[0] || r->offsets[1]) return 0;
     records_free(r);stages++;
     printf("CIR destination/signature %u cases; CSR publication %u stages\n",targets,stages);
+    return 1;
+}
+
+static int amd64_verified_cfg_targets(void) {
+    uint32_t offsets[]={0,0,1,3},edges[]={0,1,0};
+    struct cir_verified_cfg cfg={.vertices=3,.edge_count=3,.entry=2,.offsets=offsets,
+        .edges={edges,sizeof edges,1,0}};
+    struct frame_amd64 f={.cfg=&cfg};
+    uint64_t branch=28 | (UINT64_C(65)<<8) | (UINT64_C(29)<<16) | (UINT64_C(66)<<24);
+    if (!amd64_verified_targets(&f,0,27) || f.target_count!=0 ||
+        !amd64_verified_targets(&f,1,64) || f.target_count!=1 || f.targets[0]!=0 ||
+        !amd64_verified_targets(&f,2,branch) || f.target_count!=2 ||
+        f.targets[0]!=1 || f.targets[1]!=0 ||
+        amd64_verified_targets(&f,2,64) || amd64_verified_targets(&f,1,27) ||
+        amd64_verified_targets(&f,3,27) || amd64_verified_targets(&f,0,99)) return 0;
+    edges[2]=3;
+    if (amd64_verified_targets(&f,2,branch)) return 0;
+    edges[2]=0;offsets[3]=4;
+    if (amd64_verified_targets(&f,2,branch)) return 0;
+    offsets[3]=0;
+    if (amd64_verified_targets(&f,2,branch)) return 0;
+    puts("CIR verified CFG target scheduling: 10 cases");
     return 1;
 }
 
@@ -1478,7 +1555,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!local_effect_continuations() || !scalar_effect_projections() || !target_and_csr_projections() || !amd64_verified_call_schedules()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
 #endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }

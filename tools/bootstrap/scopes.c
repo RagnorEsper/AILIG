@@ -497,7 +497,7 @@ struct records {
     size_t params_used, edge_count, row;
     int sealed;
 #ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 edge_owner;
+    struct ailig_region_v1 edge_owner, parameter_owner, signature_owner;
 #endif
 };
 
@@ -511,8 +511,14 @@ void *records_new(void) {
 
 void records_free(struct records *r) {
     if (!r) return;
+#ifdef AILIG_NATIVE_TEMP
+    r->items=NULL;r->params=NULL;
+    if (ailig_region_resize_v1(&r->signature_owner,0,0,ailig_temp_resize) ||
+        ailig_region_resize_v1(&r->parameter_owner,0,0,ailig_temp_resize)) __builtin_trap();
+#else
     temp_release(r->items,r->capacity*sizeof(*r->items));
     temp_release(r->params,r->params_capacity*sizeof(*r->params));
+#endif
     temp_release(r->offsets,(r->ids->used+1)*sizeof(*r->offsets));
     scope_free(r->ids);
 #ifdef AILIG_NATIVE_TEMP
@@ -524,6 +530,53 @@ void records_free(struct records *r) {
     temp_release(r,sizeof(*r));
 }
 
+#ifdef AILIG_NATIVE_TEMP
+_Static_assert(sizeof(struct signature)==16 && sizeof(struct parameter)==112 &&
+               offsetof(struct parameter,length)==8,"declaration arena ABI");
+static uint64_t records_arena_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==271 || action==535) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+/* Each arena is staged beyond its logical prefix. Only a successful
+   name insertion publishes the row; a provider failure leaves existing
+   signatures visible and permits retry with either owner already grown. */
+static int records_native_put(struct records *r,const char *name,size_t len,uint64_t result,
+                              const struct parameter *params,size_t count) {
+    size_t n=r->ids->used;
+    if (n==MAX_ITEMS) return -1;
+    /* Support a borrowed existing parameter slice without granting an
+       overlapping raw alias or dereferencing it after the owner moves. */
+    size_t inside=0,source=0;
+    if (count && r->params && (uintptr_t)params>=(uintptr_t)r->params &&
+        (uintptr_t)params-(uintptr_t)r->params<r->parameter_owner.bytes) {
+        size_t offset=(uintptr_t)params-(uintptr_t)r->params;
+        if (offset%sizeof(*params)) return -1;
+        inside=1;source=offset/sizeof(*params);
+    }
+    char key[NAME_LIMIT];memcpy(key,name,len);
+    const struct ailig_word_region_v1 grants[]={{count&&!inside?params:NULL,inside?0:count*sizeof(*params),1,0},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 append={.initial={r->params_used,count,r->params_capacity,inside,source},
+        .regions=grants,.region_count=2,.fuel=512+160*(uint64_t)count,
+        .program_action=182,.step=records_arena_step};
+    r->params=NULL;
+    struct ailig_native_result_v1 end=ailig_word_machine_v5(&append,2,ailig_temp_resize,&r->parameter_owner,1);
+    r->params=r->parameter_owner.base;
+    r->params_capacity=r->parameter_owner.bytes/sizeof(*r->params);
+    if (end.status || !end.value) return -1;
+    const struct ailig_word_region_v1 grant={NULL,0,1,1};
+    const struct ailig_word_plan_v1 signature={.initial={n,r->capacity,r->params_used,count,result},
+        .regions=&grant,.region_count=1,.fuel=512,.program_action=183,.step=records_arena_step};
+    r->items=NULL;
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&signature,1,ailig_temp_resize,&r->signature_owner,0);
+    r->items=r->signature_owner.base;
+    r->capacity=r->signature_owner.bytes/sizeof(*r->items);
+    if (got.status || got.value!=1 || scope_put(r->ids,key,len,n)!=1) return -1;
+    r->params_used=end.value-1;
+    return 1;
+}
+#endif
+
 int records_put(struct records *r, const char *name, size_t len, uint64_t result,
                 const struct parameter *params, size_t count) {
     if (!r || r->sealed || !name || !len || len > NAME_LIMIT ||
@@ -531,6 +584,9 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     uint64_t range=ailig_module_main(535,r->params_used,count);
     if (range==UINT64_MAX) return -1;
     if (scope_get(r->ids, name, len) != UINT64_MAX) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    return records_native_put(r,name,len,result,params,count);
+#else
     for (size_t i = 0; i < count; ++i)
         if (params[i].length > NAME_LIMIT) return -1;
     size_t n = r->ids->used;
@@ -556,6 +612,7 @@ int records_put(struct records *r, const char *name, size_t len, uint64_t result
     ailig_cell_write(&item->range,range);
     ailig_cell_add(&r->params_used,count);
     return 1;
+#endif
 }
 
 size_t records_count(struct records *r) { return r->ids->used; }
