@@ -2467,6 +2467,96 @@ def cir_reference_lookup_plan():
     return p
 
 
+def cir_arguments_plan():
+    # One immutable array byte span; two indexed scopes; expected parameter
+    # records and three hash lanes (modes 0/1), or typed u64 output
+    # pairs and placement base (modes 2/3). Modes 1/3 are named calls.
+    # No C traversal, name formatting, reference dispatch or placement.
+    p=Plan()
+    count,mode,i,pos,expected,start,length,cap,mask,h,j,bucket,slot,base,tmp,x=range(16)
+    def literal(text):
+        for off in range(0,len(text),4):
+            chunk=text[off:off+4]
+            p.set(tmp,len(chunk));p.prefix(x,pos,tmp,0)
+            p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(pos,pos,len(chunk))
+    p.set(tmp,3);p.lt(tmp,mode,"bad");p.set(tmp,2);p.lt(mode,tmp,"validation")
+    p.add(x,count,count);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(tmp,1);p.count(x,6);p.ne(x,tmp,"bad");p.jmp("init")
+    p.mark("validation");p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
+    p.set(tmp,192);p.count(x,6);p.ne(x,tmp,"bad");p.mark("init")
+    p.set(i,0);p.set(pos,0);literal(b"[")
+    p.mark("item");p.eq(i,count,"finish");p.set(tmp,0);p.eq(i,tmp,"object");literal(b",")
+    p.mark("object");literal(b"{")
+    p.mask(x,mode,1);p.set(tmp,0);p.eq(x,tmp,"source");literal(b'"name":"arg')
+    # Decimal index, exactly max(4, decimal width) digits.
+    p.set(h,0);p.set(j,0);p.read(base,pos,0)
+    p.mark("digit");p.read(x,pos,0);p.set(tmp,34);p.eq(x,tmp,"digits_done")
+    p.set(tmp,48);p.lt(x,tmp,"bad");p.set(tmp,57);p.lt(tmp,x,"bad")
+    p.set(tmp,7);p.eq(j,tmp,"bad");p.set(tmp,10);p.rule(h,h,tmp,111);p.inc(x,x,-48);p.add(h,h,x)
+    p.inc(pos,pos);p.inc(j,j);p.jmp("digit")
+    p.mark("digits_done");p.ne(h,i,"bad");p.set(tmp,4);p.lt(j,tmp,"bad");p.eq(j,tmp,"name_done")
+    p.set(tmp,48);p.eq(base,tmp,"bad")
+    p.mark("name_done");literal(b'",')
+    p.mark("source");literal(b'"source":"')
+    p.mov(start,pos);p.set(length,0)
+    p.mark("source_byte");p.read(x,pos,0);p.set(tmp,34);p.eq(x,tmp,"source_done")
+    p.set(tmp,102);p.eq(length,tmp,"bad");p.inc(pos,pos);p.inc(length,length);p.jmp("source_byte")
+    p.mark("source_done");p.set(tmp,7);p.lt(length,tmp,"bad");p.inc(length,length,-6)
+    literal(b'","type_sha256":"')
+    p.set(tmp,2);p.lt(mode,tmp,"hash_validate");p.inc(pos,pos,64);p.jmp("hash_done")
+    p.mark("hash_validate");p.set(tmp,112);p.rule(base,i,tmp,111);p.set(tmp,8);p.prefix(expected,base,tmp,5)
+    p.set(tmp,1);p.lt(expected,tmp,"bad");p.set(tmp,3);p.lt(tmp,expected,"bad")
+    p.inc(base,expected,-1);p.set(tmp,64);p.rule(base,base,tmp,111);p.set(j,0)
+    p.mark("hash");p.add(tmp,base,j);p.set(x,8);p.prefix(h,tmp,x,6)
+    p.add(tmp,pos,j);p.prefix(slot,tmp,x,0);p.ne(h,slot,"bad")
+    p.inc(j,j,8);p.set(tmp,64);p.lt(j,tmp,"hash");p.inc(pos,pos,64);p.mark("hash_done");literal(b'"}')
+    # Existing reference classification, then exact hash-index lookup.
+    p.add(tmp,start,length);p.set(x,6);p.prefix(h,tmp,x,0);p.prefix(base,start,x,0)
+    p.inc(tmp,length,6);p.op(9,slot,h,base,tmp,45)
+    p.mask(tmp,slot,1);p.set(x,0);p.eq(tmp,x,"param");p.jmp("local_init")
+    p.mark("param")
+    p.set(x,6);p.prefix(h,start,x,0)
+    p.set(tmp,int.from_bytes(b"para","little"));p.set(x,int.from_bytes(b"m:","little"));p.rule(tmp,tmp,x,24);p.ne(h,tmp,"bad")
+    p.inc(start,start,6);p.jmp("param_init")
+    for label,sr,br,missing in (("local",1,2,"param"),("param",3,4,"bad")):
+        p.mark(label+"_init");p.count(cap,br);p.set(x,0);p.eq(cap,x,missing);p.inc(mask,cap,-1)
+        p.rule(tmp,cap,mask,31);p.ne(tmp,x,"bad")
+        p.set(j,0);p.rule(h,x,x,32)
+        p.mark(label+"_hash");p.eq(j,length,label+"_probe_start")
+        p.add(tmp,start,j);p.read(x,tmp,0);p.rule(h,h,x,30);p.inc(j,j);p.jmp(label+"_hash")
+        p.mark(label+"_probe_start");p.rule(bucket,h,mask,31);p.set(slot,0)
+        p.mark(label+"_probe");p.read(base,bucket,br);p.set(x,0);p.eq(base,x,missing)
+        p.inc(base,base,-1);p.rule(base,base,x,37);p.inc(tmp,base,112);p.count(x,sr);p.lt(x,tmp,"bad")
+        p.inc(tmp,base,8);p.read(x,tmp,sr);p.ne(x,length,label+"_collision");p.set(j,0)
+        p.mark(label+"_match");p.eq(j,length,label+"_found")
+        p.inc(tmp,base,9);p.add(tmp,tmp,j);p.read(h,tmp,sr);p.add(tmp,start,j);p.read(x,tmp,0)
+        p.ne(h,x,label+"_collision");p.inc(j,j);p.jmp(label+"_match")
+        p.mark(label+"_collision");p.inc(slot,slot);p.eq(slot,cap,"bad")
+        p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp(label+"_probe")
+        p.mark(label+"_found");p.set(tmp,8);p.prefix(h,base,tmp,sr);p.jmp("resolved")
+    p.mark("resolved");p.set(tmp,2);p.lt(mode,tmp,"type_check")
+    p.set(tmp,-1);p.eq(h,tmp,"bad");p.set(tmp,0);p.read(base,tmp,6)
+    p.set(tmp,3);p.eq(mode,tmp,"call_place");p.rule(x,base,i,743);p.jmp("place")
+    p.mark("call_place");p.rule(x,base,i,759)
+    p.mark("place");p.set(tmp,-1);p.eq(x,tmp,"bad");p.add(tmp,i,i);p.write(tmp,h,5);p.inc(tmp,tmp);p.write(tmp,x,5);p.jmp("next")
+    p.mark("type_check");p.ne(h,expected,"bad");p.mark("next");p.inc(i,i);p.jmp("item")
+    p.mark("finish");literal(b"]");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
+    p.mark("bad");p.set(x,0);p.halt(x)
+    return p
+
+
+def cir_entry_signature_plan():
+    # Exact type agreement between two already validated parameter slices.
+    p=Plan()
+    count,i,at,a,b,tmp,z,one,limit,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,3);p.set(tmp,14);p.rule(at,count,tmp,111)
+    p.count(a,0);p.ne(at,a,"bad");p.count(b,1);p.ne(at,b,"bad")
+    p.set(i,0);p.set(at,0)
+    p.mark("item");p.eq(i,count,"done");p.read(a,at,0);p.read(b,at,1)
+    p.eq(a,z,"bad");p.lt(limit,a,"bad");p.ne(a,b,"bad");p.inc(i,i);p.inc(at,at,14);p.jmp("item")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2542,6 +2632,8 @@ def main():
         ("cirnamedportsplan",cir_named_ports_plan()),
         ("cirparameterscopeplan",cir_parameter_scope_plan()),
         ("cirreferencelookupplan",cir_reference_lookup_plan()),
+        ("cirargumentsplan",cir_arguments_plan()),
+        ("cirentrysignatureplan",cir_entry_signature_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

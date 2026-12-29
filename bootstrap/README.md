@@ -2840,8 +2840,34 @@ M9 com o ZIP interno fixado e stage1 passou, objeto e ELF idênticos
 ao desenvolvimento; o gate completo de dois runs não está concluído.
 Evidência: bootstrap/native-cir-named-ports.txt.
 
-Próxima frente: coordenação de check_args/check_op/check_block e
-check_types em planos de efeitos tipados, incluindo publicação e
-emissão. A ligação sem scopes.c continua exigindo layout_freestanding_source,
+### M10 — argumentos de chamadas/arestas e assinaturas de entrada (29/12/2026)
+
+Ações 167–168: a primeira valida diretamente os bytes do array CIR
+canônico, a numeração decimal exata de portas de chamada, o catálogo
+de hashes e os tipos esperados, resolvendo as referências nos dois
+escopos com precedência local. O host publica a aresta somente após
+aprovação. A mesma ação, após validação semântica completa, materializa
+pares tipados (slot de origem, destino AMD64) para chamadas e arestas;
+a sequência de destinos usa as regras 743 e 759. A segunda ação compara
+as fatias de parâmetros da assinatura da função e do bloco de entrada.
+O C fornece grants, capacidade, publicação e despacho de emissão; o
+caminho portátil continua como oráculo separado. Nenhuma nova ABI.
+
+26 casos diferenciais de argumentos/assinaturas por modo, incluindo
+128 argumentos, portas não canônicas, precedência local, catálogo e
+tipos incompatíveis; quatro schedules de emissão vazios/128 argumentos
+com guarda de saída. Chamada real de oito argumentos e desvio:
+ASM idêntico ao leitor anterior; injeções de falha de alocação incluídas.
+82 seletores anteriores/6.553 PCs e 448 rotas preservados. Runtime,
+composição, M4/M9, 130 comparações CLI, 32 rejeições re-seladas e
+640 mutações CIR diferenciais passaram.
+Layoutplans: 608.156 bytes, 440.420 livres. M9 fixado: stage1 byte a byte
+idêntico ao dev, oito módulos aceitos e ciclo rejeitado; gate integral
+de dois runs ainda pendente. Evidência: bootstrap/native-cir-arguments.txt.
+
+Próxima frente: reduzir coordenação restante de check_op/check_block,
+check_types e interface/catálogo em planos de efeitos tipados;
+agregar a emissão de blocos e publicar os efeitos sob grants explícitos.
+A ligação sem scopes.c continua exigindo layout_freestanding_source,
 layout_process_cir e layout_validate_tokens; nenhum import fechado.
 Sem benchmarks. Reprodução independente por terceiros ainda pendente.

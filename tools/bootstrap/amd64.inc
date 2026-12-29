@@ -105,6 +105,24 @@ static unsigned slot_amd64(struct frame_amd64 *f, node input) {
     return (unsigned)cir_binding(f->values,f->args,str_field(input,"source"));
 }
 
+/* After complete semantic validation, the shared argument plan resolves
+   all source slots and computes destinations as immutable typed pairs.
+   Only the existing emitter interprets the resulting placement tags. */
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t *argument_schedule(struct json_buf *out,struct frame_amd64 *f,node args,
+                                  unsigned call,uint64_t base) {
+    size_t count=cj_count(args);
+    uint64_t *pairs=count?table_new(2*count,sizeof(*pairs)):NULL;
+    if (count && !pairs) { out->error=-2;return NULL; }
+    if (!arguments_plan(args,f->values,f->args,count,2+call,
+        (struct ailig_word_region_v1){pairs,2*count,8,1},
+        (struct ailig_word_region_v1){&base,1,8,0})) {
+        temp_release(pairs,2*count*sizeof(*pairs));out->error=-1;return NULL;
+    }
+    return pairs;
+}
+#endif
+
 static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct records *functions,
                        const char *callee, node inputs) {
     uint64_t id = scope_get(functions->ids,callee,strlen(callee));
@@ -112,24 +130,37 @@ static void call_amd64(struct json_buf *out, struct frame_amd64 *f, struct recor
     uint64_t size = ailig_module_main(87,1,cj_count(inputs));
     if (size > 8*MAX_ITEMS || size % 16) { out->error = -1; return; }
     unsigned outgoing = (unsigned)size;
+#ifdef AILIG_NATIVE_TEMP
+    size_t count=cj_count(inputs);
+    uint64_t *pairs=argument_schedule(out,f,inputs,1,outgoing);
+    if (out->error) return;
+    for (size_t i=0;i<count && !out->error;i++) {
+        unsigned src=(unsigned)pairs[2*i];
+        uint64_t place=pairs[2*i+1];
+#else
     unsigned i = 0;
     for (node a = inputs + 1; a < cj_end(inputs); a = cj_next(a,cj_end(inputs)), ++i) {
         unsigned src = slot_amd64(f,a);
         uint64_t place=ailig_module_main(759,outgoing,i);
-        if (place==UINT64_MAX) { out->error=-1; return; }
+#endif
+        if (place==UINT64_MAX) { out->error=-1; break; }
         unsigned tag=(unsigned)(place>>32);
         if (!tag) {
             char text[AMD64_TEXT_CAP];
             const char *reg=amd64_register((unsigned)place,text);
-            if (!reg) { out->error=-1; return; }
+            if (!reg) { out->error=-1; break; }
             emit_amd64(out,0,src,reg);
         }
         else {
             if (tag==1) emit_amd64(out,1,outgoing);
-            else if (tag!=2) { out->error=-1; return; }
+            else if (tag!=2) { out->error=-1; break; }
             emit_amd64(out,2,src,(uint32_t)place);
         }
     }
+#ifdef AILIG_NATIVE_TEMP
+    temp_release(pairs,2*count*sizeof(*pairs));
+#endif
+    if (out->error) return;
     emit_amd64(out,3,f->component,(unsigned)id);
     if (outgoing) emit_amd64(out,4,outgoing);
 }
@@ -211,10 +242,19 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
     uint64_t id = scope_get(f->names,target,strlen(target));
     if (id == UINT64_MAX) { out->error = -1; return; }
     unsigned dst = ailig_cell32_read(f->base+id,0);
+#ifdef AILIG_NATIVE_TEMP
+    size_t count=cj_count(args);
+    uint64_t *pairs=argument_schedule(out,f,args,0,dst);
+    if (out->error) return;
+    for (size_t i=0;i<count && !out->error;i++)
+        emit_amd64(out,24,(unsigned)pairs[2*i],(unsigned)pairs[2*i+1]);
+    temp_release(pairs,2*count*sizeof(*pairs));
+#else
     for (node a=args+1;!out->error && a<cj_end(args);a=cj_next(a,cj_end(args))) {
         emit_amd64(out,24,slot_amd64(f,a),dst);
         if (!advance_amd64(out,&dst,1)) return;
     }
+#endif
     emit_amd64(out,25,f->symbol,(unsigned)id);
 }
 

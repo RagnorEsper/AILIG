@@ -805,6 +805,78 @@ static int named_port_projections(void) {
     return 1;
 }
 
+static int argument_projections(void) {
+    struct cir_check c={0};
+    char hashes[3][65];
+    for (unsigned t=0;t<3;t++) { memset(hashes[t],'a'+t,64);hashes[t][64]=0;c.hash[t+1]=hashes[t]; }
+    c.locals=scope_new();c.parameters=scope_new();
+    if (!c.locals || !c.parameters ||
+        scope_put(c.locals,"x",1,T_U64)!=1 || scope_put(c.parameters,"y",1,T_BOOL)!=1 ||
+        scope_put(c.locals,"param:z",7,T_U32)!=1 || scope_put(c.parameters,"z:value",7,T_BOOL)!=1) return 0;
+    unsigned cases=0;
+    for (unsigned named=0;named<2;named++) for (unsigned variant=0;variant<13;variant++) {
+        unsigned count=variant==0?0:variant==1?128:3;
+        char *raw=malloc(32768),*strings=malloc(32768);
+        struct parameter *params=calloc(count+1,sizeof(*params)),*other=calloc(count+1,sizeof(*other));
+        if (!raw || !strings || !params || !other) exit(2);
+        size_t used=0;raw[used++]='[';
+        for (unsigned i=0;i<count;i++) {
+            unsigned k=i%3;
+            unsigned t=k==0?T_U64:k==1?T_BOOL:T_U32;
+            const char *ref=k==0?"x:value":k==1?"param:y":"param:z:value";
+            char name[32];snprintf(name,sizeof name,"arg%04u",i);
+            if (variant==2 && i==1) ref="missing:value";
+            if (variant==3 && i==1) ref="param:z:value"; /* local wins */
+            if (variant==4 && i==1) t=T_U32;
+            if (variant==5 && i==1) ref="param:";
+            if (variant==6 && i==1) strcpy(name,"arg00001");
+            if (variant==7 && i==1) strcpy(name,"arg0002");
+            if (variant==8 && i==1) strcpy(name,"arg001");
+            if (variant==9 && i==1) ref="x";
+            if (variant==10 && i==1) ref="param:y:value";
+            const char *hash=variant==11 && i==1?hashes[T_U32-1]:hashes[t-1];
+            if (named)
+                used+=(size_t)snprintf(raw+used,32768-used,"%s{\"name\":\"%s\",\"source\":\"%s\",\"type_sha256\":\"%s\"}",i?",":"",name,ref,hash);
+            else
+                used+=(size_t)snprintf(raw+used,32768-used,"%s{\"source\":\"%s\",\"type_sha256\":\"%s\"}",i?",":"",ref,hash);
+            params[i].type=t;other[i].type=t;
+            if (variant==12 && i==1) params[i].type=T_U32;
+        }
+        raw[used++]=']';raw[used]=0;memcpy(strings,raw,used+1);
+        struct cj_parser p={.src=raw,.size=used,.strings=strings};
+        if (!cj_parse(&p,0) || p.pos!=used) return 0;
+        int oracle=arguments_reference(&c,p.nodes,params,count,named);
+        int got=arguments_match(&c,p.nodes,params,count,named);
+        int same=entry_signature_match(params,other,count);
+        if (oracle!=got || same!=(variant!=12) || !entry_signature_match(params,params,count)) {
+            fprintf(stderr,"argument projection named=%u variant=%u native=%d reference=%d signature=%d\n",named,variant,got,oracle,same);return 0;
+        }
+        if ((variant==0 || variant==1) && !got) return 0;
+#ifdef AILIG_NATIVE_TEMP
+        if (variant<=1) {
+            uint64_t base=named?ailig_module_main(87,1,count):24;
+            uint64_t pairs[258];
+            memset(pairs,0xa5,sizeof pairs);
+            if (!arguments_plan(p.nodes,c.locals,c.parameters,count,2+named,
+                (struct ailig_word_region_v1){pairs,2*count,8,1},
+                (struct ailig_word_region_v1){&base,1,8,0})) return 0;
+            for (unsigned i=0;i<count;i++) {
+                unsigned k=i%3;
+                uint64_t source=k==0?T_U64:k==1?T_BOOL:T_U32;
+                uint64_t place=ailig_module_main(named?759:743,base,i);
+                if (pairs[2*i]!=source || pairs[2*i+1]!=place) return 0;
+            }
+            if (pairs[2*count]!=UINT64_C(0xa5a5a5a5a5a5a5a5)) return 0;
+        }
+#endif
+        if (count && arguments_match(&c,p.nodes,params,count-1,named)) return 0;
+        cases++;cj_release_nodes(&p);free(raw);free(strings);free(params);free(other);
+    }
+    scope_free(c.locals);scope_free(c.parameters);
+    printf("CIR arguments and entry signatures: %u differential array/signature cases\n",cases);
+    return 1;
+}
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -1026,7 +1098,7 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
-    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
+    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }

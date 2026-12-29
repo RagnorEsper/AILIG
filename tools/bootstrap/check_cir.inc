@@ -496,10 +496,10 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 743: case 855: return ailig_module_main(action,a,b);
+    case 743: case 759: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -949,21 +949,79 @@ static uint64_t scalar_operation(const char *op,unsigned a,unsigned b,unsigned o
     return ailig_declaration_body(37,parts[0],parts[2],parts[1],parts[3]);
 }
 
+/* The native argument validation plan binds an exact CIR array to its
+   expected signature and two read-only scope indexes. The host only
+   supplies grants and publishes the edge after successful validation. */
+static inline int arguments_reference(struct cir_check *c,node args,
+                                      const struct parameter *params,size_t count,int named) {
+    size_t i=0;
+    for (node a=args+1;a<cj_end(args);a=cj_next(a,cj_end(args)),++i) {
+        if (i>=count) return 0;
+        if (named) {
+            char port[32];
+            render(port,sizeof(port),"arg%04u",(unsigned)i);
+            if (strcmp(str_field(a,"name"),port)) return 0;
+        }
+        if (source_type(c,a,named)!=parameter_type(params+i)) return 0;
+    }
+    return i==count;
+}
+
+#ifdef AILIG_NATIVE_TEMP
+static int arguments_plan(node args,const struct scope *l,const struct scope *p,size_t count,
+                          unsigned mode,struct ailig_word_region_v1 records,
+                          struct ailig_word_region_v1 catalog) {
+    const struct ailig_word_region_v1 grants[]={{cj_raw(args),cj_bytes(args),1,0},
+        {l?l->slots:NULL,l?l->used*sizeof(struct slot):0,1,0},
+        {l?l->buckets:NULL,l?2*l->capacity:0,4,0},
+        {p?p->slots:NULL,p?p->used*sizeof(struct slot):0,1,0},
+        {p?p->buckets:NULL,p?2*p->capacity:0,4,0},records,catalog,{NULL,0,4,1}};
+    uint64_t cap=(l?l->capacity:0)+(p?p->capacity:0);
+    const struct ailig_word_plan_v1 plan={.initial={count,mode},.regions=grants,.region_count=8,
+        .fuel=128+count*(4096+1024*cap),.program_action=167,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
+    return !got.status && got.value==1;
+}
+#endif
+
+static int arguments_match(struct cir_check *c,node args,const struct parameter *params,
+                           size_t count,int named) {
+    if (!array_node(args) || cj_count(args)!=count || (count && !params) || (named!=0 && named!=1)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    unsigned char hashes[3][64]={{0}};
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes[i],c->hash[i+1],64);
+    return arguments_plan(args,c->locals,c->parameters,count,(unsigned)named,
+        (struct ailig_word_region_v1){params,count*sizeof(*params),1,0},
+        (struct ailig_word_region_v1){hashes,sizeof hashes,1,0});
+#else
+    return arguments_reference(c,args,params,count,named);
+#endif
+}
+
+static int entry_signature_match(const struct parameter *a,const struct parameter *b,size_t count) {
+    if (count && (!a || !b)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 grants[]={{a,count*14,8,0},{b,count*14,8,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count},.regions=grants,.region_count=3,
+        .fuel=128+16*(uint64_t)count,.program_action=168,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+#else
+    for (size_t j=0;j<count;j++)
+        if (!parameter_type(a+j) || parameter_type(a+j)>T_U64 || parameter_type(a+j)!=parameter_type(b+j)) return 0;
+    return 1;
+#endif
+}
+
 static int check_args(struct cir_check *c, node args, struct records *table,
                       const char *from, const char *to, unsigned result) {
     uint64_t id = scope_get(table->ids,to,strlen(to));
     if (id == UINT64_MAX || !array_node(args)) return 0;
     struct signature_view sig=signature_at(&table->items[id]);
-    if (!ailig_declaration_body(44,cj_count(args),sig.count,result,sig.result)) return 0;
-    size_t i = 0;
-    for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args)), ++i) {
-        if (result) {
-            char port[32];
-            render(port,sizeof(port),"arg%04u",(unsigned)i);
-            if (strcmp(str_field(a,"name"),port)) return 0;
-        }
-        if (source_type(c,a,result != 0) != parameter_type(&table->params[sig.first+i])) return 0;
-    }
+    if (!ailig_declaration_body(44,cj_count(args),sig.count,result,sig.result) ||
+        !arguments_match(c,args,sig.count?table->params+sig.first:NULL,sig.count,result!=0)) return 0;
     int rc = records_edge(table,from,strlen(from),to,strlen(to));
     if (rc == -2) c->limit = 1;
     return rc == 0;
@@ -1083,8 +1141,8 @@ static int check_body(struct cir_check *c, node body, node api, size_t index) {
     if (id == UINT64_MAX) return 0;
     struct signature_view sig=signature_at(&c->functions->items[index]), head=signature_at(&c->blocks->items[id]);
     if (!ailig_declaration_body(44,sig.count,head.count,0,0)) return 0;
-    for (size_t j = 0; j < sig.count; ++j)
-        if (parameter_type(&c->functions->params[sig.first+j]) != parameter_type(&c->blocks->params[head.first+j])) return 0;
+    if (!entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
+            head.count?c->blocks->params+head.first:NULL,sig.count)) return 0;
     for (node b = blocks + 1; b < cj_end(blocks); b = cj_next(b,cj_end(blocks))) {
         c->locals = scope_new();
         c->parameters = scope_new();

@@ -84,6 +84,8 @@ SELECTORS = {
     164: "cirnamedportsplan",
     165: "cirparameterscopeplan",
     166: "cirreferencelookupplan",
+    167: "cirargumentsplan",
+    168: "cirentrysignatureplan",
 }
 
 SHARDS = ("graphplans", "layoutplans")

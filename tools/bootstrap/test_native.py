@@ -20,6 +20,27 @@ class NativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             native.build(root)
+            from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
+            scalar_source = """ailig 0.3
+module bootstrap.module
+profile pure
+fn helper(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64,h:u64) -> u64
+  block entry(a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64,h:u64)
+    return h
+end
+export fn main(a:u64,b:u64,c:u64) -> u64
+  block entry(a:u64,b:u64,c:u64)
+    let value:u64 = call helper a a a a a a a c
+    let flag:bool = u64.lt a b
+    branch flag then first(value) else other(a)
+  block first(v:u64)
+    return v
+  block other(v:u64)
+    return v
+end
+"""
+            scalar_cir = root / "scalar.json"
+            scalar_cir.write_bytes(canonical_bytes(compile_g_structured_0_3(scalar_source)[2]))
             configs = [("portable", [])]
             if platform.machine() == "x86_64":
                 entry = root / "entry.o"
@@ -33,6 +54,8 @@ class NativeTests(unittest.TestCase):
                                 root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
                                 "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
                                cwd=native.ROOT, check=True)
+                with self.subTest(backend=backend, fixture="scalar-call-edge"):
+                    subprocess.run([root / "ownership", "--cir", scalar_cir], check=True, timeout=15)
                 for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
                                 "bootstrap/storage/cell_copy.ailig", "bootstrap/storage/cell_replace.ailig", "bootstrap/storage/cell_start.ailig", "bootstrap/storage/cell_mark.ailig", "bootstrap/storage/word_read.ailig", "bootstrap/storage/word_read8.ailig", "bootstrap/storage/span_read.ailig", "bootstrap/storage/span_write.ailig",
                                 "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):

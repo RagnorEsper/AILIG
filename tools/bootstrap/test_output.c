@@ -112,16 +112,20 @@ static void check_dense_scope(void) {
     if (live) abort();
 }
 
-static int attempt(const char *source, size_t size, int borrowed) {
+static int attempt(const char *source, size_t size, int borrowed, int input_cir) {
     char a[65536], b[65536];
     struct layout_output cir={0}, assembly={0};
     if (borrowed) {
         cir=(struct layout_output){a,0,sizeof a};
         assembly=(struct layout_output){b,0,sizeof b};
     }
-    int status=layout_freestanding_source(source,size,&cir);
-    if (status && (cir.data!=(borrowed ? a : NULL) || cir.length)) abort();
-    if (!status) status=layout_process_cir(cir.data,cir.length,&assembly);
+    int status=0;
+    if (input_cir) status=layout_process_cir(source,size,&assembly);
+    else {
+        status=layout_freestanding_source(source,size,&cir);
+        if (status && (cir.data!=(borrowed ? a : NULL) || cir.length)) abort();
+        if (!status) status=layout_process_cir(cir.data,cir.length,&assembly);
+    }
     if (status && (assembly.data!=(borrowed ? b : NULL) || assembly.length)) abort();
     if (!status && (!assembly.data || !assembly.length)) abort();
     layout_output_release(&cir);
@@ -268,18 +272,19 @@ int main(int argc, char **argv) {
     check_dense_scope();
     check_token_owner();
     char source[16384]; /* Includes the 8-byte composition fixture. */
-    FILE *file=argc==2 ? fopen(argv[1],"rb") : NULL;
+    int input_cir=argc==3 && !strcmp(argv[1],"--cir");
+    FILE *file=(argc==2 || input_cir) ? fopen(argv[argc-1],"rb") : NULL;
     if (!file) return 2;
     size_t size=fread(source,1,sizeof source,file);
     if (!size || !feof(file) || ferror(file)) return 2;
     fclose(file);
     for (int borrowed=0;borrowed<=1;borrowed++) {
         calls=fail_at=0;
-        if (attempt(source,size,borrowed) || !calls) return 1;
+        if (attempt(source,size,borrowed,input_cir) || !calls) return 1;
         size_t total=calls;
         for (fail_at=1;fail_at<=total;fail_at++) {
             calls=0;
-            if (!attempt(source,size,borrowed)) return 1;
+            if (!attempt(source,size,borrowed,input_cir)) return 1;
         }
         printf("Output %s: %zu allocation failures checked\n",borrowed ? "borrowed" : "owned",total);
     }
