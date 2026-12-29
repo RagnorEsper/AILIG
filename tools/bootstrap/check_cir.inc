@@ -367,19 +367,7 @@ enum { VS_PRIMITIVE=0,
 
 static const char *validation_string(unsigned field,char text[VS_CAP]) {
 #ifdef AILIG_NATIVE_TEMP
-    if (field>=VS_COUNT) return NULL;
-    size_t n=0;
-    for (unsigned i=0;i<16;i++) {
-        uint64_t word=ailig_module_main(791,field,i);
-        if (!word) break;
-        for (unsigned j=0;j<8;j++) {
-            unsigned char byte=(unsigned char)(word>>(8*j));
-            if (!byte) { text[n]=0; return n?text:NULL; }
-            text[n++]=(char)byte;
-        }
-    }
-    text[n]=0;
-    return n?text:NULL;
+    return field<VS_COUNT?native_text_bank(791,field,text,VS_CAP):NULL;
 #else
     (void)text;
     #include "cir_validation_text.h"
@@ -497,18 +485,46 @@ struct cir_check {
 
 /* The parser stores unescaped printable ASCII. Reject oversized words
    before packing so no suffix can alias a supported descriptor. */
-static uint64_t cir_word(const char *s, size_t length) {
+static inline uint64_t cir_word(const char *s, size_t length) {
     return packed_word(s,length);
 }
+
+#ifdef AILIG_NATIVE_TEMP
+/* Separate effect bindings for the descriptor plans; declaration action
+   IDs are local to this plan and must not leak into graph dispatch. */
+static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch (action) {
+    case 38: return ailig_declaration_body(38,a,b,0,c);
+    case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
+    case 855: return ailig_module_main(855,a,b);
+    case 24: case 31: case 111: case 161: case 162: case 163: return ailig_graph_main(action,a,b,c);
+    default: return UINT64_MAX;
+    }
+}
+static uint64_t cir_name_class(unsigned mode,const char *primary,const char *secondary) {
+    size_t n=strlen(primary),m=secondary?strlen(secondary):0;
+    const struct ailig_word_region_v1 grants[]={{primary,n,1,0},
+        {secondary,m,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mode},.regions=grants,.region_count=3,
+        .fuel=256,.program_action=162,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return got.status?0:got.value;
+}
+#endif
 
 static unsigned primitive_type(node v) {
     struct cir_projection fields;
     if (!project_shape(v,VS_PRIMITIVE,2,&fields)) return 0;
     const char *kind=project_string(&fields,0), *name=project_string(&fields,1);
-    size_t n = strlen(name);
-    if (strlen(kind) != 9 || n > 8) return 0;
-    uint64_t tag = ailig_declaration_body(38, cir_word(kind,8), (unsigned char)kind[8],
-                                         0, cir_word(name,n));
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t tag=cir_name_class(2,kind,name);
+#else
+    size_t n=strlen(name);
+    if (strlen(kind)!=9 || n>8) return 0;
+    uint64_t tag=ailig_declaration_body(38,cir_word(kind,8),(unsigned char)kind[8],
+                                       0,cir_word(name,n));
+#endif
     return tag <= T_U64 ? (unsigned)tag : 0;
 }
 
@@ -545,18 +561,30 @@ static unsigned port_type(const struct cir_check *c,node v) {
 
 /* The same semantic events drive validation and AMD64 lowering. */
 static uint64_t cir_label(const char *name) {
-    size_t n = strlen(name);
-    return n <= 8 ? cir_word(name,n) : 0;
+#ifdef AILIG_NATIVE_TEMP
+    return cir_name_class(3,name,NULL);
+#else
+    size_t n=strlen(name);
+    return n<=8?cir_word(name,n):0;
+#endif
 }
 
 static unsigned cir_operation(const char *op) {
-    size_t n = strlen(op);
-    return (unsigned)ailig_declaration_body(46, n == 9 ? cir_word(op,8) : 0,
-        n == 9 ? (unsigned char)op[8] : 0, n >= 6 ? cir_word(op,6) : 0, 0);
+#ifdef AILIG_NATIVE_TEMP
+    return (unsigned)cir_name_class(0,op,NULL);
+#else
+    size_t n=strlen(op);
+    return (unsigned)ailig_declaration_body(46,n==9?cir_word(op,8):0,
+        n==9?(unsigned char)op[8]:0,n>=6?cir_word(op,6):0,0);
+#endif
 }
 
 static unsigned cir_terminator(const char *kind) {
+#ifdef AILIG_NATIVE_TEMP
+    return (unsigned)cir_name_class(1,kind,NULL);
+#else
     return (unsigned)ailig_declaration_body(48,cir_label(kind),0,0,0);
+#endif
 }
 
 /* Operation/terminator descriptors are shared by semantic checking and
@@ -602,6 +630,40 @@ static int project_terminator(node v,struct cir_term_view *out) {
     return 1;
 }
 
+/* Canonical primitive arrays are materialized directly from the immutable
+   subtree and original JSON bytes. The host grants an exact parameter
+   vector or no output for validation-only; publication follows success. */
+static int signature_types(node args,unsigned mask,struct parameter *output,unsigned materialize) {
+    if (!array_node(args) || mask>7 || materialize>1 ||
+        (materialize && cj_count(args) && !output)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    _Static_assert(sizeof(struct parameter)==112 && offsetof(struct parameter,type)==0,
+                   "scalar signature projection ABI");
+    if (!args->ordinal || !cj_span(args)) return 0;
+    const struct cj_context *ctx=cj_context(args);
+    size_t count=cj_count(args);
+    const struct ailig_word_region_v1 grants[]={{args,3*(size_t)cj_span(args),8,0},
+        {ctx->src,ctx->size,1,0},{output,materialize?14*count:0,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={materialize,mask},.regions=grants,
+        .region_count=4,.fuel=128+256*(uint64_t)count,.program_action=163,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+#else
+    size_t i=0;
+    for (node a=args+1;a<cj_end(args);a=cj_next(a,cj_end(args))) {
+        unsigned type=primitive_type(a);
+        if (!type || !(mask&(1u<<(type-1)))) return 0;
+        if (materialize) {
+            output[i]=(struct parameter){0};
+            ailig_cell_write(&output[i].type,type);
+        }
+        ++i;
+    }
+    return i==cj_count(args);
+#endif
+}
+
 static int check_types(struct cir_check *c, node types) {
     if (!array_node(types)) return 0;
     const char *prev = "";
@@ -623,9 +685,7 @@ static int check_types(struct cir_check *c, node types) {
                 cir_label(project_string(&sig,2)),empty_array(project_at(&sig,1)),
                 primitive_type(project_at(&sig,4)))) return 0;
         node args=project_at(&sig,3);
-        if (!array_node(args)) return 0;
-        for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args)))
-            if (!primitive_type(a)) return 0;
+        if (!signature_types(args,7,NULL,0)) return 0;
         if (scope_put(c->signatures,hash,64,type - c->root) != 1) return 0;
     }
     return 1;
@@ -641,20 +701,24 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
         c->params = p;
         c->params_capacity=cj_count(args);
     }
-    const char *prev = "";
-    size_t i = 0;
-    for (node a = args + 1; a < cj_end(args); a = cj_next(a,cj_end(args))) {
-        struct cir_projection port;
-        if (!signature && !project_shape(a,VS_PORT,2,&port)) return 0;
-        unsigned type=signature?primitive_type(a):port_hash(c,project_string(&port,1));
-        const char *key=signature?NULL:project_string(&port,0);
-        if (type > T_U64 || !ailig_declaration_body(41,type,c->hash[type] != NULL,
-            signature || identifier(key),
-            signature || cj_before(prev,key))) return 0;
-        if (!signature) prev = key;
-        struct parameter *param=&c->params[i++];
-        *param=(struct parameter){0};
-        ailig_cell_write(&param->type,type);
+    if (signature) {
+        unsigned mask=(c->hash[T_BOOL]!=NULL)|((c->hash[T_U32]!=NULL)<<1)|((c->hash[T_U64]!=NULL)<<2);
+        if (!signature_types(args,mask,c->params,1)) return 0;
+    } else {
+        const char *prev="";
+        size_t i=0;
+        for (node a=args+1;a<cj_end(args);a=cj_next(a,cj_end(args))) {
+            struct cir_projection port;
+            if (!project_shape(a,VS_PORT,2,&port)) return 0;
+            unsigned type=port_hash(c,project_string(&port,1));
+            const char *key=project_string(&port,0);
+            if (type>T_U64 || !ailig_declaration_body(41,type,c->hash[type]!=NULL,
+                identifier(key),cj_before(prev,key))) return 0;
+            prev=key;
+            struct parameter *param=&c->params[i++];
+            *param=(struct parameter){0};
+            ailig_cell_write(&param->type,type);
+        }
     }
     int rc = records_put(table,name,strlen(name),result,c->params,cj_count(args));
     if (rc < 0) c->limit = 1;
@@ -705,7 +769,11 @@ static int check_interface(struct cir_check *c, node api, node entries) {
 static uint64_t cir_binding(struct scope *locals, struct scope *params, const char *s) {
     size_t n = strlen(s);
     if (n < 6) return UINT64_MAX;
-    uint64_t mode = ailig_declaration_body(45,cir_word(s+n-6,6),cir_word(s,6),n,0);
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t mode=cir_name_class(4,s,NULL);
+#else
+    uint64_t mode=ailig_declaration_body(45,cir_word(s+n-6,6),cir_word(s,6),n,0);
+#endif
     uint64_t value = mode & 1 ? scope_get(locals,s,n-6) : UINT64_MAX;
     if (value == UINT64_MAX && (mode & 2)) value = scope_get(params,s+6,n-6);
     return value;
@@ -758,23 +826,44 @@ static int cir_literal(node v, unsigned type, uint64_t *value) {
 /* Pack the three ASCII components without truncation. AILIG event 37
    validates the input and output types and returns the instruction bytes.
    Zero rejects the CIR. One is valid CIR outside this backend's subset. */
-static uint64_t scalar_operation(const char *op, unsigned a, unsigned b, unsigned out) {
-    uint64_t parts[3] = {0}, signature = 100*a + 10*b + out;
+static inline int scalar_mnemonic_reference(const char *op,unsigned a,unsigned b,unsigned out,
+                                              uint64_t parts[4]) {
+    parts[0]=parts[1]=parts[2]=0;
+    parts[3]=100*a+10*b+out;
     unsigned part=0,length=0;
     for (;*op;++op) {
         uint64_t step=ailig_module_main(855,part|((uint64_t)length<<8),(unsigned char)*op);
         if (!step || step==UINT64_MAX) return 0;
         switch (step&255) {
         case 1: parts[part]|=(uint64_t)(unsigned char)*op<<(8*length); break;
-        case 2: signature|=(uint64_t)(unsigned char)*op<<(16+8*(length-8)); break;
+        case 2: parts[3]|=(uint64_t)(unsigned char)*op<<(16+8*(length-8)); break;
         case 3: break;
         default: return 0;
         }
         part=(step>>8)&255;
         length=step>>16;
     }
-    if (!length || !part) return 0;
-    return ailig_declaration_body(37,parts[0],parts[2],parts[1],signature);
+    return length && part;
+}
+
+static int scalar_mnemonic(const char *op,unsigned a,unsigned b,unsigned out,uint64_t parts[4]) {
+#ifdef AILIG_NATIVE_TEMP
+    size_t n=strlen(op);
+    const struct ailig_word_region_v1 grants[]={{op,n,1,0},{parts,4,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={a,b,out},.regions=grants,.region_count=3,
+        .fuel=128+32*(uint64_t)n,.program_action=161,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+#else
+    if (a>3 || b>3 || out>3) return 0;
+    return scalar_mnemonic_reference(op,a,b,out,parts);
+#endif
+}
+static uint64_t scalar_operation(const char *op,unsigned a,unsigned b,unsigned out) {
+    uint64_t parts[4];
+    if (!scalar_mnemonic(op,a,b,out,parts)) return 0;
+    return ailig_declaration_body(37,parts[0],parts[2],parts[1],parts[3]);
 }
 
 static int check_args(struct cir_check *c, node args, struct records *table,

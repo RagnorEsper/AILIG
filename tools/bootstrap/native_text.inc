@@ -54,7 +54,7 @@ static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     case 23: case 215: case 335: case 343: case 367: case 527:
         return ailig_module_main(action,a,b);
     case 147:
-        if (a==471 || a==511 || a==727) return ailig_module_main(a,b,c);
+        if (a==471 || a==511 || a==727 || a==791) return ailig_module_main(a,b,c);
         return 0;
     default: return UINT64_MAX;
     }

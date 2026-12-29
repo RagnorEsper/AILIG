@@ -2257,6 +2257,106 @@ def cir_schema_projection_plan():
     return p
 
 
+def cir_mnemonic_plan():
+    # Read-only mnemonic bytes; exact four-word output (three packed
+    # components + type signature with optional final two suffix bytes).
+    # Initial registers: three scalar tags. Module rule 855 is the
+    # canonical name transition; no host byte packing or cursor.
+    p=Plan()
+    a,b,out,n,pos,start,state,part,length,byte,event,tmp,x,z,one,limit=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,3)
+    for tag in (a,b,out): p.lt(limit,tag,"bad")
+    p.set(tmp,100);p.rule(a,a,tmp,111);p.set(tmp,10);p.rule(b,b,tmp,111)
+    p.add(out,out,a);p.add(out,out,b)
+    p.count(n,0);p.set(tmp,28);p.lt(tmp,n,"bad");p.eq(n,z,"bad")
+    p.count(tmp,1);p.set(x,4);p.ne(tmp,x,"bad")
+    p.write(z,z,1);p.write(one,z,1);p.set(tmp,2);p.write(tmp,z,1)
+    p.write(limit,out,1);p.set(pos,0);p.set(start,0);p.set(state,0)
+    p.mark("byte");p.eq(pos,n,"finish");p.read(byte,pos,0)
+    p.rule(event,state,byte,855);p.mask(tmp,event,255)
+    p.eq(tmp,one,"advance");p.set(x,2);p.eq(tmp,x,"advance")
+    p.ne(tmp,limit,"bad")
+    p.mask(part,state,255);p.shr(length,state,8)
+    p.prefix(x,start,length,0);p.write(part,x,1);p.inc(start,pos)
+    p.mark("advance");p.shr(state,event,8);p.inc(pos,pos);p.jmp("byte")
+    p.mark("finish");p.mask(part,state,255);p.shr(length,state,8)
+    p.eq(part,z,"bad");p.eq(length,z,"bad");p.set(tmp,8)
+    p.lt(tmp,length,"extended");p.prefix(x,start,length,0);p.write(part,x,1);p.halt(one)
+    p.mark("extended");p.prefix(x,start,tmp,0);p.write(part,x,1)
+    p.inc(start,start,8);p.inc(length,length,-8);p.prefix(x,start,length,0)
+    p.set(tmp,65536);p.rule(x,x,tmp,111);p.add(out,out,x);p.write(limit,out,1)
+    p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_name_class_plan():
+    # Mode 0: operation family (call/const/scalar); 1: terminator;
+    # 2: primitive (two byte grants); 3: bounded label; 4: reference
+    # prefix/suffix mode. All packing and length gates are AILIG-owned.
+    p=Plan()
+    mode,n,m,a,b,c,tmp,z,one,six,eight,nine,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(six,6);p.set(eight,8);p.set(nine,9)
+    p.count(n,0);p.eq(mode,z,"operation");p.eq(mode,one,"term")
+    p.set(tmp,2);p.eq(mode,tmp,"primitive");p.set(tmp,3);p.eq(mode,tmp,"label")
+    p.set(tmp,4);p.eq(mode,tmp,"reference");p.jmp("bad")
+    p.mark("operation");p.set(a,0);p.set(b,0);p.set(c,0)
+    p.lt(n,six,"classop");p.prefix(c,z,six,0);p.ne(n,nine,"classop")
+    p.prefix(a,z,eight,0);p.read(b,eight,0)
+    p.mark("classop");p.op(9,tmp,a,b,c,46);p.halt(tmp)
+    p.mark("term");p.lt(eight,n,"bad");p.eq(n,z,"bad")
+    p.prefix(a,z,n,0);p.rule(tmp,a,z,48);p.halt(tmp)
+    p.mark("primitive");p.ne(n,nine,"bad");p.count(m,1);p.lt(eight,m,"bad")
+    p.eq(m,z,"bad");p.prefix(a,z,eight,0);p.read(b,eight,0);p.prefix(c,z,m,1)
+    p.op(9,tmp,a,b,c,38);p.halt(tmp)
+    p.mark("label");p.lt(eight,n,"bad");p.eq(n,z,"bad");p.prefix(a,z,n,0);p.halt(a)
+    p.mark("reference");p.lt(n,six,"bad");p.sub(tmp,n,six)
+    p.prefix(a,tmp,six,0);p.prefix(b,z,six,0);p.op(9,tmp,a,b,n,45);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_signature_types_plan():
+    # Exact primitive parameter arrays: immutable packed nodes and raw
+    # canonical JSON, optional writable parameter table (14 u64 words
+    # per record, including zeroed name/length). Initial mode, registered
+    # scalar mask (bool/u32/u64). No allocation or per-parameter C loop.
+    p=Plan()
+    mode,mask,count,i,node,at,pos,bytes_,end,tag,tmp,x,y,z,one,width=range(16)
+    p.set(z,0);p.set(one,1);p.lt(one,mode,"bad");p.set(tmp,7);p.lt(tmp,mask,"bad")
+    p.read(tmp,one,0);p.shr(end,tmp,32);p.set(tmp,2);p.read(count,tmp,0);p.mask(count,count,0xffffffff)
+    p.set(tmp,5);p.rule(tmp,count,tmp,111);p.inc(tmp,tmp);p.ne(tmp,end,"bad")
+    p.times3(tmp,end,x);p.count(x,0);p.ne(tmp,x,"bad")
+    p.count(x,2);p.eq(mode,z,"validate");p.set(tmp,14);p.rule(tmp,count,tmp,111);p.ne(tmp,x,"bad")
+    p.jmp("init")
+    p.mark("validate");p.ne(x,z,"bad")
+    p.mark("init");p.set(i,0);p.set(node,1)
+    p.mark("item");p.eq(i,count,"done");p.times3(at,node,tmp)
+    p.read(pos,at,0);p.mask(pos,pos,0xffffffff)
+    p.inc(at,at);p.read(tmp,at,0);p.shr(x,tmp,32);p.set(y,5);p.ne(x,y,"bad")
+    p.mask(bytes_,tmp,0xffffffff);p.set(x,33);p.lt(bytes_,x,"bad")
+    p.set(x,34);p.lt(x,bytes_,"bad")
+    p.add(end,pos,bytes_);p.count(x,1);p.lt(x,end,"bad")
+    prefix=b'{"kind":"primitive","name":"'
+    for start in range(0,len(prefix),4):
+        chunk=prefix[start:start+4]
+        p.set(width,len(chunk));p.prefix(x,pos,width,1)
+        p.set(y,int.from_bytes(chunk,"little"));p.ne(x,y,"bad");p.inc(pos,pos,len(chunk))
+    p.inc(width,bytes_,-30);p.prefix(tag,pos,width,1);p.add(pos,pos,width)
+    p.set(width,2);p.prefix(x,pos,width,1);p.set(y,int.from_bytes(b'"}',"little"));p.ne(x,y,"bad")
+    p.set(x,int.from_bytes(b"prim","little"));p.set(y,int.from_bytes(b"itiv","little"));p.rule(x,x,y,24);p.set(y,ord("e"))
+    p.op(9,tag,x,y,tag,38);p.eq(tag,z,"bad");p.set(tmp,3);p.lt(tmp,tag,"bad")
+    p.mov(x,one);p.eq(tag,one,"registered");p.set(x,2);p.eq(tag,x,"registered");p.set(x,4)
+    p.mark("registered");p.rule(tmp,mask,x,31);p.eq(tmp,z,"bad");p.eq(mode,z,"next")
+    p.set(tmp,14);p.rule(at,i,tmp,111);p.write(at,tag,2);p.inc(at,at)
+    p.inc(end,at,13)
+    p.mark("clear");p.eq(at,end,"next");p.write(at,z,2);p.inc(at,at);p.jmp("clear")
+    p.mark("next");p.inc(i,i);p.inc(node,node,5);p.jmp("item")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2326,6 +2426,9 @@ def main():
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),
         ("cirporthashplan",cir_port_hash_plan()),
         ("cirschemaprojectionplan",cir_schema_projection_plan()),
+        ("cirmnemonicplan",cir_mnemonic_plan()),
+        ("cirnameclassplan",cir_name_class_plan()),
+        ("cirsignaturetypesplan",cir_signature_types_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),

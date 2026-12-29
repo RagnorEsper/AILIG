@@ -1,0 +1,35 @@
+M10 — scalar CIR mnemonic and signature materialization (2026-12-28)
+Baseline public commit 2038d3f5169fac48a2e2d4011942982355f38f95.
+Three new AILIG selectors:
+161 pack exact mnemonic components and type signature into four words;
+162 classify operation, terminator, primitive, label, reference prefix/suffix;
+163 validate/materialize primitive parameter arrays, optional exact 112-byte
+parameter records, registered scalar mask, checked raw canonical span.
+Existing AILIG declaration/module rules supply semantic decisions.
+Host binds effects/grants; portable independent traversal is retained.
+Schema text bank 791 now uses the existing AILIG expansion plan 146.
+Largest module 505785 bytes, 542791 bytes headroom; ceiling unchanged.
+
+Evidence:
+- 3392 mnemonic descriptors/recipes, 256 signature mask/materialization
+  cases (including a 128-parameter array, malformed types, guard record),
+  1156 schema cross-pairs per native and portable mode.
+- 76 previous selectors, 5974 word/boundary PCs and 443 routes preserved.
+- 130 CLI comparisons, 32 re-signed semantic CIR rejections, and
+  640 deterministic malformed CIR differential cases.
+- Runtime, composition, 1566 JSON index comparisons and 516 independent
+  metadata oracles; M4 and M9 fixtures passed.
+- Native previous reader and development compiler produced identical
+  CIR, object and ELF; new reader reproduced changed shard CIR/assembly.
+  ELF: aea7756ecd2ff1e3524815a1e97250b39fa8ec4fd748305a935d82a8a8719610
+  Object: ab68a635d240d4e8ac8aca48bb635a7f158f479944d96bfb4cb8b9e578e54960
+  CIR: 922ec870922d9f081ccf9bb483d12836c85f15379a9624077fe25eda271f8972
+  Assembly: 09a30c2e40683cbb11995bb16af5ebd61ff7a6ced9a0df483d9f3e9745062ea1
+- Recovered the official M9 package from the outer artifact ZIP.
+  Inner SHA-256 a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439.
+  Fresh isolated prepare_m9.py matched every expected pin and changed shard.
+  Pinned stage1 ELF/object are identical to the native/dev results above;
+  all eight recognizers accepted and cycle rejected. Full two-run stage2/stage3 gate remains pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir, layout_validate_tokens; no import closed.
+- No performance benchmarks. Independent third-party reproduction pending.

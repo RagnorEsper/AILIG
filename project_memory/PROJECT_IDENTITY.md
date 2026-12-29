@@ -730,10 +730,39 @@ exato não foi repetida porque o arquivo local disponível tem outro
 digest. O gate integral continua pendente.
 Evidência: bootstrap/native-cir-schema-projection.txt.
 
-Próxima frente: migrar classificação e decomposição de nomes de
-operações, catálogo de tipos/assinaturas completo, e transformar
-a coordenação de validação/emissão em efeitos tipados. C ainda
-vincula grants e executa coordenação superior. A ligação sem scopes.c
+### M10 — classificação de nomes e assinaturas escalares (28/12/2026)
+
+Três novos planos AILIG (161–163) materializam o mnemônico em quatro
+words (três componentes e assinatura), classificam operação/terminador,
+primitivo, rótulo ABI e referência, e validam/materializam arrays de
+parâmetros primitivos diretamente no registro de 112 bytes. O plano
+de assinatura usa a subárvore imutável, os bytes JSON canônicos e
+máscara de tipos registrados; os campos de nome/length são zerados e
+o vetor só é utilizado após sucesso. A classificação semântica
+continua usando as regras AILIG existentes; C vincula efeitos e grants.
+O banco de esquemas 791 também usa a expansão AILIG 146, eliminando
+o laço de bytes C correspondente.
+
+76 seletores anteriores/5.974 PCs e 443 rotas preservados. 3.392
+descritores/receitas de mnemônicos, 256 casos de assinatura e 1.156
+cruzamentos de esquemas aprovados em cada modo. 130 comparações CLI,
+32 rejeições semânticas re-seladas e 640 mutações CIR diferenciais.
+Runtime, composição, M4 e M9 aprovados. Layoutplans: 505.785 bytes,
+542.791 livres. Objeto/ELF de desenvolvimento e nativo idênticos;
+o novo leitor reproduziu CIR/ASM do shard. Evidência:
+bootstrap/native-cir-mnemonic-signatures.txt.
+
+Correção do impedimento anterior: o ZIP externo era um contêiner do
+artefato, e não o pacote Linux propriamente dito. Seu ZIP interno
+corresponde exatamente ao digest a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439.
+A preparação fresca M9 passou e todos os hashes esperados foram
+confirmados. ELF/objeto stage1 M9 idênticos aos caminhos nativo/dev;
+oito módulos aceitos, ciclo rejeitado. O gate completo de dois
+runs/stages ainda precisa terminar.
+
+Próxima frente: unificar o catálogo de tipos/assinaturas com portas
+nomeadas, integrar tabelas de referências e coordenação superior em
+efeitos tipados, incluindo validação e emissão. A ligação sem scopes.c
 confirma os três imports layout_freestanding_source, layout_process_cir
 e layout_validate_tokens; nenhum fechado.
 Sem benchmarks. Reprodução independente por terceiros ainda pendente.

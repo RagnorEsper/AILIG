@@ -621,6 +621,98 @@ static int policy(void) {
            ailig_declaration_body(54,2,4,5,3)==((UINT64_C(32)<<32)|24);
 }
 
+/* Independent reference transition and packer; compare intermediate
+   descriptors as well as semantic opcode result, including invalid
+   transitions and the extended final component. */
+static int mnemonic_projections(void) {
+    const char *names[]={"","x",".","..","a.","a.b","a..b","a.b.","a.b.c.d",
+        "call.pure","call.purex","const","const.","const.u64","const.u32","const.bool",
+        "u64.add.wrapping","u64.sub.checked","u64.mul.wrapping","u32.add.checked",
+        "u64.div.checked","u64.rem.checked","u64.and","u32.or","u64.xor",
+        "u64.shl","u64.shr","u64.eq","u64.lt","u64.le","u64.ne","u64.ge","u64.gt",
+        "bool.not","bool.and","bool.or","return","returns","jump","branch","branchx",
+        "param:value","param:","x:value","param:x:value","abcdefgh","abcdefghi",
+        "abcdefgh.abcdefgh.abcdefghij","abcdefgh.abcdefgh.abcdefghijk",
+        "abcdefghi.b.c","a.abcdefghi.c","a.b.1234567890","a.b.12345678901"};
+    unsigned checked=0;
+    for (unsigned i=0;i<sizeof names/sizeof *names;i++) {
+        const char *name=names[i];size_t n=strlen(name);
+        unsigned op=(unsigned)ailig_declaration_body(46,n==9?cir_word(name,8):0,
+            n==9?(unsigned char)name[8]:0,n>=6?cir_word(name,6):0,0);
+        uint64_t label=n<=8?cir_word(name,n):0;
+        if (cir_operation(name)!=op || cir_label(name)!=label ||
+            cir_terminator(name)!=ailig_declaration_body(48,label,0,0,0)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+        uint64_t mode=n>=6?ailig_declaration_body(45,cir_word(name+n-6,6),cir_word(name,6),n,0):0;
+        if (cir_name_class(4,name,NULL)!=mode) return 0;
+#endif
+        for (unsigned a=0;a<=3;a++) for (unsigned b=0;b<=3;b++) for (unsigned out=0;out<=3;out++) {
+            uint64_t expected[4],actual[4]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX};
+            int valid=scalar_mnemonic_reference(name,a,b,out,expected);
+            if (scalar_mnemonic(name,a,b,out,actual)!=valid ||
+                (valid && memcmp(actual,expected,sizeof actual))) {
+                fprintf(stderr,"mnemonic mismatch %s (%u,%u,%u)\n",name,a,b,out);
+                return 0;
+            }
+            uint64_t recipe=valid?ailig_declaration_body(37,expected[0],expected[2],expected[1],expected[3]):0;
+            if (scalar_operation(name,a,b,out)!=recipe) return 0;
+            checked++;
+        }
+    }
+    uint64_t bad[4];
+    if (scalar_mnemonic("u64.add.wrapping",4,3,3,bad) ||
+        scalar_mnemonic("u64.add.wrapping",3,4,3,bad) ||
+        scalar_mnemonic("u64.add.wrapping",3,3,4,bad)) return 0;
+    printf("CIR mnemonic projection: %u descriptor/recipe cases\n",checked);
+    return 1;
+}
+
+static int signature_projections(void) {
+    const char *primitive[]={"{\"kind\":\"primitive\",\"name\":\"bool\"}",
+        "{\"kind\":\"primitive\",\"name\":\"u32\"}",
+        "{\"kind\":\"primitive\",\"name\":\"u64\"}"};
+    const char *invalid[]={"0","[]","{}","{\"kind\":\"primitive\",\"name\":\"i64\"}",
+        "{\"kind\":\"primitive\",\"name\":\"u64x\"}",
+        "{\"kind\":\"primitivex\",\"name\":\"u64\"}",
+        "{\"kind\":\"primitive\",\"name\":42}",
+        "{\"kind\":\"primitive\",\"name\":\"u64\",\"z\":0}"};
+    unsigned checked=0;
+    for (unsigned variant=0;variant<16;variant++) {
+        unsigned count=variant==0?0:variant<=3?1:variant==4?3:variant==5?128:2;
+        char src[8192],strings[8192];size_t used=0;
+        src[used++]='[';
+        unsigned expected[128],needed=0;
+        for (unsigned i=0;i<count;i++) {
+            unsigned tag=(variant<=3?variant-1:i%3);
+            expected[i]=tag+1;needed|=1u<<tag;
+            const char *item=variant>=8 && i==1?invalid[variant-8]:primitive[tag];
+            used+=(size_t)snprintf(src+used,sizeof src-used,"%s%s",i?",":"",item);
+        }
+        src[used++]=']';src[used]=0;memcpy(strings,src,used+1);
+        struct cj_parser p={.src=src,.size=used,.strings=strings};
+        if (!cj_parse(&p,0) || p.pos!=used) return 0;
+        for (unsigned mask=0;mask<8;mask++) {
+            struct parameter table[129];
+            memset(table,0xa5,sizeof table);
+            int valid=variant<8 && (mask&needed)==needed;
+            int one=signature_types(p.nodes,mask,NULL,0);
+            int two=signature_types(p.nodes,mask,table,1);
+            int ok=one==valid && two==valid;
+            if (valid) for (unsigned i=0;i<count;i++) {
+                if (parameter_type(&table[i])!=expected[i] || table[i].length) ok=0;
+                for (unsigned j=0;j<NAME_LIMIT;j++) if (table[i].name[j]) ok=0;
+            }
+            const unsigned char *guard=(const unsigned char *)&table[count];
+            for (unsigned j=0;j<sizeof table[count];j++) if (guard[j]!=0xa5) ok=0;
+            if (!ok) { fprintf(stderr,"signature projection variant=%u mask=%u expected=%d validate=%d materialize=%d first=%llu\n",variant,mask,valid,one,two,(unsigned long long)table[0].type); cj_release_nodes(&p); return 0; }
+            checked+=2;
+        }
+        cj_release_nodes(&p);
+    }
+    printf("CIR signature parameter projection: %u mask/materialization cases\n",checked);
+    return 1;
+}
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -842,7 +934,7 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
-    if (!validator_plans()) { fputs("invalid validator plans\n",stderr); return 1; }
+    if (!validator_plans() || !mnemonic_projections() || !signature_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }
