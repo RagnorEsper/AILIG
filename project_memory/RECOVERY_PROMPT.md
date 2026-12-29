@@ -1087,3 +1087,41 @@ Preparar uma partição do graph caso o limite de 1 MiB impeça
 novas migrações; não substituir o host C por um wrapper.
 A ligação sem scopes.c ainda exige layout_freestanding_source,
 layout_process_cir e layout_validate_tokens.
+
+## Materialização vetorial de descritores CIR (28/12/2026)
+
+Ação 156 (58 instruções): projeta um campo de texto de cada elemento
+de array plano canônico, com span do elemento, posição do campo,
+largura/limite de linhas e grants explícitos de nós, arena de strings
+e destino. Confere contagem, spans, tamanho do destino, scalar e
+comprimento/NUL. Reutilizada para parâmetros M4, nomes e hashes de
+portas borrowed, operandos nomeados M4/borrowed e fontes das arestas
+CFG. Retirados os laços C de extração campo a campo dessas listas.
+A re-serialização completa continua obrigatória para conferir chaves,
+discriminantes e demais campos não projetados.
+
+Ação 157 (61 instruções): materializa literal escalar ou array de
+literais diretamente dos bytes e offsets de nós, com saída u64
+delimitada e regras 47/49 (159/98 são bindings). Elimina os laços
+C de interpretação de dígitos e da lista de literais M4. Ação 158
+(36 instruções): compara o hash de tipo de 64 bytes com os três
+grants de hashes escalares registrados, incluindo ausência de
+descritor. Retira o cursor C de comparação. Referência portátil
+preservada; sem ampliação da ABI V5.
+
+Stage1 M9 real, 72 seletores anteriores/5.749 PCs idênticos,
+1.102 comparações diferenciais, oráculos de span/limite, literais
+u32/u64/bool/overflow e hash, runtime, composição, M4/M9, ownership
+e tokens raw aprovados. Evidência: bootstrap/native-cir-array-projection.txt.
+Graph 1.014.605 bytes, restam 33.971 sob o contrato de 1 MiB.
+Sem benchmarks; gate integral e reprodução independente pendentes.
+
+Próxima frente: antes de ampliar substancialmente as ações, particionar
+seletores em módulos AILIG menores, manter ids/PCs e comparar todos
+os words e PCs de fronteira; integrar ao M9 pin, rebuild, inventário
+e ligação real. Não aumentar o limite de fonte como atalho. Em seguida
+materializar descritores de operação/terminador, catálogo de tipos e
+orquestrar validação/emissão sob efeitos tipados. C ainda seleciona
+subárvores, vincula grants e executa coordenação superior. A ligação
+sem scopes.c confirma os três imports layout_freestanding_source,
+layout_process_cir e layout_validate_tokens; nenhum fechado.

@@ -55,6 +55,27 @@ static node m4_item(node array, unsigned i) {
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Reuse one bounded projection for ports, named operands and CFG edges.
+   The caller selects the canonical field position; mandatory re-encoding
+   still checks all keys and fields, not only the projected text. */
+static int m4_project_strings(node array,char *dest,size_t width,unsigned max,
+                              unsigned span,unsigned field) {
+    if (!array_node(array) || !array->ordinal || !cj_span(array)) return 0;
+    const struct cj_context *ctx=cj_context(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {ctx->strings,ctx->size,1,0},{dest,width*max,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={span,field,width,max},
+        .regions=grants,.region_count=4,.fuel=128+64*(uint64_t)max+width*max,
+        .program_action=156,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value && got.value<=max+1 && got.value==cj_count(array)+1u;
+}
+_Static_assert(offsetof(struct m4_op,y)==offsetof(struct m4_op,x)+80 &&
+               offsetof(struct m4_op,z)==offsetof(struct m4_op,x)+160,"CIR operands contiguous");
+#endif
+
 #ifndef AILIG_NATIVE_TEMP
 #define source_find strstr
 #define source_char strchr
@@ -163,8 +184,14 @@ static int m4_decode(struct m4 *m, node root) {
         !m4_copy(m->module,64,str_field(member(root,"interface"),"module")) ||
         !m4_copy(m->result,80,str_field(member(member(block,"terminator"),"value"),"source"))) return 0;
     m->third=m4_item(member(block,"parameters"),2)!=NULL;
+#ifdef AILIG_NATIVE_TEMP
+    node params=member(block,"parameters");
+    if (!array_node(params) || cj_count(params)!=2+m->third ||
+        !m4_project_strings(params,(char *)m->param,64,3,5,2)) return 0;
+#else
     for (unsigned i=0;i<2+m->third;i++)
         if (!m4_copy(m->param[i],64,str_field(m4_item(member(block,"parameters"),i),"name"))) return 0;
+#endif
     for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops))) {
         struct m4_op *v=&m->ops[m->count++];
         node args=member(op,"inputs");
@@ -176,11 +203,24 @@ static int m4_decode(struct m4 *m, node root) {
         } else if (m->array && !strcmp(v->opcode,"mem.alloc")) {
             node values=member(first,"literal");
             if (!array_node(values) || cj_count(values)!=m->length || m->length>512) return 0;
+#ifdef AILIG_NATIVE_TEMP
+            const struct cj_context *ctx=cj_context(values);
+            if (!cir_numeric_materialize(ctx->src,ctx->size,values,T_U64,m->literal,m->length)) return 0;
+#else
             unsigned j=0;
             for (node a=values+1;a<cj_end(values);a=cj_next(a,cj_end(values)))
                 if (!cir_literal(a,T_U64,&m->literal[j++])) return 0;
-        } else if (!m4_copy(v->x,80,str_field(first,"source"))) return 0;
+#endif
+        } else {
+#ifdef AILIG_NATIVE_TEMP
+            if (!cj_count(args) || !m4_project_strings(args,v->x,80,2,7,4)) return 0;
+#else
+            if (!m4_copy(v->x,80,str_field(first,"source"))) return 0;
+#endif
+        }
+#ifndef AILIG_NATIVE_TEMP
         if (cj_count(args)==2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
+#endif
     }
     return 1;
 }
@@ -1259,9 +1299,13 @@ static int borrowed_cir_edge(struct borrowed_edge *e,node args,const char *targe
     if (!array_node(args) || cj_count(args)>PATH_PORTS ||
         !m4_copy(e->target,64,target)) return 0;
     e->arity=cj_count(args);
+#ifdef AILIG_NATIVE_TEMP
+    return m4_project_strings(args,(char *)e->args,80,PATH_PORTS,5,2);
+#else
     for (unsigned i=0;i<e->arity;i++)
         if (!m4_copy(e->args[i],80,str_field(m4_item(args,i),"source"))) return 0;
     return 1;
+#endif
 }
 
 #ifdef AILIG_NATIVE_TEMP
@@ -1437,11 +1481,18 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
         if (!m4_copy(b->name,64,str_field(n,"name")) || !array_node(params) ||
             cj_count(params)<2 || cj_count(params)>PATH_PORTS || !array_node(ops) || cj_count(ops)>M4_MAX) return 0;
         b->arity=cj_count(params); b->m.third=b->arity==3;
+#ifdef AILIG_NATIVE_TEMP
+        char hashes[PATH_PORTS][65];
+        if (!m4_project_strings(params,(char *)b->m.param,64,PATH_PORTS,5,2) ||
+            !m4_project_strings(params,(char *)hashes,65,PATH_PORTS,5,4)) return 0;
+        for (unsigned i=0;i<b->arity;i++) b->tags[i]=borrowed_hash_tag(root,hashes[i]);
+#else
         for (unsigned i=0;i<b->arity;i++) {
             node param=m4_item(params,i);
             if (!m4_copy(b->m.param[i],64,str_field(param,"name"))) return 0;
             b->tags[i]=borrowed_hash_tag(root,str_field(param,"type_sha256"));
         }
+#endif
         for (node op=ops+1;op<cj_end(ops);op=cj_next(op,cj_end(ops))) {
             struct m4_op *v=&b->m.ops[b->m.count++];
             node args=member(op,"inputs");
@@ -1452,9 +1503,13 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
             if (!strcmp(v->opcode,"const.value")) {
                 if (cj_count(args)!=1 || !cir_literal(member(m4_item(args,0),"literal"),T_U64,&v->value)) return 0;
             } else {
+#ifdef AILIG_NATIVE_TEMP
+                if (!cj_count(args) || !m4_project_strings(args,v->x,80,3,7,4)) return 0;
+#else
                 if (!m4_copy(v->x,80,str_field(m4_item(args,0),"source"))) return 0;
                 if (cj_count(args)>=2 && !m4_copy(v->y,80,str_field(m4_item(args,1),"source"))) return 0;
                 if (cj_count(args)>=3 && !m4_copy(v->z,80,str_field(m4_item(args,2),"source"))) return 0;
+#endif
                 if (!strcmp(v->opcode,"call.memory") &&
                     !m4_copy(v->callee,64,str_field(op,"callee"))) return 0;
             }

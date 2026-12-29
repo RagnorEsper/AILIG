@@ -481,6 +481,16 @@ static unsigned primitive_type(node v) {
 static unsigned port_type(const struct cir_check *c, node v) {
     const char *id = str_field(v, "type_sha256");
     if (strlen(id) != 64) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    const struct ailig_word_region_v1 grants[]={{id,64,1,0},
+        {c->hash[1],c->hash[1]?64:0,1,0},{c->hash[2],c->hash[2]?64:0,1,0},
+        {c->hash[3],c->hash[3]?64:0,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
+        .fuel=256,.program_action=158,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,16,ailig_temp_resize,&unused,4);
+    return !got.status && got.value<=T_U64 ? (unsigned)got.value : 0;
+#else
     /* Each registered descriptor has passed identity(). Cursor = 8*tag + chunk. */
     uint64_t cursor = 8;
     while (cursor >= 8 && cursor < 32) {
@@ -493,6 +503,7 @@ static unsigned port_type(const struct cir_check *c, node v) {
         cursor = next;
     }
     return 0;
+#endif
 }
 
 /* The same semantic events drive validation and AMD64 lowering. */
@@ -617,8 +628,30 @@ static unsigned source_type(struct cir_check *c, node ref, int port) {
     return (unsigned)ailig_module_main(831,type,port_type(c,ref));
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t cir_numeric_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==159) return ailig_declaration_body(47,a,b,c,0);
+    if (action==98) return ailig_declaration_body(49,a,b,0,0);
+    return ailig_graph_main(action,a,b,c);
+}
+static int cir_numeric_materialize(const char *raw,size_t size,node array,unsigned type,
+                                   uint64_t *values,size_t count) {
+    const struct ailig_word_region_v1 grants[]={{raw,size,1,0},
+        {array,array?3*(size_t)cj_span(array):0,8,0},{values,count,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={type,array!=NULL},.regions=grants,.region_count=4,
+        .fuel=128+16*(uint64_t)size+64*(uint64_t)count,.program_action=157,.step=cir_numeric_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    return !got.status && got.value==1;
+}
+#endif
+
 static int cir_literal(node v, unsigned type, uint64_t *value) {
     if (!v || !cj_bytes(v)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t unused;
+    return cir_numeric_materialize(cj_raw(v),cj_bytes(v),NULL,type,value?value:&unused,1);
+#else
     uint64_t number = 0;
     for (size_t i = 0; i < cj_bytes(v); ++i) {
         unsigned char byte = cj_raw(v)[i];
@@ -628,6 +661,7 @@ static int cir_literal(node v, unsigned type, uint64_t *value) {
     }
     if (value) *value = number;
     return 1;
+#endif
 }
 
 /* Pack the three ASCII components without truncation. AILIG event 37

@@ -2154,6 +2154,80 @@ def record_cir_values_plan():
     return p
 
 
+def cir_array_projection_plan():
+    # Packed array of flat canonical objects, one string field per row.
+    # Initial: item node span, relative field node, destination stride,
+    # maximum rows. Regions: nodes, strings, writable row bytes.
+    p=Plan()
+    stride,field,width,maxrows,span,count,i,node,at,tmp,txt,n,dest,z,one,two=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2)
+    p.lt(field,one,"bad");p.lt(field,stride,"header");p.jmp("bad")
+    p.mark("header");p.eq(width,z,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.read(count,two,0);p.mask(count,count,0xffffffff)
+    p.lt(maxrows,count,"bad");p.rule(tmp,count,stride,111);p.inc(tmp,tmp);p.ne(tmp,span,"bad")
+    p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.rule(tmp,count,width,111);p.count(at,2);p.lt(at,tmp,"bad")
+    p.set(i,0);p.set(node,1);p.set(dest,0)
+    p.mark("row");p.eq(i,count,"done")
+    p.times3(at,node,tmp);p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32);p.ne(tmp,stride,"bad")
+    p.add(at,node,field);p.times3(at,at,tmp);p.read(txt,at,0);p.shr(txt,txt,32);p.eq(txt,z,"bad")
+    p.inc(at,at);p.read(tmp,at,0);p.shr(n,tmp,32);p.ne(n,one,"bad");p.mask(n,tmp,0xffffffff)
+    p.lt(n,two,"bad");p.sub(n,n,two);p.eq(n,z,"bad");p.lt(n,width,"copy");p.jmp("bad")
+    p.mark("copy");p.op(24,a=txt,b=dest,c=n,imm=0x21);p.add(tmp,dest,n);p.write(tmp,z,2)
+    p.inc(i,i);p.add(node,node,stride);p.add(dest,dest,width);p.jmp("row")
+    p.mark("done");p.inc(count,count);p.halt(count)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_numeric_materialize_plan():
+    # Initial type and mode (0 exact scalar, 1 array of scalar nodes).
+    # Region0 raw source, region1 packed node array (empty on scalar),
+    # region2 exact u64 output. Numeric rules 47/49 bound as effects.
+    p=Plan()
+    type_,mode,count,i,pos,end,number,byte,tmp,at,span,z,one,limit,rawend,scratch=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,3)
+    p.eq(type_,z,"bad");p.lt(limit,type_,"bad");p.lt(one,mode,"bad")
+    p.count(rawend,0);p.count(count,2);p.set(i,0)
+    p.eq(mode,z,"single")
+    p.read(span,one,1);p.shr(span,span,32);p.inc(tmp,count);p.ne(span,tmp,"bad")
+    p.set(tmp,2);p.read(tmp,tmp,1);p.mask(tmp,tmp,0xffffffff);p.ne(tmp,count,"bad")
+    p.times3(tmp,span,at);p.count(at,1);p.ne(tmp,at,"bad");p.jmp("item")
+    p.mark("single");p.ne(count,one,"bad");p.set(pos,0);p.mov(end,rawend);p.jmp("parse")
+    p.mark("item");p.eq(i,count,"done");p.inc(at,i);p.times3(at,at,tmp)
+    p.read(pos,at,1);p.mask(pos,pos,0xffffffff);p.inc(at,at);p.read(tmp,at,1)
+    p.shr(scratch,tmp,32);p.ne(scratch,one,"bad");p.mask(end,tmp,0xffffffff)
+    p.add(end,pos,end);p.lt(rawend,end,"bad")
+    p.mark("parse");p.lt(pos,end,"start");p.jmp("bad")
+    p.mark("start");p.set(number,0)
+    p.mark("digit");p.eq(pos,end,"store");p.read(byte,pos,0)
+    p.op(9,tmp,type_,byte,number,159);p.eq(tmp,z,"bad")
+    p.eq(type_,one,"boolean");p.rule(number,number,byte,98);p.inc(pos,pos);p.jmp("digit")
+    p.mark("boolean");p.set(tmp,116);p.eq(byte,tmp,"true");p.jmp("store")
+    p.mark("true");p.set(number,1)
+    p.mark("store");p.write(i,number,2);p.inc(i,i);p.eq(mode,z,"done");p.jmp("item")
+    p.mark("done");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def cir_port_hash_plan():
+    # Four read-only byte grants: requested hash and optional registered
+    # hashes for tags 1..3. Exact 64-byte comparison, no C cursor.
+    p=Plan()
+    n,at,a,b,tmp,z,eight,limit,tag,*_=range(16)
+    p.set(z,0);p.set(eight,8);p.set(limit,64)
+    p.count(n,0);p.ne(n,limit,"bad")
+    for r in range(1,4):
+        next_="next"+str(r)
+        p.count(n,r);p.ne(n,limit,next_);p.set(at,0)
+        p.mark("loop"+str(r));p.prefix(a,at,eight,0);p.prefix(b,at,eight,r)
+        p.ne(a,b,next_);p.inc(at,at,8);p.lt(at,limit,"loop"+str(r))
+        p.set(tag,r);p.halt(tag);p.mark(next_)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true")
@@ -2172,9 +2246,12 @@ def main():
                              ("borrowedsourceschedule",borrowed_source_schedule(),"# BEGIN GENERATED BORROWEDTYPEPLAN"),
                              ("borrowedtypeplan",borrowed_type_plan(),"fn buffersequence("),
                              ("bytecheckplan",byte_check_plan(),"fn byteopcode("),
+                             ("cirarrayprojectionplan",cir_array_projection_plan(),"# BEGIN GENERATED CIRBLOCKPLAN"),
                              ("cirblockplan",cir_block_plan(),"fn cirbyteshape("),
                              ("cirencodeplan",cir_encode_plan(),"fn cirshape("),
                              ("ciritemplan",cir_item_plan(),"fn cirshape("),
+                             ("cirnumericmaterializeplan",cir_numeric_materialize_plan(),"fn cirshape("),
+                             ("cirporthashplan",cir_port_hash_plan(),"fn cirshape("),
                              ("descriptorfieldcopy",descriptor_field_copy(),"# BEGIN GENERATED EMISSIONPLAN"),
                              ("emissionplan",emission_preflight(),"# BEGIN GENERATED EVENTFILL"),
                              ("eventfill",event_fill(),"# BEGIN GENERATED FIELDPLAN"),
