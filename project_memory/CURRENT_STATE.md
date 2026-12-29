@@ -943,3 +943,37 @@ layout_freestanding_source, layout_process_cir, layout_validate_tokens.
 Nenhum import declarado fechado; gate integral e reprodução
 independente pendentes. Sem benchmarks.
 Evidência: bootstrap/native-format-record-cir.txt.
+
+## Arena indexada de argumentos e montagem AILIG (28/12/2026)
+
+Ações 152 (23 instruções) e 153 (76): o plano 152 calcula offsets
+e tamanho total de uma arena byte a partir dos comprimentos autorizados,
+com limite de 128 MiB. O plano 153 percorre a agenda de 145, associa
+os argumentos pelos pares offset/comprimento, confere todos os spans
+mesmo quando a saída é truncada, processa escapes, comprimento lógico,
+MOVE_BYTES e NUL final em uma execução V5. Usa seis grants; não exige
+aumentar a ABI nem exportar ponteiros. O adaptador C consome va_list
+uma única vez, vincula os valores do ABI e copia os argumentos para a
+arena (1 KiB inline, região temporária maior se necessário). Emissão
+dinâmica mede e escreve com a mesma arena; não repete conversões numéricas
+nem chama uma máquina por fragmento. O percurso portátil permanece intacto.
+
+Limite/decisão: arena implica uma cópia adicional dos argumentos e
+mantém o binding va_list e a reserva externa C; ainda não é autonomia
+do emissor. O limite interno da arena é superior ao documento CIR
+de 64 MiB. O efeito em desempenho não foi medido.
+
+Stage1 reconstruído do M9 real; 68 seletores anteriores e 5.497 PCs
+idênticos, 1.102 comparações diferenciais, oráculos diretos, runtime,
+composição, M4/M9, ownership e tokens raw passaram. O teste do adaptador
+cobre arena inline/temporária, truncamento, capacidade zero e falha
+do provedor sem vazamento. Graph 967.466 bytes (81.110 livres).
+Evidência: bootstrap/native-format-argument-arena.txt.
+
+Próxima frente: representar argumentos na origem como descritores
+tipados (eliminar va_list), integrar reserva/append ao dono V5 e
+materializar demais descritores CIR; depois substituir a orquestração
+de análise, emissão e validação. Permanecem os três imports C
+layout_freestanding_source, layout_process_cir, layout_validate_tokens;
+a ligação sem scopes.c ainda falha. Gate integral e reprodução
+independente pendentes; sem benchmarks.

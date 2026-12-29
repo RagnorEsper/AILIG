@@ -89,6 +89,10 @@ def check(reader, obj):
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_machine.c",
                         ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,"-o",root/"machine"],check=True)
         subprocess.run([root/"machine"],check=True,timeout=30)
+        subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",
+                        "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_format.c",
+                        root/"host.o",obj,"-Wl,--wrap=ailig_temp_resize","-o",root/"format"],check=True)
+        subprocess.run([root/"format"],check=True,timeout=15)
         for mode in ("1","2","3"):
             result=subprocess.run([root/"machine",mode],timeout=10)
             assert result.returncode == -signal.SIGILL, ("machine",mode,result.returncode)

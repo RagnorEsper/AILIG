@@ -1,0 +1,38 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 744184f356ce81a3e5d58b5870b41f2d8a1c2c1ce82fc889695c630ed4b4ee7b
+Prior stage1: c980118df9895bae48fc2eb9c50147ca14c7a64736ee3c27d7c03cc6222c3843
+
+152: 23 instructions, bounded prefix offsets and total for argument arena.
+153: 76 instructions, schedule interpretation, indexed spans, logical length,
+     fixed-grant clipping, percent escape, bounded MOVE_BYTES and terminator.
+Format args consumed once; same packed arena for the measure/write passes.
+Inline capacity 1024; larger arenas acquire/release temporary region.
+Six grants; no change to native VM ABI. C still binds the native variadic
+arguments, copies to arena and reserves the output. This is a migration of
+fragment coordination, not removal of a CLI import. One extra packing copy;
+performance not measured. Portable reference retained.
+
+PASS: 68 previous selectors, 5497 matching words/boundary PCs.
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph oracles, packed argument offsets, total
+      overflow, truncation/guard bytes, missing spans, invalid spans and
+      malformed schedule, measurement without destination.
+PASS: actual private format adapter, inline/owned arena, cap zero,
+      truncation, allocation failure and cleanup (test_format.c).
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: native runtime grants/lifetimes and ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: 094bf019b172523563044dba42fb02dcbffb46d1e48735f2d4d05f0f13dddf9c
+graph.ailig: 967466 bytes; 81110 bytes remain under 1 MiB.
+AUDIT: layout_freestanding_source, layout_process_cir and
+       layout_validate_tokens still required by actual link.
+Full gate and independent reproduction pending. No benchmarks.

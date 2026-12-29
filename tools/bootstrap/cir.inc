@@ -128,26 +128,30 @@ static int reserve_json(struct json_buf *b, size_t more, size_t *next) {
 static void emitv(struct json_buf *b,const char *fmt,va_list args) {
     if (b->error) return;
     va_list copy;
+    size_t next;
 #ifdef AILIG_NATIVE_TEMP
     struct format_schedule schedule;
+    struct format_arguments bound;
     if (!prepare_format(fmt,&schedule)) {b->error=-2;return;}
     va_copy(copy,args);
-    int n=render_scheduled(NULL,0,fmt,&schedule,copy);
+    int ok=bind_format(&schedule,copy,&bound);
+    va_end(copy);
+    if (!ok) {b->error=-2;return;}
+    int n=render_bound(NULL,0,fmt,&schedule,&bound);
+    if (n<0) {release_format(&bound);b->error=-2;return;}
+    if (!reserve_json(b,n,&next)) {release_format(&bound);return;}
+    int written=render_bound(b->data+b->len,(size_t)n+1,fmt,&schedule,&bound);
+    release_format(&bound);
 #else
     va_copy(copy,args);
     int n=render_args(NULL,0,fmt,copy);
-#endif
     va_end(copy);
     if (n<0) { b->error=-2; return; }
-    size_t next;
     if (!reserve_json(b,n,&next)) return;
     va_copy(copy,args);
-#ifdef AILIG_NATIVE_TEMP
-    int written=render_scheduled(b->data+b->len,(size_t)n+1,fmt,&schedule,copy);
-#else
     int written=render_args(b->data+b->len,(size_t)n+1,fmt,copy);
-#endif
     va_end(copy);
+#endif
     if (written!=n) { b->error=-2; return; }
     b->len=next;
 }

@@ -49,7 +49,7 @@ static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) 
    bank expansion, number grouping and clipping are word-machine plans. */
 static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch (action) {
-    case 24: case 111: case 145: case 146: case 148: case 149:
+    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153:
         return ailig_graph_main(action,a,b,c);
     case 335: case 343: case 367: case 527:
         return ailig_module_main(action,a,b);
@@ -58,17 +58,6 @@ static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
         return 0;
     default: return UINT64_MAX;
     }
-}
-
-static int write_part(char *dst,size_t cap,size_t *len,const char *s,size_t n) {
-    const struct ailig_word_region_v1 grants[]={{s,n,1,0},{dst,cap,1,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.initial={*len},.regions=grants,.region_count=3,
-        .fuel=64+(uint64_t)n,.program_action=149,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
-    if (got.status || !got.value || got.value>INT32_MAX+UINT64_C(1)) return 0;
-    *len=(size_t)got.value-1;
-    return 1;
 }
 
 static const char *native_text_bank(unsigned bank,unsigned id,char *dst,size_t cap) {
@@ -108,19 +97,34 @@ static size_t number_text(char bytes[24],uint64_t number,unsigned base,unsigned 
     return !got.status && got.value && got.value<=25 ? (size_t)got.value-1 : 0;
 }
 
-static int render_scheduled(char *dst,size_t cap,const char *fmt,
-                            const struct format_schedule *schedule,va_list args) {
-    size_t len=0;
+enum { NATIVE_ARGUMENT_MAX=NATIVE_FORMAT_MAX/2, NATIVE_ARGUMENT_INLINE=1024 };
+struct format_arguments {
+    uint64_t spans[2*NATIVE_ARGUMENT_MAX];
+    char inline_bytes[NATIVE_ARGUMENT_INLINE];
+    char *bytes;
+    size_t size,count;
+};
+static void release_format(struct format_arguments *bound) {
+    if (bound->bytes && bound->bytes!=bound->inline_bytes)
+        temp_release(bound->bytes,bound->size);
+    bound->bytes=NULL;
+}
+
+/* One pass over the platform va_list: bind actual pointers/lengths only.
+   AILIG chooses the packed offsets, total size, and output schedule. */
+static int bind_format(const struct format_schedule *schedule,va_list args,
+                       struct format_arguments *bound) {
+    const char *pieces[NATIVE_ARGUMENT_MAX];
+    uint64_t lengths[NATIVE_ARGUMENT_MAX];
+    char numbers[NATIVE_ARGUMENT_MAX][24];
+    size_t count=0;
+    bound->bytes=NULL;
     for (size_t i=0;i<schedule->used;i+=3) {
         uint64_t request=schedule->words[i];
-        if (!request) {
-            if (!write_part(dst,cap,&len,fmt+schedule->words[i+1],schedule->words[i+2])) return -1;
-            continue;
-        }
+        if (!request || ((request>>8)&255)==1) continue;
+        if (count==NATIVE_ARGUMENT_MAX) return 0;
         unsigned kind=(request>>8)&255;
-        if (kind==1) {
-            if (!write_part(dst,cap,&len,"%",1)) return -1;
-        } else if (kind==2 || kind==3) {
+        if (kind==2 || kind==3) {
             int limit=kind==3?va_arg(args,int):-1;
             const char *s=va_arg(args,const char *);
             size_t n;
@@ -129,22 +133,56 @@ static int render_scheduled(char *dst,size_t cap,const char *fmt,
                 const char *end=limit ? memchr(s,0,(size_t)limit) : s;
                 n=end ? (size_t)(end-s) : (size_t)limit;
             }
-            if (!write_part(dst,cap,&len,s,n)) return -1;
+            pieces[count]=s;lengths[count]=n;
         } else if (kind==4 || kind==5) {
             uint64_t number=kind==5?va_arg(args,unsigned long long):va_arg(args,unsigned);
-            char bytes[24];
-            size_t n=number_text(bytes,number,(request>>16)&255,(unsigned)(request>>24));
-            if (!n || !write_part(dst,cap,&len,bytes,n)) return -1;
-        } else return -1;
+            size_t n=number_text(numbers[count],number,(request>>16)&255,(unsigned)(request>>24));
+            if (!n) return 0;
+            pieces[count]=numbers[count];lengths[count]=n;
+        } else return 0;
+        count++;
     }
-    if (cap) dst[len<cap?len:cap-1]=0;
-    return (int)len;
+    const struct ailig_word_region_v1 grants[]={{lengths,count,8,0},
+        {bound->spans,count*2,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        .fuel=64+32*(uint64_t)count,.program_action=152,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    if (got.status || !got.value || got.value>134217729) return 0;
+    bound->count=count;bound->size=(size_t)got.value-1;
+    bound->bytes=bound->size<=sizeof bound->inline_bytes ? bound->inline_bytes :
+        temp_resize(NULL,0,bound->size);
+    if (!bound->bytes) return 0;
+    for (size_t i=0;i<count;i++) {
+        size_t at=bound->spans[2*i],n=bound->spans[2*i+1];
+        if (n!=lengths[i] || at>bound->size || n>bound->size-at) {
+            release_format(bound);return 0;
+        }
+        if (n) memcpy(bound->bytes+at,pieces[i],n);
+    }
+    return 1;
+}
+
+static int render_bound(char *dst,size_t cap,const char *fmt,
+                        const struct format_schedule *schedule,const struct format_arguments *bound) {
+    const struct ailig_word_region_v1 grants[]={{schedule->words,schedule->used,8,0},
+        {fmt,strlen(fmt),1,0},{bound->bytes,bound->size,1,0},{bound->spans,bound->count*2,8,0},
+        {dst,cap,1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
+        .fuel=128+48*(uint64_t)schedule->used+(uint64_t)cap,.program_action=153,.step=format_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
+    if (got.status || !got.value || got.value>INT32_MAX+UINT64_C(1)) return -1;
+    return (int)(got.value-1);
 }
 
 static int render_args(char *dst,size_t cap,const char *fmt,va_list args) {
     struct format_schedule schedule;
-    if (!prepare_format(fmt,&schedule)) return -1;
-    return render_scheduled(dst,cap,fmt,&schedule,args);
+    struct format_arguments bound;
+    if (!prepare_format(fmt,&schedule) || !bind_format(&schedule,args,&bound)) return -1;
+    int result=render_bound(dst,cap,fmt,&schedule,&bound);
+    release_format(&bound);
+    return result;
 }
 
 static int render(char *dst,size_t cap,const char *fmt,...) {

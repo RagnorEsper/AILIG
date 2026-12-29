@@ -1965,6 +1965,59 @@ def format_append_plan():
     return p
 
 
+def format_bind_plan():
+    # Region 0: exact argument lengths; 1: packed [offset,length] spans.
+    p=Plan()
+    count,i,total,n,cap,limit,remain,j,z,tmp,*_=range(16)
+    p.count(count,0);p.count(cap,1);p.add(tmp,count,count)
+    p.set(z,0);p.ne(cap,tmp,"bad");p.set(limit,134217728)
+    p.set(i,0);p.set(j,0);p.set(total,0)
+    p.mark("loop");p.eq(i,count,"done");p.read(n,i,0)
+    p.sub(remain,limit,total);p.lt(remain,n,"bad")
+    p.write(j,total,1);p.inc(j,j);p.write(j,n,1);p.inc(j,j)
+    p.add(total,total,n);p.inc(i,i);p.jmp("loop")
+    p.mark("done");p.inc(total,total);p.halt(total)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def format_join_plan():
+    # Grants: schedule, format, packed argument bytes, [offset,length]
+    # spans, fixed output, dummy owner. Return logical length+1.
+    p=Plan()
+    end,i,j,length,cap,request,kind,at,n,bound,copy,tmp,z,one,limit,remain=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,2147483647)
+    p.count(end,0);p.count(cap,4);p.set(i,0);p.set(j,0);p.set(length,0)
+    p.mark("loop");p.eq(i,end,"finish");p.sub(tmp,end,i);p.set(kind,3);p.lt(tmp,kind,"bad")
+    p.read(request,i,0);p.inc(i,i);p.eq(request,z,"literal")
+    p.shr(kind,request,8);p.mask(kind,kind,255);p.eq(kind,z,"bad")
+    p.set(tmp,5);p.lt(tmp,kind,"bad");p.inc(i,i,2);p.eq(kind,one,"percent")
+    p.count(bound,3);p.sub(tmp,bound,j);p.set(kind,2);p.lt(tmp,kind,"bad")
+    p.read(at,j,3);p.inc(j,j);p.read(n,j,3);p.inc(j,j)
+    p.count(bound,2);p.jmp("span")
+    p.mark("literal");p.read(at,i,0);p.inc(i,i);p.read(n,i,0);p.inc(i,i)
+    p.count(bound,1);p.set(kind,0)
+    p.mark("span");p.lt(bound,at,"bad");p.sub(tmp,bound,at);p.lt(tmp,n,"bad")
+    p.jmp("clip")
+    p.mark("percent");p.set(n,1)
+    p.mark("clip");p.sub(remain,limit,length);p.lt(remain,n,"bad")
+    p.eq(cap,z,"advance");p.inc(remain,cap,-1);p.lt(length,remain,"available");p.jmp("advance")
+    p.mark("available");p.sub(remain,remain,length);p.mov(copy,n)
+    p.lt(remain,copy,"truncate");p.jmp("copy")
+    p.mark("truncate");p.mov(copy,remain)
+    p.mark("copy");p.eq(copy,z,"advance");p.eq(kind,z,"copy_literal");p.eq(kind,one,"copy_percent")
+    p.op(24,a=at,b=length,c=copy,imm=0x42);p.jmp("advance")
+    p.mark("copy_literal");p.op(24,a=at,b=length,c=copy,imm=0x41);p.jmp("advance")
+    p.mark("copy_percent");p.set(tmp,37);p.write(length,tmp,4)
+    p.mark("advance");p.add(length,length,n);p.jmp("loop")
+    p.mark("finish");p.count(tmp,3);p.ne(j,tmp,"bad");p.eq(cap,z,"done")
+    p.inc(remain,cap,-1);p.lt(length,remain,"terminate_short");p.write(remain,z,4);p.jmp("done")
+    p.mark("terminate_short");p.write(length,z,4)
+    p.mark("done");p.inc(length,length);p.halt(length)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def record_cir_fields_plan():
     # Exact canonical record field-object shape: nine packed nodes.
     # Region 0 nodes, 1 text arena, 2 writable layout, 3 empty owner.
@@ -2058,6 +2111,8 @@ def main():
                              ("fieldplan",fields(),"fn fillplan("),
                              ("flowplan",flow_plan(),"fn frameadvance("),
                              ("formatappendplan",format_append_plan(),"fn frameadvance("),
+                             ("formatbindplan",format_bind_plan(),"# BEGIN GENERATED FORMATSCHEDULEPLAN"),
+                             ("formatjoinplan",format_join_plan(),"# BEGIN GENERATED FORMATSCHEDULEPLAN"),
                              ("formatscheduleplan",format_schedule_plan(),"fn frameadvance("),
                              ("identifierplan",identifier_plan(),"# BEGIN GENERATED INSERTPLAN"),
                              ("insertplan",insertion(),"# BEGIN GENERATED JSON PLAN"),
