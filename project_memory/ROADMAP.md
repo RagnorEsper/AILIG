@@ -1174,15 +1174,26 @@ Stage1 M9 real, 72 seletores anteriores/5.749 PCs idênticos,
 1.102 comparações diferenciais, oráculos de span/limite, literais
 u32/u64/bool/overflow e hash, runtime, composição, M4/M9, ownership
 e tokens raw aprovados. Evidência: bootstrap/native-cir-array-projection.txt.
-Graph 1.014.605 bytes, restam 33.971 sob o contrato de 1 MiB.
-Sem benchmarks; gate integral e reprodução independente pendentes.
+O graph monolítico tinha 1.014.605 bytes, apenas 33.971 livres sob 1 MiB.
 
-Próxima frente: antes de ampliar substancialmente as ações, particionar
-seletores em módulos AILIG menores, manter ids/PCs e comparar todos
-os words e PCs de fronteira; integrar ao M9 pin, rebuild, inventário
-e ligação real. Não aumentar o limite de fonte como atalho. Em seguida
-materializar descritores de operação/terminador, catálogo de tipos e
-orquestrar validação/emissão sob efeitos tipados. C ainda seleciona
-subárvores, vincula grants e executa coordenação superior. A ligação
-sem scopes.c confirma os três imports layout_freestanding_source,
+### M10 — partição estrutural dos seletores (28/12/2026)
+
+Partição concluída em graph (127.720 bytes), graphplans (425.116) e
+layoutplans (460.567). O maior módulo tem 588.009 bytes livres; o
+limite de 1 MiB permanece. O registro explícito preserva os 75 IDs e
+5.616 words gerados; auditoria comparou 5.916 PCs (incluindo fronteiras)
+e 435 rotas de núcleo, lacunas, IDs altos e partições disjuntas.
+O símbolo ailig_graph_main continua com o mesmo ABI, roteado por uma
+tabela estática de bytes e tail jumps; o núcleo exporta ailig_graph_core.
+O dispatcher é Assembly gerado, sem introduzir lógica C nem alterar o
+contrato da VM. O registrador de módulos, o pin M9, a seed de desenvolvimento
+e o rebuild já incluem os oito componentes. Seed M9 e seed de desenvolvimento
+produziram objetos idênticos; o primeiro stage2 reproduziu o ELF stage1.
+Evidência: bootstrap/native-selector-partition.txt.
+
+Próxima frente: materializar descritores de operação/terminador, catálogo
+de tipos e orquestrar validação/emissão sob efeitos tipados. C ainda
+seleciona subárvores, vincula grants e executa coordenação superior.
+A ligação sem scopes.c confirma os três imports layout_freestanding_source,
 layout_process_cir e layout_validate_tokens; nenhum fechado.
+Sem benchmarks. Reprodução independente por terceiros ainda pendente.

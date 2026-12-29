@@ -5,7 +5,7 @@ struct bootstrap_export {
     unsigned argc,optional;
 };
 
-enum { AMD64_EXPORTS=12 };
+enum { AMD64_EXPORTS=14 };
 static int export_amd64(unsigned index,struct bootstrap_export *e) {
     if (index>=AMD64_EXPORTS) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -22,9 +22,10 @@ static int export_amd64(unsigned index,struct bootstrap_export *e) {
 #else
     static const struct bootstrap_export exports[]={
         {"lexeme","scan",3,0}, {"declaration","signature",3,0}, {"declaration","body",5,0},
-        {"value","main",4,0}, {"flow","main",4,0}, {"graph","main",4,0}, {"module","main",3,0},
+        {"value","main",4,0}, {"flow","main",4,0}, {"graph","core",4,0}, {"module","main",3,0},
         {"module","shafeed",2,1}, {"module","shapermute",3,1}, {"module","sharound",5,1},
-        {"module","shaschedule",2,1}, {"module","normalizebyte",2,1}
+        {"module","shaschedule",2,1}, {"module","normalizebyte",2,1},
+        {"graphplans","main",4,0}, {"layoutplans","main",4,0}
     };
     *e=exports[index];
 #endif

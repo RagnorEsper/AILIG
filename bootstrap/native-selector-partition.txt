@@ -1,0 +1,28 @@
+M10 — structural partition of generated selectors (2026-12-28)
+Baseline published commit c610cf8466766b794409a19eafa7a5d76f05da59.
+Source ceiling remains 1,048,576 bytes per module.
+  graph.ailig:       127720 bytes (manual core)
+  graphplans.ailig:  425116 bytes (generated actions below 100)
+  layoutplans.ailig: 460567 bytes (generated actions >=100)
+Prior monolithic graph: 1014605 bytes. Largest new module: 588009 bytes headroom.
+Registry explicitly assigns existing action IDs to the two generated modules.
+The generated ASM dispatcher uses a bounded byte table and tail jumps while
+preserving ailig_graph_main ABI and core fallback for unassigned IDs.
+No new C machine logic, source ceiling increase, or runtime VM ABI change.
+
+Evidence from pinned M9 build and validation:
+- 75 generated selectors, 5616 instruction words, 5916 word/boundary PCs
+  matched; 435 core/hole/high-ID and wrong-shard routing cases passed.
+- Development seed and pinned M9 objects identical; portable scope library passed.
+- First native stage2 ELF identical to stage1:
+  e91b98e57ebd1398d514f2bae4b827428e813920a4234044a24fb6f8b3f67511.
+- Eight canonical modules passed; cycle rejected.
+- 220 CLI comparisons; 252 mutations (249 rejected);
+  630 normalization/termination comparisons (378 rejections).
+- Native runtime, typed format, composition, memory M4 and records M9 passed.
+- Raw tokenizer: 12 identical streams/statuses without imports.
+- Ownership failure paths: token layout 175, owned output 99,
+  borrowed output 91 allocation failures checked.
+- Link without scopes.c still has layout_freestanding_source,
+  layout_process_cir, layout_validate_tokens: no host import is closed here.
+- No performance benchmarks. Independent third-party reproduction pending.

@@ -191,24 +191,9 @@ def render(code,labels,name,start,end):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check",action="store_true")
-    args=parser.parse_args()
-    path=ROOT/"bootstrap/graph.ailig"
-    source=path.read_text()
-    generated=generate()
-    if START in source:
-        first,rest=source.split(START,1)
-        _,last=rest.split(END,1)
-    else:
-        first,last=source.split("fn logicaland(",1)
-        last="fn logicaland("+last
-    result=first+generated+last
-    if args.check:
-        if result!=source:
-            raise SystemExit("JSON plan is stale")
-    else:
-        path.write_text(result)
+    # JSON and index selectors share the same registry and shard generator.
+    from generate_index_plans import main as generate_modules
+    generate_modules()
 
-if __name__=="__main__":
-    main()
+
+if __name__=="__main__": main()

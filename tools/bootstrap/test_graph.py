@@ -22,7 +22,8 @@ class GraphTests(unittest.TestCase, driver.Graph):
         for target, name in [(cls.flow, "flow"), (cls, "graph")]:
             target.path = cls.reader.path / name
             target.path.mkdir()
-            target.artifact = compile_both(target.path, (ROOT / f"bootstrap/{name}.ailig").read_text())
+            target.artifact = compile_both(target.path, (ROOT / f"bootstrap/{name}.ailig").read_text(),
+                                           entrypoint="core" if name=="graph" else "main")
 
     def step(self, *args):
         out = execute_both(self.path, self.artifact, list(args))

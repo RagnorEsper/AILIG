@@ -14,7 +14,7 @@ import zipfile
 DIGEST = "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439"
 EXPORTS = {
     "lexeme": ("scan",), "declaration": ("body", "signature"),
-    "value": ("main",), "flow": ("main",), "graph": ("main",), "module": ("main", "normalizebyte", "shafeed", "shapermute", "sharound", "shaschedule"),
+    "value": ("main",), "flow": ("main",), "graph": ("core",), "graphplans": ("main",), "layoutplans": ("main",), "module": ("main", "normalizebyte", "shafeed", "shapermute", "sharound", "shaschedule"),
 }
 
 
@@ -54,6 +54,11 @@ def prepare(package, out):
                                              terminal_traps=True))
             (out / f"{name}.s").write_bytes(("\n".join(lines) + "\n").encode())
             (out / f"{name}.json").write_bytes(canonical_bytes(linked))
+        # The generated assembly bridge only binds stable selector IDs.
+        dispatch_path = "tools/bootstrap/graph_dispatch.S"
+        dispatch = (root / dispatch_path).read_bytes()
+        hashes.append(f"{hashlib.sha256(dispatch).hexdigest()}  {dispatch_path}\n")
+        (out / "graph_dispatch.s").write_bytes(dispatch)
         # These are compiled by the temporary reader, not the M9 package.
         for name in ("slot_read", "slot_write", "cell_read", "cell_write", "cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy", "cell_replace", "cell_start", "cell_mark", "word_read", "word_read8", "span_read", "span_write"):
             path = f"bootstrap/storage/{name}.ailig"
