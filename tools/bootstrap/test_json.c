@@ -949,6 +949,87 @@ static int object_array_projections(void) {
     return 1;
 }
 
+static int collective_recipe_projections(void) {
+    struct cir_check c={0};
+    char hashes[3][65];
+    for (unsigned t=0;t<3;t++) { memset(hashes[t],'a'+t,64);hashes[t][64]=0;c.hash[t+1]=hashes[t]; }
+    unsigned checked=0,terms=0;
+    for (unsigned variant=0;variant<10;variant++) {
+        unsigned count=variant==0?0:variant==1?128:3;
+        char *raw=malloc(65536),*strings=malloc(65536);
+        if (!raw || !strings) exit(2);
+        size_t n=0;raw[n++]='[';
+        for (unsigned i=0;i<count;i++) {
+            unsigned k=i%3,arity=k==0?2:k==1?1:2;
+            const char *family=k==0?"call.pure":k==1?"const.u64":"u64.add.wrapping";
+            const char *inputs=arity==1?"[0]":"[0,1]";
+            const char *effects=variant==2 && i==1?"[0]":"[]";
+            const char *name=variant==3 && i==1?"9bad":"result";
+            const char *port=variant==4 && i==1?"wrong":"value";
+            const char *hash=variant==5 && i==1?hashes[0]+1:hashes[2];
+            if (variant==6 && i==1) inputs="[]";
+            if (variant==7 && i==1) family="call.pure";
+            const char *field=variant==8 && i==1?"outputz":"outputs";
+            if (k==0)
+                n+=(size_t)snprintf(raw+n,65536-n,"%s{\"callee\":\"f\",\"effects\":%s,\"id\":\"%s\",\"inputs\":%s,\"op\":\"%s\",\"%s\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"}]}",i?",":"",effects,name,inputs,family,field,port,hash);
+            else
+                n+=(size_t)snprintf(raw+n,65536-n,"%s{\"effects\":%s,\"id\":\"%s\",\"inputs\":%s,\"op\":\"%s\",\"%s\":[{\"name\":\"%s\",\"type_sha256\":\"%s\"}]}",i?",":"",effects,name,inputs,family,field,port,hash);
+        }
+        raw[n++]=']';raw[n]=0;memcpy(strings,raw,n+1);
+        struct cj_parser parser={.src=raw,.size=n,.strings=strings};
+        if (!cj_parse(&parser,0) || parser.pos!=n) return 0;
+        if (variant==9) c.hash[T_U64]=NULL;
+        struct cir_recipe_index idx={0};
+        int valid=variant<2,got=cir_recipe_open(&c,&idx,parser.nodes,0,T_U64);
+        if (got!=valid) { fprintf(stderr,"collective operation variant=%u expected=%d got=%d\n",variant,valid,got);return 0; }
+        if (got) {
+            size_t i=0;
+            for (node item=parser.nodes+1;item<cj_end(parser.nodes);item=cj_next(item,cj_end(parser.nodes)),++i) {
+                struct cir_op_view ref,view=recipe_operation_at(&idx,i);
+                if (!project_operation(item,&ref) || ref.inputs!=view.inputs || ref.outputs!=view.outputs ||
+                    ref.effects!=view.effects || ref.schema!=view.schema || strcmp(ref.id,view.id) ||
+                    strcmp(ref.op,view.op) || strcmp(ref.callee,view.callee)) return 0;
+                unsigned family=cir_operation(ref.op),argc=cj_count(ref.inputs);
+                if (idx.plans[3*i]!=ailig_module_main(799,family,argc)>>8 ||
+                    idx.plans[3*i+1]!=ailig_module_main(775,family,argc) ||
+                    idx.plans[3*i+2]!=T_U64) return 0;
+            }
+            cir_recipe_close(&idx);
+        }
+        c.hash[T_U64]=hashes[2];checked++;
+        cj_release_nodes(&parser);free(raw);free(strings);
+    }
+    const char *examples[]={
+        "{\"kind\":\"return\",\"value\":0}",
+        "{\"arguments\":[],\"kind\":\"jump\",\"target\":\"a\"}",
+        "{\"condition\":0,\"false_arguments\":[],\"false_target\":\"a\",\"kind\":\"branch\",\"true_arguments\":[],\"true_target\":\"ab\"}",
+        "{\"condition\":0,\"false_arguments\":[],\"false_target\":\"a\",\"kind\":\"branch\",\"true_arguments\":[],\"true_target\":\"a\"}",
+        "{\"kind\":\"jump\",\"value\":0}",
+        "{\"kind\":\"retur\",\"value\":0}",
+        "{\"kind\":\"return\",\"valuex\":0}"
+    };
+    for (unsigned v=0;v<sizeof examples/sizeof *examples;v++) {
+        char strings[512];size_t n=strlen(examples[v]);memcpy(strings,examples[v],n+1);
+        struct cj_parser parser={.src=examples[v],.size=n,.strings=strings};
+        if (!cj_parse(&parser,0) || parser.pos!=n) return 0;
+        struct cir_recipe_index idx={0};
+        int got=cir_recipe_open(&c,&idx,parser.nodes,1,T_U64);
+        if (got!=(v<3)) { fprintf(stderr,"collective terminator variant=%u got=%d\n",v,got);return 0; }
+        if (got) {
+            struct cir_term_view ref,t=recipe_terminator_at(&idx);
+            if (!project_terminator(parser.nodes,&ref) || t.schema!=ref.schema || strcmp(t.kind,ref.kind) ||
+                t.value!=ref.value || t.condition!=ref.condition || t.yes_args!=ref.yes_args || t.no_args!=ref.no_args) return 0;
+            unsigned family=cir_terminator(ref.kind);
+            if (idx.plans[0]!=ailig_module_main(807,family,T_U64)>>8 ||
+                idx.plans[1]!=ailig_module_main(751,family,0)) return 0;
+            cir_recipe_close(&idx);
+        }
+        terms++;cj_release_nodes(&parser);
+    }
+    printf("CIR collective recipes: %u operation arrays, %u terminator cases\n",checked,terms);
+    return 1;
+}
+
 static int interface_decisions(void) {
     const uint64_t plans[]={0,1,2,258,0};
     for (unsigned i=0;i<sizeof plans/sizeof *plans;i++)
@@ -1170,7 +1251,7 @@ int main(int argc, char **argv) {
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
-    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
+    if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }
     if (!aggregate_serialization()) { fputs("invalid aggregate serialization plans\n",stderr); return 1; }
     if (!serialization_plans()) { fputs("invalid serialization plans\n",stderr); return 1; }

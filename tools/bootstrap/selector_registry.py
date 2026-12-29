@@ -89,6 +89,8 @@ SELECTORS = {
     169: "cirobjectarrayplan",
     170: "cirblockframeplan",
     171: "cirexportsplan",
+    172: "cirmixedreciperows",
+    173: "cirrecipepreflight",
 }
 
 SHARDS = ("graphplans", "layoutplans")

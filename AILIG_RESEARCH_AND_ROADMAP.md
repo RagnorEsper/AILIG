@@ -1275,12 +1275,29 @@ dos fontes em diretório isolado, confirmam o manifesto SHA-256
 antes/depois da cópia e executam ali. Teste de isolamento passou;
 o novo gate isolado fez stage1 idêntico. Dois runs completos pendentes.
 
-Próxima frente: migrar o catálogo e despacho de efeitos semânticos
-de operações/terminadores e publicação superior para planos tipados;
-não substituir apenas o nome das funções C. A ligação sem scopes.c
-continua exigindo layout_freestanding_source, layout_process_cir e
-layout_validate_tokens; nenhum import fechado.
-Sem benchmarks. Reprodução independente por terceiros ainda pendente.
+## M10 — receitas coletivas de operações e terminadores (29/12/2026)
+
+A ação 172 projeta coletivamente arrays mistos de operações e
+terminadores CIR em linhas de offsets relativos com esquema exato;
+173 verifica campos, identificadores, vazio de efeitos, tipo de
+resultado e coerência do esquema com a receita, produzindo receitas
+semântica e AMD64 e tag de resultado. Validação e emissão usam esse
+mesmo pipeline; o caminho C portátil permanece oráculo independente.
+Os efeitos semânticos são executados na ordem original.
+17 casos diretos por modo, 87 seletores/7.179 PCs e 453 rotas
+preservados; 130 comparações CLI e 32 rejeições re-seladas,
+runtime, composição, M4/M9 e falhas de alocação passaram.
+Layoutplans 719.182 bytes, 329.394 livres. M9 fixado, stage1
+isolado idêntico ao dev; oito módulos aceitos e ciclo rejeitado.
+Evidência: bootstrap/native-cir-collective-recipes.txt.
+
+Próxima frente: efeitos semânticos dependentes de escopos mutáveis
+(operandos, literais, publicação de símbolos e arestas), com efeitos
+tipados retomáveis sob grants, sem callbacks de ponteiro bruto.
+A ligação sem scopes.c continua exigindo layout_freestanding_source,
+layout_process_cir e layout_validate_tokens; nenhum import fechado.
+Gate isolado integral de dois runs e reprodução independente por
+terceiros pendentes. Sem benchmarks.
 
 Não declarar imports zero antes da ligação sem scopes.c.
 Sem novas medições de desempenho durante a migração M10; a otimização profunda

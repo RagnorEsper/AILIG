@@ -198,12 +198,10 @@ static void render_amd64(struct json_buf *out, struct frame_amd64 *f,
 }
 
 static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
-                            struct records *functions, node v, unsigned dest) {
-    struct cir_op_view d;
-    if (!project_operation(v,&d)) { out->error=-1; return; }
+                            struct records *functions,struct cir_op_view d,unsigned dest,
+                            uint64_t program,unsigned result_type) {
     const char *op=d.op,*id=d.id;
     node inputs=d.inputs,first=inputs+1;
-    uint64_t program=ailig_module_main(775,cir_operation(op),cj_count(inputs));
     if (program==UINT64_MAX) { out->error=-1; return; }
     for (;program && !out->error;program>>=8) {
         switch (program&255) {
@@ -222,7 +220,7 @@ static void operation_amd64(struct json_buf *out, struct frame_amd64 *f,
         case 66: {
             node second=cj_count(inputs)==2 ? cj_end(first) : NULL;
             uint64_t plan=scalar_operation(op,port_type(f->check,first),
-                second ? port_type(f->check,second) : 0,port_type(f->check,d.outputs+1));
+                second ? port_type(f->check,second) : 0,result_type);
             render_amd64(out,f,plan,second ? slot_amd64(f,second) : 0);
             break;
         }
@@ -259,7 +257,7 @@ static void edge_amd64(struct json_buf *out, struct frame_amd64 *f, const char *
 }
 
 static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
-                        struct records *functions, struct cir_projection fields, unsigned index) {
+                        struct records *functions, struct cir_projection fields, unsigned index,unsigned result) {
     node params=project_at(&fields,2),ops=project_at(&fields,1);
     unsigned offset=ailig_cell32_read(f->base+index,0);
     size_t count=cj_count(params);
@@ -271,15 +269,22 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     if (bound!=1) { out->error=bound; return; }
     emit_amd64(out,26,f->symbol,index);
     if (!advance_amd64(out,&offset,count)) return;
-    for (node op=ops+1;op<cj_end(ops) && !out->error;op=cj_next(op,cj_end(ops))) {
-        operation_amd64(out,f,functions,op,offset);
-        if (!advance_amd64(out,&offset,1)) return;
+    struct cir_recipe_index recipes={0};
+    int opened=cir_recipe_open(f->check,&recipes,ops,0,result);
+    if (opened!=1) { out->error=opened==-2?-2:-1;return; }
+    for (size_t i=0;i<recipes.count && !out->error;i++) {
+        const uint64_t *r=recipes.plans+3*i;
+        operation_amd64(out,f,functions,recipe_operation_at(&recipes,i),offset,r[1],(unsigned)r[2]);
+        if (!advance_amd64(out,&offset,1)) break;
     }
+    cir_recipe_close(&recipes);
     if (out->error) return;
     node end=project_at(&fields,3);
-    struct cir_term_view d;
-    if (!project_terminator(end,&d)) { out->error=-1; return; }
-    uint64_t program=ailig_module_main(751,cir_terminator(d.kind),0);
+    opened=cir_recipe_open(f->check,&recipes,end,1,result);
+    if (opened!=1) { out->error=opened==-2?-2:-1;return; }
+    struct cir_term_view d=recipe_terminator_at(&recipes);
+    uint64_t program=recipes.plans[1];
+    cir_recipe_close(&recipes);
     if (program==UINT64_MAX) { out->error=-1; return; }
     for (;program && !out->error;program>>=8) {
         switch (program&255) {
@@ -362,7 +367,8 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
     unsigned frame = (unsigned)size;
     if (exported) emit_amd64(out,31,exported,exported,exported);
     emit_amd64(out,32,f.symbol,frame);
-    unsigned argc=signature_at(&functions->items[id]).count;
+    struct signature_view signature=signature_at(&functions->items[id]);
+    unsigned argc=signature.count;
     unsigned dst=ailig_cell32_read(f.base+first,0);
     for (i=0;i<argc;i++) {
         uint64_t place=ailig_module_main(767,frame,i);
@@ -382,7 +388,7 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
         f.args = scope_new();
         f.values = scope_new();
         if (!f.args || !f.values) out->error = -2;
-        else block_amd64(out,&f,functions,cir_index_row(&idx,i),i);
+        else block_amd64(out,&f,functions,cir_index_row(&idx,i),i,(unsigned)signature.result);
         scope_free(f.args);
         scope_free(f.values);
     }

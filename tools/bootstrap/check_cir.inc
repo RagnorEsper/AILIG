@@ -496,10 +496,10 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 43: case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 151: case 191: case 743: case 759: case 855: return ailig_module_main(action,a,b);
+    case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -625,7 +625,7 @@ static uint64_t cir_label(const char *name) {
 #endif
 }
 
-static unsigned cir_operation(const char *op) {
+static inline unsigned cir_operation(const char *op) {
 #ifdef AILIG_NATIVE_TEMP
     return (unsigned)cir_name_class(0,op,NULL);
 #else
@@ -635,7 +635,7 @@ static unsigned cir_operation(const char *op) {
 #endif
 }
 
-static unsigned cir_terminator(const char *kind) {
+static inline unsigned cir_terminator(const char *kind) {
 #ifdef AILIG_NATIVE_TEMP
     return (unsigned)cir_name_class(1,kind,NULL);
 #else
@@ -647,7 +647,7 @@ static unsigned cir_terminator(const char *kind) {
    lowering. The schema choice is checked again against the opcode
    recipe; shape alone never determines semantics. */
 struct cir_op_view { node inputs,outputs,effects; const char *op,*id,*callee; unsigned schema; };
-static int project_operation(node v,struct cir_op_view *out) {
+static inline int project_operation(node v,struct cir_op_view *out) {
     if (!v) return 0;
     unsigned call=cj_count(v)==6;
     struct cir_projection p;
@@ -663,7 +663,7 @@ struct cir_term_view {
     const char *kind,*yes,*no; node value,condition,yes_args,no_args;
     unsigned schema;
 };
-static int project_terminator(node v,struct cir_term_view *out) {
+static inline int project_terminator(node v,struct cir_term_view *out) {
     if (!v) return 0;
     struct cir_projection p;
     *out=(struct cir_term_view){0};
@@ -1108,19 +1108,123 @@ static int check_args(struct cir_check *c, node args, struct records *table,
     return rc == 0;
 }
 
-static int check_op(struct cir_check *c, node v, const char *fn) {
-    struct cir_op_view d;
-    if (!project_operation(v,&d)) return 0;
+/* Collective operation/terminator projection and semantic/lowering recipes.
+   Native rows contain checked relative indexes; the portable path computes
+   them independently. Semantic effects still execute in source order. */
+struct cir_recipe_index {
+    node root;
+    size_t count;
+    uint64_t *rows,*plans;
+};
+static void cir_recipe_close(struct cir_recipe_index *idx) {
+    temp_release(idx->rows,8*idx->count*sizeof(uint64_t));
+    temp_release(idx->plans,3*idx->count*sizeof(uint64_t));
+    *idx=(struct cir_recipe_index){0};
+}
+static const char *recipe_text(node v) {
+    const char *s=cj_text(v);return s?s:"";
+}
+static struct cir_op_view recipe_operation_at(const struct cir_recipe_index *idx,size_t i) {
+    const uint64_t *r=idx->rows+8*i;
+    node root=idx->root;
+    unsigned call=r[1]==6;
+    return (struct cir_op_view){.inputs=root+r[4+call],.outputs=root+r[6+call],
+        .effects=root+r[2+call],.op=recipe_text(root+r[5+call]),
+        .id=recipe_text(root+r[3+call]),.callee=call?recipe_text(root+r[2]):"",
+        .schema=call?VS_CALL:VS_OPERATION};
+}
+static struct cir_term_view recipe_terminator_at(const struct cir_recipe_index *idx) {
+    const uint64_t *r=idx->rows;
+    node root=idx->root;
+    struct cir_term_view t={0};
+    switch (r[1]) {
+    case 2: t.schema=VS_RETURN;t.kind=recipe_text(root+r[2]);t.value=root+r[3];break;
+    case 3: t.schema=VS_JUMP;t.kind=recipe_text(root+r[3]);t.yes_args=root+r[2];t.yes=recipe_text(root+r[4]);break;
+    case 6: t.schema=VS_BRANCH;t.kind=recipe_text(root+r[5]);t.condition=root+r[2];
+        t.no_args=root+r[3];t.no=recipe_text(root+r[4]);t.yes_args=root+r[6];t.yes=recipe_text(root+r[7]);break;
+    default: break;
+    }
+    return t;
+}
+static int cir_recipe_open(const struct cir_check *c,struct cir_recipe_index *idx,node v,
+                           unsigned mode,unsigned result) {
+    if (!v || mode>1 || (!mode && !array_node(v))) return 0;
+    size_t count=mode?1:cj_count(v);
+    *idx=(struct cir_recipe_index){.root=v,.count=count};
+    idx->rows=count?table_new(8*count,sizeof(uint64_t)):NULL;
+    idx->plans=count?table_new(3*count,sizeof(uint64_t)):NULL;
+    if (count && (!idx->rows || !idx->plans)) { cir_recipe_close(idx);return -2; }
+#ifdef AILIG_NATIVE_TEMP
+    if (!v->ordinal || !cj_span(v)) goto bad;
+    const struct cj_context *ctx=cj_context(v);
+    char schemas[5][VS_CAP]={{0}};
+    const unsigned ids[]={VS_OPERATION,VS_CALL,VS_RETURN,VS_JUMP,VS_BRANCH};
+    for (unsigned i=0;i<5;i++) if (!validation_string(ids[i],schemas[i])) goto bad;
+    unsigned char hashes[3][64]={{0}};
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes[i],c->hash[i+1],64);
+    const struct ailig_word_region_v1 grants[]={{v,3*(size_t)cj_span(v),8,0},
+        {ctx->strings,ctx->size,1,0},{schemas,sizeof schemas,1,0},{idx->rows,8*count,8,1},
+        {ctx->src,ctx->size,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mode,count},.regions=grants,.region_count=6,
+        .fuel=128+4096*(uint64_t)count,.program_action=172,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    if (got.status || got.value!=1) goto bad;
+    const struct ailig_word_region_v1 regions[]={{idx->rows,8*count,8,0},{v,3*(size_t)cj_span(v),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{hashes,sizeof hashes,1,0},
+        {idx->plans,3*count,8,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 preflight={.initial={mode,count,result},.regions=regions,.region_count=7,
+        .fuel=128+4096*(uint64_t)count,.program_action=173,.step=cir_name_step};
+    got=ailig_word_machine_v3(&preflight,64,ailig_temp_resize,&unused,6);
+    if (got.status || got.value!=1) goto bad;
+#else
+    node item=mode?v:v+1;
+    for (size_t i=0;i<count;i++) {
+        unsigned width=cj_count(item),schema;
+        if (!mode) schema=width==6?VS_CALL:VS_OPERATION;
+        else if (width==2) schema=VS_RETURN;
+        else if (width==3) schema=VS_JUMP;
+        else if (width==6) schema=VS_BRANCH;
+        else goto bad;
+        struct cir_projection p;
+        if ((!mode && width!=5 && width!=6) || !project_shape(item,schema,width,&p)) goto bad;
+        uint64_t *r=idx->rows+8*i,*d=idx->plans+3*i;
+        r[0]=(uint64_t)(item-v);r[1]=width;
+        for (unsigned j=0;j<6;j++) r[2+j]=j<width?(uint64_t)(project_at(&p,j)-v):0;
+        if (!mode) {
+            struct cir_op_view op;
+            if (!project_operation(item,&op)) goto bad;
+            uint64_t family=cir_operation(op.op),program=ailig_module_main(799,family,cj_count(op.inputs));
+            if (program==UINT64_MAX || op.schema!=(unsigned)(program&255)-1 ||
+                !identifier(op.id) || !empty_array(op.effects)) goto bad;
+            struct cir_projection output;
+            if (!project_shape(op.outputs+1,VS_PORT,2,&output) ||
+                !matches_id(project_string(&output,0),VS_VALUE)) goto bad;
+            d[2]=port_hash(c,project_string(&output,1));
+            if (!d[2]) goto bad;
+            d[0]=program>>8;d[1]=ailig_module_main(775,family,cj_count(op.inputs));
+        } else {
+            struct cir_term_view t;
+            if (!project_terminator(item,&t)) goto bad;
+            uint64_t family=cir_terminator(t.kind),program=ailig_module_main(807,family,result);
+            if (program==UINT64_MAX || t.schema!=(unsigned)(program&255)-1 ||
+                (t.schema==VS_BRANCH && !strcmp(t.yes,t.no))) goto bad;
+            d[0]=program>>8;d[1]=ailig_module_main(751,family,0);d[2]=0;
+        }
+        item=cj_next(item,cj_end(v));
+    }
+    if (item!=cj_end(v)) goto bad;
+#endif
+    return 1;
+bad:
+    cir_recipe_close(idx);return 0;
+}
+
+static int check_op(struct cir_check *c,struct cir_op_view d,const char *fn,
+                    uint64_t program,unsigned out) {
     const char *op=d.op,*id=d.id;
     node in=d.inputs;
-    uint64_t program=ailig_module_main(799,cir_operation(op),cj_count(in));
-    if (program==UINT64_MAX || d.schema!=(unsigned)(program&255)-1 ||
-        !identifier(id) || !empty_array(d.effects)) return 0;
-    struct cir_projection output;
-    if (!project_shape(d.outputs+1,VS_PORT,2,&output)) return 0;
-    unsigned out=port_hash(c,project_string(&output,1));
-    if (!out || !matches_id(project_string(&output,0),VS_VALUE)) return 0;
-    for (program>>=8;program;program>>=8) {
+    for (;program;program>>=8) {
         switch (program&255) {
         case 64:
             if (!check_args(c,in,c->functions,fn,d.callee,out)) return 0;
@@ -1167,13 +1271,22 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
     if (count<0 || (unsigned)count!=cj_count(params)) return 0;
     int bound=scope_from_parameters(c->parameters,ports,(size_t)count,0,0);
     if (bound!=1) { if (bound==-2) c->limit=1; return 0; }
-    for (node op = ops + 1; op < cj_end(ops); op = cj_next(op,cj_end(ops)))
-        if (!check_op(c,op,fn)) return 0;
-    struct cir_term_view d;
-    if (!project_terminator(term,&d)) return 0;
-    uint64_t program=ailig_module_main(807,cir_terminator(d.kind),result);
-    if (program==UINT64_MAX || d.schema!=(unsigned)(program&255)-1) return 0;
-    for (program>>=8;program;program>>=8) {
+    struct cir_recipe_index index={0};
+    int opened=cir_recipe_open(c,&index,ops,0,result);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    int valid=1;
+    for (size_t i=0;i<index.count;i++) {
+        const uint64_t *recipe=index.plans+3*i;
+        if (!check_op(c,recipe_operation_at(&index,i),fn,recipe[0],(unsigned)recipe[2])) { valid=0;break; }
+    }
+    cir_recipe_close(&index);
+    if (!valid) return 0;
+    opened=cir_recipe_open(c,&index,term,1,result);
+    if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
+    struct cir_term_view d=recipe_terminator_at(&index);
+    uint64_t program=index.plans[0];
+    cir_recipe_close(&index);
+    for (;program;program>>=8) {
         switch (program&255) {
         case 64:
             if (!ailig_module_main(831,source_type(c,d.value,0),result)) return 0;
@@ -1182,7 +1295,7 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
             if (!check_args(c,d.yes_args,c->blocks,name,d.yes,0)) return 0;
             break;
         case 66:
-            if (source_type(c,d.condition,0)!=T_BOOL || !strcmp(d.yes,d.no)) return 0;
+            if (source_type(c,d.condition,0)!=T_BOOL) return 0;
             break;
         case 67:
             if (!check_args(c,d.yes_args,c->blocks,name,d.yes,0)) return 0;

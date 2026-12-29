@@ -2658,6 +2658,125 @@ def cir_exports_plan():
     return p
 
 
+def cir_mixed_recipe_rows():
+    # Modes 0 operation array, 1 single terminator. Exact schemas in five
+    # 129-byte lanes: op, call, return, jump, branch. Eight-word rows carry
+    # object offset, arity and six field offsets (unused fields zero).
+    p=Plan()
+    mode,count,span,i,item,end,k,pos,actual,event,step,tmp,row,field,width,x=range(16)
+    p.set(tmp,1);p.lt(tmp,mode,"bad");p.read(span,tmp,0);p.shr(span,span,32)
+    p.times3(tmp,span,step);p.count(event,0);p.ne(tmp,event,"bad")
+    p.set(tmp,8);p.rule(event,count,tmp,111);p.count(tmp,3);p.ne(event,tmp,"bad")
+    p.set(tmp,0);p.eq(mode,tmp,"array");p.set(tmp,1);p.ne(count,tmp,"bad");p.set(item,0);p.jmp("init")
+    p.mark("array");p.set(tmp,2);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,count,"bad");p.set(item,1)
+    p.mark("init");p.set(row,0);p.set(i,0)
+    p.mark("item");p.eq(i,count,"finish");p.lt(item,span,"object");p.jmp("bad")
+    p.mark("object");p.times3(tmp,item,step);p.read(actual,tmp,0);p.mask(actual,actual,0xffffffff)
+    p.read(event,actual,4);p.set(actual,123);p.ne(event,actual,"bad")
+    p.inc(tmp,tmp);p.read(end,tmp,0);p.shr(end,end,32);p.set(actual,0);p.eq(end,actual,"bad")
+    p.add(end,item,end);p.lt(span,end,"bad");p.inc(tmp,tmp);p.read(width,tmp,0);p.mask(width,width,0xffffffff)
+    p.set(tmp,0);p.eq(mode,tmp,"op")
+    for w,lane in ((2,2),(3,3),(6,4)):
+        p.set(tmp,w);p.eq(width,tmp,"lane"+str(lane))
+    p.jmp("bad")
+    p.mark("op");p.set(tmp,5);p.eq(width,tmp,"lane0");p.set(tmp,6);p.eq(width,tmp,"lane1");p.jmp("bad")
+    for lane in range(5):
+        p.mark("lane"+str(lane));p.set(pos,129*lane);p.jmp("schema")
+    p.mark("schema");p.write(row,item,3);p.inc(row,row);p.write(row,width,3);p.inc(row,row)
+    p.inc(k,item);p.set(field,0)
+    p.mark("field");p.sub(tmp,end,k);p.set(event,2);p.lt(tmp,event,"bad")
+    p.times3(tmp,k,step);p.read(actual,tmp,0);p.shr(actual,actual,32)
+    p.set(event,0);p.eq(actual,event,"bad");p.read(step,actual,1);p.eq(step,event,"bad")
+    p.read(step,pos,2);p.eq(step,event,"bad")
+    p.pair(event,actual,pos,191,1,2);p.shr(step,event,8);p.mask(event,event,255)
+    p.inc(k,k);p.write(row,k,3);p.inc(row,row)
+    p.inc(tmp,tmp,4);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
+    p.add(k,k,actual);p.lt(end,k,"bad");p.inc(field,field);p.eq(field,width,"last")
+    p.set(tmp,3);p.ne(event,tmp,"bad");p.add(pos,pos,step);p.inc(pos,pos);p.jmp("field")
+    p.mark("last");p.set(tmp,1);p.ne(event,tmp,"bad");p.ne(k,end,"bad")
+    p.set(tmp,6);p.set(x,0)
+    p.mark("pad");p.eq(field,tmp,"next");p.write(row,x,3);p.inc(row,row);p.inc(field,field);p.jmp("pad")
+    p.mark("next");p.mov(item,end);p.inc(i,i);p.jmp("item")
+    p.mark("finish");p.ne(item,span,"bad");p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def cir_recipe_preflight():
+    # Rows, packed nodes, strings, raw JSON, 3 registered hash lanes,
+    # writable recipe triples (semantic, lowering, output type).
+    p=Plan()
+    mode,count,result,i,row,width,delta,at,pos,n,tag,recipe,tmp,x,y,k=range(16)
+    p.set(tmp,1);p.lt(tmp,mode,"bad");p.set(tmp,8);p.rule(x,count,tmp,111);p.count(tmp,0);p.ne(x,tmp,"bad")
+    p.times3(x,count,tmp);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(i,0);p.set(row,0)
+    def node_field(field):
+        p.inc(at,row,field);p.add(at,at,delta);p.read(at,at,0);p.times3(at,at,tmp)
+    def text_field(field):
+        node_field(field);p.read(pos,at,1);p.shr(pos,pos,32);p.set(tmp,0);p.eq(pos,tmp,"bad")
+        p.inc(at,at);p.read(n,at,1);p.mask(n,n,0xffffffff);p.set(tmp,2);p.lt(n,tmp,"bad");p.inc(n,n,-2)
+    def array_field(field,extent=None):
+        node_field(field);p.read(pos,at,1);p.mask(pos,pos,0xffffffff);p.read(tmp,pos,3);p.set(x,91);p.ne(tmp,x,"bad")
+        p.inc(at,at,2);p.read(n,at,1);p.mask(n,n,0xffffffff)
+        if extent is not None: p.set(tmp,extent);p.ne(n,tmp,"bad")
+    p.mark("item");p.eq(i,count,"done");p.inc(tmp,row);p.read(width,tmp,0);p.set(delta,0)
+    p.set(tmp,0);p.ne(mode,tmp,"term")
+    p.set(tmp,6);p.ne(width,tmp,"op_fields");p.set(delta,1)
+    p.mark("op_fields")
+    # Effects, id, inputs, op, outputs (offset +1 for calls).
+    array_field(2,0)
+    text_field(3);p.set(tmp,0);p.eq(n,tmp,"bad");p.set(k,0)
+    p.mark("id");p.eq(k,n,"family");p.add(tmp,pos,k);p.read(x,tmp,2);p.rule(y,x,k,145)
+    p.set(tmp,1);p.ne(y,tmp,"bad");p.inc(k,k);p.jmp("id")
+    p.mark("family");text_field(5)
+    p.set(x,0);p.set(y,0);p.set(k,0);p.set(tmp,6);p.lt(n,tmp,"classop");p.prefix(k,pos,tmp,2)
+    p.set(tmp,9);p.ne(n,tmp,"classop");p.set(tmp,8);p.prefix(x,pos,tmp,2);p.inc(tmp,pos,8);p.read(y,tmp,2)
+    p.mark("classop");p.op(9,tag,x,y,k,46)
+    array_field(4);p.rule(recipe,tag,n,799);p.set(tmp,-1);p.eq(recipe,tmp,"bad")
+    p.mask(x,recipe,255);p.set(tmp,5);p.eq(width,tmp,"normal");p.set(tmp,9);p.jmp("schema")
+    p.mark("normal");p.set(tmp,10)
+    p.mark("schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);p.write(k,recipe,5)
+    p.rule(recipe,tag,n,775);p.inc(k,k);p.write(k,recipe,5)
+    # One canonical output value port. Packed node index is checked
+    # before reading its bounded raw object and exact registered hash.
+    array_field(6,1);p.inc(at,at);p.read(pos,at,1);p.mask(pos,pos,0xffffffff)
+    p.inc(at,at);p.read(n,at,1);p.mask(n,n,0xffffffff);p.set(tmp,97);p.ne(n,tmp,"bad")
+    prefix=b'{"name":"value","type_sha256":"'
+    for off in range(0,len(prefix),4):
+        chunk=prefix[off:off+4];p.set(tmp,len(chunk));p.prefix(x,pos,tmp,3);p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(pos,pos,len(chunk))
+    p.set(tag,1);p.set(k,0)
+    p.mark("hash_lane");p.set(n,0)
+    p.mark("hash");p.add(at,pos,n);p.set(tmp,8);p.prefix(x,at,tmp,3);p.add(at,k,n);p.prefix(y,at,tmp,4)
+    p.ne(x,y,"hash_next");p.inc(n,n,8);p.set(tmp,64);p.lt(n,tmp,"hash");p.jmp("hash_found")
+    p.mark("hash_next");p.inc(tag,tag);p.inc(k,k,64);p.set(tmp,4);p.eq(tag,tmp,"bad");p.jmp("hash_lane")
+    p.mark("hash_found");p.inc(pos,pos,64);p.set(tmp,2);p.prefix(x,pos,tmp,3);p.set(tmp,32034);p.ne(x,tmp,"bad")
+    p.times3(k,i,tmp);p.inc(k,k,2);p.write(k,tag,5);p.jmp("next")
+    # Terminator width selects exact kind field; validation recipe's schema
+    # must agree. Branch targets are compared before effects execute.
+    p.mark("term");p.set(tmp,2);p.eq(width,tmp,"return");p.set(tmp,3);p.eq(width,tmp,"jump")
+    p.set(tmp,6);p.ne(width,tmp,"bad");p.set(delta,3);p.jmp("term_kind")
+    p.mark("return");p.set(delta,0);p.jmp("term_kind")
+    p.mark("jump");p.set(delta,1)
+    p.mark("term_kind");text_field(2);p.set(tmp,0);p.eq(n,tmp,"bad");p.set(tmp,8);p.lt(tmp,n,"bad")
+    p.prefix(x,pos,n,2);p.set(tmp,0);p.rule(tag,x,tmp,48);p.rule(recipe,tag,result,807)
+    p.set(tmp,-1);p.eq(recipe,tmp,"bad");p.mask(x,recipe,255)
+    p.set(tmp,2);p.eq(width,tmp,"ret_schema");p.set(tmp,3);p.eq(width,tmp,"jump_schema");p.set(tmp,14);p.jmp("term_schema")
+    p.mark("ret_schema");p.set(tmp,12);p.jmp("term_schema")
+    p.mark("jump_schema");p.set(tmp,13)
+    p.mark("term_schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);p.write(k,recipe,5)
+    p.set(tmp,0);p.rule(recipe,tag,tmp,751);p.inc(k,k);p.write(k,recipe,5);p.inc(k,k);p.write(k,tmp,5)
+    p.set(tmp,6);p.ne(width,tmp,"next")
+    # Branch true/false name comparison. Both must be actual strings,
+    # and their exact text must differ; target existence is a later effect.
+    p.set(delta,0);text_field(4);p.mov(y,pos);text_field(7)
+    p.set(k,0)
+    p.mark("different");p.add(tmp,y,k);p.read(x,tmp,2);p.add(tmp,pos,k);p.read(at,tmp,2)
+    p.ne(x,at,"next");p.set(tmp,0);p.eq(x,tmp,"bad");p.inc(k,k);p.jmp("different")
+    p.mark("next");p.inc(i,i);p.inc(row,row,8);p.jmp("item")
+    p.mark("done");p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -2738,6 +2857,8 @@ def main():
         ("cirobjectarrayplan",cir_object_array_plan()),
         ("cirblockframeplan",cir_block_frame_plan()),
         ("cirexportsplan",cir_exports_plan()),
+        ("cirmixedreciperows",cir_mixed_recipe_rows()),
+        ("cirrecipepreflight",cir_recipe_preflight()),
         ("descriptorfieldcopy",descriptor_field_copy()),
         ("emissionplan",emission_preflight()),
         ("eventfill",event_fill()),
