@@ -1539,6 +1539,52 @@ static int index_stream(void) {
     return ferror(stdin) ? 2 : 0;
 }
 
+static int borrowed_descriptor_route_oracles(void) {
+    char h[4][65];
+    for(unsigned i=0;i<4;i++) {memset(h[i],'a'+i,64);h[i][64]=0;}
+    const char *types[]={"{\"kind\":\"primitive\",\"name\":\"u64\"}",
+        "{\"kind\":\"reference\",\"target\":{\"name\":\"u64\"}}",
+        "{\"kind\":\"primitive\",\"name\":\"bool\"}",
+        "{\"kind\":\"reference\",\"target\":{\"name\":\"bool\"}}"};
+    const unsigned tags[]={M4_NUM,M4_REF,M4_BOOL,0};
+    const char *ops[]={"u64.add","const.value","mem.alloc","mem.free","mem.load"};
+    char desc[1024];size_t used=0;
+    for (unsigned i=0;i<4;i++)
+        used+=(size_t)snprintf(desc+used,sizeof desc-used,"%s{\"type\":%s,\"type_sha256\":\"%s\"}",i?",":"",types[i],h[i]);
+    if (used>=sizeof desc) return 0;
+    unsigned cases=0;
+    for(unsigned a=0;a<4;a++) for(unsigned b=0;b<4;b++) for(unsigned op=0;op<5;op++)
+        for(unsigned bodies=1;bodies<=2;bodies++) for(unsigned blocks=1;blocks<=2;blocks++) {
+            char block[1024],body[2200],src[6000];
+            snprintf(block,sizeof block,"{\"operations\":[{}, {\"op\":\"u64.add\"},{\"op\":\"%s\"}],\"parameters\":[{\"type_sha256\":\"%s\"},{\"type_sha256\":\"%s\"}]}",ops[op],h[a],h[b]);
+            /* Canonical parser deliberately rejects spaces, even in this
+               metadata-only fixture. */
+            char *space=strchr(block,' ');if(space) memmove(space,space+1,strlen(space));
+            snprintf(body,sizeof body,"{\"blocks\":[%s%s%s]}",block,blocks==2?",":"",blocks==2?block:"");
+            snprintf(src,sizeof src,"{\"bodies\":[%s%s%s],\"interface\":{\"types\":[%s]}}",body,bodies==2?",":"",bodies==2?body:"",desc);
+            struct cj_parser p={.src=src,.size=strlen(src)};
+#ifndef AILIG_NATIVE_TEMP
+            p.strings=malloc(p.size+1);if(!p.strings)return 0;memcpy(p.strings,src,p.size+1);
+#endif
+            int ok=cj_parse(&p,0) && p.pos==p.size;
+            if(ok) for(unsigned j=0;j<4;j++) if(borrowed_hash_tag(p.nodes,h[j])!=tags[j]) ok=0;
+            int expected=bodies>1 || blocks>1 || b==1 || (a==1 && op>=1 && op<=3);
+#ifdef AILIG_NATIVE_TEMP
+            if(ok && memory_cir_route(p.nodes)!=(2*bodies+(unsigned)expected)) ok=0;
+#else
+            if(ok && borrowed_route(src,p.size,p.nodes)!=expected) ok=0;
+#endif
+            cj_release_nodes(&p);
+#ifndef AILIG_NATIVE_TEMP
+            free(p.strings);
+#endif
+            if(!ok) {fprintf(stderr,"memory metadata route failed a=%u b=%u op=%u bodies=%u blocks=%u\n",a,b,op,bodies,blocks);return 0;}
+            ++cases;
+        }
+    printf("Borrowed descriptor resolution and CIR route: %u independent metadata combinations\n",cases);
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--index-stream")) return index_stream();
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
@@ -1553,6 +1599,7 @@ int main(int argc, char **argv) {
     if (ailig_module_main(207,0,2) || ailig_module_main(207,2,2) ||
         ailig_module_main(207,UINT64_MAX,1) || ailig_module_main(207,2,3) != 3)
         return 1;
+    if (!borrowed_descriptor_route_oracles()) return 1;
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
     if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }

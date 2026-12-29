@@ -1024,3 +1024,41 @@ imports de host: `layout_freestanding_source`, `layout_process_cir`,
 `layout_validate_tokens`. Não declarar autonomia até ligação sem
 scopes.c, gate integral reproduzido e reprodução independente por
 terceiros. Sem benchmarks; otimização sistemática após a migração.
+
+
+## M10 — ciclo de vida dos documentos e reutilização verificada (2026-12-29)
+
+Os seletores 191–194 transferem quatro responsabilidades adicionais:
+191 controla parse/roteamento/validação/emissão de documento CIR, com
+status terminal exato; 192 controla a execução freestanding, igualdade
+canônica e autorização de publicação; 193 percorre descritores de tipos
+de memória diretamente nos nós imutáveis, resolvendo o hash em u64,
+bool ou ref; 194 seleciona o caminho borrowed de CIR, inclusive pela
+sequência de operações. O C vincula grants, executa efeitos tipados e
+garante liberação em todas as saídas. A referência portátil permanece
+independente; hashes de tipo na rota nativa precisam de 64 caracteres.
+
+Na emissão escalar, o documento entrega os índices de corpos/blocos,
+projeções de interface, donos de assinaturas/parâmetros e receitas
+de operações/terminadores produzidos pela validação. Não há nova
+projeção 164/169/172/173; a instrumentação funcional confirma contagens
+iguais nas duas rotas. As receitas são privadas e mutáveis somente na
+redução AMD64; cada conjunto é liberado ao fim da emissão do corpo,
+e os conjuntos restantes em qualquer falha. Validação sem emissão
+não retém esses donos. A retenção pode aumentar memória de pico;
+não foi realizado benchmark de tempo ou memória.
+
+A partição controlplans usa 589.336 bytes, abaixo de 1 MiB. A auditoria
+preservou 106 seletores e 9.280 PCs; 474 casos de roteamento passaram.
+756 transições de documentos, oito programas freestanding, 320
+combinações de metadados em cada implementação e testes de falha de
+alocação passaram. Stage1 isolado validou nove módulos e rejeitou ciclo.
+Evidência: `bootstrap/native-document-lifecycle.txt`.
+
+Próxima frente: migrar o conteúdo dos efeitos de decode/extract/check
+e materialização dos perfis freestanding (borrowed_decode, m4_decode,
+r_decode e equivalentes de fonte), e ciclo de vida/efeitos de layout
+escalar; consolidar donos e publicação sem esconder C em wrappers.
+Continuam `layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens` na ligação sem scopes.c. Não há fechamento
+do M10, gate integral da revisão nem reprodução independente de terceiros.

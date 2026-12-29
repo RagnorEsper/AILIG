@@ -3291,6 +3291,145 @@ def token_pipeline_control_plan():
     return p
 
 
+def cir_document_control_plan():
+    # Bounded document lifecycle: parse, classify a checked root,
+    # scalar validation or freestanding/record effects, optional emission.
+    # Low32 effect 1..5, terminal 6; high32 exact signed result.
+    p=Plan()
+    phase,want,status,flags,z,one,tmp,action,encoded,*_=range(16)
+    p.set(z,0);p.set(one,1);p.lt(one,want,"bad")
+    p.eq(phase,z,"start")
+    p.eq(phase,one,"parse")
+    p.set(tmp,2);p.eq(phase,tmp,"scalar")
+    p.set(tmp,3);p.eq(phase,tmp,"finish")
+    p.set(tmp,4);p.eq(phase,tmp,"finish")
+    p.set(tmp,5);p.ne(phase,tmp,"bad");p.eq(want,z,"bad");p.jmp("finish")
+    p.mark("start");p.ne(status,z,"bad");p.ne(flags,z,"bad");p.halt(one)
+    p.mark("parse");p.eq(status,one,"route")
+    p.set(tmp,-2);p.eq(status,tmp,"finish");p.jmp("invalid")
+    p.mark("route");p.set(tmp,7);p.lt(tmp,flags,"bad")
+    p.rule(action,flags,z,847)
+    p.eq(action,z,"invalid");p.set(tmp,3);p.lt(tmp,action,"invalid")
+    p.inc(action,action);p.halt(action)
+    p.mark("scalar");p.ne(status,z,"finish");p.eq(want,z,"finish")
+    p.set(action,5);p.halt(action)
+    p.mark("invalid");p.set(status,-1)
+    p.mark("finish");p.set(action,6);p.mask(status,status,0xffffffff);p.rule(encoded,action,status,24);p.halt(encoded)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def freestanding_control_plan():
+    # Consume the existing schema-specific packed effect schedule.
+    # Carry exact failure result; authorize final publication only after
+    # the canonical equality effect has succeeded. No pointer in state.
+    p=Plan()
+    program,status,accepted,want,z,one,action,encoded,tmp,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(tmp,2);p.lt(tmp,accepted,"bad");p.lt(one,want,"bad")
+    p.ne(status,z,"failure");p.eq(program,z,"finish")
+    p.mask(action,program,255);p.eq(action,z,"bad")
+    p.set(tmp,15);p.lt(tmp,action,"bad");p.set(tmp,11)
+    p.lt(tmp,action,"publish_effect");p.ne(accepted,z,"bad");p.halt(action)
+    p.mark("publish_effect");p.ne(accepted,one,"bad");p.eq(want,z,"bad");p.halt(action)
+    p.mark("finish");p.add(tmp,one,want);p.ne(accepted,tmp,"invalid")
+    p.set(action,16);p.halt(action)
+    p.mark("invalid");p.set(status,-1)
+    p.mark("failure");p.set(action,17);p.mask(status,status,0xffffffff);p.rule(encoded,action,status,24);p.halt(encoded)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+# Shared inline bounded member lookup used by the memory descriptor
+# and route plans. Packed immutable parser nodes; all indices relative
+# to the granted subtree. Rule 199 is the same exact key comparator
+# as the existing JSON member plan.
+def memory_member(p, name, key_offset, missing, obj, end, k, bound, at, text, tmp, event, total, z, one):
+    p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff)
+    p.read(tmp,text,2);p.set(event,123);p.ne(tmp,event,missing)
+    p.inc(at,at);p.read(bound,at,0);p.shr(bound,bound,32);p.eq(bound,z,missing)
+    p.add(bound,obj,bound);p.lt(end,bound,missing)
+    p.inc(at,at);p.read(total,at,0);p.mask(total,total,0xffffffff);p.inc(k,obj)
+    p.mark(name+"field");p.eq(total,z,missing);p.sub(tmp,bound,k);p.lt(tmp,one,missing)
+    p.times3(at,k,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,missing)
+    p.set(tmp,key_offset);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255)
+    p.inc(k,k);p.lt(k,bound,name+"value");p.jmp(missing)
+    p.mark(name+"value");p.times3(at,k,tmp);p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32)
+    p.eq(tmp,z,missing);p.sub(text,bound,k);p.lt(text,tmp,missing)
+    p.eq(event,one,name+"found");p.set(text,3);p.ne(event,text,missing)
+    p.add(k,k,tmp);p.inc(total,total,-1);p.jmp(name+"field")
+    p.mark(name+"found");p.mov(obj,k)
+
+
+def memory_hash_resolver():
+    # Regions: type descriptor array nodes, text arena, raw source,
+    # literal bank, requested NUL-terminated hash, spare owned slot.
+    # The plan traverses and resolves the entire matching descriptor.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,*_=range(16)
+    p.set(z,0);p.set(one,1);p.count(tmp,4);p.set(text,65);p.ne(tmp,text,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff);p.set(item,1)
+    p.mark("descriptor");p.eq(outer,z,"bad");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item)
+    # Bank: type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference\0
+    memory_member(p,"hash",0,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
+    p.mov(obj,item)
+    memory_member(p,"type",12,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.mov(candidate,obj)
+    memory_member(p,"name",17,"kind",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"kind")
+    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"number")
+    p.set(tmp,38);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"boolean")
+    p.mark("kind");p.mov(obj,candidate)
+    memory_member(p,"kind",22,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.set(tmp,43);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.ne(event,one,"next")
+    p.mov(obj,candidate)
+    memory_member(p,"target",27,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    memory_member(p,"targetname",17,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"reference")
+    p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("descriptor")
+    p.mark("number");p.halt(one)
+    p.mark("boolean");p.set(tmp,7);p.halt(tmp)
+    p.mark("reference");p.set(tmp,2);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_cir_route():
+    # Initial metadata (function/block counts, parameter tags), optional
+    # operations array. Return function count*2 + borrowed route bit.
+    p=Plan()
+    functions,blocks,tag0,tag1,span,item,end,obj,k,bound,at,text,tmp,event,z,one=range(16)
+    # Reuse blocks register for transient member-count only after the
+    # early multi-function / multi-block decisions.
+    p.set(z,0);p.set(one,1);p.add(functions,functions,functions)
+    p.set(tmp,2);p.lt(tmp,functions,"borrowed");p.lt(one,blocks,"borrowed")
+    p.eq(tag1,tmp,"borrowed");p.ne(tag0,tmp,"plain")
+    p.count(tmp,0);p.eq(tmp,z,"plain")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(tmp,2);p.read(tag0,tmp,0);p.mask(tag0,tag0,0xffffffff);p.set(item,1)
+    p.mark("operation");p.eq(tag0,z,"plain");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item)
+    # Bank: op\0const.value\0mem.alloc\0mem.free\0
+    memory_member(p,"op",0,"next",obj,end,k,bound,at,text,tmp,event,blocks,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    for offset in (3,15,25):
+        p.set(tmp,offset);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"borrowed")
+    p.mark("next");p.mov(item,end);p.inc(tag0,tag0,-1);p.jmp("operation")
+    p.mark("plain");p.halt(functions)
+    p.mark("borrowed");p.inc(functions,functions);p.halt(functions)
+    p.mark("bad");p.set(tmp,-1);p.halt(tmp)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3388,6 +3527,10 @@ def main():
         ("recordfullpublication",record_declaration_append_plan(True)),
         ("cirbodyschedule",cir_body_schedule_plan()),
         ("tokenpipelinecontrol",token_pipeline_control_plan()),
+        ("cirdocumentcontrol",cir_document_control_plan()),
+        ("freestandingcontrol",freestanding_control_plan()),
+        ("memoryhashresolver",memory_hash_resolver()),
+        ("memorycirroute",memory_cir_route()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

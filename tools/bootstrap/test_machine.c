@@ -2200,6 +2200,78 @@ static uint64_t cir_array_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint
     if (action==98) return ailig_declaration_body(49,a,b,0,0);
     return ailig_graph_main(action,a,b,c);
 }
+static uint64_t document_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==847) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+static int document_control_oracles(void) {
+    for (unsigned want=0;want<2;want++) for (unsigned phase=0;phase<=6;phase++)
+        for (int status=-3;status<=2;status++) for (unsigned flags=0;flags<=8;flags++) {
+            uint64_t action=0;int result=0;
+            if (phase==0 && !status && !flags) action=1;
+            if (phase==1) {
+                if (status!=1) {action=6;result=status==-2?-2:-1;}
+                else if (flags<=7) {
+                    if (flags&1) action=3;
+                    else if (flags&2) action=4;
+                    else if (!flags) action=2;
+                    else {action=6;result=-1;}
+                }
+            }
+            if (phase==2) {
+                if (status || !want) {action=6;result=status;}
+                else action=5;
+            }
+            if (phase==3 || phase==4 || (phase==5 && want)) {action=6;result=status;}
+            struct ailig_word_plan_v1 p={.initial={phase,want,(uint64_t)(int64_t)status,flags},
+                .fuel=128,.program_action=191,.step=document_oracle_step};
+            struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+            if (got.status || got.value!=(action|((uint64_t)(uint32_t)result<<32))) return 381;
+        }
+    /* Independently check all eight established freestanding programs,
+       acceptance stages, and exact error propagation. */
+    static const unsigned sequences[8][6]={
+        {2,5,7,11,0},{4,6,9,11,0},{1,5,8,11,0},{3,6,10,11,0},
+        {2,5,7,11,12,0},{4,6,9,11,14,0},{1,5,8,11,13,0},{3,6,10,11,15,0}
+    };
+    for (unsigned flags=0;flags<8;flags++) {
+        unsigned want=flags>>2,accepted=0;
+        uint64_t program=ailig_module_main(863,flags,0),remaining=program;
+        for (unsigned i=0;i<6;i++) {
+            unsigned effect=sequences[flags][i];
+            struct ailig_word_plan_v1 p={.initial={remaining,0,accepted,want},
+                .fuel=64,.program_action=192,.step=ailig_graph_main};
+            struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+            if (got.status || got.value!=(effect?effect:16)) return 382;
+            if (!effect) break;
+            for(int err=-3;err<0;err++) {
+                p.initial[1]=(uint64_t)(int64_t)err;
+                got=ailig_word_machine_v1(&p);
+                if (got.status || got.value!=(17|((uint64_t)(uint32_t)err<<32))) return 383;
+            }
+            if (effect==11) accepted=1;
+            if (effect>=12) accepted=2;
+            remaining>>=8;
+        }
+    }
+    for(unsigned want=0;want<2;want++) for(unsigned state=0;state<=3;state++) {
+        for(unsigned effect=0;effect<=17;effect++) {
+            uint64_t expected=0;
+            if(state<=2) {
+                if(!effect) expected=state==1+want?16:17|((uint64_t)UINT32_MAX<<32);
+                else if(effect<=11 && !state) expected=effect;
+                else if(effect>=12 && effect<=15 && state==1 && want) expected=effect;
+            }
+            const struct ailig_word_plan_v1 p={.initial={effect,0,state,want},
+                .fuel=64,.program_action=192,.step=ailig_graph_main};
+            struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
+            if(got.status || got.value!=expected) return 384;
+        }
+    }
+    return 0;
+}
+
 static int upper_control_oracles(void) {
     const struct ailig_word_region_v1 grant={NULL,0,4,1};
     for (unsigned mode=0;mode<2;mode++) {
@@ -2362,8 +2434,9 @@ int main(int argc,char **argv) {
     if (!status) status=record_cir_materialization_oracles();
     if (!status) status=cir_array_oracles();
     if (!status) status=upper_control_oracles();
+    if (!status) status=document_control_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, 756 document transitions and eight freestanding programs, grants, 1500 independent graph cases and long chain");
     return status;
 }

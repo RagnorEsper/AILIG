@@ -337,20 +337,35 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
     node params=project_at(&fields,2),ops=project_at(&fields,1);
     unsigned offset=ailig_cell32_read(f->base+index,0);
     size_t count=cj_count(params);
+#ifdef AILIG_NATIVE_TEMP
+    (void)result;
+    if (index>=f->cfg->vertices || !f->cfg->blocks ||
+        f->cfg->signatures.bytes<(index+1)*sizeof(struct signature)) {out->error=-1;return;}
+    struct signature_view sig=signature_at((const struct signature *)f->cfg->signatures.base+index);
+    if (sig.count!=count || sig.first>f->cfg->params_used ||
+        count>f->cfg->params_used-sig.first ||
+        f->cfg->params_used>f->cfg->parameters.bytes/sizeof(struct parameter)) {out->error=-1;return;}
+    const struct parameter *ports=count?(const struct parameter *)f->cfg->parameters.base+sig.first:NULL;
+    int bound=scope_from_parameters(f->args,ports,count,1,offset);
+#else
     struct parameter *ports=count?table_new(count,sizeof(*ports)):NULL;
     if (count && !ports) { out->error=-2; return; }
     int bound=named_ports(f->check,params,ports)?
         scope_from_parameters(f->args,ports,count,1,offset):-1;
     temp_release(ports,count*sizeof(*ports));
+#endif
     if (bound!=1) { out->error=bound; return; }
     emit_amd64(out,26,f->symbol,index);
     if (!advance_amd64(out,&offset,count)) return;
+#ifdef AILIG_NATIVE_TEMP
+    struct cir_recipe_index recipes=f->cfg->blocks[index].operations;
+    if (recipes.root!=ops || recipes.count!=cj_count(ops)) {out->error=-1;return;}
+    int scheduled=amd64_local_schedule(f,functions,&recipes,offset);
+    if (scheduled!=1) out->error=scheduled;
+#else
     struct cir_recipe_index recipes={0};
     int opened=cir_recipe_open(f->check,&recipes,ops,0,result);
     if (opened!=1) { out->error=opened==-2?-2:-1;return; }
-#ifdef AILIG_NATIVE_TEMP
-    int scheduled=amd64_local_schedule(f,functions,&recipes,offset);
-    if (scheduled!=1) out->error=scheduled;
 #endif
     for (size_t i=0;i<recipes.count && !out->error;i++) {
         const uint64_t *r=recipes.plans+3*i;
@@ -362,14 +377,23 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
         if (!advance_amd64(out,&offset,1)) break;
 #endif
     }
+#ifndef AILIG_NATIVE_TEMP
     cir_recipe_close(&recipes);
+#endif
     if (out->error) return;
     node end=project_at(&fields,3);
+#ifdef AILIG_NATIVE_TEMP
+    recipes=f->cfg->blocks[index].terminator;
+    if (recipes.root!=end || recipes.count!=1) {out->error=-1;return;}
+#else
     opened=cir_recipe_open(f->check,&recipes,end,1,result);
     if (opened!=1) { out->error=opened==-2?-2:-1;return; }
+#endif
     struct cir_term_view d=recipe_terminator_at(&recipes);
     uint64_t program=recipes.plans[1];
+#ifndef AILIG_NATIVE_TEMP
     cir_recipe_close(&recipes);
+#endif
     if (program==UINT64_MAX) { out->error=-1; return; }
 #ifdef AILIG_NATIVE_TEMP
     if (!amd64_verified_targets(f,index,program)) {out->error=-1;return;}
@@ -441,14 +465,19 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
     const char *entry=project_string(&body,2);
 #endif
     struct records *functions = check->functions;
+#ifdef AILIG_NATIVE_TEMP
+    if (!check->cfg || id>=check->cfg_count) {out->error=-1;return;}
+    struct cir_array_index idx=check->cfg[id].index;
+    if (idx.array!=blocks || idx.width!=4 || idx.count!=cj_count(blocks)) {out->error=-1;return;}
+#else
     struct cir_array_index idx={0};
     int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
     if (opened!=1) { out->error=opened==-2?-2:-1;return; }
+#endif
     struct frame_amd64 f = {.check=check, .component=component,
                             .base=table_new(cj_count(blocks),sizeof(unsigned))};
     if (!f.base) { out->error = -2; goto done; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!check->cfg || id>=check->cfg_count) {out->error=-1;goto done;}
     f.cfg=check->cfg+id;
     if (f.cfg->vertices!=idx.count || f.cfg->entry>=idx.count) {out->error=-1;goto done;}
     f.call_cursor=ailig_cell32_read(functions->offsets+id,0);
@@ -517,7 +546,9 @@ static void function_amd64(struct json_buf *out, struct cir_check *check, struct
 done:
     scope_free(f.names);
     temp_release(f.base,cj_count(blocks)*sizeof(*f.base));
+#ifndef AILIG_NATIVE_TEMP
     cir_index_close(&idx);
+#endif
 }
 
 static int public_amd64(node entries,const char *name) {
@@ -527,8 +558,13 @@ static int public_amd64(node entries,const char *name) {
 }
 
 static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
+#ifdef AILIG_NATIVE_TEMP
+    struct cir_projection linked=c->linked,api=c->api;
+    if (linked.object!=c->root || api.object!=project_at(&linked,2)) return -1;
+#else
     struct cir_projection linked,api;
     if (!project_shape(c->root,VS_LINKED,6,&linked) || !project_shape(project_at(&linked,2),VS_INTERFACE,7,&api)) return -1;
+#endif
     node entries=project_at(&linked,1),bodies=project_at(&linked,0);
     const char *module=project_string(&api,1);
     if (strncmp(module,"bootstrap.",10)) return -1;
@@ -551,9 +587,15 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         ++required;
     }
     if (!required) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    struct cir_array_index idx=c->body_index;
+    if (idx.array!=bodies || idx.width!=7 || idx.count!=cj_count(bodies) ||
+        idx.count!=c->cfg_count) return -1;
+#else
     struct cir_array_index idx={0};
     int opened=cir_index_open(&idx,bodies,VS_BODY,7,4,1);
     if (opened!=1) return opened==-2?-2:-1;
+#endif
     struct json_buf out = output_buffer(assembly);
     emit_amd64(&out,37);
     for (size_t id=0;!out.error && id<idx.count;id++) {
@@ -569,7 +611,13 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
             }
         }
         function_amd64(&out,c,body,component,(unsigned)id,*symbol ? symbol : NULL);
+#ifdef AILIG_NATIVE_TEMP
+        cir_verified_body_release(c->cfg+id);
+#endif
     }
     output_finish(assembly,&out,out.error);
-    cir_index_close(&idx);return out.error;
+#ifndef AILIG_NATIVE_TEMP
+    cir_index_close(&idx);
+#endif
+    return out.error;
 }

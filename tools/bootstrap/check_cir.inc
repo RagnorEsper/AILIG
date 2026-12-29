@@ -472,21 +472,53 @@ static int identity_fields(node v,node hash,node ro,const char *tag,unsigned sch
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
+struct cir_array_index { node array; size_t count,width; uint64_t *rows; };
+static void cir_index_close(struct cir_array_index *idx) {
+    temp_release(idx->rows,idx->count*(idx->width+1)*sizeof(uint64_t));
+    *idx=(struct cir_array_index){0};
+}
+struct cir_recipe_index {
+    node root;
+    size_t count;
+    uint64_t *rows,*plans;
+};
+static void cir_recipe_close(struct cir_recipe_index *idx) {
+    temp_release(idx->rows,8*idx->count*sizeof(uint64_t));
+    temp_release(idx->plans,3*idx->count*sizeof(uint64_t));
+    *idx=(struct cir_recipe_index){0};
+}
 #ifdef AILIG_NATIVE_TEMP
-/* Retain only the verified CSR and entry ID, not the temporary symbol
-   and signature arenas. Validation-only calls do not retain any CFG. */
+/* Private validated projections, signatures and recipes belong to the
+   document until emission consumes them. Validation-only retains none. */
+struct cir_verified_block {
+    struct cir_recipe_index operations,terminator;
+};
 struct cir_verified_cfg {
-    size_t vertices,edge_count,entry;
+    size_t vertices,edge_count,entry,params_used;
     uint32_t *offsets;
-    struct ailig_region_v1 edges;
+    struct ailig_region_v1 edges,signatures,parameters;
+    struct cir_array_index index;
+    struct cir_verified_block *blocks;
 };
 
+static void cir_verified_body_release(struct cir_verified_cfg *cfg) {
+    if (cfg->blocks) {
+        for (size_t i=0;i<cfg->vertices;i++) {
+            cir_recipe_close(&cfg->blocks[i].operations);
+            cir_recipe_close(&cfg->blocks[i].terminator);
+        }
+        temp_release(cfg->blocks,cfg->vertices*sizeof(*cfg->blocks));
+    }
+    cir_index_close(&cfg->index);
+    temp_release(cfg->offsets,(cfg->vertices+1)*sizeof(*cfg->offsets));
+    if (ailig_region_resize_v1(&cfg->edges,0,0,ailig_temp_resize) ||
+        ailig_region_resize_v1(&cfg->signatures,0,0,ailig_temp_resize) ||
+        ailig_region_resize_v1(&cfg->parameters,0,0,ailig_temp_resize)) __builtin_trap();
+    *cfg=(struct cir_verified_cfg){0};
+}
 static void cir_verified_release(struct cir_verified_cfg *cfg,size_t count) {
     if (!cfg) return;
-    for (size_t i=0;i<count;i++) {
-        temp_release(cfg[i].offsets,(cfg[i].vertices+1)*sizeof(*cfg[i].offsets));
-        if (ailig_region_resize_v1(&cfg[i].edges,0,0,ailig_temp_resize)) __builtin_trap();
-    }
+    for (size_t i=0;i<count;i++) cir_verified_body_release(cfg+i);
     temp_release(cfg,count*sizeof(*cfg));
 }
 #endif
@@ -504,6 +536,8 @@ struct cir_check {
     size_t function_index, block_index, cfg_count;
     struct cir_verified_cfg *cfg;
     int retain_cfg;
+    struct cir_array_index body_index;
+    struct cir_projection linked,api;
 #endif
 };
 
@@ -541,11 +575,6 @@ static uint64_t cir_name_class(unsigned mode,const char *primary,const char *sec
 
 /* Complete schema projection for object arrays. Rows contain only checked
    relative indexes; publication follows success of the whole plan. */
-struct cir_array_index { node array; size_t count,width; uint64_t *rows; };
-static void cir_index_close(struct cir_array_index *idx) {
-    temp_release(idx->rows,idx->count*(idx->width+1)*sizeof(uint64_t));
-    *idx=(struct cir_array_index){0};
-}
 static int cir_index_open(struct cir_array_index *idx,node array,unsigned schema,
                          unsigned width,unsigned order,unsigned ident) {
     if (!array_node(array) || !width || width>8 || order>width || ident>1) return 0;
@@ -936,6 +965,9 @@ static int check_interface(struct cir_check *c, node api, node entries) {
             goto done;
     }
     ok=used == c->signatures->used;
+#ifdef AILIG_NATIVE_TEMP
+    if (ok && c->retain_cfg) c->api=fields;
+#endif
 done:
     cir_index_close(&idx);return ok;
 }
@@ -1163,16 +1195,6 @@ static int check_args(struct cir_check *c, node args, struct records *table,
 /* Collective operation/terminator projection and semantic/lowering recipes.
    Native rows contain checked relative indexes; the portable path computes
    them independently. Semantic effects still execute in source order. */
-struct cir_recipe_index {
-    node root;
-    size_t count;
-    uint64_t *rows,*plans;
-};
-static void cir_recipe_close(struct cir_recipe_index *idx) {
-    temp_release(idx->rows,8*idx->count*sizeof(uint64_t));
-    temp_release(idx->plans,3*idx->count*sizeof(uint64_t));
-    *idx=(struct cir_recipe_index){0};
-}
 static const char *recipe_text(node v) {
     const char *s=cj_text(v);return s?s:"";
 }
@@ -1477,6 +1499,12 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
         if (!check_op(c,recipe_operation_at(&index,i),fn,recipe[0],(unsigned)recipe[2])) { valid=0;break; }
     }
 #endif
+#ifdef AILIG_NATIVE_TEMP
+    if (valid && c->cfg) {
+        c->cfg[c->function_index].blocks[c->block_index].operations=index;
+        index=(struct cir_recipe_index){0};
+    }
+#endif
     cir_recipe_close(&index);
     if (!valid) return 0;
     opened=cir_recipe_open(c,&index,term,1,result);
@@ -1488,6 +1516,12 @@ static int check_block(struct cir_check *c, struct cir_projection fields, const 
     uint64_t program=index.plans[0];
     for (;program;program>>=8) {
         if (!check_term_effect(c,d,name,program&255,result)) { valid=0;break; }
+    }
+#endif
+#ifdef AILIG_NATIVE_TEMP
+    if (valid && c->cfg) {
+        c->cfg[c->function_index].blocks[c->block_index].terminator=index;
+        index=(struct cir_recipe_index){0};
     }
 #endif
     cir_recipe_close(&index);
@@ -1529,6 +1563,12 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
     uint64_t id=UINT64_MAX;
     struct signature_view sig=signature_at(&c->functions->items[index]);
     c->function_index=index;
+    if (c->cfg) {
+        struct cir_verified_cfg *cfg=c->cfg+index;
+        cfg->vertices=idx.count;
+        cfg->blocks=idx.count?table_new(idx.count,sizeof(*cfg->blocks)):NULL;
+        if (idx.count && !cfg->blocks) {c->limit=1;goto native_done;}
+    }
     for (size_t j=0;j<schedule.bytes/4;j++) {
         uint32_t request=((const uint32_t *)schedule.base)[j];
         size_t row=request>>3;
@@ -1568,8 +1608,13 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
             ok=status==0;
             if (ok && c->cfg) {
                 struct records *r=c->blocks;
-                c->cfg[index]=(struct cir_verified_cfg){records_count(r),r->edge_count,id,r->offsets,r->edge_owner};
-                r->offsets=NULL;r->edges=NULL;r->edge_owner=(struct ailig_region_v1){0};
+                struct cir_verified_cfg *cfg=c->cfg+index;
+                cfg->edge_count=r->edge_count;cfg->entry=id;cfg->offsets=r->offsets;
+                cfg->edges=r->edge_owner;cfg->signatures=r->signature_owner;
+                cfg->parameters=r->parameter_owner;cfg->params_used=r->params_used;
+                cfg->index=idx;idx=(struct cir_array_index){0};
+                r->offsets=NULL;r->edges=NULL;r->items=NULL;r->params=NULL;
+                r->edge_owner=r->signature_owner=r->parameter_owner=(struct ailig_region_v1){0};
             }
             goto native_done;
         }
@@ -1643,7 +1688,11 @@ static int check_linked(struct cir_check *c) {
         } else if (request==5) {
             int status=records_walk(c->functions,NULL,NULL,0);
             if (status==-2) c->limit=1;
-            ok=status==0;goto done;
+            ok=status==0;
+            if (ok && c->retain_cfg) {
+                c->linked=fields;c->body_index=idx;idx=(struct cir_array_index){0};
+            }
+            goto done;
         } else goto done;
     }
 done:
@@ -1667,18 +1716,67 @@ done:
 #include "amd64.inc"
 #include "memory.inc"
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t document_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==847) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+/* The document continuation owns routing and the optional emission gate.
+   Host bindings own parser/records lifetimes, released exactly once below. */
+static int native_process_cir(const char *data,size_t length,struct layout_output *assembly) {
+    struct cj_parser p={.src=data,.size=length};
+    struct cir_check c={.retain_cfg=assembly!=NULL};
+    int status=-1,response=0;
+    uint64_t phase=0,flags=0;
+    for (unsigned budget=0;budget<4;budget++) {
+        const struct ailig_word_plan_v1 plan={.initial={phase,assembly!=NULL,(uint64_t)(int64_t)response,flags},
+            .fuel=128,.program_action=191,.step=document_step};
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+        if (got.status || !got.value) break;
+        phase=(uint32_t)got.value;
+        switch (phase) {
+        case 1:
+            response=cj_parse(&p,0) && p.pos==length;
+            if (p.limit) response=-2;
+            if (response==1) flags=(unsigned)matches_id(str_field(p.nodes,"schema"),VS_MEMORY_SCHEMA) |
+                (2u*(unsigned)matches_id(str_field(member(p.nodes,"interface"),"profile"),VS_FREESTANDING)) |
+                (4u*(unsigned)(p.has_null!=0));
+            break;
+        case 2:
+            c.root=p.nodes;c.signatures=scope_new();c.functions=records_new();
+            if (!c.signatures || !c.functions) c.limit=1;
+            response=!c.limit && check_linked(&c)?0:-1;
+            if (c.limit) response=-2;
+            break;
+        case 3: case 4:
+            response=freestanding_process(phase==4,data,length,p.nodes,assembly);break;
+        case 5:
+            response=assembly_amd64(&c,assembly);break;
+        case 6: status=(int32_t)(got.value>>32);goto done;
+        default: goto done;
+        }
+    }
+done:
+    temp_release(c.params,c.params_capacity*sizeof(*c.params));
+    scope_free(c.signatures);records_free(c.functions);
+    cir_verified_release(c.cfg,c.cfg_count);cir_index_close(&c.body_index);
+    cj_release_nodes(&p);
+    return p.limit?-2:status;
+}
+#endif
+
 /* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
 int layout_process_cir(const char *data, size_t length, struct layout_output *assembly) {
     if (!output_ready(assembly)) return -1;
     if (!data || !length) return -1;
     if (length > CIR_LIMIT) return -2;
 #ifdef AILIG_NATIVE_TEMP
-    struct cj_parser p = {.src=data, .size=length};
+    return native_process_cir(data,length,assembly);
 #else
     struct cj_parser p = {.src=data, .size=length, .strings=temp_resize(NULL,0,length)};
     if (!p.strings) return -2;
     memcpy(p.strings,data,length);
-#endif
     int status = -1;
     if (cj_parse(&p,0) && p.pos == length) {
         unsigned flags=(unsigned)matches_id(str_field(p.nodes,"schema"),VS_MEMORY_SCHEMA) |
@@ -1692,25 +1790,18 @@ int layout_process_cir(const char *data, size_t length, struct layout_output *as
         if (route!=1) goto finished;
         struct cir_check c = {.root=p.nodes,
                               .signatures=scope_new(), .functions=records_new()};
-#ifdef AILIG_NATIVE_TEMP
-        c.retain_cfg=assembly!=NULL;
-#endif
         if (!c.signatures || !c.functions) c.limit = 1;
         if (!c.limit && check_linked(&c)) status = assembly ? assembly_amd64(&c,assembly) : 0;
         if (c.limit) status = -2;
         temp_release(c.params,c.params_capacity*sizeof(*c.params));
         scope_free(c.signatures);
         records_free(c.functions);
-#ifdef AILIG_NATIVE_TEMP
-        cir_verified_release(c.cfg,c.cfg_count);
-#endif
     }
 finished:
     cj_release_nodes(&p);
-#ifndef AILIG_NATIVE_TEMP
     temp_release(p.strings,length);
-#endif
     return p.limit ? -2 : status;
+#endif
 }
 
 

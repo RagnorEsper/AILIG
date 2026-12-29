@@ -1,0 +1,63 @@
+M10 document lifecycle, verified lowering and memory routing / 2026-12-29
+Baseline 33c39f9cdc00f60094c401766ff1d4341d72f068
+Pinned M9 package a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1 ELF f00146075b80db1d8fde7c4713a2611abc29aa97a1c98ae57df6d59173ef0828
+Controlplans 589336 bytes. Four added selectors 191,192,193,194.
+Prior pure selector words and invalid PCs unchanged.
+Document lifecycle terminal status, memory/record selection, explicit canonical acceptance
+and publication gate; checked borrowed hash and CIR route scans.
+Validated projections retained only for assembly. Lowering consumes private verified
+recipe rows, named parameters, indices, interface and CSR; each body released on
+consumption, all remaining owners released on failure. Portable reference independent.
+Tradeoff: peak retained memory can increase; no performance benchmark.
+PASS: 106 selectors, 9280 matching words/boundary PCs
+PASS: 474 core/hole/high-ID and disjoint-shard routing cases
+native: Borrowed descriptor resolution and CIR route: 320 independent metadata combinations
+portable: Borrowed descriptor resolution and CIR route: 320 independent metadata combinations
+PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, 756 document transitions and eight freestanding programs, grants, 1500 independent graph cases and long chain
+PASS: typed format adapter, inline/owned arena, cap zero and truncation, exact descriptors, borrowed and owned append, allocation failure and cleanup
+PASS: named ports, body/block projection, operation rows and recipes consumed once; actual AMD64 lowering ran
+PASS: 1566 JSON index differential cases; 516 independent metadata oracles
+PASS: explicit heap grant, lifetime and multiple allocations; ten terminal traps; bounded byte filter, region lifetimes and scalar/prefix runners
+
+Scalar ownership fixture:
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 107 allocation failures checked
+Output borrowed: 103 allocation failures checked
+
+Heap branch CIR ownership fixture:
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 48 allocation failures checked
+Output borrowed: 42 allocation failures checked
+M4: identical CIR and assembly, 3 executions passed
+M9: identical CIR and assembly, field copy and padding passed
+M9: eight-field projection, all four widths and 48 output bytes passed
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: 8/9/31/32/64/128-block chains and exact frame-bound rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected
+PASS: 5/31/32/63/64-function dependency chains; schema rejects 65
+PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes
+PASS: owned stack lifetime, eight canonical violations, five-cell capacity
+PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested reference returns, conditional counting and eleven terminal traps
+f00146075b80db1d8fde7c4713a2611abc29aa97a1c98ae57df6d59173ef0828  stage1/reader
+stage1/reader: 9 valid modules, 1 cycle rejected
+
+Link without scopes.c remains blocked on layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Full isolated two-run gate and independent reproduction of this revision remain pending.
+
+Heap branch source ownership fixture:
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 95 allocation failures checked
+Output borrowed: 86 allocation failures checked
+
+Final CLI comparisons:
+PASS: 130 CLI comparisons
+37 re-signed semantic CIR rejections passed
+640 deterministic malformed CIR differential cases passed

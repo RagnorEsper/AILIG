@@ -108,6 +108,10 @@ SELECTORS = {
     188: "recordfullpublication",
     189: "cirbodyschedule",
     190: "tokenpipelinecontrol",
+    191: "cirdocumentcontrol",
+    192: "freestandingcontrol",
+    193: "memoryhashresolver",
+    194: "memorycirroute",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans")

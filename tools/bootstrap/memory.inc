@@ -1255,6 +1255,26 @@ static unsigned borrowed_tag(const char *name) {
         !strcmp(name,"bool") ? M4_BOOL : 0;
 }
 #endif
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t memory_cir_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==199) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+static unsigned borrowed_hash_tag(node root,const char *hash) {
+    node desc=member(member(root,"interface"),"types");
+    if (!array_node(desc) || !desc->ordinal || strlen(hash)!=64) return 0;
+    static const char bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference";
+    const struct cj_context *ctx=cj_context(desc);
+    const struct ailig_word_region_v1 grants[]={{desc,3*(size_t)cj_span(desc),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},
+        {bank,sizeof bank,1,0},{hash,65,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
+        .fuel=256+1024*(uint64_t)cj_span(desc),.program_action=193,.step=memory_cir_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    return got.status?0:(unsigned)got.value;
+}
+#else
 static unsigned borrowed_hash_tag(node root,const char *hash) {
     node desc=member(member(root,"interface"),"types");
     if (!array_node(desc)) return 0;
@@ -1268,6 +1288,7 @@ static unsigned borrowed_hash_tag(node root,const char *hash) {
     }
     return 0;
 }
+#endif
 
 /* Extract only variable fields; canonical re-encoding checks punctuation,
    declared types and every unused/redundant field. */
@@ -2549,21 +2570,19 @@ static void borrowed_assembly(struct json_buf *out,const struct borrowed_module 
     emit_fnode(out,137);
 }
 
+#ifndef AILIG_NATIVE_TEMP
 static unsigned borrowed_functions(const char *data,size_t length,node root) {
     if (root) {
         node bodies=member(root,"bodies");
         return array_node(bodies) ? cj_count(bodies) : 0;
     }
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t count=source_match(data,length,"\nfn ",4,1);
-    return count ? (unsigned)(count-1) : 0;
-#else
     unsigned count=0;
     for (size_t i=0;i<length;i++)
         if (data[i]=='\n' && length-i>=4 && !memcmp(data+i,"\nfn ",4)) count++;
     return count;
-#endif
 }
+
+#endif
 
 #ifdef AILIG_NATIVE_TEMP
 /* Packed result: function count in high bits, borrowed route in bit 0.
@@ -2578,6 +2597,32 @@ static uint64_t source_route(const char *data,size_t length) {
 }
 #endif
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t memory_cir_route(node root) {
+    node bodies=member(root,"bodies"),blocks=NULL,ops=NULL;
+    unsigned functions=array_node(bodies)?cj_count(bodies):0,count=0,tag0=0,tag1=0;
+    if (functions<=1) {
+        blocks=member(m4_item(bodies,0),"blocks");count=array_node(blocks)?cj_count(blocks):0;
+        if (count<=1) {
+            node block=m4_item(blocks,0),params=member(block,"parameters");
+            tag1=borrowed_hash_tag(root,str_field(m4_item(params,1),"type_sha256"));
+            tag0=borrowed_hash_tag(root,str_field(m4_item(params,0),"type_sha256"));
+            ops=member(block,"operations");
+            if (!array_node(ops)) ops=NULL;
+        }
+    }
+    static const char bank[]="op\0const.value\0mem.alloc\0mem.free";
+    const struct cj_context *ctx=cj_context(root);
+    const struct ailig_word_region_v1 grants[]={{ops,ops?3*(size_t)cj_span(ops):0,8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={functions,count,tag0,tag1},
+        .regions=grants,.region_count=5,.fuel=256+(ops?512*(uint64_t)cj_span(ops):0),
+        .program_action=194,.step=memory_cir_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,16,ailig_temp_resize,&unused,4);
+    return got.status?UINT64_MAX:got.value;
+}
+#else
 static int borrowed_route(const char *data,size_t length,node root) {
     if (borrowed_functions(data,length,root)>1) return 1;
     if (root) {
@@ -2592,9 +2637,6 @@ static int borrowed_route(const char *data,size_t length,node root) {
         }
         return 0;
     }
-#ifdef AILIG_NATIVE_TEMP
-    return (source_route(data,length)&1)!=0;
-#else
     unsigned blocks=0, scalar_ref=0, constant=0;
     for (size_t i=0;i<length;i++) {
         if (data[i]=='\n' && length-i>=7 && !memcmp(data+i,"\nblock ",7) && ++blocks>1) return 1;
@@ -2606,8 +2648,8 @@ static int borrowed_route(const char *data,size_t length,node root) {
             (length-i>=12 && !memcmp(data+i," = mem.free ",12))) constant=1;
     }
     return scalar_ref && constant;
-#endif
 }
+#endif
 
 #include "records.inc"
 
@@ -2616,16 +2658,13 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     int path;
     unsigned functions;
 #ifdef AILIG_NATIVE_TEMP
-    if (!record && !root) {
-        uint64_t route=source_route(data,length);
-        if (route==UINT64_MAX) {temp_release(m,sizeof(*m));return -1;}
-        path=(int)(route&1);functions=path ? (unsigned)(route>>1) : 0;
-    } else
+    uint64_t route=record?0:root?memory_cir_route(root):source_route(data,length);
+    if (route==UINT64_MAX) {temp_release(m,sizeof(*m));return -1;}
+    path=(int)(route&1);functions=path?(unsigned)(route>>1):0;
+#else
+    path=!record && borrowed_route(data,length,root);
+    functions=path ? borrowed_functions(data,length,root) : 0;
 #endif
-    {
-        path=!record && borrowed_route(data,length,root);
-        functions=path ? borrowed_functions(data,length,root) : 0;
-    }
     if (path && (!functions || functions>PATH_SCHEMA_FUNCTIONS)) {temp_release(m,sizeof(*m)); return -1;}
     size_t allocated=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path);
     struct borrowed_module *borrowed=path ? table_new(1,allocated) : NULL;
@@ -2639,22 +2678,43 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     struct ailig_region_v1 row_owner={0};
 #endif
     int rc=-1;
+#ifdef AILIG_NATIVE_TEMP
+    int accepted=0,response=0,finalized=0;
+#endif
     if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));borrowed_release(borrowed,allocated);return -2;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
+#ifdef AILIG_NATIVE_TEMP
+    /* AILIG controls effect admission, failure termination, and the
+       publication gate; each host effect reports success or failure. */
+    for (unsigned budget=0;budget<9;budget++) {
+        const struct ailig_word_plan_v1 plan={.initial={program,(uint64_t)(int64_t)response,accepted,output!=NULL},
+            .fuel=64,.program_action=192,.step=ailig_graph_main};
+        struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+        if (got.status || !got.value) {rc=-1;goto done;}
+        unsigned action=(uint32_t)got.value;
+        if (action==17) {rc=(int32_t)(got.value>>32);goto done;}
+        if (action==16) {
+            rc=0;
+            if (output) {output_finish(output,&result,rc);finalized=1;}
+            goto done;
+        }
+#else
     for (;program;program>>=8) {
-        switch (program&255) {
-        case 1: if (!(path ? borrowed_decode(borrowed,root) : m4_decode(m,root))) goto done; break;
-        case 3: if (!r_decode(&projection,root)) goto done; break;
+        unsigned action=program&255;
+#endif
+        switch (action) {
+        case 1: if (!(path ? borrowed_decode(borrowed,root) : m4_decode(m,root))) goto effect_failure; break;
+        case 3: if (!r_decode(&projection,root)) goto effect_failure; break;
         case 2: case 4: {
-            if (length>MAX_ITEMS || memchr(data,0,length)) goto done;
+            if (length>MAX_ITEMS || memchr(data,0,length)) goto effect_failure;
             copy_size=length+2;
             copy=temp_resize(NULL,0,copy_size);
-            if (!copy) { rc=-2; goto done; }
+            if (!copy) { rc=-2; goto effect_failure; }
             struct byte_filter_result normalized=ailig_byte_filter_v1(
                 (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);
-            if (normalized.status || normalized.written>length) goto done;
+            if (normalized.status || normalized.written>length) goto effect_failure;
             size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
@@ -2662,14 +2722,14 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             unsigned row_count=0;
 #ifdef AILIG_NATIVE_TEMP
             int indexed=source_rows(copy,n,&row_owner);
-            if (indexed) {rc=indexed;goto done;}
+            if (indexed) {rc=indexed;goto effect_failure;}
             rows=row_owner.base;row_count=(unsigned)(row_owner.bytes/sizeof *rows);
-            if (!source_delimiters(copy,n,rows,row_count,0)) goto done;
+            if (!source_delimiters(copy,n,rows,row_count,0)) goto effect_failure;
 #endif
-            if (!((program&255)==4 ? r_extract(&projection,copy,rows,row_count) :
-                path ? borrowed_extract(borrowed,copy,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto done;
+            if (!(action==4 ? r_extract(&projection,copy,rows,row_count) :
+                path ? borrowed_extract(borrowed,copy,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto effect_failure;
 #ifdef AILIG_NATIVE_TEMP
-            if (!source_delimiters(copy,n,rows,row_count,1)) goto done;
+            if (!source_delimiters(copy,n,rows,row_count,1)) goto effect_failure;
 #else
             for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
 #endif
@@ -2678,37 +2738,60 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             break;
         }
         case 5:
-            if (path) {int status=borrowed_check(borrowed);if (status) {rc=status;goto done;}}
-            else if (!m4_check(m,types)) goto done;
+            if (path) {int status=borrowed_check(borrowed);if (status) {rc=status;goto effect_failure;}}
+            else if (!m4_check(m,types)) goto effect_failure;
             break;
         case 6:
             if (!identifier(projection.module) || !m4_valid_name(projection.param) ||
                 !m4_valid_name(projection.result) || !r_layout_check(&projection.in,&projection,0) ||
-                !r_layout_check(&projection.out,&projection,1)) goto done;
+                !r_layout_check(&projection.out,&projection,1)) goto effect_failure;
             break;
         case 7: if (path) borrowed_encode(&canonical,borrowed,1); else m4_encode(&canonical,m,1); break;
         case 8: if (path) borrowed_encode(&canonical,borrowed,0); else m4_encode(&canonical,m,0); break;
         case 9: r_source(&canonical,&projection); break;
         case 10: r_cir(&canonical,&projection); break;
         case 11:
-            if (canonical.error) { rc=-2; goto done; }
-            if (canonical.len!=length || memcmp(canonical.data,data,length)) goto done;
+            if (canonical.error) { rc=-2; goto effect_failure; }
+            if (canonical.len!=length || memcmp(canonical.data,data,length)) goto effect_failure;
             rc=0;
+#ifdef AILIG_NATIVE_TEMP
+            accepted=1;
+#endif
             break;
         case 12: if (path) borrowed_encode(&result,borrowed,0); else m4_encode(&result,m,0); break;
         case 13: if (path) borrowed_assembly(&result,borrowed); else m4_assembly(&result,m); break;
         case 14: r_cir(&result,&projection); break;
         case 15: r_assembly(&result,&projection); break;
-        default: rc=-1; goto done;
+        default: rc=-1; goto effect_failure;
         }
+#ifdef AILIG_NATIVE_TEMP
+        if (action>=12) {
+            if (result.error) {rc=-2;goto effect_failure;}
+            accepted=2;
+        }
+        program>>=8;
+        continue;
+effect_failure:
+        response=rc?rc:-1;
+        continue;
+#else
+        continue;
+effect_failure:
+        goto done;
+#endif
     }
+#ifdef AILIG_NATIVE_TEMP
+    rc=-1; /* Exhaustion before a terminal result is invalid. */
+#else
     if (output && rc==0) {
         if (result.error) rc=-2;
         output_finish(output,&result,rc);
     }
+#endif
 done:
     discard_json(&canonical);
 #ifdef AILIG_NATIVE_TEMP
+    if (output && !finalized) discard_json(&result);
     if (row_owner.base && ailig_region_resize_v1(&row_owner,0,0,ailig_temp_resize)) __builtin_trap();
 #endif
     temp_release(copy,copy_size);

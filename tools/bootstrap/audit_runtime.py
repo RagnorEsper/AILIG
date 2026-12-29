@@ -93,6 +93,16 @@ def check(reader, obj):
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_format.c",
                         root/"host.o",obj,"-Wl,--wrap=ailig_temp_resize","-o",root/"format"],check=True)
         subprocess.run([root/"format"],check=True,timeout=15)
+        # Scalar lowering must not re-execute already validated projections.
+        scalar = run(reader, "--cir", (ROOT/"bootstrap/flow.ailig").read_bytes())
+        assert scalar.returncode==0 and scalar.stdout
+        (root/"reuse.json").write_bytes(scalar.stdout)
+        subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",
+                        "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_verified_reuse.c",
+                        ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,
+                        "-Wl,--wrap=ailig_word_machine_v3,--wrap=ailig_word_machine_v5",
+                        "-o",root/"reuse"],check=True)
+        subprocess.run([root/"reuse",root/"reuse.json"],check=True,timeout=30)
         for mode in ("1","2","3","4","5"):
             result=subprocess.run([root/"machine",mode],timeout=10)
             assert result.returncode == -signal.SIGILL, ("machine",mode,result.returncode)
