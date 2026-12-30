@@ -158,6 +158,9 @@ SELECTORS = {
     239: "ciridentityplan",
     240: "cirbodybinding",
     241: "cirsignaturemark",
+    242: "shadigestplan",
+    243: "outputpublication",
+    244: "documentbytesplan",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

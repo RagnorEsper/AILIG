@@ -1869,9 +1869,11 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
         case 2: response=layout_module(l);break;
         case 3: response=layout_cir(l,name.text,token_length(&name),cir);break;
         case 4: response=layout_check_cir(cir->data,cir->length);break;
-        case 6:
-            if (cir->capacity) cir->length=0;
-            else layout_output_release(cir);
+        case 6: {
+            uint64_t revoke=output_publication(cir,NULL,2,0);
+            if (revoke==2) layout_output_release(cir);
+            else if (revoke!=1) {result=-2;goto done;}
+            }
             /* fall through */
         case 5: result=(int32_t)(got.value>>32);goto done;
         default: goto done;

@@ -1658,6 +1658,86 @@ static int interface_decisions(void) {
     return valid;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int document_byte_oracles(void) {
+    char a[]="ailig 0.4\n", b[]="ailig 0.4";
+    for (size_t n=0;n<=sizeof a;n++) for(size_t m=0;m<=sizeof b;m++) {
+        unsigned eq=n==m && !memcmp(a,b,n);
+        unsigned prefix=n>=m && !memcmp(a,b,m);
+        if(document_bytes_effect(a,n,b,m,0,0)!=eq ||
+           document_bytes_effect(a,n,b,m,1,0)!=prefix) return 0;
+    }
+    for (size_t cap=0;cap<=8;cap++) for(size_t n=0;n<=8;n++) for(unsigned newline=0;newline<=1;newline++) {
+        char bytes[8],expected[8];
+        memset(bytes,'x',sizeof bytes);if(n && newline)bytes[n-1]='\n';
+        memcpy(expected,bytes,sizeof bytes);
+        size_t answer=0;
+        if(n<cap) {
+            size_t end=n+(!n || !newline);
+            if(end<cap){if(end>n)expected[n]='\n';expected[end]=0;answer=end;}
+        }
+        if(document_bytes_effect(bytes,cap,NULL,0,2,n)!=answer ||
+           memcmp(bytes,expected,sizeof bytes)) return 0;
+    }
+    puts("Document byte plan: 264 exact/prefix comparisons and 162 newline/NUL extent cases");
+    return 1;
+}
+
+static int sha_grant_oracles(void) {
+    uint64_t words[100];
+    char out[65], sentinel[65];
+    memset(sentinel,0x5a,sizeof sentinel);
+    for (unsigned mode=0;mode<6;mode++) {
+        memcpy(out,sentinel,sizeof out);
+        const char *abc="abc";
+        size_t split=mode<3?3:mode-3;
+        struct ailig_native_result_v1 got=sha_plan_run(abc,split,abc+split,3-split,words,
+            mode==0?99:100,out,mode==1?64:65,mode==2?8:100000);
+        if (mode<3) {
+            if ((!got.status && got.value) || memcmp(out,sentinel,sizeof out)) return 0;
+        } else {
+            if (got.status || got.value!=1 || strcmp(out,"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) return 0;
+        }
+    }
+    memcpy(out,sentinel,sizeof out);
+    struct ailig_native_result_v1 got=sha_plan_run(NULL,1,NULL,0,words,100,out,65,100000);
+    if (got.status!=2 || memcmp(out,sentinel,sizeof out)) return 0;
+    got=sha_plan_run(out,3,NULL,0,words,100,out,65,100000);
+    if (got.status!=2 || memcmp(out,sentinel,sizeof out)) return 0;
+    puts("SHA plan: independent digest, short workspace/output, fuel, invalid input and alias oracles");
+    return 1;
+}
+
+static int output_publication_oracles(void) {
+    char bytes[16], other[16];
+    struct layout_output out={bytes,0,sizeof bytes};
+    struct json_buf buf={.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
+    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15) return 0;
+    if (output_ready(&out) || output_publication(&out,NULL,2,0)!=1 || out.length || out.data!=bytes) return 0;
+    for (unsigned mode=0;mode<8;mode++) {
+        out=(struct layout_output){bytes,0,sizeof bytes};
+        buf=(struct json_buf){.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
+        if(mode==0)buf.len=16;
+        if(mode==1)buf.cap=15;
+        if(mode==2)buf.data=other;
+        if(mode==3)buf.data=NULL;
+        if(mode==4)buf.borrowed=0;
+        if(mode==5)out.capacity=0;
+        if(mode==6)out.length=3;
+        if(mode==7)out.capacity=CIR_LIMIT+2;
+        size_t before=out.length;
+        if(output_publication(&out,&buf,1,0) || out.length!=before) return 0;
+        if(output_publication(&out,&buf,1,-2)!=3 || out.length!=before) return 0;
+    }
+    out=(struct layout_output){0};
+    buf=(struct json_buf){.data=bytes,.len=15,.cap=16,.heap_output=1};
+    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15 ||
+        output_publication(&out,NULL,2,0)!=2 || out.length!=15) return 0;
+    puts("Output publication: borrowed/heap, exact extent, invalid metadata, failure and revocation oracles");
+    return 1;
+}
+#endif
+
 static int split_digest(void) {
     char data[130], left[130], right[130], expected[65], actual[65];
     for (size_t i=0;i<sizeof data;i++) data[i]=(char)i;
@@ -2261,6 +2341,9 @@ int main(int argc, char **argv) {
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
     if (!interface_decisions()) { fputs("invalid interface plan\n",stderr); return 1; }
     if (!split_digest()) return 1;
+#ifdef AILIG_NATIVE_TEMP
+    if (!sha_grant_oracles() || !output_publication_oracles() || !document_byte_oracles()) return 1;
+#endif
     if (!document_decisions()) { fputs("invalid document plan\n",stderr); return 1; }
     if (!memory_decisions()) { fputs("invalid memory decision\n",stderr); return 1; }
     if (!slot_access()) { fputs("invalid slot access\n",stderr); return 1; }

@@ -11,66 +11,46 @@ static inline uint64_t sha_pair(uint32_t lo,uint32_t hi) {
     return lo | ((uint64_t)hi<<32);
 }
 
-/* A real 258-word allocation satisfies the memory function's declared
-   extent. K holds 32 packed pairs, W holds 64 individual words, and H
-   holds four packed state pairs. No native C indexing of these arrays. */
-enum { SHA_K=0, SHA_W=32, SHA_H=96 };
-_Static_assert(SHA_H+4<=AILIG_SLOT_COUNT, "SHA workspace exceeds storage ABI");
+#include "runtime_abi.h"
+extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
+
+static uint64_t sha_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch (action) {
+    case 399: return ailig_module_shaschedule(a,b);
+    case 431: return ailig_module_shafeed(a,b);
+    case 900: return ailig_module_shapermute(a,c,b);
+    case 335: case 407: case 415: case 439: case 455: case 463:
+        return ailig_module_main(action,a,b);
+    default: return ailig_graph_main(action,a,b,c);
+    }
+}
+
+/* No allocation is requested by this plan. The provider is present solely
+   because V4 requires one; all working regions are fixed stack grants. */
+static void *sha_no_resize(void *p,size_t o,size_t n) {
+    (void)p;(void)o;(void)n;return NULL;
+}
+
+static struct ailig_native_result_v1 sha_plan_run(const char *data,size_t first,
+        const char *tail,size_t second,uint64_t *words,size_t count,
+        char *out,size_t extent,uint64_t fuel) {
+    const struct ailig_word_region_v1 grants[]={{data,first,1,0},{tail,second,1,0},
+        {words,count,8,1},{out,extent,1,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
+        .fuel=fuel,.program_action=242,.step=sha_plan_step};
+    struct ailig_region_v1 unused={0};
+    return ailig_word_machine_v4(&plan,16,sha_no_resize,&unused,4);
+}
 
 static void sha256_parts(const char *data,size_t first,const char *tail,size_t second,
                          char out[65]) {
-    size_t size=first+second;
-    uint64_t slots[AILIG_SLOT_COUNT];
-    for (size_t i=0;i<36;i++) {
-        uint64_t word=ailig_module_main(455,i,0);
-        ailig_slot_write(slots,i<32?SHA_K+i:SHA_H+i-32,word);
-    }
-    size_t total=ailig_module_main(439,size,0);
-    if (total==UINT64_MAX) __builtin_trap();
-    for (size_t pos=0;pos<total;pos+=64) {
-        for (size_t i=0;i<16;i++) {
-            uint32_t word=0;
-            for (size_t k=0;k<4;k++) {
-                size_t j=pos+4*i+k;
-                uint32_t byte=j<first?ailig_cell8_read((const uint8_t *)data+j,0):
-                              j<size?ailig_cell8_read((const uint8_t *)tail+(j-first),0):
-                              (uint32_t)ailig_module_main(463,size,j);
-                word=(word<<8)|byte;
-            }
-            ailig_slot_write(slots,SHA_W+i,word);
-        }
-        for (size_t i=16;i<64;i++) {
-            uint64_t first=ailig_module_shapermute(ailig_slot_read(slots,SHA_W+i-15),0,
-                                                 ailig_slot_read(slots,SHA_W+i-2));
-            uint64_t second=ailig_module_shapermute(ailig_slot_read(slots,SHA_W+i-16),0,
-                                                  ailig_slot_read(slots,SHA_W+i-7));
-            ailig_slot_write(slots,SHA_W+i,ailig_module_shaschedule(first,second));
-        }
-        uint64_t ab=ailig_slot_read(slots,SHA_H), cd=ailig_slot_read(slots,SHA_H+1);
-        uint64_t ef=ailig_slot_read(slots,SHA_H+2), gz=ailig_slot_read(slots,SHA_H+3);
-        for (size_t i=0;i<64;i++) {
-            uint64_t kw=ailig_module_shapermute(ailig_slot_read(slots,SHA_K+i/2),i&1,
-                                              ailig_slot_read(slots,SHA_W+i));
-            uint64_t next=ailig_module_sharound(ab,cd,ef,gz,kw);
-            gz=ailig_module_shapermute(ef,1,gz);
-            ef=ailig_module_shapermute(next,1,ef);
-            cd=ailig_module_shapermute(ab,1,cd);
-            ab=ailig_module_shapermute(next,0,ab);
-        }
-        ailig_slot_write(slots,SHA_H,ailig_module_shafeed(ailig_slot_read(slots,SHA_H),ab));
-        ailig_slot_write(slots,SHA_H+1,ailig_module_shafeed(ailig_slot_read(slots,SHA_H+1),cd));
-        ailig_slot_write(slots,SHA_H+2,ailig_module_shafeed(ailig_slot_read(slots,SHA_H+2),ef));
-        ailig_slot_write(slots,SHA_H+3,ailig_module_shafeed(ailig_slot_read(slots,SHA_H+3),gz));
-    }
-    for (size_t i=0;i<4;i++) {
-        uint64_t pair=ailig_slot_read(slots,SHA_H+i);
-        uint64_t low=ailig_module_main(335,(uint32_t)pair,16|(8u<<8));
-        uint64_t high=ailig_module_main(335,pair>>32,16|(8u<<8));
-        memcpy(out+16*i,&low,8);
-        memcpy(out+16*i+8,&high,8);
-    }
-    out[64]=0;
+    uint64_t words[100];
+    if (first>67108864 || second>67108864-first) __builtin_trap();
+    struct ailig_native_result_v1 got=sha_plan_run(data,first,tail,second,
+        words,100,out,65,1024+8192*((first+second)/64+2));
+    if (got.status || got.value!=1) __builtin_trap();
 }
+
 #else
 /* SHA-256 for the canonical CIR descriptors. Input is bounded by CIR_LIMIT. */
 static uint32_t rotr32(uint32_t x, unsigned n) {

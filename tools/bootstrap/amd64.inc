@@ -588,7 +588,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         cir_verified_body_release(c->cfg+id);
 #endif
     }
-    output_finish(assembly,&out,out.error);
+    out.error=output_finish(assembly,&out,out.error);
 #ifndef AILIG_NATIVE_TEMP
     cir_index_close(&idx);
 #endif

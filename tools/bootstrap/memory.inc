@@ -2841,6 +2841,20 @@ static int borrowed_route(const char *data,size_t length,node root) {
 
 #include "records.inc"
 
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t document_bytes_effect(const void *data,size_t length,const void *expected,
+                                     size_t extent,unsigned mode,size_t written) {
+    const struct ailig_word_region_v1 grants[]={{data,length,1,mode==2},
+        {expected,extent,1,0},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mode,written},
+        .regions=grants,.region_count=3,.fuel=64+extent,
+        .program_action=244,.step=ailig_graph_main};
+    struct ailig_region_v1 owners[3]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,4,ailig_temp_resize,owners);
+    return got.status?0:got.value;
+}
+#endif
+
 static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
     struct m4 *m=table_new(1,sizeof(*m));
     int path;
@@ -2885,7 +2899,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         if (action==17) {rc=(int32_t)(got.value>>32);goto done;}
         if (action==16) {
             rc=0;
-            if (output) {output_finish(output,&result,rc);finalized=1;}
+            if (output) {rc=output_finish(output,&result,rc);finalized=1;}
             goto done;
         }
 #else
@@ -2903,9 +2917,14 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             struct byte_filter_result normalized=ailig_byte_filter_v1(
                 (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);
             if (normalized.status || normalized.written>length) goto effect_failure;
+#ifdef AILIG_NATIVE_TEMP
+            size_t n=document_bytes_effect(copy,copy_size,NULL,0,2,normalized.written);
+            if (!n) goto effect_failure;
+#else
             size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
+#endif
             struct source_row *rows=NULL;
             unsigned row_count=0;
 #ifdef AILIG_NATIVE_TEMP
@@ -2940,7 +2959,11 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 10: r_cir(&canonical,&projection); break;
         case 11:
             if (canonical.error) { rc=-2; goto effect_failure; }
+#ifdef AILIG_NATIVE_TEMP
+            if (!document_bytes_effect(data,length,canonical.data,canonical.len,0,0)) goto effect_failure;
+#else
             if (canonical.len!=length || memcmp(canonical.data,data,length)) goto effect_failure;
+#endif
             rc=0;
 #ifdef AILIG_NATIVE_TEMP
             accepted=1;
@@ -2973,7 +2996,7 @@ effect_failure:
 #else
     if (output && rc==0) {
         if (result.error) rc=-2;
-        output_finish(output,&result,rc);
+        rc=output_finish(output,&result,rc);
     }
 #endif
 done:
@@ -2991,5 +3014,9 @@ done:
 
 int layout_freestanding_source(const char *data, size_t length, struct layout_output *cir) {
     if (!data || !length || !output_ready(cir)) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    return freestanding_process(document_bytes_effect(data,length,"ailig 0.4",9,1,0)==1,data,length,NULL,cir);
+#else
     return freestanding_process(length>=9 && !memcmp(data,"ailig 0.4",9),data,length,NULL,cir);
+#endif
 }

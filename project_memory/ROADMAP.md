@@ -1910,3 +1910,41 @@ As três importações diretas `layout_freestanding_source`,
 Próximo trabalho: migrar a orquestração de digest e os efeitos de
 publicação do documento/token e adaptadores de saída, sem wrappers.
 Gate integral e benchmarks adiados; reprodução independente pendente.
+
+### M10 — SHA-256, publicação e extensão de documentos (2026-12-30)
+
+Seletores 242–244: o plano SHA-256 governa toda a inicialização, o
+preenchimento das duas regiões, leitura, extensão de palavras, rodadas,
+soma do estado e publicação hexadecimal. Os 100 slots de trabalho
+são uma concessão fixa; o adaptador apenas liga regiões e despacha
+primitivas escalares AILIG já compiladas, sem laços SHA em C. A versão
+portátil mantém o SHA em C como referência independente. O plano de
+publicação controla a validade dos metadados e escreve o comprimento
+dos resultados, inclusive revogação. O plano de bytes controla igualdade
+canônica, reconhecimento do prefixo de registro e a extensão newline/NUL
+com preflight. Ponteiros e liberação física da memória ainda são
+responsabilidade do adaptador. A geração das instruções é verificável,
+sem novo opcode ou wrapper de serviço C.
+
+Aprovados vetores SHA independentes, concessões e falhas de combustível,
+426 casos de bytes/terminação, publicação borrowed/owned, 191 falhas
+de alocação de tokens, 227 comparações dirigidas, 842 diferenciais no
+artefato final (165 CLI, 37 CIR re-assinados, 640 mutações), M4/M9 e
+preservação de 156 seletores anteriores (18.824 palavras/PCs, 527 rotas).
+Shard lifecycleplans: 602.279 bytes.
+Evidência: `bootstrap/native-sha-publication.txt`.
+
+As três importações diretas `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens` permanecem. Próximo
+trabalho: integrar os proprietários de metadados e as chamadas de
+efeitos de análise/emissão em continuidades AILIG, até remover os
+serviços C, sem substituí-los por wrappers. O perfil de memória atual
+ainda não expressa diretamente a rotina SHA completa com múltiplas
+concessões/bitwise; o plano limitado evita depender desse suporte.
+A próxima etapa estrutural é testar/expandir as combinações de memória
+necessárias (múltiplas regiões, estado de controle e operações escalares)
+para implementar os efeitos de análise/emissão em AILIG propriamente
+dito. Não introduzir callbacks que simplesmente executem os três serviços
+C residuais. Preservar concessões, efeitos de erro e oráculos portáteis.
+Gate integral, otimização de execução e reprodução independente continuam
+pendentes; nenhum benchmark executado nesta fase.

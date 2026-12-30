@@ -2829,6 +2829,114 @@ def cir_signature_mark_plan():
     return p
 
 
+def sha_digest_plan():
+    # Two read-only input spans; 100 private u64 words (K/W/H); 65 output bytes.
+    # All block, schedule, round and digest traversal is controlled by AILIG.
+    p=Plan()
+    first,size,total,pos,i,j,w,t,u,ab,cd,ef,gz,aux,z,one=range(16)
+    p.set(z,0);p.set(one,1)
+    p.count(first,0);p.count(size,1);p.add(size,first,size)
+    p.rule(total,size,z,439);p.set(t,-1);p.eq(total,t,"bad")
+    p.count(t,2);p.set(u,100);p.ne(t,u,"bad")
+    p.count(t,3);p.set(u,65);p.ne(t,u,"bad")
+    p.set(i,0);p.set(u,32);p.set(t,36)
+    p.mark("init");p.rule(w,i,z,455);p.lt(i,u,"constant")
+    p.inc(j,i,64);p.jmp("initwrite")
+    p.mark("constant");p.mov(j,i)
+    p.mark("initwrite");p.write(j,w,2);p.inc(i,i);p.ne(i,t,"init")
+    p.set(pos,0)
+    p.mark("block");p.eq(pos,total,"digest");p.set(i,32);p.mov(j,pos)
+    p.mark("word");p.set(w,0);p.inc(u,j,4);p.set(aux,256)
+    p.mark("byte");p.lt(j,first,"left");p.lt(j,size,"right")
+    p.rule(t,size,j,463);p.jmp("accumulate")
+    p.mark("left");p.read(t,j,0);p.jmp("accumulate")
+    p.mark("right");p.sub(t,j,first);p.read(t,t,1)
+    p.mark("accumulate");p.rule(w,w,aux,111);p.add(w,w,t);p.inc(j,j);p.ne(j,u,"byte")
+    p.write(i,w,2);p.inc(i,i);p.set(t,48);p.ne(i,t,"word")
+    # i is physical W index (32..95), so all dependency offsets are exact.
+    p.mark("schedule");p.inc(t,i,-15);p.read(t,t,2);p.inc(u,i,-2);p.read(u,u,2)
+    p.op(9,d=w,a=t,b=u,c=z,imm=900)
+    p.inc(t,i,-16);p.read(t,t,2);p.inc(u,i,-7);p.read(u,u,2)
+    p.op(9,d=t,a=t,b=u,c=z,imm=900);p.rule(w,w,t,399);p.write(i,w,2)
+    p.inc(i,i);p.set(t,96);p.ne(i,t,"schedule")
+    for k,r in enumerate((ab,cd,ef,gz)):
+        p.set(t,96+k);p.read(r,t,2)
+    p.set(i,0)
+    p.mark("round")
+    p.shr(t,i,1);p.read(t,t,2);p.mask(u,i,1);p.eq(u,z,"key")
+    p.shr(t,t,32)
+    p.mark("key");p.mask(t,t,0xffffffff);p.inc(j,i,32);p.read(w,j,2)
+    p.add(w,w,t);p.rule(t,ef,gz,407);p.add(w,w,t);p.mask(w,w,0xffffffff)
+    p.rule(u,ab,cd,415);p.add(u,u,w);p.mask(u,u,0xffffffff)
+    p.shr(t,cd,32);p.add(t,t,w);p.mask(t,t,0xffffffff)
+    p.op(9,d=aux,a=u,b=t,c=z,imm=900)
+    p.op(9,d=gz,a=ef,b=gz,c=one,imm=900)
+    p.op(9,d=ef,a=aux,b=ef,c=one,imm=900)
+    p.op(9,d=cd,a=ab,b=cd,c=one,imm=900)
+    p.op(9,d=ab,a=aux,b=ab,c=z,imm=900)
+    p.inc(i,i);p.set(t,64);p.ne(i,t,"round")
+    for k,r in enumerate((ab,cd,ef,gz)):
+        p.set(t,96+k);p.read(u,t,2);p.rule(u,u,r,431);p.write(t,u,2)
+    p.inc(pos,pos,64);p.jmp("block")
+    p.mark("digest");p.set(i,96);p.set(j,0);p.set(aux,8);p.set(u,2064)
+    p.mark("hex");p.read(w,i,2);p.mask(t,w,0xffffffff);p.rule(t,t,u,335)
+    p.op(23,a=j,b=t,c=aux,imm=3);p.inc(j,j,8)
+    p.shr(t,w,32);p.rule(t,t,u,335);p.op(23,a=j,b=t,c=aux,imm=3);p.inc(j,j,8)
+    p.inc(i,i);p.set(t,100);p.ne(i,t,"hex")
+    p.write(j,z,3);p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def output_publication_plan():
+    # Region0 = descriptor length/capacity (not the pointer).
+    # mode 0 preflight; 1 finish; 2 revoke after failed revalidation.
+    # flags: data present, standalone, buffer present, borrowed, same
+    # pointer, heap transfer. Actual pointers never become plan scalars.
+    p=Plan()
+    mode,flags,status,n,capacity,old,cap,limit,t,z,one,two,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2)
+    p.read(old,z,0);p.read(cap,one,0)
+    p.eq(mode,two,"revoke");p.eq(mode,z,"ready");p.ne(mode,one,"bad")
+    p.eq(status,z,"ready");p.set(t,3);p.halt(t)
+    p.mark("ready");p.ne(old,z,"bad");p.set(limit,67108865);p.lt(limit,cap,"bad")
+    p.mask(t,flags,1);p.eq(cap,z,"empty")
+    p.ne(t,one,"bad");p.jmp("preflight")
+    p.mark("empty");p.ne(t,z,"bad");p.mask(t,flags,2);p.ne(t,z,"bad")
+    p.mark("preflight");p.eq(mode,z,"success")
+    p.lt(limit,capacity,"bad");p.lt(n,capacity,"data");p.jmp("bad")
+    p.mark("data");p.mask(t,flags,4);p.eq(t,z,"bad")
+    p.mask(t,flags,8);p.eq(t,z,"heap");p.eq(cap,z,"bad");p.ne(cap,capacity,"bad")
+    p.mask(t,flags,16);p.eq(t,z,"bad");p.jmp("publish")
+    p.mark("heap");p.ne(cap,z,"bad");p.mask(t,flags,32);p.eq(t,z,"bad")
+    p.mark("publish");p.write(z,n,0)
+    p.mark("success");p.halt(one)
+    p.mark("revoke");p.eq(cap,z,"release");p.write(z,z,0);p.halt(one)
+    p.mark("release");p.halt(two)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def document_bytes_plan():
+    # Mode 0: exact canonical equality; mode 1: prefix recognition.
+    # Mode 2: checked newline/NUL completion of a normalized source grant.
+    p=Plan()
+    mode,n,cap,w,t,z,one,two,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.count(cap,0)
+    p.eq(mode,two,"tail");p.count(n,1);p.eq(mode,z,"exact")
+    p.ne(mode,one,"bad");p.lt(cap,n,"bad");p.jmp("compare")
+    p.mark("exact");p.ne(cap,n,"bad")
+    p.mark("compare");p.op(25,d=w,a=z,b=z,c=n,imm=0x10);p.halt(w)
+    p.mark("tail");p.lt(n,cap,"room");p.jmp("bad")
+    p.mark("room");p.set(w,10);p.eq(n,z,"newline")
+    p.inc(t,n,-1);p.read(t,t,0);p.eq(t,w,"terminate")
+    p.mark("newline");p.inc(t,n);p.lt(t,cap,"append");p.jmp("bad")
+    p.mark("append");p.write(n,w,0);p.mov(n,t)
+    p.mark("terminate");p.write(n,z,0);p.halt(n)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def cir_parameter_scope_plan(owned=False,bound=False):
     # Validated named parameter records -> private dense symbol slots.
     # mode=0 semantic type; mode=1 AMD64 stack offset, advanced via rules.
@@ -4864,6 +4972,9 @@ def main():
         ("ciridentityplan",cir_identity_plan()),
         ("cirbodybinding",cir_body_binding_plan()),
         ("cirsignaturemark",cir_signature_mark_plan()),
+        ("shadigestplan",sha_digest_plan()),
+        ("outputpublication",output_publication_plan()),
+        ("documentbytesplan",document_bytes_plan()),
         ("cirlocalindexowned",cir_local_index_plan(True)),
         ("cirnamedportsowned",cir_named_ports_plan(True)),
         ("cirsignaturetypesowned",cir_signature_types_plan(True)),

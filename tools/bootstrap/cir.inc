@@ -31,12 +31,36 @@ static void discard_json(struct json_buf *b) {
     temp_release(b->data,b->cap);
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Scalar metadata is a checked writable grant, not a pointer exposed to
+   the program. The host only binds physical pointers and frees storage. */
+static uint64_t output_publication(struct layout_output *out,const struct json_buf *buf,
+                                   unsigned mode,int status) {
+    unsigned flags=!!out->data;
+#ifdef AILIG_STANDALONE
+    flags|=2;
+#endif
+    if (buf) flags|=(4u*!!buf->data)|(8u*!!buf->borrowed)|
+        (16u*(out->data==buf->data))|(32u*!!buf->heap_output);
+    const struct ailig_word_region_v1 grants[]={{&out->length,2,8,mode!=0}};
+    const struct ailig_word_plan_v1 plan={.initial={mode,flags,(uint64_t)(int64_t)status,
+        buf?buf->len:0,buf?buf->cap:0},.regions=grants,.region_count=1,
+        .fuel=64,.program_action=243,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+    return got.status?0:got.value;
+}
+#endif
+
 static int output_ready(const struct layout_output *out) {
+#ifdef AILIG_NATIVE_TEMP
+    return !out || output_publication((struct layout_output *)out,NULL,0,0)==1;
+#else
 #ifdef AILIG_STANDALONE
     if (out && !out->capacity) return 0;
 #endif
     return !out || (!out->length && out->capacity<=CIR_LIMIT+1 &&
                     (!!out->data == !!out->capacity));
+#endif
 }
 
 static struct json_buf output_buffer(const struct layout_output *out) {
@@ -48,11 +72,21 @@ static struct json_buf output_buffer(const struct layout_output *out) {
     return (struct json_buf){.data=out->data,.cap=out->capacity,.borrowed=1};
 }
 
-static void output_finish(struct layout_output *out, struct json_buf *buf, int status) {
+static int output_finish(struct layout_output *out, struct json_buf *buf, int status) {
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t decision=output_publication(out,buf,1,status);
+    if (decision==1) out->data=buf->data;
+    else {
+        discard_json(buf);
+        if (decision!=3 || !status) return -2;
+    }
+#else
     if (!status) {
         out->data=buf->data;
         out->length=buf->len;
     } else discard_json(buf);
+#endif
+    return status;
 }
 
 #ifdef AILIG_NATIVE_TEMP
@@ -946,7 +980,7 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
     finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;
 done:
-    output_finish(output,&linked,status);
+    status=output_finish(output,&linked,status);
     for (size_t i = 0; i < 3; ++i) discard_json(&types[i].json);
     discard_json(&interface);
     discard_json(&entries);

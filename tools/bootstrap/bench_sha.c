@@ -1,5 +1,6 @@
-/* Optional local CPU-time probe. Link bootstrap.o with AILIG_NATIVE_TEMP
-   to measure the native reader path. Compile without it for the C oracle. */
+/* Optional local CPU-time probe. For AILIG_NATIVE_TEMP link bootstrap.o,
+   linux_host.S compiled with -Dmain=reader_main, and scopes.c compiled
+   with AILIG_NATIVE_TEMP. Compile without it for the independent C oracle. */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
