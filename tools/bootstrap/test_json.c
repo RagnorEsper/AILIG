@@ -790,6 +790,20 @@ static int named_port_projections(void) {
                 if (!locals || !args) exit(2);
                 if (scope_from_parameters(locals,records,count,0,0)!=1 ||
                     scope_from_parameters(args,records,count,1,24)!=1) ok=0;
+#ifdef AILIG_NATIVE_TEMP
+                struct parameter arena[131]={{0}};
+                memcpy(arena+1,records,count*sizeof(*records));
+                struct signature rows[]={{0,0},{0,((uint64_t)count<<32)|1},{0,count+1}};
+                struct scope *bound_type=scope_new(),*bound_stack=scope_new();
+                if (!bound_type || !bound_stack ||
+                    scope_from_signature_arena(bound_type,rows,3,arena,count+2,1,count,0,0)!=1 ||
+                    scope_from_signature_arena(bound_stack,rows,3,arena,count+2,1,count,1,24)!=1) ok=0;
+                for (unsigned i=0;ok && i<count;i++) {
+                    if (scope_get(bound_type,names[i],strlen(names[i]))!=tags[i] ||
+                        scope_get(bound_stack,names[i],strlen(names[i]))!=24+8*i) ok=0;
+                }
+                scope_free(bound_type);scope_free(bound_stack);
+#endif
                 for (unsigned i=0;ok && i<count;i++) {
                     char srcname[110];
                     if (scope_get(locals,names[i],strlen(names[i]))!=tags[i] ||
@@ -1270,6 +1284,103 @@ static int declaration_arenas(void) {
     return 1;
 }
 
+static int bound_scope_rejections(void) {
+    struct parameter arena[]={{.type=T_BOOL,.length=1,.name="z"},
+        {.type=T_U64,.length=1,.name="x"},{.type=T_U32,.length=1,.name="y"}};
+    struct signature rows[]={{0,UINT64_C(2)<<32|1},{0,UINT64_C(1)<<32}};
+    struct scope *s=scope_new();
+    if (!s) return 0;
+    for (unsigned variant=0;variant<6;variant++) {
+        size_t index=variant==0?2:0,count=variant==1?1:2,used=variant==2?2:3;
+        unsigned mode=variant==3?2:0;
+        if (variant==4) rows[0].range=UINT64_C(2)<<32|UINT32_MAX;
+        if (variant==5) arena[2].type=0;
+        if (scope_from_signature_arena(s,rows,2,arena,used,index,count,mode,24)!=-1 ||
+            s->slots || s->buckets || s->used || s->capacity) return 0;
+        rows[0].range=UINT64_C(2)<<32|1;arena[2].type=T_U32;
+    }
+    if (scope_from_signature_arena(s,rows,2,arena,3,0,2,1,24)!=1 ||
+        scope_get(s,"x",1)!=24 || scope_get(s,"y",1)!=32) return 0;
+    scope_free(s);
+    puts("CIR full-arena scope: six rejections without publication, successful retry");
+    return 1;
+}
+
+static int projected_document_routes(void) {
+    const char *memory="ailig.structured-memory-module/0.4";
+    const char *other="ailig.structured-linked-module/0.3";
+    unsigned cases=0;
+    for (unsigned flags=0;flags<8;flags++) {
+        char raw[256];
+        snprintf(raw,sizeof raw,"{\"interface\":{\"profile\":\"%s\"},\"schema\":\"%s\"%s}",
+            flags&2?"freestanding":"pure",flags&1?memory:other,flags&4?",\"z\":null":"");
+        struct cj_parser p={.src=raw,.size=strlen(raw)};
+        if (!cj_parse(&p,0) || p.pos!=p.size) {fprintf(stderr,"doc parse flags=%u\n",flags);return 0;}
+        for (unsigned want=0;want<2;want++) {
+            struct ailig_word_plan_v1 old={.initial={1,want,1,flags},.fuel=128,.program_action=191,.step=document_step};
+            struct ailig_native_result_v1 expected=ailig_word_machine_v1(&old);
+            uint64_t actual=document_request(&p,want,1,1);
+            if (expected.status || actual!=expected.value) {
+                fprintf(stderr,"doc route flags=%u want=%u got=%llu expected=%llu\n",flags,want,
+                    (unsigned long long)actual,(unsigned long long)expected.value);return 0;
+            }
+            cases++;
+            p.pos--;
+            if (document_request(&p,want,1,1)!=(UINT64_C(0xffffffff)<<32|6)) {fprintf(stderr,"doc incomplete flags=%u want=%u got=%llx\n",flags,want,(unsigned long long)document_request(&p,want,1,1));return 0;}
+            p.pos++;cases++;
+        }
+        cj_release_nodes(&p);
+    }
+    const char *invalid[]={"[]","{}","{\"interface\":[]}", "{\"interface\":{\"profile\":0}}",
+        "{\"interface\":{\"profile\":\"freestandingx\"},\"schema\":\"ailig.structured-memory-module/0.4x\"}",
+        "{\"a\":null,\"schema\":0}"};
+    for (unsigned i=0;i<sizeof invalid/sizeof *invalid;i++) {
+        struct cj_parser p={.src=invalid[i],.size=strlen(invalid[i])};
+        if (!cj_parse(&p,0)) {fprintf(stderr,"doc malformed parse %u\n",i);return 0;}
+        unsigned flags=(unsigned)matches_id(str_field(p.nodes,"schema"),VS_MEMORY_SCHEMA) |
+            (2u*(unsigned)matches_id(str_field(member(p.nodes,"interface"),"profile"),VS_FREESTANDING)) |
+            (4u*(unsigned)(p.has_null!=0));
+        struct ailig_word_plan_v1 old={.initial={1,1,1,flags},.fuel=128,.program_action=191,.step=document_step};
+        struct ailig_native_result_v1 expected=ailig_word_machine_v1(&old);
+        uint64_t actual=document_request(&p,1,1,1);
+        if (expected.status || actual!=expected.value) {
+            fprintf(stderr,"doc malformed route %u got=%llu expected=%llu\n",i,
+                (unsigned long long)actual,(unsigned long long)expected.value);return 0;
+        }
+        cases++;cj_release_nodes(&p);
+    }
+    printf("CIR projected document classification and extent: %u cases\n",cases);
+    return 1;
+}
+
+static int retained_body_schedules(void) {
+    unsigned cases=0;
+    const size_t counts[]={0,1,7,31,128};
+    for (unsigned mode=0;mode<2;mode++) for (unsigned retain=0;retain<2;retain++)
+      for (unsigned k=0;k<sizeof counts/sizeof *counts;k++) {
+        size_t count=counts[k],stride=mode?sizeof(struct cir_verified_block):sizeof(struct cir_verified_cfg);
+        struct ailig_region_v1 schedule={0},table={0},reference={0};
+        int got=cir_control_schedule_owned(count,mode,retain,stride,&schedule,&table);
+        if (!count && !mode && retain) {
+            if (got!=-2 || schedule.base || table.base) return 0;
+        } else {
+            if (got!=1 || cir_control_schedule(count,mode,&reference)!=1 ||
+                schedule.bytes!=reference.bytes || memcmp(schedule.base,reference.base,schedule.bytes) ||
+                table.bytes!=(retain?count*stride:0)) return 0;
+            for (size_t i=0;i<table.bytes;i++) if (((const unsigned char *)table.base)[i]) return 0;
+            release_owned_four(&schedule,&table,&reference,NULL);
+        }
+        cases++;
+    }
+    struct ailig_region_v1 schedule={0},table={0};
+    if (cir_control_schedule_owned(1048576,0,1,1024,&schedule,&table)!=-2 ||
+        cir_control_schedule_owned(1,0,1,7,&schedule,&table)!=0 ||
+        cir_control_schedule_owned(1,2,1,8,&schedule,&table)!=0 || schedule.base || table.base) return 0;
+    cases+=3;
+    printf("CIR retained schedule/table ownership: %u cases\n",cases);
+    return 1;
+}
+
 static int paired_branch_effects(void) {
     uint64_t recipe[]={UINT64_C(0x444342),0,0};
     struct cir_recipe_index idx={.count=1,.plans=recipe};
@@ -1329,8 +1440,12 @@ static int target_and_csr_projections(void) {
             struct parameter wrong=par;wrong.type=T_BOOL;
             if (entry_target_verified(r,name,&wrong,1)) return 0;
         }
+        if (entry_arena_verified(r,name,r,i)!=i+1 ||
+            entry_arena_verified(r,name,r,i==128?127:i+1) ||
+            entry_arena_verified(r,name,r,129)) return 0;
         targets+=4;
     }
+    puts("CIR two-arena entry binding: 387 cases");
     if (entry_target_verified(r,"missing",NULL,0) || entry_target_verified(r,"",NULL,0)) return 0;
     puts("CIR entry target agreement: 324 cases");
     uint64_t row[4]={0};
@@ -2087,7 +2202,7 @@ int main(int argc, char **argv) {
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !paired_branch_effects() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !paired_branch_effects() || !bound_scope_rejections() || !projected_document_routes() || !retained_body_schedules() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
 #endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }

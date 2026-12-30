@@ -2740,27 +2740,51 @@ def fresh_scope_owners(p,count,cap,tmp,x,z,dense,buckets):
     p.set(tmp,8);p.rule(tmp,cap,tmp,111);p.op(16,a=tmp,imm=buckets)
 
 
-def cir_parameter_scope_plan(owned=False):
+def cir_parameter_scope_plan(owned=False,bound=False):
     # Validated named parameter records -> private dense symbol slots.
     # mode=0 semantic type; mode=1 AMD64 stack offset, advanced via rules.
     # The legacy fixed-output plan uses separate rehash; the retained
     # plan allocates and publishes both arrays collectively.
     p=Plan()
     count,mode,base,i,pos,length,value,at,end,tmp,x,k,z,one,eight,limit=range(16)
-    p.set(z,0);p.set(one,1);p.set(eight,8);p.set(limit,96)
-    p.lt(one,mode,"bad");p.set(tmp,112);p.rule(end,count,tmp,111)
-    p.count(x,0);p.ne(x,end,"bad")
+    p.set(z,0);p.set(one,1);p.set(eight,8)
+    if not bound: p.set(limit,96)
+    p.lt(one,mode,"bad")
+    if bound:
+        # Initial i=record ID, pos=parameter extent, length=record extent.
+        # Region3 signature words, region0 full parameter bytes. Preserve
+        # source offset in limit; pos remains the private destination cursor.
+        p.set(tmp,1048576);p.lt(tmp,count,"bad");p.lt(tmp,pos,"bad");p.lt(tmp,length,"bad")
+        p.lt(i,length,"record");p.jmp("bad")
+        p.mark("record");p.add(x,length,length);p.count(tmp,3);p.ne(x,tmp,"bad")
+        p.add(at,i,i);p.inc(at,at);p.read(x,at,3);p.shr(tmp,x,32);p.ne(tmp,count,"bad")
+        p.mask(limit,x,0xffffffff);p.lt(pos,limit,"bad");p.sub(tmp,pos,limit);p.lt(tmp,count,"bad")
+        p.set(tmp,112);p.rule(x,pos,tmp,111);p.count(end,0);p.ne(x,end,"bad")
+        p.rule(limit,limit,tmp,111)
+        p.count(tmp,1);p.ne(tmp,z,"bad");p.count(tmp,2);p.ne(tmp,z,"bad")
+        p.ne(count,z,"allocate");p.set(tmp,-1);p.halt(tmp)
+        p.mark("allocate")
+    else:
+        p.set(tmp,112);p.rule(end,count,tmp,111)
+        p.count(x,0);p.ne(x,end,"bad")
     if owned: fresh_scope_owners(p,count,i,tmp,x,z,1,2)
     else: p.count(x,1);p.ne(x,end,"bad")
     p.set(i,0);p.set(pos,0)
-    p.mark("item");p.eq(i,count,"done");p.inc(at,pos,8);p.op(19,length,at,imm=0)
-    p.eq(length,z,"bad");p.lt(limit,length,"bad");p.prefix(value,pos,eight,0)
+    p.mark("item");p.eq(i,count,"done")
+    if bound:
+        p.add(at,pos,limit);p.prefix(value,at,eight,0);p.inc(at,at,8);p.op(19,length,at,imm=0)
+        p.set(x,96);p.lt(x,length,"bad");p.eq(length,z,"bad")
+    else:
+        p.inc(at,pos,8);p.op(19,length,at,imm=0)
+        p.eq(length,z,"bad");p.lt(limit,length,"bad");p.prefix(value,pos,eight,0)
     p.eq(value,z,"bad");p.set(x,3);p.lt(x,value,"bad");p.eq(mode,z,"write")
     p.rule(value,base,i,743);p.set(x,-1);p.eq(value,x,"bad")
     p.mark("write");p.mov(k,pos);p.inc(end,pos,112)
     p.mark("clear");p.eq(k,end,"store");p.op(23,a=k,b=z,c=eight,imm=1);p.inc(k,k,8);p.jmp("clear")
     p.mark("store");p.op(23,a=pos,b=value,c=eight,imm=1)
-    p.inc(at,pos,8);p.write(at,length,1);p.inc(at,at);p.inc(x,pos,12);p.op(24,a=x,b=at,c=length,imm=0x10)
+    p.inc(at,pos,8);p.write(at,length,1);p.inc(at,at);p.inc(x,pos,12)
+    if bound: p.add(x,x,limit)
+    p.op(24,a=x,b=at,c=length,imm=0x10)
     if owned:
         # Hash the materialized name and publish the 1-based index.
         p.set(k,0);p.rule(value,z,z,32)
@@ -3387,14 +3411,16 @@ def cir_scalar_literal_plan():
     return p
 
 
-def cir_target_signature_plan(entry=False):
+def cir_target_signature_plan(entry=False,source_arena=False):
     # Input record count, parameter count, argument count, result, mode.
     # Regions query bytes, dense symbol slots, bucket index, signature
     # words, output [record ID, parameter first/count, result].
     # Mode 0 verifies an edge/call contract, mode 1 resolves entry.
     p=Plan()
     used,params,argc,result,mode,n,cap,mask,h,i,bucket,slot,base,tmp,x,y=range(16)
-    p.set(tmp,1);p.lt(tmp,mode,"bad");p.count(n,0)
+    if not source_arena:
+        p.set(tmp,1);p.lt(tmp,mode,"bad")
+    p.count(n,0)
     p.set(tmp,0);p.eq(tmp,n,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
     p.set(tmp,1048576);p.lt(tmp,used,"bad");p.lt(tmp,params,"bad")
     p.add(x,used,used);p.count(tmp,3);p.ne(x,tmp,"bad")
@@ -3418,10 +3444,24 @@ def cir_target_signature_plan(entry=False):
     if entry:
         # Region5 expected function parameter words; region6 complete target
         # parameter arena. Return ID+1 only after exact type agreement.
-        p.set(tmp,3);p.lt(tmp,h,"bad");p.ne(argc,n,"bad")
-        p.set(tmp,14);p.rule(x,argc,tmp,111);p.count(y,5);p.ne(x,y,"bad")
+        p.set(tmp,3);p.lt(tmp,h,"bad")
+        if source_arena:
+            # argc=source record ID, result=source record count,
+            # mode=source parameter count. Region4 source signatures.
+            p.set(tmp,1048576);p.lt(tmp,result,"bad");p.lt(tmp,mode,"bad")
+            p.lt(argc,result,"source_record");p.jmp("bad")
+            p.mark("source_record");p.add(x,result,result);p.count(tmp,4);p.ne(x,tmp,"bad")
+            p.add(base,argc,argc);p.inc(base,base);p.read(x,base,4)
+            p.shr(argc,x,32);p.ne(argc,n,"bad");p.mask(base,x,0xffffffff)
+            p.lt(mode,base,"bad");p.sub(tmp,mode,base);p.lt(tmp,argc,"bad")
+            p.set(tmp,14);p.rule(x,mode,tmp,111);p.count(y,5);p.ne(x,y,"bad")
+            p.rule(base,base,tmp,111)
+        else:
+            p.ne(argc,n,"bad");p.set(tmp,14);p.rule(x,argc,tmp,111);p.count(y,5);p.ne(x,y,"bad")
         p.rule(x,params,tmp,111);p.count(y,6);p.ne(x,y,"bad")
-        p.rule(i,i,tmp,111);p.set(base,0);p.set(y,0)
+        p.rule(i,i,tmp,111)
+        if not source_arena: p.set(base,0)
+        p.set(y,0)
         p.mark("entry_type");p.eq(y,argc,"entry_done");p.read(x,base,5);p.read(h,i,6)
         p.set(tmp,1);p.lt(x,tmp,"bad");p.set(tmp,3);p.lt(tmp,x,"bad");p.ne(x,h,"bad")
         p.inc(y,y);p.inc(base,base,14);p.inc(i,i,14);p.jmp("entry_type")
@@ -3738,28 +3778,52 @@ def cir_verified_targets_plan():
     return p
 
 
-def cir_body_schedule_plan():
+def cir_body_schedule_plan(retained=False):
     # Mode 0 linked bodies, mode 1 individual body. Emit checked
     # effect requests (row<<3 | kind): 2 declare, 3 entry signature,
     # 4 body/block check, 5 graph close. Publish only the complete list.
     p=Plan()
-    mode,count,n,i,at,word,tmp,z,one,limit,effect,*_=range(16)
+    mode,count,n,i,at,word,tmp,z,one,limit,effect,want,stride,bytes_,*_=range(16)
     p.set(z,0);p.set(one,1);p.set(limit,1048576)
     p.lt(one,mode,"bad");p.lt(limit,count,"bad")
     p.count(tmp,0);p.ne(tmp,z,"bad")
+    if retained:
+        # Initial registers 11/12: retain table and ABI byte stride.
+        # Both byte grants begin empty. AILIG owns capacity and extent.
+        p.lt(one,want,"bad");p.count(tmp,1);p.ne(tmp,z,"bad")
+        p.eq(want,z,"schedule");p.set(tmp,1024);p.lt(tmp,stride,"bad")
+        p.eq(stride,z,"bad");p.mask(tmp,stride,7);p.ne(tmp,z,"bad")
+        p.ne(count,z,"table");p.eq(mode,z,"resource");p.jmp("schedule")
+        p.mark("table");p.rule(bytes_,count,stride,111)
+        p.set(tmp,134217728);p.lt(tmp,bytes_,"resource")
+        p.mark("schedule")
     p.inc(n,count);p.eq(mode,z,"reserve");p.add(n,n,n)
-    p.mark("reserve");p.op(16,a=n,imm=0);p.set(at,0);p.set(i,0)
+    p.mark("reserve")
+    if retained:
+        p.add(tmp,n,n);p.add(tmp,tmp,tmp);p.op(16,a=tmp,imm=0)
+        p.eq(want,z,"reserve_done");p.eq(count,z,"reserve_done")
+        p.op(16,a=bytes_,imm=1);p.mark("reserve_done")
+    else: p.op(16,a=n,imm=0)
+    p.set(at,0);p.set(i,0)
+    def write():
+        if retained:
+            p.op(22,a=at,b=word,imm=0);p.inc(at,at,4)
+        else: p.write(at,word,0);p.inc(at,at)
     p.eq(mode,z,"check_init")
     p.mark("declare");p.eq(i,count,"entry")
     p.set(tmp,8);p.rule(word,i,tmp,111);p.inc(word,word,2)
-    p.write(at,word,0);p.inc(at,at);p.inc(i,i);p.jmp("declare")
-    p.mark("entry");p.set(word,3);p.write(at,word,0);p.inc(at,at)
+    write();p.inc(i,i);p.jmp("declare")
+    p.mark("entry");p.set(word,3);write()
     p.mark("check_init");p.set(i,0)
     p.mark("check");p.eq(i,count,"walk")
     p.set(tmp,8);p.rule(word,i,tmp,111);p.inc(word,word,4)
-    p.write(at,word,0);p.inc(at,at);p.inc(i,i);p.jmp("check")
-    p.mark("walk");p.set(word,5);p.write(at,word,0);p.inc(at,at);p.ne(at,n,"bad")
-    p.op(18,a=n,imm=0)
+    write();p.inc(i,i);p.jmp("check")
+    p.mark("walk");p.set(word,5);write()
+    if retained:
+        p.add(tmp,n,n);p.add(tmp,tmp,tmp);p.ne(at,tmp,"bad");p.halt(n)
+        p.mark("resource");p.set(tmp,-1);p.halt(tmp)
+    else:
+        p.ne(at,n,"bad");p.op(18,a=n,imm=0)
     p.mark("bad");p.halt(z)
     return p
 
@@ -3793,12 +3857,12 @@ def token_pipeline_control_plan():
     return p
 
 
-def cir_document_control_plan():
+def cir_document_control_plan(projected=False):
     # Bounded document lifecycle: parse, classify a checked root,
     # scalar validation or freestanding/record effects, optional emission.
     # Low32 effect 1..5, terminal 6; high32 exact signed result.
     p=Plan()
-    phase,want,status,flags,z,one,tmp,action,encoded,*_=range(16)
+    phase,want,status,flags,z,one,tmp,action,encoded,parsed_pos,length,*_=range(16)
     p.set(z,0);p.set(one,1);p.lt(one,want,"bad")
     p.eq(phase,z,"start")
     p.eq(phase,one,"parse")
@@ -3809,7 +3873,31 @@ def cir_document_control_plan():
     p.mark("start");p.ne(status,z,"bad");p.ne(flags,z,"bad");p.halt(one)
     p.mark("parse");p.eq(status,one,"route")
     p.set(tmp,-2);p.eq(status,tmp,"finish");p.jmp("invalid")
-    p.mark("route");p.set(tmp,7);p.lt(tmp,flags,"bad")
+    p.mark("route")
+    if projected:
+        # The parse effect reports position/extent and null presence.
+        # The entire immutable root is granted; derive route flags here.
+        # Region0 packed nodes, 1 strings, 2 raw source, 3 literal bank.
+        p.ne(parsed_pos,length,"invalid");p.lt(one,flags,"bad")
+        p.add(flags,flags,flags);p.add(flags,flags,flags)
+        obj,end,k,bound,at,text,event,total=phase,parsed_pos,length,11,12,13,14,15
+        p.read(end,one,0);p.shr(end,end,32);p.eq(end,z,"bad")
+        p.times3(action,end,at);p.count(at,0);p.ne(action,at,"bad")
+        bank={};offset=0
+        for key in ("schema","interface","profile","ailig.structured-memory-module/0.4","freestanding"):
+            bank[key]=offset;offset+=len(key)+1
+        def match(key,missing):
+            p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,missing)
+            p.set(tmp,bank[key]);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.ne(event,one,missing)
+        p.set(obj,0)
+        memory_member(p,"schema",bank["schema"],"profile_lookup",obj,end,k,bound,at,text,tmp,event,total,z,one)
+        match("ailig.structured-memory-module/0.4","profile_lookup");p.inc(flags,flags)
+        p.mark("profile_lookup");p.set(obj,0)
+        memory_member(p,"interface",bank["interface"],"flags_ready",obj,end,k,bound,at,text,tmp,event,total,z,one)
+        memory_member(p,"profile",bank["profile"],"flags_ready",obj,end,k,bound,at,text,tmp,event,total,z,one)
+        match("freestanding","flags_ready");p.inc(flags,flags,2)
+        p.mark("flags_ready")
+    p.set(tmp,7);p.lt(tmp,flags,"bad")
     p.rule(action,flags,z,847)
     p.eq(action,z,"invalid");p.set(tmp,3);p.lt(tmp,action,"invalid")
     p.inc(action,action);p.halt(action)
@@ -4683,6 +4771,7 @@ def main():
         ("cirnamedportsplan",cir_named_ports_plan()),
         ("cirparameterscopeplan",cir_parameter_scope_plan()),
         ("cirparameterscopeowned",cir_parameter_scope_plan(True)),
+        ("cirrecordscopeowned",cir_parameter_scope_plan(True,True)),
         ("cirlocalindexowned",cir_local_index_plan(True)),
         ("cirnamedportsowned",cir_named_ports_plan(True)),
         ("cirsignaturetypesowned",cir_signature_types_plan(True)),
@@ -4704,6 +4793,7 @@ def main():
         ("cirscalarliteral",cir_scalar_literal_plan()),
         ("cirtargetsignature",cir_target_signature_plan()),
         ("cirentrytargetverified",cir_target_signature_plan(True)),
+        ("cirentryarenaverified",cir_target_signature_plan(True,True)),
         ("cirboundarguments",cir_arguments_plan(bound=True)),
         ("recordcsrappend",records_csr_append_plan()),
         ("recordcsroffsets",records_csr_offsets_plan()),
@@ -4714,8 +4804,10 @@ def main():
         ("scopegrowinsert",scope_grow_insert_plan()),
         ("recordfullpublication",record_declaration_append_plan(True)),
         ("cirbodyschedule",cir_body_schedule_plan()),
+        ("cirretainedbodyschedule",cir_body_schedule_plan(True)),
         ("tokenpipelinecontrol",token_pipeline_control_plan()),
         ("cirdocumentcontrol",cir_document_control_plan()),
+        ("cirdocumentprojected",cir_document_control_plan(True)),
         ("freestandingcontrol",freestanding_control_plan()),
         ("memoryhashresolver",memory_hash_resolver()),
         ("memorycirroute",memory_cir_route()),

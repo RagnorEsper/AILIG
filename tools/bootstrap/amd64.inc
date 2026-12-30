@@ -340,13 +340,10 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
 #ifdef AILIG_NATIVE_TEMP
     (void)result;
     if (index>=f->cfg->vertices || !f->cfg->blocks ||
-        f->cfg->signatures.bytes<(index+1)*sizeof(struct signature)) {out->error=-1;return;}
-    struct signature_view sig=signature_at((const struct signature *)f->cfg->signatures.base+index);
-    if (sig.count!=count || sig.first>f->cfg->params_used ||
-        count>f->cfg->params_used-sig.first ||
+        f->cfg->vertices>f->cfg->signatures.bytes/sizeof(struct signature) ||
         f->cfg->params_used>f->cfg->parameters.bytes/sizeof(struct parameter)) {out->error=-1;return;}
-    const struct parameter *ports=count?(const struct parameter *)f->cfg->parameters.base+sig.first:NULL;
-    int bound=scope_from_parameters(f->args,ports,count,1,offset);
+    int bound=scope_from_signature_arena(f->args,f->cfg->signatures.base,f->cfg->vertices,
+        f->cfg->parameters.base,f->cfg->params_used,index,count,1,offset);
 #else
     struct parameter *ports=count?table_new(count,sizeof(*ports)):NULL;
     if (count && !ports) { out->error=-2; return; }

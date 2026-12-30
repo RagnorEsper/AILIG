@@ -1800,3 +1800,38 @@ Ainda existem três importações diretas do host C:
 parâmetros a partir das arenas integrais de assinaturas e migrar
 efeitos do ciclo de documento, inclusive propriedade/limpeza e
 publicação. Não substituir dependências por wrappers.
+
+
+## M10 — arenas de assinatura e propriedade do documento
+
+Seletores 235–238. A materialização dos escopos de parâmetros para
+validação e assembly consome diretamente o catálogo de assinaturas e
+a arena integral de parâmetros, valida o índice/intervalo/aridade e
+adota os dois proprietários V6. A verificação do bloco de entrada
+também lê ambos os catálogos integrais. O seletor 237 determina a
+classificação CIR (esquema, perfil, presença de null) e a extensão
+consumida no próprio plano de continuação, sem consultas C intermediárias.
+O seletor 238 reserva coletivamente a sequência de efeitos e a tabela
+retida de funções/blocos; os descritores são preservados até o consumo
+e liberados depois dos proprietários internos, sem publicação parcial.
+O adaptador só fornece os grants, dimensões ABI e efeitos físicos.
+O caminho portátil permanece independente.
+
+Validação: 387 acordos de entrada em duas arenas; 30 materializações
+semânticas/AMD64 a partir de registros, seis rejeições e retry;
+38 classificações/extensões de documentos, 23 casos de propriedade
+da sequência/tabela; 227 comparações dirigidas de efeitos; 124/120
+falhas de saída owned/borrowed e 191 falhas da arena de tokens;
+M4/M9 com CIR/assembly e execução compatíveis. 842 diferenciais no
+candidato anterior à restauração da ordem exata do seletor legado 232
+(fora da rota de produção); no artefato final, auditoria de 149
+seletores anteriores (18.043 palavras/PCs e 521 rotas) e testes
+funcionais acima passaram. Shard lifecycleplans: 529.626 bytes.
+Evidência: `bootstrap/native-arena-document.txt`.
+
+As três importações diretas `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens` permanecem.
+Próximo trabalho: migrar a identidade canônica e vínculo do corpo
+ao catálogo, os efeitos de publicação do documento/token e os
+adaptadores de saída, sem substituir dependências por wrappers.
+Gate integral e benchmarks adiados; reprodução independente pendente.

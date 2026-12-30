@@ -151,6 +151,10 @@ SELECTORS = {
     232: "cirentrytargetverified",
     233: "cirboundarguments",
     234: "cirpairedeffects",
+    235: "cirrecordscopeowned",
+    236: "cirentryarenaverified",
+    237: "cirdocumentprojected",
+    238: "cirretainedbodyschedule",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
