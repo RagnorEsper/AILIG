@@ -145,6 +145,58 @@ def lookup():
     return p
 
 
+def scope_upsert_plan():
+    # Full writable dense/bucket grants; duplicate, growth request or
+    # atomic in-capacity insertion. Result 1 inserted, 2 duplicate, 3 grow.
+    p=Plan()
+    used,n,value,cap,i,h,mask,bucket,slot,base,pos,tmp,z,one,j,word=range(16)
+    p.set(z,0);p.set(one,1);p.set(tmp,96);p.eq(n,z,"bad");p.lt(tmp,n,"bad")
+    p.set(tmp,-1);p.eq(value,tmp,"bad");p.count(tmp,2);p.ne(tmp,n,"bad")
+    p.count(cap,1);p.shr(tmp,cap,1);p.lt(tmp,used,"bad")
+    p.set(word,1048576);p.lt(word,tmp,"bad")
+    p.set(word,112);p.rule(word,tmp,word,111);p.count(pos,0);p.ne(word,pos,"bad")
+    p.eq(cap,z,"grow");p.inc(mask,cap,-1);p.rule(tmp,cap,mask,31);p.ne(tmp,z,"bad")
+    p.rule(h,z,z,32);p.set(i,0)
+    p.mark("hash");p.read(tmp,i,2);p.rule(h,h,tmp,30);p.inc(i,i);p.lt(i,n,"hash")
+    p.rule(bucket,h,mask,31);p.set(j,0)
+    p.mark("probe");p.read(slot,bucket,1);p.eq(slot,z,"empty");p.lt(used,slot,"bad")
+    p.inc(base,slot,-1);p.rule(base,base,z,37)
+    p.inc(pos,base,8);p.read(tmp,pos,0);p.ne(tmp,n,"collision")
+    p.inc(pos,pos);p.set(i,0)
+    p.mark("compare");p.sub(tmp,n,i);p.set(word,8);p.lt(tmp,word,"short");p.jmp("chunk")
+    p.mark("short");p.mov(word,tmp)
+    p.mark("chunk");p.prefix(h,pos,word,0);p.prefix(tmp,i,word,2);p.ne(h,tmp,"collision")
+    p.add(i,i,word);p.add(pos,pos,word);p.lt(i,n,"compare");p.set(tmp,2);p.halt(tmp)
+    p.mark("collision");p.inc(j,j);p.eq(j,cap,"bad")
+    p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("empty");p.shr(tmp,cap,1);p.eq(used,tmp,"grow")
+    p.rule(base,used,z,37);p.mov(pos,base);p.inc(j,base,112);p.set(word,8)
+    p.mark("clear");p.op(23,a=pos,b=z,c=word,imm=0);p.inc(pos,pos,8);p.lt(pos,j,"clear")
+    p.op(23,a=base,b=value,c=word,imm=0);p.inc(pos,base,8);p.write(pos,n,0);p.inc(pos,pos)
+    p.op(24,a=z,b=pos,c=n,imm=2);p.inc(tmp,used);p.write(bucket,tmp,1);p.halt(one)
+    p.mark("grow");p.set(tmp,1048576);p.eq(used,tmp,"bad");p.set(tmp,3);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def pending_call_append_plan():
+    # Retained byte owner and logical count; growth and publication
+    # determined by the rule, not by the host continuation.
+    p=Plan()
+    count,target,vertices,cap,need,tmp,newcap,z,one,limit,at,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(limit,1048576)
+    p.lt(limit,vertices,"bad");p.lt(target,vertices,"extent");p.jmp("bad")
+    p.mark("extent");p.lt(count,limit,"capacity");p.jmp("bad")
+    p.mark("capacity");p.count(cap,0);p.mask(tmp,cap,3);p.ne(tmp,z,"bad");p.shr(cap,cap,2)
+    p.lt(limit,cap,"bad");p.lt(cap,count,"bad");p.inc(need,count)
+    p.lt(cap,need,"growth");p.jmp("write")
+    p.mark("growth");p.rule(newcap,cap,need,271);p.lt(newcap,need,"bad");p.lt(limit,newcap,"bad")
+    p.add(tmp,newcap,newcap);p.add(tmp,tmp,tmp);p.op(16,a=tmp,imm=0)
+    p.mark("write");p.add(at,count,count);p.add(at,at,at);p.op(22,a=at,b=target,imm=0);p.halt(need)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def insertion():
     # Input value, slot id, name length. Region 0 = single writable
     # 14-word slot, region 1 = single writable bucket, region 2 = name.
@@ -3181,7 +3233,7 @@ def cir_target_signature_plan():
     return p
 
 
-def records_csr_append_plan():
+def records_csr_append_plan(owned=False):
     # Region0 u32 target IDs, 1 fixed u32 offsets, 2 state [edge_count,row],
     # 3 adopted byte edge owner. Validate before resize or any write.
     # Mode 0 append to a vertex, mode 1 finish all remaining rows.
@@ -3189,8 +3241,11 @@ def records_csr_append_plan():
     vertices,from_,mode,n,count,row,need,cap,i,x,tmp,z,one,limit,at,newcap=range(16)
     p.set(z,0);p.set(one,1);p.set(limit,1048576)
     p.lt(limit,vertices,"bad");p.lt(one,mode,"bad")
-    p.count(n,0);p.count(tmp,1);p.inc(x,vertices);p.ne(tmp,x,"bad")
-    p.count(tmp,2);p.set(x,2);p.ne(tmp,x,"bad")
+    p.count(n,0);p.count(tmp,1);p.inc(x,vertices)
+    if owned:
+        p.add(x,x,x);p.add(x,x,x);p.eq(tmp,z,"state");p.ne(tmp,x,"bad")
+    else: p.ne(tmp,x,"bad")
+    p.mark("state");p.count(tmp,2);p.set(x,2);p.ne(tmp,x,"bad")
     p.read(count,z,2);p.read(row,one,2);p.lt(limit,count,"bad");p.lt(vertices,row,"bad")
     p.lt(from_,row,"bad");p.eq(mode,z,"append")
     p.ne(from_,vertices,"bad");p.ne(n,z,"bad");p.jmp("extent")
@@ -3198,7 +3253,12 @@ def records_csr_append_plan():
     p.mark("extent");p.sub(tmp,limit,count);p.lt(tmp,n,"bad");p.add(need,count,n)
     p.count(cap,3);p.mask(tmp,cap,3);p.ne(tmp,z,"bad");p.shr(cap,cap,2)
     p.lt(limit,cap,"bad");p.lt(cap,count,"bad")
-    p.read(tmp,z,1);p.ne(tmp,z,"bad");p.read(tmp,row,1);p.lt(count,tmp,"bad")
+    if owned:
+        p.count(tmp,1);p.eq(tmp,z,"fresh");p.op(19,tmp,z,imm=1);p.ne(tmp,z,"bad")
+        p.add(at,row,row);p.add(at,at,at);p.op(19,tmp,at,imm=1);p.lt(count,tmp,"bad");p.jmp("targets")
+        p.mark("fresh");p.ne(count,z,"bad");p.ne(row,z,"bad")
+    else: p.read(tmp,z,1);p.ne(tmp,z,"bad");p.read(tmp,row,1);p.lt(count,tmp,"bad")
+    p.mark("targets")
     # Every new target must be a valid vertex before growing or filling.
     p.set(i,0);p.mark("validate");p.eq(i,n,"growth");p.read(x,i,0)
     p.lt(x,vertices,"valid");p.jmp("bad")
@@ -3208,7 +3268,14 @@ def records_csr_append_plan():
     p.mark("step");p.rule(tmp,newcap,need,271);p.lt(newcap,tmp,"larger");p.jmp("bad")
     p.mark("larger");p.lt(limit,tmp,"bad");p.mov(newcap,tmp);p.jmp("grow")
     p.mark("reserve");p.eq(newcap,cap,"fill");p.add(tmp,newcap,newcap);p.add(tmp,tmp,tmp);p.op(16,a=tmp,imm=3)
-    p.mark("fill");p.eq(row,from_,"edges");p.inc(row,row);p.write(row,count,1);p.jmp("fill")
+    p.mark("fill")
+    if owned:
+        p.count(tmp,1);p.ne(tmp,z,"fill_row");p.inc(tmp,vertices);p.add(tmp,tmp,tmp);p.add(tmp,tmp,tmp);p.op(16,a=tmp,imm=1)
+    p.mark("fill_row");p.eq(row,from_,"edges");p.inc(row,row)
+    if owned:
+        p.add(at,row,row);p.add(at,at,at);p.op(22,a=at,b=count,imm=1)
+    else: p.write(row,count,1)
+    p.jmp("fill_row")
     p.mark("edges");p.set(i,0);p.add(at,count,count);p.add(at,at,at)
     p.mark("copy");p.eq(i,n,"commit");p.read(x,i,0);p.op(22,a=at,b=x,imm=3)
     p.inc(i,i);p.inc(at,at,4);p.jmp("copy")
@@ -4478,6 +4545,9 @@ def main():
         ("formattypedrequestsplan",format_typed_requests_plan()),
         ("identifierplan",identifier_plan()),
         ("insertplan",insertion()),
+        ("scopeupsertplan",scope_upsert_plan()),
+        ("recordscsrowned",records_csr_append_plan(True)),
+        ("pendingcallappend",pending_call_append_plan()),
         ("jsontextplan",json_text_plan()),
         ("lookupplan",lookup()),
         ("loanedgeplan",loan_edge_plan()),

@@ -138,6 +138,9 @@ SELECTORS = {
     219: "tokenlayoutrelease",
     220: "tokeneventowned",
     221: "tokensignatureowned",
+    222: "scopeupsertplan",
+    223: "recordscsrowned",
+    224: "pendingcallappend",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")

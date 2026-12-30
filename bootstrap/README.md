@@ -3299,3 +3299,33 @@ envolve o ciclo de vida dos registros de funções/blocos/escopos e os
 efeitos materiais da validação de corpos e publicação de documentos.
 O gate integral de dois runs e a reprodução independente ainda são
 requisitos do fechamento do M10.
+
+## M10 — ciclo de vida nativo de escopos e registros (2026-12-30)
+
+Os seletores AILIG 222–224 substituem decisões materiais do host:
+222 pesquisa, resolve duplicatas, solicita crescimento ou grava e publica
+o símbolo no mesmo plano V5; 223 adota os dois donos de CSR em V6,
+valida alvos, reserva offsets/arestas e publica os cursores;
+224 reserva a lista de chamadas pendentes e escreve o alvo em V5.
+O crescimento integral de símbolos continua no seletor 187.
+Escopos e registros mantêm descritores explícitos; o plano 219 libera
+coletivamente os donos. A transferência de CFG validado para emissão
+AMD64 também transfere o dono de offsets, sem liberar a view em uso.
+A rota portátil permanece independente.
+
+A compilação isolada a partir do M9 passou. Os 136 seletores anteriores
+(15.651 PCs/palavras e 507 rotas) preservam o contrato; decodeplans tem
+913.530 bytes (limite de 1 MiB). Os testes diretos incluem 96 oráculos
+de inserção/duplicata/capacidade e falhas/retries de CSR e chamadas.
+Os testes de publicação/ownership cobrem também CIR com múltiplos
+blocos, incluindo 124 falhas na saída própria e 120 na emprestada.
+Runtime, composição, M4/M9 e 842 casos diferenciais (165 CLI,
+37 CIR semânticos reassinados e 640 CIR malformados) passaram.
+Evidência: `bootstrap/native-record-lifecycle.txt`. Sem benchmarks.
+
+As três importações diretas continuam: `layout_freestanding_source`,
+`layout_process_cir` e `layout_validate_tokens`. Próximo trabalho:
+migrar a construção coletiva dos índices de escopos a partir de
+projeções/assinaturas, reduzir as continuações de validação de corpos
+e os efeitos de publicação de documentos. O gate integral de dois runs
+e reprodução independente seguem pendentes; não declarar M10 fechado.

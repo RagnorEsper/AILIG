@@ -436,7 +436,8 @@ static inline int block_frame_index(struct scope *names,const struct cir_array_i
         .fuel=128+512*(uint64_t)idx->count,.program_action=170,.step=cir_name_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
-    struct scope prepared={.used=idx->count,.capacity=cap,.slots=slots,.buckets=buckets};
+    struct scope prepared={.used=idx->count,.capacity=cap,.slots=slots,.buckets=buckets,
+        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
     if (got.status || !got.value || got.value>UINT32_MAX+UINT64_C(1) || !scope_rehash(&prepared,buckets,cap)) {
         temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -1;
     }

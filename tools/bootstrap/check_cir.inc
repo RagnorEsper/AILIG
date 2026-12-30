@@ -496,7 +496,7 @@ struct cir_verified_block {
 struct cir_verified_cfg {
     size_t vertices,edge_count,entry,params_used;
     uint32_t *offsets;
-    struct ailig_region_v1 edges,signatures,parameters;
+    struct ailig_region_v1 edges,signatures,parameters,offset_owner;
     struct cir_array_index index;
     struct cir_verified_block *blocks;
 };
@@ -510,10 +510,8 @@ static void cir_verified_body_release(struct cir_verified_cfg *cfg) {
         temp_release(cfg->blocks,cfg->vertices*sizeof(*cfg->blocks));
     }
     cir_index_close(&cfg->index);
-    temp_release(cfg->offsets,(cfg->vertices+1)*sizeof(*cfg->offsets));
-    if (ailig_region_resize_v1(&cfg->edges,0,0,ailig_temp_resize) ||
-        ailig_region_resize_v1(&cfg->signatures,0,0,ailig_temp_resize) ||
-        ailig_region_resize_v1(&cfg->parameters,0,0,ailig_temp_resize)) __builtin_trap();
+    cfg->offsets=NULL;
+    release_owned_four(&cfg->offset_owner,&cfg->edges,&cfg->signatures,&cfg->parameters);
     *cfg=(struct cir_verified_cfg){0};
 }
 static void cir_verified_release(struct cir_verified_cfg *cfg,size_t count) {
@@ -837,7 +835,8 @@ static int scope_from_parameters(struct scope *s,const struct parameter *params,
         .fuel=128+512*(uint64_t)count,.program_action=165,.step=cir_name_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
-    struct scope prepared={.used=count,.capacity=cap,.slots=slots,.buckets=buckets};
+    struct scope prepared={.used=count,.capacity=cap,.slots=slots,.buckets=buckets,
+        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
     if (got.status || got.value!=1 || !scope_rehash(&prepared,buckets,cap)) {
         temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));
         return -1;
@@ -1423,7 +1422,8 @@ static int cir_local_index_open(struct scope *s,struct scope *params,const struc
     if (got.status || got.value!=1) {
         temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return 0;
     }
-    *s=(struct scope){.used=count,.capacity=cap,.slots=slots,.buckets=buckets};
+    *s=(struct scope){.used=count,.capacity=cap,.slots=slots,.buckets=buckets,
+        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
     return 1;
 }
 
@@ -1610,11 +1610,11 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
                 struct records *r=c->blocks;
                 struct cir_verified_cfg *cfg=c->cfg+index;
                 cfg->edge_count=r->edge_count;cfg->entry=id;cfg->offsets=r->offsets;
-                cfg->edges=r->edge_owner;cfg->signatures=r->signature_owner;
+                cfg->offset_owner=r->offset_owner;cfg->edges=r->edge_owner;cfg->signatures=r->signature_owner;
                 cfg->parameters=r->parameter_owner;cfg->params_used=r->params_used;
                 cfg->index=idx;idx=(struct cir_array_index){0};
                 r->offsets=NULL;r->edges=NULL;r->items=NULL;r->params=NULL;
-                r->edge_owner=r->signature_owner=r->parameter_owner=(struct ailig_region_v1){0};
+                r->offset_owner=r->edge_owner=r->signature_owner=r->parameter_owner=(struct ailig_region_v1){0};
             }
             goto native_done;
         }
