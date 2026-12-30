@@ -1,5 +1,12 @@
 # Retomada
 
+## Consolidação — 2026-12-30
+
+A branch `develop` foi criada a partir de `ba26be071358133ef29c9ca56d8def06a612033e`, 128 commits à frente da referência main `fc089151ea6a8f53d6a474bc60fd98aa9efd501d`, sem divergência. Os PRs #45–67 formam uma cadeia; preservar branches e PRs até verificar ancestralidade individual e CI integrada. Main permanece estável.
+
+M10 permanece aberto. A evidência [native-module-provenance](../bootstrap/native-module-provenance.txt) registra planos 258–260 e três imports C: `layout_freestanding_source`, `layout_process_cir`, `layout_validate_tokens`. Próximo marco: consolidar grants locais em arenas com offsets verificados, preservando permissões, limites e ABI V5 (oito regiões); integrar resolução de terminadores e migrar subsistemas completos. Não aumentar o limite sem decisão arquitetural e testes. Bootstrap integral em duas cadeias limpas ainda pendente; não confundir com reconstruções parciais. M10.1, M11, lacunas normativas e reprodução externa mantêm os critérios existentes. Não iniciar novos benchmarks amplos antes da autonomia.
+
+
 Leia [identidade](PROJECT_IDENTITY.md), [estado](CURRENT_STATE.md),
 [histórico](PHASE_HISTORY.md), [decisões](ARCHITECTURAL_DECISIONS.md) e
 [roadmap](ROADMAP.md). Confira `git status`, `git rev-parse HEAD`, a base e
