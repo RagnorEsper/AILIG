@@ -754,14 +754,19 @@ def loan_edge_plan():
     return p
 
 
-def asm_operation_plan():
+def asm_operation_plan(rows=False):
     # One metadata word per validated op. Rule 84 returns requested
     # emitter actions, not machine code. Expand heap-cell check requests
     # in the plan rather than in the effect adapter. Return count+1.
     p=Plan()
     n,heap,alloc,i,off,meta,program,code,out,k,packed,tmp,z,one,marker,spare=range(16)
     p.set(z,0);p.set(one,1);p.set(marker,17);p.set(i,0);p.set(out,0)
-    p.mark("operation");p.eq(i,n,"done");p.read(meta,i,0);p.rule(program,meta,heap,84)
+    p.mark("operation");p.eq(i,n,"done")
+    if rows:
+        p.set(tmp,440);p.rule(off,i,tmp,111);p.inc(off,off,392);p.set(tmp,4);p.prefix(meta,off,tmp,0)
+        p.inc(off,off,28);p.prefix(spare,off,tmp,0);p.set(tmp,256);p.rule(spare,spare,tmp,111);p.add(meta,meta,spare)
+    else:p.read(meta,i,0)
+    p.rule(program,meta,heap,84)
     p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
     p.set(tmp,255);p.eq(code,tmp,"bad");p.eq(code,marker,"checks")
     p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
@@ -799,7 +804,7 @@ def asm_term_plan():
     return p
 
 
-def memory_asm_plan():
+def memory_asm_plan(rows=False):
     # Input count, profile, borrowed flag, width, third, length.
     # Region 0 op kinds; region 1 packed requests. Include prologue,
     # literal expansion and return in the same bounded schedule.
@@ -817,7 +822,11 @@ def memory_asm_plan():
     p.mark("byte");p.set(tmp,3);p.ne(profile,tmp,"array");emit(37)
     p.eq(third,z,"operation");emit(38);p.jmp("operation")
     p.mark("array");emit(39);emit(35)
-    p.mark("operation");p.eq(i,n,"return");p.read(tmp,i,0);p.rule(program,tmp,profile,88)
+    p.mark("operation");p.eq(i,n,"return")
+    if rows:
+        p.set(tmp,440);p.rule(unused,i,tmp,111);p.inc(unused,unused,392);p.set(tmp,4);p.prefix(tmp,unused,tmp,0)
+    else:p.read(tmp,i,0)
+    p.rule(program,tmp,profile,88)
     p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
     p.set(tmp,255);p.eq(code,tmp,"bad");p.set(tmp,9);p.eq(code,tmp,"literal")
     p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
@@ -3856,6 +3865,65 @@ def memory_symbol_resolution():
     return p
 
 
+def memory_scalar_metadata():
+    # Validated operation rows -> scalar/byte kind and type-machine word.
+    # Region 0 is the mutable 440-byte row ABI, 1 is the packed metadata.
+    p=Plan()
+    n,byte,config,i,base,pos,k,a,b,c,kind,route,tmp,z,one,work=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,256);p.lt(tmp,n,"bad");p.lt(one,byte,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(tmp,pos,"bad")
+    p.count(pos,1);p.ne(n,pos,"bad")
+    p.mark("row");p.eq(i,n,"done");p.inc(pos,base,64);p.set(k,0)
+    p.mark("length");p.set(tmp,24);p.eq(k,tmp,"bad");p.add(tmp,pos,k);p.read(tmp,tmp,0)
+    p.eq(tmp,z,"classified");p.inc(k,k);p.jmp("length")
+    p.mark("classified");p.eq(k,z,"bad");p.eq(byte,z,"scalar")
+    p.set(a,0);p.set(b,0);p.set(c,0);p.set(tmp,8);p.lt(k,tmp,"short_a")
+    p.prefix(a,pos,tmp,0);p.sub(k,k,tmp);p.inc(pos,pos,8);p.eq(k,z,"byte_kind")
+    p.lt(k,tmp,"short_b");p.prefix(b,pos,tmp,0);p.sub(k,k,tmp);p.inc(pos,pos,8)
+    p.eq(k,z,"byte_kind");p.prefix(c,pos,k,0);p.jmp("byte_kind")
+    p.mark("short_a");p.prefix(a,pos,k,0);p.jmp("byte_kind")
+    p.mark("short_b");p.prefix(b,pos,k,0)
+    p.mark("byte_kind");p.op(9,kind,a,b,c,103);p.eq(kind,z,"bad")
+    p.shr(work,kind,8);p.mask(kind,kind,255);p.set(route,0);p.jmp("publish")
+    p.mark("scalar");p.set(tmp,16);p.eq(k,tmp,"add")
+    p.set(tmp,8);p.lt(k,tmp,"bad");p.set(tmp,9);p.lt(tmp,k,"bad")
+    p.set(tmp,8);p.prefix(a,pos,tmp,0);p.inc(pos,pos,8);p.read(b,pos,0)
+    p.rule(kind,a,b,301);p.rule(route,kind,config,303);p.set(tmp,-1);p.eq(route,tmp,"bad")
+    p.mov(work,kind);p.jmp("publish")
+    p.mark("add");p.set(tmp,8);p.prefix(a,pos,tmp,0);p.inc(pos,pos,8);p.prefix(b,pos,tmp,0)
+    p.rule(kind,a,b,300);p.set(tmp,6);p.ne(kind,tmp,"bad");p.mov(work,kind);p.set(route,4)
+    p.mark("publish");p.inc(pos,base,392);p.op(22,a=pos,b=work,imm=0)
+    p.inc(pos,base,396);p.set(tmp,4);p.prefix(a,pos,tmp,0)
+    p.inc(pos,base,168);p.read(b,pos,0);p.ne(b,z,"second");p.set(b,65535);p.jmp("pack")
+    p.mark("second");p.inc(pos,base,400);p.set(tmp,4);p.prefix(b,pos,tmp,0)
+    p.mark("pack");p.set(tmp,65536);p.rule(b,b,tmp,111);p.add(b,b,a);p.rule(b,b,tmp,111)
+    p.set(tmp,256);p.rule(route,route,tmp,111);p.add(b,b,route);p.add(b,b,kind)
+    p.write(i,b,1);p.inc(i,i);p.inc(base,base,440);p.jmp("row")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def memory_encode_shapes():
+    # Project canonical encode shapes directly from the validated row ABI.
+    p=Plan()
+    n,array,profile,i,base,pos,kind,argc,shape,tmp,z,one=range(12)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,256);p.lt(tmp,n,"bad");p.lt(one,array,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(pos,tmp,"bad")
+    p.count(pos,1);p.ne(pos,n,"bad")
+    p.mark("row");p.eq(i,n,"done");p.inc(pos,base,392);p.set(tmp,4);p.prefix(kind,pos,tmp,0)
+    p.inc(pos,base,420);p.prefix(argc,pos,tmp,0);p.set(tmp,3);p.lt(tmp,argc,"bad")
+    p.rule(shape,kind,array,304);p.op(9,shape,kind,profile,shape,91)
+    p.set(tmp,-1);p.eq(shape,tmp,"bad");p.shr(tmp,shape,56);p.ne(tmp,z,"bad")
+    p.set(tmp,65536)
+    for _ in range(3):p.rule(argc,argc,tmp,111)
+    p.set(tmp,256);p.rule(argc,argc,tmp,111);p.add(shape,shape,argc)
+    p.write(i,shape,1);p.inc(i,i);p.inc(base,base,440);p.jmp("row")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
 def borrowed_semantic_metadata():
     # Resolved row fields -> checked type-machine inputs plus private
     # classification/callee fields. Signature rows carry names and shape;
@@ -4088,6 +4156,10 @@ def main():
         ("memoryblockdecode",memory_hierarchy_decode(True)),
         ("memorysourceterminators",memory_source_terminator_decode()),
         ("memorysymbolresolution",memory_symbol_resolution()),
+        ("memoryscalarmetadata",memory_scalar_metadata()),
+        ("memoryencodeshapes",memory_encode_shapes()),
+        ("memoryasmrows",memory_asm_plan(True)),
+        ("borrowedasmrows",asm_operation_plan(True)),
         ("borrowedsemanticmetadata",borrowed_semantic_metadata()),
         ("borrowedallocationpublish",borrowed_allocation_publish()),
         ("borrowedloanmetadata",borrowed_loan_metadata()),

@@ -774,19 +774,35 @@ static uint64_t memory_check_step(uint64_t action,uint64_t a,uint64_t b,uint64_t
     }
 }
 
-static uint64_t memory_metadata(const struct m4_op *v,unsigned kind,unsigned route) {
-    unsigned second=*v->y ? v->second : 65535;
-    return kind|((uint64_t)route<<8)|((uint64_t)v->first<<16)|((uint64_t)second<<32);
-}
-
-static unsigned byte_opcode(const struct m4_op *v) {
-    size_t n=strlen(v->opcode);
-    uint64_t words[3]={0};
-    for (unsigned i=0;i<3 && 8*i<n;i++) {
-        size_t k=n-8*i;
-        words[i]=cir_word(v->opcode+8*i,k>8 ? 8 : k);
+static uint64_t memory_emission_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    switch(action) {
+    case 300: return ailig_module_main(911,a,b);
+    case 301: return ailig_declaration_body(53,a,b,0,0);
+    case 303: return ailig_module_main(879,a,b);
+    case 304: return ailig_module_main(519,a,b);
+    default: return ailig_graph_main(action,a,b,c);
     }
-    return (unsigned)ailig_graph_main(103,words[0],words[1],words[2]);
+}
+static int memory_scalar_metadata(struct m4 *m,uint64_t *metadata) {
+    const struct ailig_word_region_v1 grants[]={{m->ops,m->count*sizeof(*m->ops),1,1},
+        {metadata,m->count,8,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={m->count,!!m->bytes,
+        m->width|(m->parameter<<4)|(m->array<<8)|(m->unit<<9)},
+        .regions=grants,.region_count=3,.fuel=256*(m->count+1),
+        .program_action=210,.step=memory_emission_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
+}
+static int memory_encode_shapes(const struct m4 *m,unsigned profile,uint64_t *metadata) {
+    const struct ailig_word_region_v1 grants[]={{(void *)m->ops,m->count*sizeof(*m->ops),1,0},
+        {metadata,m->count,8,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={m->count,!!m->array,profile},
+        .regions=grants,.region_count=3,.fuel=128*(m->count+1),
+        .program_action=211,.step=memory_emission_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
+    return !got.status && got.value==1;
 }
 
 static int memory_resolve_symbols(struct m4 *m,unsigned arity) {
@@ -812,14 +828,7 @@ static int byte_check(struct m4 *m,uint64_t *types) {
     m->frame=(m->base+8*m->span+7)/16*16+8;
     if (m->frame>4096) return 0;
     uint64_t metadata[M4_MAX];
-    if (!memory_resolve_symbols(m,arity)) return 0;
-    for (unsigned i=0;i<m->count;i++) {
-        struct m4_op *v=&m->ops[i];
-        unsigned op=byte_opcode(v);
-        if (!op) return 0;
-        v->kind=op>>8;
-        metadata[i]=memory_metadata(v,op&255,0);
-    }
+    if (!memory_resolve_symbols(m,arity) || !memory_scalar_metadata(m,metadata)) return 0;
     m->ret=m4_find(m,m->result,m->count);
     const struct ailig_word_region_v1 regions[]={
         {metadata,m->count,8,0},{types,M4_MAX+2,8,1}
@@ -846,25 +855,7 @@ static int m4_check(struct m4 *m,uint64_t *types) {
     m->frame=(unsigned)ailig_declaration_body(56,m->base,m->array ? m->length : 0,0,0);
     if (!m->frame || m->frame>4096) return 0;
     uint64_t metadata[M4_MAX];
-    if (!memory_resolve_symbols(m,arity)) return 0;
-    for (unsigned i=0;i<m->count;i++) {
-        struct m4_op *v=&m->ops[i];
-        size_t n=strlen(v->opcode);
-        uint64_t route;
-        if (n==16) {
-            v->kind=(unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8));
-            if (v->kind!=M4_ADD) return 0;
-            route=4;
-        } else {
-            if (n<8 || n>9) return 0;
-            v->kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),
-                (unsigned char)v->opcode[8],0,0);
-            route=ailig_module_main(879,v->kind,
-                m->width|(m->parameter<<4)|(m->array<<8)|(m->unit<<9));
-            if (route==UINT64_MAX) return 0;
-        }
-        metadata[i]=memory_metadata(v,v->kind,(unsigned)route);
-    }
+    if (!memory_resolve_symbols(m,arity) || !memory_scalar_metadata(m,metadata)) return 0;
     m->ret=m4_find(m,m->result,m->count);
     const struct ailig_word_region_v1 regions[]={
         {metadata,m->count,8,0},{types,M4_MAX+2,8,1}
@@ -963,13 +954,7 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
 static void memory_encode_ops(struct json_buf *body,const struct m4 *m,int source,
                               char hashes[][65],const char *scalar,unsigned profile) {
     uint64_t metadata[M4_MAX],requests[10*M4_MAX+514];
-    for (unsigned i=0;i<m->count;i++) {
-        const struct m4_op *v=&m->ops[i];
-        uint64_t base=ailig_module_main(519,v->kind,!!m->array);
-        uint64_t shape=ailig_graph_main(91,v->kind,profile,base);
-        if (shape==UINT64_MAX) {body->error=-2;return;}
-        metadata[i]=shape|((uint64_t)v->argc<<56);
-    }
+    if (!memory_encode_shapes(m,profile,metadata)) {body->error=-2;return;}
     const struct ailig_word_region_v1 regions[]={
         {metadata,m->count,8,0},{requests,10*m->count+(m->array ? 514 : 0),8,1}
     };
@@ -1267,19 +1252,19 @@ static void m4_assembly(struct json_buf *out, const struct m4 *m) {
 /* Validation produces bounded metadata; AILIG schedules the entire
    emission stream. The host only binds requests to typed fragments. */
 static void m4_assembly(struct json_buf *out,const struct m4 *m) {
-    uint32_t kinds[M4_MAX];
     uint64_t requests[6*M4_MAX+512+8];
     unsigned profile=m->bytes ? (m->span ? 3 : 2) : (m->array || m->parameter!=M4_NUM ? 1 : 0);
-    for (unsigned i=0;i<m->count;i++) kinds[i]=m->ops[i].kind;
     const struct ailig_word_region_v1 regions[]={
-        {kinds,m->count,4,0},{requests,6*m->count+(profile==1 && m->array ? 512 : 0)+8,8,1}
+        {(void *)m->ops,m->count*sizeof(*m->ops),1,0},
+        {requests,6*m->count+(profile==1 && m->array ? 512 : 0)+8,8,1},{NULL,0,1,1}
     };
     const struct ailig_word_plan_v1 plan={
         .initial={m->count,profile,m->parameter!=M4_NUM,m->width,m->third,m->length},
-        .regions=regions,.region_count=2,.fuel=200*(m->count+1)+4096,
-        .program_action=87,.step=ailig_graph_main
+        .regions=regions,.region_count=3,.fuel=232*(m->count+1)+4096,
+        .program_action=212,.step=ailig_graph_main
     };
-    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     if (r.status || !r.value || r.value>regions[1].count+1) {out->error=-2;return;}
     for (size_t j=0;j<r.value-1 && !out->error;j++) {
         unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
@@ -2627,17 +2612,16 @@ static void borrowed_asm_operations(struct json_buf *out,const struct borrowed_m
                                     const struct borrowed_path *p,const struct borrowed_block *b,
                                     unsigned grant) {
     const struct m4 *m=&b->m;
-    uint32_t metadata[M4_MAX];
     uint64_t requests[10*M4_MAX];
-    for (unsigned i=0;i<m->count;i++) metadata[i]=m->ops[i].kind|(m->ops[i].argc<<8);
     const struct ailig_word_region_v1 regions[]={
-        {metadata,m->count,4,0},{requests,10*m->count,8,1}
+        {(void *)m->ops,m->count*sizeof(*m->ops),1,0},{requests,10*m->count,8,1},{NULL,0,1,1}
     };
     const struct ailig_word_plan_v1 plan={
-        .initial={m->count,p->heap!=0,p->allocations},.regions=regions,.region_count=2,
-        .fuel=128*(m->count+1),.program_action=83,.step=ailig_graph_main
+        .initial={m->count,p->heap!=0,p->allocations},.regions=regions,.region_count=3,
+        .fuel=160*(m->count+1),.program_action=213,.step=ailig_graph_main
     };
-    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     if (r.status || !r.value || r.value>10*m->count+1) {out->error=-2;return;}
     for (size_t i=0;i<r.value-1 && !out->error;i++) {
         unsigned code=requests[i]&255,index=(requests[i]>>8)&65535,extra=requests[i]>>24;

@@ -126,6 +126,10 @@ SELECTORS = {
     207: "borrowedallocationpublish",
     208: "borrowedloanmetadata",
     209: "borrowedfreepublish",
+    210: "memoryscalarmetadata",
+    211: "memoryencodeshapes",
+    212: "memoryasmrows",
+    213: "borrowedasmrows",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")

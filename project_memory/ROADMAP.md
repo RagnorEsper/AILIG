@@ -1634,3 +1634,28 @@ migrar a classificação/metadados restantes de m4_check/byte_check,
 resolução de terminadores/portas e materialização/emissão, e o ciclo
 de vida de layout escalar. Gate integral da revisão e reprodução
 independente por terceiros continuam requisitos de fechamento do M10.
+
+## M10 — metadados escalares/bytes e emissão direta de linhas
+
+Seletores 210–213: classificação e metadados escalares/bytes por bloco;
+projeção dos formatos canônicos de operação; escalonamento AMD64 dos
+perfis de memória e borrowed diretamente sobre as linhas validadas,
+sem os dois vetores transitórios de classificação. O host C concede
+regiões limitadas, vincula os efeitos e fragmentos de texto; o perfil
+portátil independente foi conservado. Não foram introduzidos wrappers
+para substituir nominalmente as dependências diretas.
+
+Decodeplans: 721.365 bytes (abaixo de 1 MiB). Os 124 seletores
+anteriores preservaram 14.283 PCs e 496 rotas. Stage1 isolado aceitou dez
+módulos e rejeitou um ciclo. M4/M9 mantiveram CIR e assembly idênticos;
+145 comparações CLI, 37 rejeições semânticas reassinadas, 640 CIR
+malformados, composição e os novos oráculos de projeção passaram.
+Evidência: `bootstrap/native-memory-emission.txt`. Sem benchmarks.
+
+Continuam `layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens` na ligação sem scopes.c. Próxima frente:
+resolução de terminadores/portas, montagem de argumentos de emissão e
+ciclo de vida do layout escalar; substituir os efeitos de coordenação
+restantes antes de retirar as três entradas. Gate integral de dois
+runs e reprodução independente por terceiros continuam requisitos
+de fechamento do M10.

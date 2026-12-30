@@ -1795,6 +1795,61 @@ static int memory_decode_oracles(void) {
     if(semantic_ok)semantic_ok=!borrowed_metadata(sem,0,2,sigs,metadata);
     free(sem);
     if(!semantic_ok){fprintf(stderr,"borrowed semantic metadata oracle failed\n");return 0;}
+    /* Independent old-rule projection and original packed-row schedules. */
+    struct m4 *scalar=calloc(1,sizeof *scalar);
+    if(!scalar)return 0;
+    scalar->count=4;scalar->width=8;scalar->parameter=M4_NUM;scalar->unit=1;
+    const char *scalar_ops[]={"mem.alloc","ref.store","ref.load","mem.free"};
+    uint64_t actual[4]={0},shapes[4]={0},expected_projection[4]={0};
+    uint32_t packed[4]={0};int projection_ok=1;
+    for(unsigned i=0;i<4;i++) {
+        struct m4_op *v=&scalar->ops[i];
+        strcpy(v->opcode,scalar_ops[i]);v->first=i;v->second=i+1;
+        if(i==1)strcpy(v->y,"param:b");
+        unsigned kind=(unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),(unsigned char)v->opcode[8],0,0);
+        uint64_t route=ailig_module_main(879,kind,8|(M4_NUM<<4)|(1u<<9));
+        expected_projection[i]=kind|(route<<8)|((uint64_t)i<<16)|((uint64_t)(i==1?i+1:65535)<<32);
+        packed[i]=kind;
+    }
+    projection_ok=memory_scalar_metadata(scalar,actual) && !memcmp(actual,expected_projection,sizeof actual)
+        && memory_encode_shapes(scalar,0,shapes);
+    for(unsigned i=0;projection_ok && i<4;i++) {
+        uint64_t shape=ailig_graph_main(91,packed[i],0,ailig_module_main(519,packed[i],0));
+        projection_ok=scalar->ops[i].kind==packed[i] && shapes[i]==shape;
+    }
+    for(unsigned mode=0;projection_ok && mode<2;mode++) {
+        uint64_t old[64]={0},fresh[64]={0};
+        const struct ailig_word_region_v1 old_regions[]={{packed,4,4,0},{old,64,8,1}};
+        const struct ailig_word_region_v1 new_regions[]={{scalar->ops,4*sizeof(*scalar->ops),1,0},
+            {fresh,64,8,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 old_plan={.initial={4,0,0,8,0,0},.regions=old_regions,
+            .region_count=2,.fuel=4096,.program_action=mode?83:87,.step=ailig_graph_main};
+        struct ailig_word_plan_v1 new_plan=old_plan;new_plan.regions=new_regions;
+        new_plan.region_count=3;new_plan.program_action=mode?213:212;
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 x=ailig_word_machine_v1(&old_plan),
+            y=ailig_word_machine_v5(&new_plan,4,ailig_temp_resize,&unused,2);
+        projection_ok=!x.status && !y.status && x.value>1 && x.value==y.value && !memcmp(old,fresh,sizeof old);
+    }
+    scalar->bytes=1;scalar->count=3;
+    const char *byte_ops[]={"slice.index","ref.load","u8.to-u64.wrapping"};
+    for(unsigned i=0;i<3;i++) {
+        struct m4_op *v=&scalar->ops[i];memset(v->opcode,0,sizeof v->opcode);
+        strcpy(v->opcode,byte_ops[i]);uint64_t words[3]={0};
+        for(unsigned j=0;j<strlen(v->opcode);j++)words[j/8]|=(uint64_t)(unsigned char)v->opcode[j]<<(8*(j%8));
+        unsigned op=(unsigned)ailig_graph_main(103,words[0],words[1],words[2]);
+        packed[i]=op>>8;expected_projection[i]=(op&255)|((uint64_t)v->first<<16)|
+            ((uint64_t)(*v->y?v->second:65535)<<32);
+    }
+    if(projection_ok)projection_ok=memory_scalar_metadata(scalar,actual) && !memcmp(actual,expected_projection,3*sizeof(*actual));
+    for(unsigned i=0;projection_ok && i<3;i++)projection_ok=scalar->ops[i].kind==packed[i];
+    strcpy(scalar->ops[2].opcode,"unknown");
+    if(projection_ok)projection_ok=!memory_scalar_metadata(scalar,actual);
+    memset(scalar->ops[2].opcode,'x',24);
+    if(projection_ok)projection_ok=!memory_scalar_metadata(scalar,actual);
+    free(scalar);
+    if(!projection_ok){fprintf(stderr,"scalar/byte emission projection oracle failed\n");return 0;}
+    puts("PASS: scalar and byte projection, encode shapes, direct-row assembly schedules, and invalid opcode oracles");
     puts("PASS: whole-block symbol, semantic and loan projection; identity, forward reference, call shape, allocation and free rejection oracles");
     puts("PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows");
     puts("PASS: 9 hierarchy oracles including multi-body/block offsets, empty array, capacity and malformed fields");
