@@ -1,0 +1,30 @@
+M10 — bounded repetition over memory descriptors — 2026-12-30
+Selectors 251–253. Existing finite word machine; no new opcode, schema,
+host import or effect callback. Exact read/write grants, explicit fuel.
+The native reader was linked from the freshly prepared pinned M9
+components and unchanged storage helpers from the preceding reader.
+No full two-chain self-bootstrap gate or benchmark was run.
+
+PASS: 128 nested path repetitions against independent C enumeration,
+      with count/emit exactness, insufficient/excess grants, wrong
+      operation count, invalid count/callee and fuel exhaustion.
+PASS: 256 direct loan edge/return transitions vs retained plan 79,
+      including join state, alias and ownership rejection.
+PASS: 512 fused loan operation repetitions vs retained 208/73/209
+      (292 admitted, 220 rejected); compare complete slots, live mask
+      and freed allocation ordinal on success.
+PASS: 90 CLI oracle comparisons, 7 rejection cases including cyclic
+      body, 1152 AMD64 executions from the prior memory binary suite.
+PASS: 165 previous selectors, 19,898 instruction words/boundary PCs,
+      536 core/hole/high-ID and disjoint-shard routing cases.
+Lifecycle source: 774970 bytes (under current 1 MiB bound).
+No change to the normative DAG or native heap/loan policy. Invalid
+plans may write private intermediate states before rejection; no
+output is authorized on failure. Path-level noncontiguous grant
+binding and external effect sequencing still require host adapters.
+
+PASS: 223 prior-reader memory fixture comparisons; native and portable
+      JSON/CIR oracles; M4/M9 functional smoke tests; language inventory,
+      normative matrix and generated-plan verification. Host audit still
+      reports exactly layout_freestanding_source, layout_process_cir,
+      layout_validate_tokens as direct C dependencies.

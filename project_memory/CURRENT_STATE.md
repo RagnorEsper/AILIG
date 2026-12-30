@@ -1855,3 +1855,41 @@ por wrappers. A próxima etapa deve resolver a representação de repetição
 e os efeitos complexos das continuidades de análise/emissão, sem modificar
 silenciosamente o contrato congelado. Nenhum benchmark ou gate integral;
 otimização de desempenho e reprodução independente continuam pendentes.
+
+### M10 — repetição limitada e proveniência direta (2026-12-30)
+
+A repetição necessária ao bootstrap pode executar na máquina de palavras
+existente. O CIR 0.3/0.4 continua acíclico: nenhum opcode novo, alteração
+normativa, callback de serviço C ou importação adicional. Seletores
+251–253:
+
+- 251 percorre todos os blocos contíguos de uma função e suas operações;
+  valida a extensão, limites de blocos/operações, contagem verificada e
+  callee. Contagem e emissão usam o mesmo plano, com concessão de saída
+  exata. O adaptador não percorre mais os blocos/chamadas internamente.
+- 252 consome diretamente descritores de arestas, tags dos destinos,
+  slots e estados de empréstimo. A mesma regra de junção anterior
+  verifica identidade, transferência de proprietários e máscaras de
+  retorno. A projeção intermediária C de arestas foi removida.
+- 253 reúne leitura de metadados das operações, resolução do resumo do
+  callee, transições de empréstimo e marcação da identidade liberada
+  em uma repetição com estado. As regras escalares 74/75 permanecem
+  autoritativas. Não há matrizes intermediárias de metadados/free no
+  caminho de produção. Os planos anteriores 73/79/118/208/209 continuam
+  disponíveis para comparação e compatibilidade. Em falha, escritas
+  parciais permanecem privadas à função rejeitada; não são publicadas.
+
+As concessões são vinculadas por extensão e por ABI estático; contagem,
+índices, combustível, limites e não sobreposição são verificados pela
+máquina. Esse recorte comprova repetição segura no runtime experimental,
+não constitui suporte geral a laços em programas AILIG. O nível externo
+ainda liga concessões não contíguas e coordena validação/proveniência por
+função/bloco. Próxima etapa: continuar a composição das fases em AILIG
+sem simplesmente adotar callbacks para os serviços C. Uma extensão
+normativa de laço só deve ser desenvolvida se a repetição limitada não
+for suficiente para a migração.
+
+Evidência: `bootstrap/native-memory-repeat.txt`. Permanecem as três
+importações diretas `layout_freestanding_source`, `layout_process_cir`,
+`layout_validate_tokens`. Gate integral, benchmark/otimização e
+reprodução independente continuam pendentes.

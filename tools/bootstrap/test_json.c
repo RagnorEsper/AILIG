@@ -1,4 +1,5 @@
 /* Exercise syntax before schema validation can mask parser errors. */
+#define AILIG_NATIVE_TEST_ORACLES
 #include "scopes.c"
 #include <stdio.h>
 
@@ -2336,6 +2337,146 @@ static int memory_decode_oracles(void) {
 }
 #endif
 
+#ifdef AILIG_NATIVE_TEMP
+/* Compare the nested path repetition and direct loan joins with an
+   independent host traversal / the retained packed-grant plan. */
+static int borrowed_loan_repeat_oracles(void) {
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+2*sizeof(struct borrowed_path));
+    struct borrowed_block *old=calloc(1,sizeof(*old)),*fresh=calloc(1,sizeof(*fresh));
+    if (!mod || !old || !fresh) {free(mod);free(old);free(fresh);return 0;}
+    mod->count=2;struct borrowed_path *path=&mod->paths[0];
+    int ok=1;unsigned admitted=0,rejected=0;
+    for (unsigned trial=0;ok && trial<512;trial++) {
+        old->arity=2;old->m.count=(trial&256)?0:4;
+        path->allocations=5;path->heap=(trial>>4)&1 ? 5:0;
+        mod->paths[1].return_origins=(trial>>5)&3;
+        struct m4_op *v=old->m.ops;
+        v[0]=(struct m4_op){.kind=1,.allocation=(trial>>2)&3};
+        v[1]=(struct m4_op){.kind=M4_CALL,.first=0,.second=(trial&1)?0:1,
+            .callee_index=(trial>>7)&1?2:1,.arg2tag=M4_REF,.result_tag=(trial>>6)&1?M4_REF:M4_NUM};
+        v[2]=(struct m4_op){.kind=4,.first=(trial>>3)&1?3:2};
+        v[3]=(struct m4_op){.kind=(trial>>1)&1?3:M4_XOR,.first=(trial>>2)&1?2:0};
+        memcpy(fresh,old,sizeof(*old));
+        uint64_t slots_a[6]={0x101,0x202},slots_b[6]={0x101,0x202};
+        uint64_t meta[12]={0},freed[4]={0};
+        unsigned live=0;
+        int prior=borrowed_loan_metadata_rows(mod,&old->m,meta);
+        struct ailig_native_result_v1 r={0};
+        if (prior) {
+            const struct ailig_word_region_v1 grants[]={{meta,3*old->m.count,8,0},
+                {slots_a,2+old->m.count,8,1},{freed,old->m.count,8,1}};
+            const struct ailig_word_plan_v1 plan={.initial={old->m.count,2,0},.regions=grants,
+                .region_count=3,.fuel=512,.program_action=73,.step=ailig_graph_main};
+            r=ailig_word_machine_v1(&plan);
+            prior=!r.status && r.value && borrowed_publish_freed(&old->m,freed,path->allocations,path->heap);
+        }
+        int next=borrowed_loan_operations(mod,path,fresh,slots_b,&live);
+        ok=prior==next;
+        if (ok && prior) {
+            admitted++;
+            ok=live==r.value-1 && !memcmp(slots_a,slots_b,sizeof slots_a) &&
+                !memcmp(old->m.ops,fresh->m.ops,sizeof old->m.ops);
+        } else rejected++;
+        if (!ok) fprintf(stderr,"fused loan repeat mismatch at %u (%d/%d)\n",trial,prior,next);
+    }
+    free(mod);free(old);free(fresh);
+    if (ok) printf("PASS: fused loan operations %u admitted and %u rejected\n",admitted,rejected);
+    return ok;
+}
+
+static int borrowed_repeat_oracles(void) {
+    enum { N=5, CAP=30 };
+    struct borrowed_path p={.count=N};
+    p.blocks=calloc(N,sizeof(*p.blocks));
+    if (!p.blocks) return 0;
+    unsigned comparisons=0;
+    int ok=1;
+    for (unsigned trial=0;ok && trial<128;trial++) {
+        uint32_t expected[CAP],actual[CAP];
+        size_t count=0,got=0;
+        p.operation_count=0;
+        for (unsigned j=0;j<N;j++) {
+            struct m4 *m=&p.blocks[j].m;
+            m->count=(trial+j)%7;
+            p.operation_count+=m->count;
+            for (unsigned k=0;k<m->count;k++) {
+                struct m4_op *v=&m->ops[k];
+                v->kind=(trial+j+k)%3 ? M4_CALL : M4_ADD;
+                v->callee_index=(trial+2*j+k)%N;
+                if (v->kind==M4_CALL) expected[count++]=v->callee_index;
+            }
+        }
+        memset(actual,0xa5,sizeof actual);
+        ok=borrowed_path_call_edges(&p,N,NULL,0,0,&got) && got==count &&
+            borrowed_path_call_edges(&p,N,actual,count,1,&got) && got==count &&
+            !memcmp(expected,actual,count*sizeof(*actual));
+        if (ok && count) ok=!borrowed_path_call_edges(&p,N,actual,count-1,1,&got);
+        if (ok) ok=!borrowed_path_call_edges(&p,N,actual,count+1,1,&got);
+        if (ok) {p.operation_count++;ok=!borrowed_path_call_edges(&p,N,NULL,0,0,&got);p.operation_count--;}
+        comparisons++;
+    }
+    if (ok) {
+        p.blocks[0].m.count=M4_MAX+1;
+        ok=!borrowed_path_call_edges(&p,N,NULL,0,0,&(size_t){0});
+        p.blocks[0].m.count=1;p.operation_count=1;
+        for (unsigned i=1;i<N;i++) p.blocks[i].m.count=0;
+        p.blocks[0].m.ops[0].kind=M4_CALL;p.blocks[0].m.ops[0].callee_index=N;
+        if (ok) ok=!borrowed_path_call_edges(&p,N,NULL,0,0,&(size_t){0});
+        p.blocks[0].m.ops[0].callee_index=0;
+        const struct ailig_word_region_v1 grants[]={{p.blocks,N*sizeof(*p.blocks),1,0},
+            {NULL,0,4,1},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 plan={.initial={N,N,1,0},.regions=grants,.region_count=3,
+            .fuel=1,.program_action=251,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if (ok) ok=r.status==1 && !r.value;
+    }
+    unsigned joins=0;
+    for (unsigned trial=0;ok && trial<256;trial++) {
+        const unsigned source=trial%N,edge_count=(trial>>1)%3;
+        struct borrowed_block *b=&p.blocks[source];
+        b->count=edge_count;
+        uint32_t packed[8]={0};
+        uint64_t slots[5]={0x101,0x202,0x80404,0,0};
+        struct borrowed_state old[N]={0},fresh[N]={0};
+        unsigned live=(trial>>5)&1 ? 8 : 0;
+        for (unsigned j=0;j<N;j++) {
+            p.blocks[j].arity=3;
+            p.blocks[j].tags[0]=M4_REF;
+            p.blocks[j].tags[1]=((trial>>3)&1)?M4_REF:M4_NUM;
+            p.blocks[j].tags[2]=M4_NUM;
+            if ((trial>>6)&1) {old[j].initialized=1;old[j].live=(trial>>7)&1?8:0;}
+        }
+        for (unsigned k=0;k<edge_count;k++) {
+            struct borrowed_edge *e=&b->edges[k];
+            e->target_index=(source+k+1)%N;e->arity=3;
+            e->slots[0]=(trial+k)%3;e->slots[1]=(trial+k+1)%3;e->slots[2]=4;
+            packed[4*k]=e->target_index;
+            for (unsigned i=0;i<3;i++)
+                packed[4*k+i+1]=p.blocks[e->target_index].tags[i]==M4_REF ? e->slots[i]:512;
+        }
+        memcpy(fresh,old,sizeof old);
+        unsigned ret=edge_count?512:((trial>>4)&1?0:512);
+        const struct ailig_word_region_v1 a[]={{packed,4*edge_count,4,0},{slots,5,8,0},{old,N*8,4,1}};
+        const struct ailig_word_region_v1 d[]={{p.blocks,N*sizeof(*p.blocks),1,0},
+            {slots,5,8,0},{fresh,N*8,4,1},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 prior={.initial={edge_count,live,0,ret},.regions=a,
+            .region_count=3,.fuel=640,.program_action=79,.step=ailig_graph_main};
+        struct ailig_word_plan_v1 direct={.initial={edge_count,live,0,ret,source,N},.regions=d,
+            .region_count=4,.fuel=768,.program_action=252,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 x=ailig_word_machine_v1(&prior),
+            y=ailig_word_machine_v3(&direct,8,ailig_temp_resize,&unused,3);
+        ok=!x.status && !y.status && x.value==y.value && !memcmp(old,fresh,sizeof old);
+        joins++;
+    }
+    free(p.blocks);
+    if (!ok) {fprintf(stderr,"borrowed repeat oracle failed: %u/%u\n",comparisons,joins);return 0;}
+    printf("PASS: %u nested path repetitions and %u direct loan joins\n",comparisons,joins);
+    return 1;
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--index-stream")) return index_stream();
     if (argc>1 && !output_contract(argv[1])) { fputs("invalid output ownership\n",stderr); return 1; }
@@ -2355,7 +2496,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles()) return 1;
+    if (!memory_decode_oracles() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP

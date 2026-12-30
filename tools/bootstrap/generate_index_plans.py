@@ -944,20 +944,43 @@ def loan_entry_plan():
     return p
 
 
-def loan_edge_plan():
+def loan_edge_plan(direct=False):
     # Edges: target vertex + three slots (512 means non-reference).
     # State region is a flattened array of 8 u32 cells per vertex.
     # Initial: edges, live byte, cumulative returned origins, ret slot or 512.
     p=Plan()
     n,live,summary,ret,offset,target,port,slot,seen,carried,tmp,init,mask,roots,owner,z=range(16)
-    p.set(z,0);p.set(offset,0);p.eq(n,z,"terminal")
-    p.mark("edge");p.read(target,offset,0);p.inc(offset,offset)
+    p.set(z,0)
+    if direct:
+        # Initial r4/r5: current block index and number of blocks.
+        # Region 0 is the complete block byte grant. Retain edge base in
+        # offset; use the state-table index for both target views.
+        p.set(tmp,2);p.lt(tmp,n,"bad");p.lt(offset,target,"extent");p.jmp("bad")
+        p.mark("extent");p.set(tmp,117944);p.rule(mask,target,tmp,111)
+        p.count(init,0);p.ne(init,mask,"bad")
+        p.set(tmp,8);p.rule(mask,target,tmp,111);p.count(init,2);p.ne(init,mask,"bad")
+        p.set(tmp,117944);p.rule(offset,offset,tmp,111);p.inc(tmp,offset,117928)
+        p.op(19,mask,tmp,imm=0);p.ne(mask,n,"bad");p.inc(offset,offset,117264)
+    else:p.set(offset,0)
+    p.eq(n,z,"terminal")
+    p.mark("edge")
+    if direct:
+        p.inc(tmp,offset,308);p.op(19,target,tmp,imm=0)
+    else:p.read(target,offset,0);p.inc(offset,offset)
     p.add(target,target,target);p.add(target,target,target);p.add(target,target,target)
     p.inc(tmp,target,7);p.read(init,tmp,2);p.eq(init,z,"ports")
     p.inc(tmp,target,6);p.read(mask,tmp,2);p.ne(mask,live,"bad")
     p.mark("ports");p.set(port,0);p.set(seen,0);p.set(carried,0)
     p.mark("port");p.set(tmp,3);p.eq(port,tmp,"commit")
-    p.read(slot,offset,0);p.inc(offset,offset);p.set(tmp,512);p.eq(slot,tmp,"next")
+    if direct:
+        p.inc(tmp,offset,304);p.op(19,slot,tmp,imm=0);p.set(tmp,3);p.lt(tmp,slot,"bad")
+        p.lt(port,slot,"typed_port");p.jmp("next")
+        p.mark("typed_port");p.set(tmp,14743);p.rule(tmp,target,tmp,111)
+        p.inc(tmp,tmp,117912);p.add(slot,port,port);p.add(slot,slot,slot);p.add(tmp,tmp,slot)
+        p.op(19,roots,tmp,imm=0);p.set(tmp,2);p.ne(roots,tmp,"next")
+        p.inc(tmp,offset,312);p.add(tmp,tmp,slot);p.op(19,slot,tmp,imm=0)
+    else:
+        p.read(slot,offset,0);p.inc(offset,offset);p.set(tmp,512);p.eq(slot,tmp,"next")
     p.read(slot,slot,1);p.op(9,seen,slot,live,seen,80);p.eq(seen,z,"bad")
     p.shr(roots,slot,8);p.mask(roots,roots,255);p.shr(owner,slot,16);p.mask(owner,owner,255)
     p.add(tmp,target,port);p.inc(tmp,tmp,3);p.eq(init,z,"save")
@@ -966,7 +989,9 @@ def loan_edge_plan():
     p.add(tmp,target,port);p.read(mask,tmp,2);p.rule(mask,mask,roots,81);p.write(tmp,mask,2)
     p.mark("next");p.inc(port,port);p.jmp("port")
     p.mark("commit");p.ne(carried,live,"bad");p.inc(tmp,target,6);p.write(tmp,live,2)
-    p.inc(tmp,tmp);p.set(mask,1);p.write(tmp,mask,2);p.inc(n,n,-1);p.ne(n,z,"edge");p.jmp("done")
+    p.inc(tmp,tmp);p.set(mask,1);p.write(tmp,mask,2)
+    if direct:p.inc(offset,offset,324)
+    p.inc(n,n,-1);p.ne(n,z,"edge");p.jmp("done")
     p.mark("terminal");p.ne(live,z,"bad");p.set(tmp,512);p.eq(ret,tmp,"done")
     p.read(slot,ret,1);p.shr(roots,slot,8);p.mask(roots,roots,255)
     p.eq(roots,z,"bad");p.set(tmp,3);p.lt(tmp,roots,"bad");p.rule(summary,summary,roots,81)
@@ -1608,6 +1633,43 @@ def borrowed_call_scan():
     p.mark("edge");p.eq(emit,z,"count");p.write(out,target,1)
     p.mark("count");p.inc(out,out)
     p.mark("next");p.add(base,base,stride);p.inc(i,i);p.jmp("op")
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_path_calls():
+    # One bounded repetition traverses the complete, contiguous block grant.
+    # n, function bound, verified operation count, emit. Region 0 is the
+    # 117944-byte block ABI (m4 ops at 336, count at 112976).
+    # Region 1 is an exact u32 call-edge grant in emit mode, empty otherwise.
+    # Result is edge count+1; caller must not consume partial writes on failure.
+    p=Plan()
+    n,limit,expected,emit,i,base,j,at,num,total,out,kind,tmp,z,one,cap=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0);p.set(total,0);p.set(out,0)
+    p.eq(n,z,"bad");p.set(tmp,255);p.lt(tmp,n,"bad")
+    p.eq(limit,z,"bad");p.set(tmp,64);p.lt(tmp,limit,"bad")
+    p.set(tmp,510);p.lt(tmp,expected,"bad");p.lt(one,emit,"bad")
+    p.set(tmp,117944);p.rule(tmp,n,tmp,111);p.count(cap,0);p.ne(tmp,cap,"bad")
+    p.count(cap,1);p.eq(emit,one,"output");p.ne(cap,z,"bad")
+    p.mark("output");p.lt(expected,cap,"bad")
+    p.mark("block");p.eq(i,n,"finish")
+    p.inc(at,base,112976);p.op(19,num,at,imm=0)
+    p.set(tmp,256);p.lt(tmp,num,"bad")
+    p.add(total,total,num);p.lt(expected,total,"bad")
+    p.set(j,0);p.inc(at,base,336)
+    p.mark("operation");p.eq(j,num,"next_block")
+    p.inc(tmp,at,392);p.op(19,kind,tmp,imm=0)
+    p.set(tmp,12);p.ne(kind,tmp,"next_operation")
+    p.inc(tmp,at,408);p.op(19,kind,tmp,imm=0)
+    p.lt(kind,limit,"edge");p.jmp("bad")
+    p.mark("edge");p.eq(emit,z,"count")
+    p.lt(out,cap,"write");p.jmp("bad")
+    p.mark("write");p.write(out,kind,1)
+    p.mark("count");p.inc(out,out)
+    p.mark("next_operation");p.inc(at,at,440);p.inc(j,j);p.jmp("operation")
+    p.mark("next_block");p.inc(base,base,117944);p.inc(i,i);p.jmp("block")
+    p.mark("finish");p.ne(total,expected,"bad");p.eq(emit,z,"done");p.ne(out,cap,"bad")
     p.mark("done");p.inc(out,out);p.halt(out)
     p.mark("bad");p.halt(z)
     return p
@@ -4919,6 +4981,57 @@ def borrowed_loan_metadata():
     return p
 
 
+def borrowed_loan_repeat():
+    # n, arity, live, function count, path stride, return-origin offset,
+    # allocation count, heap flag; grants: mutable operations, callee
+    # summaries, mutable loan slots. Pure rules 74/75 remain authoritative.
+    # All mutations are private until the containing path is accepted.
+    p=Plan()
+    n,arity,live,functions,stride,origin,alloc,heap,i,base,meta,a,b,tmp,z,one=range(16)
+    def field(off,d):
+        p.inc(tmp,base,off);p.op(19,d,tmp,imm=0)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,256);p.lt(tmp,n,"bad");p.set(tmp,2);p.lt(arity,tmp,"bad")
+    p.set(tmp,3);p.lt(tmp,arity,"bad");p.set(tmp,255);p.lt(tmp,live,"bad")
+    p.eq(functions,z,"bad");p.set(tmp,64);p.lt(tmp,functions,"bad")
+    p.set(tmp,5);p.lt(tmp,alloc,"bad");p.inc(tmp,origin,4);p.lt(stride,tmp,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,0);p.ne(a,tmp,"bad")
+    p.rule(tmp,functions,stride,111);p.count(a,1);p.ne(a,tmp,"bad")
+    p.add(tmp,n,arity);p.count(a,2);p.ne(a,tmp,"bad")
+    p.mark("operation");p.eq(i,n,"done");field(392,meta)
+    p.set(a,0);p.set(b,0);p.eq(meta,one,"allocate")
+    p.set(tmp,2);p.eq(meta,tmp,"access");p.set(tmp,3);p.eq(meta,tmp,"access")
+    p.set(tmp,4);p.eq(meta,tmp,"access");p.set(tmp,12);p.ne(meta,tmp,"transition")
+    field(396,a);field(412,b);p.set(tmp,2);p.ne(b,tmp,"no_second")
+    field(400,b);p.inc(meta,meta,16777216);p.jmp("return_origin")
+    p.mark("no_second");p.set(b,0)
+    p.mark("return_origin");field(416,tmp)
+    p.set(a,2);p.ne(tmp,a,"restore_first")
+    field(408,tmp);p.lt(tmp,functions,"callee");p.jmp("bad")
+    p.mark("callee");p.rule(tmp,tmp,stride,111);p.add(tmp,tmp,origin);p.op(19,tmp,tmp,imm=1)
+    p.eq(tmp,z,"bad");p.set(a,3);p.lt(a,tmp,"bad")
+    p.set(a,65536);p.rule(tmp,tmp,a,111);p.add(meta,meta,tmp)
+    p.mark("restore_first");field(396,a);p.jmp("transition")
+    p.mark("access");field(396,a);p.jmp("transition")
+    p.mark("allocate");field(424,b);p.set(tmp,5);p.lt(b,tmp,"bit");p.jmp("bad")
+    p.mark("bit");p.set(a,2048)
+    p.mark("power");p.eq(b,z,"mask");p.add(a,a,a);p.inc(b,b,-1);p.jmp("power")
+    p.mark("mask");p.add(meta,meta,a);p.set(a,0)
+    p.mark("transition");p.add(tmp,i,arity);p.lt(a,tmp,"left");p.jmp("bad")
+    p.mark("left");p.lt(b,tmp,"right");p.jmp("bad")
+    p.mark("right");p.read(a,a,2);p.read(b,b,2);p.rule(meta,meta,live,75)
+    p.op(9,meta,meta,a,b,74);p.eq(meta,z,"bad");p.inc(meta,meta,-1)
+    p.mask(a,meta,0xffffff);p.write(tmp,a,2);p.shr(live,meta,24);p.mask(live,live,255)
+    p.eq(heap,z,"next");p.shr(a,meta,32);p.eq(a,z,"next")
+    p.set(meta,0);p.set(b,8)
+    p.mark("freed");p.eq(meta,alloc,"bad");p.eq(a,b,"publish");p.add(b,b,b);p.inc(meta,meta);p.jmp("freed")
+    p.mark("publish");p.inc(tmp,base,424);p.op(22,a=tmp,b=meta,imm=0)
+    p.mark("next");p.inc(i,i);p.inc(base,base,440);p.jmp("operation")
+    p.mark("done");p.inc(live,live);p.halt(live)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def borrowed_free_publish():
     # A freed mask has exactly one owned heap identity. Materialize the
     # checked allocation ordinal directly for the existing emitter.
@@ -4989,6 +5102,7 @@ def main():
         ("asmtermplan",asm_term_plan()),
         ("bodyplan",body_plan()),
         ("borrowedcallscan",borrowed_call_scan()),
+        ("borrowedpathcalls",borrowed_path_calls()),
         ("borrowedcfgplan",borrowed_cfg_plan()),
         ("borrowededgeplan",borrowed_edge_plan()),
         ("borrowedframeplan",borrowed_frame_plan()),
@@ -5083,6 +5197,7 @@ def main():
         ("memorybinaryasm",memory_asm_plan(True,True,True)),
         ("borrowedallocationpublish",borrowed_allocation_publish()),
         ("borrowedloanmetadata",borrowed_loan_metadata()),
+        ("borrowedloanrepeat",borrowed_loan_repeat()),
         ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
@@ -5106,6 +5221,7 @@ def main():
         ("jsontextplan",json_text_plan()),
         ("lookupplan",lookup()),
         ("loanedgeplan",loan_edge_plan()),
+        ("loanedgedirect",loan_edge_plan(True)),
         ("loanentryplan",loan_entry_plan()),
         ("loanplan",loan_plan()),
         ("memoryasmplan",memory_asm_plan()),

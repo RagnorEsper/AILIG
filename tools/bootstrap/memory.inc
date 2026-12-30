@@ -1822,7 +1822,8 @@ static int borrowed_type_block(struct borrowed_module *mod,unsigned f,
     return 1;
 }
 _Static_assert(sizeof(struct borrowed_block)==117944 && offsetof(struct borrowed_block,name)==117120 &&
-    offsetof(struct borrowed_block,tags)==117912 && offsetof(struct borrowed_block,arity)==117924 &&
+    offsetof(struct borrowed_block,edges)==117264 && offsetof(struct borrowed_block,tags)==117912 &&
+    offsetof(struct borrowed_block,arity)==117924 && offsetof(struct borrowed_block,count)==117928 &&
     offsetof(struct borrowed_block,base)==117936 && sizeof(struct borrowed_edge)==324 &&
     offsetof(struct borrowed_edge,arity)==304 && offsetof(struct borrowed_edge,target_index)==308 &&
     offsetof(struct borrowed_edge,slots)==312,"borrowed edge row projection ABI");
@@ -2019,6 +2020,7 @@ _Static_assert(offsetof(struct borrowed_state,owners)==3*sizeof(uint32_t) &&
 /* The type-checked descriptors and already-published callee summaries
    are read directly. Plan 73 owns the loan transitions; plan 209 binds
    the resulting single allocation identities without host traversal. */
+#ifdef AILIG_NATIVE_TEST_ORACLES
 static int borrowed_loan_metadata_rows(const struct borrowed_module *mod,const struct m4 *m,uint64_t *ops) {
     const struct ailig_word_region_v1 grants[]={
         {m->ops,m->count*sizeof(*m->ops),1,0},{mod->paths,mod->count*sizeof(*mod->paths),1,0},
@@ -2039,21 +2041,23 @@ static int borrowed_publish_freed(struct m4 *m,const uint64_t *freed,unsigned al
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
 }
+#endif
 static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_path *p,
                                     struct borrowed_block *b,uint64_t *slots,unsigned *live) {
     struct m4 *m=&b->m;
-    uint64_t ops[3*M4_MAX],freed[M4_MAX];
-    if (!borrowed_loan_metadata_rows(mod,m,ops)) return 0;
-    const struct ailig_word_region_v1 grants[3]={
-        {ops,3*m->count,8,0},{slots,b->arity+m->count,8,1},{freed,m->count,8,1}
+    const struct ailig_word_region_v1 grants[]={
+        {m->ops,m->count*sizeof(*m->ops),1,1},{mod->paths,mod->count*sizeof(*mod->paths),1,0},
+        {slots,b->arity+m->count,8,1},{NULL,0,1,1}
     };
     const struct ailig_word_plan_v1 plan={
-        .initial={m->count,b->arity,*live},.regions=grants,.region_count=3,
-        .fuel=48*(m->count+1),.program_action=73,.step=ailig_graph_main
+        .initial={m->count,b->arity,*live,mod->count,sizeof(*mod->paths),
+            offsetof(struct borrowed_path,return_origins),p->allocations,p->heap},
+        .regions=grants,.region_count=4,.fuel=256*(m->count+1),
+        .program_action=253,.step=ailig_graph_main
     };
-    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
-    if (r.status || !r.value || r.value>256 ||
-        !borrowed_publish_freed(m,freed,p->allocations,p->heap)) return 0;
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    if (r.status || !r.value || r.value>256) return 0;
     *live=(unsigned)(r.value-1);
     return 1;
 }
@@ -2081,23 +2085,17 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
         if (r.status || !r.value || r.value>256) return 0;
         unsigned live=(unsigned)(r.value-1);
         if (!borrowed_loan_operations(mod,p,b,slots,&live)) return 0;
-        uint32_t edges[2][4];
-        for (unsigned k=0;k<b->count;k++) {
-            const struct borrowed_edge *e=&b->edges[k];
-            const struct borrowed_block *next=&p->blocks[e->target_index];
-            edges[k][0]=e->target_index;
-            for (unsigned i=0;i<PATH_PORTS;i++)
-                edges[k][i+1]=i<e->arity && next->tags[i]==M4_REF ? e->slots[i] : 512;
-        }
-        const struct ailig_word_region_v1 edge_grants[3]={
-            {edges,4*b->count,4,0},{slots,b->arity+m->count,8,0},{states,8*p->count,4,1}
+        const struct ailig_word_region_v1 edge_grants[]={
+            {p->blocks,p->count*sizeof(*p->blocks),1,0},{slots,b->arity+m->count,8,0},
+            {states,8*p->count,4,1},{NULL,0,4,1}
         };
         const struct ailig_word_plan_v1 edge={
-            .initial={b->count,live,returned,!b->count && p->result_tag==M4_REF ? m->ret : 512},
-            .regions=edge_grants,.region_count=3,.fuel=160*(b->count+1),
-            .program_action=79,.step=ailig_graph_main
+            .initial={b->count,live,returned,!b->count && p->result_tag==M4_REF ? m->ret : 512,j,p->count},
+            .regions=edge_grants,.region_count=4,.fuel=256*(b->count+1),
+            .program_action=252,.step=ailig_graph_main
         };
-        r=ailig_word_machine_v1(&edge);
+        struct ailig_region_v1 unused={0};
+        r=ailig_word_machine_v3(&edge,8,ailig_temp_resize,&unused,3);
         if (r.status || !r.value || r.value>4) return 0;
         returned=(unsigned)(r.value-1);
     }
@@ -2209,20 +2207,24 @@ static int borrowed_cfg(const struct borrowed_path *p,uint32_t *offsets,uint32_t
     *count=(size_t)(got.value-1);
     return !emit || *count==bound;
 }
-static int borrowed_call_edges(const struct borrowed_block *b,unsigned functions,
-                               uint32_t *edges,size_t bound,int emit,size_t *count) {
+_Static_assert(sizeof(struct borrowed_block)==117944 &&
+    offsetof(struct borrowed_block,m.ops)==336 &&
+    offsetof(struct borrowed_block,m.count)==112976 &&
+    sizeof(struct m4_op)==440 && offsetof(struct m4_op,kind)==392 &&
+    offsetof(struct m4_op,callee_index)==408,"borrowed path repeat ABI");
+static int borrowed_path_call_edges(const struct borrowed_path *p,unsigned functions,
+                                    uint32_t *edges,size_t bound,int emit,size_t *count) {
     const struct ailig_word_region_v1 regions[]={
-        {b->m.ops,b->m.count*sizeof(struct m4_op),1,0},{edges,bound,4,1},{NULL,0,4,1}
+        {p->blocks,p->count*sizeof(*p->blocks),1,0},{edges,bound,4,1},{NULL,0,4,1}
     };
-    const struct ailig_word_plan_v1 plan={.initial={b->m.count,sizeof(struct m4_op),
-        offsetof(struct m4_op,kind),offsetof(struct m4_op,callee_index),functions,emit},
-        .regions=regions,.region_count=3,.fuel=32*(b->m.count+1),
-        .program_action=118,.step=ailig_graph_main};
+    const struct ailig_word_plan_v1 plan={.initial={p->count,functions,p->operation_count,emit},
+        .regions=regions,.region_count=3,.fuel=128+64*(uint64_t)(p->count+p->operation_count+1),
+        .program_action=251,.step=ailig_graph_main};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
-    if (got.status || !got.value || got.value>b->m.count+1) return 0;
+    if (got.status || !got.value || got.value>p->operation_count+1) return 0;
     *count=(size_t)(got.value-1);
-    return !emit || *count<=bound;
+    return !emit || *count==bound;
 }
 #endif
 
@@ -2287,11 +2289,7 @@ static int borrowed_check(struct borrowed_module *mod) {
         if (!borrowed_check_path(mod,i,signatures)) return -1;
         const struct borrowed_path *p=&mod->paths[i];
         size_t calls=0;
-        for (unsigned j=0;j<p->count;j++) {
-            size_t count=0;
-            if (!borrowed_call_edges(&p->blocks[j],mod->count,NULL,0,0,&count)) return -1;
-            calls+=count;
-        }
+        if (!borrowed_path_call_edges(p,mod->count,NULL,0,0,&calls)) return -1;
         metadata[3*i]=p->count;metadata[3*i+1]=p->operation_count;metadata[3*i+2]=(uint32_t)calls;
     }
     const struct ailig_word_region_v1 regions[]={{metadata,3*n,4,0},{rows,n+1,4,1}};
@@ -2324,14 +2322,9 @@ static int borrowed_check(struct borrowed_module *mod) {
     memcpy(offsets,rows,(n+1)*sizeof(*offsets));
     for (size_t i=0;i<n;i++) {
         const struct borrowed_path *p=&mod->paths[i];
-        size_t at=offsets[i],end=offsets[i+1];
-        for (unsigned j=0;j<p->count;j++) {
-            size_t count=0;
-            if (!borrowed_call_edges(&p->blocks[j],mod->count,edges ? edges+at : NULL,
-                                    end-at,1,&count)) {rc=-1;goto done;}
-            at+=count;
-        }
-        if (at!=end) {rc=-1;goto done;}
+        size_t at=offsets[i],end=offsets[i+1],count=0;
+        if (!borrowed_path_call_edges(p,mod->count,edges ? edges+at : NULL,
+                                      end-at,1,&count)) {rc=-1;goto done;}
     }
 #else
     size_t at=0;

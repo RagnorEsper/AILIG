@@ -167,6 +167,9 @@ SELECTORS = {
     248: "memorybinaryencode",
     249: "memorybinarymetadata",
     250: "memorybinaryasm",
+    251: "borrowedpathcalls",
+    252: "loanedgedirect",
+    253: "borrowedloanrepeat",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
