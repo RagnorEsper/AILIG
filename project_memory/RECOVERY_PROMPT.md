@@ -1545,3 +1545,31 @@ não apenas da interface. Continuam os três imports diretos:
 `layout_freestanding_source`, `layout_process_cir`,
 `layout_validate_tokens`. Gate integral e reprodução independente
 permanecem requisitos de fechamento do M10.
+
+## M10 — resolução semântica coletiva e metadados de empréstimo
+
+Seletores 205–209: resolução de identidade e operandos SSA por bloco
+inteiro (inclusive escalares e bytes), classificação de operações
+borrowed, resolução de assinaturas/chamadas, montagem de metadados
+semânticos, publicação de ordinais de alocação, preparação dos efeitos
+de empréstimo e publicação de identidades de liberação. A ligação das
+assinaturas de entradas não contíguas é feita uma vez por módulo.
+O host C continua fornecendo regiões, donos e efeitos de alocação;
+não decide os novos metadados por operação. A referência portátil
+permanece independente. O seletor 205 usa pesquisa limitada por bloco;
+otimização de desempenho é posterior à migração.
+
+Decodeplans: 676.178 bytes; 119 seletores anteriores preservados,
+13.783 PCs e 492 rotas. Stage1 isolado aceitou dez módulos e rejeitou
+um ciclo. M4/M9 mantiveram CIR e assembly idênticos; runtime,
+composição, 145 comparações CLI de memória/records, 37 rejeições
+semânticas reassinadas, 640 CIR malformados e falhas de alocação
+passaram. Evidência: `bootstrap/native-memory-semantic.txt`.
+Sem benchmarks.
+
+Continuam `layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens` na ligação sem scopes.c. Próxima frente:
+migrar a classificação/metadados restantes de m4_check/byte_check,
+resolução de terminadores/portas e materialização/emissão, e o ciclo
+de vida de layout escalar. Gate integral da revisão e reprodução
+independente por terceiros continuam requisitos de fechamento do M10.

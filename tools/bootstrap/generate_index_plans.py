@@ -3803,6 +3803,180 @@ def memory_source_terminator_decode():
     return p
 
 
+def memory_symbol_resolution():
+    # One checked pass over live operation descriptors. Identity uniqueness
+    # and all three SSA references share one bounded search, including the
+    # original missing-slot sentinel (258). No C string or per-op lookup.
+    p=Plan()
+    n,arity,i,base,phase,q,length,candidate,end,off,at,a,b,z,one,tmp=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
+    p.add(tmp,n,arity);p.set(a,258);p.lt(a,tmp,"bad")
+    p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
+    p.mark("operation");p.eq(i,n,"done");p.set(phase,0);p.mov(q,base)
+    p.set(length,0)
+    p.mark("identity");p.set(tmp,64);p.eq(length,tmp,"bad")
+    p.add(at,q,length);p.read(a,at,1);p.eq(a,z,"identity_end")
+    p.rule(tmp,a,length,145);p.ne(tmp,one,"bad");p.set(tmp,46);p.eq(a,tmp,"bad");p.set(tmp,45);p.eq(a,tmp,"bad")
+    p.inc(length,length);p.jmp("identity")
+    p.mark("identity_end");p.eq(length,z,"bad");p.set(tmp,5);p.ne(length,tmp,"duplicate")
+    p.set(tmp,4);p.prefix(a,q,tmp,1);p.set(tmp,int.from_bytes(b"para","little"));p.ne(a,tmp,"duplicate")
+    p.inc(at,q,4);p.read(a,at,1);p.set(tmp,109);p.eq(a,tmp,"bad")
+    p.mark("duplicate");p.mov(candidate,arity);p.add(end,i,arity);p.jmp("search")
+    p.mark("operand");p.set(length,0);p.set(tmp,80);p.rule(q,phase,tmp,111);p.inc(q,q,8);p.add(q,q,base)
+    p.mark("length");p.set(tmp,80);p.eq(length,tmp,"missing");p.add(at,q,length);p.read(a,at,1)
+    p.eq(a,z,"range");p.inc(length,length);p.jmp("length")
+    p.mark("range");p.set(tmp,7);p.lt(length,tmp,"missing");p.set(tmp,69);p.lt(tmp,length,"missing")
+    p.set(tmp,4);p.prefix(a,q,tmp,1);p.set(tmp,int.from_bytes(b"para","little"));p.ne(a,tmp,"value_ref")
+    p.inc(at,q,4);p.set(tmp,2);p.prefix(a,at,tmp,1);p.set(tmp,int.from_bytes(b"m:","little"));p.ne(a,tmp,"value_ref")
+    p.inc(q,q,6);p.inc(length,length,-6);p.set(candidate,0);p.mov(end,arity);p.jmp("search")
+    p.mark("value_ref");p.inc(length,length,-6);p.add(at,q,length)
+    p.set(tmp,4);p.prefix(a,at,tmp,1);p.set(tmp,int.from_bytes(b":val","little"));p.ne(a,tmp,"missing")
+    p.inc(at,at,4);p.set(tmp,2);p.prefix(a,at,tmp,1);p.set(tmp,int.from_bytes(b"ue","little"));p.ne(a,tmp,"missing")
+    p.mov(candidate,arity);p.add(end,i,arity)
+    p.mark("search");p.eq(candidate,end,"missing")
+    p.lt(candidate,arity,"parameter");p.sub(at,candidate,arity);p.set(tmp,440);p.rule(at,at,tmp,111)
+    p.add(tmp,at,length);p.read(a,tmp,1);p.jmp("check_length")
+    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111);p.add(tmp,at,length);p.read(a,tmp,0)
+    p.mark("check_length");p.ne(a,z,"next");p.set(off,0)
+    p.mark("chunk");p.sub(tmp,length,off);p.set(a,8);p.lt(a,tmp,"wide");p.jmp("compare")
+    p.mark("wide");p.mov(tmp,a)
+    p.mark("compare");p.add(a,q,off);p.prefix(b,a,tmp,1);p.add(a,at,off)
+    p.lt(candidate,arity,"parameter_read");p.prefix(a,a,tmp,1);p.jmp("match")
+    p.mark("parameter_read");p.prefix(a,a,tmp,0)
+    p.mark("match");p.ne(a,b,"next");p.add(off,off,tmp);p.ne(off,length,"chunk")
+    p.eq(phase,z,"bad");p.jmp("store")
+    p.mark("next");p.inc(candidate,candidate);p.jmp("search")
+    p.mark("missing");p.eq(phase,z,"advance");p.set(candidate,258)
+    p.mark("store");p.set(tmp,4);p.rule(at,phase,tmp,111);p.inc(at,at,392);p.add(at,at,base);p.op(22,a=at,b=candidate,imm=1)
+    p.mark("advance");p.inc(phase,phase);p.set(tmp,4);p.ne(phase,tmp,"operand")
+    p.inc(i,i);p.inc(base,base,440);p.jmp("operation")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_semantic_metadata():
+    # Resolved row fields -> checked type-machine inputs plus private
+    # classification/callee fields. Signature rows carry names and shape;
+    # binding non-contiguous entry blocks is the only host-side traversal.
+    p=Plan()
+    n,f,functions,i,base,kind,meta,a,b,c,sig,pos,tmp,z,one,k=range(16)
+    def read(field,d):
+        p.inc(pos,base,field);p.set(tmp,4);p.prefix(d,pos,tmp,0)
+    def write(field,d):
+        p.inc(pos,base,field);p.op(22,a=pos,b=d,imm=0)
+    def missing(field,d,mode):
+        p.inc(pos,base,field);p.read(tmp,pos,0);p.set(d,65535)
+        p.eq(tmp,z,mode+"end");p.set(d,0);p.mark(mode+"end")
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,256);p.lt(tmp,n,"bad");p.set(tmp,64);p.lt(tmp,functions,"bad");p.lt(f,functions,"extent");p.jmp("bad")
+    p.mark("extent");p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(tmp,pos,"bad")
+    p.set(tmp,72);p.rule(tmp,functions,tmp,111);p.count(pos,1);p.ne(tmp,pos,"bad")
+    p.add(tmp,n,n);p.count(pos,2);p.ne(tmp,pos,"bad")
+    p.mark("operation");p.eq(i,n,"done");p.set(sig,0)
+    p.inc(pos,base,64);p.set(tmp,0);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"constant")
+    p.set(tmp,12);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"call")
+    p.set(k,0)
+    p.mark("length");p.set(tmp,24);p.eq(k,tmp,"bad");p.add(tmp,pos,k);p.read(tmp,tmp,0);p.eq(tmp,z,"classify");p.inc(k,k);p.jmp("length")
+    p.mark("classify");p.set(tmp,16);p.eq(k,tmp,"mixed");p.set(tmp,6);p.eq(k,tmp,"comparison")
+    p.set(tmp,8);p.eq(k,tmp,"memory");p.set(tmp,9);p.ne(k,tmp,"bad")
+    p.mark("memory");p.set(tmp,8);p.prefix(a,pos,tmp,0);p.inc(tmp,pos,8);p.read(b,tmp,0);p.rule(kind,a,b,301);p.jmp("normal")
+    p.mark("mixed");p.set(tmp,8);p.prefix(a,pos,tmp,0);p.inc(pos,pos,8);p.prefix(b,pos,tmp,0);p.rule(kind,a,b,300);p.jmp("normal")
+    p.mark("comparison");p.set(tmp,6);p.prefix(a,pos,tmp,0);p.rule(kind,a,k,302)
+    p.mark("normal");p.eq(kind,z,"bad");p.set(tmp,255);p.lt(tmp,kind,"bad")
+    read(396,a);missing(168,b,"normal_y");p.set(tmp,65535);p.eq(b,tmp,"normal_z")
+    read(400,b)
+    p.mark("normal_z");missing(248,c,"normal_third");write(404,z);p.jmp("pack")
+    p.mark("constant");p.set(kind,13);missing(88,a,"const_x");missing(168,b,"const_y");missing(248,c,"const_z")
+    write(396,z);write(400,z);write(404,z);p.jmp("pack")
+    p.mark("call");p.set(k,0);p.inc(pos,base,328)
+    p.mark("callee");p.eq(k,functions,"bad");p.set(tmp,72);p.rule(tmp,k,tmp,111)
+    p.pair(kind,pos,tmp,199,0,1);p.mask(kind,kind,255);p.eq(kind,one,"callee_found");p.inc(k,k);p.jmp("callee")
+    p.mark("callee_found");p.eq(k,f,"bad");p.inc(tmp,tmp,64);p.set(pos,8);p.prefix(sig,tmp,pos,1)
+    p.set(kind,12);write(408,k);p.mask(k,sig,255);write(420,k)
+    p.shr(tmp,sig,8);p.mask(tmp,tmp,255);write(412,tmp)
+    p.shr(tmp,sig,16);p.mask(tmp,tmp,255);write(416,tmp)
+    read(396,a);missing(168,b,"call_y");p.set(tmp,65535);p.eq(b,tmp,"call_z");read(400,b)
+    p.mark("call_z");p.set(tmp,3);p.eq(k,tmp,"third")
+    missing(248,c,"call_extra");write(404,z);p.jmp("pack")
+    p.mark("third");read(404,c)
+    p.mark("pack");write(392,kind)
+    # Pack in reverse order using 16-bit limbs; preserve the original
+    # heap and unresolved/absent sentinel semantics.
+    p.set(k,65536);p.rule(meta,c,k,111);p.add(meta,meta,b);p.rule(meta,meta,k,111);p.add(meta,meta,a)
+    p.rule(meta,meta,k,111);p.add(meta,meta,kind)
+    p.inc(pos,base,428);p.read(tmp,pos,0);p.eq(tmp,z,"metadata");p.inc(meta,meta,256)
+    p.mark("metadata");p.add(pos,i,i);p.write(pos,meta,2);p.inc(pos,pos);p.write(pos,sig,2)
+    p.inc(base,base,440);p.inc(i,i);p.jmp("operation")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_allocation_publish():
+    # Publish only allocation ordinals selected by type validation.
+    p=Plan()
+    n,i,base,at,kind,tmp,z,one,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.count(tmp,1);p.ne(tmp,n,"bad");p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(at,0);p.ne(tmp,at,"bad")
+    p.mark("row");p.eq(i,n,"done");p.inc(at,base,392);p.set(tmp,4);p.prefix(kind,at,tmp,0);p.ne(kind,one,"next")
+    p.read(tmp,i,1);p.set(kind,5);p.lt(tmp,kind,"store");p.jmp("bad")
+    p.mark("store");p.inc(at,base,424);p.op(22,a=at,b=tmp,imm=0)
+    p.mark("next");p.inc(i,i);p.inc(base,base,440);p.jmp("row")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_loan_metadata():
+    # Direct descriptor grants after type validation. Return-origin effects
+    # read only the previously published path summary; no host op loop.
+    p=Plan()
+    n,functions,stride,origin,i,base,meta,kind,first,second,at,tmp,k,z,one,a=range(16)
+    def read(field,d):
+        p.inc(at,base,field);p.set(tmp,4);p.prefix(d,at,tmp,0)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,256);p.lt(tmp,n,"bad");p.set(tmp,64);p.lt(tmp,functions,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(at,0);p.ne(tmp,at,"bad")
+    p.rule(tmp,functions,stride,111);p.count(at,1);p.ne(tmp,at,"bad")
+    p.inc(tmp,origin,4);p.lt(stride,tmp,"bad")
+    p.times3(tmp,n,at);p.count(at,2);p.ne(tmp,at,"bad")
+    p.mark("op");p.eq(i,n,"done");read(392,kind);p.mov(meta,kind)
+    p.set(first,0);p.set(second,0);p.eq(kind,one,"allocate")
+    p.set(tmp,2);p.eq(kind,tmp,"first");p.set(tmp,3);p.eq(kind,tmp,"first");p.set(tmp,4);p.eq(kind,tmp,"first")
+    p.set(tmp,12);p.ne(kind,tmp,"store");read(396,first)
+    read(412,k);p.set(tmp,2);p.ne(k,tmp,"result")
+    read(400,second);p.inc(meta,meta,16777216)
+    p.mark("result");read(416,k);p.set(tmp,2);p.ne(k,tmp,"store")
+    read(408,k);p.lt(k,functions,"origin");p.jmp("bad")
+    p.mark("origin");p.rule(at,k,stride,111);p.add(at,at,origin);p.set(tmp,4);p.prefix(k,at,tmp,1)
+    p.eq(k,z,"bad");p.set(tmp,3);p.lt(tmp,k,"bad");p.set(tmp,65536);p.rule(k,k,tmp,111);p.add(meta,meta,k);p.jmp("store")
+    p.mark("first");read(396,first);p.jmp("store")
+    p.mark("allocate");read(424,k);p.set(tmp,5);p.lt(k,tmp,"allocation");p.jmp("bad")
+    p.mark("allocation");p.set(a,2048)
+    p.mark("power");p.eq(k,z,"mask");p.add(a,a,a);p.inc(k,k,-1);p.jmp("power")
+    p.mark("mask");p.add(meta,meta,a)
+    p.mark("store");p.times3(at,i,tmp);p.write(at,meta,2);p.inc(at,at);p.write(at,first,2);p.inc(at,at);p.write(at,second,2)
+    p.inc(i,i);p.inc(base,base,440);p.jmp("op")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_free_publish():
+    # A freed mask has exactly one owned heap identity. Materialize the
+    # checked allocation ordinal directly for the existing emitter.
+    p=Plan()
+    n,allocations,heap,i,base,mask,k,power,at,tmp,z,one,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(tmp,5);p.lt(tmp,allocations,"bad");p.count(tmp,1);p.ne(tmp,n,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(at,0);p.ne(tmp,at,"bad");p.eq(heap,z,"done")
+    p.mark("row");p.eq(i,n,"done");p.read(mask,i,1);p.eq(mask,z,"next");p.set(k,0);p.set(power,8)
+    p.mark("match");p.eq(k,allocations,"bad");p.eq(mask,power,"publish");p.add(power,power,power);p.inc(k,k);p.jmp("match")
+    p.mark("publish");p.inc(at,base,424);p.op(22,a=at,b=k,imm=0)
+    p.mark("next");p.inc(i,i);p.inc(base,base,440);p.jmp("row")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
 def render_shard(name,sections):
     actions=[(a,plan) for a,plan in sorted(SELECTORS.items()) if shard(a)==name]
     if not actions:
@@ -3913,6 +4087,11 @@ def main():
         ("memorybodydecode",memory_hierarchy_decode()),
         ("memoryblockdecode",memory_hierarchy_decode(True)),
         ("memorysourceterminators",memory_source_terminator_decode()),
+        ("memorysymbolresolution",memory_symbol_resolution()),
+        ("borrowedsemanticmetadata",borrowed_semantic_metadata()),
+        ("borrowedallocationpublish",borrowed_allocation_publish()),
+        ("borrowedloanmetadata",borrowed_loan_metadata()),
+        ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),
         ("descriptorfieldcopy",descriptor_field_copy()),

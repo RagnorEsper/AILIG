@@ -1734,6 +1734,68 @@ static int memory_decode_oracles(void) {
         if(ok && i==3) ok=!edges[0].arity && !strcmp(edges[0].target,"empty");
         if(!ok){fprintf(stderr,"memory source terminator oracle %zu failed\n",i);return 0;}
     }
+    struct m4 *sem=calloc(1,sizeof *sem);
+    if(!sem)return 0;
+    strcpy(sem->param[0],"p");strcpy(sem->param[1],"q");strcpy(sem->param[2],"r");
+    sem->count=5;
+    const char *ids[]={"constant","alloc","loaded","called","sum"};
+    const char *opcodes[]={"const.value","mem.alloc","ref.load","call.memory","u64.add.wrapping"};
+    const char *xs[]={"","param:q","alloc:value","param:p","loaded:value"};
+    const char *ys[]={"","","","param:q","constant:value"};
+    for(unsigned i=0;i<5;i++) {
+        strcpy(sem->ops[i].id,ids[i]);strcpy(sem->ops[i].opcode,opcodes[i]);
+        strcpy(sem->ops[i].x,xs[i]);strcpy(sem->ops[i].y,ys[i]);
+    }
+    strcpy(sem->ops[3].z,"param:r");strcpy(sem->ops[3].callee,"helper");sem->ops[1].heap=1;
+    struct memory_call_signature sigs[2]={{"main",2|(M4_NUM<<8)|(M4_NUM<<16)},
+        {"helper",3|(M4_NUM<<8)|(M4_REF<<16)}};
+    uint64_t metadata[10]={0};
+    int semantic_ok=memory_resolve_symbols(sem,3) && sem->ops[0].first==258 &&
+        sem->ops[1].first==1 && sem->ops[2].first==4 && sem->ops[3].third==2 &&
+        sem->ops[4].first==5 && sem->ops[4].second==3 &&
+        borrowed_metadata(sem,0,2,sigs,metadata);
+    const unsigned kinds[]={M4_CONST,1,3,M4_CALL,M4_ADD};
+    const unsigned left[]={65535,1,4,0,5},right[]={65535,65535,65535,1,3},third[]={65535,65535,65535,2,65535};
+    for(unsigned i=0;semantic_ok && i<5;i++) {
+        uint64_t expected=kinds[i]|((uint64_t)(i==1)<<8)|((uint64_t)left[i]<<16)|
+            ((uint64_t)right[i]<<32)|((uint64_t)third[i]<<48);
+        semantic_ok=metadata[2*i]==expected && metadata[2*i+1]==(i==3?sigs[1].shape:0) &&
+            sem->ops[i].kind==kinds[i];
+    }
+    if(semantic_ok) semantic_ok=sem->ops[3].argc==3 && sem->ops[3].callee_index==1 &&
+        sem->ops[3].arg2tag==M4_NUM && sem->ops[3].result_tag==M4_REF;
+    uint32_t slots[5]={0,4,0,0,0};
+    if(semantic_ok) semantic_ok=borrowed_publish_allocations(sem,slots) && sem->ops[1].allocation==4;
+    slots[1]=5;if(semantic_ok)semantic_ok=!borrowed_publish_allocations(sem,slots);
+    struct borrowed_module *module=calloc(1,sizeof(*module)+2*sizeof(struct borrowed_path));
+    if(!module){free(sem);return 0;}
+    module->count=2;module->paths[1].return_origins=3;
+    uint64_t loan[15]={0},freed[5]={0,128,0,0,0};
+    if(semantic_ok) semantic_ok=borrowed_loan_metadata_rows(module,sem,loan) &&
+        loan[3]==(1u|(1u<<15)) && loan[4]==0 && loan[5]==0 &&
+        loan[6]==3 && loan[7]==4 && loan[8]==0 &&
+        loan[9]==(M4_CALL|(3u<<16)) && loan[10]==0 && loan[11]==0 &&
+        borrowed_publish_freed(sem,freed,5,1) && sem->ops[1].allocation==4;
+    sem->ops[3].arg2tag=M4_REF;
+    if(semantic_ok) semantic_ok=borrowed_loan_metadata_rows(module,sem,loan) &&
+        loan[9]==(M4_CALL|(3u<<16)|(1u<<24)) && loan[11]==1;
+    module->paths[1].return_origins=0;
+    if(semantic_ok) semantic_ok=!borrowed_loan_metadata_rows(module,sem,loan);
+    freed[1]=3;if(semantic_ok)semantic_ok=!borrowed_publish_freed(sem,freed,5,1);
+    freed[1]=128;if(semantic_ok)semantic_ok=!borrowed_publish_freed(sem,freed,4,1);
+    free(module);
+    strcpy(sem->ops[3].callee,"main");if(semantic_ok)semantic_ok=!borrowed_metadata(sem,0,2,sigs,metadata);
+    strcpy(sem->ops[3].callee,"absent");if(semantic_ok)semantic_ok=!borrowed_metadata(sem,0,2,sigs,metadata);
+    strcpy(sem->ops[3].callee,"helper");strcpy(sem->ops[2].x,"called:value");
+    if(semantic_ok)semantic_ok=memory_resolve_symbols(sem,3) && sem->ops[2].first==258;
+    strcpy(sem->ops[2].id,"alloc");if(semantic_ok)semantic_ok=!memory_resolve_symbols(sem,3);
+    strcpy(sem->ops[2].id,"param");if(semantic_ok)semantic_ok=!memory_resolve_symbols(sem,3);
+    strcpy(sem->ops[2].id,"bad-name");if(semantic_ok)semantic_ok=!memory_resolve_symbols(sem,3);
+    strcpy(sem->ops[2].id,"loaded");strcpy(sem->ops[2].opcode,"unknown");
+    if(semantic_ok)semantic_ok=!borrowed_metadata(sem,0,2,sigs,metadata);
+    free(sem);
+    if(!semantic_ok){fprintf(stderr,"borrowed semantic metadata oracle failed\n");return 0;}
+    puts("PASS: whole-block symbol, semantic and loan projection; identity, forward reference, call shape, allocation and free rejection oracles");
     puts("PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows");
     puts("PASS: 9 hierarchy oracles including multi-body/block offsets, empty array, capacity and malformed fields");
     puts("PASS: 5 whole operation arrays, 4 malformed arrays and 12 independent signature/catalogue layouts, 6 terminator projections");

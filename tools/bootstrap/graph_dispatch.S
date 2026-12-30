@@ -3,7 +3,7 @@
 .globl ailig_graph_main
 .type ailig_graph_main,@function
 ailig_graph_main:
-    cmpq $204, %rdi
+    cmpq $209, %rdi
     ja ailig_graph_core
     leaq .Lgraph_route(%rip), %rax
     movzbl (%rax,%rdi), %eax
@@ -31,5 +31,6 @@ ailig_graph_main:
     .byte 2,2,2,0,2,2,2,2,2,2,2,2,2,2,2,0
     .byte 3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
     .byte 3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
-    .byte 3,3,3,4,4,4,4,0,4,4,4,4,4
+    .byte 3,3,3,4,4,4,4,0,4,4,4,4,4,4,4,4
+    .byte 4,4
 .text

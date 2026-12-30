@@ -121,6 +121,11 @@ SELECTORS = {
     202: "memorybodydecode",
     203: "memoryblockdecode",
     204: "memorysourceterminators",
+    205: "memorysymbolresolution",
+    206: "borrowedsemanticmetadata",
+    207: "borrowedallocationpublish",
+    208: "borrowedloanmetadata",
+    209: "borrowedfreepublish",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")
