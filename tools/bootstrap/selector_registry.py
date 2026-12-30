@@ -170,6 +170,7 @@ SELECTORS = {
     251: "borrowedpathcalls",
     252: "loanedgedirect",
     253: "borrowedloanrepeat",
+    254: "borrowedpathprovenance",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

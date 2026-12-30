@@ -2805,3 +2805,48 @@ Evidência: `bootstrap/native-memory-repeat.txt`. Permanecem as três
 importações diretas `layout_freestanding_source`, `layout_process_cir`,
 `layout_validate_tokens`. Gate integral, benchmark/otimização e
 reprodução independente continuam pendentes.
+
+### M10 — proveniência integral por função e CFG direto (2026-12-30)
+
+Seletor 254 compõe, na geração do plano AILIG, a ordenação topológica
+direta do CFG, a entrada dos empréstimos, as operações e as junções de
+todos os blocos de uma função. Uma única execução da máquina de palavras
+V5 recebe sete concessões; não há chamada recursiva da VM nem opcode
+novo. Os subplanos são incorporados com rótulos e regiões remapeados e
+seus resultados controlam a etapa seguinte. Índices de blocos, extensão
+dos descritores, slots ativos, contagem total e combustível são
+verificados. A ordem direta usa Kahn com raiz única entry, destino
+válido e processamento de todos os vértices; ciclos e componentes
+desconectados rejeitam antes da proveniência.
+
+Removidos do caminho nativo as concessões e alocações intermediárias
+de CSR do CFG, o laço C por bloco e as chamadas separadas da máquina
+de palavras por entrada/operações/junção. A memória de trabalho da
+função é limitada (255 blocos, até 258 slots, controle e estados);
+a tabela de graus é reutilizada como marcação de visitados. O adaptador
+usa áreas fixas de stack, em vez das antigas alocações temporárias
+do CFG, e publica a máscara de retorno apenas após sucesso. A versão
+por bloco e o modo de ordem fornecida existem para oráculos; as regras
+escalares e os planos 76/251–253 permanecem compatíveis.
+
+Aprovados 256 comparações de proveniência (92 aceitas/164 rejeitadas),
+oito topologias até 255 blocos com ordem física invertida, seis
+rejeições explícitas de CFG/ordem inválidos, 223 comparações CLI de
+memória, 1.152 execuções AMD64 da suíte binária, oráculos nativo e
+portátil, M4/M9 e os 168 seletores anteriores (20.187 palavras/PCs,
+537 rotas). Artefato lifecycleplans: 858.818 bytes.
+Evidência: `bootstrap/native-path-provenance.txt`.
+
+Próximo limite estrutural: a unidade do plano agora é a função, pois
+cada uma das até 64 funções mantém uma alocação independente de
+blocos, enquanto a máquina admite no máximo oito concessões simultâneas.
+O desenho seguinte deve substituir esses proprietários por uma arena
+modular de blocos com intervalos/offsets validados, respeitando o
+orçamento de 128 MiB e sem manter ponteiros pendentes através de resize.
+Não produzir uma simulação de self-host via wrappers C. A divisão dos
+seletores em shards deve ser revisitada antes do limite de fonte de
+1 MiB. A norma CIR 0.3/0.4 continua acíclica.
+
+Permanecem `layout_freestanding_source`, `layout_process_cir`,
+`layout_validate_tokens`. Nenhum benchmark nem gate integral de
+bootstrap; otimização e reprodução independente seguem pendentes.

@@ -2042,6 +2042,8 @@ static int borrowed_publish_freed(struct m4 *m,const uint64_t *freed,unsigned al
     return !got.status && got.value==1;
 }
 #endif
+
+#ifdef AILIG_NATIVE_TEST_ORACLES
 static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_path *p,
                                     struct borrowed_block *b,uint64_t *slots,unsigned *live) {
     struct m4 *m=&b->m;
@@ -2064,7 +2066,7 @@ static int borrowed_loan_operations(struct borrowed_module *mod,struct borrowed_
 /* Entry parameters and edge/return joins are separate plans over the
    same packed loan slots. The host supplies storage and normalized
    target/slot indices; it does not decide alias or ownership merges. */
-static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
+static int borrowed_provenance_order_previous(struct borrowed_module *mod,unsigned f,
                                     const uint32_t *order,struct borrowed_state *states) {
     struct borrowed_path *p=&mod->paths[f];
     unsigned returned=0;
@@ -2102,6 +2104,38 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
     p->return_origins=returned;
     return p->result_tag!=M4_REF || returned!=0;
 }
+#endif
+/* One AILIG plan owns all block, entry, operation and edge transitions.
+   The C binding supplies disjoint grants only once per function. */
+static int borrowed_provenance_run(struct borrowed_module *mod,unsigned f,
+                                   const uint32_t *order,struct borrowed_state *states,unsigned derive) {
+    struct borrowed_path *p=&mod->paths[f];
+    if (!p->count || p->count>PATH_FRAME_BLOCKS) return 0;
+    uint64_t slots[M4_MAX+2],control[19+PATH_FRAME_BLOCKS];
+    const struct ailig_word_region_v1 grants[]={
+        {p->blocks,p->count*sizeof(*p->blocks),1,1},{mod->paths,mod->count*sizeof(*mod->paths),1,0},
+        {slots,M4_MAX+2,8,1},{states,8*p->count,4,1},{order,p->count,4,derive},
+        {control,19+p->count,8,1},{NULL,0,1,1}
+    };
+    const struct ailig_word_plan_v1 plan={
+        .initial={p->count,mod->count,sizeof(*mod->paths),offsetof(struct borrowed_path,return_origins),
+            p->allocations,p->heap,p->result_tag,p->operation_count,derive},
+        .regions=grants,.region_count=7,
+        .fuel=1024*(uint64_t)(p->count+1)+256*(uint64_t)(p->operation_count+1),
+        .program_action=254,.step=ailig_graph_main
+    };
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,64,ailig_temp_resize,&unused,6);
+    if (r.status || !r.value || r.value>4) return 0;
+    p->return_origins=(unsigned)(r.value-1);
+    return 1;
+}
+#ifdef AILIG_NATIVE_TEST_ORACLES
+static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
+                                    const uint32_t *order,struct borrowed_state *states) {
+    return borrowed_provenance_run(mod,f,order,states,0);
+}
+#endif
 #else
 static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
                                     const uint32_t *order,struct borrowed_state *states) {
@@ -2190,26 +2224,9 @@ static int borrowed_provenance_order(struct borrowed_module *mod,unsigned f,
    owns graph ordering; the effect adapter applies provenance in that order.
    This uses O(vertices + edges) space instead of a quadratic bit matrix. */
 #ifdef AILIG_NATIVE_TEMP
-static int borrowed_cfg(const struct borrowed_path *p,uint32_t *offsets,uint32_t *edges,
-                        size_t bound,int emit,size_t *count) {
-    const struct ailig_word_region_v1 regions[]={
-        {p->blocks,p->count*sizeof(*p->blocks),1,0},{offsets,emit ? p->count+1 : 0,4,1},
-        {edges,bound,4,1},{NULL,0,4,1}
-    };
-    const struct ailig_word_plan_v1 plan={.initial={p->count,sizeof(*p->blocks),
-        offsetof(struct borrowed_block,count),
-        offsetof(struct borrowed_block,edges)+offsetof(struct borrowed_edge,target_index),
-        sizeof(struct borrowed_edge),emit},.regions=regions,.region_count=4,
-        .fuel=64*(p->count+1),.program_action=119,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
-    if (got.status || !got.value || got.value>2*(uint64_t)p->count+1) return 0;
-    *count=(size_t)(got.value-1);
-    return !emit || *count==bound;
-}
 _Static_assert(sizeof(struct borrowed_block)==117944 &&
     offsetof(struct borrowed_block,m.ops)==336 &&
-    offsetof(struct borrowed_block,m.count)==112976 &&
+    offsetof(struct borrowed_block,m.count)==112976 && offsetof(struct borrowed_block,m.ret)==112980 &&
     sizeof(struct m4_op)==440 && offsetof(struct m4_op,kind)==392 &&
     offsetof(struct m4_op,callee_index)==408,"borrowed path repeat ABI");
 static int borrowed_path_call_edges(const struct borrowed_path *p,unsigned functions,
@@ -2230,22 +2247,21 @@ static int borrowed_path_call_edges(const struct borrowed_path *p,unsigned funct
 
 static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
     struct borrowed_path *p=&mod->paths[f];
-    size_t n=p->count,m=0;
+    size_t n=p->count;
 #ifdef AILIG_NATIVE_TEMP
-    if (!borrowed_cfg(p,NULL,NULL,0,0,&m)) return -1;
+    if (!n || n>PATH_FRAME_BLOCKS) return -1;
+    uint32_t order[PATH_FRAME_BLOCKS];
+    struct borrowed_state states[PATH_FRAME_BLOCKS]={0};
+    return borrowed_provenance_run(mod,f,order,states,1)?0:-1;
 #else
+    size_t m=0;
     for (size_t j=0;j<n;j++) m+=p->blocks[j].count;
-#endif
     uint32_t *offsets=table_new(n+1,sizeof(*offsets));
     uint32_t *edges=m ? table_new(m,sizeof(*edges)) : NULL;
     uint32_t *order=table_new(n,sizeof(*order));
     struct borrowed_state *states=table_new(n,sizeof(*states));
     int rc=-2;
     if (!offsets || (m && !edges) || !order || !states) goto done;
-#ifdef AILIG_NATIVE_TEMP
-    size_t actual=0;
-    if (!borrowed_cfg(p,offsets,edges,m,1,&actual)) {rc=-1;goto done;}
-#else
     size_t at=0;
     for (size_t j=0;j<n;j++) {
         offsets[j]=(uint32_t)at;
@@ -2253,7 +2269,6 @@ static int borrowed_provenance(struct borrowed_module *mod,unsigned f) {
             edges[at++]=p->blocks[j].edges[k].target_index;
     }
     offsets[n]=(uint32_t)at;
-#endif
     rc=graph_schedule(n,offsets,m,edges,0,order);
     if (!rc && !borrowed_provenance_order(mod,f,order,states)) rc=-1;
 done:
@@ -2262,8 +2277,8 @@ done:
     temp_release(edges,m*sizeof(*edges));
     temp_release(offsets,(n+1)*sizeof(*offsets));
     return rc;
+#endif
 }
-
 static int borrowed_check(struct borrowed_module *mod) {
     if (!identifier(mod->module) || !mod->count) return -1;
     unsigned main_count=0;

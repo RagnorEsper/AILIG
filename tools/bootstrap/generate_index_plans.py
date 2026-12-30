@@ -923,7 +923,7 @@ def loan_plan():
     return p
 
 
-def loan_entry_plan():
+def loan_entry_plan(direct=False):
     # state region: three incoming, three owners, live, initialized
     # tags and output slot grants are exact to the admitted block.
     p=Plan()
@@ -933,7 +933,14 @@ def loan_entry_plan():
     p.inc(tmp,base,7);p.ne(j,z,"existing");p.write(tmp,one,0);p.jmp("live")
     p.mark("existing");p.read(slot,tmp,0);p.ne(slot,one,"bad")
     p.mark("live");p.inc(tmp,base,6);p.read(live,tmp,0)
-    p.mark("port");p.eq(i,arity,"done");p.read(tag,i,1);p.ne(tag,ref,"next")
+    p.mark("port");p.eq(i,arity,"done")
+    if direct:
+        # r14 receives the validated byte base of this block.
+        p.add(spare2,i,i);p.add(spare2,spare2,spare2)
+        p.add(spare2,spare2,spare);p.inc(spare2,spare2,117912)
+        p.op(19,tag,spare2,imm=1)
+    else:p.read(tag,i,1)
+    p.ne(tag,ref,"next")
     p.add(tmp,base,i);p.ne(j,z,"incoming");p.write(tmp,bit,0)
     p.mark("incoming");p.read(roots,tmp,0);p.inc(tmp,tmp,3);p.read(owner,tmp,0)
     p.op(9,slot,bit,roots,owner,77);p.rule(tmp,slot,live,78)
@@ -944,7 +951,7 @@ def loan_entry_plan():
     return p
 
 
-def loan_edge_plan(direct=False):
+def loan_edge_plan(direct=False,integrated=False):
     # Edges: target vertex + three slots (512 means non-reference).
     # State region is a flattened array of 8 u32 cells per vertex.
     # Initial: edges, live byte, cumulative returned origins, ret slot or 512.
@@ -981,6 +988,9 @@ def loan_edge_plan(direct=False):
         p.inc(tmp,offset,312);p.add(tmp,tmp,slot);p.op(19,slot,tmp,imm=0)
     else:
         p.read(slot,offset,0);p.inc(offset,offset);p.set(tmp,512);p.eq(slot,tmp,"next")
+    if integrated:
+        p.set(tmp,16);p.read(tmp,tmp,5);p.lt(slot,tmp,"slot_valid");p.jmp("bad")
+        p.mark("slot_valid")
     p.read(slot,slot,1);p.op(9,seen,slot,live,seen,80);p.eq(seen,z,"bad")
     p.shr(roots,slot,8);p.mask(roots,roots,255);p.shr(owner,slot,16);p.mask(owner,owner,255)
     p.add(tmp,target,port);p.inc(tmp,tmp,3);p.eq(init,z,"save")
@@ -993,6 +1003,9 @@ def loan_edge_plan(direct=False):
     if direct:p.inc(offset,offset,324)
     p.inc(n,n,-1);p.ne(n,z,"edge");p.jmp("done")
     p.mark("terminal");p.ne(live,z,"bad");p.set(tmp,512);p.eq(ret,tmp,"done")
+    if integrated:
+        p.set(tmp,16);p.read(tmp,tmp,5);p.lt(ret,tmp,"ret_valid");p.jmp("bad")
+        p.mark("ret_valid")
     p.read(slot,ret,1);p.shr(roots,slot,8);p.mask(roots,roots,255)
     p.eq(roots,z,"bad");p.set(tmp,3);p.lt(tmp,roots,"bad");p.rule(summary,summary,roots,81)
     p.mark("done");p.inc(summary,summary);p.halt(summary)
@@ -4981,7 +4994,7 @@ def borrowed_loan_metadata():
     return p
 
 
-def borrowed_loan_repeat():
+def borrowed_loan_repeat(integrated=False):
     # n, arity, live, function count, path stride, return-origin offset,
     # allocation count, heap flag; grants: mutable operations, callee
     # summaries, mutable loan slots. Pure rules 74/75 remain authoritative.
@@ -4990,14 +5003,19 @@ def borrowed_loan_repeat():
     n,arity,live,functions,stride,origin,alloc,heap,i,base,meta,a,b,tmp,z,one=range(16)
     def field(off,d):
         p.inc(tmp,base,off);p.op(19,d,tmp,imm=0)
-    p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
+    p.set(z,0);p.set(one,1);p.set(i,0)
+    if not integrated:p.set(base,0)
     p.set(tmp,256);p.lt(tmp,n,"bad");p.set(tmp,2);p.lt(arity,tmp,"bad")
     p.set(tmp,3);p.lt(tmp,arity,"bad");p.set(tmp,255);p.lt(tmp,live,"bad")
     p.eq(functions,z,"bad");p.set(tmp,64);p.lt(tmp,functions,"bad")
     p.set(tmp,5);p.lt(tmp,alloc,"bad");p.inc(tmp,origin,4);p.lt(stride,tmp,"bad")
-    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,0);p.ne(a,tmp,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,0)
+    if integrated:p.add(tmp,tmp,base);p.lt(a,tmp,"bad")
+    else:p.ne(a,tmp,"bad")
     p.rule(tmp,functions,stride,111);p.count(a,1);p.ne(a,tmp,"bad")
-    p.add(tmp,n,arity);p.count(a,2);p.ne(a,tmp,"bad")
+    p.add(tmp,n,arity);p.count(a,2)
+    if integrated:p.lt(a,tmp,"bad")
+    else:p.ne(a,tmp,"bad")
     p.mark("operation");p.eq(i,n,"done");field(392,meta)
     p.set(a,0);p.set(b,0);p.eq(meta,one,"allocate")
     p.set(tmp,2);p.eq(meta,tmp,"access");p.set(tmp,3);p.eq(meta,tmp,"access")
@@ -5029,6 +5047,111 @@ def borrowed_loan_repeat():
     p.mark("next");p.inc(i,i);p.inc(base,base,440);p.jmp("operation")
     p.mark("done");p.inc(live,live);p.halt(live)
     p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_path_provenance():
+    # Compile-time composition, not a runtime callback or nested VM.
+    # Grant 0 complete block rows (w), 1 callee paths, 2 reusable slots,
+    # 3 loan states, 4 topological order (w when deriving), 5 private control.
+    # Initial n, functions, stride, origin, alloc, heap, result, total ops,
+    # mode (0 supplied order for oracles; 1 derive from admitted edges).
+    # Control cells 0..7 mirror initial; 8 step, 9 returned, 10 block,
+    # 11 arity, 12 ops, 13 edges, 14 return slot, 15 live, 16 active slots,
+    # 17 block byte base, 18 running operation count, 19.. visited.
+    p=Plan()
+    def save(reg,index):
+        p.set(14,index);p.write(14,reg,5)
+    def load(reg,index):
+        p.set(14,index);p.read(reg,14,5)
+    def stage(sub,name,regions,success):
+        # Remap only region-bearing instructions and labels. HALT becomes
+        # a branch with its result in r15; zero always rejects the path.
+        marks={}
+        for label,pc in sub.labels.items():marks.setdefault(pc,[]).append(label)
+        for pc,(op,d,a,b,c,imm,note) in enumerate(sub.code):
+            for label in marks.get(pc,[]):p.mark(name+label)
+            if op==14:
+                p.mov(15,a);p.jmp(success);continue
+            if op in (16,18,21,24,25):
+                raise ValueError(f"unsupported composed region operation: {name}/{op}")
+            if op in (7,8,17,19,20,22,23):imm=regions.get(imm,imm)
+            elif isinstance(imm,str):imm=name+imm
+            p.op(op,d,a,b,c,imm,note)
+        for label in marks.get(len(sub.code),[]):p.mark(name+label)
+    def result(index,limit):
+        p.set(13,0);p.eq(15,13,"bad");p.set(13,limit);p.lt(13,15,"bad")
+        p.inc(15,15,-1);save(15,index)
+    # Preflight all lengths and initialize private control.
+    p.set(13,0);p.eq(0,13,"bad");p.set(13,255);p.lt(13,0,"bad")
+    p.set(13,510);p.lt(13,7,"bad")
+    p.set(13,117944);p.rule(12,0,13,111);p.count(13,0);p.ne(12,13,"bad")
+    p.rule(12,1,2,111);p.count(13,1);p.ne(12,13,"bad")
+    p.count(13,2);p.set(12,258);p.ne(12,13,"bad")
+    p.set(13,8);p.rule(12,0,13,111);p.count(13,3);p.ne(12,13,"bad")
+    p.count(13,4);p.ne(0,13,"bad")
+    p.inc(12,0,19);p.count(13,5);p.ne(12,13,"bad")
+    for i in range(8):save(i,i)
+    p.set(15,0);save(15,8);save(15,9);save(15,18)
+    # Visited flags are internal, clear independently of caller storage.
+    p.set(10,19);p.mov(11,12)
+    p.mark("clear_seen");p.eq(10,11,"schedule");p.write(10,15,5);p.inc(10,10);p.jmp("clear_seen")
+    # Kahn directly over the admitted block rows. The private visited
+    # cells double as indegrees until the complete order is established.
+    # Require unique entry root 0, no out-of-bounds edge, and all vertices
+    # processed; no cyclic or disconnected body reaches the loan phases.
+    p.mark("schedule");p.eq(8,15,"block");p.set(13,1);p.ne(8,13,"bad")
+    load(0,0);p.set(1,0);p.set(2,0);p.set(13,0);p.set(15,1)
+    p.mark("degree_block");p.eq(1,0,"roots");p.inc(5,2,117928);p.op(19,3,5,imm=0)
+    p.set(9,2);p.lt(9,3,"bad");p.set(4,0);p.inc(5,2,117572)
+    p.mark("degree_edge");p.eq(4,3,"degree_next");p.op(19,6,5,imm=0)
+    p.lt(6,0,"degree_valid");p.jmp("bad")
+    p.mark("degree_valid");p.inc(7,6,19);p.read(8,7,5);p.inc(8,8);p.write(7,8,5)
+    p.inc(5,5,324);p.inc(4,4);p.jmp("degree_edge")
+    p.mark("degree_next");p.inc(2,2,117944);p.inc(1,1);p.jmp("degree_block")
+    p.mark("roots");p.set(7,19);p.read(8,7,5);p.ne(8,13,"bad")
+    p.set(1,1);p.mark("root_check");p.eq(1,0,"queue");p.inc(7,1,19);p.read(8,7,5)
+    p.eq(8,13,"bad");p.inc(1,1);p.jmp("root_check")
+    p.mark("queue");p.write(13,13,4);p.set(10,0);p.set(11,1)
+    p.mark("pop");p.eq(10,11,"schedule_done");p.read(12,10,4);p.inc(10,10)
+    p.set(9,117944);p.rule(2,12,9,111);p.inc(5,2,117928);p.op(19,3,5,imm=0)
+    p.set(4,0);p.inc(5,2,117572)
+    p.mark("visit");p.eq(4,3,"pop");p.op(19,6,5,imm=0);p.inc(7,6,19);p.read(8,7,5)
+    p.eq(8,13,"bad");p.inc(8,8,-1);p.write(7,8,5);p.ne(8,13,"visit_next")
+    p.lt(11,0,"enqueue");p.jmp("bad")
+    p.mark("enqueue");p.write(11,6,4);p.inc(11,11)
+    p.mark("visit_next");p.inc(5,5,324);p.inc(4,4);p.jmp("visit")
+    p.mark("schedule_done");p.ne(11,0,"bad")
+    # All indegrees are zero after a successful schedule; reuse them.
+    p.mark("block");load(0,8);load(1,0);p.eq(0,1,"finished")
+    p.read(2,0,4);p.lt(2,1,"index");p.jmp("bad")
+    p.mark("index");p.inc(3,2,19);p.read(4,3,5);p.set(5,0);p.ne(4,5,"bad");p.set(4,1);p.write(3,4,5)
+    save(2,10);p.set(3,117944);p.rule(3,2,3,111);save(3,17)
+    p.inc(4,3,117924);p.op(19,5,4,imm=0);p.set(6,2);p.lt(5,6,"bad");p.set(6,3);p.lt(6,5,"bad");save(5,11)
+    p.inc(4,3,112976);p.op(19,6,4,imm=0);p.set(7,256);p.lt(7,6,"bad");save(6,12)
+    p.add(7,5,6);p.set(4,258);p.lt(4,7,"bad");save(7,16)
+    load(4,18);p.add(4,4,6);load(8,7);p.lt(8,4,"bad");save(4,18)
+    p.inc(4,3,117928);p.op(19,6,4,imm=0);p.set(4,2);p.lt(4,6,"bad");save(6,13)
+    p.set(7,512);p.set(4,0);p.ne(6,4,"ret");load(5,6);p.set(4,2);p.ne(5,4,"ret")
+    p.inc(4,3,112980);p.op(19,7,4,imm=0)
+    p.mark("ret");save(7,14)
+    # Reset every logically active slot before the entry phase.
+    load(6,16);p.set(7,0);p.set(8,0)
+    p.mark("clear_slots");p.eq(7,6,"entry");p.write(7,8,2);p.inc(7,7);p.jmp("clear_slots")
+    p.mark("entry");load(0,10);load(1,11);load(14,17)
+    stage(loan_entry_plan(True),"entry_sub_",{0:3,1:0,2:2},"entry_done")
+    p.mark("entry_done");result(15,256)
+    load(0,12);load(1,11);load(2,15);load(3,1);load(4,2);load(5,3);load(6,4);load(7,5)
+    load(9,17);p.inc(9,9,336)
+    stage(borrowed_loan_repeat(True),"ops_sub_",{},"ops_done")
+    p.mark("ops_done");result(15,256)
+    load(0,13);load(1,15);load(2,9);load(3,14);load(4,10);load(5,0)
+    stage(loan_edge_plan(True,True),"edge_sub_",{0:0,1:2,2:3,5:5},"edge_done")
+    p.mark("edge_done");result(9,4);load(0,8);p.inc(0,0);save(0,8);p.jmp("block")
+    p.mark("finished");load(0,18);load(1,7);p.ne(0,1,"bad");load(0,9);load(1,6)
+    p.set(2,2);p.ne(1,2,"done");p.set(2,0);p.eq(0,2,"bad")
+    p.mark("done");p.inc(0,0);p.halt(0)
+    p.mark("bad");p.set(0,0);p.halt(0)
     return p
 
 
@@ -5198,6 +5321,7 @@ def main():
         ("borrowedallocationpublish",borrowed_allocation_publish()),
         ("borrowedloanmetadata",borrowed_loan_metadata()),
         ("borrowedloanrepeat",borrowed_loan_repeat()),
+        ("borrowedpathprovenance",borrowed_path_provenance()),
         ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),

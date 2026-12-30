@@ -2384,6 +2384,131 @@ static int borrowed_loan_repeat_oracles(void) {
     return ok;
 }
 
+static int borrowed_path_provenance_oracles(void) {
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+2*sizeof(struct borrowed_path));
+    struct borrowed_block *a=calloc(3,sizeof(*a)),*b=calloc(3,sizeof(*b)),*c=calloc(3,sizeof(*c));
+    if (!mod || !a || !b || !c) {free(mod);free(a);free(b);free(c);return 0;}
+    mod->count=2;struct borrowed_path *p=&mod->paths[0];
+    unsigned admitted=0,rejected=0;int ok=1;
+    for (unsigned trial=0;ok && trial<256;trial++) {
+        memset(a,0,3*sizeof(*a));
+        p->count=3;p->allocations=0;p->heap=0;
+        p->result_tag=(trial&1)?M4_REF:M4_NUM;
+        mod->paths[1].return_origins=(trial>>1)&3;
+        for (unsigned j=0;j<3;j++) {
+            a[j].arity=2;a[j].tags[0]=M4_REF;a[j].tags[1]=M4_REF;
+            a[j].m.count=1;
+            a[j].m.ops[0]=(struct m4_op){.kind=M4_CALL,.first=0,.second=(trial>>3)&1?0:1,
+                .callee_index=1,.arg2tag=M4_REF,.result_tag=(trial>>4)&1?M4_REF:M4_NUM};
+            a[j].m.ret=(trial>>5)&1?2:0;
+        }
+        a[0].count=2;
+        for (unsigned j=0;j<2;j++) {
+            a[0].edges[j].target_index=j+1;a[0].edges[j].arity=2;
+            a[0].edges[j].slots[0]=(trial>>6)&1?1:0;
+            a[0].edges[j].slots[1]=(trial>>7)&1?0:1;
+        }
+        p->operation_count=3;
+        if (trial&32) {
+            /* Heap ownership across a block edge, free and possible
+               use-after-free; each function owns its private descriptors. */
+            p->count=2;p->allocations=1;p->heap=1;p->result_tag=M4_NUM;
+            a[0].m.ops[0]=(struct m4_op){.kind=1,.allocation=0};
+            a[0].count=1;a[0].edges[0].target_index=1;
+            a[0].edges[0].slots[0]=0;a[0].edges[0].slots[1]=2;
+            a[1].m.count=2;a[1].m.ops[0]=(struct m4_op){.kind=4,.first=1,.allocation=99};
+            a[1].m.ops[1]=(struct m4_op){.kind=3,.first=(trial&8)?1:0};
+        }
+        memcpy(b,a,3*sizeof(*a));memcpy(c,a,3*sizeof(*a));uint32_t order[]={0,1,2},derived[3]={0};
+        struct borrowed_state prior[3]={0},next[3]={0},third[3]={0};
+        p->blocks=a;p->return_origins=0;
+        int x=borrowed_provenance_order_previous(mod,0,order,prior);
+        unsigned returned=p->return_origins;
+        p->blocks=b;p->return_origins=0;
+        int y=borrowed_provenance_order(mod,0,order,next);
+        ok=x==y;
+        if (ok && x) {
+            admitted++;
+            ok=returned==p->return_origins && !memcmp(prior,next,p->count*sizeof(*prior)) &&
+                !memcmp(a,b,p->count*sizeof(*a));
+        } else rejected++;
+        p->blocks=c;p->return_origins=0;
+        int z=borrowed_provenance_run(mod,0,derived,third,1);
+        if (ok) ok=x==z && !memcmp(order,derived,p->count*sizeof(*order));
+        if (ok && x) ok=returned==p->return_origins && !memcmp(prior,third,p->count*sizeof(*prior)) &&
+                !memcmp(a,c,p->count*sizeof(*a));
+        if (!ok) fprintf(stderr,"path provenance composition mismatch trial %u (%d/%d/%d)\n",trial,x,y,z);
+    }
+    if (ok) {
+        memset(b,0,3*sizeof(*b));p->blocks=b;p->count=2;p->operation_count=0;
+        p->result_tag=M4_NUM;p->allocations=p->heap=0;
+        b[0].arity=b[1].arity=2;b[0].tags[0]=b[1].tags[0]=M4_REF;
+        uint32_t duplicate[]={0,0},outside[]={0,2};
+        struct borrowed_state states[3]={0};
+        ok=!borrowed_provenance_order(mod,0,duplicate,states);
+        memset(states,0,sizeof states);
+        if (ok) ok=!borrowed_provenance_order(mod,0,outside,states);
+        uint32_t derived[3];
+        for (unsigned malformed=0;ok && malformed<4;malformed++) {
+            memset(states,0,sizeof states);
+            b[0].count=malformed==0?0:malformed==3?3:1;
+            b[0].edges[0].target_index=malformed==2?2:1;
+            b[1].count=malformed==1?1:0;b[1].edges[0].target_index=0;
+            ok=!borrowed_provenance_run(mod,0,derived,states,1);
+        }
+    }
+    free(a);free(b);free(c);free(mod);
+    if(ok) printf("PASS: composed provenance %u admitted and %u rejected paths, exact derived order and malformed CFG/order\n",admitted,rejected);
+    return ok;
+}
+
+/* Direct DAG scheduling: scrambled physical block numbers, fan-out,
+   joins and the maximum admitted per-function block extent. */
+static int borrowed_path_topology_oracles(void) {
+    const unsigned extents[]={1,2,3,8,17,64,127,255};
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+sizeof(struct borrowed_path));
+    if (!mod) return 0;
+    mod->count=1;
+    struct borrowed_path *p=&mod->paths[0];p->result_tag=M4_NUM;
+    unsigned count=0;int ok=1;
+    for (unsigned trial=0;ok && trial<sizeof extents/sizeof *extents;trial++) {
+        unsigned n=extents[trial];p->count=n;
+        p->blocks=calloc(n,sizeof(*p->blocks));
+        if (!p->blocks) {ok=0;break;}
+        uint32_t offsets[256],edges[510],prior[255],fresh[255],logical[255];
+        struct borrowed_state old[255]={0},next[255]={0};
+        unsigned m=0;
+        logical[0]=0;
+        for (unsigned i=1;i<n;i++) logical[i]=n-i;
+        for (unsigned i=0;i<n;i++) {
+            struct borrowed_block *b=&p->blocks[logical[i]];
+            b->arity=2;b->tags[0]=M4_REF;b->tags[1]=M4_NUM;b->m.ret=1;
+            if (i+1<n) {
+                b->count=1;b->edges[0].target_index=logical[i+1];
+                if (i+2<n) {b->count=2;b->edges[1].target_index=logical[i+2];}
+                for (unsigned k=0;k<b->count;k++) {
+                    b->edges[k].arity=2;b->edges[k].slots[0]=0;b->edges[k].slots[1]=1;
+                }
+            }
+        }
+        for (unsigned i=0;i<n;i++) {
+            offsets[i]=m;
+            for (unsigned k=0;k<p->blocks[i].count;k++) edges[m++]=p->blocks[i].edges[k].target_index;
+        }
+        offsets[n]=m;
+        ok=!graph_schedule(n,offsets,m,edges,0,prior) &&
+            borrowed_provenance_order_previous(mod,0,prior,old) &&
+            borrowed_provenance_run(mod,0,fresh,next,1) &&
+            !memcmp(prior,fresh,n*sizeof(*prior)) && !memcmp(old,next,n*sizeof(*old));
+        free(p->blocks);p->blocks=NULL;
+        count++;
+    }
+    free(mod);
+    if(ok) printf("PASS: %u direct topology/loan schedules through 255 blocks\n",count);
+    else fprintf(stderr,"direct path topology failed at extent %u\n",extents[count-1]);
+    return ok;
+}
+
 static int borrowed_repeat_oracles(void) {
     enum { N=5, CAP=30 };
     struct borrowed_path p={.count=N};
@@ -2496,7 +2621,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles()) return 1;
+    if (!memory_decode_oracles() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
