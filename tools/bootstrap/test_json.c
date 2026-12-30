@@ -881,6 +881,26 @@ static int argument_projections(void) {
         }
         if ((variant==0 || variant==1) && !got) return 0;
 #ifdef AILIG_NATIVE_TEMP
+        /* Use a nonzero parameter offset, retain an unrelated sentinel,
+           and ensure invalid target metadata never produces an edge ID. */
+        struct parameter *arena=calloc(count+2,sizeof(*arena));
+        if (!arena) exit(2);
+        arena[0].type=T_BOOL;memcpy(arena+1,params,count*sizeof(*params));
+        arena[count+1].type=T_U64;
+        struct scope ids={.used=5};
+        struct records table={.ids=&ids,.params=arena,.params_used=count+2};
+        uint64_t selected[]={3,1,count,T_U64};
+        uint64_t bound=bound_arguments_verified(&c,p.nodes,&table,selected,named?T_U64:0);
+        if (bound!=(oracle?4:0)) return 0;
+        selected[0]=5;
+        if (bound_arguments_verified(&c,p.nodes,&table,selected,named?T_U64:0)) return 0;
+        selected[0]=3;selected[1]=count+3;
+        if (bound_arguments_verified(&c,p.nodes,&table,selected,named?T_U64:0)) return 0;
+        selected[1]=1;selected[2]=count+1;
+        if (bound_arguments_verified(&c,p.nodes,&table,selected,named?T_U64:0)) return 0;
+        selected[2]=count;
+        if (named && bound_arguments_verified(&c,p.nodes,&table,selected,T_BOOL)) return 0;
+        free(arena);
         if (variant<=1) {
             uint64_t base=named?ailig_module_main(87,1,count):24;
             uint64_t pairs[258];
@@ -901,6 +921,9 @@ static int argument_projections(void) {
         cases++;cj_release_nodes(&p);free(raw);free(strings);free(params);free(other);
     }
     scope_free(c.locals);scope_free(c.parameters);
+#ifdef AILIG_NATIVE_TEMP
+    puts("CIR bound argument metadata: 117 cases");
+#endif
     printf("CIR arguments and entry signatures: %u differential array/signature cases\n",cases);
     return 1;
 }
@@ -1247,6 +1270,36 @@ static int declaration_arenas(void) {
     return 1;
 }
 
+static int paired_branch_effects(void) {
+    uint64_t recipe[]={UINT64_C(0x444342),0,0};
+    struct cir_recipe_index idx={.count=1,.plans=recipe};
+    uint64_t state[4]={0};
+    if (cir_effect_step(&idx,NULL,1,state)!=66) return 0;
+    state[3]=1;
+    if (cir_effect_step(&idx,NULL,1,state)!=67) return 0;
+    state[3]=1;
+    if (cir_effect_step(&idx,NULL,1,state)!=1) return 0;
+    memset(state,0,sizeof state);recipe[0]=67;
+    if (cir_effect_step(&idx,NULL,1,state)!=0) return 0;
+    memset(state,0,sizeof state);recipe[0]=68;
+    if (cir_effect_step(&idx,NULL,1,state)!=0) return 0;
+    struct records *r=records_new();
+    if (!r || records_put(r,"a",1,0,NULL,0)!=1 ||
+        records_put(r,"b",1,0,NULL,0)!=1 || records_put(r,"c",1,0,NULL,0)!=1) return 0;
+    char raw[]="[]",strings[]="[]";
+    struct cj_parser p={.src=raw,.size=2,.strings=strings};
+    if (!cj_parse(&p,0)) return 0;
+    struct cir_check c={.blocks=r};
+    struct cir_term_view d={.yes="b",.no="missing",.yes_args=p.nodes,.no_args=p.nodes};
+    if (check_term_effect(&c,d,"a",67,0) || r->sealed || r->edge_count || r->edges) return 0;
+    d.no="c";
+    if (!check_term_effect(&c,d,"a",67,0) || !r->sealed || r->edge_count!=2 ||
+        r->edges[0]!=1 || r->edges[1]!=2) return 0;
+    cj_release_nodes(&p);records_free(r);
+    puts("CIR paired branch publication: complete, malformed, rejected and atomic success");
+    return 1;
+}
+
 static int target_and_csr_projections(void) {
     struct records *r=records_new();
     struct parameter par={.type=T_U64,.length=1,.name="x"};
@@ -1266,8 +1319,20 @@ static int target_and_csr_projections(void) {
         if (!target_signature_plan(r,name,0,0,1,row) || row[0]!=i ||
             target_signature_plan(r,name,2,0,0,row) ||
             target_signature_plan(r,name,i%2,((i+1)%3)+1,0,row)) return 0;
+        uint64_t entry=entry_target_verified(r,name,&par,i%2);
+        uint64_t mismatched=entry_target_verified(r,name,&par,1-i%2);
+        if (entry!=i+1 || mismatched) {
+            fprintf(stderr,"entry target %u got %llu mismatch %llu\n",i,
+                (unsigned long long)entry,(unsigned long long)mismatched);return 0;
+        }
+        if (i%2) {
+            struct parameter wrong=par;wrong.type=T_BOOL;
+            if (entry_target_verified(r,name,&wrong,1)) return 0;
+        }
         targets+=4;
     }
+    if (entry_target_verified(r,"missing",NULL,0) || entry_target_verified(r,"",NULL,0)) return 0;
+    puts("CIR entry target agreement: 324 cases");
     uint64_t row[4]={0};
     if (target_signature_plan(r,"missing",0,0,1,row) ||
         target_signature_plan(r,"",0,0,1,row)) return 0;
@@ -2022,7 +2087,7 @@ int main(int argc, char **argv) {
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !paired_branch_effects() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
 #endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }

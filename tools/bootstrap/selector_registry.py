@@ -148,6 +148,9 @@ SELECTORS = {
     229: "cirrecipeowned",
     230: "cirobjectarrayowned",
     231: "cirscalareffectverified",
+    232: "cirentrytargetverified",
+    233: "cirboundarguments",
+    234: "cirpairedeffects",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

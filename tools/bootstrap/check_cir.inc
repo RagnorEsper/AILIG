@@ -579,7 +579,7 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     case 901: return ailig_declaration_body(37,UINT64_C(3289973),a,b,c);
     case 902: return ailig_declaration_body(37,UINT64_C(3421813),a,b,c);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: case 229: case 230: case 231: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: case 229: case 230: case 231: case 232: case 233: case 234: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -1177,7 +1177,7 @@ static int arguments_plan(node args,const struct scope *l,const struct scope *p,
 }
 #endif
 
-static int arguments_match(struct cir_check *c,node args,const struct parameter *params,
+static inline int arguments_match(struct cir_check *c,node args,const struct parameter *params,
                            size_t count,int named) {
     if (!array_node(args) || cj_count(args)!=count || (count && !params) || (named!=0 && named!=1)) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -1191,7 +1191,7 @@ static int arguments_match(struct cir_check *c,node args,const struct parameter 
 #endif
 }
 
-static int entry_signature_match(const struct parameter *a,const struct parameter *b,size_t count) {
+static inline int entry_signature_match(const struct parameter *a,const struct parameter *b,size_t count) {
     if (count && (!a || !b)) return 0;
 #ifdef AILIG_NATIVE_TEMP
     const struct ailig_word_region_v1 grants[]={{a,count*14,8,0},{b,count*14,8,0},{NULL,0,4,1}};
@@ -1223,17 +1223,65 @@ static int target_signature_plan(const struct records *r,const char *name,size_t
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
     return !got.status && got.value==1;
 }
+
+/* Resolve and compare the entry signature in one AILIG decision.
+   Zero rejects; otherwise the entry ID is encoded as ID+1. */
+static uint64_t entry_target_verified(const struct records *r,const char *name,
+                                      const struct parameter *expected,size_t count) {
+    const struct scope *ids=r->ids;
+    const struct ailig_word_region_v1 grants[]={{name,strlen(name),1,0},
+        {ids->slots,ids->used*sizeof(struct slot),1,0},{ids->buckets,2*ids->capacity,4,0},
+        {r->items,2*ids->used,8,0},{NULL,0,8,0},
+        {expected,count*14,8,0},{r->params,r->params_used*14,8,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={
+        .initial={ids->used,r->params_used,count,0,1},.regions=grants,.region_count=8,
+        .fuel=2048+1024*(uint64_t)ids->capacity+32*(uint64_t)count,.program_action=232,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
+    return got.status?0:got.value;
+}
+
+/* A bounded continuation consumes the verified target record, full arena
+   and reference scopes. No C parameter slicing or named-mode decision. */
+static uint64_t bound_arguments_verified(struct cir_check *c,node args,const struct records *r,
+                                         const uint64_t target[4],unsigned result) {
+    if (!array_node(args)) return 0;
+    struct {unsigned char hashes[3][64];uint64_t target[5];} catalog={0};
+    _Static_assert(sizeof catalog==232,"bound argument catalog ABI");
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(catalog.hashes[i],c->hash[i+1],64);
+    memcpy(catalog.target,target,4*sizeof(uint64_t));catalog.target[4]=r->ids->used;
+    const struct scope *l=c->locals,*p=c->parameters;
+    size_t count=cj_count(args);
+    const struct ailig_word_region_v1 grants[]={{cj_raw(args),cj_bytes(args),1,0},
+        {l?l->slots:NULL,l?l->used*sizeof(struct slot):0,1,0},
+        {l?l->buckets:NULL,l?2*l->capacity:0,4,0},
+        {p?p->slots:NULL,p?p->used*sizeof(struct slot):0,1,0},
+        {p?p->buckets:NULL,p?2*p->capacity:0,4,0},
+        {r->params,r->params_used*sizeof(struct parameter),1,0},
+        {&catalog,sizeof catalog,1,0},{NULL,0,4,1}};
+    uint64_t cap=(l?l->capacity:0)+(p?p->capacity:0);
+    const struct ailig_word_plan_v1 plan={.initial={count,result},.regions=grants,.region_count=8,
+        .fuel=512+count*(4096+1024*cap),.program_action=233,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
+    return got.status?0:got.value;
+}
+
+static uint64_t verified_argument_target(struct cir_check *c,node args,const struct records *r,
+                                         const char *to,unsigned result) {
+    uint64_t target[4]={0};
+    if (!array_node(args) || !target_signature_plan(r,to,0,0,1,target)) return 0;
+    return bound_arguments_verified(c,args,r,target,result);
+}
 #endif
 
 static int check_args(struct cir_check *c, node args, struct records *table,
                       const char *from, const char *to, unsigned result) {
 #ifdef AILIG_NATIVE_TEMP
     (void)from;
-    if (!array_node(args)) return 0;
-    uint64_t target[4]={0};
-    if (!target_signature_plan(table,to,cj_count(args),result,0,target) ||
-        !arguments_match(c,args,target[2]?table->params+target[1]:NULL,(size_t)target[2],result!=0)) return 0;
-    uint32_t id=(uint32_t)target[0];
+    uint64_t verified=verified_argument_target(c,args,table,to,result);
+    if (!verified) return 0;
+    uint32_t id=(uint32_t)(verified-1);
     int rc=append_edges(table,result?c->function_index:c->block_index,&id,1);
 #else
     uint64_t id = scope_get(table->ids,to,strlen(to));
@@ -1458,14 +1506,33 @@ static int check_term_effect(struct cir_check *c,struct cir_term_view d,const ch
 #else
         return ailig_module_main(831,source_type(c,d.value,0),result)!=0;
 #endif
-    case 65: case 67: return check_args(c,d.yes_args,c->blocks,name,d.yes,0);
+    case 65: return check_args(c,d.yes_args,c->blocks,name,d.yes,0);
+    case 67:
+#ifdef AILIG_NATIVE_TEMP
+    {
+        uint64_t yes=verified_argument_target(c,d.yes_args,c->blocks,d.yes,0);
+        uint64_t no=verified_argument_target(c,d.no_args,c->blocks,d.no,0);
+        if (!yes || !no) return 0;
+        uint32_t ids[]={(uint32_t)(yes-1),(uint32_t)(no-1)};
+        int rc=append_edges(c->blocks,c->block_index,ids,2);
+        if (rc==-2) c->limit=1;
+        return rc==0;
+    }
+#else
+        return check_args(c,d.yes_args,c->blocks,name,d.yes,0);
+#endif
     case 66:
 #ifdef AILIG_NATIVE_TEMP
         return scalar_effect_verified(c,d.condition,1,0,NULL,T_BOOL);
 #else
         return source_type(c,d.condition,0)==T_BOOL;
 #endif
-    case 68: return check_args(c,d.no_args,c->blocks,name,d.no,0);
+    case 68:
+#ifdef AILIG_NATIVE_TEMP
+        return 0; /* branch pair already handled by effect 67 */
+#else
+        return check_args(c,d.no_args,c->blocks,name,d.no,0);
+#endif
     default: return 0;
     }
 }
@@ -1501,7 +1568,7 @@ static uint64_t cir_effect_step(const struct cir_recipe_index *idx,struct scope 
     const struct ailig_word_region_v1 grants[]={{idx->plans,3*idx->count,8,0},
         {mode?NULL:locals->slots,mode?0:14*locals->used,8,1},{state,4,8,1},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={.initial={idx->count,mode},.regions=grants,.region_count=4,
-        .fuel=128+128*(uint64_t)idx->count,.program_action=175,.step=cir_name_step};
+        .fuel=128+128*(uint64_t)idx->count,.program_action=234,.step=cir_name_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
     return got.status?0:got.value;
@@ -1645,13 +1712,10 @@ static int check_body(struct cir_check *c, struct cir_projection fields, node ap
             break;
         }
         case 3: {
-            uint64_t target[4]={0};
-            if (!target_signature_plan(c->blocks,entry,0,0,1,target)) goto native_done;
-            id=target[0];
-            struct signature_view head={.result=target[3],.first=(uint32_t)target[1],.count=(uint32_t)target[2]};
-            if (!ailig_declaration_body(44,sig.count,head.count,0,0) ||
-                !entry_signature_match(sig.count?c->functions->params+sig.first:NULL,
-                    head.count?c->blocks->params+head.first:NULL,sig.count)) goto native_done;
+            uint64_t verified=entry_target_verified(c->blocks,entry,
+                sig.count?c->functions->params+sig.first:NULL,sig.count);
+            if (!verified) goto native_done;
+            id=verified-1;
             break;
         }
         case 4: {

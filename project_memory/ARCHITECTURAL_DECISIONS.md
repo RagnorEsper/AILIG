@@ -1769,3 +1769,34 @@ As importações diretas `layout_freestanding_source`,
 migração: combinar validação da assinatura de entrada, resolução dos alvos,
 argumentos e publicação de arestas, respeitando a fronteira de oito grants;
 em seguida ciclo do documento. Não substituir dependências por wrappers.
+
+
+## M10 — assinaturas vinculadas e publicação atômica de arestas
+
+Seletores 232–234. A resolução de entrada compara o contrato de parâmetros
+e só retorna o ID após concordância. Para chamadas e saltos, a resolução
+canônica produz o registro verificado; uma continuação AILIG recebe a arena
+integral, os escopos e o catálogo fixo de hashes/registro, verifica
+aridade, tipo, extensão e posição, e retorna ID+1 apenas no sucesso.
+O host não recorta a arena de parâmetros do alvo. A fronteira de oito
+grants é respeitada sem copiar arenas completas. O catálogo é apenas
+adaptação fixa da saída verificada do seletor 178. O seletor 234
+combina os efeitos 67/68 do desvio em uma solicitação; o adaptador
+valida ambos os destinos e publica juntos via CSR V6, sem aresta parcial
+se o segundo destino for inválido. Os seletores anteriores permanecem
+compatíveis e o caminho portátil é independente.
+
+Validação funcional: 324 casos de acordo do alvo de entrada, 117 de
+argumentos vinculados, publicação atômica e rejeição da continuação
+malformada, 227 comparações de efeitos, 842 diferenciais CLI/CIR,
+146 seletores anteriores (17.493 palavras/PCs; 517 rotas).
+O shard lifecycleplans contém 451.607 bytes. Evidência:
+`bootstrap/native-bound-edges.txt`. O gate integral e benchmarks foram
+adiados conforme decisão do usuário; reprodução independente pendente.
+
+Ainda existem três importações diretas do host C:
+`layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens`. Próximo trabalho: materializar escopos de
+parâmetros a partir das arenas integrais de assinaturas e migrar
+efeitos do ciclo de documento, inclusive propriedade/limpeza e
+publicação. Não substituir dependências por wrappers.

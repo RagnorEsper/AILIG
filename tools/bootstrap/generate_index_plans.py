@@ -2809,7 +2809,7 @@ def cir_reference_lookup_plan():
     return p
 
 
-def cir_arguments_plan(scalar=False,verify=False):
+def cir_arguments_plan(scalar=False,verify=False,bound=False):
     # One immutable array byte span; two indexed scopes; expected parameter
     # records and three hash lanes (modes 0/1), or typed u64 output
     # pairs and placement base (modes 2/3). Modes 1/3 are named calls.
@@ -2841,10 +2841,26 @@ def cir_arguments_plan(scalar=False,verify=False):
         p.mark("pair");p.set(tmp,0);p.ne(i,tmp,"right");literal(b'"name":"left",');p.jmp("source")
         p.mark("right");literal(b'"name":"right",')
     else:
-        p.set(tmp,3);p.lt(tmp,mode,"bad");p.set(tmp,2);p.lt(mode,tmp,"validation")
-        p.add(x,count,count);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(tmp,1);p.count(x,6);p.ne(x,tmp,"bad");p.jmp("init")
-        p.mark("validation");p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
-        p.set(tmp,192);p.count(x,6);p.ne(x,tmp,"bad");p.mark("init")
+        if bound:
+            # Full parameter arena; hash catalog followed by checked target
+            # [ID, first, count, result, vertices]. No host slicing.
+            p.set(tmp,232);p.count(x,6);p.ne(x,tmp,"bad")
+            p.set(tmp,1048576);p.lt(tmp,count,"bad")
+            p.set(tmp,8);p.set(base,208);p.prefix(x,base,tmp,6);p.ne(x,count,"bad")
+            p.set(base,224);p.prefix(cap,base,tmp,6);p.set(x,1048576);p.lt(x,cap,"bad")
+            p.set(base,192);p.prefix(x,base,tmp,6);p.lt(x,cap,"bound_id");p.jmp("bad")
+            p.mark("bound_id");p.set(base,216);p.prefix(x,base,tmp,6)
+            p.set(tmp,3);p.lt(tmp,mode,"bad");p.lt(tmp,x,"bad")
+            p.set(tmp,0);p.eq(mode,tmp,"bound_range");p.ne(mode,x,"bad");p.set(mode,1)
+            p.mark("bound_range");p.set(base,200);p.set(tmp,8);p.prefix(x,base,tmp,6)
+            p.set(tmp,1048576);p.lt(tmp,x,"bad");p.add(x,x,count)
+            p.set(tmp,1048576);p.lt(tmp,x,"bad");p.set(tmp,112);p.rule(x,x,tmp,111)
+            p.count(tmp,5);p.lt(tmp,x,"bad")
+        else:
+            p.set(tmp,3);p.lt(tmp,mode,"bad");p.set(tmp,2);p.lt(mode,tmp,"validation")
+            p.add(x,count,count);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(tmp,1);p.count(x,6);p.ne(x,tmp,"bad");p.jmp("init")
+            p.mark("validation");p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,5);p.ne(x,tmp,"bad")
+            p.set(tmp,192);p.count(x,6);p.ne(x,tmp,"bad");p.mark("init")
         p.set(i,0);p.set(pos,0);literal(b"[")
         p.mark("item");p.eq(i,count,"finish");p.set(tmp,0);p.eq(i,tmp,"object");literal(b",")
         p.mark("object");literal(b"{")
@@ -2874,7 +2890,13 @@ def cir_arguments_plan(scalar=False,verify=False):
         p.mark("hash_found");p.inc(pos,pos,64);literal(b'"}')
     else:
         p.set(tmp,2);p.lt(mode,tmp,"hash_validate");p.inc(pos,pos,64);p.jmp("hash_done")
-        p.mark("hash_validate");p.set(tmp,112);p.rule(base,i,tmp,111);p.set(tmp,8);p.prefix(expected,base,tmp,5)
+        p.mark("hash_validate")
+        if bound:
+            p.set(tmp,8);p.set(base,200);p.prefix(base,base,tmp,6);p.add(base,base,i)
+            p.set(tmp,112);p.rule(base,base,tmp,111)
+        else:
+            p.set(tmp,112);p.rule(base,i,tmp,111)
+        p.set(tmp,8);p.prefix(expected,base,tmp,5)
         p.set(tmp,1);p.lt(expected,tmp,"bad");p.set(tmp,3);p.lt(tmp,expected,"bad")
         p.inc(base,expected,-1);p.set(tmp,64);p.rule(base,base,tmp,111);p.set(j,0)
         p.mark("hash");p.add(tmp,base,j);p.set(x,8);p.prefix(h,tmp,x,6)
@@ -2921,7 +2943,11 @@ def cir_arguments_plan(scalar=False,verify=False):
         p.mark("call_place");p.rule(x,base,i,759)
         p.mark("place");p.set(tmp,-1);p.eq(x,tmp,"bad");p.add(tmp,i,i);p.write(tmp,h,5);p.inc(tmp,tmp);p.write(tmp,x,5);p.jmp("next")
         p.mark("type_check");p.ne(h,expected,"bad");p.mark("next");p.inc(i,i);p.jmp("item")
-        p.mark("finish");literal(b"]");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
+        p.mark("finish");literal(b"]");p.count(tmp,0);p.ne(pos,tmp,"bad")
+        if bound:
+            p.set(tmp,8);p.set(base,192);p.prefix(x,base,tmp,6);p.inc(x,x)
+        else: p.set(x,1)
+        p.halt(x)
     p.mark("bad");p.set(x,0);p.halt(x)
     return p
 
@@ -3281,7 +3307,7 @@ def cir_local_index_plan(owned=False):
     return p
 
 
-def cir_effect_continuation():
+def cir_effect_continuation(paired=False):
     # Region 0 recipe triples, 1 dense slot words, 2 continuation.
     # State [cursor, remaining recipe, pending effect, reply]. Return
     # 1 complete, 64..68 effect request, zero rejection. All local type
@@ -3297,7 +3323,13 @@ def cir_effect_continuation():
     p.mark("state");get(i,0);get(word,1);get(pending,2);get(reply,3)
     p.lt(count,i,"bad");p.eq(pending,z,"fresh");p.ne(reply,one,"bad")
     p.set(x,64);p.lt(pending,x,"bad");p.set(x,68);p.lt(x,pending,"bad");p.mask(x,word,255);p.ne(pending,x,"bad")
-    p.shr(word,word,8);put(1,word);put(2,z);put(3,z);p.jmp("execute")
+    p.shr(word,word,8)
+    if paired:
+        # In terminator mode the two branch edges are one transaction.
+        p.eq(mode,z,"reply_done");p.set(x,67);p.ne(pending,x,"reply_done")
+        p.mask(x,word,255);p.set(tmp,68);p.ne(x,tmp,"bad");p.shr(word,word,8)
+        p.mark("reply_done")
+    put(1,word);put(2,z);put(3,z);p.jmp("execute")
     p.mark("fresh");p.ne(word,z,"bad");p.ne(reply,z,"bad")
     p.mark("next");p.eq(i,count,"complete");p.times3(row,i,tmp);p.read(word,row,0);p.eq(word,z,"bad")
     p.mark("execute");p.eq(i,count,"bad");p.eq(word,z,"term_done")
@@ -3310,7 +3342,12 @@ def cir_effect_continuation():
     p.jmp("advance")
     p.mark("term_done");p.eq(mode,z,"bad")
     p.mark("advance");p.inc(i,i);put(0,i);put(1,z);p.jmp("next")
-    p.mark("request");put(0,i);put(1,word);put(2,step);p.halt(step)
+    p.mark("request")
+    if paired:
+        p.eq(mode,z,"request_ready");p.set(x,68);p.eq(step,x,"bad")
+        p.set(x,67);p.ne(step,x,"request_ready");p.shr(x,word,8);p.set(tmp,68);p.ne(x,tmp,"bad")
+        p.mark("request_ready")
+    put(0,i);put(1,word);put(2,step);p.halt(step)
     p.mark("complete");p.halt(one)
     p.mark("bad");p.halt(z)
     return p
@@ -3350,7 +3387,7 @@ def cir_scalar_literal_plan():
     return p
 
 
-def cir_target_signature_plan():
+def cir_target_signature_plan(entry=False):
     # Input record count, parameter count, argument count, result, mode.
     # Regions query bytes, dense symbol slots, bucket index, signature
     # words, output [record ID, parameter first/count, result].
@@ -3362,7 +3399,8 @@ def cir_target_signature_plan():
     p.set(tmp,1048576);p.lt(tmp,used,"bad");p.lt(tmp,params,"bad")
     p.add(x,used,used);p.count(tmp,3);p.ne(x,tmp,"bad")
     p.set(tmp,112);p.rule(x,used,tmp,111);p.count(tmp,1);p.ne(x,tmp,"bad")
-    p.set(tmp,4);p.count(x,4);p.ne(tmp,x,"bad")
+    if not entry:
+        p.set(tmp,4);p.count(x,4);p.ne(tmp,x,"bad")
     p.count(cap,2);p.set(tmp,0);p.eq(cap,tmp,"bad");p.inc(mask,cap,-1)
     p.rule(x,cap,mask,31);p.ne(x,tmp,"bad");p.shr(x,cap,1);p.lt(x,used,"bad")
     p.set(i,0);p.rule(h,tmp,tmp,32)
@@ -3377,10 +3415,22 @@ def cir_target_signature_plan():
     p.mark("found");p.set(tmp,8);p.prefix(x,base,tmp,1);p.ne(x,slot,"bad")
     p.add(base,slot,slot);p.read(h,base,3);p.inc(base,base);p.read(x,base,3)
     p.mask(i,x,0xffffffff);p.shr(n,x,32);p.lt(params,i,"bad");p.sub(tmp,params,i);p.lt(tmp,n,"bad")
-    p.set(tmp,3);p.lt(tmp,h,"bad");p.set(tmp,0);p.ne(mode,tmp,"publish");p.ne(argc,n,"bad")
-    p.eq(result,tmp,"publish");p.ne(result,h,"bad")
-    p.mark("publish");p.set(tmp,0);p.write(tmp,slot,4);p.inc(tmp,tmp);p.write(tmp,i,4)
-    p.inc(tmp,tmp);p.write(tmp,n,4);p.inc(tmp,tmp);p.write(tmp,h,4);p.set(tmp,1);p.halt(tmp)
+    if entry:
+        # Region5 expected function parameter words; region6 complete target
+        # parameter arena. Return ID+1 only after exact type agreement.
+        p.set(tmp,3);p.lt(tmp,h,"bad");p.ne(argc,n,"bad")
+        p.set(tmp,14);p.rule(x,argc,tmp,111);p.count(y,5);p.ne(x,y,"bad")
+        p.rule(x,params,tmp,111);p.count(y,6);p.ne(x,y,"bad")
+        p.rule(i,i,tmp,111);p.set(base,0);p.set(y,0)
+        p.mark("entry_type");p.eq(y,argc,"entry_done");p.read(x,base,5);p.read(h,i,6)
+        p.set(tmp,1);p.lt(x,tmp,"bad");p.set(tmp,3);p.lt(tmp,x,"bad");p.ne(x,h,"bad")
+        p.inc(y,y);p.inc(base,base,14);p.inc(i,i,14);p.jmp("entry_type")
+        p.mark("entry_done");p.inc(slot,slot);p.halt(slot)
+    else:
+        p.set(tmp,3);p.lt(tmp,h,"bad");p.set(tmp,0);p.ne(mode,tmp,"publish");p.ne(argc,n,"bad")
+        p.eq(result,tmp,"publish");p.ne(result,h,"bad")
+        p.mark("publish");p.set(tmp,0);p.write(tmp,slot,4);p.inc(tmp,tmp);p.write(tmp,i,4)
+        p.inc(tmp,tmp);p.write(tmp,n,4);p.inc(tmp,tmp);p.write(tmp,h,4);p.set(tmp,1);p.halt(tmp)
     p.mark("bad");p.set(tmp,0);p.halt(tmp)
     return p
 
@@ -4649,9 +4699,12 @@ def main():
         ("cirrecipepreflight",cir_recipe_preflight()),
         ("cirlocalindexplan",cir_local_index_plan()),
         ("cireffectcontinuation",cir_effect_continuation()),
+        ("cirpairedeffects",cir_effect_continuation(True)),
         ("cirscalaroperands",cir_arguments_plan(scalar=True)),
         ("cirscalarliteral",cir_scalar_literal_plan()),
         ("cirtargetsignature",cir_target_signature_plan()),
+        ("cirentrytargetverified",cir_target_signature_plan(True)),
+        ("cirboundarguments",cir_arguments_plan(bound=True)),
         ("recordcsrappend",records_csr_append_plan()),
         ("recordcsroffsets",records_csr_offsets_plan()),
         ("ciramd64localschedule",cir_amd64_local_schedule()),
