@@ -155,6 +155,9 @@ SELECTORS = {
     236: "cirentryarenaverified",
     237: "cirdocumentprojected",
     238: "cirretainedbodyschedule",
+    239: "ciridentityplan",
+    240: "cirbodybinding",
+    241: "cirsignaturemark",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

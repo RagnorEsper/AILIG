@@ -1714,3 +1714,26 @@ Próximo trabalho: migrar a identidade canônica e vínculo do corpo
 ao catálogo, os efeitos de publicação do documento/token e os
 adaptadores de saída, sem substituir dependências por wrappers.
 Gate integral e benchmarks adiados; reprodução independente pendente.
+
+### M10 — identidade canônica e vinculação de corpos (2026-12-30)
+
+Seletores 239–241: a projeção de identidade verifica o esquema, o campo
+readonly, os limites e a omissão canônica do hash, e compara o digest
+com os bytes esperados; a projeção de corpo verifica a igualdade exata
+da interface e a entrada no catálogo; a marcação de assinatura faz a
+consulta indexada e publica a contagem distinta de referências.
+Operação genérica V6 EQUAL_BYTES (25): comparação de regiões de bytes
+com limites e combustível verificados, sem escrita e sem callbacks.
+A versão portátil mantém as referências independentes. O C ainda
+liga as regiões físicas e orquestra o SHA-256 e a publicação geral.
+Foram aprovados os testes nativos e portáteis, 45 novos casos CIR,
+oráculos de igualdade V6, 227 comparações dirigidas, 842 diferenciais
+(165 CLI, 37 CIR re-assinados, 640 mutações), M4/M9 e a compatibilidade de 153 seletores anteriores (18.561 palavras/PCs e
+524 rotas). Artefato lifecycleplans: 569.225 bytes.
+Evidência: `bootstrap/native-identity-binding.txt`.
+
+As três importações diretas `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens` permanecem.
+Próximo trabalho: migrar a orquestração de digest e os efeitos de
+publicação do documento/token e adaptadores de saída, sem wrappers.
+Gate integral e benchmarks adiados; reprodução independente pendente.

@@ -1786,6 +1786,47 @@ static int resumed_byte_owner_oracles(void) {
     return 0;
 }
 
+static int byte_equality_oracles(void) {
+    uint8_t a[]={1,2,0,4,5},b[]={9,2,0,4,8};
+    struct ailig_word_region_v1 grants[]={{a,sizeof a,1,0},{b,sizeof b,1,0},{NULL,0,1,1}};
+    struct ailig_region_v1 owners[3]={{0}};
+    struct ailig_word_plan_v1 p={.initial={1,1,3},.regions=grants,.region_count=3,
+        .fuel=5,.program_action=99,.step=step};
+    program[0]=INS(25,3,0,1,2,0x10);program[1]=INS(14,0,3,0,0,0);
+    reset_provider(0);
+    struct ailig_native_result_v1 g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status || g.value!=1 || allocations || active) return 390;
+    b[3]=7;
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status || g.value || allocations || active) return 391;
+    p.fuel=4;
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status!=1 || g.value) return 392;
+    p.fuel=20;p.initial[0]=4;
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status!=2 || g.value) return 393;
+    p.initial[0]=p.initial[1]=5;p.initial[2]=0;
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status || g.value!=1) return 394;
+    p.initial[0]=6;
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status!=2 || g.value) return 395;
+    p.initial[0]=p.initial[1]=0;p.initial[2]=5;
+    program[0]=INS(25,3,0,1,2,0);
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status || g.value!=1) return 396;
+    program[0]=INS(25,3,0,1,2,0x110);
+    g=ailig_word_machine_v6(&p,4,resize_provider,owners);
+    if (g.status!=2 || g.value) return 397;
+    program[0]=INS(25,3,0,1,2,0x10);
+    struct ailig_region_v1 prior={0};
+    g=ailig_word_machine_v5(&p,4,resize_provider,&prior,2);
+    if (g.status!=2 || g.value) return 398;
+    if (a[0]!=1 || b[3]!=7 || allocations || active) return 399;
+    puts("PASS: V6 exact byte ranges, unequal, overlap, empty, bounds, fuel and old ABI");
+    return 0;
+}
+
 static int multi_owner_oracles(void) {
     uint8_t input[8]={1,2,3,4,5,6,7,8};
     struct ailig_word_region_v1 r[]={{input,8,1,0},{NULL,0,1,1},{NULL,0,1,1}};
@@ -2657,6 +2698,7 @@ int main(int argc,char **argv) {
     if (!status) status=borrowed_source_schedule_oracles();
     if (!status) status=resumed_byte_owner_oracles();
     if (!status) status=multi_owner_oracles();
+    if (!status) status=byte_equality_oracles();
     if (!status) status=output_edit_oracles();
     if (!status) status=json_text_arena_oracles();
     if (!status) status=source_projection_oracles();

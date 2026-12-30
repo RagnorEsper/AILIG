@@ -137,7 +137,11 @@ struct ailig_native_result_v1 ailig_word_machine_v5(
    checks owner spans against each other, all grants and controls before
    any adoption; fixed grants retain the earlier overlap rules. All
    owners return on every normal exit; no rollback of prior resize/write. HALT returns the scalar result; PUBLISH is
-   invalid (there is no single designated output). No new opcodes. */
+   invalid (there is no single designated output).
+   EQUAL_BYTES(25) returns 1/0 in d for two checked byte intervals
+   (offsets a,b; count c; region IDs imm low/high nibbles). No writes;
+   zero length permits end offsets. Charges one fuel unit per byte
+   regardless of equality. Invalid ranges or fuel fail closed. V6 only. */
 struct ailig_native_result_v1 ailig_word_machine_v6(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *);

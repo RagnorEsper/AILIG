@@ -1381,6 +1381,80 @@ static int retained_body_schedules(void) {
     return 1;
 }
 
+static int canonical_identity_oracles(void) {
+    unsigned cases=0;
+    const unsigned schemas[]={VS_TYPE_SCHEMA,VS_INTERFACE_SCHEMA,VS_BODY_SCHEMA,VS_LINKED_SCHEMA};
+    for (unsigned t=0;t<4;t++) for (unsigned variant=0;variant<5;variant++) {
+        char expected[VS_CAP],base[512],raw[640],digest[65];
+        validation_string(schemas[t],expected);
+        const char *tag=variant==2?"wrong-schema":expected;
+        snprintf(base,sizeof base,"{\"a\":0,\"read_only\":%s,\"schema\":\"%s\"}",
+            variant==1?"false":"true",tag);
+        sha256_hex(base,strlen(base),digest);
+        if (variant==3) digest[0]=digest[0]=='0'?'1':'0';
+        snprintf(raw,sizeof raw,"%.*s,\"z_sha256\":\"%s%s\"}",(int)strlen(base)-1,base,digest,variant==4?"0":"");
+        struct cj_parser p={.src=raw,.size=strlen(raw)};
+        if (!cj_parse(&p,0)) return 0;
+        node hash=member(p.nodes,"z_sha256"),ro=member(p.nodes,"read_only"),schema=member(p.nodes,"schema");
+        int reference=identity_fields_reference(p.nodes,hash,ro,cj_text(schema),schemas[t]);
+        int valid=identity_fields(p.nodes,hash,ro,schema,schemas[t]);
+        if (reference!=(variant==0) || valid!=reference) {
+            fprintf(stderr,"identity schema=%u variant=%u native=%d reference=%d\n",t,variant,valid,reference);return 0;
+        }
+        cases++;cj_release_nodes(&p);
+    }
+    printf("CIR checked identity omission/digest: %u cases\n",cases);
+    return 1;
+}
+
+static int body_binding_oracles(void) {
+    struct scope *functions=scope_new();
+    if (!functions || scope_put(functions,"foo",3,0)!=1 || scope_put(functions,"bar",3,1)!=1) return 0;
+    const char *variants[]={"{\"blocks\":[],\"function\":\"foo\",\"interface\":{\"x\":1}}",
+        "{\"blocks\":[],\"function\":\"bar\",\"interface\":{\"x\":1}}",
+        "{\"blocks\":[],\"function\":\"missing\",\"interface\":{\"x\":1}}",
+        "{\"blocks\":0,\"function\":\"foo\",\"interface\":{\"x\":1}}",
+        "{\"blocks\":[],\"function\":\"foo\",\"interface\":{\"x\":2}}",
+        "{\"blocks\":[],\"function\":\"foo\",\"interface\":{\"x\":10}}"};
+    const char api_text[]="{\"x\":1}";
+    struct cj_parser api={.src=api_text,.size=sizeof api_text-1};
+    if (!cj_parse(&api,0)) return 0;
+    unsigned cases=0;
+    for (unsigned i=0;i<sizeof variants/sizeof *variants;i++) {
+        struct cj_parser body={.src=variants[i],.size=strlen(variants[i])};
+        if (!cj_parse(&body,0)) return 0;
+        struct cir_projection fields={.object=body.nodes};
+        fields.field[0]=member(body.nodes,"blocks")-body.nodes;
+        fields.field[3]=member(body.nodes,"function")-body.nodes;
+        fields.field[4]=member(body.nodes,"interface")-body.nodes;
+        for (unsigned index=0;index<3;index++) {
+            int got=body_binding_verified(fields,api.nodes,functions,index);
+            if (got!=(i<2 && index==i)) {fprintf(stderr,"body binding %u index=%u got=%d\n",i,index,got);return 0;}
+            cases++;
+        }
+        cj_release_nodes(&body);
+    }
+    cj_release_nodes(&api);scope_free(functions);
+    printf("CIR exact body/interface/catalog binding: %u cases\n",cases);
+    return 1;
+}
+
+static int signature_mark_oracles(void) {
+    struct scope *s=scope_new();char a[65],b[65],missing[65];
+    memset(a,'a',64);memset(b,'b',64);memset(missing,'c',64);a[64]=b[64]=missing[64]=0;
+    size_t used=0;
+    if (!s || scope_put(s,a,64,5)!=1 || scope_put(s,b,64,7)!=1) return 0;
+    if (signature_mark_verified(s,a,10,&used)!=6 || used!=1 ||
+        signature_mark_verified(s,a,10,&used)!=6 || used!=1 ||
+        signature_mark_verified(s,missing,10,&used) || used!=1 ||
+        signature_mark_verified(s,b,7,&used) || used!=1 ||
+        signature_mark_verified(s,b,10,&used)!=8 || used!=2 ||
+        signature_mark_verified(s,b,10,&used)!=8 || used!=2 ||
+        signature_mark_verified(s,"a",10,&used) || used!=2) return 0;
+    scope_free(s);puts("CIR descriptor marking: seven first/reused/missing/range cases");
+    return 1;
+}
+
 static int paired_branch_effects(void) {
     uint64_t recipe[]={UINT64_C(0x444342),0,0};
     struct cir_recipe_index idx={.count=1,.plans=recipe};
@@ -2202,7 +2276,7 @@ int main(int argc, char **argv) {
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
-    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !paired_branch_effects() || !bound_scope_rejections() || !projected_document_routes() || !retained_body_schedules() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
+    if (!local_effect_continuations() || !scalar_effect_projections() || !declaration_arenas() || !target_and_csr_projections() || !paired_branch_effects() || !bound_scope_rejections() || !projected_document_routes() || !retained_body_schedules() || !canonical_identity_oracles() || !body_binding_oracles() || !signature_mark_oracles() || !amd64_verified_call_schedules() || !amd64_verified_cfg_targets()) { fputs("invalid local effect continuation\n",stderr); return 1; }
 #endif
     if (!validator_plans() || !mnemonic_projections() || !signature_projections() || !named_port_projections() || !argument_projections() || !object_array_projections() || !collective_recipe_projections()) { fputs("invalid validator plans\n",stderr); return 1; }
     if (!amd64_plans()) { fputs("invalid AMD64 plans\n",stderr); return 1; }

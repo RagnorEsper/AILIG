@@ -457,7 +457,7 @@ static int identifier(const char *s) {
 }
 #endif
 
-static int identity_fields(node v,node hash,node ro,const char *tag,unsigned schema) {
+static inline int identity_fields_reference(node v,node hash,node ro,const char *tag,unsigned schema) {
     if (!hash || !cj_text(hash) || cj_bytes(hash)!=66 || !ro || *cj_raw(ro)!='t' ||
         !matches_id(tag,schema) || hash==v+2) return 0;
     /* All four hash fields follow at least one member in canonical order. */
@@ -469,6 +469,46 @@ static int identity_fields(node v,node hash,node ro,const char *tag,unsigned sch
     char digest[65];
     sha256_parts(cj_raw(v),prefix,tail,suffix,digest);
     return !strcmp(digest, cj_text(hash));
+}
+
+#ifdef AILIG_NATIVE_TEMP
+static uint64_t identity_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==823 || action==199) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+/* Bind the checked projection and immutable byte/text arenas. The plan
+   chooses the authenticated hash omission and performs exact digest
+   equality. Only SHA compression consumes the physical byte ranges. */
+static uint64_t identity_projection(node v,node hash,node ro,node tag,unsigned schema,
+                                    const char *digest,unsigned mode) {
+    if (!v || !v->ordinal || !hash || !ro || !tag) return mode?0:UINT64_MAX;
+    char key[VS_CAP];
+    const char *expected=validation_string(schema,key);
+    if (!expected) return mode?0:UINT64_MAX;
+    const struct cj_context *ctx=cj_context(v);
+    const struct ailig_word_region_v1 grants[]={{v,3*(size_t)cj_span(v),8,0},
+        {ctx->src,ctx->size,1,0},{ctx->strings,ctx->size,1,0},
+        {expected,strlen(expected)+1,1,0},{digest,digest?65:0,1,0},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={(size_t)(hash-v),(size_t)(ro-v),(size_t)(tag-v),mode},
+        .regions=grants,.region_count=6,.fuel=2048,.program_action=239,.step=identity_step};
+    struct ailig_region_v1 owners[6]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,32,ailig_temp_resize,owners);
+    return got.status?(mode?0:UINT64_MAX):got.value;
+}
+#endif
+
+static int identity_fields(node v,node hash,node ro,node tag,unsigned schema) {
+#ifdef AILIG_NATIVE_TEMP
+    uint64_t projection=identity_projection(v,hash,ro,tag,schema,NULL,0);
+    if (projection==UINT64_MAX) return 0;
+    size_t prefix=(uint32_t)projection,suffix=projection>>32;
+    char digest[65];
+    sha256_parts(cj_raw(v),prefix,cj_raw(v)+cj_bytes(v)-suffix,suffix,digest);
+    return identity_projection(v,hash,ro,tag,schema,digest,1)==1;
+#else
+    return identity_fields_reference(v,hash,ro,tag && cj_text(tag)?cj_text(tag):"",schema);
+#endif
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
@@ -572,14 +612,14 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 43: case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 151: case 191: case 271: case 743: case 751: case 759: case 775: case 799: case 807: case 831: case 855: return ailig_module_main(action,a,b);
+    case 815: case 151: case 191: case 271: case 743: case 751: case 759: case 775: case 799: case 807: case 831: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     /* Fixed pure declaration bindings; the plan selects the family. */
     case 900: return ailig_declaration_body(37,UINT64_C(1819242338),a,b,c);
     case 901: return ailig_declaration_body(37,UINT64_C(3289973),a,b,c);
     case 902: return ailig_declaration_body(37,UINT64_C(3421813),a,b,c);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: case 229: case 230: case 231: case 232: case 233: case 234: case 235: case 236: case 238: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: case 229: case 230: case 231: case 232: case 233: case 234: case 235: case 236: case 238: case 240: case 241: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -914,7 +954,7 @@ static int check_types(struct cir_check *c, node types) {
         struct cir_projection fields=cir_index_row(&idx,i);
         node t=fields.object;
         if (!identity_fields(t,project_at(&fields,4),project_at(&fields,1),
-                project_string(&fields,2),VS_TYPE_SCHEMA)) goto done;
+                project_at(&fields,2),VS_TYPE_SCHEMA)) goto done;
         const char *hash=project_string(&fields,4);
         node type=project_at(&fields,3);
         uint64_t kind = ailig_declaration_body(50,primitive_type(type),1,
@@ -1009,11 +1049,26 @@ static int cir_exports_match(const struct cir_array_index *idx,node entries) {
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+/* Exact lookup and distinct-reference publication are one checked effect. */
+static uint64_t signature_mark_verified(struct scope *signatures,const char *key,size_t span,size_t *used) {
+    const struct ailig_word_region_v1 grants[]={{key,strlen(key),1,0},
+        {signatures->slots,signatures->used*sizeof(struct slot),1,1},
+        {signatures->buckets,2*signatures->capacity,4,0},{used,1,8,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={signatures->used,span},
+        .regions=grants,.region_count=5,.fuel=1024+512*(uint64_t)signatures->capacity,
+        .program_action=241,.step=cir_name_step};
+    struct ailig_region_v1 owners[5]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,16,ailig_temp_resize,owners);
+    return got.status?0:got.value;
+}
+#endif
+
 static int check_interface(struct cir_check *c, node api, node entries) {
     struct cir_projection fields;
     if (!project_shape(api,VS_INTERFACE,7,&fields) ||
         !identity_fields(api,project_at(&fields,2),project_at(&fields,4),
-            project_string(&fields,5),VS_INTERFACE_SCHEMA) ||
+            project_at(&fields,5),VS_INTERFACE_SCHEMA) ||
         !identifier(project_string(&fields,1)) || !matches_id(project_string(&fields,3),VS_PURE) ||
         !check_types(c,project_at(&fields,6)) || !array_node(entries) || !cj_count(entries)) return 0;
     node functions=project_at(&fields,0);
@@ -1026,6 +1081,11 @@ static int check_interface(struct cir_check *c, node api, node entries) {
     for (size_t i=0;i<idx.count;i++) {
         struct cir_projection fn=cir_index_row(&idx,i);
         const char *name=project_string(&fn,1),*key=project_string(&fn,2);
+#ifdef AILIG_NATIVE_TEMP
+        uint64_t verified=signature_mark_verified(c->signatures,key,cj_span(c->root),&used);
+        if (!verified) goto done;
+        node type=c->root+(verified-1);
+#else
         if (strlen(key) != 64 || !c->signatures->used) goto done;
         struct slot *slot = find(c->signatures,key,64);
         if (!slot) goto done;
@@ -1035,6 +1095,7 @@ static int check_interface(struct cir_check *c, node api, node entries) {
         if (next==UINT64_MAX) goto done;
         node type=c->root+(uint32_t)next;
         ailig_cell_mark(&slot->value,&used,next);
+#endif
         struct cir_projection sig;
         if (!project_shape(type,VS_SIGNATURE,5,&sig)) goto done;
         unsigned result=primitive_type(project_at(&sig,4));
@@ -1734,13 +1795,35 @@ static int cir_control_schedule_owned(size_t count,unsigned mode,unsigned retain
 }
 #endif
 
+#ifdef AILIG_NATIVE_TEMP
+static int body_binding_verified(struct cir_projection fields,node api,const struct scope *functions,size_t index) {
+    node v=fields.object;
+    const struct cj_context *ctx=cj_context(v);
+    const struct ailig_word_region_v1 grants[]={{v,3*(size_t)cj_span(v),8,0},
+        {ctx->src,ctx->size,1,0},{ctx->strings,ctx->size,1,0},
+        {functions->slots,functions->used*sizeof(struct slot),1,0},
+        {functions->buckets,2*functions->capacity,4,0},{cj_raw(api),cj_bytes(api),1,0},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={fields.field[4],fields.field[3],fields.field[0],index,functions->used},
+        .regions=grants,.region_count=7,
+        .fuel=1024+cj_bytes(api)+512*(uint64_t)functions->capacity,.program_action=240,.step=cir_name_step};
+    struct ailig_region_v1 owners[7]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,64,ailig_temp_resize,owners);
+    return !got.status && got.value==1;
+}
+#endif
+
 static int check_body(struct cir_check *c, struct cir_projection fields, node api, size_t index) {
     if (!identity_fields(fields.object,project_at(&fields,1),project_at(&fields,5),
-            project_string(&fields,6),VS_BODY_SCHEMA)) return 0;
-    node copy=project_at(&fields,4),blocks=project_at(&fields,0);
+            project_at(&fields,6),VS_BODY_SCHEMA)) return 0;
+    node blocks=project_at(&fields,0);
     const char *fn=project_string(&fields,3),*entry=project_string(&fields,2);
+#ifdef AILIG_NATIVE_TEMP
+    if (!body_binding_verified(fields,api,c->functions->ids,index)) return 0;
+#else
+    node copy=project_at(&fields,4);
     if (cj_bytes(copy) != cj_bytes(api) || memcmp(cj_raw(copy),cj_raw(api),cj_bytes(api)) ||
         scope_get(c->functions->ids,fn,strlen(fn)) != index || !array_node(blocks)) return 0;
+#endif
     struct cir_array_index idx={0};
     int opened=cir_index_open(&idx,blocks,VS_BLOCK,4,1,1);
     if (opened!=1) { if (opened==-2) c->limit=1;return 0; }
@@ -1843,7 +1926,7 @@ static int check_linked(struct cir_check *c) {
     struct cir_projection fields;
     if (!project_shape(root,VS_LINKED,6,&fields) ||
         !identity_fields(root,project_at(&fields,3),project_at(&fields,4),
-            project_string(&fields,5),VS_LINKED_SCHEMA)) return 0;
+            project_at(&fields,5),VS_LINKED_SCHEMA)) return 0;
     node api=project_at(&fields,2),bodies=project_at(&fields,0);
     if (!check_interface(c,api,project_at(&fields,1)) || !array_node(bodies) ||
         cj_count(bodies) != records_count(c->functions)) return 0;

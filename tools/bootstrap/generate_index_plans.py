@@ -2740,6 +2740,95 @@ def fresh_scope_owners(p,count,cap,tmp,x,z,dense,buckets):
     p.set(tmp,8);p.rule(tmp,cap,tmp,111);p.op(16,a=tmp,imm=buckets)
 
 
+def cir_identity_plan():
+    # All relative node IDs come from the already validated shape.
+    # Return hash omission prefix/suffix, or compare the computed digest
+    # in phase 1. Schema, readonly, hash field and offsets are checked here.
+    p=Plan()
+    hash_,ro,tag,mode,span,root,extent,at,tmp,x,y,text,key,z,one,two=range(16)
+    p.set(z,0);p.set(one,1);p.set(two,2);p.lt(one,mode,"bad")
+    p.read(span,one,0);p.shr(span,span,32);p.times3(at,span,tmp);p.count(x,0);p.ne(x,at,"bad")
+    p.read(root,z,0);p.mask(root,root,0xffffffff);p.read(extent,one,0);p.mask(extent,extent,0xffffffff)
+    p.count(tmp,1);p.lt(tmp,root,"bad");p.sub(tmp,tmp,root);p.lt(tmp,extent,"bad")
+    for index in (hash_,ro,tag):
+        p.eq(index,z,"bad");p.lt(index,span,"in_range"+str(index));p.jmp("bad");p.mark("in_range"+str(index))
+    p.lt(two,hash_,"hash");p.jmp("bad")
+    p.mark("hash");p.times3(at,hash_,tmp);p.read(text,at,0);p.mask(x,text,0xffffffff);p.shr(text,text,32)
+    p.eq(text,z,"bad");p.lt(x,root,"bad");p.sub(x,x,root)
+    p.inc(at,at);p.read(tmp,at,0);p.mask(tmp,tmp,0xffffffff);p.set(y,66);p.ne(tmp,y,"bad")
+    p.eq(mode,z,"preflight")
+    p.set(y,65);p.count(tmp,4);p.ne(tmp,y,"bad");p.op(25,d=tmp,a=text,b=z,c=y,imm=0x42);p.halt(tmp)
+    p.mark("preflight")
+    p.times3(at,ro,tmp);p.read(y,at,0);p.mask(y,y,0xffffffff);p.lt(y,root,"bad")
+    p.sub(tmp,y,root);p.lt(tmp,extent,"read_ro");p.jmp("bad")
+    p.mark("read_ro");p.read(y,y,1);p.set(tmp,116);p.ne(y,tmp,"bad")
+    p.times3(at,tag,tmp);p.read(y,at,0);p.shr(y,y,32);p.eq(y,z,"bad")
+    p.pair(tmp,y,z,199,2,3);p.mask(tmp,tmp,255);p.ne(tmp,one,"bad")
+    p.inc(key,hash_,-1);p.times3(at,key,tmp);p.read(key,at,0);p.mask(key,key,0xffffffff)
+    p.lt(key,root,"bad");p.sub(key,key,root)
+    p.rule(key,key,extent,24);p.set(tmp,66);p.rule(x,tmp,x,24);p.rule(y,key,x,823);p.halt(y)
+    p.mark("bad");p.eq(mode,z,"invalid");p.halt(z)
+    p.mark("invalid");p.set(tmp,-1);p.halt(tmp)
+    return p
+
+
+def verified_text_probe(p,used,n,pos,cap,mask,h,i,bucket,slot,base,tmp,sr,br,qr):
+    # Exact immutable lookup through a byte query at pos. Region IDs are
+    # fixed by the plan, and slot is one-based until found.
+    p.set(tmp,112);p.rule(h,used,tmp,111);p.count(tmp,sr);p.ne(tmp,h,"bad")
+    p.count(cap,br);p.set(tmp,0);p.eq(tmp,cap,"bad");p.inc(mask,cap,-1)
+    p.rule(h,cap,mask,31);p.ne(h,tmp,"bad");p.shr(h,cap,1);p.lt(h,used,"bad")
+    p.set(i,0);p.rule(h,tmp,tmp,32)
+    p.mark("hash");p.eq(i,n,"seek");p.add(tmp,pos,i);p.read(tmp,tmp,qr);p.rule(h,h,tmp,30);p.inc(i,i);p.jmp("hash")
+    p.mark("seek");p.rule(bucket,h,mask,31);p.set(i,0)
+    p.mark("probe");p.read(slot,bucket,br);p.set(tmp,0);p.eq(slot,tmp,"bad");p.lt(used,slot,"bad")
+    p.inc(base,slot,-1);p.rule(base,base,tmp,37);p.inc(tmp,base,8);p.read(h,tmp,sr);p.ne(h,n,"collision")
+    p.inc(tmp,base,9);p.op(25,d=h,a=pos,b=tmp,c=n,imm=qr|(sr<<4))
+    p.set(tmp,1);p.eq(h,tmp,"found")
+    p.mark("collision");p.inc(i,i);p.eq(i,cap,"bad");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
+    p.mark("found");p.set(tmp,8);p.prefix(h,base,tmp,sr)
+
+
+def cir_body_binding_plan():
+    # Region0 body subtree, 1 raw source, 2 text arena, 3/4 function
+    # slots/buckets, 5 exact validated interface bytes. No C memcmp/lookup.
+    p=Plan()
+    copy,fn,blocks,expected,used,span,n,pos,cap,mask,h,i,bucket,slot,base,tmp=range(16)
+    p.set(tmp,1);p.read(span,tmp,0);p.shr(span,span,32);p.times3(base,span,tmp);p.count(tmp,0);p.ne(base,tmp,"bad")
+    p.lt(expected,used,"indices");p.jmp("bad");p.mark("indices")
+    for index in (copy,fn,blocks):
+        p.set(tmp,0);p.eq(index,tmp,"bad");p.lt(index,span,"index"+str(index));p.jmp("bad");p.mark("index"+str(index))
+    p.times3(base,copy,tmp);p.read(pos,base,0);p.mask(pos,pos,0xffffffff)
+    p.inc(base,base);p.read(n,base,0);p.mask(n,n,0xffffffff);p.count(tmp,5);p.ne(n,tmp,"bad")
+    p.set(tmp,0);p.op(25,d=h,a=pos,b=tmp,c=n,imm=0x51);p.set(tmp,1);p.ne(h,tmp,"bad")
+    p.times3(base,blocks,tmp);p.read(pos,base,0);p.mask(pos,pos,0xffffffff);p.read(h,pos,1)
+    p.set(tmp,91);p.ne(h,tmp,"bad")
+    p.times3(base,fn,tmp);p.read(pos,base,0);p.shr(pos,pos,32);p.set(tmp,0);p.eq(pos,tmp,"bad")
+    p.inc(base,base);p.read(n,base,0);p.mask(n,n,0xffffffff);p.set(tmp,3);p.lt(n,tmp,"bad")
+    p.inc(n,n,-2);p.set(tmp,96);p.lt(tmp,n,"bad")
+    verified_text_probe(p,used,n,pos,cap,mask,h,i,bucket,slot,base,tmp,3,4,2)
+    p.ne(h,expected,"bad");p.set(tmp,1);p.halt(tmp)
+    p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def cir_signature_mark_plan():
+    # Query the exact 64-byte descriptor hash; atomically mark the checked
+    # root-relative descriptor ID and advance the distinct-reference count.
+    # Region0 query, 1 writable dense slots, 2 buckets, 3 count word.
+    p=Plan()
+    used,span,n,pos,cap,mask,h,i,bucket,slot,base,tmp,next_,count,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.set(n,64);p.count(tmp,0);p.ne(n,tmp,"bad");p.set(pos,0)
+    p.count(tmp,3);p.ne(tmp,one,"bad")
+    verified_text_probe(p,used,n,pos,cap,mask,h,i,bucket,slot,base,tmp,1,2,0)
+    p.rule(next_,h,span,815);p.set(tmp,-1);p.eq(next_,tmp,"bad")
+    p.read(count,z,3);p.lt(used,count,"bad");p.eq(next_,h,"return_id");p.lt(count,used,"publish");p.jmp("bad")
+    p.mark("publish");p.inc(count,count);p.set(tmp,8);p.op(23,a=base,b=next_,c=tmp,imm=1);p.write(z,count,3)
+    p.mark("return_id");p.mask(next_,next_,0xffffffff);p.inc(next_,next_);p.halt(next_)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def cir_parameter_scope_plan(owned=False,bound=False):
     # Validated named parameter records -> private dense symbol slots.
     # mode=0 semantic type; mode=1 AMD64 stack offset, advanced via rules.
@@ -4772,6 +4861,9 @@ def main():
         ("cirparameterscopeplan",cir_parameter_scope_plan()),
         ("cirparameterscopeowned",cir_parameter_scope_plan(True)),
         ("cirrecordscopeowned",cir_parameter_scope_plan(True,True)),
+        ("ciridentityplan",cir_identity_plan()),
+        ("cirbodybinding",cir_body_binding_plan()),
+        ("cirsignaturemark",cir_signature_mark_plan()),
         ("cirlocalindexowned",cir_local_index_plan(True)),
         ("cirnamedportsowned",cir_named_ports_plan(True)),
         ("cirsignaturetypesowned",cir_signature_types_plan(True)),

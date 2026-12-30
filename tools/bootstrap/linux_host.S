@@ -1744,6 +1744,10 @@ ailig_word_machine_v6:
     jb .LwmBad
     cmp $24,%eax
     je .LwmMoveBytes
+    cmpq $5,184(%rsp)
+    jne .LwmBad
+    cmp $25,%eax
+    je .LwmEqualBytes
     jmp .LwmBad
 .LwmSet:
     movslq %edx,%rax
@@ -2022,6 +2026,52 @@ ailig_word_machine_v6:
 .LwmMoveForward:
     rep movsb
     jmp .LwmStep
+# V6 bounded equality: two complete byte ranges, no writes. The
+# destination register is d; one fuel unit per byte regardless of mismatch.
+.LwmEqualBytes:
+    test $0xffffff00,%edx
+    jnz .LwmBad
+    mov %edx,%eax
+    and $15,%eax
+    cmp %r15,%rax
+    jae .LwmBad
+    shl $5,%rax
+    lea (%r14,%rax),%rsi
+    cmpq $1,16(%rsi)
+    jne .LwmBad
+    shr $4,%edx
+    cmp %r15,%rdx
+    jae .LwmBad
+    shl $5,%rdx
+    lea (%r14,%rdx),%rdi
+    cmpq $1,16(%rdi)
+    jne .LwmBad
+    mov (%r13,%r11,8),%rcx
+    mov 8(%rsi),%rax
+    sub (%r13,%r9,8),%rax
+    jb .LwmBad
+    cmp %rcx,%rax
+    jb .LwmBad
+    mov 8(%rdi),%rax
+    sub (%r13,%r10,8),%rax
+    jb .LwmBad
+    cmp %rcx,%rax
+    jb .LwmBad
+    cmp %rcx,128(%rsp)
+    jb .LwmFuel
+    sub %rcx,128(%rsp)
+    mov $1,%eax
+    test %rcx,%rcx
+    jz .LwmStore
+    mov 0(%rsi),%rsi
+    add (%r13,%r9,8),%rsi
+    mov 0(%rdi),%rdi
+    add (%r13,%r10,8),%rdi
+    cld
+    repe cmpsb
+    mov $0,%eax
+    sete %al
+    jmp .LwmStore
 .LwmWrite64:
     mov %rax,(%rdi)
     jmp .LwmStep
