@@ -2019,3 +2019,29 @@ seletores em shards deve ser revisitada antes do limite de fonte de
 Permanecem `layout_freestanding_source`, `layout_process_cir`,
 `layout_validate_tokens`. Nenhum benchmark nem gate integral de
 bootstrap; otimização e reprodução independente seguem pendentes.
+
+
+## M10 — arena modular e CSR direto (2026-12-30)
+
+Implementados os seletores 255–257. O bloqueio de alocações de blocos
+não contíguas da etapa anterior foi resolvido: fonte e CIR usam uma
+arena nativa compartilhada de até 1137 blocos (128 MiB), com offsets
+validados antes de vincular ponteiros. O AILIG controla crescimento,
+partição, contagem e emissão CSR do grafo de chamadas de todo o módulo.
+O host C não repete mais a contagem/emissão por função. O caminho C
+portável permanece como referência; o aproveitamento do espaço comum
+pode admitir módulos antes rejeitados por capacidade fragmentada.
+
+Validados: 187 comparações CLI em 41 fontes; oráculos de arena e
+falhas do provedor, limite físico exato, composição de até 64 funções;
+169 seletores anteriores preservados; suíte binária e oráculos JSON/CIR.
+Evidência: `bootstrap/native-module-arena.txt`.
+
+Próximo passo: o seletor 254 ainda exige grants locais com base zero
+e scratch por função. Refatorar os endereços para intervalos modulares
+verificados ou estabelecer vistas dinâmicas checadas, permitindo
+compor o processamento em ordem de dependência sem callback C.
+Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
+Continuam os três imports C: `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
+gate integral de bootstrap; reprodução independente ainda pendente.

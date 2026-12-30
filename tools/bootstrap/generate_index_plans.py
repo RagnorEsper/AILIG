@@ -1651,6 +1651,106 @@ def borrowed_call_scan():
     return p
 
 
+def borrowed_arena_append():
+    # Region 0: active path prefix (184-byte descriptors). Region 1:
+    # retained byte owner. Inputs: path count, used rows, capacity.
+    p=Plan()
+    n,used,cap,base,count,start,tmp,at,prev,limit,need,bytes_,z,one,stride,res=range(16)
+    p.set(z,0);p.set(one,1);p.set(stride,184)
+    p.eq(n,z,"bad");p.set(tmp,64);p.lt(tmp,n,"bad")
+    p.rule(tmp,n,stride,111);p.count(at,0);p.ne(tmp,at,"bad")
+    p.set(limit,1137);p.lt(limit,cap,"bad");p.lt(cap,used,"bad")
+    p.set(tmp,117944);p.rule(bytes_,cap,tmp,111);p.count(at,1);p.ne(bytes_,at,"bad")
+    p.inc(base,n,-1);p.rule(base,base,stride,111)
+    p.inc(at,base,128);p.op(19,count,at,imm=0)
+    p.set(tmp,255);p.lt(count,tmp,"room");p.jmp("bad")
+    p.mark("room");p.inc(at,base,176);p.op(19,start,at,imm=0)
+    p.eq(count,z,"new");p.add(tmp,start,count);p.ne(tmp,used,"bad");p.jmp("previous")
+    p.mark("new");p.ne(start,z,"bad");p.mov(start,used)
+    p.mark("previous");p.eq(n,one,"first")
+    p.sub(prev,base,stride);p.inc(at,prev,128);p.op(19,tmp,at,imm=0)
+    p.eq(tmp,z,"bad");p.set(res,255);p.lt(res,tmp,"bad")
+    p.inc(at,prev,176);p.op(19,res,at,imm=0);p.add(tmp,tmp,res)
+    p.ne(tmp,start,"bad");p.jmp("grow")
+    p.mark("first");p.ne(start,z,"bad")
+    p.mark("grow");p.inc(need,used);p.lt(limit,need,"budget")
+    p.lt(cap,need,"resize");p.jmp("publish")
+    p.mark("resize");p.add(cap,cap,cap);p.eq(cap,z,"initial")
+    p.lt(limit,cap,"clamp");p.jmp("allocate")
+    p.mark("initial");p.set(cap,1);p.jmp("allocate")
+    p.mark("clamp");p.mov(cap,limit)
+    p.mark("allocate");p.set(tmp,117944);p.rule(bytes_,cap,tmp,111);p.op(16,a=bytes_,imm=1)
+    p.mark("publish");p.inc(at,base,176);p.op(22,a=at,b=start,imm=0)
+    p.inc(at,base,128);p.inc(count,count);p.op(22,a=at,b=count,imm=0);p.halt(need)
+    p.mark("budget");p.set(res,-1);p.halt(res)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_arena_partition():
+    # Validate all offsets before exposing any raw block pointers.
+    # Read-only paths and owner bytes, actual used row count.
+    p=Plan()
+    n,used,i,base,end,count,start,tmp,cap,z,one,stride,*_=range(16)
+    p.set(z,0);p.set(one,1);p.set(stride,184)
+    p.eq(n,z,"bad");p.set(tmp,64);p.lt(tmp,n,"bad")
+    p.rule(tmp,n,stride,111);p.count(cap,0);p.ne(tmp,cap,"bad")
+    p.set(tmp,1137);p.lt(tmp,used,"bad");p.set(tmp,117944)
+    p.rule(tmp,used,tmp,111);p.count(cap,1);p.ne(cap,tmp,"bad")
+    p.set(i,0);p.set(base,0);p.set(end,0)
+    p.mark("row");p.inc(tmp,base,128);p.op(19,count,tmp,imm=0)
+    p.eq(count,z,"bad");p.set(tmp,255);p.lt(tmp,count,"bad")
+    p.inc(tmp,base,176);p.op(19,start,tmp,imm=0);p.ne(start,end,"bad")
+    p.add(end,end,count);p.lt(used,end,"bad")
+    p.inc(i,i);p.add(base,base,stride);p.lt(i,n,"row")
+    p.ne(end,used,"bad");p.halt(one)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_module_calls():
+    # Count and emit complete module CSR. Grants: path descriptor prefix,
+    # used arena bytes, n+1 u32 offsets, exact edge region (empty on count).
+    # Both passes independently validate the partition and operation bounds.
+    p=Plan()
+    n,used,emit,f,pathbase,blockbase,remaining,opbase,num,total,pathops,out,tmp,kind,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.eq(n,z,"bad");p.set(tmp,64);p.lt(tmp,n,"bad")
+    p.lt(one,emit,"bad");p.set(tmp,184);p.rule(tmp,n,tmp,111);p.count(kind,0);p.ne(tmp,kind,"bad")
+    p.set(tmp,1137);p.lt(tmp,used,"bad");p.set(tmp,117944);p.rule(used,used,tmp,111)
+    p.count(tmp,1);p.ne(tmp,used,"bad");p.inc(tmp,n);p.count(kind,2);p.ne(tmp,kind,"bad")
+    p.count(tmp,3);p.eq(emit,one,"init");p.ne(tmp,z,"bad")
+    p.mark("init");p.set(f,0);p.set(pathbase,0);p.set(blockbase,0);p.set(total,0);p.set(out,0)
+    p.mark("function");p.eq(f,n,"finish")
+    p.eq(emit,z,"row");p.read(tmp,f,2);p.ne(tmp,out,"bad");p.jmp("bounds")
+    p.mark("row");p.write(f,out,2)
+    p.mark("bounds");p.inc(tmp,pathbase,176);p.op(19,kind,tmp,imm=0)
+    p.set(tmp,117944);p.rule(kind,kind,tmp,111);p.ne(kind,blockbase,"bad")
+    p.inc(tmp,pathbase,128);p.op(19,remaining,tmp,imm=0)
+    p.eq(remaining,z,"bad");p.set(tmp,255);p.lt(tmp,remaining,"bad");p.set(pathops,0)
+    p.mark("block");p.eq(remaining,z,"pathdone")
+    p.lt(blockbase,used,"inblock");p.jmp("bad")
+    p.mark("inblock");p.inc(tmp,blockbase,112976);p.op(19,num,tmp,imm=1)
+    p.set(tmp,256);p.lt(tmp,num,"bad");p.add(total,total,num);p.set(tmp,10000);p.lt(tmp,total,"bad")
+    p.add(pathops,pathops,num);p.set(tmp,510);p.lt(tmp,pathops,"bad")
+    p.inc(opbase,blockbase,336)
+    p.mark("operation");p.eq(num,z,"nextblock")
+    p.inc(tmp,opbase,392);p.op(19,kind,tmp,imm=1);p.set(tmp,12);p.ne(kind,tmp,"nextop")
+    p.inc(tmp,opbase,408);p.op(19,kind,tmp,imm=1);p.lt(kind,n,"edge");p.jmp("bad")
+    p.mark("edge");p.eq(emit,z,"count");p.count(tmp,3);p.lt(out,tmp,"write");p.jmp("bad")
+    p.mark("write");p.write(out,kind,3)
+    p.mark("count");p.inc(out,out)
+    p.mark("nextop");p.inc(opbase,opbase,440);p.inc(num,num,-1);p.jmp("operation")
+    p.mark("nextblock");p.inc(blockbase,blockbase,117944);p.inc(remaining,remaining,-1);p.jmp("block")
+    p.mark("pathdone");p.inc(tmp,pathbase,180);p.op(19,kind,tmp,imm=0);p.ne(kind,pathops,"bad")
+    p.inc(f,f);p.inc(pathbase,pathbase,184);p.jmp("function")
+    p.mark("finish");p.ne(blockbase,used,"bad");p.eq(emit,z,"lastrow")
+    p.read(tmp,n,2);p.ne(tmp,out,"bad");p.count(tmp,3);p.ne(tmp,out,"bad");p.jmp("done")
+    p.mark("lastrow");p.write(n,out,2)
+    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def borrowed_path_calls():
     # One bounded repetition traverses the complete, contiguous block grant.
     # n, function bound, verified operation count, emit. Region 0 is the
@@ -5322,6 +5422,9 @@ def main():
         ("borrowedloanmetadata",borrowed_loan_metadata()),
         ("borrowedloanrepeat",borrowed_loan_repeat()),
         ("borrowedpathprovenance",borrowed_path_provenance()),
+        ("borrowedarenaappend",borrowed_arena_append()),
+        ("borrowedarenapartition",borrowed_arena_partition()),
+        ("borrowedmodulecalls",borrowed_module_calls()),
         ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),

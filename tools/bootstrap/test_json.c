@@ -2509,6 +2509,120 @@ static int borrowed_path_topology_oracles(void) {
     return ok;
 }
 
+static void *arena_fail_resize(void *p,size_t old,size_t size) {
+    (void)p;(void)old;(void)size;
+    return NULL;
+}
+
+static int borrowed_module_arena_oracles(void) {
+    const unsigned extents[]={1,2,5,9,17,33};
+    enum { N=sizeof extents/sizeof *extents, MAX=512 };
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+N*sizeof(struct borrowed_path));
+    if (!mod) return 0;
+    mod->capacity=N;mod->count=1;
+    struct borrowed_path *p=&mod->paths[0];
+    const struct ailig_word_region_v1 grants[]={{p,sizeof(*p),1,1},{NULL,0,1,1}};
+    struct ailig_word_plan_v1 plan={.initial={1,0,0},.regions=grants,.region_count=2,
+        .fuel=128,.program_action=255,.step=ailig_graph_main};
+    struct ailig_native_result_v1 failed=ailig_word_machine_v5(&plan,2,arena_fail_resize,&mod->block_owner,1);
+    int ok=failed.status==3 && !mod->block_owner.base && !p->count && !p->block_start;
+    unsigned used=0,growth=0;
+    uint32_t offsets[N+1],expected_rows[N+1],edges[MAX],expected[MAX];
+    size_t m=0,actual=0;
+    for (unsigned f=0;ok && f<N;f++) {
+        mod->count=f+1;p=&mod->paths[f];expected_rows[f]=(uint32_t)m;
+        for (unsigned j=0;ok && j<extents[f];j++) {
+            uint64_t generation=mod->block_owner.generation;
+            struct borrowed_block *b=borrowed_add_block(mod,p);
+            if (!b) {ok=0;break;}
+            growth+=generation!=mod->block_owner.generation;
+            ok=!p->blocks && p->block_start==used-j && p->count==j+1 &&
+                mod->block_used==used+1 && !b->m.count && !b->name[0];
+            b->m.ret=used+1;b->m.count=(f+j)%5;p->operation_count+=b->m.count;
+            for (unsigned k=0;k<b->m.count;k++) {
+                b->m.ops[k].kind=(f+j+k)%3 ? M4_CALL : M4_ADD;
+                b->m.ops[k].callee_index=(f+2*j+k)%N;
+                if (b->m.ops[k].kind==M4_CALL) expected[m++]=b->m.ops[k].callee_index;
+            }
+            used++;
+            if (f==0 && j==0 && ok) {
+                struct ailig_region_v1 before=mod->block_owner;
+                plan.initial[1]=1;plan.initial[2]=1;
+                failed=ailig_word_machine_v5(&plan,2,arena_fail_resize,&mod->block_owner,1);
+                ok=failed.status==3 && !memcmp(&before,&mod->block_owner,sizeof before) &&
+                    p->count==1 && !p->block_start && b->m.ret==1;
+            }
+            for (unsigned t=0;t<=f;t++) if (mod->paths[t].blocks) ok=0;
+        }
+    }
+    expected_rows[N]=(uint32_t)m;
+    if (ok) {
+        mod->paths[1].block_start++;
+        ok=!borrowed_bind_arena(mod) && !mod->paths[0].blocks &&
+            !borrowed_module_call_edges(mod,offsets,NULL,0,0,&actual);
+        mod->paths[1].block_start--;
+    }
+    if (ok) ok=borrowed_bind_arena(mod) && growth>=6 && !borrowed_add_block(mod,&mod->paths[N-1]);
+    for (unsigned f=0;ok && f<N;f++) for (unsigned j=0;j<extents[f];j++)
+        if (mod->paths[f].blocks[j].m.ret!=mod->paths[f].block_start+j+1) ok=0;
+    if (ok) ok=borrowed_module_call_edges(mod,offsets,NULL,0,0,&actual) && actual==m &&
+        !memcmp(offsets,expected_rows,sizeof offsets) &&
+        borrowed_module_call_edges(mod,offsets,edges,m,1,&actual) && actual==m &&
+        !memcmp(edges,expected,m*sizeof(*edges));
+    for (unsigned f=0;ok && f<N;f++) {
+        size_t count=0;uint32_t old[MAX];
+        ok=borrowed_path_call_edges(&mod->paths[f],N,old,offsets[f+1]-offsets[f],1,&count) &&
+            count==offsets[f+1]-offsets[f] && !memcmp(old,edges+offsets[f],count*sizeof(*old));
+    }
+    if (ok) {
+        offsets[1]++;
+        ok=!borrowed_module_call_edges(mod,offsets,edges,m,1,&actual);offsets[1]--;
+        ok=ok && !borrowed_module_call_edges(mod,offsets,edges,m-1,1,&actual) &&
+            !borrowed_module_call_edges(mod,offsets,edges,m+1,1,&actual);
+        mod->paths[N-1].operation_count++;
+        ok=ok && !borrowed_module_call_edges(mod,offsets,NULL,0,0,&actual);
+        mod->paths[N-1].operation_count--;
+        p=&mod->paths[0];p->blocks[0].m.count=1;p->blocks[0].m.ops[0].kind=M4_CALL;
+        p->blocks[0].m.ops[0].callee_index=N;
+        ok=ok && !borrowed_module_call_edges(mod,offsets,NULL,0,0,&actual);
+    }
+    if (ailig_region_resize_v1(&mod->block_owner,0,0,ailig_temp_resize)) ok=0;
+    free(mod);
+    if (ok) printf("PASS: module arena %u functions, %u blocks, %u growths, %zu CSR edges, partition/provider failures\n",N,used,growth,m);
+    return ok;
+}
+
+static int borrowed_module_arena_limits(void) {
+    enum { N=5, LIMIT=PATH_STORAGE_BUDGET/sizeof(struct borrowed_block) };
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+N*sizeof(struct borrowed_path));
+    if (!mod) return 0;
+    mod->capacity=N;
+    int ok=1;
+    for (unsigned f=0;ok && f<N;f++) {
+        mod->count=f+1;
+        struct borrowed_path *p=&mod->paths[f];
+        unsigned target=f<N-1?PATH_FRAME_BLOCKS:LIMIT-(N-1)*PATH_FRAME_BLOCKS;
+        for (unsigned j=0;ok && j<target;j++) {
+            struct borrowed_block *b=borrowed_add_block(mod,p);
+            if (!b) {ok=0;break;}
+            b->m.ret=mod->block_used;
+        }
+        struct ailig_region_v1 before=mod->block_owner;
+        ok=ok && !borrowed_add_block(mod,p) && p->count==target &&
+            !memcmp(&before,&mod->block_owner,sizeof before) && mod->oom==(f==N-1);
+    }
+    if (ok) ok=mod->block_used==LIMIT && mod->block_owner.bytes==LIMIT*sizeof(struct borrowed_block) &&
+        borrowed_bind_arena(mod);
+    for (unsigned f=0;ok && f<N;f++) {
+        const struct borrowed_path *p=&mod->paths[f];
+        for (unsigned j=0;j<p->count;j++) if (p->blocks[j].m.ret!=p->block_start+j+1) ok=0;
+    }
+    if (ailig_region_resize_v1(&mod->block_owner,0,0,ailig_temp_resize)) ok=0;
+    free(mod);
+    if (ok) printf("PASS: arena exact %u-row storage budget, 255-row function limits and rejected growth\n",LIMIT);
+    return ok;
+}
+
 static int borrowed_repeat_oracles(void) {
     enum { N=5, CAP=30 };
     struct borrowed_path p={.count=N};
@@ -2621,7 +2735,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
+    if (!memory_decode_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP

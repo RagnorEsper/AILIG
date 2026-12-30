@@ -171,6 +171,9 @@ SELECTORS = {
     252: "loanedgedirect",
     253: "borrowedloanrepeat",
     254: "borrowedpathprovenance",
+    255: "borrowedarenaappend",
+    256: "borrowedarenapartition",
+    257: "borrowedmodulecalls",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
