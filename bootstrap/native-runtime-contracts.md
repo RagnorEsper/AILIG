@@ -1519,3 +1519,39 @@ e transições de criação/publicação/revogação/liberação), além dos
 efeitos materiais restantes de documentos e emissão. Gate integral
 de dois runs e reprodução independente continuam requisitos de
 fechamento do M10.
+
+## M10 — ciclo de vida do layout escalar e assinaturas
+
+Seletores 218–221: indexação, criação das linhas e projeção dos
+metadados em uma execução V6, com três donos de byte explícitos;
+liberação coletiva dos donos do layout (incluindo eventos); cálculo,
+crescimento quando necessário e preenchimento dos eventos em uma
+execução V5 com reaproveitamento do dono; reconhecimento de assinatura
+e materialização exata de parâmetros em uma execução V5, com limpeza
+automática do descritor privado. O host apenas vincula os offsets às
+views de ponteiros e publica os registros aceitos. O caminho portátil
+de cópia permanece independente. Não houve troca nominal das três
+dependências por wrappers.
+
+O plano V6 devolve inclusive donos parcialmente alocados quando o
+provider falha, e o plano de liberação os consome sem publicar views
+inválidas. Os testes verificam igualdade byte a byte com os planos
+23/39/40, reaproveitamento da região de eventos e igualdade das
+assinaturas (incluindo falhas nos providers). Nenhum ponteiro entra
+nos registradores AILIG.
+
+Decodeplans: 882.016 bytes (abaixo de 1 MiB). 132 seletores anteriores,
+15.054 PCs e 504 rotas verificados. Stage1 isolado: dez módulos
+aceitos, ciclo rejeitado. M4/M9 idênticos; runtime, composição,
+512 oráculos de layouts, 256 de eventos, 192 de assinaturas e falhas
+de alocação passaram. 165 comparações CLI, 96 mutações de fonte,
+37 rejeições semânticas reassinadas e 640 CIR malformados passaram.
+Evidência: `bootstrap/native-token-layout.txt`.
+Sem benchmarks.
+
+Continuam `layout_freestanding_source`, `layout_process_cir`
+e `layout_validate_tokens` na ligação sem scopes.c. O restante
+envolve o ciclo de vida dos registros de funções/blocos/escopos e os
+efeitos materiais da validação de corpos e publicação de documentos.
+O gate integral de dois runs e a reprodução independente ainda são
+requisitos do fechamento do M10.

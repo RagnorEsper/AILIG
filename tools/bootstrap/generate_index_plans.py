@@ -165,6 +165,142 @@ def insertion():
     return p
 
 
+def token_layout_owned():
+    # One V6 transaction: raw records/source -> three retained byte
+    # owners (index, rows, metadata). The summary is one caller word.
+    # No raw pointer or owner address becomes a register.
+    p=Plan()
+    n,size,i,extent,line,event,offset,length,prevline,prevend,rowstart,lines,tmp,other,z,bodybytes=range(16)
+    p.set(z,0);p.set(i,0);p.set(prevline,0);p.set(prevend,0);p.set(rowstart,0);p.set(lines,0);p.set(bodybytes,0)
+    p.eq(n,z,"protocol");p.lt(size,n,"protocol");p.set(tmp,1048577);p.lt(size,tmp,"extent");p.jmp("protocol")
+    p.mark("extent");p.set(tmp,16);p.rule(extent,n,tmp,111);p.count(tmp,0);p.ne(tmp,extent,"protocol")
+    p.count(tmp,1);p.ne(tmp,size,"protocol")
+    for region in (2,3,4):
+        p.count(tmp,region);p.ne(tmp,z,"protocol")
+    p.count(tmp,5);p.set(other,1);p.ne(tmp,other,"protocol")
+    p.op(16,a=extent,imm=2)
+    p.mark("token");p.op(19,line,i,imm=0);p.inc(tmp,i,4);p.op(19,event,tmp,imm=0)
+    p.inc(tmp,tmp,4);p.op(19,offset,tmp,imm=0);p.inc(tmp,tmp,4);p.op(19,length,tmp,imm=0)
+    p.rule(tmp,offset,length,24);p.rule(other,size,event,24);p.rule(tmp,tmp,other,599)
+    p.set(other,-1);p.eq(tmp,other,"protocol");p.mov(n,tmp)
+    p.rule(tmp,line,offset,24);p.rule(other,prevline,prevend,24);p.rule(tmp,tmp,other,607);p.eq(tmp,z,"protocol")
+    p.mov(prevend,n);p.eq(line,prevline,"store")
+    p.eq(i,z,"newrow");p.inc(tmp,rowstart,12);p.shr(other,i,2);p.op(22,a=tmp,b=other,imm=2)
+    p.mark("newrow");p.mov(rowstart,i);p.inc(lines,lines)
+    p.mark("store");p.mov(prevline,line);p.op(22,a=i,b=event,imm=2)
+    p.inc(tmp,i,4);p.op(22,a=tmp,b=length,imm=2);p.inc(tmp,tmp,4);p.op(22,a=tmp,b=offset,imm=2)
+    p.set(tmp,80);p.lt(i,tmp,"advance");p.add(bodybytes,bodybytes,length)
+    p.mark("advance");p.inc(i,i,16);p.ne(i,extent,"token")
+    p.inc(tmp,rowstart,12);p.shr(other,i,2);p.op(22,a=tmp,b=other,imm=2);p.write(z,bodybytes,5)
+    # Same register file, now byte offsets. Exact protocol prologue
+    # rules and line linkage are shared with selector 39.
+    total,_size,start,row,open_,fn,block,zero,one,two,three,stop,count,pos,tmp,flags=range(16)
+    p.mov(total,extent);p.mov(start,lines);p.set(zero,0);p.set(one,1);p.set(two,2);p.set(three,3)
+    p.lt(start,three,"invalid");p.inc(_size,start,-3) # body row count
+    p.set(tmp,16);p.rule(tmp,_size,tmp,111);p.op(16,a=tmp,imm=3)
+    for at,expected in ((12,4),(28,12),(60,20)):
+        p.set(pos,at);p.op(19,tmp,pos,imm=2);p.set(flags,expected);p.ne(tmp,flags,"invalid")
+    for at,ev,n,kind in ((0,7,9,1),(16,1,6,2),(48,1,7,3),(64,1,4,4)):
+        p.set(pos,at);p.op(19,tmp,pos,imm=2);p.set(flags,ev);p.ne(tmp,flags,"invalid")
+        p.inc(pos,pos,4);p.op(19,tmp,pos,imm=2);p.set(flags,n);p.ne(tmp,flags,"invalid")
+        p.inc(pos,pos,4);p.op(19,pos,pos,imm=2);p.set(tmp,min(n,8));p.prefix(flags,pos,tmp,1)
+        p.set(tmp,n);p.rule(flags,flags,tmp,38);p.set(tmp,kind);p.ne(flags,tmp,"invalid")
+        if kind==1:
+            p.inc(pos,pos,8);p.read(tmp,pos,1);p.set(flags,ord("3"));p.ne(tmp,flags,"invalid")
+    p.set(pos,32);p.op(19,tmp,pos,imm=2);p.ne(tmp,one,"invalid")
+    p.set(start,80);p.set(row,0);p.set(open_,0);p.set(fn,0);p.set(block,0)
+    p.mark("row");p.eq(row,_size,"rowdone")
+    p.inc(pos,start,12);p.op(19,stop,pos,imm=2);p.add(stop,stop,stop);p.add(stop,stop,stop)
+    p.lt(total,stop,"invalid");p.lt(start,stop,"rowextent");p.jmp("invalid")
+    p.mark("rowextent");p.sub(count,stop,start);p.mask(tmp,count,15);p.ne(tmp,zero,"invalid");p.shr(count,count,4)
+    p.set(tmp,16);p.rule(pos,row,tmp,111);p.shr(tmp,start,4);p.op(22,a=pos,b=tmp,imm=3)
+    p.inc(pos,pos,8);p.op(22,a=pos,b=count,imm=3);p.inc(pos,pos,4)
+    p.set(flags,0);p.op(19,tmp,start,imm=2);p.ne(tmp,one,"link")
+    p.inc(tmp,start,4);p.op(19,tmp,tmp,imm=2);p.eq(tmp,three,"keyword")
+    p.set(flags,5);p.ne(tmp,flags,"ordinary")
+    p.mark("keyword");p.inc(flags,start,8);p.op(19,flags,flags,imm=2);p.prefix(flags,flags,tmp,1)
+    p.rule(flags,flags,tmp,38);p.set(tmp,5);p.ne(flags,tmp,"block")
+    p.ne(count,one,"ordinary");p.set(flags,1);p.jmp("link")
+    p.mark("block");p.set(tmp,6);p.ne(flags,tmp,"ordinary");p.set(flags,2);p.jmp("link")
+    p.mark("ordinary");p.set(flags,0)
+    p.mark("link");p.rule(flags,flags,open_,615);p.eq(flags,zero,"rowadvance");p.eq(flags,one,"begin");p.eq(flags,two,"close")
+    p.ne(flags,three,"invalid");p.eq(block,fn,"nextblock");p.op(22,a=block,b=row,imm=3)
+    p.mark("nextblock");p.mov(block,pos);p.jmp("rowadvance")
+    p.mark("begin");p.mov(fn,pos);p.mov(block,pos);p.set(open_,1);p.jmp("rowadvance")
+    p.mark("close");p.op(22,a=fn,b=row,imm=3);p.op(22,a=block,b=row,imm=3);p.set(open_,0)
+    p.mark("rowadvance");p.mov(start,stop);p.inc(row,row);p.jmp("row")
+    p.mark("rowdone");p.ne(start,total,"invalid");p.inc(open_,open_)
+    p.read(tmp,zero,5);p.rule(tmp,tmp,open_,24);p.write(zero,tmp,5)
+    p.set(tmp,24);p.rule(tmp,_size,tmp,111);p.op(16,a=tmp,imm=4)
+    # Metadata directly from the same owners (selector 40 semantics).
+    rows,row,rp,mp,start,count,next_,flags,word,pos,n,event,tmp,j,z,one=range(16)
+    p.mov(rows,_size);p.set(z,0);p.set(one,1);p.set(row,0);p.set(rp,0);p.set(mp,0)
+    p.mark("meta");p.eq(row,rows,"success")
+    p.op(19,start,rp,imm=3);p.inc(tmp,rp,8);p.op(19,count,tmp,imm=3);p.inc(tmp,tmp,4);p.op(19,next_,tmp,imm=3)
+    p.eq(count,z,"protocol");p.lt(next_,rows,"metarow");p.jmp("protocol")
+    p.mark("metarow");p.rule(tmp,start,count,24);p.set(j,8);p.op(23,a=mp,b=tmp,c=j,imm=4)
+    p.set(tmp,16);p.rule(pos,start,tmp,111);p.op(19,event,pos,imm=2)
+    p.inc(tmp,pos,4);p.op(19,n,tmp,imm=2);p.inc(tmp,tmp,4);p.op(19,pos,tmp,imm=2)
+    p.set(flags,0);p.set(word,0);p.ne(event,one,"second");p.eq(n,z,"second");p.set(j,0)
+    p.mark("scan");p.add(tmp,pos,j);p.read(tmp,tmp,1);p.eq(tmp,z,"second")
+    p.inc(j,j);p.lt(j,n,"scan");p.set(flags,1)
+    p.set(tmp,8);p.lt(tmp,n,"second");p.prefix(word,pos,n,1);p.rule(tmp,word,n,47);p.set(j,2);p.ne(tmp,j,"second");p.inc(flags,flags,2)
+    p.mark("second");p.eq(count,one,"metawrite");p.inc(pos,start);p.set(tmp,16);p.rule(pos,pos,tmp,111)
+    p.op(19,event,pos,imm=2);p.ne(event,one,"metawrite")
+    p.inc(tmp,pos,4);p.op(19,n,tmp,imm=2);p.set(j,5);p.ne(n,j,"metawrite")
+    p.inc(tmp,tmp,4);p.op(19,pos,tmp,imm=2);p.prefix(tmp,pos,n,1);p.rule(tmp,tmp,n,47);p.set(j,4);p.ne(tmp,j,"metawrite");p.inc(flags,flags,4)
+    p.mark("metawrite");p.inc(tmp,mp,8);p.rule(j,next_,flags,24)
+    p.set(n,8);p.op(23,a=tmp,b=j,c=n,imm=4);p.inc(tmp,tmp,8);p.op(23,a=tmp,b=word,c=n,imm=4)
+    p.inc(mp,mp,24);p.inc(rp,rp,16);p.inc(row,row);p.jmp("meta")
+    p.mark("success");p.set(z,1);p.halt(z)
+    p.mark("invalid");p.set(z,0);p.halt(z)
+    p.mark("protocol");p.set(z,2);p.halt(z)
+    return p
+
+
+def token_layout_release():
+    # Four retained owners: index, rows, metadata, event workspace.
+    p=Plan();p.set(0,0)
+    for region in range(4):p.op(16,a=0,imm=region)
+    p.set(0,1);p.halt(0)
+    return p
+
+
+def token_event_owned():
+    # Size, grow (only if needed), fill into a single retained owner.
+    # Return exactly the selector 41 count/return-kind word.
+    p=Plan()
+    start,stop,used,index,total,count,base,words,flags,word,n,next_,tmp,z,one,invalid=range(16)
+    p.set(z,0);p.set(one,1);p.set(invalid,-1)
+    p.inc(tmp,start);p.lt(tmp,stop,"range");p.jmp("bad")
+    p.mark("range");p.lt(stop,used,"init");p.jmp("bad")
+    p.mark("init");p.sub(total,stop,start);p.set(index,0);p.set(count,0)
+    p.mark("size");p.add(base,start,index);p.times3(base,base,tmp)
+    p.read(words,base,0);p.shr(n,words,32);p.eq(n,z,"bad")
+    p.inc(tmp,base);p.read(flags,tmp,0);p.shr(flags,flags,32);p.mask(flags,flags,1);p.eq(flags,z,"bad")
+    p.inc(tmp,tmp);p.read(word,tmp,0)
+    p.rule(tmp,index,total,24);p.op(9,next_,tmp,n,word,48)
+    p.eq(next_,invalid,"bad");p.eq(next_,z,"ret")
+    p.inc(tmp,invalid,-1);p.eq(next_,tmp,"edge")
+    p.inc(tmp,index);p.ne(next_,tmp,"bad");p.lt(next_,total,"more");p.jmp("bad")
+    p.mark("more");p.add(count,count,n);p.inc(count,count);p.mov(index,next_);p.jmp("size")
+    p.mark("ret");p.inc(tmp,index);p.ne(tmp,total,"bad");p.add(count,count,n);p.inc(count,count,2);p.set(flags,2);p.jmp("reserve")
+    p.mark("edge");p.inc(tmp,index);p.ne(tmp,total,"bad");p.set(flags,1);p.inc(stop,stop,-1)
+    p.mark("reserve");p.eq(count,z,"bad");p.set(tmp,2097154);p.lt(tmp,count,"bad")
+    p.set(tmp,16);p.rule(tmp,count,tmp,111);p.count(base,1);p.lt(base,tmp,"grow");p.jmp("fill")
+    p.mark("grow");p.op(16,a=tmp,imm=1)
+    p.mark("fill");p.set(index,0);p.set(total,0);p.set(invalid,-1);p.mask(invalid,invalid,0xffffffff)
+    p.mark("row");p.eq(start,stop,"finish")
+    p.times3(base,start,tmp);p.read(words,base,0);p.mask(word,words,0xffffffff);p.shr(n,words,32)
+    p.mark("token");p.eq(n,z,"separator");p.op(22,a=total,b=word,imm=1);p.inc(total,total,16);p.inc(index,index);p.inc(word,word);p.inc(n,n,-1);p.jmp("token")
+    p.mark("separator");p.op(22,a=total,b=invalid,imm=1);p.inc(total,total,16);p.inc(index,index);p.inc(start,start);p.jmp("row")
+    p.mark("finish");p.eq(flags,one,"patch");p.inc(tmp,invalid,-2);p.op(22,a=total,b=tmp,imm=1);p.inc(index,index)
+    p.mark("patch");p.ne(index,count,"bad");p.set(tmp,16);p.inc(base,invalid,-1);p.op(22,a=tmp,b=base,imm=1)
+    p.rule(tmp,count,flags,24);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def rows():
     # Inputs record count, line count. Index of token records (u32),
     # source bytes, zeroed 4-word row records. Return 1 closed/2 open,
@@ -319,7 +455,7 @@ def schedule():
     p.mark("publish");p.op(18,a=used,imm=1)
     return p
 
-def signature_plan():
+def signature_plan(full=False):
     # Inputs token count, block flag, remaining parameter limit, name
     # record byte offset (r13). Regions: raw records, source, descriptors.
     p=Plan()
@@ -330,7 +466,10 @@ def signature_plan():
     p.inc(tmp,other,12);p.op(19,n,tmp,imm=0);p.eq(n,z,"bad");p.set(tmp,96);p.lt(tmp,n,"bad")
     p.mov(tmp,count);p.lt(limit,tmp,"limited");p.jmp("allocate")
     p.mark("limited");p.mov(tmp,limit)
-    p.mark("allocate");p.add(tmp,tmp,tmp);p.inc(tmp,tmp,2);p.op(16,a=tmp,imm=2)
+    p.mark("allocate");p.add(tmp,tmp,tmp);p.inc(tmp,tmp,2)
+    if full:
+        p.set(word,8);p.rule(tmp,tmp,word,111)
+    p.op(16,a=tmp,imm=2)
     for _ in range(4): p.add(count,count,count)
     p.mark("token");p.eq(i,count,"end")
     p.inc(tmp,i,4);p.op(19,ev,tmp,imm=0)
@@ -360,8 +499,15 @@ def signature_plan():
     p.mark("step");p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
     p.mask(tmp,state,15);p.set(word,8);p.ne(tmp,word,"next")
     p.eq(prev,z,"bad");p.lt(used,limit,"record");p.jmp("bad")
-    p.mark("record");p.add(tmp,used,used);p.inc(tmp,tmp,2);p.shr(word,state,8);p.write(tmp,word,2)
-    p.inc(tmp,tmp);p.inc(word,prev,-1);p.shr(word,word,4);p.write(tmp,word,2);p.inc(used,used)
+    p.mark("record")
+    if full:
+        p.set(tmp,16);p.rule(tmp,used,tmp,111);p.inc(tmp,tmp,16);p.shr(word,state,8)
+        p.set(ev,8);p.op(23,a=tmp,b=word,c=ev,imm=2)
+        p.inc(tmp,tmp,8);p.inc(word,prev,-1);p.shr(word,word,4);p.op(23,a=tmp,b=word,c=ev,imm=2)
+    else:
+        p.add(tmp,used,used);p.inc(tmp,tmp,2);p.shr(word,state,8);p.write(tmp,word,2)
+        p.inc(tmp,tmp);p.inc(word,prev,-1);p.shr(word,word,4);p.write(tmp,word,2)
+    p.inc(used,used)
     p.mark("next");p.set(tmp,2);p.ne(other,tmp,"advance");p.lt(j,n,"more_digit")
     p.mark("advance");p.inc(i,i,16);p.jmp("token")
     p.mark("more_digit");p.set(ev,8);p.jmp("digit")
@@ -369,8 +515,29 @@ def signature_plan():
     p.set(ev,4);p.set(word,15917);p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
     p.set(ev,1);p.set(word,1819242338);p.op(9,state,ev,state,word,50);p.eq(state,bad,"bad")
     p.mark("eof");p.set(ev,5);p.op(9,state,ev,state,z,50);p.eq(state,bad,"bad")
-    p.write(z,state,2);p.set(tmp,1);p.write(tmp,used,2);p.op(18,a=tmp,imm=2)
-    p.mark("bad");p.halt(z)
+    if full:
+        # Materialize the exact parameter owner, retaining only the
+        # accepted result type as the scalar. The descriptor owner is
+        # private and automatically cleaned by V5.
+        p.mov(bad,state);p.mov(count,used)
+        count,i,slot,cursor,type_,idx,pos,n,word,width,tmp,remain,z,one,limit,result=range(16)
+        p.set(z,0);p.set(i,0);p.set(slot,0);p.set(limit,96);p.eq(count,z,"materialized")
+        p.set(tmp,112);p.rule(tmp,count,tmp,111);p.op(16,a=tmp,imm=3)
+        p.mark("item");p.eq(i,count,"materialized")
+        p.set(tmp,16);p.rule(tmp,i,tmp,111);p.inc(tmp,tmp,16);p.set(width,8)
+        p.prefix(type_,tmp,width,2);p.inc(tmp,tmp,8);p.prefix(idx,tmp,width,2)
+        p.set(tmp,16);p.rule(idx,idx,tmp,111)
+        p.inc(tmp,idx,8);p.op(19,pos,tmp,imm=0);p.inc(tmp,idx,12);p.op(19,n,tmp,imm=0)
+        p.eq(n,z,"bad");p.lt(limit,n,"bad");p.count(tmp,1);p.add(word,pos,n);p.lt(tmp,word,"bad")
+        p.op(23,a=slot,b=type_,c=width,imm=3);p.inc(cursor,slot,8);p.op(22,a=cursor,b=n,imm=3)
+        p.inc(cursor,cursor,4);p.op(24,a=pos,b=cursor,c=n,imm=0x31)
+        p.inc(slot,slot,112);p.inc(i,i);p.jmp("item")
+        p.mark("materialized");p.inc(result,result);p.halt(result)
+    else:
+        p.write(z,state,2);p.set(tmp,1);p.write(tmp,used,2);p.op(18,a=tmp,imm=2)
+    p.mark("bad")
+    if full:p.set(z,0)
+    p.halt(z)
     return p
 
 
@@ -4338,9 +4505,13 @@ def main():
         ("paramplan",parameter_plan()),
         ("payloadplan",payload_plan()),
         ("rowplan",rows()),
+        ("tokenlayoutowned",token_layout_owned()),
+        ("tokenlayoutrelease",token_layout_release()),
+        ("tokeneventowned",token_event_owned()),
         ("scheduleplan",schedule()),
         ("scopeplan",symbols()),
         ("signatureplan",signature_plan()),
+        ("tokensignatureowned",signature_plan(True)),
         ("sourcedelimiterplan",source_delimiter_plan()),
         ("sourceedgeplan",source_edge_plan()),
         ("sourcefindplan",source_find_plan()),

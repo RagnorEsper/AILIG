@@ -519,6 +519,50 @@ static int row_materialization(void) {
         struct ailig_region_v1 out={0};
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
         if (got.status || got.value!=open+1 || memcmp(rows,expected,16*count)) return 92;
+        /* The integrated plan must preserve every byte of the previous
+           three-stage index/row/metadata contract, using only its owners. */
+        uint8_t raw[1+128*16];uint32_t line=1,end=0,bodybytes=0;
+        for(unsigned k=0;k<i;k++){
+            if(k==end){if(k)line++;end=index[4*k+3]/4;}
+            put_word(raw+1+16*k,line);put_word(raw+5+16*k,index[4*k]);
+            put_word(raw+9+16*k,index[4*k+2]);put_word(raw+13+16*k,index[4*k+1]);
+            if(k>=5)bodybytes+=index[4*k+1];
+        }
+        uint64_t meta[3*64]={0},summary=0;
+        const struct ailig_word_region_v1 meta_grants[]={{index,4*i,4,0},{src,offset,1,0},
+            {rows,4*count,4,0},{meta,3*count,8,1},{NULL,0,4,1}};
+        struct ailig_word_plan_v1 meta_plan={.initial={count},.regions=meta_grants,.region_count=5,
+            .fuel=8192,.program_action=40,.step=token_step};
+        got=ailig_word_machine_v3(&meta_plan,16,resize_provider,&out,4);
+        if(got.status || got.value!=1)return 285;
+        const struct ailig_word_region_v1 owned_grants[]={{raw+1,16*i,1,0},{src,offset,1,0},
+            {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{&summary,1,8,1}};
+        struct ailig_word_plan_v1 owned_plan={.initial={i,offset},.regions=owned_grants,.region_count=6,
+            .fuel=512+240*i+8*offset,.program_action=218,.step=token_step};
+        struct ailig_region_v1 owners[6]={0};
+        reset_provider(0);got=ailig_word_machine_v6(&owned_plan,28,resize_provider,owners);
+        if(got.status || got.value!=1 || summary!=((uint64_t)(open+1)<<32|bodybytes) ||
+            owners[2].bytes!=16*i || owners[3].bytes!=16*count || owners[4].bytes!=24*count ||
+            memcmp(owners[2].base,index,16*i) ||
+            (count && (memcmp(owners[3].base,rows,16*count)||memcmp(owners[4].base,meta,24*count)))) {
+            fprintf(stderr,"owned token projection trial %u status %llu value %llu summary %llx expected %llx\n",
+                trial,(unsigned long long)got.status,(unsigned long long)got.value,(unsigned long long)summary,
+                (unsigned long long)((uint64_t)(open+1)<<32|bodybytes));return 286;
+        }
+        const struct ailig_word_region_v1 release_grants[]={{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
+        const struct ailig_word_plan_v1 release_plan={.regions=release_grants,.region_count=4,.fuel=16,
+            .program_action=219,.step=token_step};
+        struct ailig_region_v1 release[4]={owners[2],owners[3],owners[4],{0}};
+        got=ailig_word_machine_v6(&release_plan,15,resize_provider,release);
+        if(got.status || got.value!=1 || active)return 287;
+        if(count && trial<16)for(unsigned failure=1;failure<=3;failure++){
+            memset(owners,0,sizeof owners);reset_provider(failure);
+            got=ailig_word_machine_v6(&owned_plan,28,resize_provider,owners);
+            if(got.status!=3 || active!=failure-1)return 288;
+            release[0]=owners[2];release[1]=owners[3];release[2]=owners[4];release[3]=(struct ailig_region_v1){0};
+            got=ailig_word_machine_v6(&release_plan,15,resize_provider,release);
+            if(got.status || got.value!=1 || active)return 289;
+        }
         /* Mutate each exact header token byte; header errors must not
            write body metadata. Module name is deliberately unconstrained. */
         unsigned header[]={0,1,3,4},h=header[trial%4];
@@ -597,6 +641,16 @@ static int semantic_events(void) {
         got=ailig_word_machine_v3(&f,4,resize_provider,&out,2);
         if (got.status || got.value!=n) return 103;
         for (unsigned i=0;i<n;i++) if (output[4*i]!=expected[i]) return 104;
+        const struct ailig_word_region_v1 retained[]={{meta,60,8,0},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 combined=p;combined.regions=retained;combined.program_action=220;
+        struct ailig_region_v1 events={0};reset_provider(0);
+        got=ailig_word_machine_v5(&combined,2,resize_provider,&events,1);
+        if(got.status || got.value!=((uint64_t)(returns+1)<<32|n) || events.bytes!=16*n)return 290;
+        for(unsigned i=0;i<n;i++)if(((uint32_t*)events.base)[4*i]!=expected[i])return 291;
+        void *base=events.base;unsigned before=allocations;
+        got=ailig_word_machine_v5(&combined,2,resize_provider,&events,1);
+        if(got.status || got.value!=((uint64_t)(returns+1)<<32|n) || events.base!=base || allocations!=before)return 292;
+        if(ailig_region_resize_v1(&events,0,0,resize_provider)||active)return 293;
         /* NUL/event validity, premature terminator, malformed width. */
         meta[3*(start+trial%rows)+1]=0;
         got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
@@ -690,6 +744,24 @@ static int signature_plans(void) {
             memcmp(params.base,expected,sizeof expected) || active!=2 ||
             ailig_region_resize_v1(&params,0,0,resize_provider) ||
             ailig_region_resize_v1(&desc,0,0,resize_provider) || active) return 108;
+        const struct ailig_word_region_v1 combined_grants[]={{raw,count*16,1,0},{source,used,1,0},
+            {NULL,0,1,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 combined=p;combined.regions=combined_grants;combined.region_count=4;combined.program_action=221;
+        params=(struct ailig_region_v1){0};reset_provider(0);
+        got=ailig_word_machine_v5(&combined,12,resize_provider,&params,3);
+        if(got.status || got.value!=4 || params.bytes!=sizeof expected || memcmp(params.base,expected,sizeof expected) ||
+            active!=1 || ailig_region_resize_v1(&params,0,0,resize_provider) || active)return 294;
+        combined.initial[2]=1;params=(struct ailig_region_v1){0};reset_provider(0);
+        got=ailig_word_machine_v5(&combined,12,resize_provider,&params,3);
+        if(got.status || got.value || params.base || active)return 295;
+        if(len==1){
+            combined.initial[2]=2;
+            for(unsigned failure=1;failure<=2;failure++){
+                params=(struct ailig_region_v1){0};reset_provider(failure);
+                got=ailig_word_machine_v5(&combined,12,resize_provider,&params,3);
+                if(got.status!=3 || params.base || active)return 296;
+            }
+        }
         desc=(struct ailig_region_v1){0};p.initial[2]=1;reset_provider(0);
         got=ailig_word_machine_v3(&p,4,resize_provider,&desc,2);
         if (got.status || got.value || !empty_owner(&desc) || active) return 109;
@@ -2437,6 +2509,6 @@ int main(int argc,char **argv) {
     if (!status) status=document_control_oracles();
     if (!status) status=graphs();
     if (status) fprintf(stderr,"word machine/graph test %d failed\n",status);
-    else puts("PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, 756 document transitions and eight freestanding programs, grants, 1500 independent graph cases and long chain");
+    else puts("PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link and integrated retained-owner oracles, 96 dense-slot oracles, 256 retained-event/512 schedule oracles, 192 combined signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, 756 document transitions and eight freestanding programs, grants, 1500 independent graph cases and long chain");
     return status;
 }

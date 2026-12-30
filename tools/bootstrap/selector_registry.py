@@ -134,6 +134,10 @@ SELECTORS = {
     215: "borrowededgerows",
     216: "borrowedtermrows",
     217: "memoryasmarguments",
+    218: "tokenlayoutowned",
+    219: "tokenlayoutrelease",
+    220: "tokeneventowned",
+    221: "tokensignatureowned",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")

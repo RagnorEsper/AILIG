@@ -833,7 +833,7 @@ struct layout {
 #ifdef AILIG_NATIVE_TEMP
     /* Borrowed-source pointer views backed by a transferred plan owner.
        Only the synchronous static validation route uses this member. */
-    struct ailig_region_v1 token_owner;
+    struct ailig_region_v1 token_owner, row_owner, meta_owner, event_owner;
     uint64_t *row_meta; /* 3-word immutable offset metadata per body row */
     const unsigned char *native_source, *native_records;
     size_t native_size, native_count;
@@ -855,13 +855,26 @@ void layout_free(struct layout *l) {
         temp_release(chunk,sizeof(*chunk)+chunk->capacity);
     }
 #ifdef AILIG_NATIVE_TEMP
-    temp_release(l->row_meta,l->capacity*3*sizeof(uint64_t));
-    if (l->token_owner.base &&
-        ailig_region_resize_v1(&l->token_owner,0,0,ailig_temp_resize))
-        __builtin_trap();
-#endif
+    /* The public copying API can still own ordinary tables. The native
+       borrowed route returns all four retained owners to a release plan. */
+    if (!l->meta_owner.base) temp_release(l->row_meta,l->capacity*3*sizeof(uint64_t));
+    if (!l->event_owner.base) temp_release(l->events,l->event_capacity*sizeof(*l->events));
+    if (!l->row_owner.base) temp_release(l->rows,l->capacity*sizeof(*l->rows));
+    if (l->token_owner.base || l->row_owner.base || l->meta_owner.base || l->event_owner.base) {
+        struct ailig_region_v1 owners[]={l->token_owner,l->row_owner,l->meta_owner,l->event_owner};
+        const struct ailig_word_region_v1 grants[]={{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
+        const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=16,
+            .program_action=219,.step=ailig_graph_main};
+        l->token_owner=l->row_owner=l->meta_owner=l->event_owner=(struct ailig_region_v1){0};
+        l->rows=NULL;l->row_meta=NULL;l->events=NULL;
+        struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,15,ailig_temp_resize,owners);
+        if (got.status || got.value!=1 || owners[0].base || owners[1].base || owners[2].base || owners[3].base)
+            __builtin_trap();
+    }
+#else
     temp_release(l->events,l->event_capacity*sizeof(*l->events));
     temp_release(l->rows,l->capacity*sizeof(*l->rows));
+#endif
     temp_release(l,sizeof(*l));
 }
 
@@ -1036,71 +1049,39 @@ static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c
    The externally callable layout_decode retains the copying contract. */
 static int decode_rows_native(struct layout *l,const unsigned char *source,uint32_t size,
                               const unsigned char *record,uint32_t count,struct input_token *name) {
-    struct ailig_word_region_v1 grants[2]={{record,(uint64_t)count*16,1,0},{NULL,0,4,1}};
-    struct ailig_word_plan_v1 plan={.initial={0,count,size},.regions=grants,.region_count=2,
-        .fuel=64+(uint64_t)count*48,.program_action=23,.step=token_plan_step};
-    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,2,ailig_temp_resize,
-                                                                &l->token_owner,1);
+    uint64_t summary=0;
+    const struct ailig_word_region_v1 grants[]={{record,(uint64_t)count*16,1,0},{source,size,1,0},
+        {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{&summary,1,8,1}};
+    struct ailig_region_v1 owners[6]={0};
+    const struct ailig_word_plan_v1 plan={.initial={count,size},.regions=grants,.region_count=6,
+        .fuel=512+(uint64_t)count*240+(uint64_t)size*8,.program_action=218,.step=token_plan_step};
+    struct ailig_native_result_v1 result=ailig_word_machine_v6(&plan,28,ailig_temp_resize,owners);
+    /* Adopt even on failure, since V6 returns all partially created owners.
+       No private row/token pointers are published until all stages accept. */
+    l->token_owner=owners[2];l->row_owner=owners[3];l->meta_owner=owners[4];
     if (result.status) return result.status==3 ? -2 : -1;
-    if (!result.value) return -1;
-    if (!l->token_owner.base || l->token_owner.bytes!=(uint64_t)count*16 ||
-        result.value>count) return -1;
-    size_t lines=result.value;
-    if (lines<3) return 0;
-    size_t body_rows=lines-3;
-    if (body_rows) {
-        l->rows=table_new(body_rows,sizeof(*l->rows));
-        if (!l->rows) return -2;
-        l->capacity=body_rows;
-    }
-    unsigned char *index=l->token_owner.base;
-    const struct ailig_word_region_v1 rows_grants[]={
-        {index,(uint64_t)count*4,4,0},{source,size,1,0},
-        {l->rows,body_rows*4,4,1},{NULL,0,4,1}};
-    struct ailig_region_v1 unused={0};
-    const struct ailig_word_plan_v1 row_plan={.initial={count,lines},
-        .regions=rows_grants,.region_count=4,.fuel=256+(uint64_t)lines*96,
-        .program_action=39,.step=token_plan_step};
-    result=ailig_word_machine_v3(&row_plan,8,ailig_temp_resize,&unused,3);
-    if (result.status || result.value>2) return -1;
     if (!result.value) return 0;
-    l->open=(int)result.value-1;
-    if (body_rows) {
-        l->row_meta=table_new(body_rows,3*sizeof(uint64_t));
-        if (!l->row_meta) return -2;
-        const struct ailig_word_region_v1 metadata_grants[]={
-            {index,(uint64_t)count*4,4,0},{source,size,1,0},
-            {l->rows,body_rows*4,4,0},{l->row_meta,body_rows*3,8,1},{NULL,0,4,1}};
-        const struct ailig_word_plan_v1 metadata_plan={.initial={body_rows},
-            .regions=metadata_grants,.region_count=5,.fuel=64+body_rows*128+(uint64_t)size*8,
-            .program_action=40,.step=token_plan_step};
-        result=ailig_word_machine_v3(&metadata_plan,16,ailig_temp_resize,&unused,4);
-        if (result.status || result.value!=1) return -1;
-    }
-    l->used=body_rows;
-    /* Confirm extent and install borrowed source views only. Prologue,
-       row counts and links are already determined by the AILIG plan. */
+    if (result.value!=1 || !l->token_owner.base || l->token_owner.bytes!=(uint64_t)count*16 ||
+        l->row_owner.bytes%sizeof(struct token_row) || (summary>>32)<1 || (summary>>32)>2) return -1;
+    size_t body_rows=l->row_owner.bytes/sizeof(struct token_row);
+    if (l->meta_owner.bytes!=body_rows*3*sizeof(uint64_t) || count<5) return -1;
+    l->rows=l->row_owner.base;l->row_meta=l->meta_owner.base;l->open=(int)(summary>>32)-1;
+    l->capacity=l->used=body_rows;l->bytes=(uint32_t)summary;l->tokens=count-5;
+    unsigned char *index=l->token_owner.base;
+    /* The AILIG transaction checks all intervals and links. The only
+       materialization left is binding offsets to real borrowed pointers. */
     for (size_t i=0;i<count;i++) {
         uint32_t fields[4];
         memcpy(fields,index+i*16,sizeof fields);
-        if (!fields[1] || fields[2]>size || fields[1]>size-fields[2]) return -1;
         struct input_token view={fields[0],fields[1],(const char *)source+fields[2]};
         memcpy(index+i*16,&view,sizeof view);
         if (i==2) *name=view;
-        if (i>=5) l->bytes+=fields[1];
     }
-    l->tokens=count-5;
-    size_t start=5;
     for (size_t line=0;line<body_rows;line++) {
-        uint32_t fields[4];
         struct token_row *r=l->rows+line;
-        memcpy(fields,r,sizeof fields);
-        if (fields[0]!=start || fields[1] || !fields[2] ||
-            fields[2]>count-start || fields[3]>=body_rows) return -1;
-        r->tokens=(struct input_token *)(index+start*16);
-        start+=fields[2];
+        uint32_t start=ailig_cell32_read((uint32_t *)r,0);
+        r->tokens=(struct input_token *)(index+16*(size_t)start);
     }
-    if (start!=count) return -1;
     l->native_source=source; l->native_records=record;
     l->native_size=size; l->native_count=count;
     return 1;
@@ -1128,28 +1109,19 @@ extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, u
 static int native_layout_events(struct layout *l,size_t start,struct token_row *body,
                                 struct token_row *edge) {
     size_t stop=row_next(l->rows+start);
-    const struct ailig_word_region_v1 size_grants[]={
-        {l->row_meta,3*l->used,8,0},{NULL,0,4,1}};
-    struct ailig_region_v1 unused={0};
-    const struct ailig_word_plan_v1 size_plan={.initial={start,stop,l->used},
-        .regions=size_grants,.region_count=2,.fuel=64+64*(stop>start ? stop-start : 0),
-        .program_action=41,.step=token_plan_step};
-    struct ailig_native_result_v1 result=ailig_word_machine_v3(&size_plan,2,ailig_temp_resize,&unused,1);
-    if (result.status || !result.value) return 0;
+    const struct ailig_word_region_v1 grants[]={{l->row_meta,3*l->used,8,0},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={start,stop,l->used},
+        .regions=grants,.region_count=2,.fuel=128+64*(stop>start ? stop-start : 0)+24*(uint64_t)l->tokens,
+        .program_action=220,.step=token_plan_step};
+    /* No raw event aliases survive a possible owner resize. */
+    l->events=NULL;l->event_capacity=0;
+    struct ailig_native_result_v1 result=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&l->event_owner,1);
+    l->events=l->event_owner.base;l->event_capacity=l->event_owner.bytes/sizeof(*l->events);
+    if (result.status) return result.status==3 ? -2 : 0;
+    if (!result.value) return 0;
     size_t count=(uint32_t)result.value;
     unsigned returns=(result.value>>32)==2;
-    if (!count || result.value>>32<1 || result.value>>32>2 || count>2*MAX_ITEMS+2) return 0;
-    if (count>l->event_capacity) {
-        struct input_token *out=table_grow(l->events,l->event_capacity,count,sizeof(*out));
-        if (!out) return -2;
-        l->events=out;l->event_capacity=count;
-    }
-    const struct ailig_word_region_v1 fill_grants[]={
-        {l->row_meta,3*l->used,8,0},{l->events,4*count,4,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 fill_plan={.initial={start,returns ? stop : stop-1,count,returns},
-        .regions=fill_grants,.region_count=3,.fuel=64+count*24,.program_action=42,.step=token_plan_step};
-    result=ailig_word_machine_v3(&fill_plan,4,ailig_temp_resize,&unused,2);
-    if (result.status || result.value!=count) return 0;
+    if (!count || result.value>>32<1 || result.value>>32>2 || count>l->event_capacity) return 0;
     const struct input_token *source=l->token_owner.base;
     size_t source_count=l->token_owner.bytes/sizeof(*source);
     for (size_t i=0;i<count;i++) {
@@ -1337,35 +1309,24 @@ static int native_declare(const struct layout *l,size_t row,struct records *tabl
     size_t name_index=(l->row_meta[row*3+1]>>32 & 2) ? 2 : 1;
     if (count<4 || start>l->native_count || count>l->native_count-start) return 0;
     const unsigned char *raw=l->native_records+16*start;
-    struct ailig_region_v1 descriptors={0},params={0};
+    struct ailig_region_v1 params={0};
     const struct ailig_word_region_v1 grants[]={
-        {raw,count*16,1,0},{l->native_source,l->native_size,1,0},{NULL,0,8,1}};
+        {raw,count*16,1,0},{l->native_source,l->native_size,1,0},{NULL,0,1,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={[0]=count,[1]=block!=0,
         [2]=MAX_ITEMS-table->params_used,[13]=16*name_index},
-        .regions=grants,.region_count=3,.fuel=256+count*64+l->native_size*32,
-        .program_action=51,.step=token_plan_step};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&descriptors,2);
+        .regions=grants,.region_count=4,.fuel=512+count*320+l->native_size*32,
+        .program_action=221,.step=token_plan_step};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,12,ailig_temp_resize,&params,3);
     int status=0;
     if (r.status) { status=r.status==3 ? -2 : 0; goto done; }
-    if (!r.value || descriptors.bytes<16 || !descriptors.base) goto done;
-    const uint64_t *desc=descriptors.base;
-    size_t used=desc[1];
-    if (used>MAX_ITEMS-table->params_used || used>(descriptors.bytes-16)/16) goto done;
-    if (used) {
-        const struct ailig_word_region_v1 material[]={
-            {desc,descriptors.bytes/8,8,0},{raw,count*16,1,0},
-            {l->native_source,l->native_size,1,0},{NULL,0,8,1}};
-        const struct ailig_word_plan_v1 fill={.initial={used},.regions=material,
-            .region_count=4,.fuel=64+used*256,.program_action=52,.step=token_plan_step};
-        r=ailig_word_machine_v3(&fill,8,ailig_temp_resize,&params,3);
-        if (r.status) { status=r.status==3 ? -2 : 0; goto done; }
-        if (r.value!=used || params.bytes!=used*sizeof(struct parameter)) goto done;
-    }
+    if (!r.value || params.bytes%sizeof(struct parameter)) goto done;
+    size_t used=params.bytes/sizeof(struct parameter);
+    if (used>MAX_ITEMS-table->params_used) goto done;
     const struct input_token *name=&l->rows[row].tokens[name_index];
     status=records_put(table,name->text,token_length(name),
-                       block ? table->ids->used+1 : desc[0],params.base,used);
+                       block ? table->ids->used+1 : r.value-1,params.base,used);
 done:
-    signature_release(&params); signature_release(&descriptors);
+    signature_release(&params);
     return status;
 }
 #endif
