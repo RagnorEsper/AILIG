@@ -161,6 +161,12 @@ SELECTORS = {
     242: "shadigestplan",
     243: "outputpublication",
     244: "documentbytesplan",
+    245: "borrowedbinarymetadata",
+    246: "borrowedbinarytype",
+    247: "borrowedbinaryasm",
+    248: "memorybinaryencode",
+    249: "memorybinarymetadata",
+    250: "memorybinaryasm",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

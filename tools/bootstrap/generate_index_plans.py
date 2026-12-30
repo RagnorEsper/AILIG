@@ -11,6 +11,8 @@ class Plan:
     def __init__(self):
         self.code=[]; self.labels={}
     def op(self,op,d=0,a=0,b=0,c=0,imm=0,note=""):
+        if not all(0 <= reg < 16 for reg in (d,a,b,c)):
+            raise ValueError(f"register outside word-machine ABI: {(op,d,a,b,c)}")
         self.code.append((op,d,a,b,c,imm,note or f"op{op} d{d} a{a} b{b} imm={imm}"))
     def mark(self,name):
         if name in self.labels:
@@ -973,7 +975,7 @@ def loan_edge_plan():
     return p
 
 
-def asm_operation_plan(rows=False):
+def asm_operation_plan(rows=False,extended=False):
     # One metadata word per validated op. Rule 84 returns requested
     # emitter actions, not machine code. Expand heap-cell check requests
     # in the plan rather than in the effect adapter. Return count+1.
@@ -985,7 +987,14 @@ def asm_operation_plan(rows=False):
         p.set(tmp,440);p.rule(off,i,tmp,111);p.inc(off,off,392);p.set(tmp,4);p.prefix(meta,off,tmp,0)
         p.inc(off,off,28);p.prefix(spare,off,tmp,0);p.set(tmp,256);p.rule(spare,spare,tmp,111);p.add(meta,meta,spare)
     else:p.read(meta,i,0)
-    p.rule(program,meta,heap,84)
+    if extended:
+        p.mask(tmp,meta,255)
+        for binary_kind in range(24,29):
+            p.set(spare,binary_kind);p.eq(tmp,spare,"binary"+str(binary_kind))
+        p.rule(program,meta,heap,84);p.jmp("request")
+        for binary_kind in range(24,29):
+            p.mark("binary"+str(binary_kind));p.set(program,4|((27+binary_kind-24)<<8)|(9<<16));p.jmp("request")
+    else:p.rule(program,meta,heap,84)
     p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
     p.set(tmp,255);p.eq(code,tmp,"bad");p.eq(code,marker,"checks")
     p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
@@ -1037,7 +1046,7 @@ def asm_term_plan(rows=False):
     return p
 
 
-def memory_asm_plan(rows=False,args=False):
+def memory_asm_plan(rows=False,args=False,extended=False):
     # Input count, profile, borrowed flag, width, third, length.
     # Region 0 op kinds; region 1 packed requests. Include prologue,
     # literal expansion and return in the same bounded schedule.
@@ -1060,7 +1069,15 @@ def memory_asm_plan(rows=False,args=False):
         # unused holds the frame base; width & borrow are dead after the
         # prologue and now hold kind and a lazily validated per-op grant.
         p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,392);p.set(tmp,4);p.prefix(width,packed,tmp,0)
-        p.set(borrow,0);p.rule(program,width,profile,88)
+        p.set(borrow,0)
+        if extended:
+            for binary_kind in range(24,29):
+                p.set(tmp,binary_kind);p.eq(width,tmp,"binary"+str(binary_kind))
+            p.rule(program,width,profile,88);p.jmp("request")
+            for binary_kind in range(24,29):
+                p.mark("binary"+str(binary_kind));p.eq(profile,z,"bad")
+                p.set(program,13|((42+binary_kind-24)<<8)|(28<<16));p.jmp("request")
+        else:p.rule(program,width,profile,88)
     else:
         if rows:
             p.set(tmp,440);p.rule(unused,i,tmp,111);p.inc(unused,unused,392);p.set(tmp,4);p.prefix(tmp,unused,tmp,0)
@@ -1074,7 +1091,7 @@ def memory_asm_plan(rows=False,args=False):
             p.set(tmp,c);p.eq(code,tmp,"dst")
         for c in (12,13):
             p.set(tmp,c);p.eq(code,tmp,"first")
-        for c in (14,15,25,26,27):
+        for c in (14,15,25,26,27)+((42,43,44,45,46) if extended else ()):
             p.set(tmp,c);p.eq(code,tmp,"second")
         p.set(tmp,20);p.eq(code,tmp,"move");p.jmp("request_emit")
         p.mark("grant");p.ne(borrow,z,"grant_ready")
@@ -1477,7 +1494,7 @@ def record_layout_plan():
     return p
 
 
-def borrowed_type_plan():
+def borrowed_type_plan(extended=False):
     # n, arity, unit|boolean<<1, prior allocations, prior heap count.
     # Two u64s per op: kind/heap/left/right/third, then call shape.
     # Missing operand=65535. Types and allocation ordinals are writable.
@@ -1493,6 +1510,12 @@ def borrowed_type_plan():
     p.mark("right");p.read(y,b,1);p.jmp("class")
     p.mark("absent");p.set(y,0)
     p.mark("class");p.set(tmp,12);p.eq(kind,tmp,"call")
+    if extended:
+        p.set(tmp,24);p.lt(kind,tmp,"legacy")
+        p.set(tmp,28);p.lt(tmp,kind,"bad")
+        p.set(tmp,1);p.ne(x,tmp,"bad");p.ne(y,tmp,"bad")
+        p.set(tmp,65535);p.ne(c,tmp,"bad");p.jmp("num")
+        p.mark("legacy")
     p.set(tmp,6);p.lt(kind,tmp,"memory");p.set(tmp,11);p.lt(tmp,kind,"bad")
     p.set(tmp,1);p.ne(x,tmp,"bad");p.ne(y,tmp,"bad")
     p.set(tmp,6);p.eq(kind,tmp,"num");p.mask(tmp,flags,2);p.set(x,0);p.eq(tmp,x,"bad")
@@ -4713,7 +4736,7 @@ def borrowed_edge_rows():
     return p
 
 
-def memory_scalar_metadata():
+def memory_scalar_metadata(extended=False):
     # Validated operation rows -> scalar/byte kind and type-machine word.
     # Region 0 is the mutable 440-byte row ABI, 1 is the packed metadata.
     p=Plan()
@@ -4723,6 +4746,15 @@ def memory_scalar_metadata():
     p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(tmp,pos,"bad")
     p.count(pos,1);p.ne(n,pos,"bad")
     p.mark("row");p.eq(i,n,"done");p.inc(pos,base,64);p.set(k,0)
+    if extended:
+        offset=0
+        for kind_id,name in enumerate(("u64.sub.wrapping","u64.mul.wrapping","u64.and","u64.or","u64.xor"),24):
+            p.set(tmp,offset);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255)
+            p.ne(kind,one,"nextbinary"+str(kind_id))
+            if kind_id in (25,27):p.eq(byte,one,"nextbinary"+str(kind_id))
+            p.set(work,kind_id);p.set(kind,6);p.set(route,0);p.eq(byte,one,"publish")
+            p.set(route,4);p.jmp("publish")
+            p.mark("nextbinary"+str(kind_id));offset+=len(name)+1
     p.mark("length");p.set(tmp,24);p.eq(k,tmp,"bad");p.add(tmp,pos,k);p.read(tmp,tmp,0)
     p.eq(tmp,z,"classified");p.inc(k,k);p.jmp("length")
     p.mark("classified");p.eq(k,z,"bad");p.eq(byte,z,"scalar")
@@ -4752,7 +4784,7 @@ def memory_scalar_metadata():
     return p
 
 
-def memory_encode_shapes():
+def memory_encode_shapes(extended=False):
     # Project canonical encode shapes directly from the validated row ABI.
     p=Plan()
     n,array,profile,i,base,pos,kind,argc,shape,tmp,z,one=range(12)
@@ -4762,6 +4794,10 @@ def memory_encode_shapes():
     p.count(pos,1);p.ne(pos,n,"bad")
     p.mark("row");p.eq(i,n,"done");p.inc(pos,base,392);p.set(tmp,4);p.prefix(kind,pos,tmp,0)
     p.inc(pos,base,420);p.prefix(argc,pos,tmp,0);p.set(tmp,3);p.lt(tmp,argc,"bad")
+    if extended:
+        p.set(tmp,24);p.lt(kind,tmp,"encode")
+        p.set(tmp,28);p.lt(tmp,kind,"bad");p.set(kind,6)
+        p.mark("encode")
     p.rule(shape,kind,array,304);p.op(9,shape,kind,profile,shape,91)
     p.set(tmp,-1);p.eq(shape,tmp,"bad");p.shr(tmp,shape,56);p.ne(tmp,z,"bad")
     p.set(tmp,65536)
@@ -4772,7 +4808,7 @@ def memory_encode_shapes():
     return p
 
 
-def borrowed_semantic_metadata():
+def borrowed_semantic_metadata(extended=False):
     # Resolved row fields -> checked type-machine inputs plus private
     # classification/callee fields. Signature rows carry names and shape;
     # binding non-contiguous entry blocks is the only host-side traversal.
@@ -4793,6 +4829,12 @@ def borrowed_semantic_metadata():
     p.mark("operation");p.eq(i,n,"done");p.set(sig,0)
     p.inc(pos,base,64);p.set(tmp,0);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"constant")
     p.set(tmp,12);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"call")
+    if extended:
+        offset=24
+        for kind_id,name in enumerate(("u64.sub.wrapping","u64.mul.wrapping","u64.and","u64.or","u64.xor"),24):
+            p.set(tmp,offset);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255)
+            p.ne(kind,one,"nextbinary"+str(kind_id));p.set(kind,kind_id);p.jmp("normal")
+            p.mark("nextbinary"+str(kind_id));offset+=len(name)+1
     p.set(k,0)
     p.mark("length");p.set(tmp,24);p.eq(k,tmp,"bad");p.add(tmp,pos,k);p.read(tmp,tmp,0);p.eq(tmp,z,"classify");p.inc(k,k);p.jmp("length")
     p.mark("classify");p.set(tmp,16);p.eq(k,tmp,"mixed");p.set(tmp,6);p.eq(k,tmp,"comparison")
@@ -5033,6 +5075,12 @@ def main():
         ("memoryasmarguments",memory_asm_plan(True,True)),
         ("borrowedasmrows",asm_operation_plan(True)),
         ("borrowedsemanticmetadata",borrowed_semantic_metadata()),
+        ("borrowedbinarymetadata",borrowed_semantic_metadata(True)),
+        ("borrowedbinarytype",borrowed_type_plan(True)),
+        ("borrowedbinaryasm",asm_operation_plan(True,True)),
+        ("memorybinaryencode",memory_encode_shapes(True)),
+        ("memorybinarymetadata",memory_scalar_metadata(True)),
+        ("memorybinaryasm",memory_asm_plan(True,True,True)),
         ("borrowedallocationpublish",borrowed_allocation_publish()),
         ("borrowedloanmetadata",borrowed_loan_metadata()),
         ("borrowedfreepublish",borrowed_free_publish()),

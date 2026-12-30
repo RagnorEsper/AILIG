@@ -74,6 +74,8 @@ def _stack_layout(blocks):
     return slots, frame_bytes
 
 
+MEMORY_U64_BINARY = frozenset(("u64.add.wrapping", "u64.sub.wrapping", "u64.mul.wrapping", "u64.and", "u64.or", "u64.xor"))
+
 def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
     """Straight-line memory 0.4. Keep pointer origins separate from scalar slots."""
     u64 = memory_operations_0_4.U64
@@ -173,13 +175,13 @@ def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_
             lines.extend((f"    leaq {start}(%rsp), %rax", f"    movq %rax, {slot}"))
             refs[key] = (key, length)
             owned.add(key)
-        elif code == "u64.add.wrapping":
+        elif code in MEMORY_U64_BINARY:
             if width != 8 or any("source" not in ports[k] or ports[k]["source"] not in scalars
                                  for k in ("left", "right")):
-                raise ValueError("buffer addition requires u64 scalar sources")
+                raise ValueError("buffer binary operation requires u64 scalar sources")
             scalar(ports["left"])
-            lines.extend((f'    addq {scalars[ports["right"]["source"]]}, %rax',
-                          f"    movq %rax, {slot}"))
+            lines.extend(rule.format(right=scalars[ports["right"]["source"]]) for rule in SCALAR_RULES[code])
+            lines.append(f"    movq %rax, {slot}")
             scalars[key] = slot
         elif code == "ref.index":
             origin, length = address(ports["reference"])
@@ -437,13 +439,13 @@ def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, labo
                     raise ValueError("borrowed path constant requires u64 literal")
                 lines.extend((f'    movabsq ${port["literal"]:#x}, %rax', f"    movq %rax, {loc[key]}"))
                 available[key] = u64
-            elif op["op"] in ("u64.add.wrapping", "u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
+            elif op["op"] in MEMORY_U64_BINARY or op["op"] in ("u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
                 left, right = get(ports["left"],u64), get(ports["right"],u64)
                 lines.append(f"    movq {left}, %rax")
                 lines.extend(SCALAR_RULES[op["op"]][i].format(right=right, overflow=trap)
                              for i in range(len(SCALAR_RULES[op["op"]])))
                 lines.append(f"    movq %rax, {loc[key]}")
-                available[key] = u64 if op["op"] == "u64.add.wrapping" else boolean
+                available[key] = u64 if op["op"] in MEMORY_U64_BINARY else boolean
             elif op["op"] == "mem.alloc":
                 cell = storage[block["name"], op["id"]]
                 initial = get(ports["value"],u64)
@@ -596,7 +598,7 @@ def _byte_array_assembly(body, signature, types, symbol, terminal_traps, laborat
         elif code == "u8.to-u64.wrapping":
             lines.append(f'    movq {get(ports["value"],byte)}, %rax')
             tag = u64
-        elif code in ("u64.add.wrapping", "u64.mul.wrapping", "u64.or"):
+        elif code in MEMORY_U64_BINARY:
             lines.append(f'    movq {get(ports["left"],u64)}, %rax')
             lines.extend(rule.format(right=get(ports["right"],u64)) for rule in SCALAR_RULES[code])
             tag = u64

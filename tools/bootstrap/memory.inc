@@ -2,7 +2,17 @@
    references are checked before printing. Only constant ABI symbols are
    emitted. Rebuilding both documents also checks every redundant field. */
 enum { M4_MAX = 256, M4_NUM = 1, M4_REF, M4_UNIT, M4_RELEASED, M4_BUF, M4_ARRAY, M4_BOOL, M4_BYTE };
-enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13, M4_WIDEN = 14, M4_OR = 15, M4_MUL = 16, M4_LENGTH = 17, M4_NARROW = 18 };
+enum { M4_INDEX = 5, M4_ADD = 6, M4_EQ = 7, M4_GE = 11, M4_CALL = 12, M4_CONST = 13, M4_WIDEN = 14, M4_OR = 15, M4_MUL = 16, M4_LENGTH = 17, M4_NARROW = 18, M4_SUB=24, M4_BINARY_MUL=25, M4_AND=26, M4_BINARY_OR=27, M4_XOR=28 };
+#define MEMORY_BINARY_BANK "u64.sub.wrapping\0u64.mul.wrapping\0u64.and\0u64.or\0u64.xor"
+static const char *const memory_binary_mnemonics[]={"subq","imulq","andq","orq","xorq"};
+#ifndef AILIG_NATIVE_TEMP
+static unsigned memory_binary_kind(const char *op) {
+    static const char *const names[]={"u64.sub.wrapping","u64.mul.wrapping","u64.and","u64.or","u64.xor"};
+    for (unsigned i=0;i<5;i++) if (!strcmp(op,names[i])) return M4_SUB+i;
+    return 0;
+}
+static int memory_binary(unsigned kind) {return kind>=M4_SUB && kind<=M4_XOR;}
+#endif
 struct m4_op {
     char id[64], opcode[24], x[80], y[80], z[80], callee[64];
     unsigned kind, first, second, third, callee_index, arg2tag, result_tag, argc, allocation, heap;
@@ -637,7 +647,7 @@ static int byte_check(struct m4 *m,uint64_t *types) {
                 if (!strcmp(v->opcode,"u64.add.wrapping")) v->kind=M4_ADD;
                 else if (!strcmp(v->opcode,"u64.mul.wrapping")) v->kind=M4_MUL;
                 else if (!strcmp(v->opcode,"u64.or")) v->kind=M4_OR;
-                else return 0;
+                else if (!(v->kind=memory_binary_kind(v->opcode))) return 0;
                 result=M4_NUM;
             } else return 0;
         }
@@ -670,10 +680,11 @@ static int m4_check(struct m4 *m, uint64_t *types) {
         if (!m4_valid_name(v->id) || !strcmp(v->id,"param")) return 0;
         if (m4_search(m,v->id,strlen(v->id),arity,arity+i)!=M4_MAX+2) return 0;
         size_t n=strlen(v->opcode);
-        if (n==16) {
-            v->kind=(unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8));
+        unsigned binary=memory_binary_kind(v->opcode);
+        if (n==16 || binary) {
+            v->kind=binary ? binary : (unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8));
             /* Only the existing borrowed/indexed buffer ABI is composable here. */
-            if (v->kind!=M4_ADD || m->width!=8 || (!m->array && m->parameter==M4_NUM)) return 0;
+            if ((v->kind!=M4_ADD && !binary) || m->width!=8 || (!m->array && m->parameter==M4_NUM)) return 0;
             v->first=m4_find(m,v->x,i);
             v->second=m4_find(m,v->y,i);
             if (v->first>=i+arity || v->second>=i+arity ||
@@ -740,6 +751,7 @@ static uint64_t memory_check_step(uint64_t action,uint64_t a,uint64_t b,uint64_t
 
 static uint64_t memory_emission_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     switch(action) {
+    case 199: return ailig_module_main(action,a,b);
     case 300: return ailig_module_main(911,a,b);
     case 301: return ailig_declaration_body(53,a,b,0,0);
     case 303: return ailig_module_main(879,a,b);
@@ -751,12 +763,13 @@ static uint64_t memory_emission_step(uint64_t action,uint64_t a,uint64_t b,uint6
     }
 }
 static int memory_scalar_metadata(struct m4 *m,uint64_t *metadata) {
+    static const char bank[]=MEMORY_BINARY_BANK;
     const struct ailig_word_region_v1 grants[]={{m->ops,m->count*sizeof(*m->ops),1,1},
-        {metadata,m->count,8,1},{NULL,0,1,1}};
+        {metadata,m->count,8,1},{NULL,0,1,1},{bank,sizeof bank,1,0}};
     const struct ailig_word_plan_v1 plan={.initial={m->count,!!m->bytes,
         m->width|(m->parameter<<4)|(m->array<<8)|(m->unit<<9)},
-        .regions=grants,.region_count=3,.fuel=256*(m->count+1),
-        .program_action=210,.step=memory_emission_step};
+        .regions=grants,.region_count=4,.fuel=512*(m->count+1),
+        .program_action=249,.step=memory_emission_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
@@ -766,7 +779,7 @@ static int memory_encode_shapes(const struct m4 *m,unsigned profile,uint64_t *me
         {metadata,m->count,8,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={m->count,!!m->array,profile},
         .regions=grants,.region_count=3,.fuel=128*(m->count+1),
-        .program_action=211,.step=memory_emission_step};
+        .program_action=248,.step=memory_emission_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
@@ -902,7 +915,7 @@ static void m4_encode_ops(struct json_buf *body,const struct m4 *m,int source,
             emit_fnode(body,54,"",source ? "\n" : "");
             continue;
         }
-        uint64_t plan=ailig_module_main(519,v->kind,!!m->array);
+        uint64_t plan=ailig_module_main(519,memory_binary(v->kind)?M4_ADD:v->kind,!!m->array);
         if (plan==UINT64_MAX) { body->error=-2; break; }
         unsigned result=plan&255, port_id=(plan>>8)&255, type_id=(plan>>16)&255;
         unsigned second_port=(plan>>24)&255, second_type=(plan>>32)&255;
@@ -1044,7 +1057,7 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
             emit_fnode(&body,58,port,v->x,key,names[left]);
             if (v->kind==M4_INDEX) emit_fnode(&body,57,m->span ? "slice" : "reference",v->y,key,names[M4_BUF]);
             else if (v->kind==2) emit_fnode(&body,57,"value",v->y,key,names[M4_BYTE]);
-            else if (v->kind==M4_ADD || v->kind==M4_MUL || v->kind==M4_OR)
+            else if (v->kind==M4_ADD || v->kind==M4_MUL || v->kind==M4_OR || memory_binary(v->kind))
                 emit_fnode(&body,57,"right",v->y,key,names[M4_NUM]);
             emit_fnode(&body,56);
         }
@@ -1138,11 +1151,11 @@ static void buffer_assembly(struct json_buf *out, const struct m4 *m) {
     if (m->third) emit_fnode(out,46);
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
-        if (v->kind==M4_ADD) {
+        if (v->kind==M4_ADD || memory_binary(v->kind)) {
             /* Both operands were resolved as u64 by m4_check. Reuse the
                scalar AMD64 emitter's internal formats and stack slots. */
             emit_fnode(out,44,8*v->first);
-            emit_amd64(out,5,"addq",8*v->second);
+            emit_amd64(out,5,memory_binary(v->kind)?memory_binary_mnemonics[v->kind-M4_SUB]:"addq",8*v->second);
             emit_fnode(out,40,8*(i+2+m->third));
             continue;
         }
@@ -1204,7 +1217,7 @@ static void byte_assembly(struct json_buf *out,const struct m4 *m) {
             emit_fnode(out,44,8*v->first);
             if (v->kind==M4_NARROW) emit_fnode(out,155);
             else if (v->kind!=M4_WIDEN)
-                emit_amd64(out,5,v->kind==M4_ADD ? "addq" : v->kind==M4_MUL ? "imulq" : "orq",8*v->second);
+                emit_amd64(out,5,memory_binary(v->kind)?memory_binary_mnemonics[v->kind-M4_SUB]:v->kind==M4_ADD ? "addq" : v->kind==M4_MUL ? "imulq" : "orq",8*v->second);
         }
         emit_fnode(out,40,dst);
     }
@@ -1242,13 +1255,17 @@ static void m4_assembly(struct json_buf *out,const struct m4 *m) {
     const struct ailig_word_plan_v1 plan={
         .initial={m->count,profile,m->parameter!=M4_NUM,m->width,m->third,m->length,[15]=m->base},
         .regions=regions,.region_count=3,.fuel=384*(m->count+1)+4096,
-        .program_action=217,.step=memory_emission_step
+        .program_action=250,.step=memory_emission_step
     };
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     if (r.status || !r.value || r.value>regions[1].count+1) {out->error=-2;return;}
     for (size_t j=0;j<r.value-1 && !out->error;j++) {
         unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
+        if (code>=42 && code<=46) {
+            if (i>=m->count) {out->error=-2;return;}
+            emit_amd64(out,5,memory_binary_mnemonics[code-42],extra);continue;
+        }
         if (code>=30) {
             switch(code) {
             case 30: emit_fnode(out,34,m->frame);break;
@@ -1763,13 +1780,13 @@ static uint64_t borrowed_type_step(uint64_t action,uint64_t a,uint64_t b,uint64_
 }
 static int borrowed_metadata(struct m4 *m,unsigned f,unsigned functions,
                              const struct memory_call_signature *signatures,uint64_t *metadata) {
-    static const char bank[]="const.value\0call.memory";
+    static const char bank[]="const.value\0call.memory\0" MEMORY_BINARY_BANK;
     const struct ailig_word_region_v1 grants[]={{m->ops,m->count*sizeof(*m->ops),1,1},
         {signatures,functions*sizeof(*signatures),1,0},{metadata,2*m->count,8,1},
         {bank,sizeof bank,1,0},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={m->count,f,functions},
         .regions=grants,.region_count=5,.fuel=512*(uint64_t)(m->count+1)*(functions+1),
-        .program_action=206,.step=borrowed_type_step};
+        .program_action=245,.step=borrowed_type_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,16,ailig_temp_resize,&unused,4);
     return !got.status && got.value==1;
@@ -1797,7 +1814,7 @@ static int borrowed_type_block(struct borrowed_module *mod,unsigned f,
     const struct ailig_word_plan_v1 plan={
         .initial={m->count,b->arity,p->unit|(p->boolean<<1),p->allocations,p->heap},
         .regions=regions,.region_count=3,.fuel=192*(m->count+1),
-        .program_action=115,.step=borrowed_type_step
+        .program_action=246,.step=borrowed_type_step
     };
     struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
     if (got.status || !got.value || !borrowed_publish_allocations(m,allocations)) return 0;
@@ -1893,6 +1910,8 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f
             v->kind=n==16 ? (unsigned)ailig_module_main(911,cir_word(v->opcode,8),cir_word(v->opcode+8,8)) :
                 n==8 || n==9 ? (unsigned)ailig_declaration_body(53,cir_word(v->opcode,8),(unsigned char)v->opcode[8],0,0) :
                 n==6 ? (unsigned)ailig_module_main(919,cir_word(v->opcode,6),n) : 0;
+            unsigned binary=memory_binary_kind(v->opcode);
+            if (binary) v->kind=binary;
             unsigned result;
             if (!strcmp(v->opcode,"call.memory")) {
                 unsigned callee=0;
@@ -1908,6 +1927,9 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f
                 } else if (*v->z) return 0;
                 v->kind=M4_CALL; v->callee_index=callee; v->arg2tag=second;
                 result=v->result_tag=target->result_tag;
+            } else if (memory_binary(v->kind)) {
+                if (left!=M4_NUM || right!=M4_NUM || *v->z) return 0;
+                result=M4_NUM;
             } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
                 if (left!=M4_NUM || right!=M4_NUM || (v->kind!=M4_ADD && !p->boolean)) return 0;
                 result=v->kind==M4_ADD ? M4_NUM : M4_BOOL;
@@ -2599,7 +2621,7 @@ static void borrowed_asm_operations(struct json_buf *out,const struct borrowed_m
     };
     const struct ailig_word_plan_v1 plan={
         .initial={m->count,p->heap!=0,p->allocations},.regions=regions,.region_count=3,
-        .fuel=160*(m->count+1),.program_action=213,.step=ailig_graph_main
+        .fuel=160*(m->count+1),.program_action=247,.step=ailig_graph_main
     };
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
@@ -2637,6 +2659,8 @@ static void borrowed_asm_operations(struct json_buf *out,const struct borrowed_m
         case 19: emit_fnode(out,161);break;
         case 20: emit_fnode(out,162,grant,first,grant+16);break;
         case 21: emit_fnode(out,158,storage);break;
+        case 27: case 28: case 29: case 30: case 31:
+            emit_amd64(out,5,memory_binary_mnemonics[code-27],second);break;
         case 22: case 23: case 24: case 25: case 26: {
             static const char *const cc[]={"sete","setb","setbe","seta","setae"};
             emit_amd64(out,18,cc[code-22]);break;
@@ -2710,9 +2734,10 @@ static void borrowed_assembly_path(struct json_buf *out,const struct borrowed_mo
                 else emit_fnode(out,135,first,second,callee,dst);
             } else if (v->kind==M4_CONST) {
                 emit_fnode(out,37,(unsigned long long)v->value,dst);
-            } else if (v->kind>=M4_ADD && v->kind<=M4_GE) {
+            } else if ((v->kind>=M4_ADD && v->kind<=M4_GE) || memory_binary(v->kind)) {
                 emit_fnode(out,44,first);
-                if (v->kind==M4_ADD) emit_amd64(out,5,"addq",second);
+                if (memory_binary(v->kind)) emit_amd64(out,5,memory_binary_mnemonics[v->kind-M4_SUB],second);
+                else if (v->kind==M4_ADD) emit_amd64(out,5,"addq",second);
                 else {
                     static const char *const cc[]={"sete","setb","setbe","seta","setae"};
                     emit_amd64(out,5,"cmpq",second);

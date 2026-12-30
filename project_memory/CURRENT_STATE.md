@@ -1815,3 +1815,43 @@ dito. Não introduzir callbacks que simplesmente executem os três serviços
 C residuais. Preservar concessões, efeitos de erro e oráculos portáteis.
 Gate integral, otimização de execução e reprodução independente continuam
 pendentes; nenhum benchmark executado nesta fase.
+
+### M10 — aritmética de memória e limite estrutural de ciclos (2026-12-30)
+
+Seletores 245–250: classificação exata, tipagem, forma CIR e emissão
+AMD64 para `u64.sub.wrapping`, `u64.mul.wrapping`, `u64.and`, `u64.or`
+e `u64.xor` em caminhos de referências emprestadas, buffers u64 e
+slices/arrays de bytes já admitidos. As operações são puras, exigem dois
+operandos u64 e produzem u64; o protocolo de concessões, alinhamento,
+limites, expiração e efeitos de memória não foi ampliado. A forma CIR
+é a já existente para operações binárias; não há novo opcode da VM.
+O backend Python e o caminho C portátil foram ampliados como referências;
+o caminho nativo utiliza planos AILIG e apenas materializa instruções.
+O gerador agora rejeita expressamente índices de registradores fora de
+0–15. A auditoria preserva todos os 159 seletores anteriores.
+
+Evidência: `bootstrap/native-memory-binary.txt`. O teste
+`python -m tools.bootstrap.test_memory_binary READER` valida os três
+perfis, CIR, assembly fonte/CIR, tipos incorretos, opcodes desconhecidos
+e execução AMD64. Integrado ao gate futuro de rebuild.
+
+**Limite estrutural confirmado:** o CIR estruturado 0.3/0.4 exige grafo
+de blocos acíclico (`_validate_structured_body` e `call_graph_0_4.order`).
+A análise de escopos inseguros de memória e a análise de proveniência
+também dependem da ordem DAG. A fixture `borrowed_cycle.ailig` é rejeitada
+pelo validador Python e pelo leitor nativo. Não relaxar essa garantia
+na versão congelada. Uma extensão versionada deverá definir repetição
+limitada explícita, estado inicial e de retorno, concessões/invariantes
+de empréstimo entre iterações, combustível/limites e prova de equivalência
+entre os validadores Python/Rust, interpretador e emissor nativo. Antes
+de adotá-la, verificar caminhos de repetição pelos planos limitados já
+existentes, que não exigem ciclos no grafo de um corpo de memória.
+Operações com trap, shifts, chamadas/saídas de efeitos complexos e
+concessões múltiplas arbitrárias permanecem fora desta extensão.
+
+Continuam as três importações diretas `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens`. Não foram substituídas
+por wrappers. A próxima etapa deve resolver a representação de repetição
+e os efeitos complexos das continuidades de análise/emissão, sem modificar
+silenciosamente o contrato congelado. Nenhum benchmark ou gate integral;
+otimização de desempenho e reprodução independente continuam pendentes.

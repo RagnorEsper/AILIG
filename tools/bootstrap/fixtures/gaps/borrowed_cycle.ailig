@@ -1,0 +1,20 @@
+ailig memory 0.4
+module bootstrap.borrowedcycle
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+jump {"arguments":[{"source":"param:cell","type":"ref"},{"source":"param:value","type":"u64"}],"target":"loop"}
+endblock
+block exit = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+let result:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+block loop = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+let current:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+let done:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"current:value","type":"u64"},{"name":"right","source":"param:value","type":"u64"}]}
+branch {"condition":{"source":"done:value","type":"bool"},"false_arguments":[{"source":"param:cell","type":"ref"},{"source":"param:value","type":"u64"}],"false_target":"loop","true_arguments":[{"source":"param:cell","type":"ref"},{"source":"param:value","type":"u64"}],"true_target":"exit"}
+endblock
+end

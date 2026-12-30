@@ -3,6 +3,7 @@ from pathlib import Path
 import platform
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -154,6 +155,8 @@ end
             check_dynamic_capacity(seed)
             expected = (out / "run1/stage2/reader").read_bytes()
             reader = out / "run1/stage2/reader"
+            subprocess.run([sys.executable, "-m", "tools.bootstrap.test_memory_binary", reader],
+                           cwd=native.ROOT, check=True, timeout=60)
             self.assertEqual(subprocess.check_output(["nm", "-u", reader]), b"")
             symbols = subprocess.check_output(["nm", reader], text=True).splitlines()
             names = {line.split()[-1] for line in symbols}

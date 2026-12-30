@@ -1,0 +1,21 @@
+ailig memory 0.4
+module bootstrap.binaryborrowed
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"a","type":"ref"},{"name":"b","type":"ref"},{"name":"x","type":"u64"}]
+let av:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:a","type":"ref"}]}
+let bv:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:b","type":"ref"}]}
+let sum:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"av:value","type":"u64"},{"name":"right","source":"param:x","type":"u64"}]}
+let binary0:u64 = u64.sub.wrapping {"effects":[],"inputs":[{"name":"left","source":"sum:value","type":"u64"},{"name":"right","source":"bv:value","type":"u64"}]}
+let binary1:u64 = u64.mul.wrapping {"effects":[],"inputs":[{"name":"left","source":"binary0:value","type":"u64"},{"name":"right","source":"sum:value","type":"u64"}]}
+let binary2:u64 = u64.and {"effects":[],"inputs":[{"name":"left","source":"binary1:value","type":"u64"},{"name":"right","source":"bv:value","type":"u64"}]}
+let binary3:u64 = u64.or {"effects":[],"inputs":[{"name":"left","source":"binary2:value","type":"u64"},{"name":"right","source":"sum:value","type":"u64"}]}
+let binary4:u64 = u64.xor {"effects":[],"inputs":[{"name":"left","source":"binary3:value","type":"u64"},{"name":"right","source":"bv:value","type":"u64"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:a","type":"ref"},{"name":"value","source":"binary4:value","type":"u64"}]}
+let final:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"binary4:value","type":"u64"},{"name":"right","source":"sum:value","type":"u64"}]}
+return {"value":{"source":"final:value","type":"u64"}}
+endblock
+end
