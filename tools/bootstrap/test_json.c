@@ -1141,7 +1141,7 @@ static int scalar_effect_projections(void) {
         scope_put(c.parameters,"flag",4,T_BOOL)!=1 || scope_put(c.parameters,"y",1,T_U32)!=1) return 0;
     const char *refs[]={"x:value","param:flag","param:y","missing:value","x:value","param:flag","x:value"};
     unsigned tags[]={T_U64,T_BOOL,T_U32,T_U64,T_U32,T_BOOL,T_U64};
-    unsigned cases=0;
+    unsigned cases=0,fused=0;
     for (unsigned v=0;v<7;v++) for (unsigned mode=0;mode<3;mode++) {
         unsigned count=mode==2?2:1;
         const char *first=mode==1?"value":mode==2?"left":"";
@@ -1157,6 +1157,24 @@ static int scalar_effect_projections(void) {
         int want=v!=3 && v!=4 && !(v==5 && mode) && !(v==6 && mode==2);
         if (got!=want || (got && (types[0]!=tags[v] || (count==2 && types[1]!=T_U32)))) {
             fprintf(stderr,"scalar operand case %u mode %u got %d want %d\n",v,mode,got,want);return 0;
+        }
+        const char *names[]={"bool.not","u32.not","u64.not","u32.add.wrapping","u64.add.wrapping",
+            "u32.eq","u64.eq","u64.extend","u32.truncate","u32.add.checked","u64.add.saturating",
+            "u32.add.wrappingx","bad",""};
+        for (unsigned out=1;out<=3;out++) {
+            if (!mode) {
+                int expected=got && ailig_module_main(831,types[0],out);
+                if (scalar_effect_verified(&c,parser.nodes,count,0,NULL,out)!=expected) return 0;
+                fused++;
+            } else for (unsigned k=0;k<sizeof names/sizeof *names;k++) {
+                int expected=got && scalar_operation(names[k],(unsigned)types[0],(unsigned)types[1],out);
+                int actual=scalar_effect_verified(&c,parser.nodes,count,1,names[k],out);
+                if (actual!=expected) {
+                    fprintf(stderr,"fused scalar v=%u mode=%u op=%s out=%u got=%d expected=%d\n",v,mode,names[k],out,actual,expected);
+                    return 0;
+                }
+                fused++;
+            }
         }
         cj_release_nodes(&parser);cases++;
     }
@@ -1175,6 +1193,7 @@ static int scalar_effect_projections(void) {
         cj_release_nodes(&parser);cases++;
     }
     scope_free(c.locals);scope_free(c.parameters);
+    printf("CIR fused scalar effect verification: %u cases\n",fused);
     printf("CIR native scalar operand and literal effects: %u cases\n",cases);
     return 1;
 }

@@ -2542,35 +2542,48 @@ def cir_schema_projection_plan():
     return p
 
 
-def cir_mnemonic_plan():
+def cir_mnemonic_plan(verify=False):
     # Read-only mnemonic bytes; exact four-word output (three packed
     # components + type signature with optional final two suffix bytes).
     # Initial registers: three scalar tags. Module rule 855 is the
     # canonical name transition; no host byte packing or cursor.
     p=Plan()
     a,b,out,n,pos,start,state,part,length,byte,event,tmp,x,z,one,limit=range(16)
+    source,dest=(6,5) if verify else (0,1)
     p.set(z,0);p.set(one,1);p.set(limit,3)
+    if verify:
+        p.read(a,z,dest);p.read(b,one,dest);p.set(tmp,2);p.read(out,tmp,dest)
     for tag in (a,b,out): p.lt(limit,tag,"bad")
     p.set(tmp,100);p.rule(a,a,tmp,111);p.set(tmp,10);p.rule(b,b,tmp,111)
     p.add(out,out,a);p.add(out,out,b)
-    p.count(n,0);p.set(tmp,28);p.lt(tmp,n,"bad");p.eq(n,z,"bad")
-    p.count(tmp,1);p.set(x,4);p.ne(tmp,x,"bad")
-    p.write(z,z,1);p.write(one,z,1);p.set(tmp,2);p.write(tmp,z,1)
-    p.write(limit,out,1);p.set(pos,0);p.set(start,0);p.set(state,0)
-    p.mark("byte");p.eq(pos,n,"finish");p.read(byte,pos,0)
+    p.count(n,source)
+    if verify: p.set(tmp,192);p.lt(n,tmp,"bad");p.sub(n,n,tmp)
+    p.set(tmp,28);p.lt(tmp,n,"bad");p.eq(n,z,"bad")
+    p.count(tmp,dest);p.set(x,4);p.ne(tmp,x,"bad")
+    p.write(z,z,dest);p.write(one,z,dest);p.set(tmp,2);p.write(tmp,z,dest)
+    p.write(limit,out,dest);p.set(pos,192 if verify else 0);p.set(start,192 if verify else 0);p.set(state,0)
+    if verify: p.inc(n,n,192)
+    p.mark("byte");p.eq(pos,n,"finish");p.read(byte,pos,source)
     p.rule(event,state,byte,855);p.mask(tmp,event,255)
     p.eq(tmp,one,"advance");p.set(x,2);p.eq(tmp,x,"advance")
     p.ne(tmp,limit,"bad")
     p.mask(part,state,255);p.shr(length,state,8)
-    p.prefix(x,start,length,0);p.write(part,x,1);p.inc(start,pos)
+    p.prefix(x,start,length,source);p.write(part,x,dest);p.inc(start,pos)
     p.mark("advance");p.shr(state,event,8);p.inc(pos,pos);p.jmp("byte")
     p.mark("finish");p.mask(part,state,255);p.shr(length,state,8)
     p.eq(part,z,"bad");p.eq(length,z,"bad");p.set(tmp,8)
-    p.lt(tmp,length,"extended");p.prefix(x,start,length,0);p.write(part,x,1);p.halt(one)
-    p.mark("extended");p.prefix(x,start,tmp,0);p.write(part,x,1)
-    p.inc(start,start,8);p.inc(length,length,-8);p.prefix(x,start,length,0)
-    p.set(tmp,65536);p.rule(x,x,tmp,111);p.add(out,out,x);p.write(limit,out,1)
-    p.halt(one)
+    p.lt(tmp,length,"extended");p.prefix(x,start,length,source);p.write(part,x,dest);p.jmp("check") if verify else p.halt(one)
+    p.mark("extended");p.prefix(x,start,tmp,source);p.write(part,x,dest)
+    p.inc(start,start,8);p.inc(length,length,-8);p.prefix(x,start,length,source)
+    p.set(tmp,65536);p.rule(x,x,tmp,111);p.add(out,out,x);p.write(limit,out,dest)
+    if verify:
+        p.mark("check");p.read(a,z,dest);p.read(b,one,dest);p.set(tmp,2);p.read(n,tmp,dest);p.read(out,limit,dest)
+        for family,action in ((b"bool",900),(b"u32",901),(b"u64",902)):
+            p.set(tmp,int.from_bytes(family,"little"));p.eq(a,tmp,"family"+str(action))
+        p.jmp("bad")
+        for action in (900,901,902):
+            p.mark("family"+str(action));p.op(9,x,n,b,out,action);p.halt(x)
+    else: p.halt(one)
     p.mark("bad");p.halt(z)
     return p
 
@@ -2796,7 +2809,7 @@ def cir_reference_lookup_plan():
     return p
 
 
-def cir_arguments_plan(scalar=False):
+def cir_arguments_plan(scalar=False,verify=False):
     # One immutable array byte span; two indexed scopes; expected parameter
     # records and three hash lanes (modes 0/1), or typed u64 output
     # pairs and placement base (modes 2/3). Modes 1/3 are named calls.
@@ -2811,8 +2824,13 @@ def cir_arguments_plan(scalar=False):
     if scalar:
         # Count 1/2 named operands, or one bare terminator reference.
         p.set(tmp,1);p.lt(count,tmp,"bad");p.lt(tmp,mode,"bad")
-        p.set(tmp,2);p.lt(tmp,count,"bad");p.count(tmp,5);p.ne(tmp,count,"bad")
-        p.set(tmp,192);p.count(x,6);p.ne(tmp,x,"bad")
+        p.set(tmp,2);p.lt(tmp,count,"bad");p.count(tmp,5)
+        if verify: p.set(x,4);p.ne(tmp,x,"bad")
+        else: p.ne(tmp,count,"bad")
+        p.set(tmp,192);p.count(x,6)
+        if verify:
+            p.lt(x,tmp,"bad");p.set(tmp,220);p.lt(tmp,x,"bad")
+        else: p.ne(tmp,x,"bad")
         p.set(i,0);p.set(pos,0);p.set(tmp,0);p.eq(mode,tmp,"bare")
         literal(b"[");p.jmp("item")
         p.mark("bare");p.set(tmp,1);p.ne(count,tmp,"bad");p.jmp("object")
@@ -2890,7 +2908,12 @@ def cir_arguments_plan(scalar=False):
         p.mark("resolved");p.ne(h,expected,"bad");p.write(i,h,5);p.inc(i,i)
         p.set(tmp,0);p.eq(mode,tmp,"bare_finish");p.jmp("item")
         p.mark("finish");literal(b"]")
-        p.mark("bare_finish");p.count(tmp,0);p.ne(pos,tmp,"bad");p.set(x,1);p.halt(x)
+        p.mark("bare_finish");p.count(tmp,0);p.ne(pos,tmp,"bad")
+        if verify:
+            p.set(tmp,0);p.ne(mode,tmp,"mnemonic")
+            p.read(h,tmp,5);p.set(tmp,2);p.read(x,tmp,5);p.rule(x,h,x,831);p.halt(x)
+            p.mark("mnemonic");p.jmp("mnemonic_entry")
+        else: p.set(x,1);p.halt(x)
     else:
         p.mark("resolved");p.set(tmp,2);p.lt(mode,tmp,"type_check")
         p.set(tmp,-1);p.eq(h,tmp,"bad");p.set(tmp,0);p.read(base,tmp,6)
@@ -2916,7 +2939,7 @@ def cir_entry_signature_plan():
     return p
 
 
-def cir_object_array_plan():
+def cir_object_array_plan(owned=False):
     # Regions: packed array nodes, string arena, exact schema, output
     # rows (object, absolute field indexes), raw JSON. Optional ordered
     # string field and identifier validation. No per-object C projection.
@@ -2926,7 +2949,16 @@ def cir_object_array_plan():
     p.lt(width,order,"bad");p.set(tmp,1);p.read(span,tmp,0);p.shr(span,span,32)
     p.times3(tmp,span,step);p.count(event,0);p.ne(tmp,event,"bad")
     p.set(tmp,2);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,count,"bad")
-    p.inc(tmp,width);p.rule(event,tmp,count,111);p.count(tmp,3);p.ne(event,tmp,"bad")
+    p.inc(tmp,width);p.rule(event,tmp,count,111);p.count(tmp,3)
+    if owned:
+        p.set(actual,0);p.ne(tmp,actual,"bad");p.set(tmp,1048576);p.lt(tmp,count,"bad")
+        p.eq(event,actual,"reserve_done");p.set(tmp,8);p.rule(event,event,tmp,111);p.op(16,a=event,imm=3)
+        p.mark("reserve_done")
+    else: p.ne(event,tmp,"bad")
+    def store(value):
+        if owned:
+            p.set(actual,8);p.op(23,a=row,b=value,c=actual,imm=3);p.inc(row,row,8)
+        else: p.write(row,value,3);p.inc(row,row)
     p.set(i,0);p.set(item,1);p.set(row,0)
     p.mark("item");p.eq(i,count,"finish_rows");p.lt(item,span,"object");p.jmp("bad")
     p.mark("object");p.times3(tmp,item,step);p.read(actual,tmp,0);p.mask(actual,actual,0xffffffff)
@@ -2934,13 +2966,13 @@ def cir_object_array_plan():
     p.inc(tmp,tmp);p.read(end,tmp,0);p.shr(end,end,32);p.set(actual,0);p.eq(end,actual,"bad")
     p.add(end,item,end);p.lt(span,end,"bad")
     p.inc(tmp,tmp);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,width,"bad")
-    p.write(row,item,3);p.inc(row,row);p.inc(k,item);p.set(pos,0);p.set(field,0)
+    store(item);p.inc(k,item);p.set(pos,0);p.set(field,0)
     p.mark("field");p.sub(tmp,end,k);p.set(event,2);p.lt(tmp,event,"bad")
     p.times3(tmp,k,step);p.read(actual,tmp,0);p.shr(actual,actual,32)
     p.set(event,0);p.eq(actual,event,"bad");p.read(step,actual,1);p.eq(step,event,"bad")
     p.read(step,pos,2);p.eq(step,event,"bad")
     p.pair(event,actual,pos,191,1,2);p.shr(step,event,8);p.mask(event,event,255)
-    p.inc(k,k);p.write(row,k,3);p.inc(row,row)
+    p.inc(k,k);store(k)
     p.inc(tmp,tmp,4);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
     p.add(k,k,actual);p.lt(end,k,"bad");p.inc(field,field);p.eq(field,width,"last")
     p.set(tmp,3);p.ne(event,tmp,"bad");p.add(pos,pos,step);p.inc(pos,pos);p.jmp("field")
@@ -2948,7 +2980,9 @@ def cir_object_array_plan():
     p.mov(item,end);p.inc(i,i);p.jmp("item")
     p.mark("finish_rows");p.ne(item,span,"bad");p.set(tmp,0);p.eq(order,tmp,"done")
     p.set(i,0);p.set(row,0);p.set(k,0) # previous text offset
-    p.mark("order");p.eq(i,count,"done");p.add(tmp,row,order);p.read(actual,tmp,3)
+    p.mark("order");p.eq(i,count,"done");p.add(tmp,row,order)
+    if owned: p.set(step,8);p.rule(tmp,tmp,step,111);p.prefix(actual,tmp,step,3)
+    else: p.read(actual,tmp,3)
     p.times3(tmp,actual,step);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
     p.read(event,actual,1);p.eq(event,tmp,"bad");p.eq(ident,tmp,"compare")
     p.set(field,0)
@@ -3017,7 +3051,7 @@ def cir_exports_plan():
     return p
 
 
-def cir_mixed_recipe_rows():
+def cir_mixed_recipe_rows(owned=False):
     # Modes 0 operation array, 1 single terminator. Exact schemas in five
     # 129-byte lanes: op, call, return, jump, branch. Eight-word rows carry
     # object offset, arity and six field offsets (unused fields zero).
@@ -3025,7 +3059,19 @@ def cir_mixed_recipe_rows():
     mode,count,span,i,item,end,k,pos,actual,event,step,tmp,row,field,width,x=range(16)
     p.set(tmp,1);p.lt(tmp,mode,"bad");p.read(span,tmp,0);p.shr(span,span,32)
     p.times3(tmp,span,step);p.count(event,0);p.ne(tmp,event,"bad")
-    p.set(tmp,8);p.rule(event,count,tmp,111);p.count(tmp,3);p.ne(event,tmp,"bad")
+    p.set(tmp,8);p.rule(event,count,tmp,111);p.count(tmp,3)
+    if owned:
+        p.set(x,0);p.ne(tmp,x,"bad");p.count(tmp,5);p.ne(tmp,x,"bad")
+        p.set(tmp,1048576);p.lt(tmp,count,"bad");p.eq(count,x,"reserve_done")
+        p.set(tmp,64);p.rule(event,count,tmp,111);p.op(16,a=event,imm=3)
+        p.set(tmp,24);p.rule(event,count,tmp,111);p.op(16,a=event,imm=5)
+        p.mark("reserve_done")
+    else: p.ne(event,tmp,"bad")
+    def store(value):
+        if owned:
+            scratch=x if value!=x else actual
+            p.set(scratch,8);p.op(23,a=row,b=value,c=scratch,imm=3);p.inc(row,row,8)
+        else: p.write(row,value,3);p.inc(row,row)
     p.set(tmp,0);p.eq(mode,tmp,"array");p.set(tmp,1);p.ne(count,tmp,"bad");p.set(item,0);p.jmp("init")
     p.mark("array");p.set(tmp,2);p.read(event,tmp,0);p.mask(event,event,0xffffffff);p.ne(event,count,"bad");p.set(item,1)
     p.mark("init");p.set(row,0);p.set(i,0)
@@ -3041,74 +3087,86 @@ def cir_mixed_recipe_rows():
     p.mark("op");p.set(tmp,5);p.eq(width,tmp,"lane0");p.set(tmp,6);p.eq(width,tmp,"lane1");p.jmp("bad")
     for lane in range(5):
         p.mark("lane"+str(lane));p.set(pos,129*lane);p.jmp("schema")
-    p.mark("schema");p.write(row,item,3);p.inc(row,row);p.write(row,width,3);p.inc(row,row)
+    p.mark("schema");store(item);store(width)
     p.inc(k,item);p.set(field,0)
     p.mark("field");p.sub(tmp,end,k);p.set(event,2);p.lt(tmp,event,"bad")
     p.times3(tmp,k,step);p.read(actual,tmp,0);p.shr(actual,actual,32)
     p.set(event,0);p.eq(actual,event,"bad");p.read(step,actual,1);p.eq(step,event,"bad")
     p.read(step,pos,2);p.eq(step,event,"bad")
     p.pair(event,actual,pos,191,1,2);p.shr(step,event,8);p.mask(event,event,255)
-    p.inc(k,k);p.write(row,k,3);p.inc(row,row)
+    p.inc(k,k);store(k)
     p.inc(tmp,tmp,4);p.read(actual,tmp,0);p.shr(actual,actual,32);p.set(tmp,0);p.eq(actual,tmp,"bad")
     p.add(k,k,actual);p.lt(end,k,"bad");p.inc(field,field);p.eq(field,width,"last")
     p.set(tmp,3);p.ne(event,tmp,"bad");p.add(pos,pos,step);p.inc(pos,pos);p.jmp("field")
     p.mark("last");p.set(tmp,1);p.ne(event,tmp,"bad");p.ne(k,end,"bad")
     p.set(tmp,6);p.set(x,0)
-    p.mark("pad");p.eq(field,tmp,"next");p.write(row,x,3);p.inc(row,row);p.inc(field,field);p.jmp("pad")
+    p.mark("pad");p.eq(field,tmp,"next");store(x);p.inc(field,field);p.jmp("pad")
     p.mark("next");p.mov(item,end);p.inc(i,i);p.jmp("item")
-    p.mark("finish");p.ne(item,span,"bad");p.set(tmp,1);p.halt(tmp)
+    p.mark("finish");p.ne(item,span,"bad")
+    if owned: p.jmp("preflight_entry")
+    else: p.set(tmp,1);p.halt(tmp)
     p.mark("bad");p.set(tmp,0);p.halt(tmp)
     return p
 
 
-def cir_recipe_preflight():
+def cir_recipe_preflight(owned=False):
     # Rows, packed nodes, strings, raw JSON, 3 registered hash lanes,
     # writable recipe triples (semantic, lowering, output type).
     p=Plan()
     mode,count,result,i,row,width,delta,at,pos,n,tag,recipe,tmp,x,y,k=range(16)
-    p.set(tmp,1);p.lt(tmp,mode,"bad");p.set(tmp,8);p.rule(x,count,tmp,111);p.count(tmp,0);p.ne(x,tmp,"bad")
-    p.times3(x,count,tmp);p.count(tmp,5);p.ne(x,tmp,"bad");p.set(i,0);p.set(row,0)
+    rows,nodes,strings,raw,hashes=(3,0,1,4,6) if owned else (0,1,2,3,4)
+    if owned: p.set(tmp,0);p.read(result,tmp,7)
+    p.set(tmp,1);p.lt(tmp,mode,"bad");p.set(tmp,64 if owned else 8);p.rule(x,count,tmp,111);p.count(tmp,rows);p.ne(x,tmp,"bad")
+    if owned: p.set(tmp,24);p.rule(x,count,tmp,111)
+    else: p.times3(x,count,tmp)
+    p.count(tmp,5);p.ne(x,tmp,"bad");p.set(i,0);p.set(row,0)
+    def read_row(dst,offset):
+        if owned: p.set(x,8);p.rule(at,offset,x,111);p.prefix(dst,at,x,rows)
+        else: p.read(dst,offset,rows)
+    def store_recipe(offset,value):
+        if owned: p.set(x,8);p.rule(y,offset,x,111);p.op(23,a=y,b=value,c=x,imm=5)
+        else: p.write(offset,value,5)
     def node_field(field):
-        p.inc(at,row,field);p.add(at,at,delta);p.read(at,at,0);p.times3(at,at,tmp)
+        p.inc(at,row,field);p.add(at,at,delta);read_row(at,at);p.times3(at,at,tmp)
     def text_field(field):
-        node_field(field);p.read(pos,at,1);p.shr(pos,pos,32);p.set(tmp,0);p.eq(pos,tmp,"bad")
-        p.inc(at,at);p.read(n,at,1);p.mask(n,n,0xffffffff);p.set(tmp,2);p.lt(n,tmp,"bad");p.inc(n,n,-2)
+        node_field(field);p.read(pos,at,nodes);p.shr(pos,pos,32);p.set(tmp,0);p.eq(pos,tmp,"bad")
+        p.inc(at,at);p.read(n,at,nodes);p.mask(n,n,0xffffffff);p.set(tmp,2);p.lt(n,tmp,"bad");p.inc(n,n,-2)
     def array_field(field,extent=None):
-        node_field(field);p.read(pos,at,1);p.mask(pos,pos,0xffffffff);p.read(tmp,pos,3);p.set(x,91);p.ne(tmp,x,"bad")
-        p.inc(at,at,2);p.read(n,at,1);p.mask(n,n,0xffffffff)
+        node_field(field);p.read(pos,at,nodes);p.mask(pos,pos,0xffffffff);p.read(tmp,pos,raw);p.set(x,91);p.ne(tmp,x,"bad")
+        p.inc(at,at,2);p.read(n,at,nodes);p.mask(n,n,0xffffffff)
         if extent is not None: p.set(tmp,extent);p.ne(n,tmp,"bad")
-    p.mark("item");p.eq(i,count,"done");p.inc(tmp,row);p.read(width,tmp,0);p.set(delta,0)
+    p.mark("item");p.eq(i,count,"done");p.inc(tmp,row);read_row(width,tmp);p.set(delta,0)
     p.set(tmp,0);p.ne(mode,tmp,"term")
     p.set(tmp,6);p.ne(width,tmp,"op_fields");p.set(delta,1)
     p.mark("op_fields")
     # Effects, id, inputs, op, outputs (offset +1 for calls).
     array_field(2,0)
     text_field(3);p.set(tmp,0);p.eq(n,tmp,"bad");p.set(k,0)
-    p.mark("id");p.eq(k,n,"family");p.add(tmp,pos,k);p.read(x,tmp,2);p.rule(y,x,k,145)
+    p.mark("id");p.eq(k,n,"family");p.add(tmp,pos,k);p.read(x,tmp,strings);p.rule(y,x,k,145)
     p.set(tmp,1);p.ne(y,tmp,"bad");p.inc(k,k);p.jmp("id")
     p.mark("family");text_field(5)
-    p.set(x,0);p.set(y,0);p.set(k,0);p.set(tmp,6);p.lt(n,tmp,"classop");p.prefix(k,pos,tmp,2)
-    p.set(tmp,9);p.ne(n,tmp,"classop");p.set(tmp,8);p.prefix(x,pos,tmp,2);p.inc(tmp,pos,8);p.read(y,tmp,2)
+    p.set(x,0);p.set(y,0);p.set(k,0);p.set(tmp,6);p.lt(n,tmp,"classop");p.prefix(k,pos,tmp,strings)
+    p.set(tmp,9);p.ne(n,tmp,"classop");p.set(tmp,8);p.prefix(x,pos,tmp,strings);p.inc(tmp,pos,8);p.read(y,tmp,strings)
     p.mark("classop");p.op(9,tag,x,y,k,46)
     array_field(4);p.rule(recipe,tag,n,799);p.set(tmp,-1);p.eq(recipe,tmp,"bad")
     p.mask(x,recipe,255);p.set(tmp,5);p.eq(width,tmp,"normal");p.set(tmp,9);p.jmp("schema")
     p.mark("normal");p.set(tmp,10)
-    p.mark("schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);p.write(k,recipe,5)
-    p.rule(recipe,tag,n,775);p.inc(k,k);p.write(k,recipe,5)
+    p.mark("schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);store_recipe(k,recipe)
+    p.rule(recipe,tag,n,775);p.inc(k,k);store_recipe(k,recipe)
     # One canonical output value port. Packed node index is checked
     # before reading its bounded raw object and exact registered hash.
-    array_field(6,1);p.inc(at,at);p.read(pos,at,1);p.mask(pos,pos,0xffffffff)
-    p.inc(at,at);p.read(n,at,1);p.mask(n,n,0xffffffff);p.set(tmp,97);p.ne(n,tmp,"bad")
+    array_field(6,1);p.inc(at,at);p.read(pos,at,nodes);p.mask(pos,pos,0xffffffff)
+    p.inc(at,at);p.read(n,at,nodes);p.mask(n,n,0xffffffff);p.set(tmp,97);p.ne(n,tmp,"bad")
     prefix=b'{"name":"value","type_sha256":"'
     for off in range(0,len(prefix),4):
-        chunk=prefix[off:off+4];p.set(tmp,len(chunk));p.prefix(x,pos,tmp,3);p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(pos,pos,len(chunk))
+        chunk=prefix[off:off+4];p.set(tmp,len(chunk));p.prefix(x,pos,tmp,raw);p.set(tmp,int.from_bytes(chunk,"little"));p.ne(x,tmp,"bad");p.inc(pos,pos,len(chunk))
     p.set(tag,1);p.set(k,0)
     p.mark("hash_lane");p.set(n,0)
-    p.mark("hash");p.add(at,pos,n);p.set(tmp,8);p.prefix(x,at,tmp,3);p.add(at,k,n);p.prefix(y,at,tmp,4)
+    p.mark("hash");p.add(at,pos,n);p.set(tmp,8);p.prefix(x,at,tmp,raw);p.add(at,k,n);p.prefix(y,at,tmp,hashes)
     p.ne(x,y,"hash_next");p.inc(n,n,8);p.set(tmp,64);p.lt(n,tmp,"hash");p.jmp("hash_found")
     p.mark("hash_next");p.inc(tag,tag);p.inc(k,k,64);p.set(tmp,4);p.eq(tag,tmp,"bad");p.jmp("hash_lane")
-    p.mark("hash_found");p.inc(pos,pos,64);p.set(tmp,2);p.prefix(x,pos,tmp,3);p.set(tmp,32034);p.ne(x,tmp,"bad")
-    p.times3(k,i,tmp);p.inc(k,k,2);p.write(k,tag,5);p.jmp("next")
+    p.mark("hash_found");p.inc(pos,pos,64);p.set(tmp,2);p.prefix(x,pos,tmp,raw);p.set(tmp,32034);p.ne(x,tmp,"bad")
+    p.times3(k,i,tmp);p.inc(k,k,2);store_recipe(k,tag);p.jmp("next")
     # Terminator width selects exact kind field; validation recipe's schema
     # must agree. Branch targets are compared before effects execute.
     p.mark("term");p.set(tmp,2);p.eq(width,tmp,"return");p.set(tmp,3);p.eq(width,tmp,"jump")
@@ -3116,23 +3174,45 @@ def cir_recipe_preflight():
     p.mark("return");p.set(delta,0);p.jmp("term_kind")
     p.mark("jump");p.set(delta,1)
     p.mark("term_kind");text_field(2);p.set(tmp,0);p.eq(n,tmp,"bad");p.set(tmp,8);p.lt(tmp,n,"bad")
-    p.prefix(x,pos,n,2);p.set(tmp,0);p.rule(tag,x,tmp,48);p.rule(recipe,tag,result,807)
+    p.prefix(x,pos,n,strings);p.set(tmp,0);p.rule(tag,x,tmp,48);p.rule(recipe,tag,result,807)
     p.set(tmp,-1);p.eq(recipe,tmp,"bad");p.mask(x,recipe,255)
     p.set(tmp,2);p.eq(width,tmp,"ret_schema");p.set(tmp,3);p.eq(width,tmp,"jump_schema");p.set(tmp,14);p.jmp("term_schema")
     p.mark("ret_schema");p.set(tmp,12);p.jmp("term_schema")
     p.mark("jump_schema");p.set(tmp,13)
-    p.mark("term_schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);p.write(k,recipe,5)
-    p.set(tmp,0);p.rule(recipe,tag,tmp,751);p.inc(k,k);p.write(k,recipe,5);p.inc(k,k);p.write(k,tmp,5)
+    p.mark("term_schema");p.ne(x,tmp,"bad");p.times3(k,i,tmp);p.shr(recipe,recipe,8);store_recipe(k,recipe)
+    p.set(tmp,0);p.rule(recipe,tag,tmp,751);p.inc(k,k);store_recipe(k,recipe);p.inc(k,k);store_recipe(k,tmp)
     p.set(tmp,6);p.ne(width,tmp,"next")
     # Branch true/false name comparison. Both must be actual strings,
     # and their exact text must differ; target existence is a later effect.
     p.set(delta,0);text_field(4);p.mov(y,pos);text_field(7)
     p.set(k,0)
-    p.mark("different");p.add(tmp,y,k);p.read(x,tmp,2);p.add(tmp,pos,k);p.read(at,tmp,2)
+    p.mark("different");p.add(tmp,y,k);p.read(x,tmp,strings);p.add(tmp,pos,k);p.read(at,tmp,strings)
     p.ne(x,at,"next");p.set(tmp,0);p.eq(x,tmp,"bad");p.inc(k,k);p.jmp("different")
     p.mark("next");p.inc(i,i);p.inc(row,row,8);p.jmp("item")
     p.mark("done");p.set(tmp,1);p.halt(tmp)
     p.mark("bad");p.set(tmp,0);p.halt(tmp)
+    return p
+
+
+def append_plan(p,other,entry,prefix):
+    p.mark(entry)
+    offset=len(p.code)
+    for name,pc in other.labels.items():
+        p.labels[prefix+name]=offset+pc
+    for op,d,a,b,c,imm,note in other.code:
+        if op in (10,11,12,13) and isinstance(imm,str): imm=prefix+imm
+        p.code.append((op,d,a,b,c,imm,note))
+
+
+def cir_scalar_effect_verified():
+    p=cir_arguments_plan(scalar=True,verify=True)
+    append_plan(p,cir_mnemonic_plan(True),"mnemonic_entry","mnemonic_")
+    return p
+
+
+def cir_recipe_owned():
+    p=cir_mixed_recipe_rows(True)
+    append_plan(p,cir_recipe_preflight(True),"preflight_entry","preflight_")
     return p
 
 
@@ -4563,6 +4643,9 @@ def main():
         ("cirblockframeplan",cir_block_frame_plan()),
         ("cirexportsplan",cir_exports_plan()),
         ("cirmixedreciperows",cir_mixed_recipe_rows()),
+        ("cirrecipeowned",cir_recipe_owned()),
+        ("cirobjectarrayowned",cir_object_array_plan(True)),
+        ("cirscalareffectverified",cir_scalar_effect_verified()),
         ("cirrecipepreflight",cir_recipe_preflight()),
         ("cirlocalindexplan",cir_local_index_plan()),
         ("cireffectcontinuation",cir_effect_continuation()),

@@ -18,6 +18,14 @@ struct ailig_native_result_v1 __wrap_ailig_word_machine_v##V( \
 }
 REUSE_WRAP(3)
 REUSE_WRAP(5)
+struct ailig_native_result_v1 __real_ailig_word_machine_v6(
+    const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,struct ailig_region_v1 *);
+struct ailig_native_result_v1 __wrap_ailig_word_machine_v6(
+    const struct ailig_word_plan_v1 *p,uint64_t mask,ailig_resize_grant_v1 provider,
+    struct ailig_region_v1 *out) {
+    if (p && p->program_action<256) ++calls[p->program_action];
+    return __real_ailig_word_machine_v6(p,mask,provider,out);
+}
 
 int main(int argc,char **argv) {
     if (argc!=2) return 2;
@@ -31,7 +39,7 @@ int main(int argc,char **argv) {
     size_t verified[256];memcpy(verified,calls,sizeof calls);memset(calls,0,sizeof calls);
     struct layout_output output={0};
     if (layout_process_cir(input,(size_t)n,&output) || !output.length) return 1;
-    const unsigned reused[]={227,228,169,172,173};
+    const unsigned reused[]={227,228,229,230};
     for (size_t i=0;i<sizeof reused/sizeof *reused;i++) {
         unsigned action=reused[i];
         if (!verified[action] || verified[action]!=calls[action]) {

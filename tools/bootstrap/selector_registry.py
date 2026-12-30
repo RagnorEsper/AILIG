@@ -145,6 +145,9 @@ SELECTORS = {
     226: "cirlocalindexowned",
     227: "cirnamedportsowned",
     228: "cirsignaturetypesowned",
+    229: "cirrecipeowned",
+    230: "cirobjectarrayowned",
+    231: "cirscalareffectverified",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")

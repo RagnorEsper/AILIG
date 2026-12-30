@@ -3365,3 +3365,30 @@ Ainda há três importações diretas: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Próximo trabalho:
 reduzir os efeitos e continuações da validação de corpos (declaração,
 sequências, arestas e publicação), depois o ciclo do documento.
+
+
+## M10 — projeções e efeitos de corpos com propriedade AILIG
+
+Seletores 229–231: a projeção de operações/terminadores e seus planos de
+lowering passa a uma transação V6, com dois proprietários transferidos
+somente após validação; arrays ordenados de objetos usam uma transação
+V5 que reserva e materializa suas linhas; resolução tipada de operandos,
+mnemônico e efeito escalar passam a uma decisão única em AILIG.
+O C preserva somente a adaptação de grants, capacidades físicas, bindings
+fixos e publicação dos proprietários validados nesses caminhos. Os planos
+anteriores preservam compatibilidade e servem como controles. A variante
+portátil mantém implementação independente.
+
+Validação: 609 casos diferenciais de efeito escalar, 842 casos diferenciais
+CLI/CIR, falhas de alocação M4/aggregate/heap, runtime, composição e M4/M9.
+143 seletores anteriores preservados (16.443 palavras/PCs); 514 casos de
+roteamento. Stage1 isolado aceitou 11 módulos e rejeitou 1 ciclo.
+O shard lifecycleplans contém 368.419 bytes. Evidência:
+`bootstrap/native-body-effects.txt`. Sem benchmarks; gate integral de dois
+runs e reprodução independente ainda pendentes.
+
+As importações diretas `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens` permanecem. Próxima
+migração: combinar validação da assinatura de entrada, resolução dos alvos,
+argumentos e publicação de arestas, respeitando a fronteira de oito grants;
+em seguida ciclo do documento. Não substituir dependências por wrappers.

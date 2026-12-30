@@ -472,19 +472,38 @@ static int identity_fields(node v,node hash,node ro,const char *tag,unsigned sch
 }
 
 enum { T_BOOL = 1, T_U32, T_U64 };
-struct cir_array_index { node array; size_t count,width; uint64_t *rows; };
+struct cir_array_index {
+    node array; size_t count,width; uint64_t *rows;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 owner;
+#endif
+};
 static void cir_index_close(struct cir_array_index *idx) {
+#ifdef AILIG_NATIVE_TEMP
+    idx->rows=NULL;
+    if (ailig_region_resize_v1(&idx->owner,0,0,ailig_temp_resize)) __builtin_trap();
+#else
     temp_release(idx->rows,idx->count*(idx->width+1)*sizeof(uint64_t));
+#endif
     *idx=(struct cir_array_index){0};
 }
 struct cir_recipe_index {
     node root;
     size_t count;
     uint64_t *rows,*plans;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 row_owner,plan_owner;
+#endif
 };
 static void cir_recipe_close(struct cir_recipe_index *idx) {
+#ifdef AILIG_NATIVE_TEMP
+    idx->rows=idx->plans=NULL;
+    if (idx->row_owner.base || idx->plan_owner.base)
+        release_owned_four(&idx->row_owner,&idx->plan_owner,NULL,NULL);
+#else
     temp_release(idx->rows,8*idx->count*sizeof(uint64_t));
     temp_release(idx->plans,3*idx->count*sizeof(uint64_t));
+#endif
     *idx=(struct cir_recipe_index){0};
 }
 #ifdef AILIG_NATIVE_TEMP
@@ -553,10 +572,14 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 43: case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 151: case 191: case 271: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
+    case 151: case 191: case 271: case 743: case 751: case 759: case 775: case 799: case 807: case 831: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
+    /* Fixed pure declaration bindings; the plan selects the family. */
+    case 900: return ailig_declaration_body(37,UINT64_C(1819242338),a,b,c);
+    case 901: return ailig_declaration_body(37,UINT64_C(3289973),a,b,c);
+    case 902: return ailig_declaration_body(37,UINT64_C(3421813),a,b,c);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: case 229: case 230: case 231: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -578,22 +601,25 @@ static int cir_index_open(struct cir_array_index *idx,node array,unsigned schema
                          unsigned width,unsigned order,unsigned ident) {
     if (!array_node(array) || !width || width>8 || order>width || ident>1) return 0;
     size_t count=cj_count(array),words=count*(width+1);
-    uint64_t *rows=count?table_new(words,sizeof(*rows)):NULL;
-    if (count && !rows) return -2;
-    *idx=(struct cir_array_index){array,count,width,rows};
+    *idx=(struct cir_array_index){.array=array,.count=count,.width=width};
 #ifdef AILIG_NATIVE_TEMP
     char keys[VS_CAP];
     if (!array->ordinal || !cj_span(array) || !validation_string(schema,keys)) goto bad;
     const struct cj_context *ctx=cj_context(array);
     const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
-        {ctx->strings,ctx->size,1,0},{keys,strlen(keys)+1,1,0},{rows,words,8,1},
-        {ctx->src,ctx->size,1,0},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={width,count,order,ident},.regions=grants,.region_count=6,
-        .fuel=128+count*(1024+512*width),.program_action=169,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+        {ctx->strings,ctx->size,1,0},{keys,strlen(keys)+1,1,0},{NULL,0,1,1},
+        {ctx->src,ctx->size,1,0}};
+    const struct ailig_word_plan_v1 plan={.initial={width,count,order,ident},.regions=grants,.region_count=5,
+        .fuel=256+count*(1024+512*width),.program_action=230,.step=cir_name_step};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&idx->owner,3);
+    if (got.status==3) {cir_index_close(idx);return -2;}
     if (got.status || got.value!=1) goto bad;
+    if (idx->owner.bytes!=words*sizeof(uint64_t)) __builtin_trap();
+    idx->rows=idx->owner.base;
 #else
+    uint64_t *rows=count?table_new(words,sizeof(*rows)):NULL;
+    if (count && !rows) {cir_index_close(idx);return -2;}
+    idx->rows=rows;
     size_t i=0;
     const char *prev="";
     for (node item=array+1;item<cj_end(array);item=cj_next(item,cj_end(array)),++i) {
@@ -1109,7 +1135,7 @@ static int scalar_mnemonic(const char *op,unsigned a,unsigned b,unsigned out,uin
     return scalar_mnemonic_reference(op,a,b,out,parts);
 #endif
 }
-static uint64_t scalar_operation(const char *op,unsigned a,unsigned b,unsigned out) {
+static inline uint64_t scalar_operation(const char *op,unsigned a,unsigned b,unsigned out) {
     uint64_t parts[4];
     if (!scalar_mnemonic(op,a,b,out,parts)) return 0;
     return ailig_declaration_body(37,parts[0],parts[2],parts[1],parts[3]);
@@ -1254,9 +1280,6 @@ static int cir_recipe_open(const struct cir_check *c,struct cir_recipe_index *id
     if (!v || mode>1 || (!mode && !array_node(v))) return 0;
     size_t count=mode?1:cj_count(v);
     *idx=(struct cir_recipe_index){.root=v,.count=count};
-    idx->rows=count?table_new(8*count,sizeof(uint64_t)):NULL;
-    idx->plans=count?table_new(3*count,sizeof(uint64_t)):NULL;
-    if (count && (!idx->rows || !idx->plans)) { cir_recipe_close(idx);return -2; }
 #ifdef AILIG_NATIVE_TEMP
     if (!v->ordinal || !cj_span(v)) goto bad;
     const struct cj_context *ctx=cj_context(v);
@@ -1265,22 +1288,23 @@ static int cir_recipe_open(const struct cir_check *c,struct cir_recipe_index *id
     for (unsigned i=0;i<5;i++) if (!validation_string(ids[i],schemas[i])) goto bad;
     unsigned char hashes[3][64]={{0}};
     for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes[i],c->hash[i+1],64);
+    uint64_t output_type=result;
     const struct ailig_word_region_v1 grants[]={{v,3*(size_t)cj_span(v),8,0},
-        {ctx->strings,ctx->size,1,0},{schemas,sizeof schemas,1,0},{idx->rows,8*count,8,1},
-        {ctx->src,ctx->size,1,0},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={mode,count},.regions=grants,.region_count=6,
-        .fuel=128+4096*(uint64_t)count,.program_action=172,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+        {ctx->strings,ctx->size,1,0},{schemas,sizeof schemas,1,0},{NULL,0,1,1},
+        {ctx->src,ctx->size,1,0},{NULL,0,1,1},{hashes,sizeof hashes,1,0},{&output_type,1,8,0}};
+    const struct ailig_word_plan_v1 plan={.initial={mode,count},.regions=grants,.region_count=8,
+        .fuel=512+8192*(uint64_t)count,.program_action=229,.step=cir_name_step};
+    struct ailig_region_v1 owners[8]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,40,ailig_temp_resize,owners);
+    idx->row_owner=owners[3];idx->plan_owner=owners[5];
+    if (got.status==3) {cir_recipe_close(idx);return -2;}
     if (got.status || got.value!=1) goto bad;
-    const struct ailig_word_region_v1 regions[]={{idx->rows,8*count,8,0},{v,3*(size_t)cj_span(v),8,0},
-        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{hashes,sizeof hashes,1,0},
-        {idx->plans,3*count,8,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 preflight={.initial={mode,count,result},.regions=regions,.region_count=7,
-        .fuel=128+4096*(uint64_t)count,.program_action=173,.step=cir_name_step};
-    got=ailig_word_machine_v3(&preflight,64,ailig_temp_resize,&unused,6);
-    if (got.status || got.value!=1) goto bad;
+    if (idx->row_owner.bytes!=64*count || idx->plan_owner.bytes!=24*count) __builtin_trap();
+    idx->rows=idx->row_owner.base;idx->plans=idx->plan_owner.base;
 #else
+    idx->rows=count?table_new(8*count,sizeof(uint64_t)):NULL;
+    idx->plans=count?table_new(3*count,sizeof(uint64_t)):NULL;
+    if (count && (!idx->rows || !idx->plans)) { cir_recipe_close(idx);return -2; }
     node item=mode?v:v+1;
     for (size_t i=0;i<count;i++) {
         unsigned width=cj_count(item),schema;
@@ -1326,7 +1350,7 @@ bad:
 #ifdef AILIG_NATIVE_TEMP
 /* Canonical scalar inputs share the argument plan's exact hash and scope
    lookup contract. A bare reference is used by return/branch effects. */
-static int scalar_operands_plan(struct cir_check *c,node inputs,unsigned count,unsigned named,
+static inline int scalar_operands_plan(struct cir_check *c,node inputs,unsigned count,unsigned named,
                                  uint64_t types[2]) {
     const struct scope *l=c->locals,*p=c->parameters;
     unsigned char hashes[3][64]={{0}};
@@ -1344,6 +1368,30 @@ static int scalar_operands_plan(struct cir_check *c,node inputs,unsigned count,u
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
     return !got.status && got.value==1;
+}
+
+static int scalar_effect_verified(struct cir_check *c,node inputs,unsigned count,
+                                  unsigned named,const char *op,unsigned result) {
+    const struct scope *l=c->locals,*p=c->parameters;
+    unsigned char hashes[192+28]={0};
+    if (!inputs || !count || count>2) return 0;
+    for (unsigned i=0;i<3;i++) if (c->hash[i+1]) memcpy(hashes+64*i,c->hash[i+1],64);
+    size_t length=op?strlen(op):0;
+    if (length>28) return 0;
+    if (length) memcpy(hashes+192,op,length);
+    uint64_t scratch[4]={0,0,result,0};
+    const struct ailig_word_region_v1 grants[]={{cj_raw(inputs),cj_bytes(inputs),1,0},
+        {l?l->slots:NULL,l?l->used*sizeof(struct slot):0,1,0},
+        {l?l->buckets:NULL,l?2*l->capacity:0,4,0},
+        {p?p->slots:NULL,p?p->used*sizeof(struct slot):0,1,0},
+        {p?p->buckets:NULL,p?2*p->capacity:0,4,0},
+        {scratch,4,8,1},{hashes,192+length,1,0},{NULL,0,4,1}};
+    uint64_t cap=(l?l->capacity:0)+(p?p->capacity:0);
+    const struct ailig_word_plan_v1 plan={.initial={count,named},.regions=grants,.region_count=8,
+        .fuel=1024+count*(4096+1024*cap),.program_action=231,.step=cir_name_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,128,ailig_temp_resize,&unused,7);
+    return !got.status && got.value!=0;
 }
 
 static int scalar_literal_plan(struct cir_check *c,node inputs,const char *op,unsigned out) {
@@ -1383,9 +1431,7 @@ static int check_op_effect(struct cir_check *c,struct cir_op_view d,const char *
     }
     case 66: case 67: {
 #ifdef AILIG_NATIVE_TEMP
-        uint64_t types[2]={0};
-        unsigned arity=effect==66?1:2;
-        return scalar_operands_plan(c,in,arity,1,types) && scalar_operation(op,(unsigned)types[0],(unsigned)types[1],out);
+        return scalar_effect_verified(c,in,effect==66?1:2,1,op,out);
 #else
         node first=in+1;
         unsigned a=source_type(c,first,1),b=0,arity=effect==66?1:2;
@@ -1408,14 +1454,14 @@ static int check_term_effect(struct cir_check *c,struct cir_term_view d,const ch
     switch (effect) {
     case 64:
 #ifdef AILIG_NATIVE_TEMP
-    { uint64_t types[2]={0};return scalar_operands_plan(c,d.value,1,0,types) && ailig_module_main(831,types[0],result); }
+        return scalar_effect_verified(c,d.value,1,0,NULL,result);
 #else
         return ailig_module_main(831,source_type(c,d.value,0),result)!=0;
 #endif
     case 65: case 67: return check_args(c,d.yes_args,c->blocks,name,d.yes,0);
     case 66:
 #ifdef AILIG_NATIVE_TEMP
-    { uint64_t types[2]={0};return scalar_operands_plan(c,d.condition,1,0,types) && types[0]==T_BOOL; }
+        return scalar_effect_verified(c,d.condition,1,0,NULL,T_BOOL);
 #else
         return source_type(c,d.condition,0)==T_BOOL;
 #endif
