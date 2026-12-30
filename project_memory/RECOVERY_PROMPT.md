@@ -2036,3 +2036,9 @@ Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
 Continuam os três imports C: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
 gate integral de bootstrap; reprodução independente ainda pendente.
+
+## M10 — proveniência modular (2026-12-30)
+
+Retomar em borrowed_check_path e borrowed_type_block. O seletor 260 usa as oito regiões V5. Para integrar os alvos das arestas, substituir as regiões de parâmetros e operações por offsets na arena e testar limites entre blocos antes de remover o laço C.
+
+Os três imports C permanecem. Evidências em `bootstrap/native-module-provenance.txt`.

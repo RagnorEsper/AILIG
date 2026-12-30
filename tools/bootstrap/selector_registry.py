@@ -174,9 +174,13 @@ SELECTORS = {
     255: "borrowedarenaappend",
     256: "borrowedarenapartition",
     257: "borrowedmodulecalls",
+    258: "borrowedmoduleprovenance",
+    259: "borrowedmodulesignatures",
+    260: "borrowedblocksemantics",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
 
 def shard(action):
+    if action in (258,259,260): return SHARDS[0]
     return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3] if action < 218 else SHARDS[4]

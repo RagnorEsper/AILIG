@@ -1924,3 +1924,14 @@ Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
 Continuam os três imports C: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
 gate integral de bootstrap; reprodução independente ainda pendente.
+
+## M10 — proveniência modular (2026-12-30)
+
+Os planos 258–260 em `graphplans` assumem a ordenação e a proveniência
+do módulo, as assinaturas e quatro etapas de tipagem por bloco. A
+composição de terminadores ainda precisa de acesso à arena de blocos.
+O plano 260 já ocupa as oito regiões V5. Vincular a arena completa
+sobre as operações graváveis violaria a regra de não sobreposição.
+A próxima etapa é usar uma única região com offsets e limites por campo.
+Permanecem os três imports C e a validação integral do bootstrap.
+Ver `bootstrap/native-module-provenance.txt`.

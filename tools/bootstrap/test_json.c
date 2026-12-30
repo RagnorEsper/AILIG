@@ -2162,6 +2162,20 @@ static int memory_decode_oracles(void) {
     struct borrowed_module *module=calloc(1,sizeof(*module)+2*sizeof(struct borrowed_path));
     if(!module){free(sem);return 0;}
     module->count=2;module->paths[1].return_origins=3;
+    struct borrowed_block *fused=calloc(1,sizeof(*fused));
+    if (!fused) {free(module);free(sem);return 0;}
+    fused->arity=3;fused->m=*sem;
+    for (unsigned prior=0;semantic_ok && prior<=5;prior++) {
+        uint64_t types[M4_MAX+2+8]={M4_REF,M4_NUM,M4_NUM};
+        module->paths[0].allocations=prior;module->paths[0].heap=0;
+        int valid=borrowed_type_block(module,0,fused,types,sigs);
+        semantic_ok=valid==(prior<5);
+        if (valid) semantic_ok=fused->m.ops[1].allocation==prior &&
+            module->paths[0].allocations==prior+1 && module->paths[0].heap==1 &&
+            types[3]==M4_NUM && types[4]==M4_REF && types[5]==M4_NUM &&
+            types[6]==M4_REF && types[7]==M4_NUM;
+    }
+    free(fused);
     uint64_t loan[15]={0},freed[5]={0,128,0,0,0};
     if(semantic_ok) semantic_ok=borrowed_loan_metadata_rows(module,sem,loan) &&
         loan[3]==(1u|(1u<<15)) && loan[4]==0 && loan[5]==0 &&
@@ -2623,6 +2637,85 @@ static int borrowed_module_arena_limits(void) {
     return ok;
 }
 
+/* Compare module-wide traversal with independent path invocations.
+   The second function starts at a nonzero arena offset. */
+static int borrowed_module_oracles(void) {
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+2*sizeof(struct borrowed_path));
+    if (!mod) return 0;
+    mod->capacity=2;mod->unit=1;mod->boolean=1;
+    int ok=1;
+    for (unsigned f=0;ok && f<2;f++) {
+        mod->count++;
+        struct borrowed_path *p=&mod->paths[f];
+        memcpy(p->name,f?"worker":"main",f?7:5);
+        p->result_tag=f?M4_REF:M4_NUM;
+        for (unsigned j=0;j<3;j++) {
+            struct borrowed_block *b=borrowed_add_block(mod,p);
+            if (!b) {ok=0;break;}
+            b->arity=2;b->tags[0]=b->tags[1]=M4_REF;
+            if (j==0) {
+                b->count=2;
+                for (unsigned k=0;k<2;k++) {
+                    b->edges[k].arity=2;b->edges[k].target_index=k+1;
+                    b->edges[k].slots[0]=0;b->edges[k].slots[1]=1;
+                }
+            }
+        }
+    }
+    struct memory_call_signature sig[2];
+    ok=ok && borrowed_bind_arena(mod) && borrowed_module_signatures(mod,sig) &&
+        mod->entry==0 && !strcmp(sig[1].name,"worker") && sig[1].shape==0x20202;
+    struct borrowed_path *a=mod->paths,*b=a+1;
+    unsigned accepted=0,rejected=0;
+    if (ok) {
+        a->operation_count=1;
+        a->blocks[0].m.count=1;
+        a->blocks[0].m.ops[0]=(struct m4_op){.kind=M4_CALL,.first=0,.second=1,
+            .callee_index=1,.arg2tag=M4_REF,.result_tag=M4_REF};
+        for (unsigned t=0;ok && t<64;t++) {
+            b->blocks[1].m.ret=t&1;b->blocks[2].m.ret=(t>>1)&1;
+            b->blocks[0].edges[0].slots[0]=(t>>2)&1;
+            b->blocks[0].edges[0].slots[1]=(t>>3)&1;
+            a->blocks[0].edges[0].slots[0]=(t&16)?2:0;
+            a->blocks[0].edges[0].slots[1]=(t>>5)&1;
+            uint32_t order[3];struct borrowed_state states[3]={0};
+            int prior=borrowed_provenance_run(mod,1,order,states,1);
+            memset(states,0,sizeof states);
+            prior=prior && borrowed_provenance_run(mod,0,order,states,1);
+            unsigned origins=b->return_origins;
+            b->return_origins=a->return_origins=0;
+            int next=borrowed_module_provenance(mod)==0;
+            ok=prior==next && (!next || origins==b->return_origins);
+            if (next) accepted++;else rejected++;
+        }
+        b->blocks[0].edges[0].slots[0]=0;b->blocks[0].edges[0].slots[1]=1;
+        a->blocks[0].edges[0].slots[0]=0;a->blocks[0].edges[0].slots[1]=1;
+        ok=ok && !borrowed_module_provenance(mod);
+        a->blocks[0].m.ops[0].callee_index=0;
+        ok=ok && borrowed_module_provenance(mod)!=0;
+        a->blocks[0].m.ops[0].callee_index=1;
+        b->blocks[0].edges[0].target_index=3;
+        ok=ok && borrowed_module_provenance(mod)!=0;
+        b->blocks[0].edges[0].target_index=1;
+        b->block_start--;
+        ok=ok && borrowed_module_provenance(mod)!=0;
+        b->block_start++;
+        const char *invalid[]={"main","abc","worker.bad","worker-bad",""};
+        for (unsigned i=0;ok && i<5;i++) {
+            memset(b->name,0,sizeof b->name);
+            memcpy(b->name,invalid[i],strlen(invalid[i]));
+            ok=!borrowed_module_signatures(mod,sig);
+        }
+        memset(b->name,'x',sizeof b->name);
+        ok=ok && !borrowed_module_signatures(mod,sig);
+    }
+    if (ailig_region_resize_v1(&mod->block_owner,0,0,ailig_temp_resize)) ok=0;
+    free(mod);
+    if (ok && accepted && rejected)
+        printf("PASS: module provenance %u admitted, %u rejected, malformed CSR/CFG and signature boundaries\n",accepted,rejected);
+    return ok && accepted && rejected;
+}
+
 static int borrowed_repeat_oracles(void) {
     enum { N=5, CAP=30 };
     struct borrowed_path p={.count=N};
@@ -2735,7 +2828,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
+    if (!memory_decode_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP

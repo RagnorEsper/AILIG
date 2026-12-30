@@ -2097,3 +2097,9 @@ Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
 Continuam os três imports C: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
 gate integral de bootstrap; reprodução independente ainda pendente.
+
+## M10 — proveniência modular (2026-12-30)
+
+Concluídas a proveniência modular, a projeção de assinaturas e a composição das quatro etapas semânticas por bloco. A próxima etapa exige endereços relativos à arena para resolver as arestas e limitar buscas de nomes a cada campo.
+
+Os três imports C permanecem. Evidências em `bootstrap/native-module-provenance.txt`.

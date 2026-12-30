@@ -951,7 +951,7 @@ def loan_entry_plan(direct=False):
     return p
 
 
-def loan_edge_plan(direct=False,integrated=False):
+def loan_edge_plan(direct=False,integrated=False,module=False):
     # Edges: target vertex + three slots (512 means non-reference).
     # State region is a flattened array of 8 u32 cells per vertex.
     # Initial: edges, live byte, cumulative returned origins, ret slot or 512.
@@ -964,9 +964,14 @@ def loan_edge_plan(direct=False,integrated=False):
         # offset; use the state-table index for both target views.
         p.set(tmp,2);p.lt(tmp,n,"bad");p.lt(offset,target,"extent");p.jmp("bad")
         p.mark("extent");p.set(tmp,117944);p.rule(mask,target,tmp,111)
-        p.count(init,0);p.ne(init,mask,"bad")
-        p.set(tmp,8);p.rule(mask,target,tmp,111);p.count(init,2);p.ne(init,mask,"bad")
-        p.set(tmp,117944);p.rule(offset,offset,tmp,111);p.inc(tmp,offset,117928)
+        if module:
+            # The CFG pass has already validated every local target.
+            p.set(tmp,17);p.read(offset,tmp,5)
+        else:
+            p.count(init,0);p.ne(init,mask,"bad")
+            p.set(tmp,8);p.rule(mask,target,tmp,111);p.count(init,2);p.ne(init,mask,"bad")
+            p.set(tmp,117944);p.rule(offset,offset,tmp,111)
+        p.inc(tmp,offset,117928)
         p.op(19,mask,tmp,imm=0);p.ne(mask,n,"bad");p.inc(offset,offset,117264)
     else:p.set(offset,0)
     p.eq(n,z,"terminal")
@@ -983,6 +988,7 @@ def loan_edge_plan(direct=False,integrated=False):
         p.inc(tmp,offset,304);p.op(19,slot,tmp,imm=0);p.set(tmp,3);p.lt(tmp,slot,"bad")
         p.lt(port,slot,"typed_port");p.jmp("next")
         p.mark("typed_port");p.set(tmp,14743);p.rule(tmp,target,tmp,111)
+        if module:p.set(slot,274);p.read(slot,slot,5);p.add(tmp,tmp,slot)
         p.inc(tmp,tmp,117912);p.add(slot,port,port);p.add(slot,slot,slot);p.add(tmp,tmp,slot)
         p.op(19,roots,tmp,imm=0);p.set(tmp,2);p.ne(roots,tmp,"next")
         p.inc(tmp,offset,312);p.add(tmp,tmp,slot);p.op(19,slot,tmp,imm=0)
@@ -1708,7 +1714,86 @@ def borrowed_arena_partition():
     return p
 
 
-def borrowed_module_calls():
+def borrowed_block_semantics():
+    # Seven fixed grants plus V5 owner. The type scratch tail retains the
+    # arguments across stages. Slots 0..257 remain reserved for actual types.
+    p=Plan()
+    def part(plan,prefix,regions):
+        marks={}
+        for label,pc in plan.labels.items():marks.setdefault(pc,[]).append(label)
+        for pc,(op,d,a,b,c,imm,note) in enumerate(plan.code):
+            for label in marks.get(pc,[]):p.mark(prefix+label)
+            if op==14:
+                p.mov(15,a);p.jmp(prefix+"exit");continue
+            if op in (7,8,17,19,20,22,23):imm=regions[imm]
+            elif op==21:
+                imm=(imm&65535)|(regions[(imm>>16)&15]<<16)|(regions[(imm>>20)&15]<<20)
+            elif op in (16,18,24,25):raise ValueError("unsupported block stage instruction")
+            elif isinstance(imm,str):imm=prefix+imm
+            p.op(op,d,a,b,c,imm,note)
+        p.mark(prefix+"exit");p.set(14,0);p.eq(15,14,"bad")
+    def restore(*indices):
+        for reg,index in enumerate(indices):
+            p.set(14,258+index);p.read(reg,14,5)
+    p.count(13,5);p.set(14,266);p.ne(13,14,"bad")
+    for reg in range(7):
+        p.set(14,258+reg);p.write(14,reg,5)
+    part(memory_symbol_resolution(),"symbols_",{0:0,1:1})
+    restore(0,5,6)
+    part(borrowed_semantic_metadata(True),"metadata_",{0:1,1:2,2:3,3:4})
+    restore(0,1,2,3,4)
+    part(borrowed_type_plan(True),"types_",{0:3,1:5,2:6})
+    p.set(14,265);p.write(14,15,5)
+    restore(0)
+    part(borrowed_allocation_publish(),"publish_",{0:1,1:6})
+    restore(7);p.halt(0)
+    p.mark("bad");p.set(0,0);p.halt(0)
+    return p
+
+
+def borrowed_module_signatures():
+    # Sealed path partition, used block prefix, private 72-byte signatures.
+    # Return the unique entry index + 1. Names must be strictly ordered.
+    p=Plan()
+    n,used,unit,boolean,i,path,dest,entry,j,at,v,tmp,tag,arity,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.eq(n,z,"bad");p.set(tmp,64);p.lt(tmp,n,"bad")
+    p.set(tmp,1137);p.lt(tmp,used,"bad")
+    for r,length,stride in ((0,n,184),(1,used,117944),(2,n,72)):
+        p.set(tmp,stride);p.rule(tmp,length,tmp,111);p.count(v,r);p.ne(v,tmp,"bad")
+    p.set(i,0);p.set(path,0);p.set(dest,0);p.set(entry,0)
+    p.mark("function");p.inc(at,path,64);p.set(j,0);p.set(arity,0)
+    p.eq(i,z,"name");p.set(arity,1)
+    p.mark("name");p.set(tmp,64);p.eq(j,tmp,"bad");p.read(v,at,0)
+    p.eq(arity,z,"sorted");p.inc(tmp,at,-184);p.read(tmp,tmp,0);p.rule(tmp,tmp,v,151)
+    p.eq(tmp,one,"less");p.set(tag,2);p.ne(tmp,tag,"bad");p.jmp("sorted")
+    p.mark("less");p.set(arity,0)
+    p.mark("sorted");p.eq(v,z,"endname");p.rule(tmp,v,j,145);p.ne(tmp,one,"bad")
+    p.set(tmp,46);p.eq(v,tmp,"bad");p.set(tmp,45);p.eq(v,tmp,"bad")
+    p.inc(j,j);p.inc(at,at);p.jmp("name")
+    p.mark("endname");p.eq(j,z,"bad");p.ne(arity,z,"bad")
+    p.inc(at,path,64);p.set(tmp,64);p.op(24,a=at,b=dest,c=tmp,imm=32)
+    p.inc(tmp,path,144);p.op(19,tag,tmp,imm=0)
+    p.set(tmp,4);p.ne(j,tmp,"helper");p.op(19,v,at,imm=0);p.set(tmp,int.from_bytes(b"main","little"))
+    p.ne(v,tmp,"helper");p.ne(tag,one,"bad");p.ne(entry,z,"bad");p.inc(entry,i);p.jmp("block")
+    p.mark("helper");p.eq(tag,one,"block");p.set(tmp,2);p.ne(tag,tmp,"bad")
+    p.mark("block");p.inc(at,path,176);p.op(19,v,at,imm=0)
+    p.lt(v,used,"valid");p.jmp("bad")
+    p.mark("valid");p.set(tmp,117944);p.rule(at,v,tmp,111);p.inc(at,at,117912)
+    p.op(19,v,at,imm=1);p.set(tmp,2);p.ne(v,tmp,"bad")
+    p.inc(at,at,4);p.op(19,v,at,imm=1);p.inc(at,at,8);p.op(19,arity,at,imm=1)
+    p.eq(arity,tmp,"two");p.ne(v,tmp,"bad");p.set(tmp,3);p.ne(arity,tmp,"bad")
+    p.inc(at,at,-4);p.op(19,tmp,at,imm=1);p.ne(tmp,one,"bad");p.jmp("publish")
+    p.mark("two");p.eq(v,one,"publish");p.ne(v,tmp,"bad")
+    p.mark("publish");p.set(tmp,256);p.rule(v,v,tmp,111);p.add(v,v,arity)
+    p.set(tmp,65536);p.rule(tag,tag,tmp,111);p.add(v,v,tag)
+    p.inc(at,dest,64);p.set(tmp,8);p.op(23,a=at,b=v,c=tmp,imm=2)
+    p.inc(at,path,132);p.op(22,a=at,b=unit,imm=0);p.inc(at,at,4);p.op(22,a=at,b=boolean,imm=0)
+    p.inc(i,i);p.inc(path,path,184);p.inc(dest,dest,72);p.lt(i,n,"function")
+    p.halt(entry);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_module_calls(fused=False):
     # Count and emit complete module CSR. Grants: path descriptor prefix,
     # used arena bytes, n+1 u32 offsets, exact edge region (empty on count).
     # Both passes independently validate the partition and operation bounds.
@@ -1717,11 +1802,13 @@ def borrowed_module_calls():
     p.set(z,0);p.set(one,1);p.eq(n,z,"bad");p.set(tmp,64);p.lt(tmp,n,"bad")
     p.lt(one,emit,"bad");p.set(tmp,184);p.rule(tmp,n,tmp,111);p.count(kind,0);p.ne(tmp,kind,"bad")
     p.set(tmp,1137);p.lt(tmp,used,"bad");p.set(tmp,117944);p.rule(used,used,tmp,111)
-    p.count(tmp,1);p.ne(tmp,used,"bad");p.inc(tmp,n);p.count(kind,2);p.ne(tmp,kind,"bad")
-    p.count(tmp,3);p.eq(emit,one,"init");p.ne(tmp,z,"bad")
+    p.count(tmp,1);p.ne(tmp,used,"bad");p.inc(tmp,n);p.count(kind,2)
+    if fused:p.lt(kind,tmp,"bad")
+    else:p.ne(tmp,kind,"bad")
+    if not fused:p.count(tmp,3);p.eq(emit,one,"init");p.ne(tmp,z,"bad")
     p.mark("init");p.set(f,0);p.set(pathbase,0);p.set(blockbase,0);p.set(total,0);p.set(out,0)
     p.mark("function");p.eq(f,n,"finish")
-    p.eq(emit,z,"row");p.read(tmp,f,2);p.ne(tmp,out,"bad");p.jmp("bounds")
+    if not fused:p.eq(emit,z,"row");p.read(tmp,f,2);p.ne(tmp,out,"bad");p.jmp("bounds")
     p.mark("row");p.write(f,out,2)
     p.mark("bounds");p.inc(tmp,pathbase,176);p.op(19,kind,tmp,imm=0)
     p.set(tmp,117944);p.rule(kind,kind,tmp,111);p.ne(kind,blockbase,"bad")
@@ -1743,7 +1830,9 @@ def borrowed_module_calls():
     p.mark("nextblock");p.inc(blockbase,blockbase,117944);p.inc(remaining,remaining,-1);p.jmp("block")
     p.mark("pathdone");p.inc(tmp,pathbase,180);p.op(19,kind,tmp,imm=0);p.ne(kind,pathops,"bad")
     p.inc(f,f);p.inc(pathbase,pathbase,184);p.jmp("function")
-    p.mark("finish");p.ne(blockbase,used,"bad");p.eq(emit,z,"lastrow")
+    p.mark("finish");p.ne(blockbase,used,"bad")
+    if fused:p.jmp("lastrow")
+    else:p.eq(emit,z,"lastrow")
     p.read(tmp,n,2);p.ne(tmp,out,"bad");p.count(tmp,3);p.ne(tmp,out,"bad");p.jmp("done")
     p.mark("lastrow");p.write(n,out,2)
     p.mark("done");p.inc(out,out);p.halt(out)
@@ -5150,7 +5239,7 @@ def borrowed_loan_repeat(integrated=False):
     return p
 
 
-def borrowed_path_provenance():
+def borrowed_path_provenance(module=False):
     # Compile-time composition, not a runtime callback or nested VM.
     # Grant 0 complete block rows (w), 1 callee paths, 2 reusable slots,
     # 3 loan states, 4 topological order (w when deriving), 5 private control.
@@ -5182,15 +5271,42 @@ def borrowed_path_provenance():
     def result(index,limit):
         p.set(13,0);p.eq(15,13,"bad");p.set(13,limit);p.lt(13,15,"bad")
         p.inc(15,15,-1);save(15,index)
-    # Preflight all lengths and initialize private control.
-    p.set(13,0);p.eq(0,13,"bad");p.set(13,255);p.lt(13,0,"bad")
-    p.set(13,510);p.lt(13,7,"bad")
-    p.set(13,117944);p.rule(12,0,13,111);p.count(13,0);p.ne(12,13,"bad")
-    p.rule(12,1,2,111);p.count(13,1);p.ne(12,13,"bad")
-    p.count(13,2);p.set(12,258);p.ne(12,13,"bad")
-    p.set(13,8);p.rule(12,0,13,111);p.count(13,3);p.ne(12,13,"bad")
-    p.count(13,4);p.ne(0,13,"bad")
-    p.inc(12,0,19);p.count(13,5);p.ne(12,13,"bad")
+    if module:
+        # 0 arena, 1 paths, 2 slots, 3 degrees/states, 4 rows/order,
+        # 5 queue/control, 6 call edges. No nested VM or pointer grants.
+        # Cells 274..277: path byte base, descriptor, remaining, functions.
+        # Cells 280..343 retain the module queue through CFG scratch reuse.
+        for region,size in ((2,258),(3,2040),(4,255),(5,344),(6,10000)):
+            p.count(12,region);p.set(13,size);p.ne(12,13,"bad")
+        save(0,277);p.set(2,1)
+        stage(borrowed_module_calls(True),"calls_sub_",{0:1,1:0,2:4,3:6},"calls_done")
+        p.mark("calls_done");p.set(13,0);p.eq(15,13,"bad");p.inc(1,15,-1)
+        load(0,277);p.set(2,1);p.set(3,0)
+        p.mark("zero_degrees");p.write(3,13,3);p.inc(3,3);p.lt(3,0,"zero_degrees")
+        stage(topology_plan(),"module_",{0:4,1:6,2:3,3:5},"ordered")
+        p.mark("ordered");p.set(13,1);p.ne(15,13,"bad");load(0,277);p.set(1,0)
+        p.mark("retain");p.read(2,1,5);p.inc(3,1,280);p.write(3,2,5)
+        p.inc(1,1);p.lt(1,0,"retain");save(0,276)
+        p.mark("function");load(0,276);p.set(13,0);p.eq(0,13,"accepted")
+        p.inc(0,0,-1);save(0,276);p.inc(1,0,280);p.read(2,1,5)
+        p.set(3,184);p.rule(10,2,3,111);save(10,275)
+        for reg,off in ((0,128),(4,152),(5,160),(6,144),(7,180),(9,176)):
+            p.inc(11,10,off);p.op(19,reg,11,imm=1)
+        p.set(11,117944);p.rule(9,9,11,111);save(9,274)
+        load(1,277);p.set(2,184);p.set(3,148);p.set(8,1)
+        p.set(9,8);p.rule(9,0,9,111);p.set(10,0);p.set(11,0)
+        p.mark("zero_states");p.write(10,11,3);p.inc(10,10);p.lt(10,9,"zero_states")
+        p.inc(12,0,19)
+    else:
+        # Preflight all lengths and initialize private control.
+        p.set(13,0);p.eq(0,13,"bad");p.set(13,255);p.lt(13,0,"bad")
+        p.set(13,510);p.lt(13,7,"bad")
+        p.set(13,117944);p.rule(12,0,13,111);p.count(13,0);p.ne(12,13,"bad")
+        p.rule(12,1,2,111);p.count(13,1);p.ne(12,13,"bad")
+        p.count(13,2);p.set(12,258);p.ne(12,13,"bad")
+        p.set(13,8);p.rule(12,0,13,111);p.count(13,3);p.ne(12,13,"bad")
+        p.count(13,4);p.ne(0,13,"bad")
+        p.inc(12,0,19);p.count(13,5);p.ne(12,13,"bad")
     for i in range(8):save(i,i)
     p.set(15,0);save(15,8);save(15,9);save(15,18)
     # Visited flags are internal, clear independently of caller storage.
@@ -5202,6 +5318,7 @@ def borrowed_path_provenance():
     # processed; no cyclic or disconnected body reaches the loan phases.
     p.mark("schedule");p.eq(8,15,"block");p.set(13,1);p.ne(8,13,"bad")
     load(0,0);p.set(1,0);p.set(2,0);p.set(13,0);p.set(15,1)
+    if module:load(2,274)
     p.mark("degree_block");p.eq(1,0,"roots");p.inc(5,2,117928);p.op(19,3,5,imm=0)
     p.set(9,2);p.lt(9,3,"bad");p.set(4,0);p.inc(5,2,117572)
     p.mark("degree_edge");p.eq(4,3,"degree_next");p.op(19,6,5,imm=0)
@@ -5214,7 +5331,9 @@ def borrowed_path_provenance():
     p.eq(8,13,"bad");p.inc(1,1);p.jmp("root_check")
     p.mark("queue");p.write(13,13,4);p.set(10,0);p.set(11,1)
     p.mark("pop");p.eq(10,11,"schedule_done");p.read(12,10,4);p.inc(10,10)
-    p.set(9,117944);p.rule(2,12,9,111);p.inc(5,2,117928);p.op(19,3,5,imm=0)
+    p.set(9,117944);p.rule(2,12,9,111)
+    if module:load(5,274);p.add(2,2,5)
+    p.inc(5,2,117928);p.op(19,3,5,imm=0)
     p.set(4,0);p.inc(5,2,117572)
     p.mark("visit");p.eq(4,3,"pop");p.op(19,6,5,imm=0);p.inc(7,6,19);p.read(8,7,5)
     p.eq(8,13,"bad");p.inc(8,8,-1);p.write(7,8,5);p.ne(8,13,"visit_next")
@@ -5226,7 +5345,9 @@ def borrowed_path_provenance():
     p.mark("block");load(0,8);load(1,0);p.eq(0,1,"finished")
     p.read(2,0,4);p.lt(2,1,"index");p.jmp("bad")
     p.mark("index");p.inc(3,2,19);p.read(4,3,5);p.set(5,0);p.ne(4,5,"bad");p.set(4,1);p.write(3,4,5)
-    save(2,10);p.set(3,117944);p.rule(3,2,3,111);save(3,17)
+    save(2,10);p.set(3,117944);p.rule(3,2,3,111)
+    if module:load(4,274);p.add(3,3,4)
+    save(3,17)
     p.inc(4,3,117924);p.op(19,5,4,imm=0);p.set(6,2);p.lt(5,6,"bad");p.set(6,3);p.lt(6,5,"bad");save(5,11)
     p.inc(4,3,112976);p.op(19,6,4,imm=0);p.set(7,256);p.lt(7,6,"bad");save(6,12)
     p.add(7,5,6);p.set(4,258);p.lt(4,7,"bad");save(7,16)
@@ -5246,11 +5367,15 @@ def borrowed_path_provenance():
     stage(borrowed_loan_repeat(True),"ops_sub_",{},"ops_done")
     p.mark("ops_done");result(15,256)
     load(0,13);load(1,15);load(2,9);load(3,14);load(4,10);load(5,0)
-    stage(loan_edge_plan(True,True),"edge_sub_",{0:0,1:2,2:3,5:5},"edge_done")
+    stage(loan_edge_plan(True,True,module),"edge_sub_",{0:0,1:2,2:3,5:5},"edge_done")
     p.mark("edge_done");result(9,4);load(0,8);p.inc(0,0);save(0,8);p.jmp("block")
     p.mark("finished");load(0,18);load(1,7);p.ne(0,1,"bad");load(0,9);load(1,6)
     p.set(2,2);p.ne(1,2,"done");p.set(2,0);p.eq(0,2,"bad")
-    p.mark("done");p.inc(0,0);p.halt(0)
+    if module:
+        p.mark("done");load(1,275);p.inc(1,1,148);p.op(22,a=1,b=0,imm=1);p.jmp("function")
+        p.mark("accepted");p.set(0,1);p.halt(0)
+    else:
+        p.mark("done");p.inc(0,0);p.halt(0)
     p.mark("bad");p.set(0,0);p.halt(0)
     return p
 
@@ -5425,6 +5550,9 @@ def main():
         ("borrowedarenaappend",borrowed_arena_append()),
         ("borrowedarenapartition",borrowed_arena_partition()),
         ("borrowedmodulecalls",borrowed_module_calls()),
+        ("borrowedmoduleprovenance",borrowed_path_provenance(True)),
+        ("borrowedmodulesignatures",borrowed_module_signatures()),
+        ("borrowedblocksemantics",borrowed_block_semantics()),
         ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),

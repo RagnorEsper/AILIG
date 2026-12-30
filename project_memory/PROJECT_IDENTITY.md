@@ -1609,3 +1609,9 @@ Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
 Continuam os três imports C: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
 gate integral de bootstrap; reprodução independente ainda pendente.
+
+## M10 — proveniência modular (2026-12-30)
+
+A proveniência do módulo de memória passa a ser controlada pelo AILIG. A versão C portátil permanece como referência. A independência integral do host continua pendente.
+
+Os três imports C permanecem. Evidências em `bootstrap/native-module-provenance.txt`.

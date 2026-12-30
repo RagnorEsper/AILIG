@@ -450,6 +450,7 @@ done:
 
 #endif
 
+#if !defined(AILIG_NATIVE_TEMP) || defined(AILIG_NATIVE_TEST_ORACLES)
 /* All graph identities are indices, not bits in a machine word. The
    output is a forward topological order; reversing it gives callee-first
    order. In CFG mode, a unique zero-degree root at index 0 plus complete
@@ -503,6 +504,8 @@ done:
     temp_release(degrees,n*sizeof(*degrees));
     return rc;
 }
+
+#endif
 
 /* Declarations and edges arrive in source order. Store parameter and edge
    slices by offset so realloc never invalidates a stored reference. */

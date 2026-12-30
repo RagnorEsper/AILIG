@@ -2045,3 +2045,9 @@ Dividir o shard lifecycle antes de exceder 1 MiB (agora 890357 bytes).
 Continuam os três imports C: `layout_freestanding_source`,
 `layout_process_cir`, `layout_validate_tokens`. Sem benchmark nem
 gate integral de bootstrap; reprodução independente ainda pendente.
+
+## M10 — proveniência modular (2026-12-30)
+
+Reutilizar a fila CSR para a ordem do CFG depois de preservar a ordem modular. Somar o deslocamento da função apenas a endereços de blocos. Manter índices locais e limpar o estado entre funções. Direcionar 258–260 para graphplans, que dispõe de espaço.
+
+Os três imports C permanecem. Evidências em `bootstrap/native-module-provenance.txt`.
