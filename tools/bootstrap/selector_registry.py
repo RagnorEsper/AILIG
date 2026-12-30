@@ -130,6 +130,10 @@ SELECTORS = {
     211: "memoryencodeshapes",
     212: "memoryasmrows",
     213: "borrowedasmrows",
+    214: "memoryreferenceslots",
+    215: "borrowededgerows",
+    216: "borrowedtermrows",
+    217: "memoryasmarguments",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")

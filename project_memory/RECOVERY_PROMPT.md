@@ -1598,3 +1598,36 @@ ciclo de vida do layout escalar; substituir os efeitos de coordenação
 restantes antes de retirar as três entradas. Gate integral de dois
 runs e reprodução independente por terceiros continuam requisitos
 de fechamento do M10.
+
+## M10 — referências dos terminadores e argumentos AMD64
+
+Seletores 214–217: resolução coletiva das referências SSA dos
+terminadores (incluindo predicado e retorno tipados), identidade do
+destino e validação das portas/loans distintos, escalonamento de saltos
+diretamente das linhas validadas e argumentos de emissão escalar
+embutidos no próprio pedido AMD64. A concessão de memória é calculada
+e validada uma vez por operação quando necessária; não se cria um
+vetor adicional de argumentos. O host vincula o resultado validado e
+os efeitos de texto. O perfil portátil permanece independente.
+
+A primeira tentativa de escrita direta da identidade do destino foi
+rejeitada pela máquina por sobreposição da região da aresta com o
+catálogo dos blocos. A correção conserva ambas como leitura e devolve
+a identidade validada ao adaptador, sem relaxar o contrato de grants.
+
+Decodeplans: 792.144 bytes (abaixo de 1 MiB). 128 seletores anteriores,
+14.584 PCs e 500 rotas preservados/verificados. Stage1 isolado aceitou
+dez módulos e rejeitou um ciclo. CIR/assembly M4/M9 permaneceram
+idênticos; testes de runtime, composição, oráculos de referências,
+portas e argumentos de emissão e falhas de alocação passaram.
+145 comparações CLI, 37 rejeições semânticas reassinadas e 640 CIR
+malformados também passaram. Evidência: `bootstrap/native-memory-terms-args.txt`. Sem benchmarks.
+
+Continuam `layout_freestanding_source`, `layout_process_cir` e
+`layout_validate_tokens` na ligação sem scopes.c; não substituímos
+as dependências por wrappers. A próxima frente é a migração efetiva
+do ciclo de vida do layout escalar (propriedade de tabelas, concessões
+e transições de criação/publicação/revogação/liberação), além dos
+efeitos materiais restantes de documentos e emissão. Gate integral
+de dois runs e reprodução independente continuam requisitos de
+fechamento do M10.

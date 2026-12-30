@@ -779,7 +779,7 @@ def asm_operation_plan(rows=False):
     return p
 
 
-def asm_term_plan():
+def asm_term_plan(rows=False):
     # Each edge record: target index, target base, arity, three slots.
     # Emit triples {request, byte-offset-or-target, destination-offset}.
     p=Plan()
@@ -792,19 +792,33 @@ def asm_term_plan():
     p.set(z,0);p.set(out,0);p.set(off,0);p.set(edge,0)
     p.eq(n,z,"return");p.set(tmp,2);p.ne(n,tmp,"edge")
     p.add(tmp,base,predicate);octets(tmp);emit(1,tmp,z)
-    p.mark("edge");p.eq(edge,n,"done");p.read(target,off,0);p.inc(off,off)
-    p.read(dest,off,0);p.inc(off,off);p.read(arity,off,0);p.inc(off,off);p.set(i,0)
-    p.mark("port");p.eq(i,arity,"jump");p.read(slot,off,0);p.inc(off,off)
+    p.mark("edge");p.eq(edge,n,"done")
+    if rows:
+        p.inc(tmp,off,308);p.set(extra,4);p.prefix(target,tmp,extra,0)
+        p.set(tmp,117944);p.rule(tmp,target,tmp,111);p.inc(tmp,tmp,117936);p.prefix(dest,tmp,extra,2)
+        p.inc(tmp,off,304);p.prefix(arity,tmp,extra,0);p.set(tmp,3);p.lt(tmp,arity,"bad")
+        p.inc(off,off,312)
+    else:
+        p.read(target,off,0);p.inc(off,off)
+        p.read(dest,off,0);p.inc(off,off);p.read(arity,off,0);p.inc(off,off)
+    p.set(i,0)
+    p.mark("port");p.eq(i,arity,"jump")
+    if rows:
+        p.set(tmp,4);p.prefix(slot,off,tmp,0);p.inc(off,off,4)
+    else:p.read(slot,off,0);p.inc(off,off)
     p.add(tmp,base,slot);octets(tmp);p.add(extra,dest,i);octets(extra);emit(2,tmp,extra)
     p.inc(i,i);p.jmp("port")
-    p.mark("jump");emit(3,target,z);p.set(tmp,3);p.sub(tmp,tmp,arity);p.add(off,off,tmp)
+    p.mark("jump");emit(3,target,z);p.set(tmp,3);p.sub(tmp,tmp,arity)
+    if rows:p.add(tmp,tmp,tmp);p.add(tmp,tmp,tmp)
+    p.add(off,off,tmp)
     p.inc(edge,edge);p.eq(edge,n,"done");emit(4,z,z);p.jmp("edge")
     p.mark("return");p.add(tmp,base,ret);octets(tmp);emit(5,tmp,z)
     p.mark("done");p.inc(out,out);p.halt(out)
+    if rows:p.mark("bad");p.halt(z)
     return p
 
 
-def memory_asm_plan(rows=False):
+def memory_asm_plan(rows=False,args=False):
     # Input count, profile, borrowed flag, width, third, length.
     # Region 0 op kinds; region 1 packed requests. Include prologue,
     # literal expansion and return in the same bounded schedule.
@@ -823,13 +837,53 @@ def memory_asm_plan(rows=False):
     p.eq(third,z,"operation");emit(38);p.jmp("operation")
     p.mark("array");emit(39);emit(35)
     p.mark("operation");p.eq(i,n,"return")
-    if rows:
-        p.set(tmp,440);p.rule(unused,i,tmp,111);p.inc(unused,unused,392);p.set(tmp,4);p.prefix(tmp,unused,tmp,0)
-    else:p.read(tmp,i,0)
-    p.rule(program,tmp,profile,88)
+    if args:
+        # unused holds the frame base; width & borrow are dead after the
+        # prologue and now hold kind and a lazily validated per-op grant.
+        p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,392);p.set(tmp,4);p.prefix(width,packed,tmp,0)
+        p.set(borrow,0);p.rule(program,width,profile,88)
+    else:
+        if rows:
+            p.set(tmp,440);p.rule(unused,i,tmp,111);p.inc(unused,unused,392);p.set(tmp,4);p.prefix(tmp,unused,tmp,0)
+        else:p.read(tmp,i,0)
+        p.rule(program,tmp,profile,88)
     p.mark("request");p.eq(program,z,"next");p.mask(code,program,255);p.shr(program,program,8)
-    p.set(tmp,255);p.eq(code,tmp,"bad");p.set(tmp,9);p.eq(code,tmp,"literal")
-    p.op(9,packed,i,code,z,85);p.write(out,packed,1);p.inc(out,out);p.jmp("request")
+    p.set(tmp,255);p.eq(code,tmp,"bad")
+    if args:
+        p.set(k,0);p.set(tmp,11);p.lt(code,tmp,"grant")
+        for c in (11,28):
+            p.set(tmp,c);p.eq(code,tmp,"dst")
+        for c in (12,13):
+            p.set(tmp,c);p.eq(code,tmp,"first")
+        for c in (14,15,25,26,27):
+            p.set(tmp,c);p.eq(code,tmp,"second")
+        p.set(tmp,20);p.eq(code,tmp,"move");p.jmp("request_emit")
+        p.mark("grant");p.ne(borrow,z,"grant_ready")
+        p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,396);p.set(tmp,4)
+        p.prefix(k,packed,tmp,0);p.inc(packed,packed,4);p.prefix(one,packed,tmp,0)
+        p.set(tmp,65536);p.rule(one,one,tmp,111);p.add(one,one,i);p.add(one,one,third)
+        p.op(9,borrow,width,k,one,305);p.rule(tmp,borrow,unused,306);p.eq(tmp,z,"bad")
+        p.mark("grant_ready");p.set(k,0);p.set(tmp,1);p.eq(code,tmp,"pointer")
+        p.set(tmp,2);p.eq(code,tmp,"scalar");p.set(tmp,6);p.eq(code,tmp,"grant_dst")
+        p.set(tmp,9);p.eq(code,tmp,"literal");p.jmp("request_emit")
+        p.mark("pointer");p.mask(k,borrow,65535);p.jmp("request_emit")
+        p.mark("scalar");p.shr(k,borrow,16);p.mask(k,k,65535);p.jmp("request_emit")
+        p.mark("grant_dst");p.shr(k,borrow,32);p.jmp("request_emit")
+        p.mark("dst");p.add(k,i,third);p.inc(k,k,2);p.jmp("octets")
+        p.mark("first");p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,396);p.jmp("read_slot")
+        p.mark("second");p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,400)
+        p.mark("read_slot");p.set(tmp,4);p.prefix(k,packed,tmp,0)
+        p.mark("octets");p.set(tmp,8);p.rule(k,k,tmp,111);p.jmp("request_emit")
+        p.mark("move");p.set(tmp,440);p.rule(packed,i,tmp,111);p.inc(packed,packed,396);p.set(tmp,4)
+        p.prefix(k,packed,tmp,0);p.inc(packed,packed,4);p.prefix(one,packed,tmp,0)
+        p.set(tmp,65536);p.rule(one,one,tmp,111);p.add(one,one,i)
+        p.op(9,packed,width,k,one,307);p.shr(k,packed,32);p.set(tmp,65536);p.rule(k,k,tmp,111)
+        p.mask(tmp,packed,65535);p.add(k,k,tmp)
+        p.mark("request_emit");p.op(9,packed,i,code,k,85)
+    else:
+        p.set(tmp,9);p.eq(code,tmp,"literal")
+        p.op(9,packed,i,code,z,85)
+    p.write(out,packed,1);p.inc(out,out);p.jmp("request")
     p.mark("literal");p.set(k,0)
     p.mark("item");p.eq(k,length,"request");p.op(9,packed,i,code,k,85);p.write(out,packed,1)
     p.inc(out,out);p.inc(k,k);p.jmp("item")
@@ -3865,6 +3919,79 @@ def memory_symbol_resolution():
     return p
 
 
+def memory_reference_slots():
+    # Bounded SSA queries of 80 bytes each; resolve all ports directly
+    # into the published slot vector. Optional expected type for return
+    # or predicate; branch port tags are checked by the edge plan.
+    p=Plan()
+    n,arity,queries,tag,i,q,length,candidate,end,off,at,a,b,z,one,tmp=range(16)
+    p.set(z,0);p.set(one,1);p.set(i,0)
+    p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad");p.lt(tmp,queries,"bad")
+    p.add(tmp,n,arity);p.set(a,258);p.lt(a,tmp,"bad")
+    p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
+    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
+    p.set(tmp,80);p.rule(tmp,queries,tmp,111);p.count(a,2);p.ne(tmp,a,"bad")
+    p.count(tmp,3);p.ne(tmp,queries,"bad")
+    p.eq(tag,z,"query");p.count(tmp,4);p.add(a,n,arity);p.ne(tmp,a,"bad")
+    p.mark("query");p.eq(i,queries,"done");p.set(tmp,80);p.rule(q,i,tmp,111);p.set(length,0)
+    p.mark("length");p.set(tmp,80);p.eq(length,tmp,"bad");p.add(at,q,length);p.read(a,at,2)
+    p.eq(a,z,"range");p.inc(length,length);p.jmp("length")
+    p.mark("range");p.set(tmp,7);p.lt(length,tmp,"bad");p.set(tmp,69);p.lt(tmp,length,"bad")
+    p.set(tmp,4);p.prefix(a,q,tmp,2);p.set(tmp,int.from_bytes(b"para","little"));p.ne(a,tmp,"value")
+    p.inc(at,q,4);p.set(tmp,2);p.prefix(a,at,tmp,2);p.set(tmp,int.from_bytes(b"m:","little"));p.ne(a,tmp,"value")
+    p.inc(q,q,6);p.inc(length,length,-6);p.set(candidate,0);p.mov(end,arity);p.jmp("search")
+    p.mark("value");p.inc(length,length,-6);p.add(at,q,length)
+    p.set(tmp,4);p.prefix(a,at,tmp,2);p.set(tmp,int.from_bytes(b":val","little"));p.ne(a,tmp,"bad")
+    p.inc(at,at,4);p.set(tmp,2);p.prefix(a,at,tmp,2);p.set(tmp,int.from_bytes(b"ue","little"));p.ne(a,tmp,"bad")
+    p.mov(candidate,arity);p.add(end,n,arity)
+    p.mark("search");p.eq(candidate,end,"bad")
+    p.lt(candidate,arity,"parameter");p.sub(at,candidate,arity);p.set(tmp,440);p.rule(at,at,tmp,111)
+    p.add(tmp,at,length);p.read(a,tmp,1);p.jmp("check_length")
+    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111);p.add(tmp,at,length);p.read(a,tmp,0)
+    p.mark("check_length");p.ne(a,z,"next");p.set(off,0)
+    p.mark("chunk");p.sub(tmp,length,off);p.set(a,8);p.lt(a,tmp,"wide");p.jmp("compare")
+    p.mark("wide");p.mov(tmp,a)
+    p.mark("compare");p.add(a,q,off);p.prefix(b,a,tmp,2);p.add(a,at,off)
+    p.lt(candidate,arity,"parameter_read");p.prefix(a,a,tmp,1);p.jmp("match")
+    p.mark("parameter_read");p.prefix(a,a,tmp,0)
+    p.mark("match");p.ne(a,b,"next");p.add(off,off,tmp);p.ne(off,length,"chunk")
+    p.eq(tag,z,"publish");p.read(a,candidate,4);p.ne(a,tag,"bad")
+    p.mark("publish");p.write(i,candidate,3);p.inc(i,i);p.jmp("query")
+    p.mark("next");p.inc(candidate,candidate);p.jmp("search")
+    p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
+    return p
+
+
+def borrowed_edge_rows():
+    # Resolve target identity and check typed unique ports directly from
+    # the 324-byte edge and strided block catalogue. Publish only target.
+    p=Plan()
+    n,count,target,base,arity,i,slot,tag,actual,j,prior,tmp,pos,z,one,spare=range(16)
+    p.set(z,0);p.set(one,1);p.set(target,0);p.set(base,0)
+    p.set(tmp,255);p.lt(tmp,n,"bad");p.set(tmp,258);p.lt(tmp,count,"bad")
+    p.count(tmp,0);p.set(pos,324);p.ne(tmp,pos,"bad")
+    p.set(tmp,117944);p.rule(tmp,n,tmp,111);p.count(pos,1);p.ne(tmp,pos,"bad")
+    p.count(tmp,2);p.ne(tmp,count,"bad")
+    p.set(pos,304);p.set(tmp,4);p.prefix(arity,pos,tmp,0)
+    p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
+    p.mark("target");p.eq(target,n,"bad");p.inc(pos,base,117120)
+    p.pair(tmp,z,pos,199,0,1);p.mask(tmp,tmp,255);p.eq(tmp,one,"found")
+    p.inc(target,target);p.inc(base,base,117944);p.jmp("target")
+    p.mark("found");p.inc(pos,base,117924);p.set(tmp,4);p.prefix(actual,pos,tmp,1);p.ne(actual,arity,"bad")
+    p.set(i,0)
+    p.mark("port");p.eq(i,arity,"publish")
+    p.set(tmp,4);p.rule(pos,i,tmp,111);p.inc(pos,pos,312);p.prefix(slot,pos,tmp,0)
+    p.lt(slot,count,"typed");p.jmp("bad")
+    p.mark("typed");p.set(tmp,4);p.rule(pos,i,tmp,111);p.inc(pos,pos,117912);p.add(pos,pos,base);p.prefix(tag,pos,tmp,1)
+    p.read(actual,slot,2);p.ne(actual,tag,"bad");p.set(tmp,2);p.ne(tag,tmp,"next");p.set(j,0)
+    p.mark("prior");p.eq(j,i,"next");p.set(tmp,4);p.rule(pos,j,tmp,111);p.inc(pos,pos,312);p.prefix(prior,pos,tmp,0)
+    p.eq(slot,prior,"bad");p.inc(j,j);p.jmp("prior")
+    p.mark("next");p.inc(i,i);p.jmp("port")
+    p.mark("publish");p.inc(target,target);p.halt(target)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def memory_scalar_metadata():
     # Validated operation rows -> scalar/byte kind and type-machine word.
     # Region 0 is the mutable 440-byte row ABI, 1 is the packed metadata.
@@ -4157,8 +4284,12 @@ def main():
         ("memorysourceterminators",memory_source_terminator_decode()),
         ("memorysymbolresolution",memory_symbol_resolution()),
         ("memoryscalarmetadata",memory_scalar_metadata()),
+        ("memoryreferenceslots",memory_reference_slots()),
+        ("borrowededgerows",borrowed_edge_rows()),
+        ("borrowedtermrows",asm_term_plan(True)),
         ("memoryencodeshapes",memory_encode_shapes()),
         ("memoryasmrows",memory_asm_plan(True)),
+        ("memoryasmarguments",memory_asm_plan(True,True)),
         ("borrowedasmrows",asm_operation_plan(True)),
         ("borrowedsemanticmetadata",borrowed_semantic_metadata()),
         ("borrowedallocationpublish",borrowed_allocation_publish()),

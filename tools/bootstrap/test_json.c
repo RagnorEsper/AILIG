@@ -1414,6 +1414,16 @@ static int memory_decisions(void) {
     return 1;
 }
 
+static unsigned memory_reference_oracle(struct m4 *m,const char *name,unsigned count) {
+#ifdef AILIG_NATIVE_TEMP
+    char query[80]={0};unsigned slot=258;
+    if (strlen(name)>=sizeof query) return 258;
+    strcpy(query,name);m->count=count;
+    return memory_reference_slots(m,2+m->third,query,1,&slot,NULL,0)?slot:258;
+#else
+    return m4_find(m,name,count);
+#endif
+}
 static int slot_access(void) {
     uint64_t counters[]={11,UINT64_MAX,33};
     if (ailig_cell_add(counters+1,1)!=0 || counters[1] ||
@@ -1447,14 +1457,14 @@ static int slot_access(void) {
     memset(m.ops[255].id,'x',63);
     char longest[80];
     snprintf(longest,sizeof longest,"%s:value",m.ops[255].id);
-    if (m4_find(&m,"param:a",0)!=0 || m4_find(&m,"param:abcdefghZ",0)!=1 ||
-        m4_find(&m,"a:value",1)!=2 || m4_find(&m,"abcdefghY:value",2)!=3 ||
-        m4_find(&m,longest,256)!=257 || m4_find(&m,longest,255)!=258 ||
-        m4_find(&m,"abcdefghY:value",1)!=258) return 0;
+    if (memory_reference_oracle(&m,"param:a",0)!=0 || memory_reference_oracle(&m,"param:abcdefghZ",0)!=1 ||
+        memory_reference_oracle(&m,"a:value",1)!=2 || memory_reference_oracle(&m,"abcdefghY:value",2)!=3 ||
+        memory_reference_oracle(&m,longest,256)!=257 || memory_reference_oracle(&m,longest,255)!=258 ||
+        memory_reference_oracle(&m,"abcdefghY:value",1)!=258) return 0;
     const char *invalid[]={"","param:","a","a:values","a:value:value","param:a:value",
                            "param:abcdefghY","abcdefghZ:value","abcdefg:value","paramx:a"};
     for (size_t i=0;i<sizeof invalid/sizeof *invalid;i++)
-        if (m4_find(&m,invalid[i],2)!=258) return 0;
+        if (memory_reference_oracle(&m,invalid[i],2)!=258) return 0;
     const unsigned expired[]={0,1,4,3,4,4};
     for (unsigned i=0;i<sizeof expired/sizeof *expired;i++)
         if (ailig_declaration_body(58,i,0,0,0)!=expired[i]) return 0;
@@ -1831,6 +1841,42 @@ static int memory_decode_oracles(void) {
             y=ailig_word_machine_v5(&new_plan,4,ailig_temp_resize,&unused,2);
         projection_ok=!x.status && !y.status && x.value>1 && x.value==y.value && !memcmp(old,fresh,sizeof old);
     }
+    for(unsigned profile=0;projection_ok && profile<2;profile++) {
+        uint64_t old[64]={0},fresh[64]={0};
+        const struct ailig_word_region_v1 old_regions[]={{packed,4,4,0},{old,64,8,1}};
+        const struct ailig_word_region_v1 direct[]={{scalar->ops,4*sizeof(*scalar->ops),1,0},
+            {fresh,64,8,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 prior={.initial={4,profile,0,8,0,2},.regions=old_regions,
+            .region_count=2,.fuel=4096,.program_action=87,.step=ailig_graph_main};
+        struct ailig_word_plan_v1 next=prior;next.initial[15]=48;next.regions=direct;
+        next.region_count=3;next.program_action=217;next.step=memory_emission_step;
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 x=ailig_word_machine_v1(&prior),
+            y=ailig_word_machine_v5(&next,4,ailig_temp_resize,&unused,2);
+        projection_ok=!x.status && !y.status && x.value>1 && x.value==y.value;
+        for(unsigned j=0;projection_ok && j<x.value-1;j++){
+            unsigned code=old[j]&255,index=(old[j]>>8)&65535,extra=old[j]>>24;
+            if((old[j]&0xffffff)!=(fresh[j]&0xffffff)){projection_ok=0;break;}
+            if(code<30){
+                const struct m4_op *v=&scalar->ops[index];
+                if(code>=1 && code<=10){
+                    uint64_t grant=ailig_declaration_body(59,v->kind,v->first,index,v->second);
+                    if(!ailig_module_main(903,grant,48)){projection_ok=0;break;}
+                    if(code==1)extra=grant&65535;
+                    if(code==2)extra=(grant>>16)&65535;
+                    if(code==6)extra=grant>>32;
+                }
+                if(code==11 || code==28)extra=8*(index+2);
+                if(code==12 || code==13)extra=8*v->first;
+                if(code==14 || code==15 || (code>=25 && code<=27))extra=8*v->second;
+                if(code==20){
+                    uint64_t move=ailig_declaration_body(54,v->kind,v->first,index,v->second);
+                    extra=(move&65535)|((move>>32)<<16);
+                }
+            }
+            projection_ok=extra==(fresh[j]>>24);
+        }
+    }
     scalar->bytes=1;scalar->count=3;
     const char *byte_ops[]={"slice.index","ref.load","u8.to-u64.wrapping"};
     for(unsigned i=0;i<3;i++) {
@@ -1849,6 +1895,57 @@ static int memory_decode_oracles(void) {
     if(projection_ok)projection_ok=!memory_scalar_metadata(scalar,actual);
     free(scalar);
     if(!projection_ok){fprintf(stderr,"scalar/byte emission projection oracle failed\n");return 0;}
+    /* Direct rows preserve target identity, exact typed slots and the
+       complete branch schedule; reject missing, mistyped and aliased ports. */
+    struct borrowed_path path={.count=3};
+    path.blocks=calloc(path.count,sizeof(*path.blocks));
+    if(!path.blocks)return 0;
+    struct borrowed_block *block=&path.blocks[0];
+    block->count=2;block->base=0;block->predicate=3;
+    block->m.count=1;block->m.third=1;block->arity=3;
+    strcpy(block->m.param[0],"p");strcpy(block->m.param[1],"q");strcpy(block->m.param[2],"r");
+    strcpy(block->m.ops[0].id,"cond");
+    strcpy(path.blocks[1].name,"destination");strcpy(path.blocks[2].name,"destinations");
+    for(unsigned k=1;k<3;k++){
+        path.blocks[k].base=4+k*3;path.blocks[k].arity=3;
+        path.blocks[k].tags[0]=M4_REF;path.blocks[k].tags[1]=M4_REF;path.blocks[k].tags[2]=M4_NUM;
+    }
+    const uint64_t tags[4]={M4_REF,M4_REF,M4_NUM,M4_BOOL};
+    int edge_ok=1;unsigned pred=0;char query[80]="cond:value";
+    edge_ok=memory_reference_slots(&block->m,3,query,1,&pred,tags,M4_BOOL) && pred==3 &&
+        !memory_reference_slots(&block->m,3,query,1,&pred,tags,M4_NUM);
+    uint32_t legacy_edges[2][6]={{0}};
+    for(unsigned k=0;edge_ok && k<2;k++){
+        struct borrowed_edge *e=&block->edges[k];e->arity=3;
+        strcpy(e->target,path.blocks[k+1].name);
+        strcpy(e->args[0],"param:p");strcpy(e->args[1],"param:q");strcpy(e->args[2],"param:r");
+        edge_ok=memory_reference_slots(&block->m,3,e->args[0],3,e->slots,NULL,0) &&
+            borrowed_edge_rows(&path,e,tags,4) && e->target_index==k+1 &&
+            e->slots[0]==0 && e->slots[1]==1 && e->slots[2]==2;
+        legacy_edges[k][0]=k+1;legacy_edges[k][1]=path.blocks[k+1].base;legacy_edges[k][2]=3;
+        legacy_edges[k][3]=0;legacy_edges[k][4]=1;legacy_edges[k][5]=2;
+    }
+    for(unsigned mode=0;edge_ok && mode<=2;mode++){
+        uint32_t old[30]={0},fresh[30]={0};
+        const struct ailig_word_region_v1 legacy[]={{legacy_edges,6*mode,4,0},{old,30,4,1}};
+        const struct ailig_word_region_v1 direct[]={{block->edges,mode*sizeof(*block->edges),1,0},
+            {fresh,30,4,1},{path.blocks,path.count*sizeof(*path.blocks),1,0},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 prior={.initial={mode,block->base,3,2},.regions=legacy,
+            .region_count=2,.fuel=512,.program_action=86,.step=ailig_graph_main};
+        struct ailig_word_plan_v1 next=prior;next.regions=direct;next.region_count=4;next.program_action=216;
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 x=ailig_word_machine_v1(&prior),
+            y=ailig_word_machine_v5(&next,8,ailig_temp_resize,&unused,3);
+        edge_ok=!x.status && !y.status && x.value>1 && x.value==y.value && !memcmp(old,fresh,sizeof old);
+    }
+    struct borrowed_edge *e=&block->edges[0];
+    e->slots[1]=0;if(edge_ok)edge_ok=!borrowed_edge_rows(&path,e,tags,4);
+    e->slots[1]=2;if(edge_ok)edge_ok=!borrowed_edge_rows(&path,e,tags,4);
+    e->slots[1]=1;strcpy(e->target,"dest");if(edge_ok)edge_ok=!borrowed_edge_rows(&path,e,tags,4);
+    strcpy(e->target,"destination");e->arity=2;if(edge_ok)edge_ok=!borrowed_edge_rows(&path,e,tags,4);
+    free(path.blocks);
+    if(!edge_ok){fprintf(stderr,"direct terminator slot/edge/schedule oracle failed\n");return 0;}
+    puts("PASS: direct terminator slots, exact target identity, typed and unique edge ports, return/jump/branch schedules");
     puts("PASS: scalar and byte projection, encode shapes, direct-row assembly schedules, and invalid opcode oracles");
     puts("PASS: whole-block symbol, semantic and loan projection; identity, forward reference, call shape, allocation and free rejection oracles");
     puts("PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows");
