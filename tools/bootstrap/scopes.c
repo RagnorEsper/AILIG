@@ -260,18 +260,6 @@ static struct slot *find(struct scope *s, const char *name, size_t n) {
 }
 
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
-#ifdef AILIG_NATIVE_TEMP
-static int scope_rehash(struct scope *s,uint32_t *index,size_t cap) {
-    const struct ailig_word_region_v1 grants[]={
-        {s->slots,s->used*sizeof(struct slot),1,0},{index,2*cap,4,1},{NULL,0,4,1}};
-    struct ailig_region_v1 unused={0};
-    const struct ailig_word_plan_v1 plan={.initial={s->used},
-        .regions=grants,.region_count=3,.fuel=64+(uint64_t)s->used*(1024+16*(uint64_t)cap),
-        .program_action=29,.step=ailig_graph_main};
-    struct ailig_native_result_v1 result=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
-    return !result.status && result.value==1;
-}
-#endif
 
 #ifdef AILIG_NATIVE_TEMP
 static uint64_t scope_growth_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {

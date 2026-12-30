@@ -2540,6 +2540,89 @@ static int record_lifecycle_oracles(void) {
     return 0;
 }
 
+static uint64_t collective_scope_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==271 || action==743) return ailig_module_main(action,a,b);
+    return ailig_graph_main(action,a,b,c);
+}
+
+static int collective_scope_oracles(void) {
+    /* Cross-check full materialized slots and the independent FNV
+       bucket oracle, retrying each failed owner allocation. */
+    for (unsigned trial=1;trial<=32;trial++) for (unsigned mode=0;mode<2;mode++) {
+        uint8_t params[32*112]={0},expected[32*112]={0};
+        for (unsigned i=0;i<trial;i++) {
+            uint8_t *p=params+112*i,*e=expected+112*i;uint64_t type=1+i%3,val=mode?24+8*i:type;
+            uint32_t n=1+(i*7+trial)%96;
+            memcpy(p,&type,8);memcpy(p+8,&n,4);memcpy(e,&val,8);e[8]=(uint8_t)n;
+            for (unsigned j=0;j<n;j++) p[12+j]=e[9+j]=(uint8_t)(i+j*11);
+        }
+        for (unsigned fail=0;fail<=2;fail++) {
+            reset_provider(fail);
+            struct ailig_word_region_v1 grants[]={{params,112*trial,1,0},{NULL,0,1,1},{NULL,0,1,1}};
+            struct ailig_word_plan_v1 plan={.initial={trial,mode,24},.regions=grants,.region_count=3,
+                .fuel=100000,.program_action=225,.step=collective_scope_step};
+            struct ailig_region_v1 owners[3]={{0}};
+            struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,6,resize_provider,owners);
+            if (fail) {
+                if (got.status!=3 || ailig_region_resize_v1(&owners[1],0,0,resize_provider) ||
+                    ailig_region_resize_v1(&owners[2],0,0,resize_provider) || active) return 296;
+                fail_at=0;got=ailig_word_machine_v6(&plan,6,resize_provider,owners);
+            }
+            size_t cap=got.value;
+            if (got.status||cap<trial||cap>32||owners[1].bytes!=cap*112||
+                owners[2].bytes!=cap*8||memcmp(owners[1].base,expected,112*trial)) return 297;
+            uint32_t buckets[64]={0};
+            for (unsigned i=0;i<trial;i++) {
+                const uint8_t *e=expected+112*i;uint64_t h=UINT64_C(14695981039346656037);
+                for (unsigned j=0;j<e[8];j++) h=(h^e[9+j])*UINT64_C(1099511628211);
+                size_t at=h&(2*cap-1);while(buckets[at]) at=(at+1)&(2*cap-1);buckets[at]=i+1;
+            }
+            if (memcmp(buckets,owners[2].base,cap*8)||
+                ailig_region_resize_v1(&owners[1],0,0,resize_provider)||
+                ailig_region_resize_v1(&owners[2],0,0,resize_provider)||active) return 298;
+        }
+    }
+    /* Local predeclaration rejects "param" only with a live "value"
+       parameter, and never publishes a duplicate or a partial owner. */
+    for (unsigned reserved=0;reserved<2;reserved++) for (unsigned variant=0;variant<3;variant++) {
+        uint64_t rows[16]={0},nodes[9]={0};char strings[]=" aparam";
+        rows[1]=5;rows[3]=1;rows[9]=6;rows[12]=2;
+        nodes[3]=UINT64_C(1)<<32;nodes[4]=3;
+        nodes[6]=(uint64_t)(variant==2?1:2)<<32;nodes[7]=variant==2?3:7;
+        uint8_t parameter[112]={0};uint32_t pb[8]={0};
+        parameter[8]=5;memcpy(parameter+9,"value",5);
+        uint64_t h=UINT64_C(14695981039346656037);
+        for (unsigned j=0;j<5;j++) h=(h^(uint8_t)"value"[j])*UINT64_C(1099511628211);
+        pb[h&7]=1;
+        if (variant==0) {strings[2]='b';nodes[7]=3;}
+        const int valid=variant==0 || (variant==1 && !reserved);
+        for (unsigned fail=0;fail<=2;fail++) {
+            reset_provider(fail);
+            struct ailig_word_region_v1 grants[]={{rows,16,8,0},{nodes,9,8,0},{strings,sizeof strings,1,0},
+                {NULL,0,1,1},{NULL,0,1,1},{parameter,reserved?112:0,1,0},{pb,reserved?8:0,4,0}};
+            struct ailig_word_plan_v1 plan={.initial={2},.regions=grants,.region_count=7,
+                .fuel=100000,.program_action=226,.step=collective_scope_step};
+            struct ailig_region_v1 owners[7]={{0}};
+            struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,24,resize_provider,owners);
+            if (fail) {
+                if (got.status!=3 || ailig_region_resize_v1(&owners[3],0,0,resize_provider) ||
+                    ailig_region_resize_v1(&owners[4],0,0,resize_provider)||active) return 299;
+                fail_at=0;got=ailig_word_machine_v6(&plan,24,resize_provider,owners);
+            }
+            if (got.status||!!got.value!=valid) {fprintf(stderr,"collective local reserved=%u variant=%u status=%lu value=%lu\n",reserved,variant,got.status,got.value);return 300;}
+            if (valid) {
+                uint8_t *slots=owners[3].base;uint64_t value;memcpy(&value,slots,8);
+                if (value!=UINT64_MAX||slots[8]!=1||slots[9]!='a'||
+                    slots[120]!=(variant?5:1)||memcmp(slots+121,strings+2,slots[120])) return 301;
+            }
+            if (ailig_region_resize_v1(&owners[3],0,0,resize_provider)||
+                ailig_region_resize_v1(&owners[4],0,0,resize_provider)||active) return 302;
+        }
+    }
+    puts("Collective scopes: 192 parameter and 18 local index allocation/retry cases");
+    return 0;
+}
+
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
@@ -2551,6 +2634,7 @@ int main(int argc,char **argv) {
     if (!status) status=row_materialization();
     if (!status) status=symbol_plans();
     if (!status) status=record_lifecycle_oracles();
+    if (!status) status=collective_scope_oracles();
     if (!status) status=semantic_metadata();
     if (!status) status=semantic_events();
     if (!status) status=semantic_schedules();

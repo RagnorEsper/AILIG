@@ -677,6 +677,9 @@ static int signature_projections(void) {
         "{\"kind\":\"primitive\",\"name\":42}",
         "{\"kind\":\"primitive\",\"name\":\"u64\",\"z\":0}"};
     unsigned checked=0;
+#ifdef AILIG_NATIVE_TEMP
+    struct cir_check retained={0};
+#endif
     for (unsigned variant=0;variant<16;variant++) {
         unsigned count=variant==0?0:variant<=3?1:variant==4?3:variant==5?128:2;
         char src[8192],strings[8192];size_t used=0;
@@ -698,6 +701,13 @@ static int signature_projections(void) {
             int one=signature_types(p.nodes,mask,NULL,0);
             int two=signature_types(p.nodes,mask,table,1);
             int ok=one==valid && two==valid;
+#ifdef AILIG_NATIVE_TEMP
+            for (unsigned t=0;t<3;t++) retained.hash[t+1]=(mask&(1u<<t))?primitive[t]:NULL;
+            size_t before=retained.parameter_workspace.bytes;
+            int owned=declaration_ports_owned(&retained,p.nodes,1);
+            if (owned!=valid || retained.parameter_workspace.bytes<before ||
+                (owned && count && memcmp(retained.params,table,count*sizeof(*table)))) ok=0;
+#endif
             if (valid) for (unsigned i=0;i<count;i++) {
                 if (parameter_type(&table[i])!=expected[i] || table[i].length) ok=0;
                 for (unsigned j=0;j<NAME_LIMIT;j++) if (table[i].name[j]) ok=0;
@@ -709,6 +719,10 @@ static int signature_projections(void) {
         }
         cj_release_nodes(&p);
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (ailig_region_resize_v1(&retained.parameter_workspace,0,0,ailig_temp_resize)) return 0;
+    puts("CIR retained signature workspace: 128 differential cases, reuse");
+#endif
     printf("CIR signature parameter projection: %u mask/materialization cases\n",checked);
     return 1;
 }
@@ -722,6 +736,9 @@ static int named_port_projections(void) {
     char maxname[97],longname[98];memset(maxname,'a',96);maxname[96]=0;
     memset(longname,'a',97);longname[97]=0;
     unsigned checked=0,lookups=0;
+#ifdef AILIG_NATIVE_TEMP
+    struct cir_check retained={0};
+#endif
     for (unsigned variant=0;variant<12;variant++) {
         unsigned count=variant==0?0:variant==1?128:variant==2?1:2;
         char *src=malloc(32768),*strings=malloc(32768);
@@ -756,6 +773,13 @@ static int named_port_projections(void) {
             memset(records,0xa5,sizeof records);
             int valid=variant<4 && (mask&needed)==needed;
             int got=named_ports(&c,p.nodes,records),ok=got==valid;
+#ifdef AILIG_NATIVE_TEMP
+            for (unsigned t=0;t<3;t++) retained.hash[t+1]=c.hash[t+1];
+            size_t before=retained.parameter_workspace.bytes;
+            int owned=declaration_ports_owned(&retained,p.nodes,0);
+            if (owned!=valid || retained.parameter_workspace.bytes<before ||
+                (owned && count && memcmp(retained.params,records,count*sizeof(*records)))) ok=0;
+#endif
             if (valid && got) {
                 for (unsigned i=0;i<count;i++) {
                     if (parameter_type(records+i)!=tags[i] || records[i].length!=strlen(names[i]) ||
@@ -787,6 +811,10 @@ static int named_port_projections(void) {
         }
         cj_release_nodes(&p);free(strings);free(src);
     }
+#ifdef AILIG_NATIVE_TEMP
+    if (ailig_region_resize_v1(&retained.parameter_workspace,0,0,ailig_temp_resize)) return 0;
+    puts("CIR retained named-port workspace: 96 differential cases, reuse");
+#endif
     struct scope *local=scope_new(),*param=scope_new();
     if (!local || !param) exit(2);
     if (scope_put(local,"param:x",7,11)!=1 || scope_put(param,"x:value",7,22)!=1 ||
@@ -1041,14 +1069,14 @@ static int local_effect_continuations(void) {
     struct cir_check c={0};
     char hash[65];memset(hash,'c',64);hash[64]=0;c.hash[T_U64]=hash;
     unsigned cases=0;
-    for (unsigned variant=0;variant<9;variant++) {
+    for (unsigned variant=0;variant<10;variant++) {
         size_t count=variant==0?0:variant==1?128:3;
         char *raw=malloc(65536),*strings=malloc(65536);
         if (!raw || !strings) exit(2);
         size_t n=0;raw[n++]='[';
         for (size_t i=0;i<count;i++) {
             char name[101];snprintf(name,sizeof name,"item%04zu",variant==2?0:i);
-            if (variant==3 && i==1) strcpy(name,"param");
+            if ((variant==3 || variant==9) && i==1) strcpy(name,"param");
             if ((variant==4 || variant==7) && i==1) {size_t len=variant==4?97:96;memset(name,'x',len);name[len]=0;}
             n+=(size_t)snprintf(raw+n,65536-n,"%s{\"effects\":[],\"id\":\"%s\",\"inputs\":[0],\"op\":\"const.u64\",\"outputs\":[{\"name\":\"value\",\"type_sha256\":\"%s\"}]}",i?",":"",name,hash);
         }
@@ -1060,7 +1088,7 @@ static int local_effect_continuations(void) {
         if (variant==4 && opened==0) {cj_release_nodes(&parser);free(raw);free(strings);cases++;continue;}
         if (opened!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
         c.parameters=scope_new();c.locals=scope_new();
-        if (!c.parameters || !c.locals || scope_put(c.parameters,"value",5,T_U64)!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
+        if (!c.parameters || !c.locals || scope_put(c.parameters,variant==9?"other":"value",5,T_U64)!=1) {fprintf(stderr,"local effect assertion line %d variant %u\n",__LINE__,variant);return 0;}
         int expected=variant<2 || variant>4;
         int got=cir_local_scope_open(&c,&idx);
         if (got!=expected) {fprintf(stderr,"local index variant=%u got=%d\n",variant,got);return 0;}

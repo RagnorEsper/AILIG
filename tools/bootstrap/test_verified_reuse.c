@@ -31,7 +31,7 @@ int main(int argc,char **argv) {
     size_t verified[256];memcpy(verified,calls,sizeof calls);memset(calls,0,sizeof calls);
     struct layout_output output={0};
     if (layout_process_cir(input,(size_t)n,&output) || !output.length) return 1;
-    const unsigned reused[]={164,169,172,173};
+    const unsigned reused[]={227,228,169,172,173};
     for (size_t i=0;i<sizeof reused/sizeof *reused;i++) {
         unsigned action=reused[i];
         if (!verified[action] || verified[action]!=calls[action]) {

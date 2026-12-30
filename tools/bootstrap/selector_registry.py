@@ -141,9 +141,13 @@ SELECTORS = {
     222: "scopeupsertplan",
     223: "recordscsrowned",
     224: "pendingcallappend",
+    225: "cirparameterscopeowned",
+    226: "cirlocalindexowned",
+    227: "cirnamedportsowned",
+    228: "cirsignaturetypesowned",
 }
 
-SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans")
+SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
 
 def shard(action):
-    return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3]
+    return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3] if action < 218 else SHARDS[4]

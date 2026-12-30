@@ -531,6 +531,7 @@ struct cir_check {
     node root;
     int limit;
 #ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 parameter_workspace;
     size_t function_index, block_index, cfg_count;
     struct cir_verified_cfg *cfg;
     int retain_cfg;
@@ -552,10 +553,10 @@ static uint64_t cir_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) 
     switch (action) {
     case 38: return ailig_declaration_body(38,a,b,0,c);
     case 43: case 45: case 46: case 48: return ailig_declaration_body(action,a,b,c,0);
-    case 151: case 191: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
+    case 151: case 191: case 271: case 743: case 751: case 759: case 775: case 799: case 807: case 855: return ailig_module_main(action,a,b);
     case 145: return ailig_module_main(143,a,b);
     case 24: case 30: case 31: case 32: case 37: case 111:
-    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: return ailig_graph_main(action,a,b,c);
+    case 161: case 162: case 163: case 164: case 165: case 166: case 167: case 168: case 169: case 170: case 171: case 172: case 173: case 174: case 175: case 176: case 177: case 178: case 181: case 184: case 185: case 189: case 225: case 226: case 227: case 228: return ailig_graph_main(action,a,b,c);
     default: return UINT64_MAX;
     }
 }
@@ -774,7 +775,7 @@ static int signature_types(node args,unsigned mask,struct parameter *output,unsi
 /* Named ports carry their validated names into the records table. This
    permits both semantic binding and lowering to consume a parameter
    record rather than re-walk the JSON tree. */
-static int named_ports(const struct cir_check *c,node args,struct parameter *output) {
+static inline int named_ports(const struct cir_check *c,node args,struct parameter *output) {
     if (!array_node(args) || (cj_count(args) && !output)) return 0;
 #ifdef AILIG_NATIVE_TEMP
     _Static_assert(sizeof(struct parameter)==112 && offsetof(struct parameter,length)==8 &&
@@ -813,36 +814,38 @@ static int named_ports(const struct cir_check *c,node args,struct parameter *out
 #endif
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int scope_adopt(struct scope *s,size_t count,struct ailig_native_result_v1 got,
+                       struct ailig_region_v1 *dense,struct ailig_region_v1 *buckets) {
+    if (got.status || !got.value) {
+        release_owned_four(dense,buckets,NULL,NULL);
+        return got.status==3?-2:0;
+    }
+    size_t cap=got.value;
+    if (cap<count || cap>MAX_ITEMS || dense->bytes!=cap*sizeof(struct slot) ||
+        buckets->bytes!=2*cap*sizeof(uint32_t)) __builtin_trap();
+    *s=(struct scope){.used=count,.capacity=cap,.slots=dense->base,.buckets=buckets->base,
+        .slot_owner=*dense,.bucket_owner=*buckets};
+    *dense=*buckets=(struct ailig_region_v1){0};
+    return 1;
+}
+#endif
+
 /* Only already validated named ports may initialize an empty scope.
-   Native materialization produces dense slots and then reuses the
-   AILIG hash-index builder. The caller observes no partial publication. */
+   Native materialization allocates and fills the dense slots and hash
+   index together. The caller observes no partial publication. */
 static int scope_from_parameters(struct scope *s,const struct parameter *params,size_t count,
                                  unsigned mode,uint64_t base) {
     if (!s || s->used || s->capacity || count>MAX_ITEMS || (count && !params) || mode>1) return -1;
     if (!count) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    size_t cap=grown(0,count);
-    if (cap<count || cap>MAX_ITEMS) return -2;
-    struct slot *slots=table_new(cap,sizeof(*slots));
-    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
-    if (!slots || !buckets) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));
-        return -2;
-    }
-    const struct ailig_word_region_v1 grants[]={{params,count*sizeof(*params),1,0},
-        {slots,count*sizeof(*slots),1,1},{NULL,0,1,1}};
+    const struct ailig_word_region_v1 grants[]={{params,count*sizeof(*params),1,0},{NULL,0,1,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={count,mode,base},.regions=grants,.region_count=3,
-        .fuel=128+512*(uint64_t)count,.program_action=165,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
-    struct scope prepared={.used=count,.capacity=cap,.slots=slots,.buckets=buckets,
-        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
-    if (got.status || got.value!=1 || !scope_rehash(&prepared,buckets,cap)) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));
-        return -1;
-    }
-    *s=prepared;
-    return 1;
+        .fuel=1024+count*(2048+32*(uint64_t)count),.program_action=225,.step=cir_name_step};
+    struct ailig_region_v1 owners[3]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,6,ailig_temp_resize,owners);
+    int adopted=scope_adopt(s,count,got,&owners[1],&owners[2]);
+    return adopted?adopted:-1;
 #else
     for (size_t i=0;i<count;i++) {
         uint64_t type=parameter_type(params+i);
@@ -884,9 +887,35 @@ done:
     cir_index_close(&idx);return ok;
 }
 
+#ifdef AILIG_NATIVE_TEMP
+static int declaration_ports_owned(struct cir_check *c,node args,int signature) {
+    const struct cj_context *ctx=cj_context(args);
+    size_t count=cj_count(args);
+    if (!args->ordinal || !cj_span(args)) return 0;
+    const struct ailig_word_region_v1 grants[]={{args,3*(size_t)cj_span(args),8,0},
+        {ctx->src,ctx->size,1,0},{c->hash[1],c->hash[1]?64:0,1,0},
+        {c->hash[2],c->hash[2]?64:0,1,0},{c->hash[3],c->hash[3]?64:0,1,0},{NULL,0,1,1}};
+    const struct ailig_word_region_v1 sig_grants[]={grants[0],grants[1],{NULL,0,1,1}};
+    unsigned mask=(c->hash[T_BOOL]!=NULL)|((c->hash[T_U32]!=NULL)<<1)|((c->hash[T_U64]!=NULL)<<2);
+    const struct ailig_word_plan_v1 plan={.initial={1,mask},.regions=signature?sig_grants:grants,
+        .region_count=signature?3:6,.fuel=256+3072*(uint64_t)count,
+        .program_action=signature?228:227,.step=cir_name_step};
+    c->params=NULL;
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,signature?4:32,
+        ailig_temp_resize,&c->parameter_workspace,signature?2:5);
+    c->params=c->parameter_workspace.base;
+    c->params_capacity=c->parameter_workspace.bytes/sizeof(*c->params);
+    if (got.status==3) c->limit=1;
+    return !got.status && got.value==1;
+}
+#endif
+
 static int declare_ports(struct cir_check *c, struct records *table, const char *name,
                          node args, unsigned result, int signature) {
     if (!array_node(args) || !ailig_declaration_body(42,table->params_used,cj_count(args),0,0)) return 0;
+#ifdef AILIG_NATIVE_TEMP
+    if (!declaration_ports_owned(c,args,signature)) return 0;
+#else
     if (cj_count(args)>c->params_capacity) {
         struct parameter *p = temp_resize(c->params,c->params_capacity*sizeof(*p),
                                                 cj_count(args)*sizeof(*p));
@@ -898,6 +927,7 @@ static int declare_ports(struct cir_check *c, struct records *table, const char 
         unsigned mask=(c->hash[T_BOOL]!=NULL)|((c->hash[T_U32]!=NULL)<<1)|((c->hash[T_U64]!=NULL)<<2);
         if (!signature_types(args,mask,c->params,1)) return 0;
     } else if (!named_ports(c,args,c->params)) return 0;
+#endif
     int rc = records_put(table,name,strlen(name),result,c->params,cj_count(args));
     if (rc < 0) c->limit = 1;
     return rc == 1;
@@ -1402,29 +1432,18 @@ static int cir_local_index_open(struct scope *s,struct scope *params,const struc
     size_t count=idx->count;
     if (!s || s->used || s->capacity || count>MAX_ITEMS) return 0;
     if (!count) return 1;
-    size_t cap=grown(0,count);
-    if (cap<count || cap>MAX_ITEMS) return -2;
-    struct slot *slots=table_new(cap,sizeof(*slots));
-    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
-    if (!slots || !buckets) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -2;
-    }
     node v=idx->root;
     const struct cj_context *ctx=cj_context(v);
     const struct ailig_word_region_v1 grants[]={{idx->rows,8*count,8,0},
         {v,3*(size_t)cj_span(v),8,0},{ctx->strings,ctx->size,1,0},
-        {slots,count*sizeof(*slots),1,1},{buckets,2*cap,4,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.initial={count,scope_get(params,"value",5)!=UINT64_MAX},
-        .regions=grants,.region_count=6,.fuel=128+count*(2048+1024*(uint64_t)cap),
-        .program_action=174,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
-    if (got.status || got.value!=1) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return 0;
-    }
-    *s=(struct scope){.used=count,.capacity=cap,.slots=slots,.buckets=buckets,
-        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
-    return 1;
+        {NULL,0,1,1},{NULL,0,1,1},
+        {params->slots,params->used*sizeof(*params->slots),1,0},{params->buckets,2*params->capacity,4,0}};
+    const struct ailig_word_plan_v1 plan={.initial={count},.regions=grants,.region_count=7,
+        .fuel=2048+128*(uint64_t)params->capacity+count*(4096+2048*(uint64_t)count),
+        .program_action=226,.step=cir_name_step};
+    struct ailig_region_v1 owners[7]={{0}};
+    struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,24,ailig_temp_resize,owners);
+    return scope_adopt(s,count,got,&owners[3],&owners[4]);
 }
 
 static int cir_local_scope_open(struct cir_check *c,const struct cir_recipe_index *idx) {
@@ -1758,7 +1777,8 @@ static int native_process_cir(const char *data,size_t length,struct layout_outpu
         }
     }
 done:
-    temp_release(c.params,c.params_capacity*sizeof(*c.params));
+    c.params=NULL;
+    if (ailig_region_resize_v1(&c.parameter_workspace,0,0,ailig_temp_resize)) __builtin_trap();
     scope_free(c.signatures);records_free(c.functions);
     cir_verified_release(c.cfg,c.cfg_count);cir_index_close(&c.body_index);
     cj_release_nodes(&p);

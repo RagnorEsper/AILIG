@@ -5,7 +5,7 @@ struct bootstrap_export {
     unsigned argc,optional;
 };
 
-enum { AMD64_EXPORTS=16 };
+enum { AMD64_EXPORTS=17 };
 static int export_amd64(unsigned index,struct bootstrap_export *e) {
     if (index>=AMD64_EXPORTS) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -25,7 +25,7 @@ static int export_amd64(unsigned index,struct bootstrap_export *e) {
         {"value","main",4,0}, {"flow","main",4,0}, {"graph","core",4,0}, {"module","main",3,0},
         {"module","shafeed",2,1}, {"module","shapermute",3,1}, {"module","sharound",5,1},
         {"module","shaschedule",2,1}, {"module","normalizebyte",2,1},
-        {"graphplans","main",4,0}, {"layoutplans","main",4,0}, {"controlplans","main",4,0}, {"decodeplans","main",4,0}
+        {"graphplans","main",4,0}, {"layoutplans","main",4,0}, {"controlplans","main",4,0}, {"decodeplans","main",4,0}, {"lifecycleplans","main",4,0}
     };
     *e=exports[index];
 #endif
@@ -414,35 +414,11 @@ static void block_amd64(struct json_buf *out, struct frame_amd64 *f,
 #endif
 }
 
-/* Build names and frame bases as one private AILIG materialization.
-   Only the existing hash-index publication and grants are host-owned. */
+/* Portable frame/index reference, also exercised by the independent
+   control tests. The native emitter consumes the verified CFG instead. */
 static inline int block_frame_index(struct scope *names,const struct cir_array_index *idx,
                              uint32_t *bases,unsigned *offset) {
     if (!idx->count || !names || names->used || names->capacity || !bases || idx->width!=4) return -1;
-#ifdef AILIG_NATIVE_TEMP
-    size_t cap=grown(0,idx->count);
-    if (cap<idx->count || cap>MAX_ITEMS) return -2;
-    struct slot *slots=table_new(cap,sizeof(*slots));
-    uint32_t *buckets=table_new(2*cap,sizeof(*buckets));
-    if (!slots || !buckets) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -2;
-    }
-    node array=idx->array;
-    const struct cj_context *ctx=cj_context(array);
-    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
-        {idx->rows,5*idx->count,8,0},{ctx->strings,ctx->size,1,0},{slots,idx->count*sizeof(*slots),1,1},
-        {bases,idx->count,4,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=6,
-        .fuel=128+512*(uint64_t)idx->count,.program_action=170,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
-    struct scope prepared={.used=idx->count,.capacity=cap,.slots=slots,.buckets=buckets,
-        .slot_owner={slots,cap*sizeof(*slots),1,0},.bucket_owner={buckets,2*cap*sizeof(*buckets),1,0}};
-    if (got.status || !got.value || got.value>UINT32_MAX+UINT64_C(1) || !scope_rehash(&prepared,buckets,cap)) {
-        temp_release(slots,cap*sizeof(*slots));temp_release(buckets,2*cap*sizeof(*buckets));return -1;
-    }
-    *names=prepared;*offset=(unsigned)(got.value-1);return 1;
-#else
     unsigned pos=0;
     for (size_t i=0;i<idx->count;i++) {
         struct cir_projection row=cir_index_row(idx,i);
@@ -456,7 +432,6 @@ static inline int block_frame_index(struct scope *names,const struct cir_array_i
         pos=(unsigned)next;
     }
     *offset=pos;return 1;
-#endif
 }
 
 static void function_amd64(struct json_buf *out, struct cir_check *check, struct cir_projection body,

@@ -1825,3 +1825,39 @@ migrar a construção coletiva dos índices de escopos a partir de
 projeções/assinaturas, reduzir as continuações de validação de corpos
 e os efeitos de publicação de documentos. O gate integral de dois runs
 e reprodução independente seguem pendentes; não declarar M10 fechado.
+
+## M10 — escopos e parâmetros coletivos (2026-12-30)
+
+Seletores 225–228: materialização e hash dos parâmetros em dois donos
+V6; predeclaração de IDs locais e resolução de `value` reservado no
+mesmo plano V6; materialização de portas nomeadas e assinaturas
+primitivas em workspace V5 mantido pelo documento. O caminho nativo
+não constrói mais tabelas ou escolhe crescimento dos escopos em C,
+nem faz a reserva separada do workspace de parâmetros. O emissor
+continua consumindo o CFG validado; a rotina de frame/index anterior
+é apenas referência portátil e de testes.
+
+O aumento de decodeplans a 1.001.529 bytes revelou proximidade do
+limite de fonte de 1 MiB. A quinta partição `lifecycleplans` recebe
+seletores 218–228, com registro de despacho e ABI de exportação
+atualizados. Decodeplans: 792.144 bytes; lifecycleplans: 209.611 bytes.
+A preparação M9, os scripts de reconstrução de 11 componentes e o
+adaptador portátil incluem o novo módulo. Auditoria comprovou 143 seletores idênticos
+(16.443 palavras/PCs, 511 rotas); os 139 anteriores também foram
+comparados antes da partição.
+
+Testes incluem 192 oráculos de escopo de parâmetros, 18 de escopo
+local com falhas/retry, 128 casos de workspace de assinaturas,
+96 de portas nomeadas e 10 continuações de IDs locais. Os descritores
+de memória retornam vazios ou vivos conforme o contrato, e não há
+publicação parcial. Runtime, composição, M4/M9 e 842 casos diferenciais
+(165 CLI, 37 CIR semânticos, 640 malformados) passaram no reader final.
+CIR e assembly do novo módulo foram idênticos aos do M9 fixado.
+Evidência: `bootstrap/native-collective-scopes.txt`.
+Sem benchmarks. O gate integral de dois runs e reprodução independente
+seguem pendentes.
+
+Ainda há três importações diretas: `layout_freestanding_source`,
+`layout_process_cir`, `layout_validate_tokens`. Próximo trabalho:
+reduzir os efeitos e continuações da validação de corpos (declaração,
+sequências, arestas e publicação), depois o ciclo do documento.

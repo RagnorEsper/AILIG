@@ -2601,7 +2601,7 @@ def cir_name_class_plan():
     return p
 
 
-def cir_signature_types_plan():
+def cir_signature_types_plan(owned=False):
     # Exact primitive parameter arrays: immutable packed nodes and raw
     # canonical JSON, optional writable parameter table (14 u64 words
     # per record, including zeroed name/length). Initial mode, registered
@@ -2612,7 +2612,13 @@ def cir_signature_types_plan():
     p.read(tmp,one,0);p.shr(end,tmp,32);p.set(tmp,2);p.read(count,tmp,0);p.mask(count,count,0xffffffff)
     p.set(tmp,5);p.rule(tmp,count,tmp,111);p.inc(tmp,tmp);p.ne(tmp,end,"bad")
     p.times3(tmp,end,x);p.count(x,0);p.ne(tmp,x,"bad")
-    p.count(x,2);p.eq(mode,z,"validate");p.set(tmp,14);p.rule(tmp,count,tmp,111);p.ne(tmp,x,"bad")
+    p.count(x,2);p.eq(mode,z,"validate")
+    if owned:
+        p.set(tmp,1048576);p.lt(tmp,count,"bad");p.set(tmp,112);p.rule(tmp,count,tmp,111)
+        p.lt(x,tmp,"grow");p.jmp("init")
+        p.mark("grow");p.op(16,a=tmp,imm=2)
+    else:
+        p.set(tmp,14);p.rule(tmp,count,tmp,111);p.ne(tmp,x,"bad")
     p.jmp("init")
     p.mark("validate");p.ne(x,z,"bad")
     p.mark("init");p.set(i,0);p.set(node,1)
@@ -2633,16 +2639,21 @@ def cir_signature_types_plan():
     p.op(9,tag,x,y,tag,38);p.eq(tag,z,"bad");p.set(tmp,3);p.lt(tmp,tag,"bad")
     p.mov(x,one);p.eq(tag,one,"registered");p.set(x,2);p.eq(tag,x,"registered");p.set(x,4)
     p.mark("registered");p.rule(tmp,mask,x,31);p.eq(tmp,z,"bad");p.eq(mode,z,"next")
-    p.set(tmp,14);p.rule(at,i,tmp,111);p.write(at,tag,2);p.inc(at,at)
-    p.inc(end,at,13)
-    p.mark("clear");p.eq(at,end,"next");p.write(at,z,2);p.inc(at,at);p.jmp("clear")
+    if owned:
+        p.set(tmp,112);p.rule(at,i,tmp,111);p.set(width,8);p.op(23,a=at,b=tag,c=width,imm=2);p.inc(at,at,8)
+        p.inc(end,at,104)
+        p.mark("clear");p.eq(at,end,"next");p.op(23,a=at,b=z,c=width,imm=2);p.inc(at,at,8);p.jmp("clear")
+    else:
+        p.set(tmp,14);p.rule(at,i,tmp,111);p.write(at,tag,2);p.inc(at,at)
+        p.inc(end,at,13)
+        p.mark("clear");p.eq(at,end,"next");p.write(at,z,2);p.inc(at,at);p.jmp("clear")
     p.mark("next");p.inc(i,i);p.inc(node,node,5);p.jmp("item")
     p.mark("done");p.halt(one)
     p.mark("bad");p.halt(z)
     return p
 
 
-def cir_named_ports_plan():
+def cir_named_ports_plan(owned=False):
     # Exact canonical named port arrays. Regions 0/1: packed nodes/raw
     # JSON, 2..4: optional registered scalar hashes, 5: exact writable
     # parameter bytes. Names are validated and sorted before publication.
@@ -2652,7 +2663,12 @@ def cir_named_ports_plan():
     p.set(tmp,2);p.read(count,tmp,0);p.mask(count,count,0xffffffff)
     p.set(tmp,5);p.rule(tmp,count,tmp,111);p.inc(tmp,tmp);p.ne(tmp,end,"bad")
     p.times3(tmp,end,x);p.count(x,0);p.ne(tmp,x,"bad")
-    p.set(tmp,112);p.rule(tmp,count,tmp,111);p.count(x,5);p.ne(tmp,x,"bad")
+    if owned:
+        p.set(tmp,1048576);p.lt(tmp,count,"bad")
+    p.set(tmp,112);p.rule(tmp,count,tmp,111);p.count(x,5)
+    if owned:
+        p.lt(x,tmp,"grow");p.jmp("ready");p.mark("grow");p.op(16,a=tmp,imm=5);p.mark("ready")
+    else: p.ne(tmp,x,"bad")
     p.set(i,0);p.set(prev,0);p.set(prevlen,0)
     p.mark("item");p.eq(i,count,"done");p.set(tmp,5);p.rule(node,i,tmp,111);p.inc(node,node)
     p.times3(at,node,tmp);p.read(pos,at,0);p.mask(pos,pos,0xffffffff)
@@ -2697,15 +2713,33 @@ def cir_named_ports_plan():
     return p
 
 
-def cir_parameter_scope_plan():
+def fresh_scope_owners(p,count,cap,tmp,x,z,dense,buckets):
+    # Both output grants must be empty. Grow to a power of two using
+    # the language's size rule. Exactly two retained byte owners.
+    p.set(tmp,1048576);p.lt(tmp,count,"bad");p.eq(count,z,"bad")
+    for r in (dense,buckets):
+        p.count(tmp,r);p.ne(tmp,z,"bad")
+    p.set(cap,0)
+    p.mark("scope_growth");p.lt(cap,count,"scope_step");p.jmp("scope_reserve")
+    p.mark("scope_step");p.rule(tmp,cap,count,271);p.lt(cap,tmp,"scope_larger");p.jmp("bad")
+    p.mark("scope_larger");p.set(x,1048576);p.lt(x,tmp,"bad");p.mov(cap,tmp);p.jmp("scope_growth")
+    p.mark("scope_reserve");p.set(tmp,112);p.rule(tmp,cap,tmp,111);p.op(16,a=tmp,imm=dense)
+    p.set(tmp,8);p.rule(tmp,cap,tmp,111);p.op(16,a=tmp,imm=buckets)
+
+
+def cir_parameter_scope_plan(owned=False):
     # Validated named parameter records -> private dense symbol slots.
     # mode=0 semantic type; mode=1 AMD64 stack offset, advanced via rules.
-    # Bucket publication is the existing scope rehash plan, after success.
+    # The legacy fixed-output plan uses separate rehash; the retained
+    # plan allocates and publishes both arrays collectively.
     p=Plan()
     count,mode,base,i,pos,length,value,at,end,tmp,x,k,z,one,eight,limit=range(16)
     p.set(z,0);p.set(one,1);p.set(eight,8);p.set(limit,96)
     p.lt(one,mode,"bad");p.set(tmp,112);p.rule(end,count,tmp,111)
-    p.count(x,0);p.ne(x,end,"bad");p.count(x,1);p.ne(x,end,"bad");p.set(i,0);p.set(pos,0)
+    p.count(x,0);p.ne(x,end,"bad")
+    if owned: fresh_scope_owners(p,count,i,tmp,x,z,1,2)
+    else: p.count(x,1);p.ne(x,end,"bad")
+    p.set(i,0);p.set(pos,0)
     p.mark("item");p.eq(i,count,"done");p.inc(at,pos,8);p.op(19,length,at,imm=0)
     p.eq(length,z,"bad");p.lt(limit,length,"bad");p.prefix(value,pos,eight,0)
     p.eq(value,z,"bad");p.set(x,3);p.lt(x,value,"bad");p.eq(mode,z,"write")
@@ -2714,8 +2748,18 @@ def cir_parameter_scope_plan():
     p.mark("clear");p.eq(k,end,"store");p.op(23,a=k,b=z,c=eight,imm=1);p.inc(k,k,8);p.jmp("clear")
     p.mark("store");p.op(23,a=pos,b=value,c=eight,imm=1)
     p.inc(at,pos,8);p.write(at,length,1);p.inc(at,at);p.inc(x,pos,12);p.op(24,a=x,b=at,c=length,imm=0x10)
+    if owned:
+        # Hash the materialized name and publish the 1-based index.
+        p.set(k,0);p.rule(value,z,z,32)
+        p.mark("hash");p.eq(k,length,"seek");p.add(x,at,k);p.read(tmp,x,1);p.rule(value,value,tmp,30);p.inc(k,k);p.jmp("hash")
+        p.mark("seek");p.count(end,2);p.shr(end,end,2);p.inc(end,end,-1);p.rule(k,value,end,31)
+        p.mark("probe");p.add(x,k,k);p.add(x,x,x);p.op(19,tmp,x,imm=2);p.eq(tmp,z,"publish_bucket")
+        p.inc(k,k);p.rule(k,k,end,31);p.jmp("probe")
+        p.mark("publish_bucket");p.inc(tmp,i);p.op(22,a=x,b=tmp,imm=2)
     p.inc(pos,pos,112);p.inc(i,i);p.jmp("item")
-    p.mark("done");p.halt(one)
+    p.mark("done")
+    if owned: p.count(tmp,2);p.shr(tmp,tmp,3);p.halt(tmp)
+    else: p.halt(one)
     p.mark("bad");p.halt(z)
     return p
 
@@ -3092,15 +3136,35 @@ def cir_recipe_preflight():
     return p
 
 
-def cir_local_index_plan():
+def cir_local_index_plan(owned=False):
     # Predeclare exact operation IDs in private slots with an UNBOUND
     # sentinel. A later continuation publishes types in program order.
     # Region 0 recipe rows, 1 nodes, 2 strings, 3 slots, 4 buckets.
     p=Plan()
     count,reserved,i,row,at,pos,n,base,h,bucket,mask,j,old,tmp,x,y=range(16)
     p.set(tmp,8);p.rule(x,count,tmp,111);p.count(tmp,0);p.ne(x,tmp,"bad")
-    p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,3);p.ne(x,tmp,"bad")
-    p.count(mask,4);p.set(tmp,0);p.eq(mask,tmp,"bad");p.inc(x,mask,-1)
+    if owned:
+        # Resolve the reserved parameter name using the checked index
+        # in grants 5/6, eliminating the host's separate lookup.
+        p.set(tmp,0);p.set(reserved,0);p.count(mask,6);p.eq(mask,tmp,"allocate")
+        p.inc(x,mask,-1);p.rule(y,mask,x,31);p.ne(y,tmp,"bad");p.mov(mask,x)
+        # build the 64-bit hash via the existing FNV rule (imm is u32).
+        p.rule(h,tmp,tmp,32)
+        for byte in b"value": p.set(x,byte);p.rule(h,h,x,30)
+        p.rule(bucket,h,mask,31);p.set(j,0)
+        p.mark("reserved_probe");p.read(old,bucket,6);p.eq(old,tmp,"allocate")
+        p.inc(base,old,-1);p.rule(base,base,tmp,37);p.inc(at,base,112);p.count(x,5);p.lt(x,at,"bad")
+        p.inc(at,base,8);p.read(x,at,5);p.set(y,5);p.ne(x,y,"reserved_collision")
+        p.inc(at,at);p.set(y,4);p.prefix(x,at,y,5);p.set(y,int.from_bytes(b"valu","little"));p.ne(x,y,"reserved_collision")
+        p.inc(at,at,4);p.read(x,at,5);p.set(y,101);p.ne(x,y,"reserved_collision")
+        p.set(reserved,1);p.jmp("allocate")
+        p.mark("reserved_collision");p.inc(j,j);p.lt(mask,j,"bad");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("reserved_probe")
+        p.mark("allocate");fresh_scope_owners(p,count,i,x,y,tmp,3,4)
+        p.count(mask,4);p.shr(mask,mask,2)
+    else:
+        p.set(tmp,112);p.rule(x,count,tmp,111);p.count(tmp,3);p.ne(x,tmp,"bad")
+        p.count(mask,4)
+    p.set(tmp,0);p.eq(mask,tmp,"bad");p.inc(x,mask,-1)
     p.rule(y,mask,x,31);p.ne(y,tmp,"bad");p.shr(y,mask,1);p.lt(y,count,"bad");p.mov(mask,x)
     p.set(i,0);p.set(row,0);p.set(base,0)
     p.mark("item");p.eq(i,count,"done")
@@ -3115,7 +3179,10 @@ def cir_local_index_plan():
     p.mark("hash_init");p.set(j,0);p.set(tmp,0);p.rule(h,tmp,tmp,32)
     p.mark("hash");p.eq(j,n,"seek");p.add(at,pos,j);p.read(x,at,2);p.rule(h,h,x,30);p.inc(j,j);p.jmp("hash")
     p.mark("seek");p.rule(bucket,h,mask,31);p.set(y,0)
-    p.mark("probe");p.read(old,bucket,4);p.set(tmp,0);p.eq(old,tmp,"insert")
+    p.mark("probe")
+    if owned: p.add(at,bucket,bucket);p.add(at,at,at);p.op(19,old,at,imm=4)
+    else: p.read(old,bucket,4)
+    p.set(tmp,0);p.eq(old,tmp,"insert")
     p.lt(i,old,"bad");p.inc(old,old,-1);p.rule(old,old,tmp,37);p.inc(at,old,8);p.read(x,at,3);p.ne(x,n,"collision")
     p.set(j,0)
     p.mark("compare");p.eq(j,n,"bad");p.inc(at,old,9);p.add(at,at,j);p.read(x,at,3);p.add(at,pos,j);p.read(tmp,at,2)
@@ -3123,8 +3190,13 @@ def cir_local_index_plan():
     p.mark("collision");p.inc(y,y);p.lt(mask,y,"bad");p.inc(bucket,bucket);p.rule(bucket,bucket,mask,31);p.jmp("probe")
     p.mark("insert");p.set(tmp,-1);p.set(x,8);p.op(23,a=base,b=tmp,c=x,imm=3)
     p.inc(at,base,8);p.write(at,n,3);p.inc(at,at);p.op(24,a=pos,b=at,c=n,imm=0x32)
-    p.inc(i,i);p.write(bucket,i,4);p.inc(row,row,8);p.inc(base,base,112);p.jmp("item")
-    p.mark("done");p.set(tmp,1);p.halt(tmp)
+    p.inc(i,i)
+    if owned: p.add(at,bucket,bucket);p.add(at,at,at);p.op(22,a=at,b=i,imm=4)
+    else: p.write(bucket,i,4)
+    p.inc(row,row,8);p.inc(base,base,112);p.jmp("item")
+    p.mark("done")
+    if owned: p.count(tmp,4);p.shr(tmp,tmp,3);p.halt(tmp)
+    else: p.set(tmp,1);p.halt(tmp)
     p.mark("bad");p.set(tmp,0);p.halt(tmp)
     return p
 
@@ -4480,6 +4552,10 @@ def main():
         ("cirsignaturetypesplan",cir_signature_types_plan()),
         ("cirnamedportsplan",cir_named_ports_plan()),
         ("cirparameterscopeplan",cir_parameter_scope_plan()),
+        ("cirparameterscopeowned",cir_parameter_scope_plan(True)),
+        ("cirlocalindexowned",cir_local_index_plan(True)),
+        ("cirnamedportsowned",cir_named_ports_plan(True)),
+        ("cirsignaturetypesowned",cir_signature_types_plan(True)),
         ("cirreferencelookupplan",cir_reference_lookup_plan()),
         ("cirargumentsplan",cir_arguments_plan()),
         ("cirentrysignatureplan",cir_entry_signature_plan()),

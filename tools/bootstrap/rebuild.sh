@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild the ten bootstrap recognizers and their static C host twice.
+# Rebuild the bootstrap recognizers and their static C host twice.
 # Run from the repository root with a trusted stage-1 ELF and a fresh output path.
 set -eu
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
@@ -15,7 +15,7 @@ mkdir "$out"
 sh tools/bootstrap/snapshot_sources.sh "$out/source"
 cd "$out/source"
 host=tools/bootstrap
-components="lexeme declaration value flow graph graphplans layoutplans controlplans decodeplans module"
+components="lexeme declaration value flow graph graphplans layoutplans controlplans decodeplans lifecycleplans module"
 {
     sha256sum "$seed" "$host/compile_storage.sh" bootstrap/storage/slot_read.ailig bootstrap/storage/slot_write.ailig bootstrap/storage/cell_read.ailig bootstrap/storage/cell_write.ailig bootstrap/storage/cell8_read.ailig bootstrap/storage/cell8_write.ailig bootstrap/storage/cell32_read.ailig bootstrap/storage/cell32_write.ailig bootstrap/storage/cell_add.ailig bootstrap/storage/cell_copy.ailig bootstrap/storage/cell_replace.ailig bootstrap/storage/cell_start.ailig bootstrap/storage/cell_mark.ailig bootstrap/storage/word_read.ailig bootstrap/storage/word_read8.ailig bootstrap/storage/span_read.ailig bootstrap/storage/span_write.ailig
     sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/scopes.c "$host"/sha256.h \
@@ -48,7 +48,8 @@ SOURCE
     else
         test "$?" -eq 1 && test "$verdict" = cycle || exit 1
     fi
-    printf '%s: 10 valid modules, 1 cycle rejected\n' "$reader"
+    set -- $components
+    printf '%s: %s valid modules, 1 cycle rejected\n' "$reader" "$#"
 }
 check_reader "$seed"
 for run in 1 2; do

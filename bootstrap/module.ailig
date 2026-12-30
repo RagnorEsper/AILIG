@@ -95,7 +95,7 @@ end
 
 fn amd64export(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
-    let count:u64 = 16
+    let count:u64 = 17
     let stride:u64 = 5
     let known:bool = u64.lt field count
     let bounded:bool = u64.lt index stride
@@ -452,6 +452,26 @@ fn amd64exportgroup3(key:u64) -> u64
     branch match then done(value) else chunk15(key)
   block chunk15(key:u64)
     let id:u64 = 79
+    let match:bool = u64.eq key id
+    let value:u64 = 4
+    branch match then done(value) else chunk16(key)
+  block chunk16(key:u64)
+    let id:u64 = 80
+    let match:bool = u64.eq key id
+    let value:u64 = 7810219646600505708
+    branch match then done(value) else chunk17(key)
+  block chunk17(key:u64)
+    let id:u64 = 81
+    let match:bool = u64.eq key id
+    let value:u64 = 126917918093413
+    branch match then done(value) else chunk18(key)
+  block chunk18(key:u64)
+    let id:u64 = 82
+    let match:bool = u64.eq key id
+    let value:u64 = 1852399981
+    branch match then done(value) else chunk19(key)
+  block chunk19(key:u64)
+    let id:u64 = 84
     let match:bool = u64.eq key id
     let value:u64 = 4
     branch match then done(value) else bad()
