@@ -297,3 +297,7 @@ As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 2
 Os PRs #5 a #43 formam uma sequência até `4d53441`. O plano de outubro e
 o handoff de dezembro ficaram no histórico Git dessa revisão. O [estado](CURRENT_STATE.md)
 e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.
+
+## 31/12/2026 — AI SDK, início experimental
+
+Proposta `7ebd86b`; adaptador JSON Rust `1264965` com descoberta e check sem execução. Testes escritos, não executados; nenhum aceite promovido.
