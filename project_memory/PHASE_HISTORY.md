@@ -313,3 +313,6 @@ corrigir a decodificação de links percent-encoded. A matriz normativa e o
 inventário foram verificados. A CI da revisão candidata permanece necessária.
 Também passaram 160 testes Rust da suíte completa e 24 testes de composição
 Python. Nenhuma execução ou mutação é exposta pelo SDK. Próximo marco SDK-3.
+
+A [CI do SDK em d8bfacd](https://github.com/RagnorEsper/AILIG/actions/runs/52978124011)
+concluiu com sucesso em Ubuntu e Windows.
