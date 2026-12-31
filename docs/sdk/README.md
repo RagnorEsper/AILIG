@@ -1,0 +1,54 @@
+# AILIG AI SDK experimental
+
+## Escopo e inventário (SDK-0)
+
+| Interface existente | Uso no SDK | Limite |
+|---|---|---|
+| `compile_g`, `validate_artifact` em `ailig/validator-rs/src/api.rs` | Compilar e validar módulo CIR 0.1 | AILIG-G mínimo, perfil pure |
+| `ailig.g_parser.compile_g`, `ailig.validator.validate_module` | Referência independente nos testes de paridade | Não substitui o backend Rust |
+| `execute_pure` e APIs transacionais do núcleo | Fora do contrato AI atual | Sem execução, commit ou rollback pelo SDK |
+| `ai_sdk_0_1::handle` e `ailig-ai-sdk` | Contrato JSON local, uma requisição por processo | 64 KiB, operações fechadas |
+| `ailig_ai_sdk.Client` | Cliente Python local | Executável escolhido pelo operador |
+| `ailig-ai-mcp` | MCP stdio experimental | Apenas descoberta e validação |
+
+## Decisão de integração
+
+O adaptador Rust é a fronteira semântica. O cliente Python e o servidor MCP
+reutilizam seu resultado. O hash inclui a proveniência fixa `sdk-input`.
+O contrato `ailig.ai-sdk/0.1` aceita `capabilities` e `check` com `schema`
+e `source` no segundo caso. Erros de compilação incluem `details` no formato
+de diagnóstico do núcleo. Respostas válidas carregam o hash canônico.
+O protocolo MCP usa o SDK Python MCP 1.26.0 e o transporte stdio com
+negociação de versão. Não há serviço HTTP.
+
+## Modelo de ameaças
+
+O cliente e o texto de origem são não confiáveis. O operador escolhe o
+executável por `AILIG_SDK_BIN` e deve confiar nesse binário e no ambiente.
+O adaptador rejeita campos desconhecidos, operações não suportadas e entradas
+acima do limite. O texto é compilado sem execução. O cliente Python limita
+o tempo do subprocesso a dez segundos e não usa shell. Não há ferramentas
+para rede, arquivos ou mutação expostas ao agente. O processo ainda herda as
+permissões do usuário. Limites rígidos de memória/CPU e isolamento de processo
+pertencem ao SDK-3. Diagnósticos são dados não confiáveis.
+
+## Construção e uso
+
+Na raiz, com Rust 2024 e Python 3.11 ou superior
+
+```sh
+cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig-ai-sdk
+python -m pip install -e './sdk/python[mcp]'
+cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --lib ai_sdk_0_1
+python -m unittest discover -s tests/integration -p 'test_ai_*.py'
+```
+
+Defina `AILIG_SDK_BIN` para o caminho absoluto do binário construído se ele
+estiver fora de `ailig/validator-rs/target/debug`. Para um cliente MCP local,
+configure o comando `python -m ailig_ai_sdk.mcp_server` e a variável
+`AILIG_SDK_BIN` no ambiente do servidor. Use o Python do ambiente onde o
+pacote foi instalado. A saída padrão é reservada ao protocolo.
+
+Os testes incluem paridade Python/Rust, entradas inválidas, limite em bytes,
+falha do backend e um cliente MCP em conexão stdio real. A reprodução por
+terceiros e os gates de distribuição continuam pendentes.

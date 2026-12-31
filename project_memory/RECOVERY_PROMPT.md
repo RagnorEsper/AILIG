@@ -48,4 +48,4 @@ linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
 
 ## Retomada AI SDK
 
-Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e o adaptador `ailig/validator-rs/src/bin/ailig-ai-sdk.rs`. Validar compilação e testes antes de declarar SDK-1 aceito. Preservar gates e escopo somente leitura.
+Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e [guia SDK](../docs/sdk/README.md). Executar os testes Rust e de integração MCP descritos no guia. Conferir a CI do candidato. SDK-3 exige isolamento, quotas e cancelamento com testes de abuso. Preservar gates e escopo somente leitura do contrato 0.1.

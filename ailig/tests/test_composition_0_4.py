@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from urllib.parse import unquote
 
 from ailig import ai_typed_patch_0_4 as graph, g_memory_0_4 as memory, g_profile_0_4 as profile
 from ailig import memory_execution_0_4 as execution
@@ -56,7 +57,7 @@ class CompositionTests(unittest.TestCase):
             self.assertTrue(links, name)
             for link in links:
                 if not link.startswith("https://"):
-                    self.assertTrue((memory_dir / link.split("#")[0]).exists(), link)
+                    self.assertTrue((memory_dir / unquote(link.split("#")[0])).exists(), link)
 
     def test_binding_and_budget_boundaries_in_both_runtimes(self):
         module = profile.compile(SOURCE)[2]

@@ -301,3 +301,15 @@ e o [plano pós-M9](ROADMAP.md) concentram as orientações atuais.
 ## 31/12/2026 — AI SDK, início experimental
 
 Proposta `7ebd86b`; adaptador JSON Rust `1264965` com descoberta e check sem execução. Testes escritos, não executados; nenhum aceite promovido.
+
+## 31/12/2026 — SDK-0, SDK-1 e SDK-2 experimental
+
+Sobre `0e91dcd`, corrigimos o teste de identidade que comparava proveniências
+distintas. A API Rust e o cliente Python reutilizam o validador existente.
+O servidor MCP stdio expõe descoberta e check. Testes locais em Windows
+x86-64 com Rust GNU LLVM e Python 3.12 verificaram paridade em três fontes,
+diagnóstico, limites e conexão MCP. A regressão de composição passou após
+corrigir a decodificação de links percent-encoded. A matriz normativa e o
+inventário foram verificados. A CI da revisão candidata permanece necessária.
+Também passaram 160 testes Rust da suíte completa e 24 testes de composição
+Python. Nenhuma execução ou mutação é exposta pelo SDK. Próximo marco SDK-3.

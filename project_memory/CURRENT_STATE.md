@@ -25,4 +25,4 @@ Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 
 ## Frente AI Integration SDK — 31/12/2026
 
-[Plano SDK](../AILIG%20AI%20Integration%20SDK.md). Primeiro adaptador Rust somente leitura em `ailig/validator-rs/src/bin/ailig-ai-sdk.rs`, commit `1264965`. Compilação e testes reais pendentes; SDK-0/1 não aceitos. Próximo: executar cargo test --locked --bin ailig-ai-sdk no crate e verificar paridade Python/Rust.
+[Plano SDK](../AILIG%20AI%20Integration%20SDK.md). SDK-0 e SDK-1 implementados no escopo experimental somente leitura. SDK-2 inclui cliente Python, API Rust e servidor MCP stdio para descoberta e validação. Consulte [contrato e reprodução](../docs/sdk/README.md). A validação local em Windows x86-64 usou Rust GNU LLVM e Python 3.12, com paridade de hashes Python/Rust e conexão MCP real. A CI da revisão candidata ainda precisa confirmar Windows MSVC e Linux. SDK-3 é a próxima etapa, com isolamento e limites rígidos. Os gates M0–M11 e a reprodução externa permanecem inalterados.

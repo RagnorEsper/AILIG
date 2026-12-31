@@ -63,3 +63,7 @@ O ensaio exploratório preserva em commits distintos o compromisso dos enunciado
 ## AI SDK — decisão experimental
 
 Reutilizar API Rust 0.1, sem duplicar semântica. Primeiro transporte: JSON único via stdin/stdout, limite de 64 KiB, operações fechadas capabilities/check. Sem execução, mutação, caminhos fornecidos pelo agente ou rede. MCP e isolamento de recursos ficam para etapas posteriores. Decisão sujeita a validação.
+
+SDK-2 reutiliza o adaptador Rust por meio do cliente Python e do SDK MCP
+oficial em stdio. O operador seleciona o binário confiável. A validação
+semântica não concede autorização de efeitos. O isolamento rígido fica no SDK-3.
