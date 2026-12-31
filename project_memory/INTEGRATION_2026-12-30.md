@@ -62,3 +62,7 @@ A nova matriz separa os seis maiores componentes e agrupa os cinco restantes em 
 Na [execução de a6e8e27](https://github.com/RagnorEsper/AILIG/actions/runs/52879893336/job/163705761993), os dois leitores da primeira cadeia tiveram o mesmo SHA-256. O limite de quatro horas interrompeu a segunda. A revisão 64f2f25 aprovou os sete grupos de fontes, o armazenamento e a reprodução via Python.
 
 O script de reconstrução agora usa duas cadeias concorrentes. Cada estágio separa os componentes em dois grupos, escreve em arquivos exclusivos e concatena o assembly na ordem original. A etapa seguinte exige sucesso de ambos os grupos. A comparação dos manifestos e dos leitores ocorre após o término das duas cadeias. O limite de quatro horas e as verificações de saída foram mantidos. Consultar o CI do SHA candidato antes de promover.
+
+## Integração de main e develop em 31/12/2026
+
+A linha de trabalho passa a ser `main`. A integração preserva os 14 commits da frente SDK até `4a4510a` e os 139 commits de desenvolvimento até `824859b`. Os [25 jobs do bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/52910917666) e os outros 14 workflows do PR #68 passaram nessa revisão de desenvolvimento. A [validação do SDK](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716) passou nos dois sistemas. O inventário e a referência foram regenerados após combinar as fontes. A reconstrução do leitor ainda usa o host C. O aceite do M10 e a reprodução externa permanecem pendentes.

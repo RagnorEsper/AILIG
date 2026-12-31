@@ -27,3 +27,21 @@ Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipo
 
 Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 [retomada](RECOVERY_PROMPT.md) para verificar uma nova revisão.
+
+## Frente AI Integration SDK — 31/12/2026
+
+[Plano SDK](../AILIG%20AI%20Integration%20SDK.md). SDK-0 e SDK-1 implementados no escopo experimental somente leitura. SDK-2 inclui cliente Python, API Rust e servidor MCP stdio para descoberta e validação. Consulte [contrato e reprodução](../docs/sdk/README.md). A validação local em Windows x86-64 usou Rust GNU LLVM e Python 3.12, com paridade de hashes Python/Rust e conexão MCP real. A [CI de d8bfacd](https://github.com/RagnorEsper/AILIG/actions/runs/52978124011) passou em Windows MSVC e Linux. Os gates M0–M11 e a reprodução externa permanecem inalterados.
+
+SDK-3 está implementado experimentalmente com worker Rust puro, supervisor
+Python, limites de CPU/memória/tempo/saída/operações e cancelamento. A execução
+MCP é opt-in pelo operador. Testes locais Windows passaram e a
+[CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
+passou em Windows e Linux. Os limites de
+isolamento e o executável confiável estão descritos no guia SDK.
+
+SDK-4 implementado experimentalmente para grafos puros 0.3 com propostas,
+validação tipada, commit e rollback locais em SQLite. A autorização de escrita
+fica no host do operador. MCP expõe consultas e propostas opcionais. Testes
+locais Windows passaram e a [CI de a90bcef](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716)
+passou em Windows e Linux.
+SDK-5 segue pendente.

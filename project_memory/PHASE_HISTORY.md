@@ -2898,3 +2898,45 @@ gate integral de bootstrap; reprodução independente ainda pendente.
 O seletor 258 substituiu a ordenação e o laço de proveniência por função no C nativo. O 259 projeta assinaturas e o 260 combina resolução SSA, metadados, tipos e publicação de alocações. Houve concordância nos 64 módulos diferenciais e nas 187 comparações CLI.
 
 Os três imports C permanecem. Evidências em `bootstrap/native-module-provenance.txt`.
+
+## 31/12/2026 — AI SDK, início experimental
+
+Proposta `7ebd86b`; adaptador JSON Rust `1264965` com descoberta e check sem execução. Testes escritos, não executados; nenhum aceite promovido.
+
+## 31/12/2026 — SDK-0, SDK-1 e SDK-2 experimental
+
+Sobre `0e91dcd`, corrigimos o teste de identidade que comparava proveniências
+distintas. A API Rust e o cliente Python reutilizam o validador existente.
+O servidor MCP stdio expõe descoberta e check. Testes locais em Windows
+x86-64 com Rust GNU LLVM e Python 3.12 verificaram paridade em três fontes,
+diagnóstico, limites e conexão MCP. A regressão de composição passou após
+corrigir a decodificação de links percent-encoded. A matriz normativa e o
+inventário foram verificados. A CI da revisão candidata permanece necessária.
+Também passaram 160 testes Rust da suíte completa e 24 testes de composição
+Python. Nenhuma execução ou mutação é exposta pelo SDK. Próximo marco SDK-3.
+
+A [CI do SDK em d8bfacd](https://github.com/RagnorEsper/AILIG/actions/runs/52978124011)
+concluiu com sucesso em Ubuntu e Windows.
+
+## 31/12/2026 — SDK-3 experimental
+
+Sobre `35633dd`, adicionamos o worker puro e o supervisor com limites de
+recursos e cancelamento. A ferramenta MCP de execução exige opt-in do operador.
+Os testes locais Windows cobrem execução, autorização, quotas, timeout,
+cancelamento, concorrência, limites de CPU e memória e conexão MCP. A
+[CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
+passou em Windows e Linux. O isolamento é de recursos e
+processo e pressupõe um executável confiável. SDK-4 segue pendente.
+
+## 31/12/2026 — SDK-4 experimental
+
+Sobre `7b7e8d5`, o workspace local reutiliza patches tipados do núcleo para
+consultas, propostas e validação. Commit e rollback exigem autorização do host,
+revisão esperada e transação SQLite. Os testes Windows cobrem conflitos
+concorrentes, escopo, adulteração, replay de rollback e MCP. A
+[CI de a90bcef](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716)
+passou em Windows e Linux. SDK-5 é a próxima etapa.
+
+## Integração de main e develop em 31/12/2026
+
+A linha de trabalho passa a ser `main`. A integração preserva os 14 commits da frente SDK até `4a4510a` e os 139 commits de desenvolvimento até `824859b`. Os [25 jobs do bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/52910917666) e os outros 14 workflows do PR #68 passaram nessa revisão de desenvolvimento. A [validação do SDK](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716) passou nos dois sistemas. O inventário e a referência foram regenerados após combinar as fontes. A reconstrução do leitor ainda usa o host C. O aceite do M10 e a reprodução externa permanecem pendentes.
