@@ -350,11 +350,25 @@ int main(int argc, char **argv) {
     }
     char source[16384]; /* Includes the 8-byte composition fixture. */
     int input_cir=argc==3 && !strcmp(argv[1],"--cir");
-    FILE *file=(argc==2 || input_cir) ? fopen(argv[argc-1],"rb") : NULL;
+    int validate=argc==3 && !strcmp(argv[1],"--validate");
+    FILE *file=(argc==2 || input_cir || validate) ? fopen(argv[argc-1],"rb") : NULL;
     if (!file) return 2;
     size_t size=fread(source,1,sizeof source,file);
     if (!size || !feof(file) || ferror(file)) return 2;
     fclose(file);
+    if (validate) {
+        calls=fail_at=0;
+        if (layout_freestanding_source(source,size,NULL) || live || !calls) return 1;
+        size_t total=calls;
+        for (size_t point=1;point<=total;point++) {
+            calls=0;fail_at=point;
+            if (!layout_freestanding_source(source,size,NULL) || live) return 1;
+        }
+        calls=fail_at=0;
+        if (layout_freestanding_source(source,size,NULL) || live) return 1;
+        printf("Validation: %zu allocation failures and retry checked\n",total);
+        return 0;
+    }
     for (int borrowed=0;borrowed<=1;borrowed++) {
         calls=fail_at=0;
         if (attempt(source,size,borrowed,input_cir) || !calls) return 1;

@@ -2,6 +2,8 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
+Transferir a arena de blocos antes de liberar o módulo que contém seu descritor. A máquina V6 verifica as quatro regiões antes de executar a liberação conjunta.
+
 O cursor do plano 192 registra a próxima fase antes da execução do efeito. Em caso de erro, a resposta tem precedência e encerra o programa sem publicar o resultado. A máquina V1 verifica os limites em cada leitura e escrita.
 
 No plano 134 o byte superior representa o índice da operação em SRC_LET ou o seletor do plano 204 em terminadores. Os deslocamentos e comprimentos das linhas são preservados.

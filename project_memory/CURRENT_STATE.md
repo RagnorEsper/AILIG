@@ -2,6 +2,8 @@
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
+O plano 219 coordena a liberação dos quatro recursos temporários de freestanding_process. As três entradas do host permanecem necessárias.
+
 O plano 192 mantém o programa restante e a fase numa região de duas palavras. O host ainda executa as operações e gerencia os buffers.
 
 A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 148 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.

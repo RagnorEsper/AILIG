@@ -1417,15 +1417,26 @@ static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,str
     return &p->blocks[p->count++];
 }
 #endif
-static void borrowed_release(struct borrowed_module *mod,size_t allocated) {
 #ifdef AILIG_NATIVE_TEMP
-    if (mod && ailig_region_resize_v1(&mod->block_owner,0,0,ailig_temp_resize)) __builtin_trap();
+/* Transfer all owners before freeing the module that contains block_owner.
+   No path or source-row pointers may be read after this call. */
+static void freestanding_release(struct borrowed_module *mod,size_t allocated,
+                                 struct ailig_region_v1 *rows,struct ailig_region_v1 *source) {
+    struct ailig_region_v1 module={0},blocks={0};
+    if (mod) {
+        module=(struct ailig_region_v1){mod,allocated,1,0};
+        blocks=mod->block_owner;
+        mod->block_owner=(struct ailig_region_v1){0};
+    }
+    release_owned_four(rows,source,&blocks,&module);
+}
 #else
+static void borrowed_release(struct borrowed_module *mod,size_t allocated) {
     if (mod) for (unsigned i=0;i<mod->count;i++)
         temp_release(mod->paths[i].blocks,mod->paths[i].capacity*sizeof(*mod->paths[i].blocks));
-#endif
     temp_release(mod,allocated);
 }
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 static unsigned borrowed_tag(const char *name) {
@@ -3020,13 +3031,13 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     char *copy=NULL;
     size_t copy_size=0;
 #ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 row_owner={0};
+    struct ailig_region_v1 row_owner={0},source_owner={0};
 #endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
     int response=0,finalized=0;
 #endif
-    if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));borrowed_release(borrowed,allocated);return -2;}
+    if (!m || (path && !borrowed)) {rc=-2;goto done;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
@@ -3058,7 +3069,12 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 2: case 4: {
             if (length>MAX_ITEMS || memchr(data,0,length)) goto effect_failure;
             copy_size=length+2;
+#ifdef AILIG_NATIVE_TEMP
+            if (ailig_region_resize_v1(&source_owner,copy_size,1,ailig_temp_resize)) {rc=-2;goto effect_failure;}
+            copy=source_owner.base;
+#else
             copy=temp_resize(NULL,0,copy_size);
+#endif
             if (!copy) { rc=-2; goto effect_failure; }
             struct byte_filter_result normalized=ailig_byte_filter_v1(
                 (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);
@@ -3146,12 +3162,15 @@ done:
     discard_json(&canonical);
 #ifdef AILIG_NATIVE_TEMP
     if (output && !finalized) discard_json(&result);
-    if (row_owner.base && ailig_region_resize_v1(&row_owner,0,0,ailig_temp_resize)) __builtin_trap();
 #endif
-    temp_release(copy,copy_size);
-    temp_release(m,sizeof(*m));
     if (borrowed && borrowed->oom) rc=-2;
+#ifdef AILIG_NATIVE_TEMP
+    freestanding_release(borrowed,allocated,&row_owner,&source_owner);
+#else
+    temp_release(copy,copy_size);
     borrowed_release(borrowed,allocated);
+#endif
+    temp_release(m,sizeof(*m));
     return rc;
 }
 

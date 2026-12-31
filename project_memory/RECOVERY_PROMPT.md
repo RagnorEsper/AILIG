@@ -2,6 +2,8 @@
 
 ## Retomada em main — 2026-12-31
 
+Validar a liberação de recursos com o teste de propriedade em modo --validate sobre bootstrap/storage/cell_mark.ailig.
+
 Consultar os testes de transição do plano 192 em `tools/bootstrap/test_machine.c` antes de alterar o controle de publicação.
 
 Executar `sh tools/bootstrap/audit_host_closure.sh` e confrontar os callbacks comuns com os efeitos de `freestanding_process` em `memory.inc`. O plano 134 já encaminha salto, desvio e retorno ao plano 204.
