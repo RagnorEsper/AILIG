@@ -50,3 +50,9 @@ mantém sua própria verificação de saída alocada e emprestada. A matriz
 registra os nomes de cada teste e separa as reconstruções longas.
 Os limites foram ampliados para essas etapas. A validação da matriz
 completa continua dependente da execução do CI no novo commit.
+
+## Isolamento da verificação por componente
+
+Em `a6e8e27`, os demais 14 workflows passaram. O [job de armazenamento e escopos](https://github.com/RagnorEsper/AILIG/actions/runs/52879893336/job/163705761920) atingiu 60 minutos após o último registro de sucesso de `test_source_growth`. O log não identifica qual entrada estava em execução.
+
+A nova matriz separa os seis maiores componentes e agrupa os cinco restantes em uma sétima tarefa. Cada componente registra o nome antes da leitura. A suíte local completa continua disponível com `python -m unittest -v tools.bootstrap.test_storage tools.bootstrap.test_scopes`. A divisão preserva as comparações de tokens, CIR, assembly e execução isolada opcional. A aprovação exige o CI da revisão correspondente.

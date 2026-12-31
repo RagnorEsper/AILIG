@@ -24,7 +24,14 @@ jobs:
           - tools.bootstrap.test_flow
           - tools.bootstrap.test_graph
           - tools.bootstrap.test_module
-          - tools.bootstrap.test_storage tools.bootstrap.test_scopes
+          - tools.bootstrap.test_storage.StorageTests tools.bootstrap.test_scopes
+          - tools.bootstrap.test_storage.SourceTests.test_remaining
+          - tools.bootstrap.test_storage.SourceTests.test_graphplans
+          - tools.bootstrap.test_storage.SourceTests.test_layoutplans
+          - tools.bootstrap.test_storage.SourceTests.test_controlplans
+          - tools.bootstrap.test_storage.SourceTests.test_decodeplans
+          - tools.bootstrap.test_storage.SourceTests.test_lifecycleplans
+          - tools.bootstrap.test_storage.SourceTests.test_module
           - tools.bootstrap.test_native.BufferTests tools.bootstrap.test_native.RecognizerTests
           - tools.bootstrap.test_native.NativeTests
           - tools.bootstrap.test_native.ReplayTests
@@ -40,7 +47,8 @@ jobs:
     # Keep independent reproduction and fault-injection jobs separately visible.
     timeout-minutes: >-
       ${{ (matrix.suite == 'tools.bootstrap.test_native.CleanChainTests' ||
-           matrix.suite == 'tools.bootstrap.test_native.ReplayTests') && 300 ||
+           matrix.suite == 'tools.bootstrap.test_native.ReplayTests' ||
+           startsWith(matrix.suite, 'tools.bootstrap.test_storage.SourceTests.')) && 300 ||
           (startsWith(matrix.suite, 'tools.bootstrap.test_native') ||
            startsWith(matrix.suite, 'tools.bootstrap.test_storage')) && 60 ||
           (matrix.suite == 'tools.bootstrap.test_module' ||

@@ -14,7 +14,7 @@ from ailig.g_structured_parser_0_3 import compile_g_structured_0_3
 from tools.bootstrap import native, storage
 
 
-class StorageTests(unittest.TestCase):
+class ReaderFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -26,6 +26,8 @@ class StorageTests(unittest.TestCase):
         cls.oracle = native.recognizer(lib, {})
         storage.link(cls.root, cls.reader)
 
+
+class StorageTests(ReaderFixture):
     def test_stack_memory(self):
         from ailig import g_memory_0_4
         from ailig.backends.x86_64_scalar_0_1 import _assembly
@@ -118,50 +120,6 @@ class StorageTests(unittest.TestCase):
             obj[key] = canonical_hash(obj)
         r = subprocess.run([self.reader, "--asm-cir"], input=canonical_bytes(doc), capture_output=True)
         self.assertEqual((r.returncode, r.stdout), (1, b""))
-
-    def test_sources(self):
-        for name in native.COMPONENTS:
-            path = native.ROOT / "bootstrap" / f"{name}.ailig"
-            data = storage.read(self.reader, path)
-            raw = path.read_bytes()
-            self.assertEqual(subprocess.check_output([self.reader, "--validate", path]), b"ok\n")
-            self.assertEqual(subprocess.check_output([self.reader], input=raw), data)
-            expected = [self.module.scan(line.strip()) for line in raw.splitlines()[1:]
-                        if line.strip() and not line.lstrip().startswith(b"#")]
-            self.assertEqual(list(storage.lines(data))[1:], expected)
-            self.assertEqual(storage.parse(self.oracle, data), "ok")
-            with patch.object(storage, "lines", side_effect=AssertionError("Python decoder")):
-                self.assertEqual(storage.parse(self.module, data), "ok")
-                source, linked = storage.compile_file(self.reader, self.module, path)
-            self.assertEqual(source, raw)
-            reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
-            self.assertEqual(canonical_bytes(linked), reference)
-            assembly = native.assembly(name, linked).encode()
-            self.assertEqual(subprocess.check_output([self.reader, "--asm", path]), assembly)
-            self.assertEqual(subprocess.check_output([self.reader, "--asm-cir"], input=reference),
-                             assembly)
-            self.assertEqual(subprocess.check_output([self.reader, "--check-cir"], input=reference),
-                             b"ok\n")
-            self.assertEqual(subprocess.check_output([self.reader, "--cir", path]), reference)
-            self.assertEqual(linked, storage.compile_file(self.reader, self.oracle, path)[1])
-            if os.getenv("AILIG_ISOLATED") == "1":
-                with tempfile.TemporaryDirectory() as tmp:
-                    exe = Path(tmp) / "reader"
-                    exe.write_bytes(self.reader.read_bytes())
-                    exe.chmod(0o755)
-                    got = subprocess.check_output(["unshare", "-Ur", "--", "chroot",
-                                                   tmp, "/reader"], input=raw)
-                    self.assertEqual(got, data)
-                    command = ["unshare", "-Ur", "--", "chroot", tmp, "/reader", "--validate"]
-                    self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
-                    command[-1] = "--cir"
-                    self.assertEqual(subprocess.check_output(command, input=raw), reference)
-                    command[-1] = "--asm"
-                    self.assertEqual(subprocess.check_output(command, input=raw), assembly)
-                    command[-1] = "--asm-cir"
-                    self.assertEqual(subprocess.check_output(command, input=reference), assembly)
-                    command[-1] = "--check-cir"
-                    self.assertEqual(subprocess.check_output(command, input=reference), b"ok\n")
 
     def test_assembly_abi(self):
         source = """ailig 0.3
@@ -416,3 +374,70 @@ end
             self.assertEqual(result.stdout, b"")
         self.assertEqual(subprocess.run([self.reader, self.root / "missing"],
                                         capture_output=True).returncode, 2)
+
+
+class SourceTests(ReaderFixture):
+    # Each large component gets its own CI job. New components automatically
+    # participate in the remaining group until explicitly separated.
+    separate = ("graphplans", "layoutplans", "controlplans", "decodeplans",
+                "lifecycleplans", "module")
+
+    def test_remaining(self):
+        for name in native.COMPONENTS:
+            if name not in self.separate:
+                with self.subTest(component=name):
+                    self.check_source(name)
+
+    def check_source(self, name):
+        print(f"Checking bootstrap source {name}", flush=True)
+        path = native.ROOT / "bootstrap" / f"{name}.ailig"
+        data = storage.read(self.reader, path)
+        raw = path.read_bytes()
+        self.assertEqual(subprocess.check_output([self.reader, "--validate", path]), b"ok\n")
+        self.assertEqual(subprocess.check_output([self.reader], input=raw), data)
+        expected = [self.module.scan(line.strip()) for line in raw.splitlines()[1:]
+                    if line.strip() and not line.lstrip().startswith(b"#")]
+        self.assertEqual(list(storage.lines(data))[1:], expected)
+        self.assertEqual(storage.parse(self.oracle, data), "ok")
+        with patch.object(storage, "lines", side_effect=AssertionError("Python decoder")):
+            self.assertEqual(storage.parse(self.module, data), "ok")
+            source, linked = storage.compile_file(self.reader, self.module, path)
+        self.assertEqual(source, raw)
+        reference = canonical_bytes(compile_g_structured_0_3(raw.decode())[2])
+        self.assertEqual(canonical_bytes(linked), reference)
+        assembly = native.assembly(name, linked).encode()
+        self.assertEqual(subprocess.check_output([self.reader, "--asm", path]), assembly)
+        self.assertEqual(subprocess.check_output([self.reader, "--asm-cir"], input=reference),
+                         assembly)
+        self.assertEqual(subprocess.check_output([self.reader, "--check-cir"], input=reference),
+                         b"ok\n")
+        self.assertEqual(subprocess.check_output([self.reader, "--cir", path]), reference)
+        self.assertEqual(linked, storage.compile_file(self.reader, self.oracle, path)[1])
+        if os.getenv("AILIG_ISOLATED") == "1":
+            with tempfile.TemporaryDirectory() as tmp:
+                exe = Path(tmp) / "reader"
+                exe.write_bytes(self.reader.read_bytes())
+                exe.chmod(0o755)
+                got = subprocess.check_output(["unshare", "-Ur", "--", "chroot",
+                                               tmp, "/reader"], input=raw)
+                self.assertEqual(got, data)
+                command = ["unshare", "-Ur", "--", "chroot", tmp, "/reader", "--validate"]
+                self.assertEqual(subprocess.check_output(command, input=raw), b"ok\n")
+                command[-1] = "--cir"
+                self.assertEqual(subprocess.check_output(command, input=raw), reference)
+                command[-1] = "--asm"
+                self.assertEqual(subprocess.check_output(command, input=raw), assembly)
+                command[-1] = "--asm-cir"
+                self.assertEqual(subprocess.check_output(command, input=reference), assembly)
+                command[-1] = "--check-cir"
+                self.assertEqual(subprocess.check_output(command, input=reference), b"ok\n")
+
+
+def source_test(name):
+    def test(self):
+        self.check_source(name)
+    return test
+
+
+for component in SourceTests.separate:
+    setattr(SourceTests, f"test_{component}", source_test(component))
