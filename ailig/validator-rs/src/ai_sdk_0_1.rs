@@ -21,13 +21,20 @@ fn error(status: &str, message: &str) -> Value {
 
 /// Discover the operations available through the experimental SDK.
 pub fn capabilities() -> Value {
-    handle(json!({"schema": VERSION, "operation": "capabilities"}).to_string().as_bytes())
+    handle(
+        json!({"schema": VERSION, "operation": "capabilities"})
+            .to_string()
+            .as_bytes(),
+    )
 }
 
 /// Validate source under the same request limit as the JSON transport.
 pub fn check(source: &str) -> Value {
-    handle(json!({"schema": VERSION, "operation": "check", "source": source})
-        .to_string().as_bytes())
+    handle(
+        json!({"schema": VERSION, "operation": "check", "source": source})
+            .to_string()
+            .as_bytes(),
+    )
 }
 
 /// Handle one bounded JSON request without executing code or modifying files.
@@ -54,8 +61,10 @@ pub fn handle(input: &[u8]) -> Value {
             }
             let module = match compile_g(&source, "sdk-input") {
                 Ok(module) => module,
-                Err(diagnostic) => return json!({"schema": VERSION, "status": "invalid",
-                    "diagnostic": "source compilation failed", "details": diagnostic.as_value()}),
+                Err(diagnostic) => {
+                    return json!({"schema": VERSION, "status": "invalid",
+                    "diagnostic": "source compilation failed", "details": diagnostic.as_value()});
+                }
             };
             match validate_artifact(ArtifactKind::Module, &module) {
                 Ok(receipt) => json!({"schema": VERSION, "status": "success",
