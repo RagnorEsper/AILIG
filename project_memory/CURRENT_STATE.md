@@ -37,5 +37,6 @@ isolamento e o executável confiável estão descritos no guia SDK.
 SDK-4 implementado experimentalmente para grafos puros 0.3 com propostas,
 validação tipada, commit e rollback locais em SQLite. A autorização de escrita
 fica no host do operador. MCP expõe consultas e propostas opcionais. Testes
-locais Windows passaram; a CI do candidato deve confirmar Windows e Linux.
+locais Windows passaram e a [CI de a90bcef](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716)
+passou em Windows e Linux.
 SDK-5 segue pendente.

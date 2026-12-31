@@ -332,5 +332,6 @@ processo e pressupõe um executável confiável. SDK-4 segue pendente.
 Sobre `7b7e8d5`, o workspace local reutiliza patches tipados do núcleo para
 consultas, propostas e validação. Commit e rollback exigem autorização do host,
 revisão esperada e transação SQLite. Os testes Windows cobrem conflitos
-concorrentes, escopo, adulteração, replay de rollback e MCP. A CI do candidato
-permanece pendente. SDK-5 é a próxima etapa.
+concorrentes, escopo, adulteração, replay de rollback e MCP. A
+[CI de a90bcef](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716)
+passou em Windows e Linux. SDK-5 é a próxima etapa.
