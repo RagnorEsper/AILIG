@@ -1,4 +1,10 @@
-# Histórico
+# Histórico de fases
+
+## Organização em 30/12/2026
+
+A revisão das 72 branches identificou [68 pontas incorporadas](BRANCHES_2026-12-30.md). O PR #68 centraliza a integração. Os índices de trabalho passaram a registrar somente a orientação vigente.
+
+O [contexto integral anterior](https://github.com/RagnorEsper/AILIG/tree/a6e8e274ba7a719b558cc8f95d8e4c353604179e/project_memory) e o [diário técnico do roadmap](https://github.com/RagnorEsper/AILIG/blob/a6e8e274ba7a719b558cc8f95d8e4c353604179e/AILIG_RESEARCH_AND_ROADMAP.md) permanecem disponíveis por SHA. Instruções antigas abaixo descrevem a revisão da época. Para continuar, usar a [retomada atual](RECOVERY_PROMPT.md).
 
 ## Integração em develop — 2026-12-30
 
