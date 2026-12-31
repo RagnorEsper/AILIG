@@ -29,6 +29,7 @@ Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 
 SDK-3 está implementado experimentalmente com worker Rust puro, supervisor
 Python, limites de CPU/memória/tempo/saída/operações e cancelamento. A execução
-MCP é opt-in pelo operador. Testes locais Windows passaram; a CI do candidato
-deve confirmar Windows e Linux. SDK-4 é a próxima frente. Os limites de
+MCP é opt-in pelo operador. Testes locais Windows passaram e a
+[CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
+passou em Windows e Linux. SDK-4 é a próxima frente. Os limites de
 isolamento e o executável confiável estão descritos no guia SDK.

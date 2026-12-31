@@ -322,6 +322,7 @@ concluiu com sucesso em Ubuntu e Windows.
 Sobre `35633dd`, adicionamos o worker puro e o supervisor com limites de
 recursos e cancelamento. A ferramenta MCP de execução exige opt-in do operador.
 Os testes locais Windows cobrem execução, autorização, quotas, timeout,
-cancelamento, concorrência, limites de CPU e memória e conexão MCP. A CI
-multiplataforma do candidato permanece pendente. O isolamento é de recursos e
+cancelamento, concorrência, limites de CPU e memória e conexão MCP. A
+[CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
+passou em Windows e Linux. O isolamento é de recursos e
 processo e pressupõe um executável confiável. SDK-4 segue pendente.
