@@ -1,0 +1,30 @@
+M10 — memory binary extension — 2026-12-30
+Scope: selectors 245–250, canonical existing profile, no schema change.
+Pinned source: original M9 package; prepared inputs verified by prepare_m9.
+Test reader rebuilt from freshly prepared pure components and unchanged
+storage helpers from the previous validated reader. This is not the
+two-chain clean self-bootstrap gate.
+
+PASS: 90 source/CIR CLI oracle comparisons, 7 rejection cases,
+      1152 AMD64 executions (18 entrypoints x 64 deterministic inputs).
+      The Python backend derives the independent expected assembly,
+      and C uint64_t expressions calculate the expected execution results.
+      The borrowed profile additionally checks stores and distinct loans.
+PASS: 159 previous selectors, 19,043 instruction words/boundary PCs,
+      533 core/hole/high-ID and disjoint-shard routing cases.
+PASS: cycle source rejected by Python ("block graph must be acyclic")
+      and native reader, without silently expanding the CIR 0.4 contract.
+Lifecycle plan source: 731529 bytes (below existing 1 MiB source bound).
+Reproduction: python -m tools.bootstrap.test_memory_binary READER
+
+The scope does not allow arbitrary cyclic memory control flow or new
+trap/shift operations. No complete clean self-bootstrap, CI result,
+benchmark, or independent third-party reproduction claimed. C imports
+layout_freestanding_source, layout_process_cir, layout_validate_tokens
+remain; no service wrapper or new host import introduced.
+
+PASS: 126 legacy memory fixture CLI comparisons against the preceding reader.
+PASS: native/portable JSON and CIR oracle executables. M4 and M9 smoke
+      fixtures produced identical CIR/AMD64 and executed correctly.
+PASS: language inventory, normative matrix, generated-plan check.
+Host audit: exactly three unresolved layout imports, as expected.

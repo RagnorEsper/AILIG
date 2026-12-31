@@ -1,0 +1,21 @@
+ailig memory 0.4
+module bootstrap.cellreplace
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+let old:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+let equal:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"old:value","type":"u64"},{"name":"right","source":"param:value","type":"u64"}]}
+branch {"condition":{"source":"equal:value","type":"bool"},"false_arguments":[{"source":"param:cell","type":"ref"},{"source":"old:value","type":"u64"},{"source":"param:value","type":"u64"}],"false_target":"write","true_arguments":[{"source":"param:cell","type":"ref"},{"source":"old:value","type":"u64"}],"true_target":"keep"}
+endblock
+block keep = [{"name":"cell","type":"ref"},{"name":"old","type":"u64"}]
+return {"value":{"source":"param:old","type":"u64"}}
+endblock
+block write = [{"name":"cell","type":"ref"},{"name":"old","type":"u64"},{"name":"value","type":"u64"}]
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+jump {"arguments":[{"source":"param:cell","type":"ref"},{"source":"param:old","type":"u64"}],"target":"keep"}
+endblock
+end

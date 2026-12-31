@@ -1,0 +1,30 @@
+M10 — collective CIR operation and terminator recipes (2026-12-29)
+Baseline PR 67 commit c7628e4d863936fda1adb102d80065405eac1d68.
+172: exact mixed operation array and single terminator projection;
+five canonical schema lanes, fixed eight-word rows of checked relative
+node offsets with zero padding. 173: collective preflight checks operation
+identifier, effects, inputs/outputs shape, exact result port/type hash,
+operation family and schema consistency; terminator kind, recipe and
+distinct branch targets. Three-word semantic/AMD64/result descriptor.
+Both semantic validation and emission consume the same native schedules.
+Portable traversal and classification remain independent; ordered
+mutable scope effects, literal/ref semantics and graph publication still
+need the host. No change to public CIR or external ABI.
+Largest shard 719182 bytes, headroom 329394 bytes.
+Evidence:
+- Both modes: ten operation-array cases (including empty/128 mixed
+  records), seven terminator cases, including malformed schema,
+  identifier, effects, type hash, result name and arity.
+- 87 existing selectors, 7179 matching words/boundary PCs, 453 routes.
+- 130 differential CLI cases, 32 re-signed semantic rejections,
+  runtime audit, composition, M4 and M9 passed.
+- Fault injection: native 126 owned/122 borrowed, portable 122 owned/118
+  borrowed; token layout 190 native/182 portable.
+- Pinned M9 package; isolated stage1 byte-identical to dev (ELF and
+  object). Eight recognizers accepted, cycle rejected.
+  ELF e0563073811be1fb39b8e61d09156f29e4df0ab56ffa527525cb8df657b6ae24
+  Object a2261babbae7532a1ef855e1856509e8244a081c1218b8c0f919aba38d2f0d29
+  Full isolated two-run gate pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir and layout_validate_tokens. No import eliminated.
+- No benchmarks. Third-party reproduction pending.

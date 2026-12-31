@@ -1,0 +1,36 @@
+M10 — runtime V5 e propriedade de saídas/nós CIR
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 1f45e52271ec689dba4a95224df57ab6dc46236f5adcfdbc428ee0f3804408a9
+
+V5: owned byte grants, retomada e devolução de um proprietário
+designado (inclusive em falha/fuel); transferência somente após
+preflight, geração e alias validados. Outros owners são limpos.
+MOVE_BYTES(24): intervalos exatos, permissão e fuel por byte;
+movimento sobreposto seguro. V1–V4 preservadas.
+135: 38 instruções, reserva/growth + append/insert de saídas.
+136: 49 instruções, arena de strings CIR alocada e materializada
+     pelo plano; validação de metadata, terminação e bytes originais.
+C mantém os efeitos de I/O e binding de ponteiros, não a política
+de crescimento, splice de buffers nem a materialização do arena.
+Perfil portátil preservado.
+
+PASS: M9 real stage1; seis módulos válidos e um ciclo rejeitado.
+PASS: 220 CLI; 252 mutações (249 rejeições); 630 normalização/
+      terminação (378 rejeições), status/stdout/stderr idênticos.
+PASS: 1.785 combinações de movimentos sobrepostos, página protegida,
+      limites, fuel, alias, empréstimo bloqueado, geração, falhas
+      de resize e cleanup de outros owners, edição owned/borrowed,
+      arena CIR válida/inválida e falha de alocação.
+PASS: runtime, 1566 casos JSON, 516 oráculos de metadados, composição.
+PASS: M4 e M9, oito campos, 700 falhas token layout,
+      324 saída owned, 293 saída borrowed.
+PASS: tokens raw: dez fluxos/status, zero imports.
+      SHA-256: 1a97d327f91636c07bba80062db6c8f360b0e63fa7b7e7ba33380f903ca770bc
+PASS: C portátil/nativo -Wall -Wextra -Werror.
+graph.ailig: 895.553 bytes; cap 1 MiB intacto.
+AUDIT: layout_freestanding_source, layout_process_cir,
+       layout_validate_tokens ainda exigidos na ligação.
+A saída ainda não é um compilador autônomo. Gate integral e
+reprodução independente pendentes. Sem benchmarks.

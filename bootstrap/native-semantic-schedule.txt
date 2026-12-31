@@ -1,0 +1,43 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+16b9076dff819c9ade8717438171e7bf5d59d8ef2e7d601c0761d60135ae953a
+
+PASS: five reader ELFs, component/helper CIR and assembly and bootstrap.o
+byte-identical across both reconstruction chains; all five readers
+accept six bootstrap modules and reject a recursive module.
+PASS: audit_semantic_schedule against f54e3a1: 883 CLI comparisons,
+23 valid fixtures in five modes and 768 deterministic source mutations.
+Reference SHA256: 38f293ab798c1ab51efa60c09301ca2672e97b1f8ed0418dad9c736b217be596
+Run: python -m tools.bootstrap.audit_semantic_schedule REFERENCE CANDIDATE
+PASS: audit_runtime, independent metadata/flag cases, 256 event-index
+oracles, 512 scheduling oracles (including prefix before failure),
+512 token-index and 512 row/link oracles, 96 dense-slot oracles,
+1500 graph cases, 1566 JSON differentials and 516 metadata oracles.
+PASS: native/portable output allocations and arena, 76 allocation
+failures on actual native token layout, 1,048,576 symbols.
+PASS: composition gate, token-only (10 matching streams/statuses;
+zero imports), native buffer execution, audit_buffers readers-only
+(all five readers accept all five modes), inventory and normative matrix.
+PASS: generate_json_plan.py --check; generate_index_plans.py --check.
+
+Action 40 (67 instructions) materializes immutable row metadata, rule 47
+classifies export/entry; action 41 (50) computes body length/terminator
+via declaration.body/32, action 42 (34) writes token ordinal selectors.
+Action 44 (54) computes module/function scheduling and publishes owned
+u32 requests. Rule 45 shares module.main cursor; 48 shares body cursor.
+Failure sentinel preserves semantic request ordering. C still performs
+the individual semantic operations, graph gate, allocation and pointer
+view materialization; copying external layout remains the C control.
+Storage cost: additional 24 bytes/row and up to 4*(count+1) bytes per
+active schedule. New allocations may fail before semantic work begins;
+all allocation failure paths tested. No performance benchmarks.
+
+Expected FAIL: audit_host.sh without scopes.c:
+ U layout_freestanding_source
+ U layout_process_cir
+ U layout_validate_tokens
+No import eliminated. Next: typed signature/parameter registration,
+operand/terminator validation, provenance and emission. General
+effect lowering and independent third-party reproduction pending.

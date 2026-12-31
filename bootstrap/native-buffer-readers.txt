@@ -1,0 +1,159 @@
+2026-12-27 | Linux x86-64 | base 0ff7f98
+audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
+m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
+M9 assembled 508
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+borrowed_cell M9 CIR 6d63103c76b4a6a99aaf9ad52cf3d60000f65a79a82a988c4aac76f9748fb37d
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+indexed_buffer M9 CIR 1b1655d00067f21199409788651911039f445fe1d94049b8f4232ead60a31761
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+local_buffer M9 CIR 45591a24e9d352202bee3a882b7b597b27cdd7c221613242e092a3842dfd289e
+M9 emitter rejected: native memory requires an owned stack u64
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell8_read M9 CIR 58ed4e99b902b81727f0b2ac5cdad425e219d33bad075e0934878b19aa21d6be
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell8_write M9 CIR 62fd4dd8c3bfaf87ae843a6406f6af71e53c1f395244bcfbe41ef5885f1bd34c
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_read M9 CIR 492bf59d258cf4c1995e94f7b9facb1f591c525cc5ca9e6fb138f161e3630176
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_write M9 CIR 82d8b44ee4fc2a6b5366350fe75c85874bf56f6012f922f83ba4558844af8f2f
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell_add M9 CIR b885823c8f422984ee20d0f816aabbb6908d08f60826ed4dffc4441a69811254
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+M9 emission: incomplete
+Native readers: passed
+Independent previous-reader differential (--legacy-add):
+90 valid comparisons passed
+1121 total comparisons passed
+640 deterministic malformed CIR differential cases passed
+32 re-signed semantic CIR rejections passed
+New cell_add: development CIR and assembly match; 5 modes and re-signed negative passed
+test_json.c: slot access, wrapping, opcode, plan and output ownership passed
+BufferTests: 5 passed; native buffers, traps, capacity passed
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_cfg: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+borrowed_cfg: native 0/5 modes accepted
+two_borrows: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+two_borrows: native 0/5 modes accepted
+from_m9.sh: PASS, two clean runs and stages 1, 2, 3 byte-identical
+All five reader ELF sha256:
+741d409db6b5eb5b841ad332dd2634fec7901f7a17ab6878a35b27cf68ef9a3d
+
+2026-12-27 | borrowed path expansion | base 8c12e16
+New reader SHA-256 48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3
+All five rebuilt readers pass the ten-program memory audit.
+m4_stack_u64 M9 CIR 47babbb81c0b270096439bce4ad02626601da80695ee372217bdfd606ed91e03
+M9 assembled 508
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+borrowed_cell M9 CIR 6d63103c76b4a6a99aaf9ad52cf3d60000f65a79a82a988c4aac76f9748fb37d
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+indexed_buffer M9 CIR 1b1655d00067f21199409788651911039f445fe1d94049b8f4232ead60a31761
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+local_buffer M9 CIR 45591a24e9d352202bee3a882b7b597b27cdd7c221613242e092a3842dfd289e
+M9 emitter rejected: native memory requires an owned stack u64
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell8_read M9 CIR 58ed4e99b902b81727f0b2ac5cdad425e219d33bad075e0934878b19aa21d6be
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell8_write M9 CIR 62fd4dd8c3bfaf87ae843a6406f6af71e53c1f395244bcfbe41ef5885f1bd34c
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_read M9 CIR 492bf59d258cf4c1995e94f7b9facb1f591c525cc5ca9e6fb138f161e3630176
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell32_write M9 CIR 82d8b44ee4fc2a6b5366350fe75c85874bf56f6012f922f83ba4558844af8f2f
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell_add M9 CIR b885823c8f422984ee20d0f816aabbb6908d08f60826ed4dffc4441a69811254
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+cell_copy M9 CIR e33592c3ed11894353760b080dede22e55fd30716e301b07930d25e395568694
+M9 emitter rejected: stack lowering requires a (u64, u64) -> u64 memory function
+--validate 5/5
+--cir 5/5
+--check-cir 5/5
+--asm 5/5
+--asm-cir 5/5
+M9 emission: incomplete
+Native readers: passed

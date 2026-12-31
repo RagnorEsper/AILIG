@@ -1,0 +1,26 @@
+M10-B/C/D — 2026-12-27 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+fcd4b7fd8d4888f8da27493da95266106c5277e097788aa9ae387d78c0ddf6b9
+
+PASS: from_m9.sh, two clean runs, all five readers byte-identical.
+PASS: audit_runtime.py, machine v1/v2, moving provider, dirty growth,
+prefix and zero tail, failed allocation/fuel/invalid instruction cleanup,
+bounds, grant checks, two additional v2 terminal provider traps,
+512 mask CSR materializations, implicit roots, 1500 independent
+graph cases and chain of 4096 vertices.
+PASS: audit_composition.py, full native composition gate.
+PASS: NativeTests.test_output_allocations and test_output_arena.
+PASS: audit_buffers.py --readers-only; check_reader_buffers on all
+five readers. M9 emitter remains incomplete for these memory fixtures
+(as previously recorded); native readers passed all five operations.
+
+Expected FAIL: audit_host.sh without scopes.c:
+  U layout_freestanding_source
+  U layout_process_cir
+  U layout_validate_tokens
+No other undefined symbol in bootstrap.o.
+The graph scratch lifecycle and CSR subplans migrated; no layout
+import eliminated. V2 owns scratch only, no persistent ownership export.
+No performance benchmarks. Independent third-party reproduction pending.

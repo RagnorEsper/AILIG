@@ -1,0 +1,16 @@
+ailig memory 0.4
+module bootstrap.borrowedswap
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref"],"result":"u64"}
+block entry = [{"name":"destination","type":"ref"},{"name":"source","type":"ref"}]
+jump {"arguments":[{"source":"param:source","type":"ref"},{"source":"param:destination","type":"ref"}],"target":"work"}
+endblock
+block work = [{"name":"destination","type":"ref"},{"name":"source","type":"ref"}]
+let value:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:source","type":"ref"}]}
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:destination","type":"ref"},{"name":"value","source":"value:value","type":"u64"}]}
+return {"value":{"source":"value:value","type":"u64"}}
+endblock
+end

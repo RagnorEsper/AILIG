@@ -1,0 +1,40 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 0f4eba278c31aa9145704e967f1a91a36ab474b781e26644e2f4d1a6fd16133a
+Prior stage1: 7e44a2e45bdb5e310ac99c6567e1e4871da791e0f4dbfe3353319c11223149ef
+
+Shared terminal continuations per selector chunk preserve distinct branch
+targets. 989623 -> 846754 bytes before new functionality, 142869 saved.
+Exhaustive execution of both M9-generated graph objects:
+PASS: 58 selectors, 4802 matching words/boundary PCs
+      (4570 instructions + 232 out-of-range PCs).
+141: 33 instructions, bounded packed CIR child index traversal.
+142: 81 instructions, bounded direct M4 buffer length/byte metadata.
+143: 120 instructions, direct record field/layout/value validation and
+     input/output layout materialization, no C field or offset tables.
+144: 19 instructions, general/local identifier validation.
+Reuse 67 for strict CIR name ordering. Portable path preserved.
+Final graph.ailig: 887344 bytes, 161232 remain under the 1 MiB cap.
+
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph suite, child indices/invalid spans,
+      buffer bounds/duplicate length, unaligned record layout, value
+      resolution, wrong widths and duplicates, general/local identifiers.
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: native runtime grants/lifetimes and ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: 26393cfdda76e5f74f229cf1a91991e3dbd5858f0a90c55a5a688c6bff27bc11
+PASS: portable and native C builds -Wall -Wextra -Werror.
+AUDIT: layout_freestanding_source, layout_process_cir and
+       layout_validate_tokens still required by actual link.
+C still binds grants and coordinates descriptor construction and emission.
+No dependency declared removed. Full gate and independent
+reproduction pending. No benchmarks.

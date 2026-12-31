@@ -1,0 +1,39 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 2a0171c91909165e12209a30caaf9a384eb493fd5cddc71b485007d878bd0473
+Prior stage1: 7b545debc4fc4c6d4e123a7cea22a925bae9099e4d4a441bd43c856df32cc637
+
+156: 58 instructions, bounded packed flat CIR array string field projection.
+     Native M4/borrowed ports, named operands and CFG argument sources.
+157: 61 instructions, raw scalar or array packed offsets -> exact u64
+     materialization, using declaration 47/49 (bindings 159/98).
+158: 36 instructions, exact scalar type hash lookup across three grants.
+No change to native VM ABI; portable reference retained.
+C still selects CIR roots, binds descriptors and orchestrates compiler.
+Canonical re-encoding remains necessary to verify all keys, hashes,
+discriminants and fields; no complete import is removed.
+No performance measurement.
+
+PASS: 72 previous selectors, 5749 matching words/boundary PCs.
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph oracles, flat array span, width and
+      row count bounds, guard bytes, numeric arrays and malformed offsets,
+      u32/u64 overflow, bool and invalid scalar, exact hash/absence.
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: typed format adapter and native runtime grants/lifetimes,
+      ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: fa21ed5780b841648b56f81bbce1264b7b600dbe7279d0833fc74f1b1bc7427a
+PASS: portable and native -Wall -Wextra -Werror.
+graph.ailig: 1014605 bytes; 33971 bytes remain under 1 MiB.
+AUDIT: layout_freestanding_source, layout_process_cir and
+       layout_validate_tokens still required by actual link.
+Full gate and independent reproduction pending. No benchmarks.

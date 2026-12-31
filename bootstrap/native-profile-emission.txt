@@ -1,0 +1,30 @@
+M10 — agenda de emissão de perfis escalares, buffers, bytes e registros
+2026-12-28
+Fonte: pacote M9 real, artifact 17181427249
+SHA-256 do pacote: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+
+Ações 87/88: agenda de memória com quatro perfis; ação 89: registros.
+C fornece grants validados, e adapta solicitações a fragmentos existentes.
+A ocupação de bytes do registro utiliza células u32 graváveis, não bytes
+graváveis (proibidos no contrato word-machine). C portátil preservado.
+
+Reader stage1 da reconstrução corrente:
+3dc39cc9adaf323957377a8e5f454e8d960e20db035023ca16d8ac2513178e93
+
+PASS — M9 preparou os seis componentes canônicos; stage1 ligado.
+PASS — 230 comparações CLI em 46 fontes suportadas, cinco modos;
+       status, stdout e stderr idênticos ao reader do commit anterior.
+PASS — oráculos diretos dos quatro planos de memória e padding de registro;
+       demais oráculos da máquina de palavras, runtime e 1566 casos JSON.
+PASS — test_memory.sh: CIR/assembly exatos e três execuções.
+PASS — test_records.sh: CIR/assembly exatos, cópia, padding, oito campos,
+       todas as quatro larguras e 48 bytes de saída.
+PASS — test_tokens.sh: dez fluxos/status equivalentes e zero imports raw.
+       SHA-256 raw: d3dea60425f569b07edc0d52f4662c250a0ad1f213e48625c7a48bf27243f605.
+PASS — composição promovida completa e execução dos casos nativos.
+PASS — injeção de falhas de alocação nos perfis slot, span e registros:
+       525 falhas de token layout, 226 de saída owned e 204 de saída borrowed.
+AUDIT — a ligação sem scopes.c continua bloqueada por três imports:
+       layout_validate_tokens, layout_process_cir, layout_freestanding_source.
+Nenhuma medição de desempenho; gate completo da reconstrução e reprodução
+independente permanecem pendentes.

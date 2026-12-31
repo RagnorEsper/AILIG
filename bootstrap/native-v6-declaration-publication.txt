@@ -1,0 +1,28 @@
+M10 multi-owner V6 and declaration publication, 2026-12-29.
+Base bd13e21f91ec9315777a08487a3751066133a96f (PR 67).
+V6: slot-indexed retained byte owners, explicit mask, complete
+preflight and disjoint intervals, owner return on every normal exit.
+No transaction rollback of prior byte writes or resize.
+Plans 186-188: joint parameter/signature staging, fresh symbol
+table growth/rehash, then one joint four-owner declaration plan.
+C applies the selected bucket/owner installation after success;
+C retains the initial duplicate lookup and physical lifetime.
+New dense/bucket tables coexist with old ones during growth.
+Portable C remains independent.
+Native: 257 insertions/lookups/duplicates, 44 internal copies,
+3 rejection cases, four declaration and four CSR failure/retry.
+Ownership tests: native 188 token, 119 owned, 115 borrowed; portable
+182 token, 122 owned, 118 borrowed allocation fault cases.
+V6 direct: 12 invalid preflights, second allocation fails with first
+owner retained, fuel exhaustion, forbidden PUBLISH and explicit release.
+Five provider traps passed, including two new V6 alias cases.
+101 earlier selectors, 8747 matching words/boundaries, 468 dispatch cases.
+130 CLI comparisons, 37 re-signed CIR rejections and 640 malformed CIR mutations.
+Runtime audit, M4/M9 and supported composition passed.
+Layoutplans 954994 bytes; 93582 bytes remaining.
+M9 inputs prepared and SHA256 verified. Stage1 isolated ELF SHA256:
+d7586c593bff4bd5bce7eb1d00e8d930a876159d8a8b301337c317db8d4f6f8d
+Eight accepted modules, one rejected cycle.
+Link without scopes.c confirms three remaining imports:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+No complete two-run gate, third-party reproduction or benchmark claimed.

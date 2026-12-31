@@ -1,0 +1,31 @@
+M10 — agenda de serialização CIR e projeção de registros
+2026-12-28
+Fonte: pacote M9 real, artifact 17181427249
+SHA-256 pacote: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader stage1 da reconstrução corrente:
+7133b49079416f47dd6106aeb4853ce1cf47fc1981bfbeeec7b4ce1d5fc455b5
+
+Ações 90/92/93: 124/117/142 instruções; regra 91: descritor de
+operações de bytes/chamadas/constantes; regra 519: memória restante.
+C fornece grants validados e liga solicitações a fragmentos tipados.
+C portátil preservado. Nenhuma alteração de ABI, contrato ou limites.
+
+PASS — M9 preparou os seis componentes e ligou stage1.
+PASS — 230 comparações CLI em 46 fontes suportadas, cinco modos:
+       status, stdout e stderr idênticos ao reader anterior.
+PASS — 883 casos CLI agenda semântica; 106 assinaturas/parâmetros/
+       literais; 227 efeitos de corpo/fluxo/operação (1216 comparações).
+PASS — oráculos diretos de descritores e sequências CIR/source,
+       ordem de argumentos false/true e ordinais de tipos de registros.
+PASS — runtime, 1566 casos diferenciais JSON, 516 oráculos de metadados.
+PASS — composição promovida completa, execução e rejeições nativas.
+PASS — test_memory.sh: CIR/assembly exatos, três execuções.
+PASS — test_records.sh: CIR/assembly exatos, oito campos, quatro larguras.
+PASS — injeção de falhas de alocação slot, span, DAG heap e registros:
+       700 token layout, 320 saída owned, 289 saída borrowed.
+PASS — test_tokens.sh: dez fluxos/status equivalentes, zero imports raw.
+       SHA-256 raw: 1bd8f23ad0531358da65aac2c5d02ab63f961ddf89919e262685d667615effd6.
+AUDIT — a ligação sem scopes.c continua bloqueada por três imports:
+       layout_validate_tokens, layout_process_cir, layout_freestanding_source.
+Gate completo da reconstrução corrente e reprodução independente pendentes.
+Nenhuma medição de desempenho.

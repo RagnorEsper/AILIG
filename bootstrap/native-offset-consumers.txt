@@ -1,0 +1,37 @@
+M10-B/C/D — 2026-12-27 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+a956e12d6238a2c9a26d3dde5876280253b497cf83accf6189545c1f94f5222d
+
+PASS: five reader ELFs, component and helper CIR/assembly and bootstrap.o
+byte-identical across both reconstruction chains; each reader accepts
+six bootstrap modules and rejects cycle.
+PASS: audit_runtime, 1566 JSON index differential cases and 516
+independent preorder oracles; native and portable field/schema tests,
+including 128 fields with nested arrays, missing keys and trailing space.
+PASS: word machine v3 PAIR_PREFIX, guard page, out of bounds, fuel
+exhaustion, invalid callback result and v1 rejection.
+PASS: generate_json_plan.py --check; generate_index_plans.py --check.
+Action 25: 192 instructions, 24-byte native node record + context.
+Action 28: 60 instructions; action 29: 38 instructions.
+PASS: test_output_allocations and test_output_arena, portable and native,
+including 512 binary names, duplicate/absent name and rollback on
+either allocation point during scope growth.
+PASS: full composition gate, token-only (10 matching streams/statuses,
+zero imports), buffer execution/rejection on stage1, audit_buffers
+(readers-only: all five readers accepted all five modes; M9 emitter
+remains incomplete), inventory and normative matrix.
+
+Expected FAIL: audit_host.sh without scopes.c:
+  U layout_freestanding_source
+  U layout_process_cir
+  U layout_validate_tokens
+
+All three imports remain. Field traversal and index rehash execute in
+AILIG plans; nodes retain offsets throughout lifetime, with individual
+address resolution only when needed. C still controls storage,
+publication, string terminators, semantic analysis and emission;
+individual symbol insertion/lookup still uses host primitives.
+No performance benchmark or claim of complete self-hosting.
+Independent third-party reproduction pending.

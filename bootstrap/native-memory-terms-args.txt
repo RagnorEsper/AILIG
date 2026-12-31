@@ -1,0 +1,102 @@
+M10 terminator resolution and AMD64 arguments — 2026-12-29
+Parent revision: c1aff2c05f23ad6627a7981ecf7eb8a578da51f1
+Stage1 isolated SHA-256: 710069d9b4b05e5298aae7316d0b9ad1c98ea70b4956580b074b0945409b4521
+ 425116 bootstrap/graphplans.ailig
+ 460567 bootstrap/layoutplans.ailig
+ 589336 bootstrap/controlplans.ailig
+ 792144 bootstrap/decodeplans.ailig
+2267163 total
+Initial edge grant rejected: writable edge overlaps read-only block catalogue. Fixed: both grants read-only, publish validated target from return value.
+
+=== selector ===
+PASS: 128 selectors, 14584 matching words/boundary PCs
+PASS: 500 core/hole/high-ID and disjoint-shard routing cases
+
+=== memory ===
+M4: identical CIR and assembly, 3 executions passed
+
+=== records ===
+M9: identical CIR and assembly, field copy and padding passed
+M9: eight-field projection, all four widths and 48 output bytes passed
+
+=== composition ===
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_branch: native 5/5 modes accepted
+borrowed_call: native 5/5 modes accepted
+borrowed_cfg: native 5/5 modes accepted
+borrowed_chain: native 5/5 modes accepted
+borrowed_const: native 5/5 modes accepted
+borrowed_distinct: native 5/5 modes accepted
+borrowed_heap: native 5/5 modes accepted
+borrowed_heap_branch: native 5/5 modes accepted
+borrowed_heap_multi: native 5/5 modes accepted
+borrowed_join: native 5/5 modes accepted
+borrowed_load: native 5/5 modes accepted
+borrowed_owned: native 5/5 modes accepted
+borrowed_owned_branch: native 5/5 modes accepted
+borrowed_owned_call: native 5/5 modes accepted
+borrowed_repeat: native 5/5 modes accepted
+borrowed_return: native 5/5 modes accepted
+borrowed_scratch: native 5/5 modes accepted
+borrowed_select: native 5/5 modes accepted
+borrowed_swap: native 5/5 modes accepted
+byte_span: native 5/5 modes accepted
+two_borrows: native 5/5 modes accepted
+cell_copy: native 5/5 modes accepted
+cell_replace: native 5/5 modes accepted
+cell_start: native 5/5 modes accepted
+cell_mark: native 5/5 modes accepted
+PASS: all five unsigned comparators
+PASS: acyclic contract, reachability, distinct branch targets and bool condition
+PASS: 8/9/31/32/64/128-block chains and exact frame-bound rejection
+PASS: duplicate loan rejected with re-signed identities
+PASS: re-signed unknown, recursive, duplicate-loan, mistyped and move calls rejected
+PASS: 5/31/32/63/64-function dependency chains; schema rejects 65
+PASS: definite/possible returned-loan aliases and aliased edge rejected despite canonical hashes
+PASS: owned stack lifetime, eight canonical violations, five-cell capacity
+PASS: native execution, wraparound, conditional branches, merged origins, fixed unrolled iteration, nested reference returns, conditional counting and eleven terminal traps
+
+=== runtime ===
+PASS: direct terminator slots, exact target identity, typed and unique edge ports, return/jump/branch schedules
+PASS: scalar and byte projection, encode shapes, direct-row assembly schedules, and invalid opcode oracles
+PASS: whole-block symbol, semantic and loan projection; identity, forward reference, call shape, allocation and free rejection oracles
+PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows
+PASS: 9 hierarchy oracles including multi-body/block offsets, empty array, capacity and malformed fields
+PASS: 5 whole operation arrays, 4 malformed arrays and 12 independent signature/catalogue layouts, 6 terminator projections
+PASS: bounded word machine v1/v2/v3/v4/v5/v6, checked byte writes, owned growth/cleanup, transfer, 512 token indexes, 512 row/link oracles, 96 dense-slot oracles, 256 event/512 schedule oracles, 192 signature/parameter and 6 payload oracles, 1984 legacy CSR mask cases, 208 dynamic topology oracles up to 1025 vertices plus malformed/cyclic/disconnected cases, 3072 loan transition oracles and multi-operation loan plan, 256 join/edge oracles, entry/return transitions and exact assembly request sequences including four memory profiles and record padding, canonical operation/block/record encoders, memory/byte/name/layout semantic oracles, borrowed block/edge type and signature oracles, unaligned descriptor CSR/frame, field copy, delimiter and source operand/edge and descriptor capacity oracles, header/parameter and 512 source route combinations, in-place borrowed row schedules, resumable byte owners, bounded moves, output edits and JSON text arenas, direct record projection and memory entry oracles, compact descriptor and buffer/subtree oracles, template bank/schedule, numeric rendering, bounded append and indexed typed format argument/join and owned append oracles, packed CIR record/array/numeric/hash materialization oracles, 258 body schedule and 84 token continuation oracles, 756 document transitions and eight freestanding programs, grants, 1500 independent graph cases and long chain
+PASS: typed format adapter, inline/owned arena, cap zero and truncation, exact descriptors, borrowed and owned append, allocation failure and cleanup
+PASS: named ports, body/block projection, operation rows and recipes consumed once; actual AMD64 lowering ran
+PASS: 1566 JSON index differential cases; 516 independent metadata oracles
+PASS: explicit heap grant, lifetime and multiple allocations; ten terminal traps; bounded byte filter, region lifetimes and scalar/prefix runners
+
+=== ownership-m4 ===
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 62 allocation failures checked
+Output borrowed: 56 allocation failures checked
+
+=== ownership-heap-source ===
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 83 allocation failures checked
+Output borrowed: 75 allocation failures checked
+
+=== ownership-heap ===
+CSR allocation failure/retry: 4 cases
+Declaration allocation failure/retry: 4 cases
+Token layout: 191 allocation failures checked
+Output owned: 42 allocation failures checked
+Output borrowed: 37 allocation failures checked
+
+Host link without scopes.c remains blocked on:
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens
+No benchmarks. Full two-run gate and independent third-party reproduction pending.
+
+=== differential ===
+PASS: 145 memory/record fixture CLI comparisons
+37 re-signed semantic CIR rejections passed
+640 deterministic malformed CIR differential cases passed

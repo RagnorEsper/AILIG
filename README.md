@@ -4,6 +4,10 @@ AILIG é uma linguagem de programação de sistemas e sua toolchain. Foi criada 
 **Renato de Paula Moreira** para que pessoas e IAs possam escrever, analisar,
 modificar e compilar kernels, drivers, bibliotecas, serviços e aplicativos.
 
+Para retomar o trabalho, consulte o [estado atual](project_memory/CURRENT_STATE.md), o [roteiro de retomada](project_memory/RECOVERY_PROMPT.md) e as [prioridades](project_memory/ROADMAP.md).
+
+## Marcos e evidências
+
 O projeto entrega a linguagem, a toolchain e evidência de conformidade.
 O desenvolvimento está nos marcos M0–M11. O [M4 aceito](docs/AILIG_M4_ACCEPTANCE.json)
 entrega o backend ELF64 experimental para Linux x86-64. O [M5](docs/AILIG_M5_ACCEPTANCE.json) cobre sincronização, dispositivos e controle de plataforma no escopo experimental x86-64. Instruções privilegiadas têm evidência por simulação e inspeção.
@@ -15,7 +19,9 @@ A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) fixou a referência técnica do
 O [exemplo de fluxo atômico](ailig/examples/m5_atomic_flow.ailig) combina
 compare-exchange, aritmética, desvio e junção em uma célula de pilha.
 O [modelo de compartilhamento](ailig/adr/0025-shared-sc-oracle.md) compara duas tarefas com a execução nativa.
-A etapa 1B avalia manutenção de programas em múltiplos módulos.
+O [M10 está em desenvolvimento](bootstrap/README.md) na linha principal `main`.
+O leitor nativo já analisa tipos, fluxo de controle e empréstimos de módulos de memória em AILIG.
+Três funções do host C continuam necessárias. Consulte o [histórico da integração](project_memory/INTEGRATION_2026-12-30.md) e o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68). Os novos comparativos ficam para a fase final.
 O [experimento de migração](docs/fused/README.md) testa a compatibilidade entre
 versões e a reversão de mudanças em 11 módulos.
 

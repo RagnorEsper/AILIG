@@ -1,0 +1,36 @@
+2026-12-28
+M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Stage1: 7e44a2e45bdb5e310ac99c6567e1e4871da791e0f4dbfe3353319c11223149ef
+
+137: 121 instructions, record signature, names/types and counts.
+138: 185 instructions, direct module/value/result/argument materialization.
+139: 156 instructions, memory entry name, parameter tag, width, arity.
+140: 41 instructions, indexed M4 source-row requests and operation count.
+The native source record extractor no longer uses scan_fields/r_parse.
+The native M4 extractor materializes scheduled rows after AILIG preflight.
+M4 and borrowed return fields share bounded materialization.
+Portable reference path preserved; canonical re-encoding still required.
+C still binds regions, performs effects and coordinates emission.
+
+PASS: actual M9 stage1; six valid modules and one cycle rejected.
+PASS: 220 CLI comparisons; 252 mutations (249 rejections); 630
+      normalization/termination comparisons (378 rejections).
+PASS: independent runtime/graph oracle suite, including unaligned
+      record descriptors, field/value mappings, invalid counts,
+      memory signatures and invalid schedule terminator.
+PASS: 1566 JSON index differential cases and 516 metadata oracles.
+PASS: native runtime grants/lifetimes and ten terminal traps.
+PASS: supported composition suite, five modes, chains, loans and traps.
+PASS: M4 exact CIR/assembly, three executions; M9 field/padding,
+      eight-field projection, four widths and 48 output bytes.
+PASS: raw tokens, ten matching streams/statuses, no imports.
+      SHA-256: 7a53e197d3fd943f47f33d646d70bff10cef183093c7d6e7e85f5b63bdf11b4a
+PASS: 700 token allocation failures; 324 owned and 293 borrowed
+      output allocation failures across four profiles.
+PASS: portable and native C builds -Wall -Wextra -Werror.
+graph.ailig: 989623 bytes; 58953 bytes remain under 1 MiB.
+AUDIT: layout_freestanding_source, layout_process_cir,
+       layout_validate_tokens still required by actual link.
+No dependency declared removed. Full gate and independent
+reproduction pending. No benchmarks.

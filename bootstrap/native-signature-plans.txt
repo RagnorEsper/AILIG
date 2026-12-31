@@ -1,0 +1,47 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256:
+6e2feeb6caa8798eef3602d72b6b3a71239a8381cdac59aa143b6c02766aaa7c
+Reference reader (a3c86e2): 16b9076dff819c9ade8717438171e7bf5d59d8ef2e7d601c0761d60135ae953a
+
+PASS: all five reader ELFs, component/helper CIR and assembly,
+and bootstrap.o byte-identical across two reconstruction chains.
+Every reader accepted all six bootstrap modules and rejected a cycle.
+PASS: audit_buffers --readers-only: every native reader accepted
+all five modes for every memory/storage fixture (M9 emitter incomplete).
+PASS: 883 CLI differential comparisons vs previous reader:
+23 valid fixtures in five modes, 768 deterministic mutations.
+PASS: 106 targeted CLI signature/parameter/payload comparisons,
+including independently invalid block headers, parameter ordering,
+long names, capacities, UTF-8, quoted strings and base64url.
+Commands:
+python -m tools.bootstrap.audit_semantic_schedule REFERENCE CANDIDATE
+python -m tools.bootstrap.audit_signatures REFERENCE CANDIDATE
+PASS: 192 direct signature and exact 112-byte parameter record oracles
+(96 lengths each for function/block), 192 capacity rejection cases,
+6 payload oracles, all using the actual V3 runner.
+PASS: runtime, JSON index (1566 differential, 516 metadata oracles),
+composition, 88 native/86 portable allocation failure cases for the
+token layout with nonzero parameters, output allocation and arena.
+PASS: token-only 10 matching streams and statuses (zero imports),
+inventory/matrix, both plan generator freshness checks.
+
+Action 51 (133 instructions) traverses raw AILTOK01 header records,
+checks ordering and decimal type capacities, synthesizes block fn and
+result, publishes state and type/ordinal descriptors. Action 52 (59)
+materializes exact zero-padded ABI parameter records. Action 53 (19)
+validates quoted payload bytes via scalar value.main transition.
+Rules 49/50/54 provide byte-pair packing and scalar transitions.
+C still acquires, publishes persistent records via records_put, and
+coordinates semantic bodies, operands, flow, graph and views.
+Temporary extent: 16+16*min(header_tokens,remaining_parameters) bytes
+plus 112*accepted_parameters bytes. No performance benchmarks.
+
+Expected FAIL: host audit without scopes.c:
+ U layout_freestanding_source
+ U layout_process_cir
+ U layout_validate_tokens
+No import eliminated. Next: body operand/tag traversal, dotted
+operations, terminators, provenance, emission, general lowering.
+Independent third-party reproduction and autonomous link pending.

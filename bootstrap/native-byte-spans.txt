@@ -1,0 +1,28 @@
+M10-B — runtime byte slices, 2026-12-27
+Base ce8be84b2b0bedb712d2f2e9aca1011b47bca87f
+M9 artifact 17181427249; verified package SHA256
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+All five native readers SHA256:
+f8358adcc9f10a97a2dc94036eeb74ac343c6d72f026dd5f772d0384f92ca7ff
+from_m9.sh PASS: 17 helpers; two clean runs, stages 1/2/3 identical.
+span_read CIR SHA256 ca7df60c4f122bb809dbfa702cede7a8fc8df2c19be16de4b2c2b8a2ff8642cd
+span_write CIR SHA256 6544374ad6e63382011174ffb85dc37589caedf11d73e2bbe97077a8acafdea7
+Five reader check_reader_buffers suites PASS (all five modes; exact
+canonical source/CIR/assembly parity with development backend).
+Five BufferTests PASS; 38 terminal trap cases, zero-length size,
+runtime lengths 1–8 at protected page boundary, single byte store and
+wrapping value, null/overflow/OOB rejected. Valid hosted multiple derived
+loans with store rejected by both backends. Fixed arrays remain readonly.
+NativeTests.test_output_allocations and test_output_arena PASS.
+Pinned M9 audit_buffers --readers-only PASS (M9 emitter incomplete).
+Supported composition gate PASS; full gate exits 1 solely for borrowed_heap
+(valid hosted CIR, 0/5 native modes, rejected by development backend).
+byte_span now 5/5; existing 0.4 cycle rejection remains.
+Language inventory and normative matrix checks PASS.
+Link audit without scopes.c exits 1; exactly three unresolved symbols:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Production call sites: packed_word tails and normalization terminators.
+Remaining contracts: dynamic iteration plus heap authority; see
+native-runtime-contracts.md (proposal, not a completed implementation).
+No import removed, no performance benchmarks, no independent
+third-party reproduction claim.

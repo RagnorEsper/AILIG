@@ -1,0 +1,3817 @@
+ailig 0.3
+module bootstrap.graph
+profile pure
+fn asmrequest(code:u64,extra:u64,index:u64) -> u64
+  block entry(code:u64,extra:u64,index:u64)
+    let eight:u32 = 8
+    let highshift:u32 = 24
+    let mid:u64 = u64.shl index eight
+    let high:u64 = u64.shl extra highshift
+    let low:u64 = u64.or code mid
+    let word:u64 = u64.or low high
+    return word
+end
+fn assemblysequence(heap:u64,meta:u64) -> u64
+  block entry(heap:u64,meta:u64)
+    let byte:u64 = 255
+    let kind:u64 = u64.and meta byte
+    jump callop(heap,kind,meta)
+  block callop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 12
+    let match:bool = u64.eq kind code
+    branch match then callshape(meta) else constop(heap,kind,meta)
+  block constop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 13
+    let match:bool = u64.eq kind code
+    branch match then constant() else addop(heap,kind,meta)
+  block addop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 6
+    let match:bool = u64.eq kind code
+    branch match then add() else eqop(heap,kind,meta)
+  block eqop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 7
+    let match:bool = u64.eq kind code
+    branch match then eq() else ltop(heap,kind,meta)
+  block ltop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 8
+    let match:bool = u64.eq kind code
+    branch match then lt() else leop(heap,kind,meta)
+  block leop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 9
+    let match:bool = u64.eq kind code
+    branch match then le() else gtop(heap,kind,meta)
+  block gtop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 10
+    let match:bool = u64.eq kind code
+    branch match then gt() else geop(heap,kind,meta)
+  block geop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 11
+    let match:bool = u64.eq kind code
+    branch match then ge() else allocop(heap,kind,meta)
+  block allocop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 1
+    let match:bool = u64.eq kind code
+    branch match then allocshape(heap) else freeop(heap,kind,meta)
+  block freeop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 4
+    let match:bool = u64.eq kind code
+    branch match then freeshape(heap) else storeop(heap,kind,meta)
+  block storeop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq kind code
+    branch match then store() else loadop(heap,kind,meta)
+  block loadop(heap:u64,kind:u64,meta:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq kind code
+    branch match then load() else invalid()
+  block callshape(meta:u64)
+    let shift:u32 = 8
+    let argc:u64 = u64.shr meta shift
+    let three:u64 = 3
+    let wide:bool = u64.eq argc three
+    branch wide then callthree() else calltwo()
+  block allocshape(heap:u64)
+    let zero:u64 = 0
+    let stack:bool = u64.eq heap zero
+    branch stack then stackalloc() else heapalloc()
+  block freeshape(heap:u64)
+    let zero:u64 = 0
+    let stack:bool = u64.eq heap zero
+    branch stack then stackfree() else heapfree()
+  block constant()
+    let word:u64 = 3
+    return word
+  block add()
+    let word:u64 = 591108
+    return word
+  block eq()
+    let word:u64 = 38790366724
+    return word
+  block lt()
+    let word:u64 = 38790432260
+    return word
+  block le()
+    let word:u64 = 38790497796
+    return word
+  block gt()
+    let word:u64 = 38790563332
+    return word
+  block ge()
+    let word:u64 = 38790628868
+    return word
+  block store()
+    let word:u64 = 789258
+    return word
+  block load()
+    let word:u64 = 593162
+    return word
+  block callthree()
+    let word:u64 = 2
+    return word
+  block calltwo()
+    let word:u64 = 1
+    return word
+  block stackalloc()
+    let word:u64 = 151981572
+    return word
+  block heapalloc()
+    let word:u64 = 20933822517520
+    return word
+  block stackfree()
+    let word:u64 = 0
+    return word
+  block heapfree()
+    let word:u64 = 5396
+    return word
+  block invalid()
+    let word:u64 = 255
+    return word
+end
+
+fn borrowedcapacity(budget:u64,countcap:u64,stride:u64) -> u64
+  block entry(budget:u64,countcap:u64,stride:u64)
+    let shift:u32 = 8
+    let mask:u64 = 255
+    let count:u64 = u64.and countcap mask
+    let cap:u64 = u64.shr countcap shift
+    let room:bool = u64.lt count mask
+    branch room then capacity(budget,cap,count,stride) else full()
+  block capacity(budget:u64,cap:u64,count:u64,stride:u64)
+    let enough:bool = u64.lt count cap
+    branch enough then done(cap) else grow(budget,cap,count,stride)
+  block grow(budget:u64,cap:u64,count:u64,stride:u64)
+    let valid:bool = u64.eq count cap
+    branch valid then choose(budget,cap,stride) else full()
+  block choose(budget:u64,cap:u64,stride:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq cap zero
+    let one:u64 = 1
+    branch empty then bound(budget,cap,one,stride) else double(budget,cap,stride)
+  block double(budget:u64,cap:u64,stride:u64)
+    let two:u64 = 2
+    let next:u64 = u64.mul.wrapping cap two
+    jump bound(budget,cap,next,stride)
+  block bound(budget:u64,cap:u64,next:u64,stride:u64)
+    let maximum:u64 = 255
+    let fits:bool = u64.le next maximum
+    branch fits then bytes(budget,cap,next,stride) else clipped(budget,cap,maximum,stride)
+  block clipped(budget:u64,cap:u64,next:u64,stride:u64)
+    jump bytes(budget,cap,next,stride)
+  block bytes(budget:u64,cap:u64,next:u64,stride:u64)
+    let maximum:u64 = 134217728
+    let bounded:bool = u64.le stride maximum
+    branch bounded then charge(budget,cap,next,stride) else oom()
+  block charge(budget:u64,cap:u64,next:u64,stride:u64)
+    let delta:u64 = u64.sub.wrapping next cap
+    let cost:u64 = u64.mul.wrapping delta stride
+    let fits:bool = u64.le cost budget
+    branch fits then done(next) else oom()
+  block done(cap:u64)
+    return cap
+  block full()
+    let zero:u64 = 0
+    return zero
+  block oom()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
+fn buffersequence(kind:u64) -> u64
+  block entry(kind:u64)
+    jump op0(kind)
+  block op0(kind:u64)
+    let code:u64 = 1
+    let match:bool = u64.eq kind code
+    let word:u64 = 395785
+    branch match then done(word) else op1(kind)
+  block op1(kind:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq kind code
+    let word:u64 = 459265
+    branch match then done(word) else op2(kind)
+  block op2(kind:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq kind code
+    let word:u64 = 395265
+    branch match then done(word) else op3(kind)
+  block op3(kind:u64)
+    let code:u64 = 4
+    let match:bool = u64.eq kind code
+    let word:u64 = 0
+    branch match then done(word) else op4(kind)
+  block op4(kind:u64)
+    let code:u64 = 5
+    let match:bool = u64.eq kind code
+    let word:u64 = 6618611909121
+    branch match then done(word) else op5(kind)
+  block op5(kind:u64)
+    let code:u64 = 6
+    let match:bool = u64.eq kind code
+    let word:u64 = 1841421
+    branch match then done(word) else invalid()
+  block done(word:u64)
+    return word
+  block invalid()
+    let word:u64 = 255
+    return word
+end
+
+fn byteopcode(first:u64,second:u64,third:u64) -> u64
+  block entry(first:u64,second:u64,third:u64)
+    jump op0(first,second,third)
+  block op0(first:u64,second:u64,third:u64)
+    let a:u64 = 7306085893530871154
+    let b:u64 = 120
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 1285
+    branch match then done(kind) else op1(first,second,third)
+  block op1(first:u64,second:u64,third:u64)
+    let a:u64 = 7955941229721119859
+    let b:u64 = 7890276
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 1299
+    branch match then done(kind) else op2(first,second,third)
+  block op2(first:u64,second:u64,third:u64)
+    let a:u64 = 7308267308309900403
+    let b:u64 = 1752459118
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 4369
+    branch match then done(kind) else op3(first,second,third)
+  block op3(first:u64,second:u64,third:u64)
+    let a:u64 = 7233184986959340914
+    let b:u64 = 0
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 771
+    branch match then done(kind) else op4(first,second,third)
+  block op4(first:u64,second:u64,third:u64)
+    let a:u64 = 8245937480787191154
+    let b:u64 = 101
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 514
+    branch match then done(kind) else op5(first,second,third)
+  block op5(first:u64,second:u64,third:u64)
+    let a:u64 = 3924092607037061237
+    let b:u64 = 7597696135208578612
+    let c:u64 = 26478
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 3598
+    branch match then done(kind) else op6(first,second,third)
+  block op6(first:u64,second:u64,third:u64)
+    let a:u64 = 8443527421171611253
+    let b:u64 = 7597696135208578616
+    let c:u64 = 26478
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 4626
+    branch match then done(kind) else op7(first,second,third)
+  block op7(first:u64,second:u64,third:u64)
+    let a:u64 = 3342907191965529717
+    let b:u64 = 7453010364987437687
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 1542
+    branch match then done(kind) else op8(first,second,third)
+  block op8(first:u64,second:u64,third:u64)
+    let a:u64 = 3345177735016494709
+    let b:u64 = 7453010364987437687
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 4112
+    branch match then done(kind) else op9(first,second,third)
+  block op9(first:u64,second:u64,third:u64)
+    let a:u64 = 125821842110069
+    let b:u64 = 0
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 3855
+    branch match then done(kind) else op10(first,second,third)
+  block op10(first:u64,second:u64,third:u64)
+    let a:u64 = 7022851746618568547
+    let b:u64 = 6649196
+    let c:u64 = 0
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let z:bool = u64.eq third c
+    let prefix:bool = call logicaland x y
+    let match:bool = call logicaland prefix z
+    let kind:u64 = 3341
+    branch match then done(kind) else bad()
+  block done(kind:u64)
+    return kind
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
+fn bytepolicy(flags:u64,kind:u64,pair:u64) -> u64
+  block entry(flags:u64,kind:u64,pair:u64)
+    jump op0(flags,kind,pair)
+  block op0(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 5
+    let tags:u64 = 1281
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let one:u64 = 1
+    let span:u64 = u64.and flags one
+    let required:u64 = 0
+    let profile:bool = u64.eq span required
+    let accepted:bool = call logicaland valid profile
+    let result:u64 = 2
+    branch accepted then done(result) else op1(flags,kind,pair)
+  block op1(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 19
+    let tags:u64 = 1281
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let one:u64 = 1
+    let span:u64 = u64.and flags one
+    let required:u64 = 1
+    let profile:bool = u64.eq span required
+    let accepted:bool = call logicaland valid profile
+    let result:u64 = 2
+    branch accepted then done(result) else op2(flags,kind,pair)
+  block op2(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 17
+    let tags:u64 = 5
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let one:u64 = 1
+    let span:u64 = u64.and flags one
+    let required:u64 = 1
+    let profile:bool = u64.eq span required
+    let accepted:bool = call logicaland valid profile
+    let result:u64 = 1
+    branch accepted then done(result) else op3(flags,kind,pair)
+  block op3(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 3
+    let tags:u64 = 2
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let result:u64 = 8
+    branch valid then done(result) else op4(flags,kind,pair)
+  block op4(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 2
+    let tags:u64 = 2050
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let required:u64 = 3
+    let profile:bool = u64.eq flags required
+    let accepted:bool = call logicaland valid profile
+    let result:u64 = 3
+    branch accepted then done(result) else op5(flags,kind,pair)
+  block op5(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 14
+    let tags:u64 = 8
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let result:u64 = 1
+    branch valid then done(result) else op6(flags,kind,pair)
+  block op6(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 18
+    let tags:u64 = 1
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let one:u64 = 1
+    let span:u64 = u64.and flags one
+    let required:u64 = 1
+    let profile:bool = u64.eq span required
+    let accepted:bool = call logicaland valid profile
+    let result:u64 = 8
+    branch accepted then done(result) else op7(flags,kind,pair)
+  block op7(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 6
+    let tags:u64 = 257
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let result:u64 = 1
+    branch valid then done(result) else op8(flags,kind,pair)
+  block op8(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 16
+    let tags:u64 = 257
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let result:u64 = 1
+    branch valid then done(result) else op9(flags,kind,pair)
+  block op9(flags:u64,kind:u64,pair:u64)
+    let code:u64 = 15
+    let tags:u64 = 257
+    let match:bool = u64.eq kind code
+    let typed:bool = u64.eq pair tags
+    let valid:bool = call logicaland match typed
+    let result:u64 = 1
+    branch valid then done(result) else bad()
+  block done(result:u64)
+    return result
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
+fn bytesequence(kind:u64) -> u64
+  block entry(kind:u64)
+    jump op0(kind)
+  block op0(kind:u64)
+    let code:u64 = 13
+    let match:bool = u64.eq kind code
+    let word:u64 = 11
+    branch match then done(word) else op1(kind)
+  block op1(kind:u64)
+    let code:u64 = 5
+    let match:bool = u64.eq kind code
+    let word:u64 = 30868232998158
+    branch match then done(word) else op2(kind)
+  block op2(kind:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq kind code
+    let word:u64 = 1840396
+    branch match then done(word) else op3(kind)
+  block op3(kind:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq kind code
+    let word:u64 = 1445644
+    branch match then done(word) else op4(kind)
+  block op4(kind:u64)
+    let code:u64 = 17
+    let match:bool = u64.eq kind code
+    let word:u64 = 7191
+    branch match then done(word) else op5(kind)
+  block op5(kind:u64)
+    let code:u64 = 18
+    let match:bool = u64.eq kind code
+    let word:u64 = 1841165
+    branch match then done(word) else op6(kind)
+  block op6(kind:u64)
+    let code:u64 = 14
+    let match:bool = u64.eq kind code
+    let word:u64 = 7181
+    branch match then done(word) else op7(kind)
+  block op7(kind:u64)
+    let code:u64 = 6
+    let match:bool = u64.eq kind code
+    let word:u64 = 1841421
+    branch match then done(word) else op8(kind)
+  block op8(kind:u64)
+    let code:u64 = 16
+    let match:bool = u64.eq kind code
+    let word:u64 = 1841677
+    branch match then done(word) else op9(kind)
+  block op9(kind:u64)
+    let code:u64 = 15
+    let match:bool = u64.eq kind code
+    let word:u64 = 1841933
+    branch match then done(word) else invalid()
+  block done(word:u64)
+    return word
+  block invalid()
+    let word:u64 = 255
+    return word
+end
+
+fn cirbyteshape(kind:u64,profile:u64) -> u64
+  block entry(kind:u64,profile:u64)
+    jump op0(kind,profile)
+  block op0(kind:u64,profile:u64)
+    let code:u64 = 5
+    let match:bool = u64.eq kind code
+    branch match then indexshape(profile) else op1(kind,profile)
+  block op1(kind:u64,profile:u64)
+    let code:u64 = 3
+    let match:bool = u64.eq kind code
+    let plan:u64 = 131336
+    branch match then done(plan) else op2(kind,profile)
+  block op2(kind:u64,profile:u64)
+    let code:u64 = 2
+    let match:bool = u64.eq kind code
+    let plan:u64 = 34359869699
+    branch match then done(plan) else op3(kind,profile)
+  block op3(kind:u64,profile:u64)
+    let code:u64 = 17
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4398046840065
+    branch match then done(plan) else op4(kind,profile)
+  block op4(kind:u64,profile:u64)
+    let code:u64 = 18
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4398046576648
+    branch match then done(plan) else op5(kind,profile)
+  block op5(kind:u64,profile:u64)
+    let code:u64 = 14
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4398047035393
+    branch match then done(plan) else op6(kind,profile)
+  block op6(kind:u64,profile:u64)
+    let code:u64 = 6
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4402408653569
+    branch match then done(plan) else op7(kind,profile)
+  block op7(kind:u64,profile:u64)
+    let code:u64 = 16
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4402408653569
+    branch match then done(plan) else op8(kind,profile)
+  block op8(kind:u64,profile:u64)
+    let code:u64 = 15
+    let match:bool = u64.eq kind code
+    let plan:u64 = 4402408653569
+    branch match then done(plan) else bad()
+  block indexshape(profile:u64)
+    let two:u64 = 2
+    let span:bool = u64.eq profile two
+    let spanplan:u64 = 21558788610
+    let arrayplan:u64 = 4419538190850
+    branch span then done(spanplan) else array(arrayplan)
+  block array(plan:u64)
+    return plan
+  block done(plan:u64)
+    return plan
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+
+fn cirshape(base:u64,kind:u64,profile:u64) -> u64
+  block entry(base:u64,kind:u64,profile:u64)
+    let konst:u64 = 13
+    let constant:bool = u64.eq kind konst
+    branch constant then constshape() else callcheck(base,kind,profile)
+  block constshape()
+    let plan:u64 = 567347999932417
+    return plan
+  block callcheck(base:u64,kind:u64,profile:u64)
+    let callop:u64 = 12
+    let invoke:bool = u64.eq kind callop
+    branch invoke then callshape() else generic(base,kind,profile)
+  block callshape()
+    let plan:u64 = 281474976710656
+    return plan
+  block generic(base:u64,kind:u64,profile:u64)
+    let zero:u64 = 0
+    let normal:bool = u64.eq profile zero
+    branch normal then original(base) else byte(kind,profile)
+  block original(base:u64)
+    return base
+  block byte(kind:u64,profile:u64)
+    let plan:u64 = call cirbyteshape kind profile
+    return plan
+end
+
+fn colorposition(index:u64,limit:u64) -> u64
+  block entry(index:u64,limit:u64)
+    let maximum:u64 = 1048576
+    let within:bool = u64.lt index limit
+    let bounded:bool = u64.le limit maximum
+    let valid:bool = call logicaland within bounded
+    branch valid then pack(index) else bad()
+  block pack(index:u64)
+    let five:u32 = 5
+    let mask:u64 = 31
+    let word:u64 = u64.shr index five
+    let slot:u64 = u64.and index mask
+    let shift:u32 = 32
+    let upper:u64 = u64.shl slot shift
+    let result:u64 = u64.or upper word
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn colorread(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    let limit:u64 = 32
+    let valid:bool = u64.lt slot limit
+    branch valid then run(bits,slot) else bad()
+  block run(bits:u64,slot:u64)
+    let shifted:u64 = call colorshr bits slot
+    let mask:u64 = 3
+    let value:u64 = u64.and shifted mask
+    return value
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn colorshl(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    jump step0(bits,slot)
+  block step0(bits:u64,slot:u64)
+    let mask:u64 = 1
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift0(bits,slot) else step1(bits,slot)
+  block shift0(bits:u64,slot:u64)
+    let amount:u32 = 2
+    let moved:u64 = u64.shl bits amount
+    jump step1(moved,slot)
+  block step1(bits:u64,slot:u64)
+    let mask:u64 = 2
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift1(bits,slot) else step2(bits,slot)
+  block shift1(bits:u64,slot:u64)
+    let amount:u32 = 4
+    let moved:u64 = u64.shl bits amount
+    jump step2(moved,slot)
+  block step2(bits:u64,slot:u64)
+    let mask:u64 = 4
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift2(bits,slot) else step3(bits,slot)
+  block shift2(bits:u64,slot:u64)
+    let amount:u32 = 8
+    let moved:u64 = u64.shl bits amount
+    jump step3(moved,slot)
+  block step3(bits:u64,slot:u64)
+    let mask:u64 = 8
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift3(bits,slot) else step4(bits,slot)
+  block shift3(bits:u64,slot:u64)
+    let amount:u32 = 16
+    let moved:u64 = u64.shl bits amount
+    jump step4(moved,slot)
+  block step4(bits:u64,slot:u64)
+    let mask:u64 = 16
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift4(bits,slot) else done(bits,slot)
+  block shift4(bits:u64,slot:u64)
+    let amount:u32 = 32
+    let moved:u64 = u64.shl bits amount
+    jump done(moved,slot)
+  block done(bits:u64,slot:u64)
+    return bits
+end
+fn colorshr(bits:u64,slot:u64) -> u64
+  block entry(bits:u64,slot:u64)
+    jump step0(bits,slot)
+  block step0(bits:u64,slot:u64)
+    let mask:u64 = 1
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift0(bits,slot) else step1(bits,slot)
+  block shift0(bits:u64,slot:u64)
+    let amount:u32 = 2
+    let moved:u64 = u64.shr bits amount
+    jump step1(moved,slot)
+  block step1(bits:u64,slot:u64)
+    let mask:u64 = 2
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift1(bits,slot) else step2(bits,slot)
+  block shift1(bits:u64,slot:u64)
+    let amount:u32 = 4
+    let moved:u64 = u64.shr bits amount
+    jump step2(moved,slot)
+  block step2(bits:u64,slot:u64)
+    let mask:u64 = 4
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift2(bits,slot) else step3(bits,slot)
+  block shift2(bits:u64,slot:u64)
+    let amount:u32 = 8
+    let moved:u64 = u64.shr bits amount
+    jump step3(moved,slot)
+  block step3(bits:u64,slot:u64)
+    let mask:u64 = 8
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift3(bits,slot) else step4(bits,slot)
+  block shift3(bits:u64,slot:u64)
+    let amount:u32 = 16
+    let moved:u64 = u64.shr bits amount
+    jump step4(moved,slot)
+  block step4(bits:u64,slot:u64)
+    let mask:u64 = 16
+    let chosen:u64 = u64.and slot mask
+    let yes:bool = u64.eq chosen mask
+    branch yes then shift4(bits,slot) else done(bits,slot)
+  block shift4(bits:u64,slot:u64)
+    let amount:u32 = 32
+    let moved:u64 = u64.shr bits amount
+    jump done(moved,slot)
+  block done(bits:u64,slot:u64)
+    return bits
+end
+fn colorwrite(bits:u64,slot:u64,value:u64) -> u64
+  block entry(bits:u64,slot:u64,value:u64)
+    let limit:u64 = 32
+    let two:u64 = 2
+    let bounded:bool = u64.lt slot limit
+    let known:bool = u64.le value two
+    let valid:bool = call logicaland bounded known
+    branch valid then run(bits,slot,value) else bad()
+  block run(bits:u64,slot:u64,value:u64)
+    let three:u64 = 3
+    let mask:u64 = call colorshl three slot
+    let all:u64 = 18446744073709551615
+    let inverse:u64 = u64.xor mask all
+    let clear:u64 = u64.and bits inverse
+    let shifted:u64 = call colorshl value slot
+    let result:u64 = u64.or clear shifted
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+export fn core(action:u64,color:u64,count:u64,visited:u64) -> u64
+  block entry(action:u64,color:u64,count:u64,visited:u64)
+    let three:u64 = 3
+    let schedule:bool = u64.eq action three
+    branch schedule then cursor(color,count,visited) else memory(action,color,count,visited)
+  block memory(action:u64,color:u64,count:u64,visited:u64)
+    let eleven:u64 = 11
+    let location:bool = u64.eq action eleven
+    branch location then locationrun(color,count) else readop(action,color,count,visited)
+  block locationrun(index:u64,limit:u64)
+    let result:u64 = call colorposition index limit
+    return result
+  block readop(action:u64,color:u64,count:u64,visited:u64)
+    let twelve:u64 = 12
+    let match:bool = u64.eq action twelve
+    branch match then readrun(color,count) else writeop(action,color,count,visited)
+  block readrun(bits:u64,shift:u64)
+    let result:u64 = call colorread bits shift
+    return result
+  block writeop(action:u64,color:u64,count:u64,visited:u64)
+    let thirteen:u64 = 13
+    let match:bool = u64.eq action thirteen
+    branch match then writerun(color,count,visited) else frameop(action,color,count,visited)
+  block writerun(bits:u64,index:u64,value:u64)
+    let result:u64 = call colorwrite bits index value
+    return result
+  block frameop(action:u64,color:u64,count:u64,visited:u64)
+    let fourteen:u64 = 14
+    let match:bool = u64.eq action fourteen
+    branch match then framerun(color,count,visited) else advanceop(action,color,count,visited)
+  block framerun(index:u64,next:u64,total:u64)
+    let result:u64 = call framepack index next total
+    return result
+  block advanceop(action:u64,color:u64,count:u64,visited:u64)
+    let fifteen:u64 = 15
+    let match:bool = u64.eq action fifteen
+    branch match then advancerun(color,count,visited) else walkop(action,color,count,visited)
+  block walkop(action:u64,color:u64,count:u64,visited:u64)
+    let sixteen:u64 = 16
+    let match:bool = u64.eq action sixteen
+    branch match then walkrun(color) else dynamicop(action,color,count,visited)
+  block dynamicop(action:u64,color:u64,count:u64,visited:u64)
+    let seventeen:u64 = 17
+    let match:bool = u64.eq action seventeen
+    branch match then dynamicrun(color) else maskop(action,color,count,visited)
+  block dynamicrun(pc:u64)
+    let word:u64 = call walkdynamic pc
+    return word
+  block maskop(action:u64,color:u64,count:u64,visited:u64)
+    let eighteen:u64 = 18
+    let match:bool = u64.eq action eighteen
+    branch match then maskrun(color) else maskvalidop(action,color,count,visited)
+  block maskrun(pc:u64)
+    let word:u64 = call maskplan pc
+    return word
+  block maskvalidop(action:u64,color:u64,count:u64,visited:u64)
+    let nineteen:u64 = 19
+    let match:bool = u64.eq action nineteen
+    branch match then maskvalid(color,count) else maskbitop(action,color,count,visited)
+  block maskvalid(bits:u64,count:u64)
+    let limit:u64 = 31
+    let bounded:bool = u64.le count limit
+    branch bounded then maskvalidrun(bits,count) else bad()
+  block maskvalidrun(bits:u64,count:u64)
+    let upper:u64 = call maskshift bits count
+    let zero:u64 = 0
+    let valid:bool = u64.eq upper zero
+    let yes:u64 = 1
+    branch valid then done(yes) else exhausted(zero)
+  block maskbitop(action:u64,color:u64,count:u64,visited:u64)
+    let twenty:u64 = 20
+    let match:bool = u64.eq action twenty
+    branch match then maskbit(color,count) else fillop(action,color,count,visited)
+  block maskbit(bits:u64,index:u64)
+    let limit:u64 = 31
+    let bounded:bool = u64.lt index limit
+    branch bounded then maskbitrun(bits,index) else bad()
+  block maskbitrun(bits:u64,index:u64)
+    let shifted:u64 = call maskshift bits index
+    let one:u64 = 1
+    let bit:u64 = u64.and shifted one
+    return bit
+  block fillop(action:u64,color:u64,count:u64,visited:u64)
+    let twentyone:u64 = 21
+    let match:bool = u64.eq action twentyone
+    branch match then fillrun(color) else allop(action,color,count,visited)
+  block allop(action:u64,color:u64,count:u64,visited:u64)
+    let twentytwo:u64 = 22
+    let match:bool = u64.eq action twentytwo
+    branch match then allrun(color) else tokenop(action,color,count,visited)
+  block tokenop(action:u64,color:u64,count:u64,visited:u64)
+    let twentythree:u64 = 23
+    let match:bool = u64.eq action twentythree
+    branch match then tokenrun(color) else packop(action,color,count,visited)
+  block tokenrun(pc:u64)
+    let word:u64 = call tokenplan pc
+    return word
+  block packop(action:u64,color:u64,count:u64,visited:u64)
+    let twentyfour:u64 = 24
+    let match:bool = u64.eq action twentyfour
+    branch match then packwords(color,count) else quoteop(action,color,count,visited)
+  block quoteop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 26
+    let match:bool = u64.eq action code
+    branch match then quotezero(color) else divop(action,color,count,visited)
+  block divop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 27
+    let match:bool = u64.eq action code
+    branch match then divrun(color) else hashop(action,color,count,visited)
+  block hashop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 30
+    let match:bool = u64.eq action code
+    branch match then hashrun(color,count) else maskandop(action,color,count,visited)
+  block hashrun(hash:u64,value:u64)
+    let prime:u64 = 1099511628211
+    let mixed:u64 = u64.xor hash value
+    let word:u64 = u64.mul.wrapping mixed prime
+    return word
+  block maskandop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 31
+    let match:bool = u64.eq action code
+    branch match then maskandrun(color,count) else seedop(action,color,count,visited)
+  block maskandrun(first:u64,second:u64)
+    let word:u64 = u64.and first second
+    return word
+  block seedop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 32
+    let match:bool = u64.eq action code
+    branch match then seedrun() else packslotop(action,color,count,visited)
+  block packslotop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 34
+    let match:bool = u64.eq action code
+    branch match then packslotrun(count,color) else strideop(action,color,count,visited)
+  block packslotrun(length:u64,word:u64)
+    let shift:u32 = 8
+    let moved:u64 = u64.shl word shift
+    let packed:u64 = u64.or moved length
+    return packed
+  block strideop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 37
+    let match:bool = u64.eq action code
+    branch match then striderun(color) else tokenclassop(action,color,count,visited)
+  block tokenclassop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 38
+    let match:bool = u64.eq action code
+    branch match then tokenclassrun(count,color) else headop(action,color,count,visited)
+  block tokenclassrun(length:u64,word:u64)
+    let result:u64 = call rowkeyword length word
+    return result
+  block headop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 47
+    let match:bool = u64.eq action code
+    branch match then headrun(count,color) else pairop(action,color,count,visited)
+  block pairop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 49
+    let match:bool = u64.eq action code
+    branch match then bytepair(color,count) else loanstepop(action,color,count,visited)
+  block bytepair(first:u64,second:u64)
+    let eight:u32 = 8
+    let high:u64 = u64.shl first eight
+    let word:u64 = u64.or high second
+    return word
+  block loanstepop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 74
+    let match:bool = u64.eq action code
+    branch match then loansteprun(count,color,visited) else loanmetaop(action,color,count,visited)
+  block loansteprun(left:u64,meta:u64,right:u64)
+    let word:u64 = call loanstep left meta right
+    return word
+  block loanmetaop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 75
+    let match:bool = u64.eq action code
+    branch match then loanmetarun(count,color) else loanslotop(action,color,count,visited)
+  block loanmetarun(live:u64,meta:u64)
+    let word:u64 = call loanmetadata live meta
+    return word
+  block loanslotop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 77
+    let match:bool = u64.eq action code
+    branch match then loanslotrun(color,visited,count) else loanvalidop(action,color,count,visited)
+  block loanslotrun(local:u64,owner:u64,roots:u64)
+    let word:u64 = call loanslot local owner roots
+    return word
+  block loanvalidop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 78
+    let match:bool = u64.eq action code
+    branch match then loanvalidrun(count,color) else loanedgecheckop(action,color,count,visited)
+  block loanvalidrun(live:u64,state:u64)
+    let valid:bool = call loanvalid live state
+    branch valid then loantrue() else loanfalse()
+  block loantrue()
+    let one:u64 = 1
+    return one
+  block loanfalse()
+    let zero:u64 = 0
+    return zero
+  block loanedgecheckop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 80
+    let match:bool = u64.eq action code
+    branch match then loanedgecheckrun(count,visited,color) else loanunionop(action,color,count,visited)
+  block loanedgecheckrun(live:u64,seen:u64,state:u64)
+    let word:u64 = call loanedge live seen state
+    return word
+  block loanunionop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 81
+    let match:bool = u64.eq action code
+    branch match then loanunionrun(color,count) else asmsequenceop(action,color,count,visited)
+  block loanunionrun(left:u64,right:u64)
+    let word:u64 = u64.or left right
+    return word
+  block asmsequenceop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 84
+    let match:bool = u64.eq action code
+    branch match then asmsequencerun(count,color) else asmrequestop(action,color,count,visited)
+  block asmsequencerun(heap:u64,meta:u64)
+    let word:u64 = call assemblysequence heap meta
+    return word
+  block asmrequestop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 85
+    let match:bool = u64.eq action code
+    branch match then asmrequestrun(count,visited,color) else memoryseqop(action,color,count,visited)
+  block asmrequestrun(code:u64,extra:u64,index:u64)
+    let word:u64 = call asmrequest code extra index
+    return word
+  block memoryseqop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 88
+    let match:bool = u64.eq action code
+    branch match then memoryseqrun(color,count) else cirshapeop(action,color,count,visited)
+  block memoryseqrun(kind:u64,profile:u64)
+    let word:u64 = call memorysequence kind profile
+    return word
+  block cirshapeop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 91
+    let match:bool = u64.eq action code
+    branch match then cirshaperun(visited,color,count) else sourcerowop(action,color,count,visited)
+  block cirshaperun(base:u64,kind:u64,profile:u64)
+    let word:u64 = call cirshape base kind profile
+    return word
+  block sourcerowop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 100
+    let match:bool = u64.eq action code
+    branch match then sourcerowrun(color,count,visited) else byteopcodeop(action,color,count,visited)
+  block sourcerowrun(first:u64,length:u64,second:u64)
+    let word:u64 = call sourcerow first length second
+    return word
+  block byteopcodeop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 103
+    let match:bool = u64.eq action code
+    branch match then byteopcoderun(color,count,visited) else bytepolicyop(action,color,count,visited)
+  block byteopcoderun(first:u64,second:u64,third:u64)
+    let word:u64 = call byteopcode first second third
+    return word
+  block bytepolicyop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 104
+    let match:bool = u64.eq action code
+    branch match then bytepolicyrun(visited,color,count) else packtagsop(action,color,count,visited)
+  block bytepolicyrun(flags:u64,kind:u64,pair:u64)
+    let word:u64 = call bytepolicy flags kind pair
+    return word
+  block packtagsop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 105
+    let match:bool = u64.eq action code
+    branch match then packtagsrun(color,count) else memstrideop(action,color,count,visited)
+  block packtagsrun(left:u64,right:u64)
+    let word:u64 = call packtags left right
+    return word
+  block memstrideop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 111
+    let match:bool = u64.eq action code
+    branch match then memstriderun(color,count) else sourceopclassop(action,color,count,visited)
+  block memstriderun(index:u64,stride:u64)
+    let word:u64 = u64.mul.wrapping index stride
+    return word
+  block sourceopclassop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 125
+    let match:bool = u64.eq action code
+    branch match then sourceopclassrun(color,visited,count) else sourcekeyclassop(action,color,count,visited)
+  block sourceopclassrun(first:u64,mode:u64,second:u64)
+    let word:u64 = call sourceopclass first mode second
+    return word
+  block sourcekeyclassop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 126
+    let match:bool = u64.eq action code
+    branch match then sourcekeyclassrun(color,count) else borrowedcapacityop(action,color,count,visited)
+  block sourcekeyclassrun(first:u64,second:u64)
+    let word:u64 = call sourcekeyclass first second
+    return word
+  block borrowedcapacityop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 128
+    let match:bool = u64.eq action code
+    branch match then borrowedcapacityrun(color,count,visited) else sourcetagop(action,color,count,visited)
+  block borrowedcapacityrun(budget:u64,countcap:u64,stride:u64)
+    let word:u64 = call borrowedcapacity budget countcap stride
+    return word
+  block sourcetagop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 131
+    let match:bool = u64.eq action code
+    branch match then sourcetagrun(color) else sourceflagsop(action,color,count,visited)
+  block sourcetagrun(color:u64)
+    let word:u64 = call sourcetag color
+    return word
+  block sourceflagsop(action:u64,color:u64,count:u64,visited:u64)
+    let code:u64 = 132
+    let match:bool = u64.eq action code
+    branch match then sourceflagsrun(color,count) else check(action,color,count,visited)
+  block sourceflagsrun(color:u64,count:u64)
+    let word:u64 = call sourceflags color count
+    return word
+  block headrun(length:u64,word:u64)
+    let six:u64 = 6
+    let match:bool = u64.eq length six
+    branch match then exportword(word) else entrylength(length,word)
+  block exportword(word:u64)
+    let literal:u64 = 128034844735589
+    let match:bool = u64.eq word literal
+    branch match then exported() else headerbad()
+  block exported()
+    let flag:u64 = 2
+    return flag
+  block entrylength(length:u64,word:u64)
+    let five:u64 = 5
+    let match:bool = u64.eq length five
+    branch match then entryword(word) else headerbad()
+  block entryword(word:u64)
+    let literal:u64 = 521611275877
+    let match:bool = u64.eq word literal
+    branch match then entryflag() else headerbad()
+  block entryflag()
+    let flag:u64 = 4
+    return flag
+  block headerbad()
+    let zero:u64 = 0
+    return zero
+  block striderun(index:u64)
+    let width:u64 = 112
+    let offset:u64 = u64.mul.wrapping index width
+    return offset
+  block seedrun()
+    let value:u64 = 14695981039346656037
+    return value
+  block divrun(words:u64)
+    let three:u64 = 3
+    let value:u64 = u64.div.checked words three
+    return value
+  block quotezero(byte:u64)
+    let quote:u64 = 34
+    let match:bool = u64.eq byte quote
+    branch match then quotedzero() else done(byte)
+  block quotedzero()
+    let zero:u64 = 0
+    return zero
+  block packwords(first:u64,second:u64)
+    let shift:u32 = 32
+    let mask:u64 = 4294967295
+    let lower:u64 = u64.and first mask
+    let upper:u64 = u64.shl second shift
+    let packed:u64 = u64.or lower upper
+    return packed
+  block allrun(pc:u64)
+    let word:u64 = call walkall pc
+    return word
+  block fillrun(pc:u64)
+    let word:u64 = call fillplan pc
+    return word
+  block walkrun(pc:u64)
+    let word:u64 = call walkplan pc
+    return word
+  block advancerun(frame:u64,limit:u64,total:u64)
+    let result:u64 = call frameadvance frame limit total
+    return result
+  block cursor(depth:u64,index:u64,limit:u64)
+    let maximum:u64 = 1048576
+    let bounded:bool = u64.le limit maximum
+    let inside:bool = u64.le index limit
+    let fits:bool = u64.le depth maximum
+    let range:bool = call logicaland bounded inside
+    let valid:bool = call logicaland range fits
+    branch valid then choose(depth,index,limit) else bad()
+  block choose(depth:u64,index:u64,limit:u64)
+    let zero:u64 = 0
+    let idle:bool = u64.eq depth zero
+    let more:bool = u64.lt index limit
+    branch idle then roots(more) else edges(more)
+  block roots(more:bool)
+    let root:u64 = 5
+    let finish:u64 = 8
+    branch more then done(root) else exhausted(finish)
+  block edges(more:bool)
+    let edge:u64 = 6
+    let pop:u64 = 7
+    branch more then done(edge) else exhausted(pop)
+  block exhausted(code:u64)
+    return code
+  block check(action:u64,color:u64,count:u64,visited:u64)
+    let zero:u64 = 0
+    let empty:bool = u64.eq count zero
+    let excess:bool = u64.lt count visited
+    let invalid:bool = call logicalor empty excess
+    branch invalid then bad() else dispatch(action,color,count,visited)
+  block dispatch(a:u64,c:u64,n:u64,v:u64)
+    let two:u64 = 2
+    let final:bool = u64.eq a two
+    branch final then finish(n,v) else visit(a,c,n,v)
+  block visit(a:u64,c:u64,n:u64,v:u64)
+    let zero:u64 = 0
+    let enter:bool = u64.eq a zero
+    branch enter then inspect(c,n,v) else leave(a,c)
+  block inspect(c:u64,n:u64,v:u64)
+    let zero:u64 = 0
+    let fresh:bool = u64.eq c zero
+    branch fresh then start(n,v) else revisit(c)
+  block start(n:u64,v:u64)
+    let room:bool = u64.lt v n
+    let active:u64 = 1
+    branch room then done(active) else bad()
+  block revisit(c:u64)
+    let one:u64 = 1
+    let active:bool = u64.eq c one
+    let cycle:u64 = 3
+    branch active then done(cycle) else shared(c)
+  block shared(c:u64)
+    let two:u64 = 2
+    let closed:bool = u64.eq c two
+    branch closed then done(two) else bad()
+  block leave(a:u64,c:u64)
+    let one:u64 = 1
+    let exit:bool = u64.eq a one
+    let active:bool = u64.eq c one
+    let valid:bool = call logicaland exit active
+    let closed:u64 = 2
+    branch valid then done(closed) else bad()
+  block finish(n:u64,v:u64)
+    let complete:bool = u64.eq n v
+    let zero:u64 = 0
+    branch complete then done(zero) else unreachable()
+  block unreachable()
+    let error:u64 = 4
+    return error
+  block done(result:u64)
+    return result
+  block bad()
+    let error:u64 = 18446744073709551615
+    return error
+end
+
+fn fillplan(pc:u64) -> u64
+  block entry(pc:u64)
+    let limit:u64 = 9
+    let valid:bool = u64.lt pc limit
+    branch valid then select(pc) else bad()
+  block select(pc:u64)
+    let boundary:u64 = 4
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 2
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 1
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    # PC 0: zero
+    let word:u64 = 1025
+    return word
+  block selectllr(pc:u64)
+    # PC 1: done
+    let word:u64 = 34359803914
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 3
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    # PC 2: constant mode
+    let word:u64 = 21475110922
+    return word
+  block selectlrr(pc:u64)
+    # PC 3: region[i]=i
+    let word:u64 = 8
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 6
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 5
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    # PC 4: advance
+    let word:u64 = 25769803789
+    return word
+  block selectrlr(pc:u64)
+    # PC 5: region[i]=value
+    let word:u64 = 131080
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 7
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    # PC 6: i++
+    let word:u64 = 4294967311
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 8
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 7: next
+    let word:u64 = 4294967309
+    return word
+  block selectrrrr(pc:u64)
+    # PC 8: return success
+    let word:u64 = 16398
+    return word
+  block bad()
+    let invalid:u64 = 0
+    return invalid
+end
+fn frameadvance(frame:u64,limit:u64,total:u64) -> u64
+  block entry(frame:u64,limit:u64,total:u64)
+    let mask:u64 = 4294967295
+    let shift:u32 = 32
+    let maximum:u64 = 1048576
+    let index:u64 = u64.and frame mask
+    let next:u64 = u64.shr frame shift
+    let room:bool = u64.lt next limit
+    let bounded:bool = u64.le limit maximum
+    let valid:bool = call logicaland room bounded
+    branch valid then step(index,next,total) else bad()
+  block step(index:u64,next:u64,total:u64)
+    let one:u64 = 1
+    let cursor:u64 = u64.add.wrapping next one
+    let result:u64 = call framepack index cursor total
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn framepack(index:u64,next:u64,total:u64) -> u64
+  block entry(index:u64,next:u64,total:u64)
+    let maximum:u64 = 1048576
+    let known:bool = u64.lt index total
+    let bounded:bool = u64.le total maximum
+    let fits:bool = u64.le next maximum
+    let first:bool = call logicaland known bounded
+    let valid:bool = call logicaland first fits
+    branch valid then pack(index,next) else bad()
+  block pack(index:u64,next:u64)
+    let shift:u32 = 32
+    let high:u64 = u64.shl next shift
+    let result:u64 = u64.or index high
+    return result
+  block bad()
+    let invalid:u64 = 18446744073709551615
+    return invalid
+end
+fn loanedge(live:u64,seen:u64,state:u64) -> u64
+  block entry(live:u64,seen:u64,state:u64)
+    let byte:u64 = 255
+    let shift:u32 = 8
+    let args:u64 = 3
+    let zero:u64 = 0
+    let local:u64 = u64.and state byte
+    let raw:u64 = u64.shr state shift
+    let roots:u64 = u64.and raw byte
+    let allowed:u64 = u64.or args live
+    let shared:u64 = u64.and roots allowed
+    let overlap:u64 = u64.and local seen
+    let nonzero:bool = u64.lt zero local
+    let subset:bool = u64.eq roots shared
+    let separate:bool = u64.eq overlap zero
+    let a:bool = call logicaland nonzero subset
+    let valid:bool = call logicaland a separate
+    branch valid then merged(local,seen) else invalid()
+  block merged(local:u64,seen:u64)
+    let result:u64 = u64.or local seen
+    return result
+  block invalid()
+    let zero:u64 = 0
+    return zero
+end
+fn loanmerge(left:u64,mask:u64,right:u64) -> u64
+  block entry(left:u64,mask:u64,right:u64)
+    let one:u64 = 1
+    let two:u64 = 2
+    let lbit:u64 = u64.and mask one
+    let rbit:u64 = u64.and mask two
+    let shift:u32 = 1
+    let use_r:u64 = u64.shr rbit shift
+    let lhs:u64 = u64.mul.wrapping left lbit
+    let rhs:u64 = u64.mul.wrapping right use_r
+    let result:u64 = u64.or lhs rhs
+    return result
+end
+fn loanmetadata(live:u64,meta:u64) -> u64
+  block entry(live:u64,meta:u64)
+    let shift:u32 = 32
+    let high:u64 = u64.shl live shift
+    let result:u64 = u64.or high meta
+    return result
+end
+fn loanpack(freed:u64,live:u64,state:u64) -> u64
+  block entry(freed:u64,live:u64,state:u64)
+    let lshift:u32 = 24
+    let fshift:u32 = 32
+    let mid:u64 = u64.shl live lshift
+    let high:u64 = u64.shl freed fshift
+    let low:u64 = u64.or state mid
+    let packed:u64 = u64.or low high
+    let one:u64 = 1
+    let result:u64 = u64.add.wrapping packed one
+    return result
+end
+fn loanslot(local:u64,owner:u64,roots:u64) -> u64
+  block entry(local:u64,owner:u64,roots:u64)
+    let rshift:u32 = 8
+    let oshift:u32 = 16
+    let mid:u64 = u64.shl roots rshift
+    let high:u64 = u64.shl owner oshift
+    let low:u64 = u64.or local mid
+    let result:u64 = u64.or low high
+    return result
+end
+fn loanstep(left:u64,meta:u64,right:u64) -> u64
+  block entry(left:u64,meta:u64,right:u64)
+    let byte:u64 = 255
+    let shift:u32 = 32
+    let live:u64 = u64.shr meta shift
+    let kind:u64 = u64.and meta byte
+    let one:u64 = 1
+    let alloc:bool = u64.eq kind one
+    branch alloc then allocate(live,meta) else access(kind,left,live,meta,right)
+  block allocate(live:u64,meta:u64)
+    let shift:u32 = 8
+    let owner_shift:u32 = 16
+    let byte:u64 = 255
+    let raw:u64 = u64.shr meta shift
+    let bit:u64 = u64.and raw byte
+    let root:u64 = u64.shl bit shift
+    let owner:u64 = u64.shl bit owner_shift
+    let low:u64 = u64.or bit root
+    let state:u64 = u64.or low owner
+    let next:u64 = u64.or live bit
+    let zero:u64 = 0
+    let result:u64 = call loanpack zero next state
+    return result
+  block access(kind:u64,left:u64,live:u64,meta:u64,right:u64)
+    let two:u64 = 2
+    let four:u64 = 4
+    let twelve:u64 = 12
+    let lower:bool = u64.le two kind
+    let upper:bool = u64.le kind four
+    let memory:bool = call logicaland lower upper
+    let invoking:bool = u64.eq kind twelve
+    let needs:bool = call logicalor memory invoking
+    branch needs then check(kind,left,live,meta,right) else unchanged(live)
+  block check(kind:u64,left:u64,live:u64,meta:u64,right:u64)
+    let valid:bool = call loanvalid live left
+    branch valid then releaseop(kind,left,live,meta,right) else invalid()
+  block releaseop(kind:u64,left:u64,live:u64,meta:u64,right:u64)
+    let four:u64 = 4
+    let releasing:bool = u64.eq kind four
+    branch releasing then releasecheck(left,live) else callop(kind,left,live,meta,right)
+  block releasecheck(left:u64,live:u64)
+    let eight:u32 = 8
+    let sixteen:u32 = 16
+    let byte:u64 = 255
+    let zero:u64 = 0
+    let owner:u64 = u64.shr left sixteen
+    let shifted:u64 = u64.shr left eight
+    let roots:u64 = u64.and shifted byte
+    let held:u64 = u64.and live owner
+    let matches:bool = u64.eq roots owner
+    let nonzero:bool = u64.lt zero held
+    let valid:bool = call logicaland matches nonzero
+    branch valid then released(live,owner) else invalid()
+  block released(live:u64,owner:u64)
+    let next:u64 = u64.xor live owner
+    let zero:u64 = 0
+    let result:u64 = call loanpack owner next zero
+    return result
+  block callop(kind:u64,left:u64,live:u64,meta:u64,right:u64)
+    let twelve:u64 = 12
+    let invoking:bool = u64.eq kind twelve
+    branch invoking then callcheck(left,live,meta,right) else unchanged(live)
+  block callcheck(left:u64,live:u64,meta:u64,right:u64)
+    let shift:u32 = 24
+    let one:u64 = 1
+    let zero:u64 = 0
+    let flags:u64 = u64.shr meta shift
+    let argref:u64 = u64.and flags one
+    let hasref:bool = u64.eq argref one
+    branch hasref then secondcheck(left,live,meta,right) else distinct(left,live,meta,zero)
+  block secondcheck(left:u64,live:u64,meta:u64,right:u64)
+    let valid:bool = call loanvalid live right
+    let byte:u64 = 255
+    let local:u64 = u64.and right byte
+    let zero:u64 = 0
+    let nonzero:bool = u64.lt zero local
+    let accepted:bool = call logicaland valid nonzero
+    branch accepted then distinct(left,live,meta,right) else invalid()
+  block distinct(left:u64,live:u64,meta:u64,right:u64)
+    let byte:u64 = 255
+    let zero:u64 = 0
+    let llocal:u64 = u64.and left byte
+    let rlocal:u64 = u64.and right byte
+    let overlap:u64 = u64.and llocal rlocal
+    let nonzero:bool = u64.lt zero llocal
+    let unique:bool = u64.eq overlap zero
+    let valid:bool = call logicaland nonzero unique
+    branch valid then returned(left,live,meta,right) else invalid()
+  block returned(left:u64,live:u64,meta:u64,right:u64)
+    let shift:u32 = 16
+    let mask:u64 = 3
+    let raw:u64 = u64.shr meta shift
+    let origins:u64 = u64.and raw mask
+    let zero:u64 = 0
+    let numeric:bool = u64.eq origins zero
+    branch numeric then unchanged(live) else returnref(left,live,origins,right)
+  block returnref(left:u64,live:u64,origins:u64,right:u64)
+    let byte:u64 = 255
+    let shift:u32 = 8
+    let zero:u64 = 0
+    let llocal:u64 = u64.and left byte
+    let rlocal:u64 = u64.and right byte
+    let lraw:u64 = u64.shr left shift
+    let rraw:u64 = u64.shr right shift
+    let lroot:u64 = u64.and lraw byte
+    let rroot:u64 = u64.and rraw byte
+    let local:u64 = call loanmerge llocal origins rlocal
+    let roots:u64 = call loanmerge lroot origins rroot
+    let haslocal:bool = u64.lt zero local
+    let hasroots:bool = u64.lt zero roots
+    let valid:bool = call logicaland haslocal hasroots
+    branch valid then returnpack(live,local,roots) else invalid()
+  block returnpack(live:u64,local:u64,roots:u64)
+    let shift:u32 = 8
+    let upper:u64 = u64.shl roots shift
+    let state:u64 = u64.or local upper
+    let zero:u64 = 0
+    let result:u64 = call loanpack zero live state
+    return result
+  block unchanged(live:u64)
+    let zero:u64 = 0
+    let result:u64 = call loanpack zero live zero
+    return result
+  block invalid()
+    let zero:u64 = 0
+    return zero
+end
+fn loanvalid(live:u64,state:u64) -> bool
+  block entry(live:u64,state:u64)
+    let shift:u32 = 8
+    let byte:u64 = 255
+    let args:u64 = 3
+    let zero:u64 = 0
+    let raw:u64 = u64.shr state shift
+    let roots:u64 = u64.and raw byte
+    let allowed:u64 = u64.or args live
+    let shared:u64 = u64.and roots allowed
+    let nonzero:bool = u64.lt zero roots
+    let subset:bool = u64.eq roots shared
+    let result:bool = call logicaland nonzero subset
+    return result
+end
+fn logicaland(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(b) else no(a)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+fn logicalor(a:bool,b:bool) -> bool
+  block entry(a:bool,b:bool)
+    branch a then yes(a) else no(b)
+  block yes(value:bool)
+    return value
+  block no(value:bool)
+    return value
+end
+
+# Native bounded word-machine plan. Register/region and instruction ABI in runtime_abi.h.
+fn maskplan(pc:u64) -> u64
+  block entry(pc:u64)
+    let limit:u64 = 24
+    let valid:bool = u64.lt pc limit
+    branch valid then select(pc) else bad()
+  block select(pc:u64)
+    let boundary:u64 = 12
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 6
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 3
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 1
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 0: i=0
+    let word:u64 = 513
+    return word
+  block selectlllr(pc:u64)
+    let boundary:u64 = 2
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlllrl(pc) else selectlllrr(pc)
+  block selectlllrl(pc:u64)
+    # PC 1: m=0
+    let word:u64 = 1025
+    return word
+  block selectlllrr(pc:u64)
+    # PC 2: zero=0
+    let word:u64 = 1793
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 4
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 3: all rows complete
+    let word:u64 = 85899354122
+    return word
+  block selectllrr(pc:u64)
+    let boundary:u64 = 5
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrrl(pc) else selectllrrr(pc)
+  block selectllrrl(pc:u64)
+    # PC 4: mask=masks[i]
+    let word:u64 = 9479
+    return word
+  block selectllrrr(pc:u64)
+    # PC 5: validate mask bits above n
+    let word:u64 = 81604400649
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 9
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 7
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 6: invalid mask
+    let word:u64 = 94489763850
+    return word
+  block selectlrlr(pc:u64)
+    let boundary:u64 = 8
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrlrl(pc) else selectlrlrr(pc)
+  block selectlrlrl(pc:u64)
+    # PC 7: offsets[i]=m
+    let word:u64 = 4295237640
+    return word
+  block selectlrlrr(pc:u64)
+    # PC 8: roots[i]=i
+    let word:u64 = 12885041160
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 10
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 9: j=0
+    let word:u64 = 769
+    return word
+  block selectlrrr(pc:u64)
+    let boundary:u64 = 11
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrrl(pc) else selectlrrrr(pc)
+  block selectlrrrl(pc:u64)
+    # PC 10: end row
+    let word:u64 = 77309423626
+    return word
+  block selectlrrrr(pc:u64)
+    # PC 11: bit j of mask
+    let word:u64 = 85899564553
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 18
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 15
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 13
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 12: skip absent edge
+    let word:u64 = 68719960074
+    return word
+  block selectrllr(pc:u64)
+    let boundary:u64 = 14
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrllrl(pc) else selectrllrr(pc)
+  block selectrllrl(pc:u64)
+    # PC 13: edges[m]=j
+    let word:u64 = 8590147592
+    return word
+  block selectrllrr(pc:u64)
+    # PC 14: m++
+    let word:u64 = 4294984719
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 16
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 15: advance
+    let word:u64 = 68719476749
+    return word
+  block selectrlrr(pc:u64)
+    let boundary:u64 = 17
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrrl(pc) else selectrlrrr(pc)
+  block selectrlrrl(pc:u64)
+    # PC 16: j++
+    let word:u64 = 4294980367
+    return word
+  block selectrlrrr(pc:u64)
+    # PC 17: next edge
+    let word:u64 = 42949672973
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 21
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 19
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 18: i++
+    let word:u64 = 4294976015
+    return word
+  block selectrrlr(pc:u64)
+    let boundary:u64 = 20
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrlrl(pc) else selectrrlrr(pc)
+  block selectrrlrl(pc:u64)
+    # PC 19: next row
+    let word:u64 = 12884901901
+    return word
+  block selectrrlrr(pc:u64)
+    # PC 20: offsets[n]=m
+    let word:u64 = 4295229448
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 22
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 21: return edge count
+    let word:u64 = 16398
+    return word
+  block selectrrrr(pc:u64)
+    let boundary:u64 = 23
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrrl(pc) else selectrrrrr(pc)
+  block selectrrrrl(pc:u64)
+    # PC 22: invalid
+    let word:u64 = 18446744069414585857
+    return word
+  block selectrrrrr(pc:u64)
+    # PC 23: return invalid
+    let word:u64 = 24590
+    return word
+  block bad()
+    let invalid:u64 = 0
+    return invalid
+end
+fn maskshift(bits:u64,index:u64) -> u64
+  block entry(bits:u64,index:u64)
+    jump step0(bits,index)
+  block step0(bits:u64,index:u64)
+    let mask:u64 = 1
+    let chosen:u64 = u64.and index mask
+    let match:bool = u64.eq chosen mask
+    branch match then shift0(bits,index) else step1(bits,index)
+  block shift0(bits:u64,index:u64)
+    let amount:u32 = 1
+    let moved:u64 = u64.shr bits amount
+    jump step1(moved,index)
+  block step1(bits:u64,index:u64)
+    let mask:u64 = 2
+    let chosen:u64 = u64.and index mask
+    let match:bool = u64.eq chosen mask
+    branch match then shift1(bits,index) else step2(bits,index)
+  block shift1(bits:u64,index:u64)
+    let amount:u32 = 2
+    let moved:u64 = u64.shr bits amount
+    jump step2(moved,index)
+  block step2(bits:u64,index:u64)
+    let mask:u64 = 4
+    let chosen:u64 = u64.and index mask
+    let match:bool = u64.eq chosen mask
+    branch match then shift2(bits,index) else step3(bits,index)
+  block shift2(bits:u64,index:u64)
+    let amount:u32 = 4
+    let moved:u64 = u64.shr bits amount
+    jump step3(moved,index)
+  block step3(bits:u64,index:u64)
+    let mask:u64 = 8
+    let chosen:u64 = u64.and index mask
+    let match:bool = u64.eq chosen mask
+    branch match then shift3(bits,index) else step4(bits,index)
+  block shift3(bits:u64,index:u64)
+    let amount:u32 = 8
+    let moved:u64 = u64.shr bits amount
+    jump step4(moved,index)
+  block step4(bits:u64,index:u64)
+    let mask:u64 = 16
+    let chosen:u64 = u64.and index mask
+    let match:bool = u64.eq chosen mask
+    branch match then shift4(bits,index) else done(bits,index)
+  block shift4(bits:u64,index:u64)
+    let amount:u32 = 16
+    let moved:u64 = u64.shr bits amount
+    jump done(moved,index)
+  block done(bits:u64,index:u64)
+    return bits
+end
+# All roots are the identity sequence 0..n-1: no allocated root vector.
+# AILTOK01 offset index, action 23. Rule 599/607 uses the module
+# tokenmeta/tokenorder rules through the native dispatch; region 0
+# read-only bytes, region 1 owned u32 output. Each token is
+# [event,length,source_offset,next_row_word_index]; the fourth word
+# is nonzero only at row starts. PUBLISH transfers that region.
+fn memorysequence(kind:u64,profile:u64) -> u64
+  block entry(kind:u64,profile:u64)
+    let zero:u64 = 0
+    let scalar:bool = u64.eq profile zero
+    branch scalar then scalarshape(kind) else buffercheck(kind,profile)
+  block buffercheck(kind:u64,profile:u64)
+    let one:u64 = 1
+    let buffer:bool = u64.eq profile one
+    branch buffer then buffershape(kind) else bytecheck(kind,profile)
+  block bytecheck(kind:u64,profile:u64)
+    let two:u64 = 2
+    let array:bool = u64.eq profile two
+    branch array then byteshape(kind) else spancheck(kind,profile)
+  block spancheck(kind:u64,profile:u64)
+    let three:u64 = 3
+    let span:bool = u64.eq profile three
+    branch span then spanshape(kind) else invalid()
+  block scalarshape(kind:u64)
+    let free:u64 = 4
+    let release:bool = u64.eq kind free
+    let zero:u64 = 0
+    let move:u64 = 20
+    branch release then done(zero) else scalarvalue(move)
+  block scalarvalue(word:u64)
+    return word
+  block buffershape(kind:u64)
+    let word:u64 = call buffersequence kind
+    return word
+  block byteshape(kind:u64)
+    let word:u64 = call bytesequence kind
+    return word
+  block spanshape(kind:u64)
+    let index:u64 = 5
+    let indexed:bool = u64.eq kind index
+    let word:u64 = 30868233063694
+    branch indexed then done(word) else byteshape(kind)
+  block done(word:u64)
+    return word
+  block invalid()
+    let word:u64 = 255
+    return word
+end
+
+fn packtags(left:u64,right:u64) -> u64
+  block entry(left:u64,right:u64)
+    let eight:u32 = 8
+    let high:u64 = u64.shl right eight
+    let pair:u64 = u64.or left high
+    return pair
+end
+
+fn rowkeyword(length:u64,word:u64) -> u64
+  block entry(length:u64,word:u64)
+    jump test0(length,word)
+  block test0(length:u64,word:u64)
+    let size:u64 = 9
+    let fits:bool = u64.eq length size
+    branch fits then word0(word) else test1(length,word)
+  block word0(word:u64)
+    let literal:u64 = 3328195753149229409
+    let match:bool = u64.eq word literal
+    branch match then yes0() else bad()
+  block yes0()
+    let result:u64 = 1
+    return result
+  block test1(length:u64,word:u64)
+    let size:u64 = 6
+    let fits:bool = u64.eq length size
+    branch fits then word1(word) else test2(length,word)
+  block word1(word:u64)
+    let literal:u64 = 111516500389741
+    let match:bool = u64.eq word literal
+    branch match then yes1() else bad()
+  block yes1()
+    let result:u64 = 2
+    return result
+  block test2(length:u64,word:u64)
+    let size:u64 = 7
+    let fits:bool = u64.eq length size
+    branch fits then word2(word) else test3(length,word)
+  block word2(word:u64)
+    let literal:u64 = 28548172593721968
+    let match:bool = u64.eq word literal
+    branch match then yes2() else bad()
+  block yes2()
+    let result:u64 = 3
+    return result
+  block test3(length:u64,word:u64)
+    let size:u64 = 4
+    let fits:bool = u64.eq length size
+    branch fits then word3(word) else test4(length,word)
+  block word3(word:u64)
+    let literal:u64 = 1701999984
+    let match:bool = u64.eq word literal
+    branch match then yes3() else bad()
+  block yes3()
+    let result:u64 = 4
+    return result
+  block test4(length:u64,word:u64)
+    let size:u64 = 3
+    let fits:bool = u64.eq length size
+    branch fits then word4(word) else test5(length,word)
+  block word4(word:u64)
+    let literal:u64 = 6581861
+    let match:bool = u64.eq word literal
+    branch match then yes4() else bad()
+  block yes4()
+    let result:u64 = 5
+    return result
+  block test5(length:u64,word:u64)
+    let size:u64 = 5
+    let fits:bool = u64.eq length size
+    branch fits then word5(word) else bad()
+  block word5(word:u64)
+    let literal:u64 = 461229747298
+    let match:bool = u64.eq word literal
+    branch match then yes5() else bad()
+  block yes5()
+    let result:u64 = 6
+    return result
+  block bad()
+    let zero:u64 = 0
+    return zero
+end
+
+fn sourceflags(a:u64,b:u64) -> u64
+  block entry(a:u64,b:u64)
+    let value:u64 = u64.or a b
+    return value
+end
+
+fn sourcekeyclass(first:u64,second:u64) -> u64
+  block entry(first:u64,second:u64)
+    let mask:u64 = 65535
+    let tail:u64 = u64.and second mask
+    jump source(first,second,tail)
+  block source(first:u64,second:u64,tail:u64)
+    let a:u64 = 2478496513184985890
+    let b:u64 = 8762
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq tail b
+    let match:bool = call logicaland x y
+    let kind:u64 = 1
+    branch match then done(kind) else callee(first,second,tail)
+  block callee(first:u64,second:u64,tail:u64)
+    let a:u64 = 2478498686286521122
+    let b:u64 = 8762
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq tail b
+    let match:bool = call logicaland x y
+    let kind:u64 = 2
+    branch match then done(kind) else literal(first,second,tail)
+  block literal(first:u64,second:u64,tail:u64)
+    let a:u64 = 7809649008907480098
+    let b:u64 = 14882
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq tail b
+    let match:bool = call logicaland x y
+    let kind:u64 = 3
+    branch match then done(kind) else heap(first,second,tail)
+  block heap(first:u64,second:u64,tail:u64)
+    let a:u64 = 7306916064555987746
+    let b:u64 = 2481590482847808034
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let match:bool = call logicaland x y
+    let kind:u64 = 4
+    branch match then done(kind) else miss()
+  block miss()
+    let z:u64 = 0
+    return z
+  block done(kind:u64)
+    return kind
+end
+
+fn sourceopclass(first:u64,mode:u64,second:u64) -> u64
+  block entry(first:u64,mode:u64,second:u64)
+    let a:u64 = 7882826768936886627
+    let b:u64 = 7959151
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let match:bool = call logicaland x y
+    branch match then callmode(mode) else constant(first,mode,second)
+  block callmode(mode:u64)
+    let three:u64 = 3
+    let borrowed:bool = u64.eq mode three
+    let a:u64 = 4
+    let b:u64 = 3
+    branch borrowed then callfour(a) else callthree(b)
+  block callfour(kind:u64)
+    return kind
+  block callthree(kind:u64)
+    return kind
+  block constant(first:u64,mode:u64,second:u64)
+    let a:u64 = 7022851746618568547
+    let b:u64 = 6649196
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let match:bool = call logicaland x y
+    branch match then constmode(mode) else allocation(first,mode,second)
+  block constmode(mode:u64)
+    let one:u64 = 1
+    let three:u64 = 3
+    let bytes:bool = u64.eq mode one
+    let borrowed:bool = u64.eq mode three
+    let match:bool = call logicalor bytes borrowed
+    let result:u64 = 5
+    branch match then done(result) else normal(mode)
+  block allocation(first:u64,mode:u64,second:u64)
+    let a:u64 = 8028911400341300589
+    let b:u64 = 99
+    let x:bool = u64.eq first a
+    let y:bool = u64.eq second b
+    let match:bool = call logicaland x y
+    branch match then allocmode(mode) else normal(mode)
+  block allocmode(mode:u64)
+    let two:u64 = 2
+    let array:bool = u64.eq mode two
+    let result:u64 = 6
+    branch array then done(result) else heapmode(mode)
+  block heapmode(mode:u64)
+    let three:u64 = 3
+    let borrowed:bool = u64.eq mode three
+    let result:u64 = 7
+    branch borrowed then done(result) else normal(mode)
+  block normal(mode:u64)
+    let three:u64 = 3
+    let borrowed:bool = u64.eq mode three
+    let a:u64 = 2
+    let b:u64 = 1
+    branch borrowed then normaltwo(a) else normalone(b)
+  block normaltwo(kind:u64)
+    return kind
+  block normalone(kind:u64)
+    return kind
+  block done(kind:u64)
+    return kind
+end
+
+fn sourcerow(first:u64,length:u64,second:u64) -> u64
+  block entry(first:u64,length:u64,second:u64)
+    jump row0(first,length,second)
+  block row0(first:u64,length:u64,second:u64)
+    let width:u64 = 7
+    let extent:bool = u64.le width length
+    let mask:u64 = 72057594037927935
+    let key:u64 = 9118715755130733
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 1
+    branch match then done(event) else row1(first,length,second)
+  block row1(first:u64,length:u64,second:u64)
+    let width:u64 = 13
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 8246760659437517172
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 1099511627775
+    let keyb:u64 = 138464491873
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 2
+    branch both then done(event) else row2(first,length,second)
+  block row2(first:u64,length:u64,second:u64)
+    let width:u64 = 12
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 7597138403421878644
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 4294967295
+    let keyb:u64 = 540876916
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 3
+    branch both then done(event) else row3(first,length,second)
+  block row3(first:u64,length:u64,second:u64)
+    let width:u64 = 12
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 7021238402048620916
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 4294967295
+    let keyb:u64 = 540876910
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 4
+    branch both then done(event) else row4(first,length,second)
+  block row4(first:u64,length:u64,second:u64)
+    let width:u64 = 11
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 7382915055424141684
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 16777215
+    let keyb:u64 = 2112800
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 5
+    branch both then done(event) else row5(first,length,second)
+  block row5(first:u64,length:u64,second:u64)
+    let width:u64 = 12
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 8029744551905229172
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 4294967295
+    let keyb:u64 = 540876908
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 6
+    branch both then done(event) else row6(first,length,second)
+  block row6(first:u64,length:u64,second:u64)
+    let width:u64 = 3
+    let extent:bool = u64.le width length
+    let mask:u64 = 16777215
+    let key:u64 = 2125414
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 7
+    branch match then done(event) else row7(first,length,second)
+  block row7(first:u64,length:u64,second:u64)
+    let width:u64 = 14
+    let extent:bool = u64.le width length
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 7954799962421685346
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let maskb:u64 = 281474976710655
+    let keyb:u64 = 35446909923956
+    let tail:u64 = u64.and second maskb
+    let sameb:bool = u64.eq tail keyb
+    let both:bool = call logicaland match sameb
+    let event:u64 = 8
+    branch both then done(event) else row8(first,length,second)
+  block row8(first:u64,length:u64,second:u64)
+    let width:u64 = 6
+    let extent:bool = u64.le width length
+    let mask:u64 = 281474976710655
+    let key:u64 = 35645601836130
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 9
+    branch match then done(event) else row9(first,length,second)
+  block row9(first:u64,length:u64,second:u64)
+    let width:u64 = 4
+    let extent:bool = u64.le width length
+    let mask:u64 = 4294967295
+    let key:u64 = 544499052
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 10
+    branch match then done(event) else row10(first,length,second)
+  block row10(first:u64,length:u64,second:u64)
+    let width:u64 = 5
+    let extent:bool = u64.le width length
+    let mask:u64 = 1099511627775
+    let key:u64 = 139325175146
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 11
+    branch match then done(event) else row11(first,length,second)
+  block row11(first:u64,length:u64,second:u64)
+    let width:u64 = 7
+    let extent:bool = u64.le width length
+    let mask:u64 = 72057594037927935
+    let key:u64 = 9121975517672034
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 12
+    branch match then done(event) else row12(first,length,second)
+  block row12(first:u64,length:u64,second:u64)
+    let width:u64 = 7
+    let extent:bool = u64.le width length
+    let mask:u64 = 72057594037927935
+    let key:u64 = 9128637130630514
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 13
+    branch match then done(event) else row13(first,length,second)
+  block row13(first:u64,length:u64,second:u64)
+    let width:u64 = 8
+    let extent:bool = u64.eq length width
+    let mask:u64 = 18446744073709551615
+    let key:u64 = 7738151096050544229
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 14
+    branch match then done(event) else row14(first,length,second)
+  block row14(first:u64,length:u64,second:u64)
+    let width:u64 = 3
+    let extent:bool = u64.eq length width
+    let mask:u64 = 16777215
+    let key:u64 = 6581861
+    let head:u64 = u64.and first mask
+    let same:bool = u64.eq head key
+    let match:bool = call logicaland extent same
+    let event:u64 = 15
+    branch match then done(event) else ordinary()
+  block done(event:u64)
+    return event
+  block ordinary()
+    let zero:u64 = 0
+    return zero
+end
+
+fn sourcetag(word:u64) -> u64
+  block entry(word:u64)
+    let mask:u64 = 4294967295
+    let low:u64 = u64.and word mask
+    jump ref(low,word)
+  block ref(low:u64,word:u64)
+    let key:u64 = 577135986
+    let match:bool = u64.eq low key
+    let value:u64 = 2
+    branch match then done(value) else num(low,word)
+  block num(low:u64,word:u64)
+    let key:u64 = 573847157
+    let match:bool = u64.eq low key
+    let value:u64 = 1
+    branch match then done(value) else boolean(low,word)
+  block boolean(low:u64,word:u64)
+    let key:u64 = 147848130402
+    let match:bool = u64.eq word key
+    let value:u64 = 7
+    branch match then done(value) else miss()
+  block miss()
+    let z:u64 = 0
+    return z
+  block done(value:u64)
+    return value
+end
+fn tokenplan(pc:u64) -> u64
+  block entry(pc:u64)
+    let limit:u64 = 56
+    let valid:bool = u64.lt pc limit
+    branch valid then select(pc) else invalid()
+  block invalid()
+    let word:u64 = 0
+    return word
+  block select(pc:u64)
+    let boundary:u64 = 28
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 14
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 7
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 3
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    let boundary:u64 = 1
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlllll(pc) else selectllllr(pc)
+  block selectlllll(pc:u64)
+    # PC 0: r0=0
+    let word:u64 = 1
+    return word
+  block selectllllr(pc:u64)
+    let boundary:u64 = 2
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllllrl(pc) else selectllllrr(pc)
+  block selectllllrl(pc:u64)
+    # PC 1: r3=0
+    let word:u64 = 769
+    return word
+  block selectllllrr(pc:u64)
+    # PC 2: r4=0
+    let word:u64 = 1025
+    return word
+  block selectlllr(pc:u64)
+    let boundary:u64 = 5
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlllrl(pc) else selectlllrr(pc)
+  block selectlllrl(pc:u64)
+    let boundary:u64 = 4
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlllrll(pc) else selectlllrlr(pc)
+  block selectlllrll(pc:u64)
+    # PC 3: r9=0
+    let word:u64 = 2305
+    return word
+  block selectlllrlr(pc:u64)
+    # PC 4: r10=0
+    let word:u64 = 2561
+    return word
+  block selectlllrr(pc:u64)
+    let boundary:u64 = 6
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlllrrl(pc) else selectlllrrr(pc)
+  block selectlllrrl(pc:u64)
+    # PC 5: r11=0
+    let word:u64 = 2817
+    return word
+  block selectlllrrr(pc:u64)
+    # PC 6: r15=0
+    let word:u64 = 3841
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 10
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    let boundary:u64 = 8
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrll(pc) else selectllrlr(pc)
+  block selectllrll(pc:u64)
+    # PC 7: invalid sentinel
+    let word:u64 = 18446744069414587905
+    return word
+  block selectllrlr(pc:u64)
+    let boundary:u64 = 9
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrlrl(pc) else selectllrlrr(pc)
+  block selectllrlrl(pc:u64)
+    # PC 8: zero count
+    let word:u64 = 236223205386
+    return word
+  block selectllrlrr(pc:u64)
+    # PC 9: count exceeds source
+    let word:u64 = 236223275020
+    return word
+  block selectllrr(pc:u64)
+    let boundary:u64 = 12
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrrl(pc) else selectllrrr(pc)
+  block selectllrrl(pc:u64)
+    let boundary:u64 = 11
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrrll(pc) else selectllrrlr(pc)
+  block selectllrrll(pc:u64)
+    # PC 10: source limit plus one
+    let word:u64 = 4503603922340865
+    return word
+  block selectllrrlr(pc:u64)
+    # PC 11: bounded source
+    let word:u64 = 55835369484
+    return word
+  block selectllrrr(pc:u64)
+    let boundary:u64 = 13
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrrrl(pc) else selectllrrrr(pc)
+  block selectllrrrl(pc:u64)
+    # PC 12: unbounded source
+    let word:u64 = 236223201293
+    return word
+  block selectllrrrr(pc:u64)
+    # PC 13: twice count
+    let word:u64 = 69891
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 21
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 17
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    let boundary:u64 = 15
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrlll(pc) else selectlrllr(pc)
+  block selectlrlll(pc:u64)
+    # PC 14: output words = four times count
+    let word:u64 = 69891
+    return word
+  block selectlrllr(pc:u64)
+    let boundary:u64 = 16
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrllrl(pc) else selectlrllrr(pc)
+  block selectlrllrl(pc:u64)
+    # PC 15: twice words
+    let word:u64 = 72707
+    return word
+  block selectlrllrr(pc:u64)
+    # PC 16: record bytes
+    let word:u64 = 838659
+    return word
+  block selectlrlr(pc:u64)
+    let boundary:u64 = 19
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrlrl(pc) else selectlrlrr(pc)
+  block selectlrlrl(pc:u64)
+    let boundary:u64 = 18
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrlrll(pc) else selectlrlrlr(pc)
+  block selectlrlrll(pc:u64)
+    # PC 17: input byte count
+    let word:u64 = 3345
+    return word
+  block selectlrlrlr(pc:u64)
+    # PC 18: exact input extent
+    let word:u64 = 236224102411
+    return word
+  block selectlrlrr(pc:u64)
+    let boundary:u64 = 20
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrlrrl(pc) else selectlrlrrr(pc)
+  block selectlrlrrl(pc:u64)
+    # PC 19: allocate persistent output
+    let word:u64 = 4294971408
+    return word
+  block selectlrlrrr(pc:u64)
+    # PC 20: read LE32 line
+    let word:u64 = 13587
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 24
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    let boundary:u64 = 22
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrll(pc) else selectlrrlr(pc)
+  block selectlrrll(pc:u64)
+    # PC 21: advance input
+    let word:u64 = 17179882255
+    return word
+  block selectlrrlr(pc:u64)
+    let boundary:u64 = 23
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrlrl(pc) else selectlrrlrr(pc)
+  block selectlrrlrl(pc:u64)
+    # PC 22: read LE32 event
+    let word:u64 = 13843
+    return word
+  block selectlrrlrr(pc:u64)
+    # PC 23: advance input
+    let word:u64 = 17179882255
+    return word
+  block selectlrrr(pc:u64)
+    let boundary:u64 = 26
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrrl(pc) else selectlrrrr(pc)
+  block selectlrrrl(pc:u64)
+    let boundary:u64 = 25
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrrll(pc) else selectlrrrlr(pc)
+  block selectlrrrll(pc:u64)
+    # PC 24: read LE32 offset
+    let word:u64 = 14099
+    return word
+  block selectlrrrlr(pc:u64)
+    # PC 25: advance input
+    let word:u64 = 17179882255
+    return word
+  block selectlrrrr(pc:u64)
+    let boundary:u64 = 27
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrrrl(pc) else selectlrrrrr(pc)
+  block selectlrrrrl(pc:u64)
+    # PC 26: read LE32 length
+    let word:u64 = 14355
+    return word
+  block selectlrrrrr(pc:u64)
+    # PC 27: advance input
+    let word:u64 = 17179882255
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 42
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 35
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 31
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    let boundary:u64 = 29
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrllll(pc) else selectrlllr(pc)
+  block selectrllll(pc:u64)
+    # PC 28: pack offset,length
+    let word:u64 = 103079771145
+    return word
+  block selectrlllr(pc:u64)
+    let boundary:u64 = 30
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlllrl(pc) else selectrlllrr(pc)
+  block selectrlllrl(pc:u64)
+    # PC 29: pack size,event
+    let word:u64 = 103079619849
+    return word
+  block selectrlllrr(pc:u64)
+    # PC 30: shared module tokenmeta; returns end or invalid
+    let word:u64 = 2572686314505
+    return word
+  block selectrllr(pc:u64)
+    let boundary:u64 = 33
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrllrl(pc) else selectrllrr(pc)
+  block selectrllrl(pc:u64)
+    let boundary:u64 = 32
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrllrll(pc) else selectrllrlr(pc)
+  block selectrllrll(pc:u64)
+    # PC 31: invalid event or interval
+    let word:u64 = 236224167946
+    return word
+  block selectrllrlr(pc:u64)
+    # PC 32: pack line,offset
+    let word:u64 = 103079697673
+    return word
+  block selectrllrr(pc:u64)
+    let boundary:u64 = 34
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrllrrl(pc) else selectrllrrr(pc)
+  block selectrllrrl(pc:u64)
+    # PC 33: pack previous line,end
+    let word:u64 = 103079909897
+    return word
+  block selectrllrrr(pc:u64)
+    # PC 34: shared module tokenorder
+    let word:u64 = 2607045860617
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 38
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    let boundary:u64 = 36
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrll(pc) else selectrlrlr(pc)
+  block selectrlrll(pc:u64)
+    # PC 35: invalid order
+    let word:u64 = 236223254538
+    return word
+  block selectrlrlr(pc:u64)
+    let boundary:u64 = 37
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrlrl(pc) else selectrlrlrr(pc)
+  block selectrlrlrl(pc:u64)
+    # PC 36: previous end = validated stop
+    let word:u64 = 51714
+    return word
+  block selectrlrlrr(pc:u64)
+    # PC 37: same line
+    let word:u64 = 188979171338
+    return word
+  block selectrlrr(pc:u64)
+    let boundary:u64 = 40
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrrl(pc) else selectrlrrr(pc)
+  block selectrlrrl(pc:u64)
+    let boundary:u64 = 39
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrrll(pc) else selectrlrrlr(pc)
+  block selectrlrrll(pc:u64)
+    # PC 38: first line
+    let word:u64 = 176093675530
+    return word
+  block selectrlrrlr(pc:u64)
+    # PC 39: previous row boundary slot
+    let word:u64 = 12884950031
+    return word
+  block selectrlrrr(pc:u64)
+    let boundary:u64 = 41
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrrrl(pc) else selectrlrrrr(pc)
+  block selectrlrrrl(pc:u64)
+    # PC 40: store exclusive next row word index
+    let word:u64 = 4295278600
+    return word
+  block selectrlrrrr(pc:u64)
+    # PC 41: save new row start
+    let word:u64 = 19202
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 49
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 45
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    let boundary:u64 = 43
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrlll(pc) else selectrrllr(pc)
+  block selectrrlll(pc:u64)
+    # PC 42: increment row count
+    let word:u64 = 4295032591
+    return word
+  block selectrrllr(pc:u64)
+    let boundary:u64 = 44
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrllrl(pc) else selectrrllrr(pc)
+  block selectrrllrl(pc:u64)
+    # PC 43: save line
+    let word:u64 = 22786
+    return word
+  block selectrrllrr(pc:u64)
+    # PC 44: store event
+    let word:u64 = 4295376904
+    return word
+  block selectrrlr(pc:u64)
+    let boundary:u64 = 47
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrlrl(pc) else selectrrlrr(pc)
+  block selectrrlrl(pc:u64)
+    let boundary:u64 = 46
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrlrll(pc) else selectrrlrlr(pc)
+  block selectrrlrll(pc:u64)
+    # PC 45: advance output
+    let word:u64 = 4294984719
+    return word
+  block selectrrlrlr(pc:u64)
+    # PC 46: store length
+    let word:u64 = 4295507976
+    return word
+  block selectrrlrr(pc:u64)
+    let boundary:u64 = 48
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrlrrl(pc) else selectrrlrrr(pc)
+  block selectrrlrrl(pc:u64)
+    # PC 47: advance output
+    let word:u64 = 4294984719
+    return word
+  block selectrrlrrr(pc:u64)
+    # PC 48: store offset
+    let word:u64 = 4295442440
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 52
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    let boundary:u64 = 50
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrll(pc) else selectrrrlr(pc)
+  block selectrrrll(pc:u64)
+    # PC 49: advance output
+    let word:u64 = 4294984719
+    return word
+  block selectrrrlr(pc:u64)
+    let boundary:u64 = 51
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrlrl(pc) else selectrrrlrr(pc)
+  block selectrrrlrl(pc:u64)
+    # PC 50: reserve row boundary word
+    let word:u64 = 4294984719
+    return word
+  block selectrrrlrr(pc:u64)
+    # PC 51: next record
+    let word:u64 = 85899427851
+    return word
+  block selectrrrr(pc:u64)
+    let boundary:u64 = 54
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrrl(pc) else selectrrrrr(pc)
+  block selectrrrrl(pc:u64)
+    let boundary:u64 = 53
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrrll(pc) else selectrrrrlr(pc)
+  block selectrrrrll(pc:u64)
+    # PC 52: last row boundary slot
+    let word:u64 = 12884950031
+    return word
+  block selectrrrrlr(pc:u64)
+    # PC 53: close final row
+    let word:u64 = 4295278600
+    return word
+  block selectrrrrr(pc:u64)
+    let boundary:u64 = 55
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrrrl(pc) else selectrrrrrr(pc)
+  block selectrrrrrl(pc:u64)
+    # PC 54: publish owner and return row count
+    let word:u64 = 4295028754
+    return word
+  block selectrrrrrr(pc:u64)
+    # PC 55: invalid framing; no publication
+    let word:u64 = 14
+    return word
+end
+
+fn walkall(pc:u64) -> u64
+  block entry(pc:u64)
+    let init:u64 = 19
+    let match:bool = u64.eq pc init
+    branch match then skip() else rootcheck(pc)
+  block skip()
+    # Jump to valid CSR continuation; implicit roots are in range.
+    let word:u64 = 111669149709
+    return word
+  block rootcheck(pc:u64)
+    let root:u64 = 53
+    let match:bool = u64.eq pc root
+    branch match then direct() else dynamic(pc)
+  block direct()
+    # node = root (MOV r10,r5).
+    let word:u64 = 23042
+    return word
+  block dynamic(pc:u64)
+    let word:u64 = call walkdynamic pc
+    return word
+end
+fn walkdynamic(pc:u64) -> u64
+  block entry(pc:u64)
+    let validpc:u64 = 26
+    let match:bool = u64.eq pc validpc
+    branch match then allocate() else pushcheck(pc)
+  block allocate()
+    let word:u64 = 476741369869
+    return word
+  block pushcheck(pc:u64)
+    let pushpc:u64 = 99
+    let match:bool = u64.eq pc pushpc
+    branch match then growth() else select(pc)
+  block growth()
+    let word:u64 = 493921239053
+    return word
+  block select(pc:u64)
+    let limit:u64 = 111
+    let original:bool = u64.lt pc limit
+    branch original then old(pc) else tail(pc)
+  block old(pc:u64)
+    let word:u64 = call walkplan pc
+    return word
+  block tail(pc:u64)
+    let word:u64 = call walkdynamicextra pc
+    return word
+end
+fn walkdynamicextra(pc:u64) -> u64
+  block entry(pc:u64)
+    let limit:u64 = 124
+    let valid:bool = u64.lt pc limit
+    branch valid then select(pc) else bad()
+  block select(pc:u64)
+    let boundary:u64 = 117
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 114
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 112
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    # PC 111: frame = n + 31
+    let word:u64 = 133143987727
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 113
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 112: frame = color word count
+    let word:u64 = 21474862597
+    return word
+  block selectllrr(pc:u64)
+    # PC 113: allocate zeroed packed colors
+    let word:u64 = 12884926480
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 115
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    # PC 114: enter original DFS
+    let word:u64 = 124554051597
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 116
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 115: frame = current stack capacity
+    let word:u64 = 17179870737
+    return word
+  block selectlrrr(pc:u64)
+    # PC 116: depth < capacity: no growth
+    let word:u64 = 523986419724
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 120
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 118
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    # PC 117: frame = depth * 2
+    let word:u64 = 280067
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 119
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 118: frame = frame + 1
+    let word:u64 = 4294993423
+    return word
+  block selectrlrr(pc:u64)
+    # PC 119: cap growth at n
+    let word:u64 = 519691067404
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 122
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 121
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 120: frame = n
+    let word:u64 = 1538
+    return word
+  block selectrrlr(pc:u64)
+    # PC 121: grow stack preserving live frames
+    let word:u64 = 17179893776
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 123
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 122: original push color transition
+    let word:u64 = 55851076873
+    return word
+  block selectrrrr(pc:u64)
+    # PC 123: resume original push
+    let word:u64 = 429496729613
+    return word
+  block bad()
+    let invalid:u64 = 0
+    return invalid
+end
+fn walkplan(pc:u64) -> u64
+  block entry(pc:u64)
+    let length:u64 = 111
+    let valid:bool = u64.lt pc length
+    branch valid then shard0(pc) else bad()
+  block shard0(pc:u64)
+    let endpc:u64 = 16
+    let match:bool = u64.lt pc endpc
+    branch match then run0(pc) else shard16(pc)
+  block run0(pc:u64)
+    let word:u64 = call walkplan0 pc
+    return word
+  block shard16(pc:u64)
+    let endpc:u64 = 32
+    let match:bool = u64.lt pc endpc
+    branch match then run16(pc) else shard32(pc)
+  block run16(pc:u64)
+    let word:u64 = call walkplan16 pc
+    return word
+  block shard32(pc:u64)
+    let endpc:u64 = 48
+    let match:bool = u64.lt pc endpc
+    branch match then run32(pc) else shard48(pc)
+  block run32(pc:u64)
+    let word:u64 = call walkplan32 pc
+    return word
+  block shard48(pc:u64)
+    let endpc:u64 = 64
+    let match:bool = u64.lt pc endpc
+    branch match then run48(pc) else shard64(pc)
+  block run48(pc:u64)
+    let word:u64 = call walkplan48 pc
+    return word
+  block shard64(pc:u64)
+    let endpc:u64 = 80
+    let match:bool = u64.lt pc endpc
+    branch match then run64(pc) else shard80(pc)
+  block run64(pc:u64)
+    let word:u64 = call walkplan64 pc
+    return word
+  block shard80(pc:u64)
+    let endpc:u64 = 96
+    let match:bool = u64.lt pc endpc
+    branch match then run80(pc) else shard96(pc)
+  block run80(pc:u64)
+    let word:u64 = call walkplan80 pc
+    return word
+  block shard96(pc:u64)
+    jump run96(pc)
+  block run96(pc:u64)
+    let word:u64 = call walkplan96 pc
+    return word
+  block bad()
+    let word:u64 = 0
+    return word
+end
+fn walkplan0(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 8
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 4
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 2
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 1
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 0 validate: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 1 : tmp = region0[k]
+    let word:u64 = 64775
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 3
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 2 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectllrr(pc:u64)
+    # PC 3 : tmp = region0[n]
+    let word:u64 = 3335
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 6
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 5
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 4 : JNE tmp,m -> invalid
+    let word:u64 = 115964235787
+    return word
+  block selectlrlr(pc:u64)
+    # PC 5 : index = 0
+    let word:u64 = 2049
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 7
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 6 offsetloop: JEQ index,n -> edgesinit
+    let word:u64 = 51539640330
+    return word
+  block selectlrrr(pc:u64)
+    # PC 7 : tmp = region0[index]
+    let word:u64 = 36103
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 12
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 10
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 9
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 8 : index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectrllr(pc:u64)
+    # PC 9 : aux = region0[index]
+    let word:u64 = 36359
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 11
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 10 : JLT aux,tmp -> invalid
+    let word:u64 = 115965026316
+    return word
+  block selectrlrr(pc:u64)
+    # PC 11 : jump offsetloop
+    let word:u64 = 25769803789
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 14
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 13
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 12 edgesinit: index = 0
+    let word:u64 = 2049
+    return word
+  block selectrrlr(pc:u64)
+    # PC 13 edgesloop: JEQ index,m -> rootsinit
+    let word:u64 = 81604476938
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 15
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 14 : tmp = region1[index]
+    let word:u64 = 4295003399
+    return word
+  block selectrrrr(pc:u64)
+    # PC 15 : JLT tmp,n -> edgenext
+    let word:u64 = 73014497292
+    return word
+end
+fn walkplan16(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 24
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 20
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 18
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 17
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 16 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlllr(pc:u64)
+    # PC 17 edgenext: index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 19
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 18 : jump edgesloop
+    let word:u64 = 55834574861
+    return word
+  block selectllrr(pc:u64)
+    # PC 19 rootsinit: index = 0
+    let word:u64 = 2049
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 22
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 21
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 20 rootsloop: JEQ index,count -> valid
+    let word:u64 = 111669313546
+    return word
+  block selectlrlr(pc:u64)
+    # PC 21 : tmp = region2[index]
+    let word:u64 = 8589970695
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 23
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 22 : JLT tmp,n -> rootnext
+    let word:u64 = 103079268364
+    return word
+  block selectlrrr(pc:u64)
+    # PC 23 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 28
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 26
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 25
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 24 rootnext: index = index + (1)
+    let word:u64 = 4295002127
+    return word
+  block selectrllr(pc:u64)
+    # PC 25 : jump rootsloop
+    let word:u64 = 85899345933
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 27
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 26 valid: return k
+    let word:u64 = 61454
+    return word
+  block selectrlrr(pc:u64)
+    # PC 27 invalid: tmp = -1
+    let word:u64 = 18446744069414587649
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 30
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 29
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 28 : return tmp
+    let word:u64 = 53262
+    return word
+  block selectrrlr(pc:u64)
+    # PC 29 traverse: seen = 0
+    let word:u64 = 769
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 31
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 30 : depth = 0
+    let word:u64 = 1025
+    return word
+  block selectrrrr(pc:u64)
+    # PC 31 : root = 0
+    let word:u64 = 1281
+    return word
+end
+fn walkplan32(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 40
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 36
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 34
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 33
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 32 loop: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 33 : JEQ depth,k -> idle
+    let word:u64 = 176094658570
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 35
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 34 : aux = depth + (-1)
+    let word:u64 = 18446744069414604303
+    return word
+  block selectllrr(pc:u64)
+    # PC 35 : frame = region4[aux]
+    let word:u64 = 17179928071
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 38
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 37
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 36 : parent = frame AND 4294967295
+    let word:u64 = 18446744069414610694
+    return word
+  block selectlrlr(pc:u64)
+    # PC 37 : index = frame SHR 32
+    let word:u64 = 137438980101
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 39
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 38 : tmp = parent + (1)
+    let word:u64 = 4294999311
+    return word
+  block selectlrrr(pc:u64)
+    # PC 39 : limit = region0[tmp]
+    let word:u64 = 55559
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 44
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 42
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 41
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 40 : jump request
+    let word:u64 = 184683593741
+    return word
+  block selectrllr(pc:u64)
+    # PC 41 idle: index = root
+    let word:u64 = 22530
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 43
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 42 : limit = count
+    let word:u64 = 10498
+    return word
+  block selectrlrr(pc:u64)
+    # PC 43 request: tmp = graph.main(3,depth,index,limit)
+    let word:u64 = 12894883081
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 46
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 45
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 44 : k = 5
+    let word:u64 = 21474840321
+    return word
+  block selectrrlr(pc:u64)
+    # PC 45 : JEQ tmp,k -> newroot
+    let word:u64 = 227634302986
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 47
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 46 : k = 6
+    let word:u64 = 25769807617
+    return word
+  block selectrrrr(pc:u64)
+    # PC 47 : JEQ tmp,k -> newedge
+    let word:u64 = 240519204874
+    return word
+end
+fn walkplan48(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 56
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 52
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 50
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 49
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 48 : k = 7
+    let word:u64 = 30064774913
+    return word
+  block selectlllr(pc:u64)
+    # PC 49 : JEQ tmp,k -> pop
+    let word:u64 = 270583975946
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 51
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 50 : k = 8
+    let word:u64 = 34359742209
+    return word
+  block selectllrr(pc:u64)
+    # PC 51 : JEQ tmp,k -> finish
+    let word:u64 = 343598419978
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 54
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 53
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 52 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlrlr(pc:u64)
+    # PC 53 newroot: node = region2[root]
+    let word:u64 = 8589957639
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 55
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 54 : root = root + (1)
+    let word:u64 = 4294989071
+    return word
+  block selectlrrr(pc:u64)
+    # PC 55 : jump visit
+    let word:u64 = 356482285581
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 60
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 58
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 57
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 56 newedge: node = region1[index]
+    let word:u64 = 4295002631
+    return word
+  block selectrllr(pc:u64)
+    # PC 57 : tmp = graph.main(15,frame,limit,n)
+    let word:u64 = 64425127177
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 59
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 58 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectrlrr(pc:u64)
+    # PC 59 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 62
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 61
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 60 : aux = depth + (-1)
+    let word:u64 = 18446744069414604303
+    return word
+  block selectrrlr(pc:u64)
+    # PC 61 : region4[aux] = tmp
+    let word:u64 = 17180778504
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 63
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 62 : jump visit
+    let word:u64 = 356482285581
+    return word
+  block selectrrrr(pc:u64)
+    # PC 63 pop: node = parent
+    let word:u64 = 31234
+    return word
+end
+fn walkplan64(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 72
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 68
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 66
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 65
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 64 : loc = graph.main(11,node,n,n)
+    let word:u64 = 47244684041
+    return word
+  block selectlllr(pc:u64)
+    # PC 65 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 67
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 66 : JEQ loc,k -> invalid
+    let word:u64 = 115965145098
+    return word
+  block selectllrr(pc:u64)
+    # PC 67 : aux = loc AND 4294967295
+    let word:u64 = 18446744069414632966
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 70
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 69
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 68 : loc = loc SHR 32
+    let word:u64 = 137439001349
+    return word
+  block selectlrlr(pc:u64)
+    # PC 69 : bits = region3[aux]
+    let word:u64 = 12884962311
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 71
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 70 : tmp = graph.main(12,bits,loc,n)
+    let word:u64 = 51540380937
+    return word
+  block selectlrrr(pc:u64)
+    # PC 71 : tmp = graph.main(1,tmp,n,seen)
+    let word:u64 = 4298169609
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 76
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 74
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 73
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 72 : k = 2
+    let word:u64 = 8589938433
+    return word
+  block selectrllr(pc:u64)
+    # PC 73 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 75
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 74 : tmp = graph.main(13,bits,loc,k)
+    let word:u64 = 55851076873
+    return word
+  block selectrlrr(pc:u64)
+    # PC 75 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 78
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 77
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 76 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectrrlr(pc:u64)
+    # PC 77 : region3[aux] = tmp
+    let word:u64 = 12885811208
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 79
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 78 : depth = depth + (-1)
+    let word:u64 = 18446744069414601743
+    return word
+  block selectrrrr(pc:u64)
+    # PC 79 : jump loop
+    let word:u64 = 137438953485
+    return word
+end
+fn walkplan80(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 88
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 84
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 82
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    let boundary:u64 = 81
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllll(pc) else selectlllr(pc)
+  block selectllll(pc:u64)
+    # PC 80 finish: k = 0
+    let word:u64 = 3841
+    return word
+  block selectlllr(pc:u64)
+    # PC 81 : tmp = graph.main(2,k,n,seen)
+    let word:u64 = 8593145097
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 83
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 82 : return tmp
+    let word:u64 = 53262
+    return word
+  block selectllrr(pc:u64)
+    # PC 83 visit: loc = graph.main(11,node,n,n)
+    let word:u64 = 47244684041
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 86
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 85
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 84 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectlrlr(pc:u64)
+    # PC 85 : JEQ loc,k -> invalid
+    let word:u64 = 115965145098
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 87
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 86 : aux = loc AND 4294967295
+    let word:u64 = 18446744069414632966
+    return word
+  block selectlrrr(pc:u64)
+    # PC 87 : loc = loc SHR 32
+    let word:u64 = 137439001349
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 92
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 90
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 89
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 88 : bits = region3[aux]
+    let word:u64 = 12884962311
+    return word
+  block selectrllr(pc:u64)
+    # PC 89 : tmp = graph.main(12,bits,loc,n)
+    let word:u64 = 51540380937
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 91
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 90 : tmp = graph.main(0,tmp,n,seen)
+    let word:u64 = 3202313
+    return word
+  block selectrlrr(pc:u64)
+    # PC 91 : k = 3
+    let word:u64 = 12884905729
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 94
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 93
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 92 : JEQ tmp,k -> cycle
+    let word:u64 = 472447438858
+    return word
+  block selectrrlr(pc:u64)
+    # PC 93 : k = 2
+    let word:u64 = 8589938433
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 95
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 94 : JEQ tmp,k -> loop
+    let word:u64 = 137439989770
+    return word
+  block selectrrrr(pc:u64)
+    # PC 95 : k = 1
+    let word:u64 = 4294971137
+    return word
+end
+fn walkplan96(pc:u64) -> u64
+  block entry(pc:u64)
+    jump select(pc)
+  block select(pc:u64)
+    let boundary:u64 = 103
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectl(pc) else selectr(pc)
+  block selectl(pc:u64)
+    let boundary:u64 = 99
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectll(pc) else selectlr(pc)
+  block selectll(pc:u64)
+    let boundary:u64 = 97
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlll(pc) else selectllr(pc)
+  block selectlll(pc:u64)
+    # PC 96 : JNE tmp,k -> invalid
+    let word:u64 = 115965153291
+    return word
+  block selectllr(pc:u64)
+    let boundary:u64 = 98
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectllrl(pc) else selectllrr(pc)
+  block selectllrl(pc:u64)
+    # PC 97 : JLT depth,n -> push
+    let word:u64 = 425201778700
+    return word
+  block selectllrr(pc:u64)
+    # PC 98 : jump invalid
+    let word:u64 = 115964117005
+    return word
+  block selectlr(pc:u64)
+    let boundary:u64 = 101
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrl(pc) else selectlrr(pc)
+  block selectlrl(pc:u64)
+    let boundary:u64 = 100
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrll(pc) else selectlrlr(pc)
+  block selectlrll(pc:u64)
+    # PC 99 push: tmp = graph.main(13,bits,loc,k)
+    let word:u64 = 55851076873
+    return word
+  block selectlrlr(pc:u64)
+    # PC 100 : k = -1
+    let word:u64 = 18446744069414588161
+    return word
+  block selectlrr(pc:u64)
+    let boundary:u64 = 102
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectlrrl(pc) else selectlrrr(pc)
+  block selectlrrl(pc:u64)
+    # PC 101 : JEQ tmp,k -> invalid
+    let word:u64 = 115965153290
+    return word
+  block selectlrrr(pc:u64)
+    # PC 102 : region3[aux] = tmp
+    let word:u64 = 12885811208
+    return word
+  block selectr(pc:u64)
+    let boundary:u64 = 107
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrl(pc) else selectrr(pc)
+  block selectrl(pc:u64)
+    let boundary:u64 = 105
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrll(pc) else selectrlr(pc)
+  block selectrll(pc:u64)
+    let boundary:u64 = 104
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlll(pc) else selectrllr(pc)
+  block selectrlll(pc:u64)
+    # PC 103 : tmp = region0[node]
+    let word:u64 = 44295
+    return word
+  block selectrllr(pc:u64)
+    # PC 104 : frame = graph.main(14,node,tmp,n)
+    let word:u64 = 60130436617
+    return word
+  block selectrlr(pc:u64)
+    let boundary:u64 = 106
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrlrl(pc) else selectrlrr(pc)
+  block selectrlrl(pc:u64)
+    # PC 105 : JEQ frame,k -> invalid
+    let word:u64 = 115965124618
+    return word
+  block selectrlrr(pc:u64)
+    # PC 106 : seen = seen + (1)
+    let word:u64 = 4294980367
+    return word
+  block selectrr(pc:u64)
+    let boundary:u64 = 109
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrl(pc) else selectrrr(pc)
+  block selectrrl(pc:u64)
+    let boundary:u64 = 108
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrll(pc) else selectrrlr(pc)
+  block selectrrll(pc:u64)
+    # PC 107 : region4[depth] = frame
+    let word:u64 = 17180278792
+    return word
+  block selectrrlr(pc:u64)
+    # PC 108 : depth = depth + (1)
+    let word:u64 = 4294984719
+    return word
+  block selectrrr(pc:u64)
+    let boundary:u64 = 110
+    let lower:bool = u64.lt pc boundary
+    branch lower then selectrrrl(pc) else selectrrrr(pc)
+  block selectrrrl(pc:u64)
+    # PC 109 : jump loop
+    let word:u64 = 137438953485
+    return word
+  block selectrrrr(pc:u64)
+    # PC 110 cycle: return tmp
+    let word:u64 = 53262
+    return word
+end

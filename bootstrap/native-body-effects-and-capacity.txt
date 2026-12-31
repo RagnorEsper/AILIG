@@ -1,0 +1,40 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Previous reader: 6e2feeb6caa8798eef3602d72b6b3a71239a8381cdac59aa143b6c02766aaa7c
+Body-only reader: 854adc4953e40fc6a0caf5d87a2796f7b0c2fbb50030264f9a89bca07fe35248
+Body + preflight: 778603b741cce4f00f0ea3cfd54473e34abb3827c963f6eab439e9ff7843179b
+Final capacity candidate: dad5cbf255abf9a7db4719fd16ba0c5405482bf25f2540da64a6175f5e1676d0
+
+PASS: body-only two clean reconstruction chains, all stages identical.
+PASS: final capacity stage1 and run1/stage2 identical, each six
+bootstrap modules accepted and a cycle rejected.
+PASS: both clean chains completed; all five readers, CIR, assembly,
+and component objects identical. audit_buffers --readers-only passed.
+PASS: 883 semantic schedule, 106 signature and 227 body-effect
+differential comparisons (1216 total) with previous reader.
+PASS: runtime: 1984 CSR mask oracles, 1..31 vertices; 1500 independent
+graph oracles, long chain, 1566 JSON index and 516 metadata cases.
+PASS: five native CLI modes for 5/31-function and 9/31-block
+programs; exact CIR and assembly equality with the Python control.
+Confirmed rejection of 32-function and 32-block programs.
+PASS: actual 31-function dependency chain assembled and executed.
+PASS: 175 native/167 portable token-layout allocation failures,
+66/65 owned and 59/58 borrowed output allocation failures.
+
+Actions 57/60/62: operation, body and flow cursor plans.
+Actions 65/67: CIR emission preflight inventory and name ordering.
+Native effect adapter remains responsible for bounded grants,
+explicit lookup/binding/call requests and persistent data publication.
+CIR output construction, provenance and freestanding lowering remain C.
+31 vertices is the fixed mask limit; dynamic bitsets with bounded
+allocation, ownership and provenance are required for larger graphs.
+Memory path temporary region compile-time bound: 128 MiB.
+No performance measurements; no autonomous-link or M10 closure claim.
+PASS: bounded arena test and raw token-only link (10 matching
+streams/statuses, zero imports); inventory and normative matrix,
+both generator freshness checks.
+Expected FAIL: autonomous host audit without scopes.c:
+ U layout_freestanding_source
+ U layout_process_cir
+ U layout_validate_tokens

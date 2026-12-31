@@ -1,0 +1,66 @@
+name: AILIG bootstrap
+on:
+  pull_request:
+    paths:
+      - 'bootstrap/**'
+      - 'tools/bootstrap/**'
+      - 'tools/novel/evaluate.py'
+      - 'ailig/backends/x86_64_scalar_0_1.py'
+      - 'ailig/g_bounded_parser_0_3.py'
+      - 'ailig/g_structured_parser_0_3.py'
+      - 'ailig/validator-rs/src/**'
+      - '.github/workflows/ailig-bootstrap.yml'
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - tools.bootstrap.test_lexeme tools.bootstrap.test_scan tools.bootstrap.test_value
+          - tools.bootstrap.test_declaration
+          - tools.bootstrap.test_signature
+          - tools.bootstrap.test_flow
+          - tools.bootstrap.test_graph
+          - tools.bootstrap.test_module
+          - tools.bootstrap.test_storage.StorageTests tools.bootstrap.test_scopes
+          - tools.bootstrap.test_storage.SourceTests.test_remaining
+          - tools.bootstrap.test_storage.SourceTests.test_graphplans
+          - tools.bootstrap.test_storage.SourceTests.test_layoutplans
+          - tools.bootstrap.test_storage.SourceTests.test_controlplans
+          - tools.bootstrap.test_storage.SourceTests.test_decodeplans
+          - tools.bootstrap.test_storage.SourceTests.test_lifecycleplans
+          - tools.bootstrap.test_storage.SourceTests.test_module
+          - tools.bootstrap.test_native.BufferTests tools.bootstrap.test_native.RecognizerTests
+          - tools.bootstrap.test_native.NativeTests
+          - tools.bootstrap.test_native.ReplayTests
+          - tools.bootstrap.test_native.CleanChainTests
+          - tools.bootstrap.test_body.BodyTests.test_functions tools.bootstrap.test_body.BodyTests.test_structure
+          - tools.bootstrap.test_body.BodyTests.test_locals
+          - tools.bootstrap.test_body.BodyTests.test_arithmetic
+          - tools.bootstrap.test_body.BodyTests.test_logic
+          - tools.bootstrap.test_body.BodyTests.test_bitwise
+          - tools.bootstrap.test_body.BodyTests.test_casts
+          - tools.bootstrap.test_body.BodyTests.test_calls
+    runs-on: ubuntu-24.04
+    # Keep independent reproduction and fault-injection jobs separately visible.
+    timeout-minutes: >-
+      ${{ (matrix.suite == 'tools.bootstrap.test_native.CleanChainTests' ||
+           matrix.suite == 'tools.bootstrap.test_native.ReplayTests' ||
+           startsWith(matrix.suite, 'tools.bootstrap.test_storage.SourceTests.')) && 300 ||
+          (startsWith(matrix.suite, 'tools.bootstrap.test_native') ||
+           startsWith(matrix.suite, 'tools.bootstrap.test_storage')) && 60 ||
+          (matrix.suite == 'tools.bootstrap.test_module' ||
+           matrix.suite == 'tools.bootstrap.test_body.BodyTests.test_calls') && 35 || 15 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - run: cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
+      - run: python -m unittest -v ${{ matrix.suite }}

@@ -1,0 +1,22 @@
+ailig 0.3
+module bootstrap.module
+profile pure
+fn empty() -> u64
+  block entry()
+    let result:u64 = 7
+    return result
+end
+export fn main(a:u64,b:u64,value:u64) -> u64
+  block entry(a:u64,b:u64,value:u64)
+    let sum:u64 = u64.add.wrapping a b
+    let param:u64 = u64.add.wrapping sum value
+    jump finish(param)
+  block finish(value:u64)
+    let more:u64 = call empty
+    let result:u64 = u64.add.wrapping more value
+    return result
+end
+fn plain(value:u64) -> u64
+  block entry(value:u64)
+    return value
+end

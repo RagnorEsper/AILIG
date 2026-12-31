@@ -1,0 +1,31 @@
+M10-B — fixed byte arrays and remaining C host dependencies, 2026-12-27
+Base c5d7455af34b47c4bd518c184c279612c002edaf
+M9 artifact 17181427249; verified inner package SHA256
+a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+All five native readers SHA256:
+90bec329a921cb7c46c309bdd2da3880016c4abf041943b0e33837c0c65ac426
+from_m9.sh: PASS, pinned inputs and two clean runs identical (15 helpers).
+word_read canonical bytes SHA256 b2ea930384e0c1620beb9f031beb8d12fb7fcd14fae64d9cdc2a814eb582f3f9
+word_read8 canonical bytes SHA256 cc94ff0c2bbdc4244b368a859c394db246058dfbea849cb0b5868c712450d5ca
+
+Five native reader check_reader_buffers suites: PASS.
+Source, CIR, source assembly and CIR assembly match hosted backend.
+Dynamic byte index, 256 byte patterns, unaligned address, protected
+page boundary and bounds/null/address overflow exercised. 29 terminal
+traps including 4 new traps; canonical valid byte store rejected by both
+implementations, no silent write. Invalid length/type rejected.
+Five BufferTests, test_json, test_arena, supported composition gate PASS.
+NativeTests.test_output_allocations passed on portable and native hosts
+(including both new helpers); expanded only test input capacity to 16 KiB.
+Pinned audit_buffers --readers-only: PASS; M9 emitter incomplete as expected.
+Full composition gate returns 1: borrowed_heap and byte_span valid hosted
+CIR, 0/5 modes accepted by native, both development backend rejects.
+The older canonical acyclic control rejects cycles; not silently relaxed.
+Link audit without scopes.c exits 1, exactly three undefined symbols:
+layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+No import was removed; two actual word readers migrated, C still handles
+dynamic allocation, variable-size traversal and short tails.
+Previous CI c5d7455: 11 successful workflows; bootstrap 13 successful jobs,
+test_calls cancelled at 15-minute job timeout (job 161281083628 logs).
+Increase only test_calls to 35 min, preserve all functional tests.
+No benchmarks, no independent third-party reproduction claim.

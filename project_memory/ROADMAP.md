@@ -1,8 +1,15 @@
-# AILIG · Roadmap de desenvolvimento pós-M9
+# Prioridades após M9
 
-**19/12/2026 · Diagnóstico 1A concluído no piloto Linux. Etapa 1B em andamento.**
+## Trabalho ativo
 
-Este plano detalha a execução do [roadmap M0–M11](../AILIG_RESEARCH_AND_ROADMAP.md) a partir do [PR #13](https://github.com/RagnorEsper/AILIG/pull/13). Mantém os critérios de aceite, a [matriz normativa](../ailig/spec/NORMATIVE_MATRIX_0_1.md) e os [requisitos de publicação](../ailig/spec/AILIG_DEVELOPER_PREVIEW_GATES.md). A numeração abaixo organiza o trabalho depois do M9. M10 e M11 continuam reservados à autonomia.
+1. Concluir a biblioteca M10-B e a migração da decodificação e emissão de módulos. Conferir o [estado das três importações](CURRENT_STATE.md).
+2. Completar frontend M10-C e backend M10-D. Preservar diagnósticos, limites e equivalência dos artefatos.
+3. Executar M10-E em Linux x86-64, com duas cadeias limpas, comparação dos estágios 2 e 3 e auditoria de dependências. Seguir os [critérios de aceite](../AILIG_RESEARCH_AND_ROADMAP.md#m10--compilador-em-ailig-e-bootstrap-reproduzível--em-desenvolvimento).
+4. Após M10, iniciar M10.1 e M11. Novos comparativos ficam para a fase final.
+
+## Trabalhos complementares
+
+As seções de medição e avaliação abaixo documentam protocolos e resultados. A numeração não define a ordem da migração.
 
 ## O que muda com os resultados
 
@@ -39,7 +46,7 @@ O [banco em memória](../docs/bank/README.md) passou por cinco versões com cons
 
 A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro etapas cumulativas sobre 131 entradas, com duas correções na segunda etapa, quatro incompatibilidades rejeitadas e três reversões. A autoria foi compartilhada entre tarefas e respostas. Manter a avaliação independente pendente e usar novos casos reservados.
 
-- Preservar as 100 mutações independentes como regressão. A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 alterações de lógica, 100 reversões recompiladas e 1.592 casos por implementação. As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 20 combinações incompatíveis e 11 reversões, com 926 casos por implementação. A próxima etapa é avaliar a decisão de pedir esclarecimentos diante de especificações incompletas.
+- Preservar as 100 mutações independentes como regressão. A [segunda sequência cumulativa](../docs/fused/README.md) passou em 100 alterações de lógica, 100 reversões recompiladas e 1.592 casos por implementação. As [migrações de interface](../docs/fused/README.md) cobrem 11 alterações, 20 combinações incompatíveis e 11 reversões, com 926 casos por implementação. O [controle de esclarecimentos](../docs/clarify/README.md) validou 308 decisões determinísticas e 328 casos por executor. O [piloto Codex](../docs/clarify_live/README.md) registrou 30/30 decisões corretas e 429.580 tokens, com 120 eventos de erro intermediários. A próxima comparação exige novos itens pareados entre linguagens e identificação do modelo.
 - Criar três escalas propostas de aproximadamente 1 mil, 10 mil e 50 mil linhas, em módulos com dependências reais. Registrar também operações, nós e módulos afetados. Evitar preenchimento por repetição artificial. Quando o perfil impedir uma escala, publicar o limite encontrado.
 - Evoluir as quatro famílias para um interpretador com variáveis e erros, compressão e descompressão de fluxos, banco com índices e transações e máquina virtual com saltos e pilha. Definir entradas, saídas, erros e oráculos comuns a AILIG, Python, Rust e C.
 - Cobrir mudanças locais, alterações de interface entre módulos, refatorações e diagnóstico de falhas. Incluir casos em que o modelo precisa descobrir o local da alteração e casos sem informação suficiente.
@@ -48,7 +55,7 @@ A [avaliação de manutenção](../docs/maintenance/README.md) validou quatro et
 
 ## 2. Reduzir custos sem perder correção
 
-### 2A · Executor e backend, após 1A
+### 2A · Executor e backend, após M10 e diagnóstico 1A
 
 | Se a medição apontar para… | Primeiro experimento | Controle obrigatório |
 |---|---|---|
@@ -93,7 +100,9 @@ O [avaliador existente](../tools/bench/trials.py) cobre 300 solicitações públ
 
 ## 5. Autonomia M10 e M11
 
-**M10.** Após a distribuição validada para Linux x86-64, portar o compilador para AILIG por componentes. Começar pelo parser e diagnósticos, avançar para tipos, CIR e geração de código. Exigir igualdade byte a byte dos estágios 2 e 3 em duas construções limpas e execução sem Python ou Rust instalados.
+**M10.** Concluir a migração por componentes em Linux x86-64. Exigir igualdade byte a byte dos estágios 2 e 3 em duas construções limpas e execução sem C, libc, Python ou Rust após a semente.
+
+**M10.1.** Após o M10, executar a otimização profunda com referência autônoma congelada e conformidade preservada.
 
 **M11.** Após M10, implementar montador ou emissão direta, ligação, pacotes offline, depuração e compilação cruzada em pelo menos duas arquiteturas. Reproduzir a cadeia em instalação limpa e listar dependências externas remanescentes.
 
@@ -109,4 +118,4 @@ O desenvolvimento e as validações intermediárias podem continuar. Sessões is
 
 ## Frente paralela AI Integration SDK
 
-[Plano SDK-0–SDK-7](../AILIG%20AI%20Integration%20SDK.md). Priorizar inventário, adaptador local somente leitura e validação real antes de MCP. Não alterar os gates M0–M11 nem o requisito de reprodução independente.
+[Plano SDK-0–SDK-7](../AILIG%20AI%20Integration%20SDK.md). SDK-0 a SDK-4 estão implementados em escopo experimental. SDK-5 permanece pendente. Preservar as autorizações do operador e os limites do [guia SDK](../docs/sdk/README.md).

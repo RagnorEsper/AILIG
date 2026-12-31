@@ -1,0 +1,92 @@
+2026-12-27 | Linux x86-64 | base 0ff7f98
+sh tools/bootstrap/audit_host.sh build/stage1/bootstrap.o link
+00000000000578c9 T ailig_cell32_read
+000000000005790c T ailig_cell32_write
+0000000000057830 T ailig_cell8_read
+0000000000057877 T ailig_cell8_write
+000000000005795a T ailig_cell_add
+00000000000577a0 T ailig_cell_read
+00000000000577e2 T ailig_cell_write
+0000000000004d0a T ailig_declaration_body
+0000000000013f54 T ailig_declaration_signature
+0000000000019980 T ailig_flow_main
+000000000001bcae T ailig_graph_main
+0000000000001c6c T ailig_lexeme_scan
+000000000003cd10 T ailig_module_main
+00000000000509b6 T ailig_module_shafeed
+00000000000515e4 T ailig_module_shapermute
+0000000000051788 T ailig_module_sharound
+00000000000518d9 T ailig_module_shaschedule
+00000000000576d4 T ailig_slot_read
+0000000000057731 T ailig_slot_write
+0000000000015324 T ailig_value_main
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens
+(.text+0x33e): undefined reference to `layout_freestanding_source'
+/usr/bin/ld: (.text+0x62f): undefined reference to `layout_validate_tokens'
+/usr/bin/ld: (.text+0x682): undefined reference to `layout_process_cir'
+/usr/bin/ld: (.text+0x6a6): undefined reference to `layout_process_cir'
+HOST_EXIT=1
+Host source object using native temp/freestanding/standalone:
+                 U ailig_bucket
+                 U ailig_cell32_read
+                 U ailig_cell32_write
+                 U ailig_cell8_read
+                 U ailig_cell8_write
+                 U ailig_cell_add
+                 U ailig_cell_read
+                 U ailig_cell_write
+                 U ailig_declaration_body
+                 U ailig_declaration_signature
+                 U ailig_flow_main
+                 U ailig_graph_main
+                 U ailig_memchr
+                 U ailig_memcmp
+                 U ailig_memcpy
+                 U ailig_memmove
+                 U ailig_module_main
+                 U ailig_module_shafeed
+                 U ailig_module_shapermute
+                 U ailig_module_sharound
+                 U ailig_module_shaschedule
+                 U ailig_slot_read
+                 U ailig_slot_write
+                 U ailig_strchr
+                 U ailig_strcmp
+                 U ailig_strlen
+                 U ailig_strncmp
+                 U ailig_strpbrk
+                 U ailig_strstr
+                 U ailig_temp_resize
+                 U ailig_value_main
+Full reader, linked with -static -nostdlib
+Undefined symbols: 0
+  Entry point address:               0x401a2a
+0000000000401a2a T _start
+000000000046e0d6 T ailig_cell_add
+0000000000412900 T layout_freestanding_source
+00000000004129b0 T layout_process_cir
+00000000004165f0 T layout_validate_tokens
+Previous bytes: 470616
+Current bytes: 474800
+compare_readers.py PREVIOUS CURRENT --legacy-add --cir-mutations
+90 valid comparisons passed
+1121 total comparisons passed
+640 deterministic malformed CIR differential cases passed
+32 re-signed semantic CIR rejections passed
+Composition gate (exit 1: two verified capability gaps):
+PASS: mixed source/CIR/assembly and re-signed negative
+borrowed_cfg: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+borrowed_cfg: native 0/5 modes accepted
+two_borrows: valid hosted CIR; development backend blocked: buffer lowering requires one memory block and two arguments or a buffer and two u64s
+two_borrows: native 0/5 modes accepted
+
+2026-12-27 | borrowed path expansion | base 8c12e16
+Reader SHA-256 48b5e457f0ffd3f7d514aac53aa5c1817e6d3edf9ecad36eef06086ff96373a3
+Ten generated memory helpers, including cell_copy. ELF size 495832 bytes.
+Unresolved after combining generated object and Linux entry:
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens
+Link without C fails as expected. Full linked reader: no undefined symbols.

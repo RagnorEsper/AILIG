@@ -74,7 +74,552 @@ def _stack_layout(blocks):
     return slots, frame_bytes
 
 
-def _memory_assembly(module, entry_symbol, *, terminal_traps):
+MEMORY_U64_BINARY = frozenset(("u64.add.wrapping", "u64.sub.wrapping", "u64.mul.wrapping", "u64.and", "u64.or", "u64.xor"))
+
+def _buffer_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+    """Straight-line memory 0.4. Keep pointer origins separate from scalar slots."""
+    u64 = memory_operations_0_4.U64
+    params = signature["parameters"]
+    scalar_type = signature["result"]
+    width = {"u64": 8, "u32": 4, "u8": 1}.get(scalar_type.get("name"))
+    if width is None or (width != 8 and (len(params) != 2 or
+            params[0].get("kind") != "reference" or params[0].get("target") != scalar_type)):
+        raise ValueError("unsupported borrowed scalar width")
+    if (len(params) not in (2, 3) or any(t != scalar_type for t in params[1:])
+            or (len(params) == 3 and (params[0]["kind"] != "reference"
+                or params[0]["target"]["kind"] != "array"))
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("buffer lowering requires one memory block and two arguments or a buffer and two u64s")
+    if not terminal_traps:
+        raise ValueError("buffer checks require terminal traps")
+    block = body["blocks"][0]
+    if block["terminator"]["kind"] != "return":
+        raise ValueError("expected a straight-line buffer return")
+    slots, frame = _stack_layout({block["name"]: block})
+    slots = slots[block["name"]]
+    if frame > 4096:
+        raise ValueError("buffer frame exceeds 4096 bytes")
+    lines = []
+    scalars, refs, owned = {}, {}, set()
+    trap = f"{symbol}_invalid_buffer"
+
+    def reference(node):
+        if node["kind"] != "reference" or node["access"] != "unique":
+            raise ValueError("expected unique reference")
+        target = node["target"]
+        if target == scalar_type:
+            return None
+        if (target["kind"] == "array" and target["element"] == u64
+                and 1 <= target["length"] <= 0x7fffffff):
+            return target["length"]
+        raise ValueError("expected u64 or fixed nonempty u64 array")
+
+    def scalar(port):
+        if types[port["type_sha256"]] != scalar_type:
+            raise ValueError("expected u64 scalar")
+        if "literal" in port:
+            lines.append(f'    movabsq ${port["literal"]:#x}, %rax')
+        elif port.get("source") in scalars:
+            lines.append(f'    movq {scalars[port["source"]]}, %rax')
+        else:
+            raise ValueError("unknown scalar")
+
+    def address(port):
+        name = port.get("source")
+        if name not in refs:
+            raise ValueError("unknown or expired buffer reference")
+        origin, length = refs[name]
+        lines.append(f"    movq {slots[name]}, %rcx")
+        return origin, length
+
+    for index, param in enumerate(block["parameters"]):
+        key = "param:" + param["name"]
+        reg = ARGUMENT_REGISTERS[index]
+        if params[index] == scalar_type:
+            scalars[key] = slots[key]
+        else:
+            if laboratory_startup:
+                raise ValueError("laboratory startup cannot supply a borrowed reference")
+            length = reference(params[index])
+            refs[key] = (key, length)
+            lines.extend((f"    testq {reg}, {reg}", f"    jz {trap}",
+                          f"    testq ${width-1}, {reg}", f"    jnz {trap}",
+                          f"    movabsq ${(length or 1)*width-1}, %rax",
+                          f"    addq {reg}, %rax", f"    jc {trap}"))
+            if width == 4:
+                lines.append("    movl %esi, %esi")
+            elif width == 1:
+                lines.append("    movzbl %sil, %esi")
+        lines.append(f"    movq {reg}, {slots[key]}")
+
+    for op in block["operations"]:
+        code = op["op"]
+        key = op["id"] + ":value"
+        slot = slots[key]
+        ports = {p["name"]: p for p in op["inputs"]}
+        if width != 8 and code not in ("ref.load", "ref.store"):
+            raise ValueError("narrow borrowed scalar supports only load and store")
+        if code == "mem.alloc":
+            length = reference(types[op["outputs"][0]["type_sha256"]])
+            values = ports["value"].get("literal")
+            if (op["storage"] != "stack" or op["representation"] != "native"
+                    or length is None or not isinstance(values, list) or len(values) != length):
+                raise ValueError("expected a literal stack array")
+            start = frame
+            frame += ((length + 1) // 2) * 16
+            if frame > 4096:
+                raise ValueError("buffer frame exceeds 4096 bytes")
+            for i, value in enumerate(values):
+                lines.extend((f"    movabsq ${value:#x}, %rax",
+                              f"    movq %rax, {start+8*i}(%rsp)"))
+            lines.extend((f"    leaq {start}(%rsp), %rax", f"    movq %rax, {slot}"))
+            refs[key] = (key, length)
+            owned.add(key)
+        elif code in MEMORY_U64_BINARY:
+            if width != 8 or any("source" not in ports[k] or ports[k]["source"] not in scalars
+                                 for k in ("left", "right")):
+                raise ValueError("buffer binary operation requires u64 scalar sources")
+            scalar(ports["left"])
+            lines.extend(rule.format(right=scalars[ports["right"]["source"]]) for rule in SCALAR_RULES[code])
+            lines.append(f"    movq %rax, {slot}")
+            scalars[key] = slot
+        elif code == "ref.index":
+            origin, length = address(ports["reference"])
+            if length is None:
+                raise ValueError("expected array reference")
+            scalar(ports["index"])
+            lines.extend((f"    cmpq ${length}, %rax", f"    jae {trap}",
+                          "    leaq (%rcx,%rax,8), %rax", f"    movq %rax, {slot}"))
+            refs[key] = (origin, None)
+        elif code in ("ref.load", "ref.store"):
+            _, length = address(ports["reference"])
+            if length is not None:
+                raise ValueError("index the array before scalar access")
+            if code == "ref.store":
+                scalar(ports["value"])
+                lines.append({8: "    movq %rax, (%rcx)", 4: "    movl %eax, (%rcx)",
+                              1: "    movb %al, (%rcx)"}[width])
+            else:
+                lines.extend(({8: "    movq (%rcx), %rax", 4: "    movl (%rcx), %eax",
+                               1: "    movzbq (%rcx), %rax"}[width], f"    movq %rax, {slot}"))
+                scalars[key] = slot
+        elif code == "mem.free":
+            root = ports["value"].get("source")
+            if root not in owned:
+                raise ValueError("cannot free a borrowed or expired buffer")
+            owned.remove(root)
+            refs = {k: v for k, v in refs.items() if v[0] != root}
+        else:
+            raise ValueError(f"unsupported buffer operation: {code}")
+    if owned:
+        raise ValueError("unreleased local buffer")
+    scalar(block["terminator"]["value"])
+    prefix = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function",
+              f"{symbol}:", f"    subq ${frame}, %rsp"]
+    suffix = [f"    addq ${frame}, %rsp", "    ret", f"{trap}:", "    ud2",
+              f".size {symbol},.-{symbol}", '.section .note.GNU-stack,"",@progbits']
+    return ("\n".join(prefix + lines + suffix) + "\n").encode("ascii")
+
+
+def _borrowed_module_provenance(bodies, signatures, types, entry):
+    """Prove reference-result roots bottom-up. Block input loans are distinct
+    per path; local masks detect aliases and entry masks summarize across joins."""
+    u64 = memory_operations_0_4.U64
+    ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
+    calls = {name: {op["callee"] for b in body["blocks"] for op in b["operations"]
+                    if op["op"] == "call.memory"} for name, body in bodies.items()}
+    returns = {}
+    heap_frees = {}
+    for name in order(calls, "$.bodies", "borrowed calls"):
+        sig = signatures[name]
+        if (sig["effects"] != ["memory"] or sig["parameters"] not in
+                ([ref, u64], [ref, ref], [ref, ref, u64]) or sig["result"] not in (ref, u64)
+                or (name == entry and sig["result"] != u64)):
+            raise ValueError("unsupported borrowed callee signature")
+        body = bodies[name]
+        table = {b["name"]: b for b in body["blocks"]}
+        edges = {b["name"]: [b["terminator"][k] for k in ("target", "true_target", "false_target")
+                             if k in b["terminator"]] for b in body["blocks"]}
+        start = body["entry_block"]
+        incoming = {key: {} for key in table}
+        incoming[start] = {"param:"+p["name"]: {i} for i,p in enumerate(table[start]["parameters"])
+                           if types[p["type_sha256"]] == ref}
+        allocations = {(b["name"], op["id"]): i+3 for i, (b,op) in enumerate(
+            (b,op) for b in body["blocks"] for op in b["operations"] if op["op"] == "mem.alloc")}
+        if len(allocations) > 5:
+            raise ValueError("borrowed path allocation capacity")
+        heap = any(op["op"] == "mem.alloc" and op["storage"] == "heap"
+                   for b in body["blocks"] for op in b["operations"])
+        if heap and (len(bodies) != 1 or name != entry or sig["parameters"] != [ref, u64]
+                     or sig["result"] != u64):
+            raise ValueError("heap ABI v1 requires one exported (ref,u64) function")
+        heap_frees[name] = {}
+        states = {start: (set(), {})}
+        result_roots = set()
+        for key in reversed(order(edges, "$.blocks", "borrowed provenance")):
+            block = table[key]
+            local = {"param:"+p["name"]: {i} for i,p in enumerate(block["parameters"])
+                     if types[p["type_sha256"]] == ref}
+            roots = {p: incoming[key].get(p,set()).copy() for p in local}
+            live, owners = states[key]
+            live = live.copy()
+            owners = owners.copy()
+            def check(src):
+                if src not in roots or not roots[src] or not roots[src].issubset({0, 1} | live):
+                    raise ValueError("borrowed reference lacks a live origin")
+            for src in roots:
+                check(src)
+            for op in block["operations"]:
+                code = op["op"]
+                result = op["id"]+":value"
+                ports = {p["name"]: p for p in op["inputs"]}
+                if code == "mem.alloc":
+                    expected = ("heap", "local", "native", "heap") if heap else (
+                        "stack", "local", "native", None)
+                    if (op["storage"], op["region"], op["representation"], op["capability"]) != expected:
+                        raise ValueError("owned storage requires uniform local native storage and explicit heap capability")
+                    identity = allocations[key, op["id"]]
+                    local[result] = {identity}
+                    roots[result] = {identity}
+                    owners[result] = identity
+                    live.add(identity)
+                elif code == "mem.free":
+                    src = ports["value"].get("source")
+                    check(src)
+                    if src not in owners or roots[src] != {owners[src]} or owners[src] not in live:
+                        raise ValueError("free requires a live owned reference")
+                    if heap:
+                        heap_frees[name][key,op["id"]] = owners[src]-3
+                    live.remove(owners[src])
+                elif code in ("ref.load", "ref.store"):
+                    check(ports["reference"].get("source"))
+                if code != "call.memory":
+                    continue
+                callee = op["callee"]
+                params = signatures[callee]["parameters"]
+                if op["ownership"] != "borrow":
+                    raise ValueError("borrowed path requires a borrow call")
+                actual = {i:p.get("source") for i,p in enumerate(op["inputs"]) if params[i] == ref}
+                seen = set()
+                for arg in actual.values():
+                    check(arg)
+                    if arg not in local or seen.intersection(local[arg]):
+                        raise ValueError("borrowed call aliases unique references")
+                    seen.update(local[arg])
+                if signatures[callee]["result"] == ref:
+                    origin = returns[callee]
+                    result = op["id"]+":value"
+                    if not origin or not origin.issubset(actual):
+                        raise ValueError("borrowed call result lacks a valid argument origin")
+                    local[result] = set().union(*(local[actual[i]] for i in origin))
+                    roots[result] = set().union(*(roots[actual[i]] for i in origin))
+            term = block["terminator"]
+            if term["kind"] == "return":
+                if live:
+                    raise ValueError("owned reference leaks at return")
+                if sig["result"] == ref:
+                    src = term["value"].get("source")
+                    check(src)
+                    result_roots.update(roots[src])
+            targets = ([(term["target"],term["arguments"])] if term["kind"] == "jump" else
+                       [(term["true_target"],term["true_arguments"]),
+                        (term["false_target"],term["false_arguments"])] if term["kind"] == "branch" else [])
+            for target, args in targets:
+                seen = set()
+                carried = {}
+                for port, param in zip(args,table[target]["parameters"],strict=True):
+                    if types[param["type_sha256"]] != ref:
+                        continue
+                    src = port.get("source")
+                    check(src)
+                    if src not in local or seen.intersection(local[src]):
+                        raise ValueError("borrowed edge aliases unique references")
+                    seen.update(local[src])
+                    dest = "param:"+param["name"]
+                    if src in owners:
+                        carried[dest] = owners[src]
+                    incoming[target].setdefault(dest,set()).update(roots[src])
+                if set(carried.values()) != live:
+                    raise ValueError("owned reference lost on edge")
+                state = (live.copy(), carried)
+                if target in states and states[target] != state:
+                    raise ValueError("incompatible ownership at join")
+                states[target] = state
+        if sig["result"] == ref and not result_roots:
+            raise ValueError("reference return missing origin")
+        returns[name] = result_roots
+    return heap_frees
+
+
+def _borrowed_path_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup, *, signatures=None, symbols=None, exported=True, stack_note=True, heap_frees=None):
+    """Bounded DAG of scalar loans; disjoint slots make edge moves parallel-safe."""
+    u64 = memory_operations_0_4.U64
+    ref = {"kind": "reference", "access": "unique", "region": "local", "target": u64}
+    boolean = {"kind": "primitive", "name": "bool"}
+    blocks = body["blocks"]
+    if (not terminal_traps or laboratory_startup or not blocks
+            or body["entry_block"] != "entry" or blocks[0]["name"] != "entry"
+            or [b["name"] for b in blocks] != sorted(b["name"] for b in blocks)
+            or signature["effects"] != ["memory"] or signature["result"] not in (u64, ref)
+            or signature["parameters"] not in ([ref, u64], [ref, ref], [ref, ref, u64])
+            or (exported and signature["result"] != u64)):
+        raise ValueError("borrowed path requires an ordered scalar loan DAG")
+    if any(len(b["parameters"]) not in (2, 3) or len(b["operations"]) > 258-len(b["parameters"]) for b in blocks):
+        raise ValueError("borrowed path capacity")
+    if any(types[p["type_sha256"]] not in (u64, ref, boolean) for b in blocks for p in b["parameters"]):
+        raise ValueError("borrowed path requires scalar or unique u64 reference ports")
+    slots, _ = _stack_layout({b["name"]: b for b in blocks})
+    count = sum(len(b["parameters"]) + len(b["operations"]) for b in blocks)
+    storage = {(b["name"],op["id"]): f"{8*(count+i)}(%rsp)" for i,(b,op) in enumerate(
+        (b,op) for b in blocks for op in b["operations"] if op["op"] == "mem.alloc")}
+    heap = heap_frees is not None
+    count += len(storage)
+    grant = count*8
+    if heap:
+        symbol += "_heap_v1"
+        count += 3
+    frame = (8*count+7)//16*16+8
+    if frame > 4096 or count > 510 or len(storage) > 5:
+        raise ValueError("borrowed path frame capacity")
+    trap = f"{symbol}_invalid_buffer"
+    lines = [".text"]
+    if exported:
+        lines.extend((f".globl {symbol}", f".hidden {symbol}"))
+    lines.extend((f".type {symbol},@function", f"{symbol}:", f"    subq ${frame}, %rsp"))
+    for index, node in enumerate(signature["parameters"]):
+        if node == ref:
+            reg = ARGUMENT_REGISTERS[index]
+            lines.extend((f"    testq {reg}, {reg}", f"    jz {trap}",
+                          f"    testq $7, {reg}", f"    jnz {trap}",
+                          "    movabsq $7, %rax", f"    addq {reg}, %rax", f"    jc {trap}"))
+    if signature["parameters"][1] == ref:
+        lines.extend(("    cmpq %rdi, %rsi", f"    je {trap}"))
+    for index, param in enumerate(blocks[0]["parameters"]):
+        lines.append(f'    movq {ARGUMENT_REGISTERS[index]}, {slots["entry"]["param:"+param["name"]]}')
+    if heap:
+        lines.extend(("    testq %rcx, %rcx", f"    jz {trap}",
+                      "    testq %r8, %r8", f"    jz {trap}",
+                      f"    movq %rdx, {grant}(%rsp)",
+                      f"    movq %rcx, {grant+8}(%rsp)",
+                      f"    movq %r8, {grant+16}(%rsp)"))
+        lines.extend(f"    movq $0, {cell}" for cell in storage.values())
+    indices = {b["name"]: i for i,b in enumerate(blocks)}
+    for j, block in enumerate(blocks):
+        loc = slots[block["name"]]
+        available = {"param:"+p["name"]: types[p["type_sha256"]] for p in block["parameters"]}
+        lines.append(f"{symbol}_block{j}:")
+        def get(port, expected):
+            name = port.get("source")
+            if available.get(name) != expected:
+                raise ValueError("borrowed path operand unavailable or mistyped")
+            return loc[name]
+        for op in block["operations"]:
+            key = op["id"]+":value"
+            ports = {p["name"]: p for p in op["inputs"]}
+            if op["op"] == "call.memory":
+                callee = op["callee"]
+                if (signatures is None or callee not in signatures or op["ownership"] != "borrow"):
+                    raise ValueError("borrowed path requires a declared borrow call")
+                target = signatures[callee]
+                if (target["effects"] != ["memory"] or target["result"] not in (u64, ref)
+                        or target["parameters"] not in ([ref, u64], [ref, ref], [ref, ref, u64])):
+                    raise ValueError("unsupported borrowed callee signature")
+                left = get(ports["arg0000"], ref)
+                right = get(ports["arg0001"], target["parameters"][1])
+                if target["parameters"][1] == ref and left == right:
+                    raise ValueError("borrowed call duplicates unique reference")
+                lines.extend((f"    movq {left}, %rdi", f"    movq {right}, %rsi"))
+                if len(target["parameters"]) == 3:
+                    lines.append(f'    movq {get(ports["arg0002"],u64)}, %rdx')
+                lines.extend((f"    call {symbols[callee]}", f"    movq %rax, {loc[key]}"))
+                available[key] = target["result"]
+            elif op["op"] == "const.value":
+                port = ports["literal"]
+                if types[port["type_sha256"]] != u64 or "literal" not in port:
+                    raise ValueError("borrowed path constant requires u64 literal")
+                lines.extend((f'    movabsq ${port["literal"]:#x}, %rax', f"    movq %rax, {loc[key]}"))
+                available[key] = u64
+            elif op["op"] in MEMORY_U64_BINARY or op["op"] in ("u64.eq", "u64.lt", "u64.le", "u64.gt", "u64.ge"):
+                left, right = get(ports["left"],u64), get(ports["right"],u64)
+                lines.append(f"    movq {left}, %rax")
+                lines.extend(SCALAR_RULES[op["op"]][i].format(right=right, overflow=trap)
+                             for i in range(len(SCALAR_RULES[op["op"]])))
+                lines.append(f"    movq %rax, {loc[key]}")
+                available[key] = u64 if op["op"] in MEMORY_U64_BINARY else boolean
+            elif op["op"] == "mem.alloc":
+                cell = storage[block["name"], op["id"]]
+                initial = get(ports["value"],u64)
+                if heap:
+                    lines.extend((f"    movq {grant}(%rsp), %rdi",
+                                  "    movq $8, %rsi", "    movq $8, %rdx",
+                                  f"    call *{grant+8}(%rsp)",
+                                  "    testq %rax, %rax", f"    jz {trap}",
+                                  "    testq $7, %rax", f"    jnz {trap}",
+                                  "    cmpq 0(%rsp), %rax", f"    je {trap}"))
+                    for previous in storage.values():
+                        lines.extend((f"    cmpq {previous}, %rax", f"    je {trap}"))
+                    lines.extend((f"    movq %rax, {cell}", f"    movq %rax, {loc[key]}",
+                                  f"    movq {initial}, %rcx", "    movq %rcx, (%rax)"))
+                else:
+                    lines.extend((f"    movq {initial}, %rax", f"    movq %rax, {cell}",
+                                  f"    leaq {cell}, %rax", f"    movq %rax, {loc[key]}"))
+                available[key] = ref
+            elif op["op"] == "mem.free":
+                pointer = get(ports["value"], ref)
+                if heap:
+                    cell = list(storage.values())[heap_frees[block["name"],op["id"]]]
+                    lines.extend((f"    movq {grant}(%rsp), %rdi", f"    movq {pointer}, %rsi",
+                                  "    movq $8, %rdx", "    movq $8, %rcx",
+                                  f"    call *{grant+16}(%rsp)", "    testq %rax, %rax",
+                                  f"    jnz {trap}", f"    movq $0, {cell}"))
+            elif op["op"] in ("ref.load", "ref.store"):
+                lines.append(f'    movq {get(ports["reference"],ref)}, %rcx')
+                if op["op"] == "ref.load":
+                    lines.extend(("    movq (%rcx), %rax", f"    movq %rax, {loc[key]}"))
+                    available[key] = u64
+                else:
+                    lines.extend((f'    movq {get(ports["value"],u64)}, %rax', "    movq %rax, (%rcx)"))
+            else:
+                raise ValueError("unsupported borrowed path operation")
+        term = block["terminator"]
+        def edge(target_name, arguments):
+            if target_name not in indices:
+                raise ValueError("unknown borrowed target")
+            target = blocks[indices[target_name]]
+            seen = set()
+            for port, param in zip(arguments, target["parameters"], strict=True):
+                expected = types[param["type_sha256"]]
+                src = get(port, expected)
+                if expected == ref:
+                    if src in seen:
+                        raise ValueError("borrowed path duplicates unique reference")
+                    seen.add(src)
+                dest = slots[target["name"]]["param:"+param["name"]]
+                lines.extend((f"    movq {src}, %rax", f"    movq %rax, {dest}"))
+            lines.append(f"    jmp {symbol}_block{indices[target_name]}")
+        if term["kind"] == "jump":
+            edge(term["target"], term["arguments"])
+        elif term["kind"] == "branch":
+            lines.extend((f'    cmpq $0, {get(term["condition"],boolean)}',
+                          f"    je {symbol}_block{j}_false"))
+            edge(term["true_target"], term["true_arguments"])
+            lines.append(f"{symbol}_block{j}_false:")
+            edge(term["false_target"], term["false_arguments"])
+        elif term["kind"] == "return":
+            lines.extend((f'    movq {get(term["value"],signature["result"])}, %rax', f"    addq ${frame}, %rsp", "    ret"))
+        else:
+            raise ValueError("unsupported borrowed terminator")
+    lines.extend((f"{trap}:", "    ud2", f".size {symbol},.-{symbol}"))
+    if stack_note:
+        lines.append('.section .note.GNU-stack,"",@progbits')
+    return ("\n".join(lines)+"\n").encode("ascii")
+
+
+def _byte_array_assembly(body, signature, types, symbol, terminal_traps, laboratory_startup):
+    """Fixed byte arrays and explicit-length byte slices; no escaping loans."""
+    u64 = memory_operations_0_4.U64
+    byte = {"kind": "primitive", "name": "u8"}
+    buffer = signature["parameters"][0]
+    span = buffer["kind"] == "slice"
+    length = 0 if span else buffer["target"]["length"]
+    ref = {"kind": "reference", "region": "local", "access": "unique", "target": byte}
+    arity = len(signature["parameters"])
+    expected = {"kind": "slice", "element": byte} if span else {
+        **ref, "target": {"kind": "array", "element": byte, "length": length}}
+    if (not terminal_traps or laboratory_startup or (not span and not 1 <= length <= 0x7fffffff)
+            or buffer != expected or arity not in ((2, 3) if span else (2,))
+            or signature["parameters"] != [buffer] + [u64]*(arity-1) or signature["result"] != u64
+            or signature["effects"] != ["memory"] or len(body["blocks"]) != 1):
+        raise ValueError("unsupported native byte ABI")
+    block = body["blocks"][0]
+    if (block["name"] != "entry" or block["terminator"]["kind"] != "return"
+            or not 1 <= len(block["operations"]) <= 258-arity):
+        raise ValueError("byte array requires straight-line entry")
+    slots, frame = _stack_layout({"entry": block})
+    slots = slots["entry"]
+    trap = f"{symbol}_invalid_buffer"
+    extent = 8*(arity+len(block["operations"]))
+    if span:
+        frame = (extent+8+7)//16*16+8
+    lines = [".text", f".globl {symbol}", f".hidden {symbol}", f".type {symbol},@function", f"{symbol}:",
+             f"    subq ${frame}, %rsp"]
+    if span:
+        ready = f"{symbol}_span_ready"
+        lines.extend(("    testq %rsi, %rsi", f"    jz {ready}",
+                      "    testq %rdi, %rdi", f"    jz {trap}",
+                      "    movq %rsi, %rax", "    decq %rax",
+                      "    addq %rdi, %rax", f"    jc {trap}", f"{ready}:",
+                      "    movq %rdi, 0(%rsp)", "    movq %rdx, 8(%rsp)",
+                      f"    movq %rsi, {extent}(%rsp)"))
+        if arity == 3:
+            lines.append("    movq %rcx, 16(%rsp)")
+    else:
+        lines.extend(("    testq %rdi, %rdi", f"    jz {trap}",
+                      "    testq $0, %rdi", f"    jnz {trap}", f"    movabsq ${length-1}, %rax",
+                      "    addq %rdi, %rax", f"    jc {trap}",
+                      "    movq %rdi, 0(%rsp)", "    movq %rsi, 8(%rsp)"))
+    if any(op["op"] == "ref.store" for op in block["operations"]) and (
+            not span or sum(op["op"] == "slice.index" for op in block["operations"]) != 1):
+        raise ValueError("byte write requires a single derived loan")
+    available = {"param:"+param["name"]: types[param["type_sha256"]] for param in block["parameters"]}
+    def get(port, expected):
+        src = port.get("source")
+        if src not in available or available[src] != expected:
+            raise ValueError("byte array requires typed SSA operands")
+        return slots[src]
+    for op in block["operations"]:
+        code = op["op"]
+        result = op["id"]+":value"
+        ports = {p["name"]: p for p in op["inputs"]}
+        if code == "const.value" and types[ports["literal"]["type_sha256"]] == u64:
+            lines.append(f'    movabsq ${ports["literal"]["literal"]:#x}, %rax')
+            tag = u64
+        elif code == ("slice.index" if span else "ref.index"):
+            base = ports["slice" if span else "reference"]
+            bound = f"{extent}(%rsp)" if span else f"${length}"
+            lines.extend((f'    movq {get(base,buffer)}, %rcx',
+                          f'    movq {get(ports["index"],u64)}, %rax',
+                          f"    cmpq {bound}, %rax", f"    jae {trap}", "    leaq (%rcx,%rax), %rax"))
+            tag = ref
+        elif span and code == "slice.length":
+            get(ports["slice"],buffer)
+            lines.append(f"    movq {extent}(%rsp), %rax")
+            tag = u64
+        elif span and code == "ref.store":
+            lines.extend((f'    movq {get(ports["reference"],ref)}, %rcx',
+                          f'    movq {get(ports["value"],byte)}, %rax', "    movb %al, (%rcx)"))
+            continue
+        elif span and code == "u64.to-u8.wrapping":
+            lines.extend((f'    movq {get(ports["value"],u64)}, %rax', "    movzbq %al, %rax"))
+            tag = byte
+        elif code == "ref.load":
+            lines.extend((f'    movq {get(ports["reference"],ref)}, %rcx', "    movzbq (%rcx), %rax"))
+            tag = byte
+        elif code == "u8.to-u64.wrapping":
+            lines.append(f'    movq {get(ports["value"],byte)}, %rax')
+            tag = u64
+        elif code in MEMORY_U64_BINARY:
+            lines.append(f'    movq {get(ports["left"],u64)}, %rax')
+            lines.extend(rule.format(right=get(ports["right"],u64)) for rule in SCALAR_RULES[code])
+            tag = u64
+        else:
+            raise ValueError("unsupported byte array operation")
+        lines.append(f"    movq %rax, {slots[result]}")
+        available[result] = tag
+    lines.extend((f'    movq {get(block["terminator"]["value"],u64)}, %rax',
+                  f"    addq ${frame}, %rsp", "    ret", f"{trap}:", "    ud2",
+                  f".size {symbol},.-{symbol}", '.section .note.GNU-stack,"",@progbits'))
+    return ("\n".join(lines)+"\n").encode("ascii")
+
+
+def _heap_abi(module):
+    return (module.get("schema") == "ailig.structured-memory-module/0.4"
+            and any(op["op"] == "mem.alloc" and op["storage"] == "heap"
+                    for body in module["bodies"] for block in body["blocks"]
+                    for op in block["operations"]))
+
+
+def _memory_assembly(module, entry_symbol, *, terminal_traps, laboratory_startup=False):
     module = memory_cir_0_4.validate(module)
     interface = module["interface"]
     if interface["profile"] != "freestanding" or len(module["entrypoints"]) != 1 or module["statics"]:
@@ -86,6 +631,40 @@ def _memory_assembly(module, entry_symbol, *, terminal_traps):
     symbols[entry] = entry_symbol
     lines = [".text", f".globl {entry_symbol}", f".hidden {entry_symbol}"]
     bodies = {body["function"]: body for body in module["bodies"]}
+    params = signatures[entry]["parameters"]
+    if _heap_abi(module) and (len(bodies) != 1 or len(params) != 2 or
+                              params[0].get("kind") != "reference" or params[1] != memory_operations_0_4.U64):
+        raise ValueError("heap ABI v1 requires one exported (ref,u64) function")
+    indexed = any(op["op"] == "ref.index" for block in bodies[entry]["blocks"]
+                  for op in block["operations"])
+    if params and (params[0] == {"kind":"slice","element":{"kind":"primitive","name":"u8"}} or
+            (params[0]["kind"] == "reference" and params[0]["target"]["kind"] == "array"
+             and params[0]["target"]["element"] == {"kind":"primitive","name":"u8"})):
+        if len(bodies) != 1:
+            raise ValueError("byte array requires one function")
+        return _byte_array_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                    terminal_traps, laboratory_startup)
+    if indexed or (params and params[0]["kind"] == "reference"):
+        if len(bodies) != 1:
+            if indexed or entry != "main" or any(
+                    fn["export"] != (fn["name"] == entry) for fn in interface["functions"]):
+                raise ValueError("borrowed module requires one exported main")
+            _borrowed_module_provenance(bodies, signatures, types, entry)
+            symbols = {name: entry_symbol if name == entry else f".L{entry_symbol}_fn{i}"
+                       for i, name in enumerate(bodies)}
+            return b"".join(_borrowed_path_assembly(body, signatures[name], types, symbols[name],
+                            terminal_traps, laboratory_startup, signatures=signatures, symbols=symbols,
+                            exported=name == entry, stack_note=False)
+                            for name, body in bodies.items()) + b'.section .note.GNU-stack,"",@progbits\n'
+        if (len(bodies[entry]["blocks"]) > 1 or (len(params) >= 2 and params[1]["kind"] == "reference")
+                or (not indexed and any(op["op"] in ("const.value", "mem.alloc", "mem.free")
+                                        for b in bodies[entry]["blocks"] for op in b["operations"]))):
+            frees = _borrowed_module_provenance(bodies, signatures, types, entry)
+            return _borrowed_path_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                           terminal_traps, laboratory_startup,
+                                           heap_frees=frees[entry] if _heap_abi(module) else None)
+        return _buffer_assembly(bodies[entry], signatures[entry], types, entry_symbol,
+                                terminal_traps, laboratory_startup)
     calls = {name: {op["callee"] for block in body["blocks"] for op in block["operations"]
                     if op["op"] == "call.memory"} for name, body in bodies.items()}
     # Prove each callee's return origin before substituting its actual arguments.
@@ -877,7 +1456,8 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     if isinstance(cir, dict) and cir.get("schema") == "ailig.structured-memory-module/0.4":
         if split_function is not None or export_provider:
             raise ValueError("native stack lowering does not support split emission")
-        return _memory_assembly(cir, entry_symbol, terminal_traps=terminal_traps), None
+        return _memory_assembly(cir, entry_symbol, terminal_traps=terminal_traps,
+                                laboratory_startup=laboratory_startup), None
     linked = validate_structured_linked_module_0_3(cir)
     interface = linked["interface"]
     if interface["profile"] != "freestanding" or len(linked["entrypoints"]) != 1:
@@ -986,11 +1566,11 @@ def _assembly(raw, *, terminal_traps, entry_symbol, split_function, partition,
     return ("\n".join(lines) + "\n").encode("ascii"), binding
 
 
-def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
+def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps, bootstrap=False):
     symbol = symbols[body["function"]]
     blocks = {block["name"]: block for block in body["blocks"]}
     opcodes = {op["op"] for block in blocks.values() for op in block["operations"]}
-    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS)
+    needs_integer_trap = bool(opcodes & TRAPPING_INTEGER_OPS) or (bootstrap and "u64.to-u32.checked" in opcodes)
     uses_table = "call.table" in opcodes
     if needs_integer_trap and not terminal_traps:
         if "u64.add.checked" in opcodes:
@@ -1040,6 +1620,14 @@ def _function_lines(body, symbols, imports, *, export_symbol, terminal_traps):
                 lines.extend(_call_table(
                     callees, arguments, ports["selector"], label, f"{symbol}_bad_selector"
                 ))
+            elif bootstrap and opcode == "u64.to-u32.checked":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    movl %eax, %edx",
+                              "    cmpq %rdx, %rax", f"    jne {symbol}_overflow"))
+            elif bootstrap and opcode == "bool.not":
+                lines.extend((f'    movq {ports["value"]}, %rax', "    xorq $1, %rax"))
+            elif bootstrap and opcode in ("bool.and", "bool.or"):
+                instruction = "andq" if opcode == "bool.and" else "orq"
+                lines.extend((f'    movq {ports["left"]}, %rax', f'    {instruction} {ports["right"]}, %rax'))
             elif opcode == "u64.not":
                 lines.extend((f'    movq {ports["value"]}, %rax', "    notq %rax"))
             else:
@@ -1216,7 +1804,9 @@ def emit(
             "assembler_version": tool_version,
             "assembly_sha256": _sha(assembly),
             "terminal_traps": terminal_traps,
-            "entry_symbol": binding["symbol"] if partition == "callee" or export_provider else entry_symbol,
+            "entry_symbol": (binding["symbol"] if partition == "callee" or export_provider
+                             else entry_symbol + "_heap_v1" if _heap_abi(json.loads(raw))
+                             else entry_symbol),
             "object_sha256": _sha(data),
         }
         if source_map is not None:

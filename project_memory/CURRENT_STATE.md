@@ -1,13 +1,18 @@
-# Estado em 19/12/2026
+# Estado em 31/12/2026
 
-## Desenvolvimento
+A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
-A etapa 1B do [plano pós-M9](ROADMAP.md) está em andamento.
-O [piloto de desempenho](../docs/benchmarks/PHASES.md) concluiu a etapa 1A em Linux.
-A [manutenção cumulativa](../docs/fused/README.md) cobre 100 alterações
-de lógica e suas reversões. A migração seguinte verificou 11 mudanças de
-interface, 20 combinações incompatíveis e 11 reversões em Python e Rust.
-O próximo estudo avalia pedidos de esclarecimento com especificações incompletas.
+## M10 em desenvolvimento
+
+M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-D já migradas. No [leitor nativo](../bootstrap/README.md), os planos 259, 261 e 258 cobrem assinaturas, semântica e proveniência. O [plano 261](../bootstrap/native-module-semantics.txt) cabe nas oito regiões V5.
+
+| Importação do host C | Trabalho restante |
+| --- | --- |
+| `layout_freestanding_source` | Finalizar a extração e conversão de fontes freestanding |
+| `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
+| `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
+
+A próxima tarefa é migrar a decodificação e a emissão de módulos de memória. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 
@@ -18,7 +23,7 @@ O próximo estudo avalia pedidos de esclarecimento com especificações incomple
   abertas as lacunas `systems-effects` e `ai-graph-patch`.
 - Os [experimentos de contexto](../docs/context2b/README.md) distinguem
   contagens locais e sessões reais. Ainda falta reprodução por terceiros,
-  requisito final obrigatório. M10 e M11 continuam no plano de autonomia.
+  requisito final obrigatório. O M10 está em desenvolvimento e o M11 permanece planejado.
 
 Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 [retomada](RECOVERY_PROMPT.md) para verificar uma nova revisão.
@@ -31,7 +36,7 @@ SDK-3 está implementado experimentalmente com worker Rust puro, supervisor
 Python, limites de CPU/memória/tempo/saída/operações e cancelamento. A execução
 MCP é opt-in pelo operador. Testes locais Windows passaram e a
 [CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
-passou em Windows e Linux. SDK-4 é a próxima frente. Os limites de
+passou em Windows e Linux. Os limites de
 isolamento e o executável confiável estão descritos no guia SDK.
 
 SDK-4 implementado experimentalmente para grafos puros 0.3 com propostas,

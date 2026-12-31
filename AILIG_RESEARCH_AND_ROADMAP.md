@@ -1,10 +1,19 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
+## M10 em desenvolvimento — 2026-12-31
+
+O [plano modular 261](bootstrap/native-module-semantics.txt) resolveu o limite
+de regiões na análise dos terminadores. Os planos 259, 261 e 258 cobrem
+assinaturas, tipagem, quadros e proveniência. A decodificação e a emissão
+ainda dependem da coordenação do host. Permanecem os três imports C e a
+validação integral do bootstrap.
+
+
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
-Atualização de 19/12/2026 no repositório `RagnorEsper/AILIG`.
+Revisão de 30/12/2026 no repositório `RagnorEsper/AILIG`.
 A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) fixou a referência dos
 benchmarks. O aceite técnico do M9 continua restrito aos pacotes de `a50f52f`.
-Consulte o [plano pós-M9](project_memory/ROADMAP.md) para a etapa 1B,
+Consulte o [plano pós-M9](project_memory/ROADMAP.md) para a autonomia,
 a avaliação com modelos e o requisito final de reprodução externa.
 As medições e os workflows da revisão original são registros históricos.
 Este é o plano ativo da **linguagem**. O objetivo está no
@@ -410,8 +419,8 @@ Stable-1.0 exige revisão de segurança/compatibilidade; não é consequência d
    acertos, erros, abstenções, regressões, tentativas, tempo, memória e tokens
    de entrada, saída e raciocínio quando disponíveis. Marcar dados ausentes
    e distinguir telemetria de inferência de contagens locais.
-3. **Otimização.** Priorizar gargalos medidos, repetir a mesma suíte e comparar
-   com a referência congelada. Exigir preservação da correção funcional.
+3. **Otimização (M10.1).** Após o M10, priorizar gargalos medidos, repetir a mesma suíte e comparar
+   com a referência autônoma congelada. Exigir preservação da correção funcional.
 4. **Versão 1.0.** Revalidar segurança, compatibilidade, instalação e
    proveniência no SHA candidato. Publicar apenas com os critérios de
    lançamento satisfeitos e as limitações documentadas.
@@ -420,23 +429,65 @@ Manter testes funcionais, conformidade, fuzzing e regressão em todas as
 etapas. As metas de desempenho são hipóteses experimentais. M10 e M11
 permanecem na trilha de autonomia, com as dependências descritas abaixo.
 
-### M10 — Compilador em AILIG e bootstrap reproduzível — planejado
+### M10 — Compilador em AILIG e bootstrap reproduzível — em desenvolvimento
 
-Depende da distribuição validada no M9 para o primeiro alvo Linux x86-64.
-Preservar o compilador inicial e registrar sua origem, versão, dependências e hash.
+O primeiro alvo é Linux x86-64. Preservar a distribuição M9 verificada como
+semente, com origem, versão, dependências e hash. A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
+abrange seis componentes escalares e duas funções de memória. A reprodução
+deste subconjunto ainda usa um host C. O compilador completo depende de Python.
 
-1. Portar para AILIG o parser, o verificador de tipos, o validador de CIR e os diagnósticos.
-2. Portar a geração de código e a interface de compilação. Comparar diagnósticos,
-   artefatos e comportamento com os testes de conformidade e as implementações de referência.
-3. Compilar as fontes com a ferramenta inicial (estágio 1). Recompilar as mesmas
-   fontes com o estágio 1 e repetir com o estágio 2, fixando alvo, opções e ambiente.
-4. Distribuir a ferramenta resultante e reproduzir a compilação em ambiente limpo
-   sem Python ou Rust instalados. Manter os oráculos externos para auditoria opcional.
+| Etapa | Entrega e critério de saída |
+| --- | --- |
+| M10-A · Runtime e memória nativa | Controlar alocação, crescimento, limites, cópia, propriedade e liberação de buffers e strings. Testar erros e chamadas Linux. Eliminar a dependência da entrada em layout_output_release. |
+| M10-B · Biblioteca básica | Implementar em AILIG texto, conversão numérica, ordenação, JSON, construção de documentos e SHA-256. Comparar os bytes e os hashes com vetores de referência. |
+| M10-C · Frontend | Migrar análise léxica e sintática, tipos, diagnósticos e geração de CIR. Retirar layout_validate_tokens e layout_freestanding_source mantendo a aceitação e a rejeição de entradas. |
+| M10-D · Backend | Validar CIR, gerar AMD64 e retirar layout_process_cir. Verificar o comportamento dos programas, limites e diagnósticos nos dois caminhos de entrada. |
+| M10-E · Bootstrap autônomo | Recompilar o compilador completo com suas próprias fontes em ambiente Linux limpo, auditar a ligação e publicar evidência reproduzível. |
 
-**Saída** — Publicar as entradas, comandos, hashes e resultados da suíte por estágio.
-Exigir igualdade byte a byte dos binários dos estágios 2 e 3, inclusive em uma
-segunda construção limpa. Divergências bloqueiam o aceite. Registrar separadamente
-a confiança no compilador inicial e as ferramentas externas ainda necessárias.
+**Etapa ativa** — M10-B. M10-A foi concluído em Linux x86-64. Consulte o [estado por importação](project_memory/CURRENT_STATE.md), as [decisões](project_memory/ARCHITECTURAL_DECISIONS.md) e o [histórico](project_memory/PHASE_HISTORY.md) para acompanhar os avanços parciais do frontend e do backend. A auditoria deve verificar objetos ligados, símbolos, bibliotecas, entrada e ferramentas utilizadas.
+
+**Aceite** — Compilar o estágio 1 com a semente registrada. Usar cada estágio
+para produzir o seguinte, repetindo a cadeia em duas construções limpas.
+Exigir igualdade byte a byte dos estágios 2 e 3 nas duas séries. Publicar
+fontes, comandos, hashes e resultados de conformidade. A reconstrução após a
+semente deve dispensar C, libc, Python e Rust. Manter implementações externas
+como oráculos opcionais. Registrar uma reprodução independente por terceiros
+antes do aceite final. Montador e linker externos declarados e versionados
+podem permanecer até o M11.
+
+### M10.1 — Otimização do compilador autônomo — planejado
+
+Decisão de 26/12/2026. Concluir M10-A a M10-E antes da otimização
+profunda. Durante M10, permitir simplificações locais necessárias à
+migração, correção de regressões impeditivas e redução de chamadas
+redundantes diretamente relacionadas à autonomia. Registrar gargalos
+sem transformar o M10 em uma campanha de desempenho. M11 mantém seu
+escopo de infraestrutura e sua dependência técnica do M10.
+
+Após o aceite técnico do M10, congelar a primeira versão autônoma e
+usar o assembly de GCC e LLVM como referência de geração de código.
+Comparar programas semanticamente equivalentes, com mesma entrada,
+alvo, condições de execução e opções documentadas. Priorizar:
+
+1. Análise do assembly, perfil de execução, instruções, chamadas,
+   cargas e armazenamentos na pilha e tamanho do código.
+2. Alocação de registradores, eliminação de cópias e operações
+   redundantes, propagação de constantes e inlining.
+3. Otimização dos blocos e laços, seleção de instruções e reconhecimento
+   de padrões de rotação, operações aritméticas e de memória.
+4. Vetorização e extensões específicas da CPU, como SHA-NI, com caminhos
+   escalares equivalentes, seleção explícita de capacidades e testes.
+
+Preservar semântica, limites, erros, determinismo e rastreabilidade.
+Nenhuma otimização pode enfraquecer verificações exigidas pelo perfil.
+GCC e LLVM são referências opcionais de desenvolvimento e medição,
+sem dependência operacional na cadeia autônoma.
+
+**Saída** — Comparar o mesmo corpus antes e depois, registrar código
+emitido, tempo de compilação, execução, memória e variação entre
+amostras. Repetir a conformidade e as reconstruções. Investigar
+regressões e documentar ganhos comprovados e limites. O objetivo
+é competitividade técnica, sem prometer superioridade universal.
 
 ### M11 — Infraestrutura autossuficiente — planejado
 
@@ -463,8 +514,8 @@ Documentar requisitos de sistema, firmware e emuladores separadamente.
 1. M0–M3 aceitos nos SHAs de origem registrados.
 2. M4 → M5 → M6: geração de código, baixo nível e freestanding.
 3. M7–M9: biblioteca por perfil, desenvolvimento assistido por IA e distribuição estável.
-4. Revisão geral → AILIG Benchmark Suite → otimização → versão 1.0.
-5. Trilha de autonomia M10 → M11 — recompilação em AILIG e ferramentas próprias.
+4. Trilha prioritária de autonomia M10 — recompilação em AILIG.
+5. M10.1 após o M10 — AILIG Benchmark Suite, otimização profunda e revalidação. M11 entrega ferramentas próprias. A versão 1.0 mantém seus critérios de lançamento.
 6. [Reprodução independente por terceiros](project_memory/ROADMAP.md#6-reprodução-independente-por-terceiros) — obrigatória para declarar o projeto concluído, sem bloquear as etapas intermediárias.
 
 A base M4 foi integrada na `main`. O PR #3 integrou a cobertura

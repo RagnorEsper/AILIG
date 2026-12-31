@@ -1,0 +1,31 @@
+M10 — argument validation/lowering and entry signatures (2026-12-29)
+Baseline PR 67 commit dc9babdde33e75a62d9f5ba436ce27e8f7792876.
+167: validate exact canonical reference arrays, decimal call-port ordinals,
+registered hash and expected type; resolve source in two indexed scopes,
+local precedence then parameter fallback. In lowering modes (after semantic
+validation), produce bounded u64 pairs for source stack slot and placement
+using module rules 743 and 759. C binds grants, publishes the validated
+edge and consumes typed emission pairs; no per-argument traversal or
+reference/placement decision in native C. Portable traversal retained.
+168: compare immutable validated 112-byte parameter records for function
+and entry-block signature agreement. Existing runtime ABI unchanged.
+Largest shard 608156 bytes; 440420 bytes headroom.
+Evidence:
+- 26 differential argument/signature cases per native/portable mode,
+  including 128 arguments, zero count, malformed names, local precedence,
+  unresolved sources, hash/type mismatches and wrong extent.
+- Four native schedule cases (call/edge x empty/128) and guard checks.
+- Real eight-argument call and conditional edge: assembly identical to
+  prior reader; native allocation fault injection: 98 owned, 94 borrowed; portable 94 owned, 90 borrowed.
+- 82 previous selectors, 6553 matching words/boundary PCs, 448 routes.
+- Runtime, composition, M4 and M9 passed; 130 CLI comparisons and
+  32 re-signed semantic CIR rejections and 640 deterministic malformed
+  CIR differential cases passed.
+- Exact pinned M9 preparation and stage1 successful; eight recognizers
+  accepted and cycle rejected. Stage1 compared byte-identical to dev.
+  ELF e03deabf7c10d77d5f8b2168b93247dce1e8c7639665de09d24771228b623694
+  Object a674e9c0738cd0f19d90533b3090ba1c60d95d2b13c5203832f403741b9ad4c6
+  Full two-run stage2/stage3 reconstruction remains pending.
+- Link without scopes.c still requires layout_freestanding_source,
+  layout_process_cir, layout_validate_tokens; no import closed.
+- No benchmarks. Independent third-party reproduction pending.

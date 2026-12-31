@@ -1,0 +1,13 @@
+ailig memory 0.4
+module bootstrap.cell
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+let answer:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"answer:value","type":"u64"}}
+endblock
+end

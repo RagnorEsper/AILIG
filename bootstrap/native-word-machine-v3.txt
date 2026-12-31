@@ -1,0 +1,31 @@
+M10-B/C/D — 2026-12-27 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+5b1a570df69b628d3340feb6cb590dd97b81b852d99b7a1c6cb7cd2a578af548
+
+PASS: from_m9.sh, two clean runs, five readers byte-identical.
+PASS: audit_runtime.py, v1/v2/v3; owner transfer, exclusive loan/release,
+failure/fuel/no publication, nonzero/aliased output descriptors,
+unaligned LE32 and guard page, three machine provider traps (one new),
+512 token indexes and malformed records, 512 CSR materializations,
+1500 independent graph cases and chain of 4096 vertices.
+PASS: audit_composition.py, full native composition gate.
+PASS: NativeTests.test_output_allocations and test_output_arena;
+direct layout_validate_tokens on the same pure fixture, exact allocation
+failure injection: 72 portable, 75 native, no live allocations at exit.
+PASS: audit_buffers.py --readers-only; check_reader_buffers on all five
+readers. M9 emitter remains incomplete for the same memory fixtures;
+native readers passed all five modes.
+
+Expected FAIL: audit_host.sh without scopes.c:
+  U layout_freestanding_source
+  U layout_process_cir
+  U layout_validate_tokens
+All three imports remain. Native static token framing/grouping and offset
+materialization migrated to AILIG; synchronous source borrow and in-place
+pointer views replace C scratch and text copies. External layout_decode
+retains copy semantics. The persistent owner is exported via generic v3,
+but pointer-view conversion, prologue, row links and semantic/emission
+consumers remain C. JSON tree and general CIR ownership lowering pending.
+No performance benchmarks; independent third-party reproduction pending.

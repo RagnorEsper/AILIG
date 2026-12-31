@@ -1,0 +1,34 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Previous dynamic candidate: 339a39d5ec5a0b7a2676cc766c1067269be9ab146b7575cf4c1f23932f897744
+Join-only stage1: 218c951225ab0ee8e2310cf8e784c623a3e7a337b475438ea8292ec253f347bb
+Final join + emission stage1: 74065f790009b6b33b2f37367574b76beec9e360cbca784f7a42eac1ecf17fdd
+
+PASS: M9 stage1 and run1/stage2 byte-identical readers; each six
+bootstrap modules accepted and recursive module rejected.
+Full two-chain gate pending; prior candidate run1 stages 2 and 3
+were byte-identical, run2/stage2 validated before environment stopped.
+PASS: runtime, 256 join/edge cases, entry/return state tests and exact
+assembly request lists (12 operation-plan combinations, branch/jump/return).
+PASS: 208 dynamic topology cases, 3072 operation loan transitions,
+1984 legacy CSR mask cases, 1566 JSON index/516 metadata cases.
+PASS: 1216 CLI differential comparisons vs previous candidate.
+PASS: all promoted composition fixtures, both branch outcomes,
+high-index join, re-signed late cycle/alias rejected, 64-function
+dependency chain and 255-block exact frame assembled and executed;
+65 functions / 256 blocks rejected under existing schema/frame.
+PASS: ownership failure injection: native 175 token, 173/162 chain,
+93/85 owned branch; portable 167 token, 172/161 chain, 92/84
+owned branch (owned/borrowed output).
+PASS: bounded arena and raw token-only link (10 matching streams,
+zero undefined symbols); host audit expected fail: layout_validate_tokens,
+layout_process_cir, layout_freestanding_source.
+A76/A79: entry and edge/return loan transitions, state grants of 8 u32
+per vertex; A77/A78/A80/A81 scalar packing, authority and union.
+A83/A86: explicit typed assembly operation/terminator requests.
+A84/A85: sequences and packed request identities. Host materializes
+grants, binds text fragments/symbols, applies frees and publishes output.
+Portable implementation remains independent. Three imports layout_*
+remain; general lowering and autonomous link not yet complete.
+No performance benchmarks; no M10 closure claim.

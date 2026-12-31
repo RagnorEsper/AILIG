@@ -1,5 +1,11 @@
 # Retomada
 
+## Retomada em main — 2026-12-31
+
+Retomar pela ponta atual de `main` e consultar o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) para o histórico da integração. Usar o seletor 261 como referência para endereçamento por offsets. Inspecionar borrowed_extract, borrowed_decode_path e borrowed_encode_path antes de continuar a migração. Conferir o CI do commit corrente antes de promover para main.
+
+M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
+
 Leia [identidade](PROJECT_IDENTITY.md), [estado](CURRENT_STATE.md),
 [histórico](PHASE_HISTORY.md), [decisões](ARCHITECTURAL_DECISIONS.md) e
 [roadmap](ROADMAP.md). Confira `git status`, `git rev-parse HEAD`, a base e
@@ -19,32 +25,9 @@ Use Linux x86-64 com GNU binutils para a suíte ELF. Atualize o histórico e
 os vínculos quando mudar a fase. Regenere as evidências afetadas antes do
 commit e confira a CI do próprio candidato.
 
-## Manutenção em múltiplos módulos
+Para a próxima migração, comparar aceitação, rejeições e bytes emitidos contra a referência. Auditar os objetos ligados antes de remover qualquer importação da lista. As duas cadeias limpas do M10-E e a reprodução externa são verificações separadas.
 
-Use um checkout com histórico completo para conferir os commits de referência.
-A partir da raiz, reproduza o [experimento](../docs/fused/README.md) com os
-mesmos passos da [CI](../.github/workflows/ailig-fused-maintenance.yml).
-
-```sh
-python -m unittest tools.fused.test_fused tools.fused.test_migration
-cargo build --release --locked --manifest-path ailig/validator-rs/Cargo.toml --target-dir ailig/validator-rs/target --bin ailig
-python -m tools.fused.replay
-python -m tools.fused.migration
-```
-
-Confira a [revisão dos marcos](../docs/AILIG_M0_M9_REVIEW.md) antes de
-alterar critérios de aceite. Mantenha as referências congeladas e registre
-novas medições separadamente.
-
-## Comparações históricas
-
-O piloto, os desafios inéditos, o perfil 1A e a primeira cadeia cumulativa
-exigem a árvore de linguagem de `315ee5f`. A revisão `730f06a` contém essa
-árvore e os compromissos dos quatro experimentos. A CI executa os scripts e
-casos do candidato nessa referência, em checkout descartável. A conformidade
-e as migrações entre módulos usam a versão atual, que inclui a correção dos
-linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
-[workflow do piloto](../.github/workflows/ailig-benchmark-pilot.yml).
+Registrar resultados por revisão no histórico. Substituir instruções superadas neste arquivo e atualizar somente os índices afetados.
 
 ## Retomada AI SDK
 

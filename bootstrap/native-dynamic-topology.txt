@@ -1,0 +1,34 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Prior reader: dad5cbf255abf9a7db4719fd16ba0c5405482bf25f2540da64a6175f5e1676d0
+Topology-only candidate: 5016efb3f657c7a00069713497c08676a809f2a346ffe0bcc129745b87621c61
+Final dynamic/loan candidate: 339a39d5ec5a0b7a2676cc766c1067269be9ab146b7575cf4c1f23932f897744
+
+Prior M10 candidate: full M9 two-chain comparison and buffers passed.
+Final dynamic/loan candidate: stage1 + run1/stage2 byte-identical;
+full two-chain reproduction pending. After environment restart,
+reconstructed source using the hash-pinned M9 seed and confirmed
+the exact same final reader SHA256 shown above.
+PASS: 1216 CLI differential cases against previous reader (883+106+227).
+PASS: machine runtime: 208 dynamic CSR topology oracles to 1025
+vertices plus malformed/cyclic/disconnected cases; 3072 loan transition
+oracles and multi-operation loan plan; existing runtime/JSON audits.
+PASS: all promoted composition cases; 5/31/32/63/64-function chains,
+65 declarations rejected by native and canonical source policy.
+PASS: 255-block exact frame executed, 256 rejected in all five modes;
+74-block high-index join executed along both paths, re-signed late
+cycle and alias rejected; 64 genuine dependent functions executed.
+PASS: native allocation injection: 175 token-layout; owned/borrowed
+output 173/162 (chain), 93/85 (owned branch); portable 167 token,
+172/161 (chain), 92/84 (owned branch). Native arena and raw tokens
+passed, raw link zero imports. Host audit expected fail: layout_validate_tokens,
+layout_process_cir, layout_freestanding_source.
+Action 72 (58): topological schedule over bounded dynamic CSR.
+Action 73 (33), scalar rules 74/75: operation cursor and loan transitions.
+Graph cardinality represented by indices, not masks. Remaining masks
+represent only two entry loans and five local allocations under ABI.
+Memory CIR 0.4 schema and scalar frame bounds retained. Per-module
+block storage aggregate capped at 128 MiB. No performance benchmarks.
+C still builds grants, joins, terminators, emits and publishes effects;
+general lowering/autonomous link and independent reproduction pending.

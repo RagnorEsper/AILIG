@@ -1,0 +1,36 @@
+M10 — module semantics, selector 261 — 2026-12-30
+
+The native borrowed checker now invokes three module plans after the
+module name check. 259 projects signatures, 261 validates every function
+and block, and 258 orders dependencies and checks provenance. The portable
+implementation remains an independent reference. Earlier selectors retain
+their original dispatch and instruction words.
+
+261 uses the eight existing V5 slots: control, the used block arena,
+signatures, metadata, opcode bank, type slots, path descriptors and the
+designated owner. The metadata pair at 2*i is consumed before ordinal i
+can overwrite a cell. An allocation reads back only its own ordinal.
+Function offsets cover the exact arena prefix. Name scans stop inside
+their fields. Target lookup starts at the active function and uses local
+indices. The plan resolves operands, conditions, return slots and edge
+arguments, checks distinct loans and targets, and writes frame data.
+Partial writes are confined to a private module discarded on rejection.
+The generator uses fixed-width suffixes for each plan, including plans
+crossing instruction 1000. This restores canonical lexical ordering.
+
+Functional validation on Linux x86-64 with pinned M9 and previously
+validated storage helpers:
+* 187 CLI comparisons over 41 fixtures against ba26be0.
+* 175 previous selectors, 22405 words/boundary PCs, 538 routing checks.
+* 90 arithmetic comparisons, seven rejections and 1152 AMD64 executions.
+* Native and portable JSON/CIR, machine V1–V6, composition through 64
+  functions and 128-block chains. The module oracle checks eight field
+  boundaries, cross-function target isolation, frame data and bad offsets.
+* Isolated selector 261 in a bootstrap.graphplans harness: reader CIR
+  (2706823 bytes) and assembly (597944 bytes) matched the pinned M9 output.
+  This verifies the selector in isolation. Full two-chain reproduction
+  of the integrated candidate remains outstanding.
+
+The host link audit still reports layout_freestanding_source,
+layout_process_cir and layout_validate_tokens. Source/CIR decoding,
+canonical emission and runtime effects still require host bindings.

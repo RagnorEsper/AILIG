@@ -1,0 +1,32 @@
+ailig memory 0.4
+module bootstrap.cellmark
+profile freestanding
+type bool = {"kind":"primitive","name":"bool"}
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"count","type":"ref"},{"name":"value","type":"u64"}]
+let counter:ref = call.memory {"callee":"mark","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:cell","type":"ref"},{"name":"arg0001","source":"param:count","type":"ref"},{"name":"arg0002","source":"param:value","type":"u64"}],"ownership":"borrow"}
+let result:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"counter:value","type":"ref"}]}
+return {"value":{"source":"result:value","type":"u64"}}
+endblock
+end
+fn mark = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","ref","u64"],"result":"ref"}
+block entry = [{"name":"cell","type":"ref"},{"name":"count","type":"ref"},{"name":"value","type":"u64"}]
+let old:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+let equal:bool = u64.eq {"effects":[],"inputs":[{"name":"left","source":"old:value","type":"u64"},{"name":"right","source":"param:value","type":"u64"}]}
+branch {"condition":{"source":"equal:value","type":"bool"},"false_arguments":[{"source":"param:cell","type":"ref"},{"source":"param:count","type":"ref"},{"source":"param:value","type":"u64"}],"false_target":"write","true_arguments":[{"source":"param:cell","type":"ref"},{"source":"param:count","type":"ref"}],"true_target":"keep"}
+endblock
+block keep = [{"name":"cell","type":"ref"},{"name":"count","type":"ref"}]
+return {"value":{"source":"param:count","type":"ref"}}
+endblock
+block write = [{"name":"cell","type":"ref"},{"name":"count","type":"ref"},{"name":"value","type":"u64"}]
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+let oldcount:u64 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:count","type":"ref"}]}
+let one:u64 = const.value {"effects":[],"inputs":[{"literal":1,"name":"literal","type":"u64"}]}
+let next:u64 = u64.add.wrapping {"effects":[],"inputs":[{"name":"left","source":"oldcount:value","type":"u64"},{"name":"right","source":"one:value","type":"u64"}]}
+let incremented:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:count","type":"ref"},{"name":"value","source":"next:value","type":"u64"}]}
+return {"value":{"source":"param:count","type":"ref"}}
+endblock
+end

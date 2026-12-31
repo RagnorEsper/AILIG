@@ -1,0 +1,51 @@
+M10 — contiguous borrowed module arena and direct module CSR — 2026-12-30
+
+Native actions 255 (V5 retained owner append), 256 (partition check)
+and 257 (V3 direct module call-edge count and emission). The same arena
+is used by source extraction and CIR decoding. During growth, path
+descriptors contain offsets and counts, not raw block pointers. After
+the complete prefix is validated, C binds physical block views once.
+The portable C reference keeps its previous per-function allocations.
+No new VM opcode, normative schema, callback or host import.
+
+The owner grows geometrically, clamped to floor(128 MiB / 117944) =
+1137 rows; each function remains capped at 255 blocks. Sharing spare
+capacity across functions may admit modules formerly rejected for
+fragmented per-function capacity, without increasing the physical
+budget. Growth/provider failure preserves the owner and does not
+advance the published path count or used row count. Previously
+committed private data remain intact. The module-level CSR plan checks
+offset partition, operation extents, function indices, exact counts,
+per-path operation bound and global 10000-operation bound. Count mode
+produces offsets and total; emit independently verifies every row and
+the exact edge grant. Rejected partial writes are private and discarded.
+
+Validation: fresh pinned M9 compilation, linked with unchanged storage
+assembly from the preceding validated reader; not a full bootstrap gate.
+PASS: 6 functions, 67 rows, 8 growths, 85 call edges; old per-path
+      oracle, exact offsets, malformed grants, bad callee/count,
+      provider failures on initial and live owners.
+PASS: exact physical 1137-row storage budget, five function intervals,
+      255-row cap and rejected growth preserving the descriptor.
+PASS: 187 CLI comparisons over 41 source fixtures against preceding
+      reader, native and portable JSON/CIR oracles.
+PASS: composition audit --supported-only, including 64 functions,
+      128-block chains, frame limits, lifetime/identity rejections,
+      native execution and eleven terminal traps.
+PASS: 90 binary arithmetic CLI oracle comparisons, 7 rejections,
+      1152 AMD64 executions; 256 provenance oracles and eight topologies.
+PASS: 169 earlier selectors, 20738 words/boundary PCs, 534 route checks.
+PASS: inventory, normative matrix and generated-source checks.
+Lifecycle shard: 890357 bytes; existing cap 1048576 bytes.
+Host audit: layout_freestanding_source, layout_process_cir,
+layout_validate_tokens remain the three direct unresolved C imports.
+
+Next: the arena removes the noncontiguous allocation barrier, but the
+per-function provenance plan 254 uses exact zero-based region grants
+and local scratch. To compose it across the module without a new C
+callback, introduce checked offset-relative views or refactor its
+composed instruction addressing and bounded scratch into module-level
+coordinates. Validate view bounds and ownership/publication before
+eliminating the outer C dependency-order loop. Split lifecycle shard
+before its 1 MiB cap limits further composition. No benchmark, full
+clean two-chain gate or independent replication performed.

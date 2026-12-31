@@ -1,0 +1,31 @@
+M10 — full per-function provenance and direct CFG schedule — 2026-12-30
+Selector 254, compile-time composition over the existing finite VM V5.
+No new normative opcode, host import, effect callback or recursive VM.
+The candidate was linked from freshly prepared pinned M9 components
+and unchanged storage helpers from the preceding validated reader.
+No full clean two-chain self-bootstrap gate or benchmark ran.
+
+PASS: 256 path provenance cases (92 admitted, 164 rejected) against
+      the retained per-block plans, with exact derived topological
+      order and final state, returned origins and heap identity.
+PASS: eight independent CFG/loan schedules up to 255 blocks,
+      scrambled physical order, fan-out and joins.
+PASS: two invalid supplied orders and four malformed direct CFGs
+      (disconnected, cyclic, out-of-range target, excessive edges).
+PASS: 223 memory fixture CLI comparisons against preceding reader;
+      90 binary arithmetic oracle comparisons, 7 rejections, 1152
+      AMD64 executions; native and portable JSON/CIR oracles.
+PASS: 168 preceding selectors, 20,187 instruction words/boundary PCs,
+      537 core/hole/high-ID and disjoint-shard routing checks.
+PASS: M4/M9 functional smoke tests, inventory/matrix and generation.
+Lifecycle source 858818 bytes, below the existing 1 MiB limit.
+Direct native host audit still reports exactly three unresolved C
+imports: layout_freestanding_source, layout_process_cir,
+layout_validate_tokens.
+
+The new production path derives the CFG order before any loan
+transition, then validates each complete path with fixed bounded
+workspace. A rejected private operation can have changed private
+scratch or descriptor metadata, never a published output. The C outer
+binding still works per function because those block arrays are
+noncontiguous and cannot all fit within the current eight grants.

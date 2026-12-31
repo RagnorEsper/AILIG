@@ -51,13 +51,13 @@ def native(*argv):
     return subprocess.run([BIN, *argv], capture_output=True, timeout=60)
 
 
-def compile_both(directory, source, operations=100000):
+def compile_both(directory, source, operations=100000, *, entrypoint="main"):
     path = directory / "task.ailig"
     manifest_path = directory / "manifest.json"
     path.write_bytes(source.encode())
     limits = build_structured_linked_execution_limits_0_3(32, operations, 300000, 65536, 8388608)
     manifest = build_structured_project_manifest_0_3(
-        "novel", path.name, hashlib.sha256(path.read_bytes()).hexdigest(), "main", limits, [])
+        "novel", path.name, hashlib.sha256(path.read_bytes()).hexdigest(), entrypoint, limits, [])
     manifest_path.write_bytes(canonical_bytes(manifest))
     rust = native("build-structured-project-0.3", manifest_path, path)
     try:
@@ -79,7 +79,7 @@ def compile_both(directory, source, operations=100000):
 
 
 def execute_both(directory, artifact, args):
-    body = next(b for b in artifact["linked"]["bodies"] if b["function"] == "main")
+    body = next(b for b in artifact["linked"]["bodies"] if b["function"] == artifact["entrypoint"])
     params = next(b["parameters"] for b in body["blocks"] if b["name"] == "entry")
     typed = [dict(type_sha256=p["type_sha256"], value=v) for p, v in zip(params, args, strict=True)]
     py = execute_structured_runtime_artifact_0_3(artifact, typed)

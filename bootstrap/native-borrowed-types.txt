@@ -1,0 +1,31 @@
+M10 — semântica de blocos e interfaces emprestadas
+2026-12-28
+Pacote M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+SHA-256 reader stage1:
+c85fc806b6fe8425b72afa51a069674d184cfd6be9db9058d9bc832697a82e58
+
+Ações 115/116/117: 119/24/61 instruções.
+115: tabela de tipos por bloco, chamadas/operandos/alias direto,
+     aritmética, efeitos, ordinais de alocação e acumulação heap.
+116: checagem de portas, tipos e aliases de arestas.
+117: seleção de tipos primitivos, deduplicação das seis formas de
+     assinatura e vínculo de cada função ao descritor/export.
+Concessões de metadados escalares (leitura) e tipos/ordinais/vínculos
+(escrita). C resolve nomes, materializa descritores e hashes, e
+executa efeitos; caminho C portátil preservado.
+
+PASS — stage1 preparado e ligado a partir do pacote M9 real.
+PASS — 230 comparações CLI de 46 fontes em cinco modos, idênticas.
+PASS — 252 fontes mutadas, 249 rejeitadas; mesmos status e bytes.
+PASS — oráculos independentes de chamadas, alocações, tipos, aliases
+       de arestas e seis assinaturas com duplicação/export.
+PASS — runtime, 1566 casos JSON, 516 oráculos de metadados.
+PASS — composição promovida, incluindo cadeias de 64 funções,
+       aliases e capacidade de alocação.
+PASS — 700 falhas token layout, 324 saída owned, 293 saída borrowed.
+PASS — tokens raw: dez fluxos/status idênticos e zero imports.
+       SHA-256: 29d28180f5739641b7b993699b7235bc71f3ee4bf067b3c76fcd8c2e449f9ec9.
+AUDIT — ligação sem scopes.c ainda exige layout_freestanding_source,
+       layout_process_cir e layout_validate_tokens.
+Gate integral e reprodução independente pendentes. Sem benchmarks.

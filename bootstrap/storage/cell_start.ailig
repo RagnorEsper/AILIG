@@ -1,0 +1,19 @@
+ailig memory 0.4
+module bootstrap.cellstart
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u64"}}
+type u64 = {"kind":"primitive","name":"u64"}
+type unit = {"kind":"primitive","name":"unit"}
+fn assign = {"effects":["memory"],"entry":"entry","export":false,"parameters":["ref","u64"],"result":"u64"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u64"}]
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"param:value","type":"u64"}]}
+return {"value":{"source":"param:value","type":"u64"}}
+endblock
+end
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","ref","u64"],"result":"u64"}
+block entry = [{"name":"block","type":"ref"},{"name":"function","type":"ref"},{"name":"row","type":"u64"}]
+let first:u64 = call.memory {"callee":"assign","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:block","type":"ref"},{"name":"arg0001","source":"param:row","type":"u64"}],"ownership":"borrow"}
+let second:u64 = call.memory {"callee":"assign","effects":["memory"],"inputs":[{"name":"arg0000","source":"param:function","type":"ref"},{"name":"arg0001","source":"first:value","type":"u64"}],"ownership":"borrow"}
+return {"value":{"source":"second:value","type":"u64"}}
+endblock
+end

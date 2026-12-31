@@ -1,0 +1,36 @@
+M10-B/C/D — 2026-12-28 — Linux x86_64
+Seed M9: artifact 17181427249
+ZIP SHA256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+Reader SHA256 (stage1 and both stage2/stage3 runs):
+38f293ab798c1ab51efa60c09301ca2672e97b1f8ed0418dad9c736b217be596
+
+PASS: five reader ELFs, component/helper CIR and assembly and bootstrap.o
+byte-identical across both reconstruction chains; all five readers
+accept six bootstrap modules and reject a recursive module.
+PASS: runtime audit with 512 token indexes, 512 independent row/link
+oracles and corrupted prologue cases, 96 independent dense-slot
+encoding/hash/lookup oracles and forged bucket IDs, 1500 graph oracles,
+1566 JSON differentials and 516 independent metadata oracles.
+PASS: native and portable output allocations, arena/192 MiB address
+space limit and 1,048,576-symbol insert/get/limit case; 512 binary
+names, all lengths 1..96, duplicate/missing names and rollback.
+PASS: composition gate, token-only (10 matching streams/statuses,
+no imports), stage1 buffer execution/rejection and audit_buffers
+(readers-only, all five readers accept all five modes; M9 emitter
+remains incomplete), inventory and normative matrix.
+PASS: generate_index_plans.py --check; generate_json_plan.py --check.
+
+Actions 33 (50 instructions), 35 (28 instructions) and 39 (158
+instructions) execute lookup, slot insertion and row/prologue/links.
+Removed specialized ailig_bucket AMD64 routine. Generic runtime ABI
+unchanged. C controls storage growth, counter publication, resolved
+value access and pointer views; external copying layout_decode retains
+portable C reference. No new performance measurement.
+
+Expected FAIL: audit_host.sh without scopes.c:
+  U layout_freestanding_source
+  U layout_process_cir
+  U layout_validate_tokens
+None of these imports was removed. Remaining work: semantic scheduling,
+typed record/operand/provenance resolution, CIR and code emission and
+general effect lowering. Independent third-party reproduction pending.

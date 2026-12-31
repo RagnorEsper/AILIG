@@ -1,0 +1,40 @@
+M10 — module provenance, signatures and block semantics — 2026-12-30
+
+258 composes a single scan of typed call rows, CSR construction, Kahn
+ordering with all module roots, reverse dependency traversal and local
+CFG/loan validation. The active path base is a checked arena byte offset.
+Only block addresses change base. Vertices, target IDs, slot numbers and
+degrees stay local. The module queue survives reuse of the CSR offsets
+as the CFG queue. States are cleared on every function change. The plan
+writes return summaries into private path descriptors before processing
+their callers. A failure discards the private module.
+
+259 validates ordered local names and the unique numeric main, binds
+unit/bool flags and projects exact signature rows from the sealed arena.
+260 composes SSA resolution, operation metadata, type validation and
+allocation ordinal publication. Pair instructions remap both grant IDs.
+The type scratch tail saves arguments beyond the 258 addressable slots.
+Old selectors remain available to the differential tests. Graphplans
+now carries 258–260 (647156 bytes), leaving lifecycleplans unchanged.
+
+Validated with pinned M9 inputs and the preceding storage assembly.
+- Native and portable JSON/CIR tests passed. 64 differential modules
+  agreed (12 accepted, 52 rejected), plus malformed partition, cycle,
+  out-of-range local target, name/order and allocation limit probes.
+- 187 CLI comparisons across 41 source fixtures against 61c6a2f.
+- 90 arithmetic CLI comparisons, seven rejections, 1152 AMD64 executions.
+- 172 prior selectors, 20947 words and boundary PCs, 537 routing cases.
+- Inventory, normative matrix and generator checks passed.
+- Host audit still finds layout_freestanding_source, layout_process_cir,
+  layout_validate_tokens. No full two-chain bootstrap or benchmark.
+
+Remaining boundary: V5 checks region_count <= 8 in linux_host.S. Both
+258 and 260 use eight grants. In 260 they are parameter bytes, operations,
+signature rows, metadata, opcode bank, types, allocation ordinals and
+the designated owner. Edge resolution also needs target block rows and
+slot output. The parent block arena overlaps the writable operation
+grant. Appending an extra grant or aliasing the parent would violate
+the existing contract. Replace local grants with offsets into one arena
+and ensure pair-prefix scans stop at field boundaries before composing
+edge resolution. C still binds each typed block and handles terminators,
+frame setup, document effects and output. The shared ABI stays unchanged.

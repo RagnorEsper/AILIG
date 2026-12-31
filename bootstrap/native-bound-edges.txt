@@ -1,0 +1,67 @@
+M10 — assinaturas vinculadas e arestas atômicas
+2026-12-30
+Base: 54dbb1ef3292c5d67cb6ed3ca85618b6fbcaeff3
+Stage1 reader SHA-256: 4f4645fe53a4b025a7dcc9de38a4e69852ef1bd1fe177fcd8ada4289b1a31c00
+232: exact entry target lookup + signature agreement + checked ID.
+233: verified target continuation + full parameter arena + typed arguments.
+234: branch pair effect; both destinations validated before one CSR append.
+lifecycleplans: 451607 bytes, below 1 MiB.
+Candidate linked with hash-pinned M9 generated assemblies and unchanged
+previously verified storage-helper assemblies. No full bootstrap gate or
+performance measurements. Independent third-party reproduction pending.
+
+=== json ===
+CIR schema projection: 1156 cross-schema cases with independent member offsets
+Borrowed descriptor resolution and CIR route: 320 independent metadata combinations
+PASS: direct terminator slots, exact target identity, typed and unique edge ports, return/jump/branch schedules
+PASS: scalar and byte projection, encode shapes, direct-row assembly schedules, and invalid opcode oracles
+PASS: whole-block symbol, semantic and loan projection; identity, forward reference, call shape, allocation and free rejection oracles
+PASS: 8 source terminator oracles; canonical return/jump/branch and malformed rows
+PASS: 9 hierarchy oracles including multi-body/block offsets, empty array, capacity and malformed fields
+PASS: 5 whole operation arrays, 4 malformed arrays and 12 independent signature/catalogue layouts, 6 terminator projections
+CIR ordered local index and continuation: 10 cases
+CIR fused scalar effect verification: 609 cases
+CIR native scalar operand and literal effects: 33 cases
+Declaration stages: 257 insertions, 257 lookups, 257 duplicates, 44 borrowed copies, 3 rejection cases
+CIR entry target agreement: 324 cases, bound argument metadata: 117 cases
+CIR destination/signature 519 cases; CSR publication 51 stages
+CIR paired branch publication: complete, malformed, rejected and atomic success
+CIR verified AMD64 call and slot schedule: 8 cases
+CIR verified CFG target scheduling: 10 cases
+CIR mnemonic projection: 3392 descriptor/recipe cases
+CIR retained signature workspace: 128 differential cases, reuse
+CIR signature parameter projection: 256 mask/materialization cases
+CIR retained named-port workspace: 96 differential cases, reuse
+CIR named ports: 96 catalog/order/extent cases; 284 reference lookups
+CIR arguments and entry signatures: 26 differential array/signature cases
+CIR collective indexes: 9 schema/order cases; 2 frame schedules; 8 export schedules
+CIR collective recipes: 10 operation arrays, 7 terminator cases
+CIR syntax: containers, order, scalar limits and identifiers passed
+
+=== portable ===
+CIR schema projection: 1156 cross-schema cases with independent member offsets
+Borrowed descriptor resolution and CIR route: 320 independent metadata combinations
+CIR mnemonic projection: 3392 descriptor/recipe cases
+CIR signature parameter projection: 256 mask/materialization cases
+CIR named ports: 96 catalog/order/extent cases; 284 reference lookups
+CIR arguments and entry signatures: 26 differential array/signature cases
+CIR collective indexes: 9 schema/order cases; 2 frame schedules; 8 export schedules
+CIR collective recipes: 10 operation arrays, 7 terminator cases
+CIR syntax: containers, order, scalar limits and identifiers passed
+
+=== body ===
+PASS: 227 targeted body/flow/operation effect comparisons
+
+=== diff ===
+PASS: 165 fixture CLI comparisons
+37 re-signed semantic CIR rejections passed
+640 deterministic malformed CIR differential cases passed
+
+=== selector ===
+PASS: 146 selectors, 17493 matching words/boundary PCs
+PASS: 517 core/hole/high-ID and disjoint-shard routing cases
+
+=== residual host imports ===
+                 U layout_freestanding_source
+                 U layout_process_cir
+                 U layout_validate_tokens

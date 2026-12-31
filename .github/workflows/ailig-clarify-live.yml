@@ -1,0 +1,25 @@
+name: AILIG offline Codex pilot
+on:
+  pull_request:
+    paths:
+      - 'tools/clarify_live/**'
+      - 'docs/clarify_live/**'
+      - 'tools/clarify/**'
+      - 'tools/fused/**'
+      - '.github/workflows/ailig-clarify-live.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r ailig/requirements-dev.txt
+      - run: python -m tools.clarify_live.verify
+      - run: python -m unittest tools.clarify_live.test_pilot

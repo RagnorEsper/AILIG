@@ -1,0 +1,13 @@
+ailig memory 0.4
+module bootstrap.cell32write
+profile freestanding
+type ref = {"access":"unique","kind":"reference","region":"local","target":{"kind":"primitive","name":"u32"}}
+type u32 = {"kind":"primitive","name":"u32"}
+type unit = {"kind":"primitive","name":"unit"}
+fn main = {"effects":["memory"],"entry":"entry","export":true,"parameters":["ref","u32"],"result":"u32"}
+block entry = [{"name":"cell","type":"ref"},{"name":"value","type":"u32"}]
+let written:unit = ref.store {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"},{"name":"value","source":"param:value","type":"u32"}]}
+let answer:u32 = ref.load {"effects":["memory"],"inputs":[{"name":"reference","source":"param:cell","type":"ref"}]}
+return {"value":{"source":"answer:value","type":"u32"}}
+endblock
+end

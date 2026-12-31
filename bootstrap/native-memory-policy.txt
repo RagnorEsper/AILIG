@@ -1,0 +1,31 @@
+M10 — políticas semânticas e layout da primeira entrada C
+2026-12-28
+Pacote M9 real: artifact 17181427249
+SHA-256: a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+SHA-256 reader stage1 e stage2/run1:
+6e32b48889cc5f527490835b49be6efb9843939a1f40b26b27726b13cdc820bf
+
+Ações 101/102/110/112: 126/58/41/24 instruções.
+Tipos, empréstimos, expiração, retorno, política de bytes/slices,
+comparação exata de nomes e layout de registros executados em AILIG.
+Metadados C delimitados, tipos e offsets em concessões graváveis;
+busca V3 com parâmetros, operações e consulta em concessões de
+bytes somente leitura. Nenhuma mudança de contrato público ou limites.
+C portátil preservado como referência.
+
+PASS — stage1 e stage2/run1 idênticos byte a byte.
+PASS — 230 comparações CLI de 46 fontes suportadas em cinco modos,
+       status, stdout e stderr idênticos à versão anterior.
+PASS — oráculos de tipos, retorno inválido, array, expiração,
+       buffer emprestado, byte/slice, opcodes, nomes e layout.
+PASS — runtime, 1566 casos JSON, 516 oráculos de metadados.
+PASS — composição promovida completa, memória e registros (inclui
+       projeção de oito campos, quatro larguras e 48 bytes).
+PASS — 700 falhas token layout, 324 saída owned, 293 saída borrowed;
+       perfis slot, span, DAG heap e registro.
+PASS — tokens raw: dez fluxos/status equivalentes, zero imports.
+       SHA-256: 2954e6f330bd0f9dc6e9cdc610e0ac402835135f310e37960fa488b3b8647f9a.
+AUDIT — ligação sem scopes.c bloqueada pelas três entradas:
+       layout_freestanding_source, layout_process_cir, layout_validate_tokens.
+Restam descritores, interface/assinaturas e coordenação freestanding.
+Gate integral e reprodução independente pendentes. Sem benchmarks.
