@@ -1,5 +1,9 @@
 # Decisões
 
+## Decodificação e emissão de módulos — 2026-12-31
+
+O plano 262 recebe os hashes em posições de 65 bytes. O adaptador só publica os tipos quando o bloco inteiro foi resolvido. O plano 263 lê a arena imutável e produz uma sequência ordenada por função. O adaptador confere os índices antes de aplicar os efeitos. Os planos 193 e 92 continuam disponíveis para consultas individuais e comparação.
+
 ## Integração em develop — 2026-12-30
 
 O seletor 261 trabalha diretamente sobre a arena de blocos. Depois da leitura de cada par de metadados, a posição já consumida pode armazenar a ordem de alocação. Essa reutilização evita uma nona região e mantém os alvos restritos à função atual.

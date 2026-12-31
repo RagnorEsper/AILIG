@@ -2,7 +2,7 @@
 
 ## Trabalho ativo
 
-1. Concluir a biblioteca M10-B e a migração da decodificação e emissão de módulos. Conferir o [estado das três importações](CURRENT_STATE.md).
+1. Concluir a biblioteca M10-B e a migração da extração e emissão de módulos. Após os planos 262 e 263, priorizar a materialização das linhas e a finalização dos documentos. Conferir o [estado das três importações](CURRENT_STATE.md).
 2. Completar frontend M10-C e backend M10-D. Preservar diagnósticos, limites e equivalência dos artefatos.
 3. Executar M10-E em Linux x86-64, com duas cadeias limpas, comparação dos estágios 2 e 3 e auditoria de dependências. Seguir os [critérios de aceite](../AILIG_RESEARCH_AND_ROADMAP.md#m10--compilador-em-ailig-e-bootstrap-reproduzível--em-desenvolvimento).
 4. Após M10, iniciar M10.1 e M11. Novos comparativos ficam para a fase final.

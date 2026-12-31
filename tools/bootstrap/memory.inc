@@ -1434,19 +1434,38 @@ static unsigned borrowed_tag(const char *name) {
 }
 #endif
 #ifdef AILIG_NATIVE_TEMP
+static const char memory_type_bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference";
 static unsigned borrowed_hash_tag(node root,const char *hash) {
     node desc=member(member(root,"interface"),"types");
     if (!array_node(desc) || !desc->ordinal || strlen(hash)!=64) return 0;
-    static const char bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference";
     const struct cj_context *ctx=cj_context(desc);
     const struct ailig_word_region_v1 grants[]={{desc,3*(size_t)cj_span(desc),8,0},
         {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},
-        {bank,sizeof bank,1,0},{hash,65,1,0},{NULL,0,4,1}};
+        {memory_type_bank,sizeof memory_type_bank,1,0},{hash,65,1,0},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
         .fuel=256+1024*(uint64_t)cj_span(desc),.program_action=193,.step=memory_cir_step};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
     return got.status?0:(unsigned)got.value;
+}
+
+/* Resolve all parameter tags in one descriptor walk. The machine's output
+   is private until every requested hash has been resolved. */
+static int borrowed_port_types(node desc,const char hashes[][65],unsigned count,unsigned *tags) {
+    if (!array_node(desc) || !desc->ordinal || count<2 || count>PATH_PORTS) return 0;
+    const struct cj_context *ctx=cj_context(desc);
+    uint32_t pending[PATH_PORTS];
+    const struct ailig_word_region_v1 grants[]={{desc,3*(size_t)cj_span(desc),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},
+        {memory_type_bank,sizeof memory_type_bank,1,0},{hashes,65*count,1,0},
+        {pending,count,4,1},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=7,
+        .fuel=256+2048*(uint64_t)cj_span(desc),.program_action=262,.step=memory_cir_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,64,ailig_temp_resize,&unused,6);
+    if (got.status || got.value!=1) return 0;
+    memcpy(tags,pending,count*sizeof(*pending));
+    return 1;
 }
 #else
 static unsigned borrowed_hash_tag(node root,const char *hash) {
@@ -1711,10 +1730,10 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
         b->arity=cj_count(params); b->m.third=b->arity==3;
 #endif
 #ifdef AILIG_NATIVE_TEMP
-        char hashes[PATH_PORTS][65];
+        char hashes[PATH_PORTS][65]={0};
         if (!m4_project_strings(params,(char *)b->m.param,64,PATH_PORTS,5,2) ||
             !m4_project_strings(params,(char *)hashes,65,PATH_PORTS,5,4)) return 0;
-        for (unsigned i=0;i<b->arity;i++) b->tags[i]=borrowed_hash_tag(root,hashes[i]);
+        if (!borrowed_port_types(desc,hashes,b->arity,b->tags)) return 0;
 #else
         for (unsigned i=0;i<b->arity;i++) {
             node param=m4_item(params,i);
@@ -2433,27 +2452,41 @@ static void borrowed_encode_args(struct json_buf *body,const struct borrowed_pat
 }
 
 #else
-/* Per-block schedule includes parameter rows, operation stream and the
-   canonical false/true order of conditional edges. */
-static void borrowed_encode_block(struct json_buf *body,const struct borrowed_path *p,
-                                  const struct borrowed_block *b,unsigned first,int source,char hashes[][65]) {
-    uint64_t requests[40];
-    const struct ailig_word_region_v1 regions[]={{requests,40,8,1}};
-    /* The block plan writes region 1; region 0 is an empty immutable grant. */
-    const struct ailig_word_region_v1 grants[]={{NULL,0,8,0},regions[0]};
+/* One schedule per path. Each row needs at most 32 requests including
+   its cursor, optional header, three parameters and two three-port edges. */
+static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed_path *p,
+                                     int source,char hashes[][65]) {
+    uint32_t requests[PATH_FRAME_BLOCKS*32];
+    if (!p->count || p->count>PATH_FRAME_BLOCKS || !p->blocks) {body->error=-2;return;}
+    const struct ailig_word_region_v1 grants[]={
+        {p->blocks,p->count*sizeof(*p->blocks),1,0},{requests,p->count*32,4,1},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={
-        .initial={!!source,first,b->arity,b->count,b->edges[0].arity,b->edges[1].arity},
-        .regions=grants,.region_count=2,.fuel=512,.program_action=92,.step=ailig_graph_main
+        .initial={!!source},.regions=grants,.region_count=3,
+        .fuel=64+512*(uint64_t)p->count,.program_action=263,.step=ailig_graph_main
     };
-    struct ailig_native_result_v1 r=ailig_word_machine_v1(&plan);
-    if (r.status || !r.value || r.value>41) {body->error=-2;return;}
-    const struct m4 *m=&b->m;
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    if (r.status || r.value<2 || r.value>p->count*32+1) {body->error=-2;return;}
     const char *key=source ? "type" : "type_sha256";
+    const struct borrowed_block *b=NULL;
+    unsigned next=0;
     for (size_t k=0;k<r.value-1 && !body->error;k++) {
         unsigned code=requests[k]&255,i=(requests[k]>>8)&65535,edge=requests[k]>>24;
-        if (edge>1) {body->error=-2;return;}
+        if (code==20) {
+            if (i!=next || i>=p->count) {body->error=-2;return;}
+            b=&p->blocks[next++];
+            continue;
+        }
+        if (!b || edge>1) {body->error=-2;return;}
+        const struct m4 *m=&b->m;
         const struct borrowed_edge *e=&b->edges[edge];
         switch(code) {
+        case 21: case 22: {
+            const char *exported=!strcmp(p->name,"main") ? "true" : "false";
+            if (code==22) emit_fnode(body,142,p->name,exported,m4_types[p->result_tag]);
+            else emit_fnode(body,141,p->name,exported,m4_types[b->tags[1]],m4_types[p->result_tag]);
+            break;
+        }
         case 1: emit_fnode(body,91,b->name);break;
         case 2:
             if (i>=b->arity) {body->error=-2;return;}
@@ -2486,11 +2519,15 @@ static void borrowed_encode_block(struct json_buf *body,const struct borrowed_pa
         default: body->error=-2;return;
         }
     }
+    if (next!=p->count && !body->error) body->error=-2;
 }
 #endif
 
 static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int source,char hashes[][65],const struct json_buf *api) {
     struct json_buf body={0};
+#ifdef AILIG_NATIVE_TEMP
+    borrowed_encode_schedule(&body,p,source,hashes);
+#else
     const unsigned second=p->blocks[0].tags[1];
     if (source) {
         const char *exported=!strcmp(p->name,"main") ? "true" : "false";
@@ -2499,9 +2536,6 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
     }
     for (unsigned j=0;j<p->count;j++) {
         const struct borrowed_block *b=&p->blocks[j];
-#ifdef AILIG_NATIVE_TEMP
-        borrowed_encode_block(&body,p,b,!j,source,hashes);
-#else
         const struct m4 *m=&b->m;
         if (source) {
             emit_fnode(&body,91,b->name);
@@ -2532,8 +2566,8 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
             emit_fnode(&body,source ? 95 : 97,b->edges[0].target);
         } else if (source) emit_fnode(&body,143,m->result,m4_types[p->result_tag]);
         else emit_fnode(&body,118,m->result,hashes[p->result_tag]);
-#endif
     }
+#endif
     if (source) emit_fnode(&body,108);
     else {
         emit_fnode(&body,122);

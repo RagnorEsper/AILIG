@@ -1242,7 +1242,7 @@ def cir_encode_plan():
     return p
 
 
-def cir_block_plan():
+def cir_block_plan(path=False):
     # source, first-block flag, arity, edge count, true arity, false arity.
     # Packed requests: index = parameter/edge argument; extra = edge.
     p=Plan()
@@ -1250,11 +1250,30 @@ def cir_block_plan():
     def emit(c,extra=z):
         p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
     p.set(z,0);p.set(one,1);p.set(two,2);p.set(out,0);p.set(i,0)
+    if path:
+        # In path mode first is a zero-based block index. The plan reads
+        # immutable block rows directly and emits a cursor before each row.
+        p.set(first,0);p.count(limit,0);p.eq(limit,z,"bad")
+        p.set(tmp,117944*255);p.lt(tmp,limit,"bad")
+        p.mark("block");p.set(tmp,117944);p.rule(edge,first,tmp,111)
+        p.inc(tmp,edge,117944);p.count(limit,0);p.lt(limit,tmp,"bad")
+        for offset,register in ((117924,arity),(117928,edges),(117568,yes),(117892,no)):
+            p.inc(tmp,edge,offset);p.op(19,register,tmp,imm=0)
+        p.set(tmp,3);p.lt(arity,two,"bad");p.lt(tmp,arity,"bad")
+        p.lt(two,edges,"bad");p.eq(edges,z,"valid")
+        p.lt(tmp,yes,"bad");p.eq(edges,one,"valid");p.lt(tmp,no,"bad")
+        p.mark("valid");p.mov(i,first);emit(20);p.set(i,0)
+        p.ne(first,z,"begin");p.eq(source,z,"begin");p.eq(arity,two,"short")
+        emit(22);p.jmp("begin");p.mark("short");emit(21)
+        p.mark("begin")
     p.eq(source,z,"cir");emit(1)
     p.mark("srcparam");p.eq(i,arity,"srcend");p.eq(i,z,"srcvalue");emit(19)
     p.mark("srcvalue");emit(2);p.inc(i,i);p.jmp("srcparam")
     p.mark("srcend");emit(3);p.jmp("ops")
-    p.mark("cir");p.eq(first,z,"later");emit(4);p.jmp("ops")
+    p.mark("cir")
+    if path:p.ne(first,z,"later")
+    else:p.eq(first,z,"later")
+    emit(4);p.jmp("ops")
     p.mark("later");emit(5)
     p.mark("ops");emit(6);p.ne(source,z,"term");emit(7);p.set(i,0)
     p.mark("param");p.eq(i,arity,"term");emit(8);p.inc(i,i);p.jmp("param")
@@ -1269,7 +1288,11 @@ def cir_block_plan():
     p.mark("trueend");emit(14,edge);p.jmp("done")
     p.mark("jumpend");emit(16,edge);p.jmp("done")
     p.mark("return");emit(17)
-    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("done")
+    if path:
+        p.inc(first,first);p.set(tmp,117944);p.rule(edge,first,tmp,111)
+        p.count(limit,0);p.ne(edge,limit,"block")
+    p.inc(out,out);p.halt(out)
     p.mark("bad");p.halt(z)
     return p
 
@@ -4546,13 +4569,23 @@ def memory_member(p, name, key_offset, missing, obj, end, k, bound, at, text, tm
     p.mark(name+"found");p.mov(obj,k)
 
 
-def memory_hash_resolver():
+def memory_hash_resolver(batch=False):
     # Regions: type descriptor array nodes, text arena, raw source,
     # literal bank, requested NUL-terminated hash, spare owned slot.
-    # The plan traverses and resolves the entire matching descriptor.
+    # Batch mode binds 2..3 consecutive 65-byte hashes, private u32 tags
+    # in region 5 and spare slot 6. Register 15 retains the hash offset
+    # across type classification. Only successful plans publish tags.
     p=Plan()
-    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,*_=range(16)
-    p.set(z,0);p.set(one,1);p.count(tmp,4);p.set(text,65);p.ne(tmp,text,"bad")
+    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,digest=range(16)
+    p.set(z,0);p.set(one,1)
+    if batch:
+        p.count(k,5);p.set(tmp,2);p.lt(k,tmp,"bad");p.set(tmp,3);p.lt(tmp,k,"bad")
+        p.set(tmp,65);p.rule(bound,k,tmp,111);p.count(tmp,4);p.ne(tmp,bound,"bad")
+        p.set(at,64);p.set(total,0)
+        p.mark("clear");p.read(tmp,at,4);p.ne(tmp,z,"bad");p.write(total,z,5)
+        p.inc(at,at,65);p.inc(total,total);p.lt(total,k,"clear")
+    else:
+        p.count(tmp,4);p.set(text,65);p.ne(tmp,text,"bad")
     p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
     p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff);p.set(item,1)
     p.mark("descriptor");p.eq(outer,z,"bad");p.lt(item,span,"extent");p.jmp("bad")
@@ -4562,7 +4595,10 @@ def memory_hash_resolver():
     # Bank: type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference\0
     memory_member(p,"hash",0,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
     p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
+    if batch:
+        p.mov(digest,text)
+    else:
+        p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
     p.mov(obj,item)
     memory_member(p,"type",12,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
     p.mov(candidate,obj)
@@ -4580,9 +4616,22 @@ def memory_hash_resolver():
     p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
     p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"reference")
     p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("descriptor")
-    p.mark("number");p.halt(one)
-    p.mark("boolean");p.set(tmp,7);p.halt(tmp)
-    p.mark("reference");p.set(tmp,2);p.halt(tmp)
+    if batch:
+        p.mark("number");p.set(candidate,1);p.jmp("ports")
+        p.mark("boolean");p.set(candidate,7);p.jmp("ports")
+        p.mark("reference");p.set(candidate,2)
+        p.mark("ports");p.count(bound,5);p.set(k,0);p.set(at,0);p.set(total,0)
+        p.mark("port");p.read(tmp,k,5);p.ne(tmp,z,"resolved")
+        # Pair must consume exactly 64 bytes and terminate at both NULs.
+        p.pair(event,digest,at,199,1,4);p.set(tmp,(64<<8)|1);p.ne(event,tmp,"advance")
+        p.write(k,candidate,5)
+        p.mark("resolved");p.inc(total,total)
+        p.mark("advance");p.inc(at,at,65);p.inc(k,k);p.lt(k,bound,"port")
+        p.ne(total,bound,"next");p.halt(one)
+    else:
+        p.mark("number");p.halt(one)
+        p.mark("boolean");p.set(tmp,7);p.halt(tmp)
+        p.mark("reference");p.set(tmp,2);p.halt(tmp)
     p.mark("bad");p.halt(z)
     return p
 
@@ -5608,6 +5657,7 @@ def main():
         ("bytecheckplan",byte_check_plan()),
         ("cirarrayprojectionplan",cir_array_projection_plan()),
         ("cirblockplan",cir_block_plan()),
+        ("memorypathencode",cir_block_plan(True)),
         ("cirencodeplan",cir_encode_plan()),
         ("ciritemplan",cir_item_plan()),
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),
@@ -5664,6 +5714,7 @@ def main():
         ("cirdocumentprojected",cir_document_control_plan(True)),
         ("freestandingcontrol",freestanding_control_plan()),
         ("memoryhashresolver",memory_hash_resolver()),
+        ("memoryporttypes",memory_hash_resolver(True)),
         ("memorycirroute",memory_cir_route()),
         ("memoryoperationsdecode",memory_operations_decode()),
         ("memoryfunctionlookup",memory_function_lookup()),

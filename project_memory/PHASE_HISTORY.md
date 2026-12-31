@@ -1,5 +1,9 @@
 # Histórico de fases
 
+## Linha principal e módulos de memória — 2026-12-31
+
+O fluxo passa a usar `main` e branches temporárias. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) concentra a integração da antiga linha de desenvolvimento. Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) migram a busca de tipos dos parâmetros e a ordem de emissão. A ligação ainda exige três funções do host C.
+
 ## Organização em 30/12/2026
 
 A revisão das 72 branches identificou [68 pontas incorporadas](BRANCHES_2026-12-30.md). O PR #68 centraliza a integração. Os índices de trabalho passaram a registrar somente a orientação vigente.

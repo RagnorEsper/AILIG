@@ -1,11 +1,10 @@
 # Contratos nativos M10-B/C — recortes v1 executáveis
 
-## M10 em develop — 2026-12-30
+## M10 em desenvolvimento — 2026-12-31
 
 O [plano modular 261](native-module-semantics.txt) resolveu o limite
 de regiões na análise dos terminadores. Os planos 259, 261 e 258 cobrem
-assinaturas, tipagem, quadros e proveniência. A decodificação e a emissão
-ainda dependem da coordenação do host. Permanecem os três imports C e a
+assinaturas, tipagem, quadros e proveniência. O plano 262 resolve os tipos de parâmetros por bloco e o 263 organiza a emissão por função. O host ainda aplica as operações de saída. Permanecem os três imports C e a
 validação integral do bootstrap.
 
 

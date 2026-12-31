@@ -4,10 +4,10 @@ As [diretrizes de contribuição](ailig/CONTRIBUTING.md) explicam como propor mu
 
 ## Fluxo de trabalho
 
-- Use `main` para revisões integradas e `develop` para o trabalho em curso.
-- Crie branches curtas a partir de `develop` e direcione os PRs para ela. Evite encadear PRs com bases temporárias.
-- Para promover `develop` a `main`, confira o CI do SHA atual e preserve a ancestralidade. Atualize `develop` após a integração.
-- Antes de apagar uma branch, atualize as referências e verifique se a ponta está contida no destino com `git merge-base --is-ancestor origin/<branch> origin/develop`. Confirme que nenhum PR aberto depende dela. Preserve branches com commits exclusivos até revisar o conteúdo e o histórico.
+- Use `main` como única branch permanente de desenvolvimento.
+- Parta de `main` atualizada. Para uma mudança maior, crie uma branch temporária e abra o PR diretamente para `main`.
+- Confira os testes do SHA candidato. Integre preservando a ancestralidade dos commits.
+- Após o merge, execute `git fetch origin --prune` e confira `git merge-base --is-ancestor origin/<branch> origin/main`. Se o resultado for zero e nenhum PR aberto depender da branch, remova a referência temporária. Preserve históricos exclusivos até revisá-los.
 
 ## Documentação
 

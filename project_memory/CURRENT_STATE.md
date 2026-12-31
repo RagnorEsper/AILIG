@@ -1,6 +1,6 @@
-# Estado em 30/12/2026
+# Estado em 31/12/2026
 
-A linha de desenvolvimento é `develop`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
+A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
 ## M10 em desenvolvimento
 
@@ -12,7 +12,7 @@ M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-
 | `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
 | `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
 
-A próxima tarefa é migrar a decodificação e a emissão de módulos de memória. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
+Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão por função. A próxima etapa é migrar a aplicação dos eventos de extração e a coordenação da saída canônica. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 
