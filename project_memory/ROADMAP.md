@@ -2,6 +2,8 @@
 
 ## Trabalho ativo
 
+Priorizar o executor compartilhado de efeitos do plano 192. Migrar o estado de `freestanding_process` para regiões com offsets, incluindo a propriedade dos buffers e a liberação nas falhas. Validar fonte e CIR antes de substituir a entrada nativa.
+
 1. Concluir a biblioteca M10-B e a migração da extração e emissão de módulos. Após os planos 262 e 263, priorizar a materialização das linhas e a finalização do módulo após a emissão dos corpos. Conferir o [estado das três importações](CURRENT_STATE.md).
 2. Completar frontend M10-C e backend M10-D. Preservar diagnósticos, limites e equivalência dos artefatos.
 3. Executar M10-E em Linux x86-64, com duas cadeias limpas, comparação dos estágios 2 e 3 e auditoria de dependências. Seguir os [critérios de aceite](../AILIG_RESEARCH_AND_ROADMAP.md#m10--compilador-em-ailig-e-bootstrap-reproduzível--em-desenvolvimento).

@@ -2003,6 +2003,24 @@ static int borrowed_descriptor_route_oracles(void) {
 #ifdef AILIG_NATIVE_TEMP
 /* Compare the path schedule with independent, per-block action 92.
    Exercise both document formats, every terminator and the last row. */
+static int borrowed_row_decoder_oracle(void) {
+    const unsigned events[]={SRC_JUMP,SRC_BRANCH,SRC_RETURN};
+    const unsigned decoders[]={2,3,1};
+    for (unsigned i=0;i<3;i++) {
+        struct source_row rows[]={{0,1,SRC_FN},{2,3,SRC_ENTRY},{6,1,SRC_LET},
+            {8,2,SRC_LET},{11,4,events[i]},{16,1,SRC_ENDBLOCK},{18,1,SRC_END}};
+        const struct ailig_word_region_v1 regions[]={{rows,21,4,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={7,1},.regions=regions,.region_count=2,
+            .fuel=768,.program_action=134,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+        if (got.status || got.value!=1 || rows[3].kind!=(SRC_LET|(1u<<24)) ||
+            rows[4].kind!=(events[i]|(decoders[i]<<24)) || rows[4].start!=11 ||
+            rows[4].length!=4 || rows[5].kind || rows[6].kind) return 0;
+    }
+    return 1;
+}
+
 static int borrowed_schedule_oracle(void) {
     struct borrowed_block *blocks=calloc(PATH_FRAME_BLOCKS,sizeof(*blocks));
     uint32_t words[PATH_FRAME_BLOCKS*32];
@@ -2996,7 +3014,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!borrowed_schedule_oracle()) return 1;
+    if (!borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
     if (!memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }

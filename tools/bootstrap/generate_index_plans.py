@@ -2289,7 +2289,10 @@ def borrowed_source_schedule():
     p.ne(state,two,"write")
     p.set(tmp,14);p.eq(kind,tmp,"endblock")
     p.set(tmp,10);p.eq(kind,tmp,"operation")
-    p.set(tmp,11);p.eq(kind,tmp,"term");p.set(tmp,12);p.eq(kind,tmp,"term");p.set(tmp,13);p.eq(kind,tmp,"term")
+    # The high byte of a terminator selects the decoder in plan 204.
+    for event,decoder in ((11,2),(12,3),(13,1)):
+        p.set(tmp,event);p.set(out,decoder<<24);p.eq(kind,tmp,"term")
+    p.set(out,0)
     p.jmp("write")
     p.mark("plain");p.mov(out,kind);p.jmp("write")
     p.mark("function");p.ne(state,z,"bad");p.eq(f,capacity,"bad");p.set(tmp,256);p.rule(out,f,tmp,111)

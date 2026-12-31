@@ -1589,8 +1589,9 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,struct source
             struct m4_op *v=&b->m.ops[b->m.count++];
             if (!source_operation(&b->m,v,line,3)) return 0;
         } else if (event==SRC_JUMP || event==SRC_BRANCH || event==SRC_RETURN) {
+            if (!oi || oi>3) return 0;
             unsigned decoded=memory_source_terminator(line,rows[row].length,
-                event==SRC_RETURN?1:event==SRC_JUMP?2:3,b->m.result,b->condition,b->edges);
+                oi,b->m.result,b->condition,b->edges);
             if (!decoded) return 0;
             b->count=decoded-1;
         } else return 0;
