@@ -1,5 +1,11 @@
 # Identidade
 
+## Integração em develop — 2026-12-30
+
+O desenvolvimento integrado segue em develop no repositório RagnorEsper/AILIG. A branch main mantém a referência estável. Os materiais históricos do CDBOS seguem separados.
+
+M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
+
 [AILIG](../README.md) é a linguagem de sistemas e a toolchain criadas por
 [Renato de Paula Moreira](../AUTHORS.md). A referência de escopo é o
 [Charter](../ailig/spec/CHARTER.md). O repositório ativo é

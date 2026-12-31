@@ -1,5 +1,11 @@
 # Decisões
 
+## Integração em develop — 2026-12-30
+
+O seletor 261 trabalha diretamente sobre a arena de blocos. Depois da leitura de cada par de metadados, a posição já consumida pode armazenar a ordem de alocação. Essa reutilização evita uma nona região e mantém os alvos restritos à função atual.
+
+M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
+
 O [diretório de ADRs](../ailig/adr) é a referência. Para esta etapa, leia o
 [ADR 0022 sobre memória](../ailig/adr/0022-typed-memory-cir-and-source.md) e o
 [ADR 0023 sobre origens e admissão](../ailig/adr/0023-value-origin-and-scalar-admission.md).

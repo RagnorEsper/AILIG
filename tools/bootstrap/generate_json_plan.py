@@ -151,10 +151,12 @@ def render(code,labels,name,start,end):
            "    let w:u64 = 0","    return w"]
     chunks=list(range(0,len(code),16))
     function=name
+    # Fixed width keeps chunk definitions in canonical lexical order beyond PC 999.
+    digits=max(3,len(str(chunks[-1])))
     def route(lo,hi,name):
         lines.append(f"  block {name}(pc:u64)")
         if hi-lo==1:
-            lines.extend([f"    let w:u64 = call {function}{chunks[lo]:03d} pc","    return w"])
+            lines.extend([f"    let w:u64 = call {function}{chunks[lo]:0{digits}d} pc","    return w"])
             return
         mid=(lo+hi)//2
         lines.extend([f"    let k:u64 = {chunks[mid]}","    let v:bool = u64.lt pc k",
@@ -179,7 +181,7 @@ def render(code,labels,name,start,end):
         lines.append(f"    branch v then {name}l(pc) else {name}r(pc)")
         tree(lo,mid,name+"l");tree(mid,hi,name+"r")
     for lo in chunks:
-        lines.extend([f"fn {function}{lo:03d}(pc:u64) -> u64","  block entry(pc:u64)","    jump b(pc)"])
+        lines.extend([f"fn {function}{lo:0{digits}d}(pc:u64) -> u64","  block entry(pc:u64)","    jump b(pc)"])
         hi=min(lo+16,len(code))
         tree(lo,hi,"b")
         if hi-lo>=2:

@@ -598,11 +598,13 @@ static int m4_valid_name(const char *s) {
 
 _Static_assert(M4_MAX+2 == AILIG_SLOT_COUNT, "slot_read.ailig array extent");
 
+#if !defined(AILIG_NATIVE_TEMP) || defined(AILIG_NATIVE_TEST_ORACLES)
 static int slot_store(uint64_t *slots, unsigned index, uint64_t type) {
     uint64_t offset=ailig_declaration_body(62,index,0,0,0);
     if (offset>=sizeof(uint64_t)*(M4_MAX+2) || (offset&7)) return 0;
     return ailig_slot_write(slots,index,type)==type;
 }
+#endif
 
 #ifndef AILIG_NATIVE_TEMP
 /* Fixed byte arrays and runtime slices carry real extents. Slice ABI is
@@ -1810,6 +1812,7 @@ _Static_assert(sizeof(struct memory_call_signature)==72 &&
     offsetof(struct m4_op,result_tag)==416 && offsetof(struct m4_op,argc)==420 &&
     offsetof(struct m4_op,allocation)==424,"borrowed semantic projection ABI");
 static uint64_t borrowed_type_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
+    if (action==151) return ailig_module_main(151,a,b);
     if (action==109) return ailig_declaration_body(35,a,b&255,b>>8,c);
     if (action==145) return ailig_module_main(143,a,b);
     if (action==199) return ailig_module_main(199,a,b);
@@ -1841,7 +1844,6 @@ static int borrowed_publish_allocations(struct m4 *m,const uint32_t *allocations
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
 }
-#endif
 static int borrowed_type_block(struct borrowed_module *mod,unsigned f,
                                struct borrowed_block *b,uint64_t *types,
                                const struct memory_call_signature *signatures) {
@@ -1866,12 +1868,41 @@ static int borrowed_type_block(struct borrowed_module *mod,unsigned f,
     p->allocations=(unsigned)(got.value-1)&255;p->heap=(unsigned)(got.value-1)>>8;
     return 1;
 }
+#endif
+_Static_assert(offsetof(struct m4,param)==64 && offsetof(struct m4,result)==256 &&
+    offsetof(struct borrowed_block,condition)==117184 && offsetof(struct borrowed_block,predicate)==117932 &&
+    offsetof(struct m4_op,opcode)==64 && offsetof(struct m4_op,callee)==328,
+    "path semantics ABI");
+_Static_assert(offsetof(struct borrowed_path,frame)==140 && offsetof(struct borrowed_path,storage_base)==156 &&
+    offsetof(struct borrowed_path,unit)==132 && offsetof(struct borrowed_path,boolean)==136,
+    "module frame ABI");
+static int borrowed_module_semantics(struct borrowed_module *mod,
+                                     const struct memory_call_signature *signatures) {
+    if (!mod->count || mod->count>mod->capacity || mod->count>PATH_SCHEMA_FUNCTIONS ||
+        mod->block_used>mod->block_owner.bytes/sizeof(struct borrowed_block)) return 0;
+    static const char bank[]="const.value\0call.memory\0" MEMORY_BINARY_BANK;
+    uint64_t control[20],metadata[2*M4_MAX],types[M4_MAX+2];
+    const struct ailig_word_region_v1 regions[]={
+        {control,20,8,1},{mod->block_owner.base,mod->block_used*sizeof(struct borrowed_block),1,1},
+        {signatures,mod->count*sizeof(*signatures),1,0},{metadata,2*M4_MAX,8,1},
+        {bank,sizeof bank,1,0},{types,M4_MAX+2,8,1},{mod->paths,mod->count*sizeof(*mod->paths),1,1},
+        {NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={
+        .initial={mod->count,mod->block_used},
+        .regions=regions,.region_count=8,.program_action=261,.step=borrowed_type_step,
+        .fuel=(uint64_t)mod->block_used*(1024ULL*(M4_MAX+1)*(M4_MAX+mod->count+6)+
+            16384ULL*(M4_MAX+PATH_FRAME_BLOCKS+1))};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,128,ailig_temp_resize,&unused,7);
+    return !got.status && got.value==1;
+}
 _Static_assert(sizeof(struct borrowed_block)==117944 && offsetof(struct borrowed_block,name)==117120 &&
     offsetof(struct borrowed_block,edges)==117264 && offsetof(struct borrowed_block,tags)==117912 &&
     offsetof(struct borrowed_block,arity)==117924 && offsetof(struct borrowed_block,count)==117928 &&
     offsetof(struct borrowed_block,base)==117936 && sizeof(struct borrowed_edge)==324 &&
     offsetof(struct borrowed_edge,arity)==304 && offsetof(struct borrowed_edge,target_index)==308 &&
     offsetof(struct borrowed_edge,slots)==312,"borrowed edge row projection ABI");
+#ifdef AILIG_NATIVE_TEST_ORACLES
 static int borrowed_edge_rows(const struct borrowed_path *p,struct borrowed_edge *e,
                               const uint64_t *types,unsigned count) {
     const struct ailig_word_region_v1 regions[]={{e,sizeof(*e),1,0},
@@ -1885,61 +1916,29 @@ static int borrowed_edge_rows(const struct borrowed_path *p,struct borrowed_edge
     return 1;
 }
 #endif
-
-#ifdef AILIG_NATIVE_TEMP
-/* Byte grants use offsetof, never a mirrored C struct ABI in AILIG. */
-static int borrowed_frame(struct borrowed_module *mod,struct borrowed_path *p) {
-    uint32_t out[3];
-    const struct ailig_word_region_v1 regions[]={
-        {p->blocks,p->count*sizeof(*p->blocks),1,1},{out,3,4,1},{NULL,0,4,1}
-    };
-    uint64_t signature=mod->count|((uint64_t)p->blocks[0].arity<<8)|
-        ((uint64_t)p->blocks[0].tags[1]<<16)|((uint64_t)p->result_tag<<24);
-    const struct ailig_word_plan_v1 plan={.initial={p->count,sizeof(*p->blocks),
-        offsetof(struct borrowed_block,m)+offsetof(struct m4,count),
-        offsetof(struct borrowed_block,arity),p->allocations,p->heap,signature,offsetof(struct borrowed_block,base)},
-        .regions=regions,.region_count=3,.fuel=64*(p->count+1),
-        .program_action=120,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
-    if (got.status || got.value!=1) return 0;
-    p->storage_base=out[0];p->frame=out[1];p->operation_count=out[2];
-    return 1;
-}
 #endif
 
-static int borrowed_check_path(struct borrowed_module *mod,unsigned f
-#ifdef AILIG_NATIVE_TEMP
-                               ,const struct memory_call_signature *signatures
-#endif
-                               ) {
+#ifndef AILIG_NATIVE_TEMP
+static int borrowed_check_path(struct borrowed_module *mod,unsigned f) {
     struct borrowed_path *p=&mod->paths[f];
 
     if (!p->count || strcmp(p->blocks[0].name,"entry")) return 0;
-#ifndef AILIG_NATIVE_TEMP
     if (!borrowed_signature(p)) return 0;
     unsigned slots=0;
-#endif
     for (unsigned j=0;j<p->count;j++) {
         struct borrowed_block *b=&p->blocks[j];
         struct m4 *m=&b->m;
         unsigned arity=b->arity;
         if (arity<2 || arity>PATH_PORTS || m->count>M4_MAX-m->third ||
             !m4_valid_name(b->name) || (j && !cj_before(p->blocks[j-1].name,b->name))) return 0;
-        /* The fused native plan reserves eight private continuation cells. */
-        uint64_t types[M4_MAX+2+8]={0};
+        uint64_t types[M4_MAX+2]={0};
         for (unsigned i=0;i<arity;i++) {
             if (!m4_valid_name(m->param[i]) || (i && !cj_before(m->param[i-1],m->param[i])) ||
-                !b->tags[i] || (b->tags[i]==M4_BOOL && !p->boolean) ||
-                !slot_store(types,i,b->tags[i])) return 0;
+                !b->tags[i] || (b->tags[i]==M4_BOOL && !p->boolean)) return 0;
+            if (!slot_store(types,i,b->tags[i])) return 0;
         }
-#ifndef AILIG_NATIVE_TEMP
         b->base=slots; slots+=m->count+arity;
         if (slots>510) return 0;
-#endif
-#ifdef AILIG_NATIVE_TEMP
-        if (!borrowed_type_block(mod,f,b,types,signatures)) return 0;
-#else
         for (unsigned i=0;i<m->count;i++) {
             struct m4_op *v=&m->ops[i];
             if (!m4_valid_name(v->id) || !strcmp(v->id,"param") ||
@@ -1995,20 +1994,6 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f
             }
             if (!slot_store(types,i+arity,result)) return 0;
         }
-#endif
-#ifdef AILIG_NATIVE_TEMP
-        if (b->count) {
-            if (*m->result) return 0;
-            if (b->count==2 && !memory_reference_slots(m,arity,b->condition,1,&b->predicate,types,M4_BOOL)) return 0;
-            for (unsigned k=0;k<b->count;k++) {
-                struct borrowed_edge *e=&b->edges[k];
-                if (e->arity<2 || e->arity>PATH_PORTS ||
-                    !memory_reference_slots(m,arity,e->args[0],e->arity,e->slots,NULL,0) ||
-                    !borrowed_edge_rows(p,e,types,m->count+arity)) return 0;
-            }
-            if (b->count==2 && b->edges[0].target_index==b->edges[1].target_index) return 0;
-        } else if (!memory_reference_slots(m,arity,m->result,1,&m->ret,types,p->result_tag)) return 0;
-#else
         if (b->count) {
             if (*m->result) return 0;
             if (b->count==2) {
@@ -2035,11 +2020,7 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f
             m->ret=m4_find(m,m->result,m->count);
             if (m->ret>=m->count+arity || ailig_slot_read(types,m->ret)!=p->result_tag) return 0;
         }
-#endif
     }
-#ifdef AILIG_NATIVE_TEMP
-    return borrowed_frame(mod,p);
-#else
     /* Native heap ABI v1: one exported (ref,u64) function; heap-only
        allocations and no internal calls. The runtime grant is explicit. */
     if (p->heap && (p->heap!=p->allocations || mod->count!=1 ||
@@ -2049,8 +2030,9 @@ static int borrowed_check_path(struct borrowed_module *mod,unsigned f
     if (slots>510) return 0;
     p->frame=(8*slots+7)/16*16+8;
     return p->frame<=4096;
-#endif
 }
+
+#endif
 
 /* A block's distinct input loans are fresh symbolic origins. Propagate
    entry-origin masks separately: this preserves correlation at joins while
@@ -2386,8 +2368,7 @@ static int borrowed_check(struct borrowed_module *mod) {
 #ifdef AILIG_NATIVE_TEMP
     struct memory_call_signature signatures[PATH_SCHEMA_FUNCTIONS];
     if (!borrowed_module_signatures(mod,signatures)) return -1;
-    for (unsigned i=0;i<mod->count;i++)
-        if (!borrowed_check_path(mod,i,signatures)) return -1;
+    if (!borrowed_module_semantics(mod,signatures)) return -1;
     return borrowed_module_provenance(mod);
 #else
     unsigned main_count=0;

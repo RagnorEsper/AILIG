@@ -339,11 +339,15 @@ static void check_token_owner(void) {
 }
 
 int main(int argc, char **argv) {
-    check_growth();
-    check_csr_retry();
-    check_declaration_retry();
-    check_dense_scope();
-    check_token_owner();
+    /* These checks have no dependency on the input fixture. */
+    if (argc==2 && !strcmp(argv[1],"--shared")) {
+        check_growth();
+        check_csr_retry();
+        check_declaration_retry();
+        check_dense_scope();
+        check_token_owner();
+        return 0;
+    }
     char source[16384]; /* Includes the 8-byte composition fixture. */
     int input_cir=argc==3 && !strcmp(argv[1],"--cir");
     FILE *file=(argc==2 || input_cir) ? fopen(argv[argc-1],"rb") : NULL;

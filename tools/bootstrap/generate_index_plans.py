@@ -1714,38 +1714,149 @@ def borrowed_arena_partition():
     return p
 
 
+def compose_stage(p,plan,prefix,regions):
+    marks={}
+    for label,pc in plan.labels.items():marks.setdefault(pc,[]).append(label)
+    for pc,(op,d,a,b,c,imm,note) in enumerate(plan.code):
+        for label in marks.get(pc,[]):p.mark(prefix+label)
+        if op==14:
+            p.mov(15,a);p.jmp(prefix+"exit");continue
+        if op in (7,8,17,19,20,22,23):imm=regions[imm]
+        elif op==21:
+            imm=(imm&65535)|(regions[(imm>>16)&15]<<16)|(regions[(imm>>20)&15]<<20)
+        elif op in (16,18,24,25):raise ValueError("unsupported block stage instruction")
+        elif isinstance(imm,str):imm=prefix+imm
+        p.op(op,d,a,b,c,imm,note)
+    p.mark(prefix+"exit");p.set(14,0);p.eq(15,14,"bad")
+
+
+def borrowed_module_semantics():
+    # 0 control, 1 arena, 2 signatures, 3 metadata, 4 opcodes,
+    # 5 types, 6 descriptors, 7 V5 owner. Metadata[2*i:2*i+2] is
+    # consumed before writing ordinal i, so no unread input is clobbered.
+    # Control: base, blocks, query, output, edge, n, arity, flags,
+    # allocations, heap, function, functions, result, index, edges left, first target.
+    # 16..19 hold path byte base, descriptor byte base, arena rows and prefix end.
+    p=Plan()
+    def save(reg,index):
+        p.set(14,index);p.write(14,reg,0)
+    def get(reg,index):
+        p.set(14,index);p.read(reg,14,0)
+    def args(*indices):
+        for reg,index in enumerate(indices):get(reg,index)
+    for r,size in ((0,20),(3,512),(5,258)):
+        p.count(13,r);p.set(14,size);p.ne(13,14,"bad")
+    p.set(13,0);p.eq(0,13,"bad");p.set(14,64);p.lt(14,0,"bad")
+    p.set(14,1137);p.lt(14,1,"bad")
+    for r,n,width in ((1,1,117944),(2,0,72),(6,0,184)):
+        p.set(14,width);p.rule(12,n,14,111);p.count(14,r);p.ne(12,14,"bad")
+    save(0,11);save(1,18);save(13,10);save(13,19)
+    p.mark("function");args(10,11,18,19);p.eq(0,1,"complete")
+    p.set(4,184);p.rule(4,0,4,111);save(4,17)
+    for off,reg in ((128,5),(132,6),(136,7),(144,8),(176,9)):
+        p.inc(10,4,off);p.op(19,reg,10,imm=6)
+    p.ne(9,3,"bad");p.add(3,3,5);p.lt(2,3,"bad");save(3,19)
+    p.set(10,0);p.eq(5,10,"bad");p.set(11,255);p.lt(11,5,"bad")
+    p.set(11,117944);p.rule(9,9,11,111);save(9,16)
+    p.add(6,6,7);p.add(6,6,7);save(6,7);save(5,1);save(8,12)
+    save(10,8);save(10,9);save(10,13)
+    p.inc(11,9,117120);p.set(12,6);p.prefix(11,11,12,1)
+    p.set(12,65536);p.set(13,int.from_bytes(b"try","little"));p.rule(13,13,12,111)
+    p.inc(13,13,int.from_bytes(b"en","little"));p.ne(11,13,"bad")
+    p.mark("block");get(0,13);get(1,1);p.eq(0,1,"finish")
+    p.set(2,117944);p.rule(3,0,2,111);get(4,16);p.add(3,3,4);save(3,0)
+    p.inc(4,3,112976);p.op(19,0,4,imm=1);save(0,5)
+    p.inc(4,3,117924);p.op(19,1,4,imm=1);save(1,6)
+    p.set(4,2);p.lt(1,4,"bad");p.set(4,3);p.lt(4,1,"bad")
+    p.add(4,0,1);p.set(5,258);p.lt(5,4,"bad")
+    # Walk block name then parameter names. Stop at the field boundary
+    # even for an unterminated descriptor. Compare adjacent names once.
+    p.set(4,0);p.inc(5,3,117120);get(6,13);p.set(7,117944);p.set(8,0)
+    p.mark("identifier");p.set(9,0);p.eq(6,8,"byte");p.set(6,1)
+    p.mark("byte");p.set(10,64);p.eq(9,10,"bad");p.add(10,5,9);p.read(11,10,1)
+    p.eq(6,8,"ordered");p.sub(10,10,7);p.read(12,10,1);p.rule(12,12,11,151)
+    p.set(13,2);p.eq(12,13,"ordered");p.set(13,1);p.ne(12,13,"bad");p.set(6,0)
+    p.mark("ordered");p.eq(11,8,"name_end");p.rule(12,11,9,145)
+    p.set(13,1);p.ne(12,13,"bad");p.set(13,46);p.eq(11,13,"bad")
+    p.set(13,45);p.eq(11,13,"bad");p.inc(9,9);p.jmp("byte")
+    p.mark("name_end");p.eq(9,8,"bad");p.ne(6,8,"bad");p.eq(4,1,"names_done")
+    p.inc(5,4,1);p.set(7,64);p.rule(5,5,7,111);p.add(5,5,3);p.mov(6,4)
+    p.set(10,4);p.rule(10,4,10,111);p.add(10,10,3);p.inc(10,10,117912)
+    p.op(19,11,10,imm=1);p.eq(11,8,"bad");p.set(12,7);p.ne(11,12,"tag")
+    get(12,7);p.mask(12,12,2);p.eq(12,8,"bad")
+    p.mark("tag");p.write(4,11,5);p.inc(4,4);p.jmp("identifier")
+    p.mark("names_done")
+    # Bound the two fields compared by PAIR_PREFIX before metadata lookup.
+    p.set(4,0);p.inc(5,3,336)
+    p.mark("fields");p.eq(4,0,"symbols")
+    for name,offset,size in (("opcode",64,24),("callee",328,64)):
+        p.inc(6,5,offset);p.inc(7,6,size);p.set(8,0)
+        p.mark(name);p.eq(6,7,"bad");p.read(9,6,1);p.inc(6,6);p.ne(9,8,name)
+    p.inc(4,4);p.inc(5,5,440);p.jmp("fields")
+    p.mark("symbols")
+    compose_stage(p,memory_symbol_resolution(True),"symbols_",{0:1,1:1,7:0})
+    args(5,10,11)
+    compose_stage(p,borrowed_semantic_metadata(True,True),"meta_",{0:1,1:2,2:3,3:4,7:0})
+    args(5,6,7,8,9)
+    compose_stage(p,borrowed_type_plan(True),"types_",{0:3,1:5,2:3})
+    p.inc(15,15,-1);p.mask(0,15,255);save(0,8);p.shr(0,15,8);save(0,9)
+    args(5)
+    compose_stage(p,borrowed_allocation_publish(True),"alloc_",{0:1,1:3,7:0})
+    get(4,0);p.inc(5,4,117928);p.op(19,6,5,imm=1);save(6,14)
+    p.set(7,0);p.eq(6,7,"return");p.inc(5,4,256);p.read(8,5,1);p.ne(8,7,"bad")
+    p.inc(5,4,117264);save(5,4);p.set(7,2);p.lt(7,6,"bad");p.ne(6,7,"edge")
+    p.inc(5,4,117184);save(5,2);p.inc(5,4,117932);save(5,3)
+    p.set(3,7);p.set(2,1);p.jmp("resolve")
+    p.mark("return");p.inc(5,4,256);save(5,2);p.inc(5,4,112980);save(5,3)
+    get(3,12);p.set(2,1);p.jmp("resolve")
+    p.mark("edge");get(4,4);p.inc(5,4,64);save(5,2);p.inc(5,4,312);save(5,3)
+    p.inc(5,4,304);p.op(19,2,5,imm=1);p.set(3,0)
+    p.mark("resolve");args(5,6)
+    compose_stage(p,memory_reference_slots(True),"ref_",{0:1,1:1,2:1,4:5,7:0})
+    get(0,14);p.set(1,0);p.eq(0,1,"next")
+    get(2,3);get(3,0);p.inc(3,3,117932);p.eq(2,3,"edge")
+    args(1,5,6);p.add(1,1,2)
+    compose_stage(p,borrowed_edge_rows(True),"edge_",{0:1,1:1,2:5,7:0})
+    p.inc(15,15,-1);get(0,4);p.inc(1,0,308);p.op(22,a=1,b=15,imm=1)
+    get(2,14);p.inc(2,2,-1);save(2,14);p.set(3,0);p.eq(2,3,"last")
+    save(15,15);p.inc(0,0,324);save(0,4);p.jmp("edge")
+    p.mark("last");get(0,0);p.inc(0,0,117928);p.op(19,1,0,imm=1);p.set(2,2);p.ne(1,2,"next")
+    get(0,15);p.eq(0,15,"bad")
+    p.mark("next");get(0,13);p.inc(0,0);save(0,13);p.jmp("block")
+    p.mark("finish");get(0,1);p.set(1,117944);p.set(2,112976);p.set(3,117924)
+    get(4,8);get(5,9);get(6,11);p.set(7,117936);get(8,16)
+    for off,shift in ((117924,256),(117916,65536),(None,16777216)):
+        if off is None:get(9,12)
+        else:p.inc(9,8,off);p.op(19,9,9,imm=1)
+        p.set(10,shift);p.rule(9,9,10,111);p.add(6,6,9)
+    compose_stage(p,borrowed_frame_plan(True),"frame_",{0:1,1:0})
+    get(4,17)
+    for cell,off in ((0,156),(1,140),(2,180),(8,152),(9,160)):
+        get(5,cell);p.inc(6,4,off);p.op(22,a=6,b=5,imm=6)
+    get(0,10);p.inc(0,0);save(0,10);p.jmp("function")
+    p.mark("complete");p.ne(2,3,"bad");p.set(0,1);p.halt(0)
+    p.mark("bad");p.set(0,0);p.halt(0)
+    return p
+
+
 def borrowed_block_semantics():
     # Seven fixed grants plus V5 owner. The type scratch tail retains the
     # arguments across stages. Slots 0..257 remain reserved for actual types.
     p=Plan()
-    def part(plan,prefix,regions):
-        marks={}
-        for label,pc in plan.labels.items():marks.setdefault(pc,[]).append(label)
-        for pc,(op,d,a,b,c,imm,note) in enumerate(plan.code):
-            for label in marks.get(pc,[]):p.mark(prefix+label)
-            if op==14:
-                p.mov(15,a);p.jmp(prefix+"exit");continue
-            if op in (7,8,17,19,20,22,23):imm=regions[imm]
-            elif op==21:
-                imm=(imm&65535)|(regions[(imm>>16)&15]<<16)|(regions[(imm>>20)&15]<<20)
-            elif op in (16,18,24,25):raise ValueError("unsupported block stage instruction")
-            elif isinstance(imm,str):imm=prefix+imm
-            p.op(op,d,a,b,c,imm,note)
-        p.mark(prefix+"exit");p.set(14,0);p.eq(15,14,"bad")
     def restore(*indices):
         for reg,index in enumerate(indices):
             p.set(14,258+index);p.read(reg,14,5)
     p.count(13,5);p.set(14,266);p.ne(13,14,"bad")
     for reg in range(7):
         p.set(14,258+reg);p.write(14,reg,5)
-    part(memory_symbol_resolution(),"symbols_",{0:0,1:1})
+    compose_stage(p,memory_symbol_resolution(),"symbols_",{0:0,1:1})
     restore(0,5,6)
-    part(borrowed_semantic_metadata(True),"metadata_",{0:1,1:2,2:3,3:4})
+    compose_stage(p,borrowed_semantic_metadata(True),"metadata_",{0:1,1:2,2:3,3:4})
     restore(0,1,2,3,4)
-    part(borrowed_type_plan(True),"types_",{0:3,1:5,2:6})
+    compose_stage(p,borrowed_type_plan(True),"types_",{0:3,1:5,2:6})
     p.set(14,265);p.write(14,15,5)
     restore(0)
-    part(borrowed_allocation_publish(),"publish_",{0:1,1:6})
+    compose_stage(p,borrowed_allocation_publish(),"publish_",{0:1,1:6})
     restore(7);p.halt(0)
     p.mark("bad");p.set(0,0);p.halt(0)
     return p
@@ -1897,7 +2008,7 @@ def borrowed_cfg_plan():
     return p
 
 
-def borrowed_frame_plan():
+def borrowed_frame_plan(arena=False):
     # n,stride,op-count offset,arity offset,allocations,heap,signature.
     # signature bytes: module functions, entry arity, second tag, result.
     # initial[7] is base-field offset; V4 writes bases in place.
@@ -1905,6 +2016,7 @@ def borrowed_frame_plan():
     p=Plan()
     n,stride,opoff,arityoff,alloc,heap,sig,baseoff,base,at,ops,arity,slots,total,z,tmp=range(16)
     p.set(z,0);p.set(base,0);p.set(slots,0);p.set(total,0)
+    if arena:p.set(base,16);p.read(base,base,1)
     p.mark("block");p.eq(n,z,"heap");p.add(at,base,opoff);p.op(19,ops,at,imm=0)
     p.add(at,base,arityoff);p.op(19,arity,at,imm=0)
     p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
@@ -4874,7 +4986,7 @@ def memory_source_terminator_decode():
     return p
 
 
-def memory_symbol_resolution():
+def memory_symbol_resolution(arena=False):
     # One checked pass over live operation descriptors. Identity uniqueness
     # and all three SSA references share one bounded search, including the
     # original missing-slot sentinel (258). No C string or per-op lookup.
@@ -4883,8 +4995,10 @@ def memory_symbol_resolution():
     p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
     p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
     p.add(tmp,n,arity);p.set(a,258);p.lt(a,tmp,"bad")
-    p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
-    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
+    if not arena:
+        p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
+        p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
+    if arena:p.read(base,z,7);p.inc(base,base,336)
     p.mark("operation");p.eq(i,n,"done");p.set(phase,0);p.mov(q,base)
     p.set(length,0)
     p.mark("identity");p.set(tmp,64);p.eq(length,tmp,"bad")
@@ -4908,8 +5022,11 @@ def memory_symbol_resolution():
     p.mov(candidate,arity);p.add(end,i,arity)
     p.mark("search");p.eq(candidate,end,"missing")
     p.lt(candidate,arity,"parameter");p.sub(at,candidate,arity);p.set(tmp,440);p.rule(at,at,tmp,111)
+    if arena:p.read(tmp,z,7);p.add(at,at,tmp);p.inc(at,at,336)
     p.add(tmp,at,length);p.read(a,tmp,1);p.jmp("check_length")
-    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111);p.add(tmp,at,length);p.read(a,tmp,0)
+    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111)
+    if arena:p.read(tmp,z,7);p.add(at,at,tmp);p.inc(at,at,64)
+    p.add(tmp,at,length);p.read(a,tmp,0)
     p.mark("check_length");p.ne(a,z,"next");p.set(off,0)
     p.mark("chunk");p.sub(tmp,length,off);p.set(a,8);p.lt(a,tmp,"wide");p.jmp("compare")
     p.mark("wide");p.mov(tmp,a)
@@ -4927,7 +5044,7 @@ def memory_symbol_resolution():
     return p
 
 
-def memory_reference_slots():
+def memory_reference_slots(arena=False):
     # Bounded SSA queries of 80 bytes each; resolve all ports directly
     # into the published slot vector. Optional expected type for return
     # or predicate; branch port tags are checked by the edge plan.
@@ -4936,12 +5053,15 @@ def memory_reference_slots():
     p.set(z,0);p.set(one,1);p.set(i,0)
     p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad");p.lt(tmp,queries,"bad")
     p.add(tmp,n,arity);p.set(a,258);p.lt(a,tmp,"bad")
-    p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
-    p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
-    p.set(tmp,80);p.rule(tmp,queries,tmp,111);p.count(a,2);p.ne(tmp,a,"bad")
-    p.count(tmp,3);p.ne(tmp,queries,"bad")
-    p.eq(tag,z,"query");p.count(tmp,4);p.add(a,n,arity);p.ne(tmp,a,"bad")
+    if not arena:
+        p.count(tmp,0);p.set(a,192);p.ne(tmp,a,"bad")
+        p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(a,1);p.ne(tmp,a,"bad")
+    if not arena:
+        p.set(tmp,80);p.rule(tmp,queries,tmp,111);p.count(a,2);p.ne(tmp,a,"bad")
+        p.count(tmp,3);p.ne(tmp,queries,"bad")
+        p.eq(tag,z,"query");p.count(tmp,4);p.add(a,n,arity);p.ne(tmp,a,"bad")
     p.mark("query");p.eq(i,queries,"done");p.set(tmp,80);p.rule(q,i,tmp,111);p.set(length,0)
+    if arena:p.set(tmp,2);p.read(tmp,tmp,7);p.add(q,q,tmp)
     p.mark("length");p.set(tmp,80);p.eq(length,tmp,"bad");p.add(at,q,length);p.read(a,at,2)
     p.eq(a,z,"range");p.inc(length,length);p.jmp("length")
     p.mark("range");p.set(tmp,7);p.lt(length,tmp,"bad");p.set(tmp,69);p.lt(tmp,length,"bad")
@@ -4954,8 +5074,11 @@ def memory_reference_slots():
     p.mov(candidate,arity);p.add(end,n,arity)
     p.mark("search");p.eq(candidate,end,"bad")
     p.lt(candidate,arity,"parameter");p.sub(at,candidate,arity);p.set(tmp,440);p.rule(at,at,tmp,111)
+    if arena:p.read(tmp,z,7);p.add(at,at,tmp);p.inc(at,at,336)
     p.add(tmp,at,length);p.read(a,tmp,1);p.jmp("check_length")
-    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111);p.add(tmp,at,length);p.read(a,tmp,0)
+    p.mark("parameter");p.set(tmp,64);p.rule(at,candidate,tmp,111)
+    if arena:p.read(tmp,z,7);p.add(at,at,tmp);p.inc(at,at,64)
+    p.add(tmp,at,length);p.read(a,tmp,0)
     p.mark("check_length");p.ne(a,z,"next");p.set(off,0)
     p.mark("chunk");p.sub(tmp,length,off);p.set(a,8);p.lt(a,tmp,"wide");p.jmp("compare")
     p.mark("wide");p.mov(tmp,a)
@@ -4964,35 +5087,56 @@ def memory_reference_slots():
     p.mark("parameter_read");p.prefix(a,a,tmp,0)
     p.mark("match");p.ne(a,b,"next");p.add(off,off,tmp);p.ne(off,length,"chunk")
     p.eq(tag,z,"publish");p.read(a,candidate,4);p.ne(a,tag,"bad")
-    p.mark("publish");p.write(i,candidate,3);p.inc(i,i);p.jmp("query")
+    p.mark("publish")
+    if arena:
+        p.set(tmp,3);p.read(tmp,tmp,7);p.add(at,i,i);p.add(at,at,at);p.add(at,at,tmp)
+        p.op(22,a=at,b=candidate,imm=1)
+    else:p.write(i,candidate,3)
+    p.inc(i,i);p.jmp("query")
     p.mark("next");p.inc(candidate,candidate);p.jmp("search")
     p.mark("done");p.halt(one);p.mark("bad");p.halt(z)
     return p
 
 
-def borrowed_edge_rows():
+def borrowed_edge_rows(arena=False):
     # Resolve target identity and check typed unique ports directly from
     # the 324-byte edge and strided block catalogue. Publish only target.
     p=Plan()
     n,count,target,base,arity,i,slot,tag,actual,j,prior,tmp,pos,z,one,spare=range(16)
     p.set(z,0);p.set(one,1);p.set(target,0);p.set(base,0)
     p.set(tmp,255);p.lt(tmp,n,"bad");p.set(tmp,258);p.lt(tmp,count,"bad")
-    p.count(tmp,0);p.set(pos,324);p.ne(tmp,pos,"bad")
-    p.set(tmp,117944);p.rule(tmp,n,tmp,111);p.count(pos,1);p.ne(tmp,pos,"bad")
-    p.count(tmp,2);p.ne(tmp,count,"bad")
-    p.set(pos,304);p.set(tmp,4);p.prefix(arity,pos,tmp,0)
+    if arena:
+        p.set(spare,4);p.read(spare,spare,7);p.set(base,16);p.read(base,base,7)
+    else:
+        p.count(tmp,0);p.set(pos,324);p.ne(tmp,pos,"bad")
+        p.set(tmp,117944);p.rule(tmp,n,tmp,111);p.count(pos,1);p.ne(tmp,pos,"bad")
+        p.count(tmp,2);p.ne(tmp,count,"bad")
+    if arena:p.inc(pos,spare,304)
+    else:p.set(pos,304)
+    p.set(tmp,4);p.prefix(arity,pos,tmp,0)
     p.set(tmp,2);p.lt(arity,tmp,"bad");p.set(tmp,3);p.lt(tmp,arity,"bad")
     p.mark("target");p.eq(target,n,"bad");p.inc(pos,base,117120)
-    p.pair(tmp,z,pos,199,0,1);p.mask(tmp,tmp,255);p.eq(tmp,one,"found")
+    if arena:
+        # Compare exactly one 64-byte name field, including its terminator.
+        p.set(j,0)
+        p.mark("name");p.set(tmp,64);p.eq(j,tmp,"bad");p.add(tmp,spare,j);p.read(actual,tmp,0)
+        p.add(tmp,pos,j);p.read(tag,tmp,1);p.ne(actual,tag,"different");p.eq(actual,z,"found")
+        p.inc(j,j);p.jmp("name")
+        p.mark("different")
+    else:p.pair(tmp,z,pos,199,0,1);p.mask(tmp,tmp,255);p.eq(tmp,one,"found")
     p.inc(target,target);p.inc(base,base,117944);p.jmp("target")
     p.mark("found");p.inc(pos,base,117924);p.set(tmp,4);p.prefix(actual,pos,tmp,1);p.ne(actual,arity,"bad")
     p.set(i,0)
     p.mark("port");p.eq(i,arity,"publish")
-    p.set(tmp,4);p.rule(pos,i,tmp,111);p.inc(pos,pos,312);p.prefix(slot,pos,tmp,0)
+    p.set(tmp,4);p.rule(pos,i,tmp,111);p.inc(pos,pos,312)
+    if arena:p.add(pos,pos,spare)
+    p.prefix(slot,pos,tmp,0)
     p.lt(slot,count,"typed");p.jmp("bad")
     p.mark("typed");p.set(tmp,4);p.rule(pos,i,tmp,111);p.inc(pos,pos,117912);p.add(pos,pos,base);p.prefix(tag,pos,tmp,1)
     p.read(actual,slot,2);p.ne(actual,tag,"bad");p.set(tmp,2);p.ne(tag,tmp,"next");p.set(j,0)
-    p.mark("prior");p.eq(j,i,"next");p.set(tmp,4);p.rule(pos,j,tmp,111);p.inc(pos,pos,312);p.prefix(prior,pos,tmp,0)
+    p.mark("prior");p.eq(j,i,"next");p.set(tmp,4);p.rule(pos,j,tmp,111);p.inc(pos,pos,312)
+    if arena:p.add(pos,pos,spare)
+    p.prefix(prior,pos,tmp,0)
     p.eq(slot,prior,"bad");p.inc(j,j);p.jmp("prior")
     p.mark("next");p.inc(i,i);p.jmp("port")
     p.mark("publish");p.inc(target,target);p.halt(target)
@@ -5072,7 +5216,7 @@ def memory_encode_shapes(extended=False):
     return p
 
 
-def borrowed_semantic_metadata(extended=False):
+def borrowed_semantic_metadata(extended=False,arena=False):
     # Resolved row fields -> checked type-machine inputs plus private
     # classification/callee fields. Signature rows carry names and shape;
     # binding non-contiguous entry blocks is the only host-side traversal.
@@ -5087,9 +5231,11 @@ def borrowed_semantic_metadata(extended=False):
         p.eq(tmp,z,mode+"end");p.set(d,0);p.mark(mode+"end")
     p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
     p.set(tmp,256);p.lt(tmp,n,"bad");p.set(tmp,64);p.lt(tmp,functions,"bad");p.lt(f,functions,"extent");p.jmp("bad")
-    p.mark("extent");p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(tmp,pos,"bad")
+    p.mark("extent")
+    if arena:p.read(base,z,7);p.inc(base,base,336)
+    else:p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(pos,0);p.ne(tmp,pos,"bad")
     p.set(tmp,72);p.rule(tmp,functions,tmp,111);p.count(pos,1);p.ne(tmp,pos,"bad")
-    p.add(tmp,n,n);p.count(pos,2);p.ne(tmp,pos,"bad")
+    if not arena:p.add(tmp,n,n);p.count(pos,2);p.ne(tmp,pos,"bad")
     p.mark("operation");p.eq(i,n,"done");p.set(sig,0)
     p.inc(pos,base,64);p.set(tmp,0);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"constant")
     p.set(tmp,12);p.pair(kind,pos,tmp,199,0,3);p.mask(kind,kind,255);p.eq(kind,one,"call")
@@ -5135,12 +5281,13 @@ def borrowed_semantic_metadata(extended=False):
     return p
 
 
-def borrowed_allocation_publish():
+def borrowed_allocation_publish(arena=False):
     # Publish only allocation ordinals selected by type validation.
     p=Plan()
     n,i,base,at,kind,tmp,z,one,*_=range(16)
     p.set(z,0);p.set(one,1);p.set(i,0);p.set(base,0)
-    p.count(tmp,1);p.ne(tmp,n,"bad");p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(at,0);p.ne(tmp,at,"bad")
+    if arena:p.read(base,z,7);p.inc(base,base,336)
+    else:p.count(tmp,1);p.ne(tmp,n,"bad");p.set(tmp,440);p.rule(tmp,n,tmp,111);p.count(at,0);p.ne(tmp,at,"bad")
     p.mark("row");p.eq(i,n,"done");p.inc(at,base,392);p.set(tmp,4);p.prefix(kind,at,tmp,0);p.ne(kind,one,"next")
     p.read(tmp,i,1);p.set(kind,5);p.lt(tmp,kind,"store");p.jmp("bad")
     p.mark("store");p.inc(at,base,424);p.op(22,a=at,b=tmp,imm=0)
@@ -5553,6 +5700,7 @@ def main():
         ("borrowedmoduleprovenance",borrowed_path_provenance(True)),
         ("borrowedmodulesignatures",borrowed_module_signatures()),
         ("borrowedblocksemantics",borrowed_block_semantics()),
+        ("borrowedmodulesemantics",borrowed_module_semantics()),
         ("borrowedfreepublish",borrowed_free_publish()),
         ("cirverifiedframe",cir_verified_frame_plan()),
         ("cirverifiedtargets",cir_verified_targets_plan()),

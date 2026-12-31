@@ -15,7 +15,10 @@ A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) fixou a referência técnica do
 O [exemplo de fluxo atômico](ailig/examples/m5_atomic_flow.ailig) combina
 compare-exchange, aritmética, desvio e junção em uma célula de pilha.
 O [modelo de compartilhamento](ailig/adr/0025-shared-sc-oracle.md) compara duas tarefas com a execução nativa.
-A preparação do M10 inclui um [reconhecedor léxico em AILIG](bootstrap/README.md). Os novos comparativos ficam para a fase final.
+O [M10 está em desenvolvimento](bootstrap/README.md) na branch `develop`.
+O leitor nativo já analisa tipos, fluxo de controle e empréstimos de módulos de memória em AILIG.
+Três funções do host C continuam necessárias. A [integração com main](project_memory/INTEGRATION_2026-12-30.md)
+aguarda validação. Os novos comparativos ficam para a fase final.
 O [experimento de migração](docs/fused/README.md) testa a compatibilidade entre
 versões e a reversão de mudanças em 11 módulos.
 

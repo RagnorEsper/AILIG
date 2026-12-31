@@ -1,11 +1,10 @@
 # Histórico
 
-## Consolidação — 2026-12-30
+## Integração em develop — 2026-12-30
 
-A branch `develop` foi criada a partir de `ba26be071358133ef29c9ca56d8def06a612033e`, 128 commits à frente da referência main `fc089151ea6a8f53d6a474bc60fd98aa9efd501d`, sem divergência. Os PRs #45–67 formam uma cadeia; preservar branches e PRs até verificar ancestralidade individual e CI integrada. Main permanece estável.
+A cadeia #45–67 foi conferida por SHA. O trabalho local baseado em ba26be0 foi integrado sobre 919d786. O plano 261 substitui o laço C de análise por bloco e função, preservando a ABI V5.
 
-M10 permanece aberto. A evidência [native-module-provenance](../bootstrap/native-module-provenance.txt) registra planos 258–260 e três imports C: `layout_freestanding_source`, `layout_process_cir`, `layout_validate_tokens`. Próximo marco: consolidar grants locais em arenas com offsets verificados, preservando permissões, limites e ABI V5 (oito regiões); integrar resolução de terminadores e migrar subsistemas completos. Não aumentar o limite sem decisão arquitetural e testes. Bootstrap integral em duas cadeias limpas ainda pendente; não confundir com reconstruções parciais. M10.1, M11, lacunas normativas e reprodução externa mantêm os critérios existentes. Não iniciar novos benchmarks amplos antes da autonomia.
-
+M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
 
 A árvore inicial veio de `2b15ba06f61f91c275e9a054371f335a25d33a83`
 em RagnorEsper/CDBOS-Parallel. Os aceites M0–M3 preservam referências

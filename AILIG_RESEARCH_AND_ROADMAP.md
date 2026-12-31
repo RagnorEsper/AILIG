@@ -1,5 +1,14 @@
 # AILIG — roadmap ativo da linguagem de sistemas
 
+## M10 em develop — 2026-12-30
+
+O [plano modular 261](bootstrap/native-module-semantics.txt) resolveu o limite
+de regiões na análise dos terminadores. Os planos 259, 261 e 258 cobrem
+assinaturas, tipagem, quadros e proveniência. A decodificação e a emissão
+ainda dependem da coordenação do host. Permanecem os três imports C e a
+validação integral do bootstrap.
+
+
 Revisão original: 2026-11-01 (`e8da56acf19066694ad7d6ad262c24f7d6239975`).
 Atualização de 19/12/2026 no repositório `RagnorEsper/AILIG`.
 A [revisão M0–M9](docs/AILIG_M0_M9_REVIEW.md) fixou a referência dos

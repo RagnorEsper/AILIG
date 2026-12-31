@@ -1,5 +1,14 @@
 # Reconhecimento incremental de lexemas
 
+## M10 em develop — 2026-12-30
+
+O [plano modular 261](native-module-semantics.txt) resolveu o limite
+de regiões na análise dos terminadores. Os planos 259, 261 e 258 cobrem
+assinaturas, tipagem, quadros e proveniência. A decodificação e a emissão
+ainda dependem da coordenação do host. Permanecem os três imports C e a
+validação integral do bootstrap.
+
+
 [lexeme.ailig](lexeme.ailig) implementa em AILIG-G 0.3 as regras
 `IDENTIFIER` e `INTEGER_LITERAL` do [parser](../ailig/g_bounded_parser_0_3.py).
 É um componente experimental para o M10. O compilador atual continua em uso.
@@ -964,7 +973,7 @@ Após preparar o pacote e executar from_m9.sh, rode
 
 ```sh
 python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip ./build-m10 --readers-only
-python -m unittest tools.bootstrap.test_native.NativeTests.test_rebuild_script
+python -m unittest tools.bootstrap.test_native.CleanChainTests.test_rebuild_script
 ```
 
 A opção --readers-only ainda verifica o ZIP e usa seu frontend para obter

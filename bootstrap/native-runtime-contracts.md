@@ -1,5 +1,14 @@
 # Contratos nativos M10-B/C — recortes v1 executáveis
 
+## M10 em develop — 2026-12-30
+
+O [plano modular 261](native-module-semantics.txt) resolveu o limite
+de regiões na análise dos terminadores. Os planos 259, 261 e 258 cobrem
+assinaturas, tipagem, quadros e proveniência. A decodificação e a emissão
+ainda dependem da coordenação do host. Permanecem os três imports C e a
+validação integral do bootstrap.
+
+
 Implementação experimental Linux x86-64, System V AMD64. Preserva o
 CIR 0.4 acíclico. Não constitui uma nova versão normativa da linguagem
 nem um runtime genérico para todos os tipos. O objetivo é mover lógica

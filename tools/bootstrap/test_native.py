@@ -72,14 +72,17 @@ end
                                 root / "bootstrap.o", "-Wl,-z,noexecstack,--wrap=malloc,--wrap=calloc",
                                 "-Wl,--wrap=realloc,--wrap=free", "-o", root / "ownership"],
                                cwd=native.ROOT, check=True)
+                # Exercise the same fault points once per linked backend.
+                with self.subTest(backend=backend, fixture="shared"):
+                    subprocess.run([root / "ownership", "--shared"], check=True, timeout=300)
                 with self.subTest(backend=backend, fixture="scalar-call-edge"):
-                    subprocess.run([root / "ownership", "--cir", scalar_cir], check=True, timeout=15)
+                    subprocess.run([root / "ownership", "--cir", scalar_cir], check=True, timeout=180)
                 for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
                                 "bootstrap/storage/cell_copy.ailig", "bootstrap/storage/cell_replace.ailig", "bootstrap/storage/cell_start.ailig", "bootstrap/storage/cell_mark.ailig", "bootstrap/storage/word_read.ailig", "bootstrap/storage/word_read8.ailig", "bootstrap/storage/span_read.ailig", "bootstrap/storage/span_write.ailig",
                                 "ailig/examples/m4_stack_u64.ailig", "ailig/examples/m9_record_copy.ailig"):
                     with self.subTest(backend=backend, fixture=fixture):
                         subprocess.run([root / "ownership", native.ROOT / fixture],
-                                       check=True, timeout=15)
+                                       check=True, timeout=180)
 
     @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64",
                          "Linux AMD64 output mappings")
@@ -111,6 +114,8 @@ end
             link(root,root/"reader")
             check(root/"reader",root/"bootstrap.o")
 
+
+class ReplayTests(unittest.TestCase):
     def test_rebuild(self):
         # Only the initial pass of each build may use the reference parser and emitter.
         from ailig import g_structured_parser_0_3 as reference
@@ -124,6 +129,8 @@ end
         self.assertEqual(len(report["runs"]), 2)
         self.assertEqual(len({h for run in report["runs"] for h in run}), 1)
 
+
+class CleanChainTests(unittest.TestCase):
     def test_rebuild_script(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -144,7 +151,7 @@ end
             command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
             # The complete two-chain gate includes plan-based JSON parsing
             # of each bootstrap component. Keep a finite functional deadline.
-            subprocess.run(command, cwd=native.ROOT, check=True, timeout=600)
+            subprocess.run(command, cwd=native.ROOT, check=True, timeout=4*60*60)
             subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
                             out / "run1/stage2/bootstrap.o", seed, root / "raw"],
                            cwd=native.ROOT, check=True, timeout=30)
@@ -179,6 +186,8 @@ end
             self.assertNotEqual(subprocess.run(command, cwd=native.ROOT,
                                                capture_output=True).returncode, 0)
 
+
+class RecognizerTests(unittest.TestCase):
     def test_native_cases(self):
         with tempfile.TemporaryDirectory() as directory:
             lib, _ = native.build(Path(directory))

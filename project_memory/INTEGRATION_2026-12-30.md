@@ -1,0 +1,52 @@
+# Integração do AILIG em develop
+
+A base inspecionada foi `develop` em `919d7862e479fa2b05a30daa62435f738bdb5f8a`.
+O PR [#68](https://github.com/RagnorEsper/AILIG/pull/68) reúne o desenvolvimento
+para revisão contra `main` em `fc089151ea6a8f53d6a474bc60fd98aa9efd501d`.
+A comparação nessa base mostrou 134 commits à frente e nenhum atrás.
+
+## Conferência do histórico
+
+Os 23 PRs de #45 a #67 formam uma cadeia. Conferimos, por SHA, a base
+de cada PR contra a ponta anterior. O primeiro parte de main e o último
+termina em `ba26be0`, ancestral de develop. As seis revisões posteriores
+preservam os arquivos de contexto e o inventário gerado. O inventário
+e a referência da linguagem coincidiram byte a byte com a regeneração local.
+
+Das 72 branches examinadas, 70 estavam contidas na base ou eram idênticas.
+As duas restantes foram avaliadas separadamente.
+
+- `codex/m10-history-e77f255` termina em `e77f255`. Sua árvore Git
+  `33bce0eec568e40cc1fd87bcdd3cf318fbe87d6b` é igual à de `7bdff26`,
+  já integrado. Os 28 commits preservam o histórico detalhado.
+- `fix/inventory-regeneration` acrescenta somente um workflow temporário
+  de diagnóstico. O resultado oficial da execução 52849036154 já foi
+  aplicado em `919d786`. O diagnóstico continua disponível em sua branch.
+
+Os projetos CDBOS e CDBOS-Parallel possuem material histórico sobre AILIG.
+Os caminhos atuais do bootstrap modular não foram encontrados nas cópias
+consultadas. A integração se restringe ao repositório RagnorEsper/AILIG.
+
+## Validação e promoção
+
+Na base `919d786`, 14 dos 15 workflows de PR foram aprovados.
+A [execução de bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/52849794178)
+teve 13 jobs aprovados e um cancelado durante a suíte nativa, de armazenamento
+e escopos. O cancelamento não comprova falha semântica nem aprovação.
+Manter o PR de integração em revisão até conferir os resultados do novo
+commit. Preservar o histórico das branches e manter a validação integral
+do bootstrap e a reprodução independente como requisitos separados.
+
+A [evidência do seletor 261](../bootstrap/native-module-semantics.txt)
+detalha a mudança da análise semântica e os testes funcionais.
+
+## Correção da suíte agrupada
+
+O job cancelado reunia 46 testes. A execução local encontrou limites de
+15 segundos excedidos durante a injeção de falhas. Os cinco grupos da
+nova matriz cobrem os mesmos 46 testes, cada um exatamente uma vez.
+Os casos comuns de alocação rodam uma vez por backend. Cada arquivo
+mantém sua própria verificação de saída alocada e emprestada. A matriz
+registra os nomes de cada teste e separa as reconstruções longas.
+Os limites foram ampliados para essas etapas. A validação da matriz
+completa continua dependente da execução do CI no novo commit.

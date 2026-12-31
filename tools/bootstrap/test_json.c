@@ -2716,6 +2716,69 @@ static int borrowed_module_oracles(void) {
     return ok && accepted && rejected;
 }
 
+/* Two functions share block names. Edges must remain local even when a
+   matching target exists elsewhere in the contiguous module. */
+static int borrowed_module_semantic_oracles(void) {
+    struct borrowed_module *mod=calloc(1,sizeof(*mod)+2*sizeof(struct borrowed_path));
+    if (!mod) return 0;
+    struct memory_call_signature sigs[2];
+    mod->capacity=2;
+    int ok=1;
+    for (unsigned f=0;ok && f<2;f++) {
+        mod->count++;
+        struct borrowed_path *p=&mod->paths[f];
+        strcpy(p->name,f?"worker":"main");p->result_tag=M4_NUM;
+        for (unsigned j=0;j<2;j++) {
+            struct borrowed_block *b=borrowed_add_block(mod,p);
+            if (!b) {ok=0;break;}
+            strcpy(b->name,j?"work":"entry");b->arity=2;
+            b->tags[0]=M4_REF;b->tags[1]=M4_NUM;
+            strcpy(b->m.param[0],"cell");strcpy(b->m.param[1],"value");
+            if (!j) {
+                b->count=1;b->edges[0].arity=2;
+                strcpy(b->edges[0].target,"work");
+                strcpy(b->edges[0].args[0],"param:cell");
+                strcpy(b->edges[0].args[1],"param:value");
+            } else {
+                b->m.count=1;strcpy(b->m.ops[0].id,"sum");
+                strcpy(b->m.ops[0].opcode,"u64.add.wrapping");
+                strcpy(b->m.ops[0].x,"param:value");strcpy(b->m.ops[0].y,"param:value");
+                strcpy(b->m.result,"sum:value");
+            }
+        }
+    }
+    ok=ok && borrowed_bind_arena(mod) && borrowed_module_signatures(mod,sigs) &&
+        borrowed_module_semantics(mod,sigs) && !borrowed_module_provenance(mod);
+    for (unsigned i=0;ok && i<2;i++) {
+        struct borrowed_path *p=&mod->paths[i];
+        ok=p->blocks[0].edges[0].target_index==1 && p->blocks[1].base==2 &&
+            p->blocks[1].m.ret==2 && p->frame==40 && p->storage_base==5 && p->operation_count==1;
+    }
+    if (ok) {
+        struct borrowed_block *b=mod->paths[1].blocks;
+        char *fields[]={b->name,b->m.param[0],b->edges[0].target,b->edges[0].args[1],
+            b[1].m.ops[0].id,b[1].m.ops[0].opcode,b[1].m.ops[0].callee,b[1].m.result};
+        const size_t sizes[]={64,64,64,80,64,24,64,80};
+        for (unsigned i=0;ok && i<8;i++) {
+            char saved[80];memcpy(saved,fields[i],sizes[i]);memset(fields[i],'a',sizes[i]);
+            ok=!borrowed_module_semantics(mod,sigs);
+            memcpy(fields[i],saved,sizes[i]);
+            ok=ok && borrowed_module_semantics(mod,sigs);
+        }
+        strcpy(b[1].name,"workx");
+        ok=ok && !borrowed_module_semantics(mod,sigs);
+        strcpy(b[1].name,"work");strcpy(b->m.param[1],"cell");
+        ok=ok && !borrowed_module_semantics(mod,sigs);
+        strcpy(b->m.param[1],"value");mod->paths[1].block_start--;
+        ok=ok && !borrowed_module_semantics(mod,sigs);
+    }
+    if (ailig_region_resize_v1(&mod->block_owner,0,0,ailig_temp_resize)) ok=0;
+    free(mod);
+    if (ok) puts("PASS: module typing, local targets, frames, eight field bounds and malformed partitions");
+    else fprintf(stderr,"module typing oracle failed\n");
+    return ok;
+}
+
 static int borrowed_repeat_oracles(void) {
     enum { N=5, CAP=30 };
     struct borrowed_path p={.count=N};
@@ -2828,7 +2891,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
+    if (!memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP
