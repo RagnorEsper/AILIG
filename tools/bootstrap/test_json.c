@@ -2038,6 +2038,8 @@ static int borrowed_schedule_oracle(void) {
             for (unsigned i=0;ok && i+1<ref.value;i++)
                 ok=at<got.value-1 && words[at++]==expected[i];
         }
+        for (unsigned code=source?23:24;ok && code<=(source?23u:30u);code++)
+            ok=at<got.value-1 && words[at++]==code;
         if (at+1!=got.value) ok=0;
         blocks[PATH_FRAME_BLOCKS-1].arity=4;
         got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
@@ -2056,6 +2058,25 @@ static int borrowed_schedule_oracle(void) {
             last->edges[edge].arity=saved;
         }
         last->count=(PATH_FRAME_BLOCKS-1)%3;
+    }
+    /* The single largest row must also fit its entire trailer. */
+    blocks[0].arity=3;
+    blocks[0].count=2;
+    blocks[0].edges[0].arity=blocks[0].edges[1].arity=3;
+    for (unsigned source=0;ok && source<2;source++) {
+        unsigned n=source?26:29;
+        struct ailig_word_region_v1 grants[]={
+            {blocks,sizeof(*blocks),1,0},{words,n,4,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={source},.regions=grants,.region_count=3,
+            .fuel=576,.program_action=263,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        words[n]=UINT32_MAX;
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        ok=!got.status && got.value==n+1 && words[n-1]==(source?23u:30u) && words[n]==UINT32_MAX;
+        grants[1].count=n-1;
+        words[n-1]=UINT32_MAX;
+        got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if ((!got.status && got.value) || words[n-1]!=UINT32_MAX) ok=0;
     }
     free(blocks);
     if (!ok) fputs("invalid path schedule\n",stderr);

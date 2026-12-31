@@ -51,7 +51,8 @@ jobs:
            startsWith(matrix.suite, 'tools.bootstrap.test_storage.SourceTests.')) && 300 ||
           (startsWith(matrix.suite, 'tools.bootstrap.test_native') ||
            startsWith(matrix.suite, 'tools.bootstrap.test_storage')) && 60 ||
-          (matrix.suite == 'tools.bootstrap.test_module' ||
+          (matrix.suite == 'tools.bootstrap.test_declaration' ||
+           matrix.suite == 'tools.bootstrap.test_module' ||
            matrix.suite == 'tools.bootstrap.test_body.BodyTests.test_calls') && 35 || 15 }}
     steps:
       - uses: actions/checkout@v4

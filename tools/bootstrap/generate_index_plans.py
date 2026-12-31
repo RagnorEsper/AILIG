@@ -1292,6 +1292,11 @@ def cir_block_plan(path=False):
     if path:
         p.inc(first,first);p.set(tmp,117944);p.rule(edge,first,tmp,111)
         p.count(limit,0);p.ne(edge,limit,"block")
+        # Close source or seal the complete CIR body exactly once.
+        p.set(i,0);p.eq(source,z,"seal");emit(23);p.jmp("finished")
+        p.mark("seal")
+        for request in range(24,31):emit(request)
+        p.mark("finished")
     p.inc(out,out);p.halt(out)
     p.mark("bad");p.halt(z)
     return p

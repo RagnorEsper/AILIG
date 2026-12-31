@@ -2453,9 +2453,10 @@ static void borrowed_encode_args(struct json_buf *body,const struct borrowed_pat
 
 #else
 /* One schedule per path. Each row needs at most 32 requests including
-   its cursor, optional header, three parameters and two three-port edges. */
+   its cursor, optional header, three parameters, two three-port edges
+   and the final trailer (29 requests at most in CIR, 26 in source). */
 static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed_path *p,
-                                     int source,int entry,char hashes[][65]) {
+                                     int source,int entry,char hashes[][65],const struct json_buf *api) {
     uint32_t requests[PATH_FRAME_BLOCKS*32];
     if (!p->count || p->count>PATH_FRAME_BLOCKS || !p->blocks) {body->error=-2;return;}
     const struct ailig_word_region_v1 grants[]={
@@ -2470,6 +2471,8 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
     const char *key=source ? "type" : "type_sha256";
     const struct borrowed_block *b=NULL;
     unsigned next=0;
+    size_t insert=0;
+    char digest[65];
     for (size_t k=0;k<r.value-1 && !body->error;k++) {
         unsigned code=requests[k]&255,i=(requests[k]>>8)&65535,edge=requests[k]>>24;
         if (code==20) {
@@ -2481,6 +2484,22 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
         const struct m4 *m=&b->m;
         const struct borrowed_edge *e=&b->edges[edge];
         switch(code) {
+        case 23:
+            if (!source || next!=p->count || k+2!=r.value) {body->error=-2;return;}
+            emit_fnode(body,108);
+            return;
+        case 24:
+            if (source || next!=p->count || k+8!=r.value) {body->error=-2;return;}
+            emit_fnode(body,122);break;
+        case 25: insert=body->len;emit_fragment(body,10);break;
+        case 26: emit_fnode(body,78,p->name);break;
+        case 27: emit_fragment(body,12);break;
+        case 28: append_json(body,api);break;
+        case 29: emit_fragment(body,13);break;
+        case 30:
+            if (source || !insert || next!=p->count || k+2!=r.value) {body->error=-2;return;}
+            seal(body,insert,HASH_BODY,digest);
+            return;
         case 21: case 22: {
             const char *exported=entry ? "true" : "false";
             if (code==22) emit_fnode(body,142,p->name,exported,m4_types[p->result_tag]);
@@ -2519,14 +2538,14 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
         default: body->error=-2;return;
         }
     }
-    if (next!=p->count && !body->error) body->error=-2;
+    if (!body->error) body->error=-2; /* Missing terminal request. */
 }
 #endif
 
 static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int entry,int source,char hashes[][65],const struct json_buf *api) {
     struct json_buf body={0};
 #ifdef AILIG_NATIVE_TEMP
-    borrowed_encode_schedule(&body,p,source,entry,hashes);
+    borrowed_encode_schedule(&body,p,source,entry,hashes,api);
 #else
     const unsigned second=p->blocks[0].tags[1];
     if (source) {
@@ -2567,7 +2586,6 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
         } else if (source) emit_fnode(&body,143,m->result,m4_types[p->result_tag]);
         else emit_fnode(&body,118,m->result,hashes[p->result_tag]);
     }
-#endif
     if (source) emit_fnode(&body,108);
     else {
         emit_fnode(&body,122);
@@ -2580,6 +2598,7 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
         char digest[65];
         seal(&body,insert,HASH_BODY,digest);
     }
+#endif
     append_json(out,&body);
     discard_json(&body);
 }

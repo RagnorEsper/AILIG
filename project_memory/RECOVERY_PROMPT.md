@@ -2,7 +2,7 @@
 
 ## Retomada em main — 2026-12-31
 
-Retomar pela ponta atual de `main` e consultar o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) para o histórico da integração. Conferir os [planos 261 a 263](../bootstrap/native-module-semantics.txt). Inspecionar `borrowed_extract` e `borrowed_encode_path` em `tools/bootstrap/memory.inc` para migrar a aplicação dos eventos de linha e a finalização da saída. Usar o [fluxo de contribuição](../CONTRIBUTING.md) e conferir o CI do SHA candidato.
+Retomar pela ponta atual de `main` e consultar o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) para o histórico da integração. Conferir os [planos 261 a 263](../bootstrap/native-module-semantics.txt). Inspecionar `borrowed_extract` e `borrowed_encode` em `tools/bootstrap/memory.inc` para migrar a aplicação dos eventos de linha e a finalização da saída. Usar o [fluxo de contribuição](../CONTRIBUTING.md) e conferir o CI do SHA candidato.
 
 M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
 

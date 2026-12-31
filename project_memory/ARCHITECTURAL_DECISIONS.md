@@ -2,7 +2,7 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
-O plano 262 recebe os hashes em posições de 65 bytes. O adaptador só publica os tipos quando o bloco inteiro foi resolvido. O plano 263 lê a arena imutável e produz uma sequência ordenada por função. O adaptador confere os índices antes de aplicar os efeitos. Os planos 193 e 92 continuam disponíveis para consultas individuais e comparação.
+O plano 262 recebe os hashes em posições de 65 bytes. O adaptador só publica os tipos quando o bloco inteiro foi resolvido. O plano 263 lê a arena imutável e produz uma sequência ordenada por função, incluindo o fechamento da fonte ou a inserção do hash do corpo CIR. O adaptador confere os índices antes de aplicar os efeitos. Os planos 193 e 92 continuam disponíveis para consultas individuais e comparação.
 
 ## Integração em develop — 2026-12-30
 
