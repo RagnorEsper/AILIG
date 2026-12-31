@@ -22,3 +22,7 @@ O próximo estudo avalia pedidos de esclarecimento com especificações incomple
 
 Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 [retomada](RECOVERY_PROMPT.md) para verificar uma nova revisão.
+
+## Frente AI Integration SDK — 31/12/2026
+
+[Plano SDK](../AILIG%20AI%20Integration%20SDK.md). Primeiro adaptador Rust somente leitura em `ailig/validator-rs/src/bin/ailig-ai-sdk.rs`, commit `1264965`. Compilação e testes reais pendentes; SDK-0/1 não aceitos. Próximo: executar cargo test --locked --bin ailig-ai-sdk no crate e verificar paridade Python/Rust.
