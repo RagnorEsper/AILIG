@@ -48,4 +48,4 @@ linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
 
 ## Retomada AI SDK
 
-Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e [guia SDK](../docs/sdk/README.md). Executar os testes Rust e de integração MCP descritos no guia. Conferir a CI do candidato. SDK-3 exige isolamento, quotas e cancelamento com testes de abuso. Preservar gates e escopo somente leitura do contrato 0.1.
+Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e [guia SDK](../docs/sdk/README.md). Executar os testes Rust e de integração MCP descritos no guia. Conferir a CI do candidato. SDK-4 exige propostas de patch, validação, commit e rollback no escopo aceito. Preservar gates, limites de execução e autorização externa.

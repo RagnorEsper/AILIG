@@ -316,3 +316,12 @@ Python. Nenhuma execução ou mutação é exposta pelo SDK. Próximo marco SDK-
 
 A [CI do SDK em d8bfacd](https://github.com/RagnorEsper/AILIG/actions/runs/52978124011)
 concluiu com sucesso em Ubuntu e Windows.
+
+## 31/12/2026 — SDK-3 experimental
+
+Sobre `35633dd`, adicionamos o worker puro e o supervisor com limites de
+recursos e cancelamento. A ferramenta MCP de execução exige opt-in do operador.
+Os testes locais Windows cobrem execução, autorização, quotas, timeout,
+cancelamento, concorrência, limites de CPU e memória e conexão MCP. A CI
+multiplataforma do candidato permanece pendente. O isolamento é de recursos e
+processo e pressupõe um executável confiável. SDK-4 segue pendente.

@@ -67,3 +67,8 @@ Reutilizar API Rust 0.1, sem duplicar semântica. Primeiro transporte: JSON úni
 SDK-2 reutiliza o adaptador Rust por meio do cliente Python e do SDK MCP
 oficial em stdio. O operador seleciona o binário confiável. A validação
 semântica não concede autorização de efeitos. O isolamento rígido fica no SDK-3.
+
+SDK-3 separa o worker Rust do supervisor Python. O operador autoriza a execução
+explicitamente. Windows usa Job Objects e Linux usa limites de processo.
+O escopo é AILIG-G puro e executável confiável. Não há sandbox de rede ou
+isolamento entre usuários.
