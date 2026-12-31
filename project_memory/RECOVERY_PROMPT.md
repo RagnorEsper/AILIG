@@ -28,7 +28,3 @@ commit e confira a CI do próprio candidato.
 Para a próxima migração, comparar aceitação, rejeições e bytes emitidos contra a referência. Auditar os objetos ligados antes de remover qualquer importação da lista. As duas cadeias limpas do M10-E e a reprodução externa são verificações separadas.
 
 Registrar resultados por revisão no histórico. Substituir instruções superadas neste arquivo e atualizar somente os índices afetados.
-
-## Retomada AI SDK
-
-Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e [guia SDK](../docs/sdk/README.md). Executar os testes Rust e de integração MCP descritos no guia. Conferir a CI do candidato. SDK-5 exige avaliação comparativa com modelos, controles e telemetria. Preservar gates, limites de execução e autorização externa.

@@ -9,6 +9,4 @@ O repositório ativo é [RagnorEsper/AILIG](https://github.com/RagnorEsper/AILIG
 - [Decisões](ARCHITECTURAL_DECISIONS.md) e [histórico de fases](PHASE_HISTORY.md)
 - [Fluxo de contribuição e branches](../CONTRIBUTING.md)
 
-## Integração com agentes
-
-A frente complementar [AI Integration SDK](../AILIG%20AI%20Integration%20SDK.md) busca acesso verificável à linguagem por agentes externos, sem substituir a missão de linguagem de sistemas.
+O [SDK para agentes](https://github.com/RagnorEsper/AILIG-SDK) é um projeto consumidor independente.

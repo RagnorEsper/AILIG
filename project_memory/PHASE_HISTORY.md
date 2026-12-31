@@ -2936,3 +2936,7 @@ passou em Windows e Linux. SDK-5 é a próxima etapa.
 ## Integração de main e develop em 31/12/2026
 
 A linha de trabalho passa a ser `main`. A integração preserva os 14 commits da frente SDK até `4a4510a` e os 139 commits de desenvolvimento até `824859b`. Os [25 jobs do bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/52910917666) e os outros 14 workflows do PR #68 passaram nessa revisão de desenvolvimento. A [validação do SDK](https://github.com/RagnorEsper/AILIG/actions/runs/52980704716) passou nos dois sistemas. O inventário e a referência foram regenerados após combinar as fontes. A reconstrução do leitor ainda usa o host C. O aceite do M10 e a reprodução externa permanecem pendentes.
+
+## Separação do SDK em 31/12/2026
+
+O [AILIG-SDK](https://github.com/RagnorEsper/AILIG-SDK) assumiu os adaptadores Rust, o cliente Python, o MCP, o workspace, os testes de integração e o [roadmap do SDK](https://github.com/RagnorEsper/AILIG-SDK/blob/main/ROADMAP.md). Os registros anteriores descrevem a fase em que os dois projetos compartilhavam repositório. O núcleo conserva a API do validador e seus testes de conformidade.

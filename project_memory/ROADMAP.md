@@ -115,7 +115,3 @@ Os critérios completos de [M10 e M11](../AILIG_RESEARCH_AND_ROADMAP.md) permane
 O terceiro deve executar os testes funcionais e os experimentos de eficiência da etapa 3 em ambiente próprio, com a revisão candidata identificada. Registrar autoria, data, revisão, ambiente, versões, protocolo, resultados e divergências. Vincular o relatório e as evidências ao candidato e revisar eventuais divergências antes de marcar o requisito como cumprido.
 
 O desenvolvimento e as validações intermediárias podem continuar. Sessões isoladas do Codex e a CI são evidências internas. A conclusão exige reprodução externa documentada, sem exigir que a AILIG apresente economia de tokens.
-
-## Frente paralela AI Integration SDK
-
-[Plano SDK-0–SDK-7](../AILIG%20AI%20Integration%20SDK.md). SDK-0 a SDK-4 estão implementados em escopo experimental. SDK-5 permanece pendente. Preservar as autorizações do operador e os limites do [guia SDK](../docs/sdk/README.md).
