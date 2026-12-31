@@ -48,6 +48,7 @@ Na raiz, com Rust 2024 e Python 3.11 ou superior
 ```sh
 cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig-ai-sdk
 cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig-ai-runner --example sdk_supervisor_fixture
+cargo build --locked --manifest-path ailig/validator-rs/Cargo.toml --bin ailig-ai-graph
 python -m pip install -e './sdk/python[mcp]'
 cargo test --locked --manifest-path ailig/validator-rs/Cargo.toml --lib ai_sdk_0_1
 python -m unittest discover -s tests/integration -p 'test_ai_*.py'
@@ -71,6 +72,35 @@ Para expor `ailig_execute` no MCP, defina `AILIG_ENABLE_EXECUTION=1` e
 usa os limites padrão. Sem essa configuração, a ferramenta não é anunciada.
 O worker executado diretamente não aplica limites de sistema. Use o supervisor
 para obter as garantias de recursos descritas acima.
+
+## Workspace transacional SDK-4
+
+O workspace SQLite armazena a fonte AILIG-G estruturada 0.3 e o histórico.
+O worker Rust reutiliza a projeção e os patches tipados existentes. O escopo
+experimental aceita módulos puros, até 256 nós e até 64 substituições de
+declarações de operações por patch. A validação verifica estrutura, tipos,
+escopo e identidade da base. Equivalência comportamental exige testes próprios.
+O banco contém a fonte em texto e deve ficar sob controle do operador.
+
+O operador usa `Workspace(caminho_db, caminho_worker).inspect_source(fonte)`
+para obter IDs. Em seguida cria o banco com
+`Workspace.create(caminho_db, caminho_worker, fonte, ids_autorizados, authorized=True)`.
+O caminho do banco deve ser novo. `inspect()`, `propose(base, replacements)` e
+`validate(patch)` não alteram o banco. `replacements` associa IDs de nós a
+declarações completas de uma linha.
+
+Um host confiável pode criar `Operator(workspace, authorized=True)` após a
+aprovação do operador. `commit(patch, expected_head=numero)` revalida o patch
+e publica atomicamente sob bloqueio SQLite. `rollback(expected_head=numero)`
+reproduz o recibo do último commit e restaura a revisão anterior em uma nova
+revisão. O número de revisão cresce inclusive após rollback, evitando a
+reutilização de cabeças antigas. Conflitos levantam `ConflictError`.
+
+Para habilitar consultas e propostas MCP, configure `AILIG_WORKSPACE_DB` e
+`AILIG_GRAPH_BIN` com caminhos absolutos confiáveis. MCP não expõe commit ou
+rollback. O modelo não escolhe caminhos nem amplia o escopo gravado no banco.
+O host deve manter a autorização de escrita fora do agente. A API Python não
+constitui uma fronteira de segurança contra código local com acesso ao banco.
 
 Os testes incluem paridade Python/Rust, entradas inválidas, limite em bytes,
 falha do backend e um cliente MCP em conexão stdio real. A reprodução por

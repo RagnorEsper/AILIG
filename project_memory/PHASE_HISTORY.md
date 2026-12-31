@@ -326,3 +326,11 @@ cancelamento, concorrência, limites de CPU e memória e conexão MCP. A
 [CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
 passou em Windows e Linux. O isolamento é de recursos e
 processo e pressupõe um executável confiável. SDK-4 segue pendente.
+
+## 31/12/2026 — SDK-4 experimental
+
+Sobre `7b7e8d5`, o workspace local reutiliza patches tipados do núcleo para
+consultas, propostas e validação. Commit e rollback exigem autorização do host,
+revisão esperada e transação SQLite. Os testes Windows cobrem conflitos
+concorrentes, escopo, adulteração, replay de rollback e MCP. A CI do candidato
+permanece pendente. SDK-5 é a próxima etapa.

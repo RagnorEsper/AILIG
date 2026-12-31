@@ -33,3 +33,9 @@ MCP é opt-in pelo operador. Testes locais Windows passaram e a
 [CI de 703e8dc](https://github.com/RagnorEsper/AILIG/actions/runs/52979464302)
 passou em Windows e Linux. SDK-4 é a próxima frente. Os limites de
 isolamento e o executável confiável estão descritos no guia SDK.
+
+SDK-4 implementado experimentalmente para grafos puros 0.3 com propostas,
+validação tipada, commit e rollback locais em SQLite. A autorização de escrita
+fica no host do operador. MCP expõe consultas e propostas opcionais. Testes
+locais Windows passaram; a CI do candidato deve confirmar Windows e Linux.
+SDK-5 segue pendente.

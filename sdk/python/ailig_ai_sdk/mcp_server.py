@@ -6,6 +6,7 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 from .client import BackendError, Client
 from .execution import Budget, Executor
+from .workspace import Workspace
 
 
 def main():
@@ -43,6 +44,27 @@ def main():
                     lambda: executor.execute(source, Budget(), cancel), abandon_on_cancel=True)
             finally:
                 cancel.set()
+
+    if os.environ.get("AILIG_WORKSPACE_DB"):
+        worker = os.environ.get("AILIG_GRAPH_BIN")
+        if not worker:
+            raise SystemExit("Set AILIG_GRAPH_BIN when workspace is enabled")
+        workspace = Workspace(os.environ["AILIG_WORKSPACE_DB"], worker)
+
+        @server.tool()
+        def ailig_inspect_graph() -> dict:
+            """Inspect the operator-configured workspace and its allowed node scope."""
+            return workspace.inspect()
+
+        @server.tool()
+        def ailig_propose_patch(base: str, replacements: dict[str, str]) -> dict:
+            """Propose scoped statement replacements against a snapshot hash."""
+            return workspace.propose(base, replacements)
+
+        @server.tool()
+        def ailig_validate_patch(patch: dict) -> dict:
+            """Replay a proposed patch against the current workspace without writing."""
+            return workspace.validate(patch)
 
     server.run(transport="stdio")
 

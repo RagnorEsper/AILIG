@@ -52,8 +52,14 @@ class Executor:
                           ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         if len(data) > MAX_BYTES:
             return _status("quota_exceeded", "input limit exceeded")
+        return self._run(data, budget, cancel, SCHEMA)
+
+    def _run(self, data, budget, cancel, schema):
+        def status(code, message):
+            return {"schema": schema, "status": code, "diagnostic": message}
+
         if cancel is not None and cancel.is_set():
-            return _status("cancelled", "execution cancelled")
+            return status("cancelled", "execution cancelled")
         if sys.platform == "win32":
             command = [self.executable]
         elif sys.platform.startswith("linux"):
@@ -62,7 +68,7 @@ class Executor:
         else:
             raise BackendError("hard execution limits unsupported on this platform")
         if not self._slots.acquire(blocking=False):
-            return _status("busy", "concurrent execution limit reached")
+            return status("busy", "concurrent execution limit reached")
         process = job = None
         try:
             process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -75,24 +81,24 @@ class Executor:
             first = True
             while True:
                 if cancel is not None and cancel.is_set():
-                    return _status("cancelled", "execution cancelled")
+                    return status("cancelled", "execution cancelled")
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    return _status("timeout", "wall time exceeded")
+                    return status("timeout", "wall time exceeded")
                 try:
                     stdout, _ = process.communicate(input=data if first else None, timeout=min(0.05, remaining))
                     break
                 except subprocess.TimeoutExpired:
                     first = False
             if process.returncode != 0:
-                return _status("execution_error", "worker stopped or exceeded a resource limit")
+                return status("execution_error", "worker stopped or exceeded a resource limit")
             if len(stdout) > budget.max_output_bytes:
-                return _status("quota_exceeded", "output limit exceeded")
+                return status("quota_exceeded", "output limit exceeded")
             try:
                 response = json.loads(stdout)
             except ValueError as exc:
                 raise BackendError("invalid worker response") from exc
-            if not isinstance(response, dict) or response.get("schema") != SCHEMA:
+            if not isinstance(response, dict) or response.get("schema") != schema:
                 raise BackendError("invalid worker response")
             return response
         except OSError as exc:

@@ -72,3 +72,7 @@ SDK-3 separa o worker Rust do supervisor Python. O operador autoriza a execuçã
 explicitamente. Windows usa Job Objects e Linux usa limites de processo.
 O escopo é AILIG-G puro e executável confiável. Não há sandbox de rede ou
 isolamento entre usuários.
+
+SDK-4 usa um banco SQLite local controlado pelo operador. O agente recebe
+consulta, proposta e validação. Commit e rollback exigem autoridade do host e
+comparação da revisão atual. O rollback reproduz o patch e registra nova revisão.
