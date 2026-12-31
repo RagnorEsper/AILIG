@@ -3007,6 +3007,19 @@ static int borrowed_route(const char *data,size_t length,node root) {
 #include "records.inc"
 
 #ifdef AILIG_NATIVE_TEMP
+_Static_assert(MAX_ITEMS==1048576,"source limit must match plan 244");
+static int normalize_source(const char *data,size_t length,unsigned *rows,struct ailig_region_v1 *owner) {
+    const struct ailig_word_region_v1 grants[]={{NULL,0,1,1},{data,length,1,0}};
+    const struct ailig_word_plan_v1 plan={.initial={3},.regions=grants,.region_count=2,
+        .fuel=128+24*(uint64_t)length,.program_action=244,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
+    if (got.status==3) return -2;
+    uint32_t n=(uint32_t)got.value,count=(uint32_t)(got.value>>32);
+    if (got.status || !count || count>n || n>=owner->bytes || !owner->base) return -1;
+    *rows=count;
+    return (int)n;
+}
+
 static uint64_t document_bytes_effect(const void *data,size_t length,const void *expected,
                                      size_t extent,unsigned mode,size_t written) {
     const struct ailig_word_region_v1 grants[]={{data,length,1,mode==2},
@@ -3050,9 +3063,10 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output_buffer(output);
     char *copy=NULL;
-    size_t copy_size=0;
 #ifdef AILIG_NATIVE_TEMP
     struct ailig_region_v1 row_owner={0},source_owner={0};
+#else
+    size_t copy_size=0;
 #endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
@@ -3088,22 +3102,20 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 1: if (!(path ? borrowed_decode(borrowed,root) : m4_decode(m,root))) goto effect_failure; break;
         case 3: if (!r_decode(&projection,root)) goto effect_failure; break;
         case 2: case 4: {
-            if (length>MAX_ITEMS || memchr(data,0,length)) goto effect_failure;
-            copy_size=length+2;
 #ifdef AILIG_NATIVE_TEMP
-            if (ailig_region_resize_v1(&source_owner,copy_size,1,ailig_temp_resize)) {rc=-2;goto effect_failure;}
+            unsigned lines=0;
+            int normalized=normalize_source(data,length,&lines,&source_owner);
+            if (normalized<0) {rc=normalized;goto effect_failure;}
+            size_t n=(size_t)normalized;
             copy=source_owner.base;
 #else
+            if (length>MAX_ITEMS || memchr(data,0,length)) goto effect_failure;
+            copy_size=length+2;
             copy=temp_resize(NULL,0,copy_size);
-#endif
             if (!copy) { rc=-2; goto effect_failure; }
             struct byte_filter_result normalized=ailig_byte_filter_v1(
                 (const uint8_t *)data,length,(uint8_t *)copy,copy_size,length,ailig_module_normalizebyte);
             if (normalized.status || normalized.written>length) goto effect_failure;
-#ifdef AILIG_NATIVE_TEMP
-            size_t n=document_bytes_effect(copy,copy_size,NULL,0,2,normalized.written);
-            if (!n) goto effect_failure;
-#else
             size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
@@ -3111,7 +3123,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             struct source_row *rows=NULL;
             unsigned row_count=0;
 #ifdef AILIG_NATIVE_TEMP
-            int indexed=source_rows(copy,n,&row_owner);
+            int indexed=source_rows(copy,n,lines,&row_owner);
             if (indexed) {rc=indexed;goto effect_failure;}
             rows=row_owner.base;row_count=(unsigned)(row_owner.bytes/sizeof *rows);
             if (!source_delimiters(copy,n,rows,row_count,0)) goto effect_failure;

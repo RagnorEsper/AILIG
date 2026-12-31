@@ -2,6 +2,8 @@
 
 ## Retomada em main — 2026-12-31
 
+Usar normalized_source_oracles e o leitor portátil como referência ao integrar a normalização com o índice de linhas.
+
 Verificar workspace_oracles em test_json.c ao alterar o layout dos módulos ou os modos de inicialização do plano 192.
 
 Validar a liberação de recursos com o teste de propriedade em modo --validate sobre bootstrap/storage/cell_mark.ailig.

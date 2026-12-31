@@ -2,7 +2,7 @@
 
 ## Trabalho ativo
 
-Após a inicialização pelo plano 192 e a liberação pelo plano 219, migrar a preparação da cópia normalizada e a transferência das linhas de entrada.
+Após a integração da contagem de linhas com o plano 99, migrar a aplicação dos eventos de extração.
 
 1. Concluir a biblioteca M10-B e a migração da extração e emissão de módulos. Após os planos 262 e 263, priorizar a materialização das linhas e a finalização do módulo após a emissão dos corpos. Conferir o [estado das três importações](CURRENT_STATE.md).
 2. Completar frontend M10-C e backend M10-D. Preservar diagnósticos, limites e equivalência dos artefatos.

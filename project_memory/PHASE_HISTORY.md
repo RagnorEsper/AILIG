@@ -2,6 +2,8 @@
 
 ## Linha principal e módulos de memória — 2026-12-31
 
+O modo 3 do plano 244 normaliza a fonte em região própria. O teste direto cobre 1.364 sequências de um a cinco bytes com texto, CR, LF e NUL.
+
 O plano 192 inicializa o módulo ou a área escalar. A validação de cell_mark passou de 20 para 19 pontos de alocação. Registros dispensam ambas as áreas.
 
 O plano 219 libera em conjunto o índice de linhas, a fonte normalizada, a arena de blocos e o módulo. A validação de cell_mark cobre 20 falhas de alocação e uma nova tentativa.

@@ -1660,7 +1660,33 @@ static int interface_decisions(void) {
 }
 
 #ifdef AILIG_NATIVE_TEMP
+static int normalized_source_oracles(void) {
+    const char alphabet[]={'x','\r','\n',0};
+    for (unsigned len=1;len<=5;len++) for (unsigned bits=0;bits<(1u<<(2*len));bits++) {
+        char input[5],expected[7];
+        for (unsigned i=0;i<len;i++) input[i]=alphabet[(bits>>(2*i))&3];
+        struct ailig_region_v1 owner={0};
+        unsigned lines=0;
+        int got=normalize_source(input,len,&lines,&owner);
+        if (memchr(input,0,len)) {
+            if (got!=-1 || owner.base || owner.bytes) return 0;
+            continue;
+        }
+        unsigned n=0;
+        for (unsigned i=0;i<len;i++)
+            if (input[i]!='\r' || i+1==len || input[i+1]!='\n') expected[n++]=input[i];
+        if (!n || expected[n-1]!='\n') expected[n++]='\n';
+        expected[n]=0;
+        unsigned count=0;
+        for (unsigned i=0;i<n;i++) count+=expected[i]==10;
+        int ok=lines==count && got==(int)n && owner.bytes==len+2 && !memcmp(owner.base,expected,n+1);
+        if (ailig_region_resize_v1(&owner,0,0,ailig_temp_resize) || !ok) return 0;
+    }
+    return 1;
+}
+
 static int document_byte_oracles(void) {
+    if (!normalized_source_oracles()) return 0;
     char a[]="ailig 0.4\n", b[]="ailig 0.4";
     for (size_t n=0;n<=sizeof a;n++) for(size_t m=0;m<=sizeof b;m++) {
         unsigned eq=n==m && !memcmp(a,b,n);
