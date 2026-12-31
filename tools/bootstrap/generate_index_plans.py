@@ -4542,6 +4542,19 @@ def freestanding_control_plan():
     # the canonical equality effect has succeeded. No pointer in state.
     p=Plan()
     program,status,accepted,want,z,one,action,encoded,tmp,*_=range(16)
+    # Register 9 selects initialization on V5. Region 0 is a fresh byte
+    # owner. A zeroed header holds a little-endian capacity at offset 68.
+    mode,functions,scalar=9,10,11
+    p.set(z,0);p.eq(mode,z,"resume")
+    p.count(tmp,0);p.ne(tmp,z,"bad")
+    p.set(one,1);p.eq(mode,one,"scalar")
+    p.set(tmp,2);p.ne(mode,tmp,"bad");p.eq(functions,z,"bad")
+    p.set(tmp,64);p.lt(tmp,functions,"bad")
+    p.set(tmp,184);p.rule(encoded,functions,tmp,111);p.inc(encoded,encoded,128)
+    p.op(16,a=encoded,imm=0);p.set(tmp,68);p.write(tmp,functions,0);p.halt(one)
+    p.mark("scalar");p.ne(functions,z,"bad");p.eq(scalar,z,"bad")
+    p.set(tmp,131072);p.lt(tmp,scalar,"bad");p.op(16,a=scalar,imm=0);p.halt(one)
+    p.mark("resume")
     # Region 0 holds remaining effects and the phase pending acknowledgement.
     p.set(z,0);p.set(one,1)
     p.read(program,z,0);p.read(accepted,one,0)

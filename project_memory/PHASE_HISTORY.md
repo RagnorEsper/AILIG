@@ -2,6 +2,8 @@
 
 ## Linha principal e módulos de memória — 2026-12-31
 
+O plano 192 inicializa o módulo ou a área escalar. A validação de cell_mark passou de 20 para 19 pontos de alocação. Registros dispensam ambas as áreas.
+
 O plano 219 libera em conjunto o índice de linhas, a fonte normalizada, a arena de blocos e o módulo. A validação de cell_mark cobre 20 falhas de alocação e uma nova tentativa.
 
 O plano 192 passou a avançar a sequência e controlar a fase de publicação. O executor libera a representação canônica após a comparação.

@@ -2,6 +2,8 @@
 
 ## Retomada em main — 2026-12-31
 
+Verificar workspace_oracles em test_json.c ao alterar o layout dos módulos ou os modos de inicialização do plano 192.
+
 Validar a liberação de recursos com o teste de propriedade em modo --validate sobre bootstrap/storage/cell_mark.ailig.
 
 Consultar os testes de transição do plano 192 em `tools/bootstrap/test_machine.c` antes de alterar o controle de publicação.

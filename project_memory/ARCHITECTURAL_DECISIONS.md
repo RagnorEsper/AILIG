@@ -2,6 +2,8 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
+O registrador 9 do plano 192 seleciona continuação (0), área escalar (1) ou módulo (2). A inicialização usa uma região V5 vazia. O cabeçalho de 128 bytes recebe a capacidade no deslocamento 68, limitada a 64 funções.
+
 Transferir a arena de blocos antes de liberar o módulo que contém seu descritor. A máquina V6 verifica as quatro regiões antes de executar a liberação conjunta.
 
 O cursor do plano 192 registra a próxima fase antes da execução do efeito. Em caso de erro, a resposta tem precedência e encerra o programa sem publicar o resultado. A máquina V1 verifica os limites em cada leitura e escrita.

@@ -2651,6 +2651,27 @@ static void *arena_fail_resize(void *p,size_t old,size_t size) {
     return NULL;
 }
 
+static int workspace_oracles(void) {
+    for (unsigned n=0;n<=PATH_SCHEMA_FUNCTIONS+1;n++) {
+        struct ailig_region_v1 workspace={0},rows={0},source={0};
+        int status=freestanding_workspace(&workspace,1,n);
+        if (!n || n>PATH_SCHEMA_FUNCTIONS) {
+            if (!status || workspace.base || workspace.bytes) return 0;
+            continue;
+        }
+        struct borrowed_module *mod=workspace.base;
+        if (status || !mod || mod->capacity!=n || mod->count || mod->block_owner.base ||
+            mod->paths[n-1].blocks || mod->paths[n-1].count) return 0;
+        freestanding_release(mod,&workspace,&rows,&source);
+        if (workspace.base || workspace.bytes) return 0;
+    }
+    struct ailig_region_v1 workspace={0},rows={0},source={0};
+    if (!freestanding_workspace(&workspace,0,1) || workspace.base ||
+        freestanding_workspace(&workspace,0,0) || workspace.bytes!=sizeof(struct m4)) return 0;
+    freestanding_release(NULL,&workspace,&rows,&source);
+    return !workspace.base && !workspace.bytes;
+}
+
 static int borrowed_module_arena_oracles(void) {
     const unsigned extents[]={1,2,5,9,17,33};
     enum { N=sizeof extents/sizeof *extents, MAX=512 };
@@ -3015,7 +3036,7 @@ int main(int argc, char **argv) {
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
     if (!borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
-    if (!memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
+    if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP

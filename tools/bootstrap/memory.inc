@@ -1418,17 +1418,28 @@ static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,str
 }
 #endif
 #ifdef AILIG_NATIVE_TEMP
+_Static_assert(sizeof(struct borrowed_module)==128 && offsetof(struct borrowed_module,capacity)==68 &&
+               PATH_SCHEMA_FUNCTIONS==64 && sizeof(struct m4)<=131072,"workspace ABI");
+static int freestanding_workspace(struct ailig_region_v1 *owner,int path,unsigned functions) {
+    const struct ailig_word_region_v1 grant={NULL,0,1,1};
+    const struct ailig_word_plan_v1 plan={.initial={[9]=path?2:1,[10]=functions,[11]=sizeof(struct m4)},
+        .regions=&grant,.region_count=1,.fuel=64,.program_action=192,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
+    if (r.status || r.value!=1 || !owner->base) return -2;
+    if (!path) return owner->bytes==sizeof(struct m4)?0:-2;
+    if (owner->bytes!=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path)) return -2;
+    return ((struct borrowed_module *)owner->base)->capacity==functions?0:-2;
+}
 /* Transfer all owners before freeing the module that contains block_owner.
    No path or source-row pointers may be read after this call. */
-static void freestanding_release(struct borrowed_module *mod,size_t allocated,
+static void freestanding_release(struct borrowed_module *mod,struct ailig_region_v1 *workspace,
                                  struct ailig_region_v1 *rows,struct ailig_region_v1 *source) {
-    struct ailig_region_v1 module={0},blocks={0};
+    struct ailig_region_v1 blocks={0};
     if (mod) {
-        module=(struct ailig_region_v1){mod,allocated,1,0};
         blocks=mod->block_owner;
         mod->block_owner=(struct ailig_region_v1){0};
     }
-    release_owned_four(rows,source,&blocks,&module);
+    release_owned_four(rows,source,&blocks,workspace);
 }
 #else
 static void borrowed_release(struct borrowed_module *mod,size_t allocated) {
@@ -3010,21 +3021,31 @@ static uint64_t document_bytes_effect(const void *data,size_t length,const void 
 #endif
 
 static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
-    struct m4 *m=table_new(1,sizeof(*m));
+    struct m4 *m=NULL;
+    struct borrowed_module *borrowed=NULL;
     int path;
     unsigned functions;
 #ifdef AILIG_NATIVE_TEMP
     uint64_t route=record?0:root?memory_cir_route(root):source_route(data,length);
-    if (route==UINT64_MAX) {temp_release(m,sizeof(*m));return -1;}
+    if (route==UINT64_MAX) return -1;
     path=(int)(route&1);functions=path?(unsigned)(route>>1):0;
 #else
     path=!record && borrowed_route(data,length,root);
     functions=path ? borrowed_functions(data,length,root) : 0;
 #endif
-    if (path && (!functions || functions>PATH_SCHEMA_FUNCTIONS)) {temp_release(m,sizeof(*m)); return -1;}
+    if (path && (!functions || functions>PATH_SCHEMA_FUNCTIONS)) return -1;
+#ifdef AILIG_NATIVE_TEMP
+    struct ailig_region_v1 workspace={0};
+    if (!record && !freestanding_workspace(&workspace,path,functions)) {
+        if (path) borrowed=workspace.base;
+        else m=workspace.base;
+    }
+#else
     size_t allocated=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path);
-    struct borrowed_module *borrowed=path ? table_new(1,allocated) : NULL;
+    if (path) borrowed=table_new(1,allocated);
+    else if (!record) m=table_new(1,sizeof(*m));
     if (borrowed) borrowed->capacity=functions;
+#endif
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output_buffer(output);
@@ -3037,7 +3058,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #ifdef AILIG_NATIVE_TEMP
     int response=0,finalized=0;
 #endif
-    if (!m || (path && !borrowed)) {rc=-2;goto done;}
+    if (!record && (path ? !borrowed : !m)) {rc=-2;goto done;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
@@ -3165,12 +3186,12 @@ done:
 #endif
     if (borrowed && borrowed->oom) rc=-2;
 #ifdef AILIG_NATIVE_TEMP
-    freestanding_release(borrowed,allocated,&row_owner,&source_owner);
+    freestanding_release(borrowed,&workspace,&row_owner,&source_owner);
 #else
     temp_release(copy,copy_size);
     borrowed_release(borrowed,allocated);
-#endif
     temp_release(m,sizeof(*m));
+#endif
     return rc;
 }
 
