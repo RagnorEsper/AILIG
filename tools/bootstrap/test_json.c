@@ -2029,6 +2029,43 @@ static int borrowed_descriptor_route_oracles(void) {
 #ifdef AILIG_NATIVE_TEMP
 /* Compare the path schedule with independent, per-block action 92.
    Exercise both document formats, every terminator and the last row. */
+static int source_arena_oracle(void) {
+    for (unsigned mode=0;mode<4;mode++) {
+        struct ailig_region_v1 workspace={0},index={0},source={0};
+        unsigned functions=mode==3?5:2;
+        if (freestanding_workspace(&workspace,1,functions)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        struct source_row rows[2400]={0};
+        unsigned n=0;
+        for (unsigned f=0;f<functions;f++) {
+            rows[n++].kind=SRC_FN;
+            unsigned blocks=mode==3?(f==4?118:255):f+1;
+            for (unsigned j=0;j<blocks;j++) {
+                rows[n++].kind=j?SRC_BLOCK:SRC_ENTRY;
+                unsigned ops=mode==3?0:(!f?256+(mode==1):j);
+                for (unsigned k=0;k<ops;k++) rows[n++].kind=SRC_LET;
+                rows[n++].kind=SRC_ENDBLOCK;
+            }
+            rows[n++].kind=SRC_END;
+        }
+        int ok=borrowed_schedule_rows(mod,"",0,rows,n-(mode==2));
+        if (mode) {
+            ok=!ok && !mod->count && !mod->block_used && !mod->block_owner.base &&
+                mod->oom==(mode==3);
+        } else {
+            ok=ok && mod->count==2 && mod->block_used==3 &&
+                mod->block_owner.bytes==3*sizeof(struct borrowed_block) &&
+                !mod->paths[0].blocks && !mod->paths[1].blocks &&
+                mod->paths[1].block_start==1 && borrowed_bind_arena(mod) &&
+                mod->paths[0].blocks[0].m.count==256 &&
+                mod->paths[1].blocks[0].m.count==0 && mod->paths[1].blocks[1].m.count==1;
+        }
+        freestanding_release(mod,&workspace,&index,&source);
+        if (!ok) return 0;
+    }
+    return 1;
+}
+
 static int borrowed_header_oracle(void) {
     char data[72];
     memset(data,'x',sizeof data);
@@ -3084,7 +3121,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
+    if (!source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
     if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }

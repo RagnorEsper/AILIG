@@ -2281,6 +2281,9 @@ def borrowed_source_schedule():
     n,capacity,i,at,kind,f,b,op,state,out,tmp,k,z,one,two,off=range(16)
     p.set(z,0);p.set(one,1);p.set(two,2);p.set(i,0);p.set(at,2)
     p.set(f,0);p.set(b,0);p.set(op,0);p.set(state,0)
+    # off=0 schedules only. Otherwise off is one plus the arena cursor.
+    p.eq(off,z,"row");p.ne(off,one,"bad");p.set(tmp,64);p.lt(tmp,capacity,"bad")
+    p.count(tmp,1);p.ne(tmp,z,"bad")
     p.mark("row");p.eq(i,n,"finish");p.read(kind,at,0);p.set(out,0)
     # module, unit, bool have no path or block.
     p.eq(kind,one,"plain");p.set(tmp,3);p.eq(kind,tmp,"plain");p.set(tmp,6);p.eq(kind,tmp,"plain")
@@ -2296,7 +2299,7 @@ def borrowed_source_schedule():
     p.jmp("write")
     # Register 15 opts into header materialization. The writable grants
     # contain only the name and two flags, never the arena owner.
-    p.mark("plain");p.eq(off,z,"schedule");p.ne(off,one,"bad")
+    p.mark("plain");p.eq(off,z,"schedule")
     p.eq(kind,one,"module");p.set(tmp,3);p.eq(kind,tmp,"unit")
     p.write(one,one,3);p.jmp("write")
     p.mark("unit");p.write(z,one,3);p.jmp("write")
@@ -2307,7 +2310,13 @@ def borrowed_source_schedule():
     p.mark("schedule");p.mov(out,kind);p.jmp("write")
     p.mark("function");p.ne(state,z,"bad");p.eq(f,capacity,"bad");p.set(tmp,256);p.rule(out,f,tmp,111)
     p.add(out,out,kind);p.inc(f,f);p.set(state,1);p.set(b,0);p.jmp("write")
-    p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0);p.jmp("write")
+    p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0)
+    p.eq(off,z,"write")
+    # Each completed function owns a consecutive interval in region 1.
+    p.inc(k,f,-1);p.set(tmp,184);p.rule(k,k,tmp,111)
+    p.inc(k,k,128);p.op(22,a=k,b=b,imm=5)
+    p.inc(k,k,48);p.inc(tmp,off,-1);p.op(22,a=k,b=tmp,imm=5)
+    p.add(off,off,b);p.set(tmp,1138);p.lt(tmp,off,"budget");p.jmp("write")
     p.mark("block");p.ne(state,one,"bad");p.set(tmp,255);p.eq(b,tmp,"bad")
     p.set(state,2);p.set(op,0);p.set(tmp,65536);p.rule(out,b,tmp,111);p.inc(b,b);p.jmp("path")
     p.mark("operation");p.set(tmp,256);p.eq(op,tmp,"bad")
@@ -2316,7 +2325,22 @@ def borrowed_source_schedule():
     p.mark("path");p.inc(k,f,-1);p.set(tmp,256);p.rule(k,k,tmp,111);p.add(out,out,k);p.add(out,out,kind);p.jmp("write")
     p.mark("endblock");p.set(state,1)
     p.mark("write");p.write(at,out,0);p.inc(at,at,3);p.inc(i,i);p.jmp("row")
-    p.mark("finish");p.ne(state,z,"bad");p.ne(f,capacity,"bad");p.halt(one)
+    p.mark("finish");p.ne(state,z,"bad");p.ne(f,capacity,"bad")
+    p.eq(off,z,"done");p.eq(f,z,"done")
+    p.inc(off,off,-1);p.set(tmp,117944);p.rule(k,off,tmp,111)
+    p.op(16,a=k,imm=1)
+    # Replay only the packed event words. Each LET carries a zero-based
+    # ordinal, including 255 for the last legal operation.
+    p.set(i,0);p.set(at,2);p.set(b,0);p.set(op,0)
+    p.mark("replay");p.eq(i,n,"publish");p.read(out,at,0);p.mask(kind,out,255)
+    p.set(tmp,8);p.eq(kind,tmp,"open");p.set(tmp,9);p.eq(kind,tmp,"open")
+    p.set(tmp,10);p.ne(kind,tmp,"next");p.eq(b,z,"bad")
+    p.shr(op,out,24);p.inc(op,op);p.op(22,a=k,b=op,imm=1);p.jmp("next")
+    p.mark("open");p.set(tmp,117944);p.rule(k,b,tmp,111);p.inc(k,k,112976);p.inc(b,b)
+    p.mark("next");p.inc(at,at,3);p.inc(i,i);p.jmp("replay")
+    p.mark("publish");p.ne(b,off,"bad");p.write(z,f,6);p.write(z,off,7)
+    p.mark("done");p.halt(one)
+    p.mark("budget");p.set(tmp,-1);p.halt(tmp)
     p.mark("bad");p.halt(z)
     return p
 

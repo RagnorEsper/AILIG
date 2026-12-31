@@ -1364,6 +1364,7 @@ struct borrowed_module {
 #ifdef AILIG_NATIVE_TEMP
 _Static_assert(sizeof(struct borrowed_path)==184 && offsetof(struct borrowed_path,count)==128 &&
     offsetof(struct borrowed_path,block_start)==176 && sizeof(struct borrowed_block)==117944 &&
+    offsetof(struct borrowed_block,m.count)==112976 && M4_MAX==256 &&
     PATH_STORAGE_BUDGET/sizeof(struct borrowed_block)==1137,"module arena ABI");
 static struct borrowed_block *borrowed_block_at(struct borrowed_module *mod,
                                                const struct borrowed_path *p,unsigned i) {
@@ -1571,45 +1572,43 @@ static int source_parameters(struct borrowed_block *b,const char *line) {
 #ifdef AILIG_NATIVE_TEMP
 /* The row owner is still private. Publish only after the AILIG schedule
    validates the entire path/block/operation cursor sequence. C binds
-   the indexed owners and executes allocations, not parser transitions. */
+   the validated intervals after the plan allocates the full arena. */
 _Static_assert(offsetof(struct borrowed_module,boolean)==offsetof(struct borrowed_module,unit)+4,
                "adjacent module flags");
 static int borrowed_schedule_rows(struct borrowed_module *mod,const char *data,size_t length,
                                   struct source_row *rows,unsigned count) {
+    if (mod->count || mod->block_used || mod->block_owner.base || mod->capacity>PATH_SCHEMA_FUNCTIONS) return 0;
     const struct ailig_word_region_v1 regions[]={{rows,(size_t)count*3,4,1},{NULL,0,1,1},
-        {mod->module,sizeof mod->module,1,1},{&mod->unit,2,4,1},{data,length,1,0}};
-    const struct ailig_word_plan_v1 plan={.initial={count,mod->capacity,[15]=1},.regions=regions,.region_count=5,
+        {mod->module,sizeof mod->module,1,1},{&mod->unit,2,4,1},{data,length,1,0},
+        {mod->paths,mod->capacity*sizeof(*mod->paths),1,1},{&mod->count,1,4,1},{&mod->block_used,1,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={count,mod->capacity,[15]=1},.regions=regions,.region_count=8,
         .fuel=160*((uint64_t)count+1),.program_action=134,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&unused,1);
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&mod->block_owner,1);
+    if (got.status==3 || (!got.status && got.value==UINT64_MAX)) mod->oom=1;
     return !got.status && got.value==1;
 }
 static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {
-    if (!borrowed_schedule_rows(mod,data,length,rows,count)) return 0;
+    if (!borrowed_schedule_rows(mod,data,length,rows,count) || !borrowed_bind_arena(mod)) return 0;
     for (unsigned row=0;row<count;row++) {
         unsigned request=rows[row].kind,event=request&255;
         if (!event) continue;
         const char *line=data+rows[row].start;
         unsigned f=(request>>8)&255,bi=(request>>16)&255,oi=request>>24;
+        if (f>=mod->count) return 0;
+        struct borrowed_path *p=&mod->paths[f];
         if (event==SRC_FN) {
-            if (f!=mod->count || f>=mod->capacity) return 0;
-            struct borrowed_path *p=&mod->paths[mod->count++];
             if (!source_header(line,p,sizeof(*p),1,offsetof(struct borrowed_path,name),offsetof(struct borrowed_path,result_tag))) return 0;
             continue;
         }
-        if (f>=mod->count) return 0;
-        struct borrowed_path *p=&mod->paths[f];
+        if (bi>=p->count) return 0;
+        struct borrowed_block *b=&p->blocks[bi];
         if (event==SRC_BLOCK || event==SRC_ENTRY) {
-            if (bi!=p->count) return 0;
-            struct borrowed_block *b=borrowed_add_block(mod,p);
-            if (!b || !source_parameters(b,line)) return 0;
+            if (!source_parameters(b,line)) return 0;
             continue;
         }
-        if (bi>=p->count) return 0;
-        struct borrowed_block *b=borrowed_block_at(mod,p,bi);
         if (event==SRC_LET) {
-            if (oi!=b->m.count || oi>=M4_MAX) return 0;
-            struct m4_op *v=&b->m.ops[b->m.count++];
+            if (oi>=b->m.count || oi>=M4_MAX) return 0;
+            struct m4_op *v=&b->m.ops[oi];
             if (!source_operation(&b->m,v,line,3)) return 0;
         } else if (event==SRC_JUMP || event==SRC_BRANCH || event==SRC_RETURN) {
             if (!oi || oi>3) return 0;
@@ -1619,7 +1618,7 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length
             b->count=decoded-1;
         } else return 0;
     }
-    return borrowed_bind_arena(mod);
+    return 1;
 }
 #else
 static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {

@@ -2,6 +2,8 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
+O plano 134 usa oito regiões V5. O primeiro percurso grava os intervalos privados das funções. O segundo lê os eventos compactados para contar as operações. O plano 256 verifica os intervalos antes de expor ponteiros. O caminho CIR mantém o plano 255.
+
 O registrador 15 do plano 134 ativa a gravação do cabeçalho com permissões separadas para nome e indicadores. A arena permanece fora das regiões concedidas.
 
 O modo 3 do plano 244 usa a região 0 como destino V5 e a região 1 como entrada imutável. Apenas CR seguido por LF é removido. O comprimento inclui o LF final e exclui o NUL.

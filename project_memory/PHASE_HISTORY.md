@@ -2,6 +2,8 @@
 
 ## Linha principal e módulos de memória — 2026-12-31
 
+O plano 134 reserva a arena da fonte em uma operação e calcula os intervalos e contagens antes da materialização. Os testes cobrem 256 e 257 operações, função incompleta e excesso do orçamento de blocos.
+
 O plano 134 aplica o nome do módulo e os indicadores unit e bool. Os testes cobrem 260 combinações de comprimento e indicadores, além de uma entrada truncada.
 
 O modo 3 do plano 244 normaliza a fonte em região própria. O teste direto cobre 1.364 sequências de um a cinco bytes com texto, CR, LF e NUL.
