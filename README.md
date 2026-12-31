@@ -6,6 +6,8 @@ modificar e compilar kernels, drivers, bibliotecas, serviços e aplicativos.
 
 Para retomar o trabalho, consulte o [estado atual](project_memory/CURRENT_STATE.md), o [roteiro de retomada](project_memory/RECOVERY_PROMPT.md) e as [prioridades](project_memory/ROADMAP.md).
 
+Para integração com agentes, consulte o [AILIG-SDK](https://github.com/RagnorEsper/AILIG-SDK), mantido e testado separadamente.
+
 ## Marcos e evidências
 
 O projeto entrega a linguagem, a toolchain e evidência de conformidade.

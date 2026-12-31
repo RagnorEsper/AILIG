@@ -3,7 +3,6 @@
 //! The first stable public surface is [`compile_g`], which compiles the minimal
 //! human-oriented AILIG-G form into canonical AILIG-CIR JSON.
 
-pub mod ai_sdk_0_1;
 mod api;
 mod async_task;
 mod authorization;

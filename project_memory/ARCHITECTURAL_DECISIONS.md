@@ -25,19 +25,6 @@ O [ADR 0025](../ailig/adr/0025-shared-sc-oracle.md) delimita o modelo de compart
 - Manter a otimização profunda em M10.1. Os critérios de [aceite do M10](../AILIG_RESEARCH_AND_ROADMAP.md) exigem duas cadeias limpas e reprodução independente.
 - Registrar decisões duradouras aqui ou em um ADR. Os resultados de cada revisão pertencem ao [histórico](PHASE_HISTORY.md).
 
-## AI SDK — decisão experimental
+## Limite da API para agentes
 
-Reutilizar API Rust 0.1, sem duplicar semântica. Primeiro transporte: JSON único via stdin/stdout, limite de 64 KiB, operações fechadas capabilities/check. Sem execução, mutação, caminhos fornecidos pelo agente ou rede. MCP e isolamento de recursos ficam para etapas posteriores. Decisão sujeita a validação.
-
-SDK-2 reutiliza o adaptador Rust por meio do cliente Python e do SDK MCP
-oficial em stdio. O operador seleciona o binário confiável. A validação
-semântica não concede autorização de efeitos. O isolamento rígido fica no SDK-3.
-
-SDK-3 separa o worker Rust do supervisor Python. O operador autoriza a execução
-explicitamente. Windows usa Job Objects e Linux usa limites de processo.
-O escopo é AILIG-G puro e executável confiável. Não há sandbox de rede ou
-isolamento entre usuários.
-
-SDK-4 usa um banco SQLite local controlado pelo operador. O agente recebe
-consulta, proposta e validação. Commit e rollback exigem autoridade do host e
-comparação da revisão atual. O rollback reproduz o patch e registra nova revisão.
+O [SDK](https://github.com/RagnorEsper/AILIG-SDK) consome a API pública do validador. Adaptadores, autorização de execução, MCP e workspace são mantidos e testados no repositório do SDK. O núcleo não depende desses componentes.
