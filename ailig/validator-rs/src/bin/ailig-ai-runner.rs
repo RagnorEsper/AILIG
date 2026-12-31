@@ -28,19 +28,26 @@ fn run_inner(input: &[u8]) -> Value {
         Ok(request) => request,
         Err(_) => return failure("invalid", "invalid request"),
     };
-    if request.schema != SCHEMA || !(1..=256).contains(&request.max_operations)
-        || !(256..=65536).contains(&request.max_output_bytes) {
+    if request.schema != SCHEMA
+        || !(1..=256).contains(&request.max_operations)
+        || !(256..=65536).contains(&request.max_output_bytes)
+    {
         return failure("invalid", "invalid schema or limits");
     }
     let module = match compile_g(&request.source, "sdk-input") {
         Ok(module) => module,
-        Err(diagnostic) => return json!({"schema": SCHEMA, "status": "invalid",
-            "details": diagnostic.as_value()}),
+        Err(diagnostic) => {
+            return json!({"schema": SCHEMA, "status": "invalid",
+            "details": diagnostic.as_value()});
+        }
     };
     if module["profile"] != "pure" || validate_artifact(ArtifactKind::Module, &module).is_err() {
         return failure("invalid", "only validated pure modules are supported");
     }
-    if module["operations"].as_array().is_none_or(|ops| ops.len() > request.max_operations) {
+    if module["operations"]
+        .as_array()
+        .is_none_or(|ops| ops.len() > request.max_operations)
+    {
         return failure("quota_exceeded", "operation limit exceeded");
     }
     match execute_pure(&module, None) {
@@ -51,9 +58,14 @@ fn run_inner(input: &[u8]) -> Value {
 
 fn run(input: &[u8]) -> Value {
     let limit = if input.len() <= MAX_INPUT as usize {
-        serde_json::from_slice::<Request>(input).ok().map(|r| r.max_output_bytes)
-            .filter(|n| (256..=65536).contains(n)).unwrap_or(256)
-    } else { 256 };
+        serde_json::from_slice::<Request>(input)
+            .ok()
+            .map(|r| r.max_output_bytes)
+            .filter(|n| (256..=65536).contains(n))
+            .unwrap_or(256)
+    } else {
+        256
+    };
     let result = run_inner(input);
     if serde_json::to_vec(&result).map_or(true, |bytes| bytes.len() + 1 > limit) {
         return failure("quota_exceeded", "output limit exceeded");
@@ -71,7 +83,8 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const SOURCE: &str = "ailig 0.1\nmodule tests.runner\nprofile pure\nlet answer:i32 = 42\nreturn answer\n";
+    const SOURCE: &str =
+        "ailig 0.1\nmodule tests.runner\nprofile pure\nlet answer:i32 = 42\nreturn answer\n";
 
     #[test]
     fn executes_and_enforces_limits() {

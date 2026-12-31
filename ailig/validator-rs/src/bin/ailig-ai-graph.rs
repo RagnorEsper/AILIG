@@ -13,9 +13,20 @@ enum Request {
     #[serde(rename = "inspect")]
     Inspect { schema: String, source: String },
     #[serde(rename = "propose")]
-    Propose { schema: String, source: String, base: String, replacements: Value, allowed: Value },
+    Propose {
+        schema: String,
+        source: String,
+        base: String,
+        replacements: Value,
+        allowed: Value,
+    },
     #[serde(rename = "validate")]
-    Validate { schema: String, source: String, patch: Value, allowed: Value },
+    Validate {
+        schema: String,
+        source: String,
+        patch: Value,
+        allowed: Value,
+    },
 }
 
 fn failure(status: &str, diagnostic: &str) -> Value {
@@ -23,16 +34,21 @@ fn failure(status: &str, diagnostic: &str) -> Value {
 }
 
 fn run(input: &[u8]) -> Value {
-    if input.len() > LIMIT as usize { return failure("invalid", "input exceeds limit"); }
+    if input.len() > LIMIT as usize {
+        return failure("invalid", "input exceeds limit");
+    }
     let request: Request = match serde_json::from_slice(input) {
         Ok(request) => request,
         Err(_) => return failure("invalid", "invalid request"),
     };
     let (schema, source) = match &request {
-        Request::Inspect { schema, source } | Request::Propose { schema, source, .. }
+        Request::Inspect { schema, source }
+        | Request::Propose { schema, source, .. }
         | Request::Validate { schema, source, .. } => (schema, source),
     };
-    if schema != SCHEMA || source.len() > 65536 { return failure("invalid", "invalid schema or source size"); }
+    if schema != SCHEMA || source.len() > 65536 {
+        return failure("invalid", "invalid schema or source size");
+    }
     if !source.lines().any(|line| line.trim() == "profile pure") {
         return failure("denied", "only pure structured modules are supported");
     }
@@ -44,19 +60,34 @@ fn run(input: &[u8]) -> Value {
         Some(nodes) if nodes.len() <= 256 => nodes,
         _ => return failure("quota_exceeded", "node limit exceeded"),
     };
-    if nodes.iter().any(|node| node["cir"]["effects"].as_array().is_none_or(|effects| !effects.is_empty())) {
+    if nodes.iter().any(|node| {
+        node["cir"]["effects"]
+            .as_array()
+            .is_none_or(|effects| !effects.is_empty())
+    }) {
         return failure("denied", "effectful nodes are not supported");
     }
     match request {
         Request::Inspect { .. } => {
-            let rows = nodes.iter().map(|n| json!({"node_id":n["node_id"],
+            let rows = nodes
+                .iter()
+                .map(|n| {
+                    json!({"node_id":n["node_id"],
                 "revision_sha256":n["revision_sha256"], "function":n["function"],
-                "block":n["block"], "operation":n["operation"], "statement":n["statement"]}))
+                "block":n["block"], "operation":n["operation"], "statement":n["statement"]})
+                })
                 .collect::<Vec<_>>();
             json!({"schema":SCHEMA,"status":"success","snapshot_sha256":snapshot["snapshot_sha256"],"nodes":rows})
         }
-        Request::Propose { base, replacements, allowed, .. } => {
-            if snapshot["snapshot_sha256"] != base { return failure("conflict", "stale base"); }
+        Request::Propose {
+            base,
+            replacements,
+            allowed,
+            ..
+        } => {
+            if snapshot["snapshot_sha256"] != base {
+                return failure("conflict", "stale base");
+            }
             let patch = match graph::build_patch(&snapshot, &replacements) {
                 Ok(patch) => patch,
                 Err(_) => return failure("invalid", "invalid patch proposal"),
@@ -71,8 +102,10 @@ fn run(input: &[u8]) -> Value {
                 return failure("conflict", "stale base");
             }
             match graph::apply(&snapshot, &patch, &allowed) {
-                Ok(result) => json!({"schema":SCHEMA,"status":"success","source":result["snapshot"]["source"],
-                    "snapshot_sha256":result["snapshot"]["snapshot_sha256"],"receipt":result["receipt"]}),
+                Ok(result) => {
+                    json!({"schema":SCHEMA,"status":"success","source":result["snapshot"]["source"],
+                    "snapshot_sha256":result["snapshot"]["snapshot_sha256"],"receipt":result["receipt"]})
+                }
                 Err(_) => failure("denied", "patch outside scope or structurally invalid"),
             }
         }

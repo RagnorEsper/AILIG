@@ -4441,7 +4441,7 @@
       "sha256": "302b6ab7ea2abcd054eeff8bac6c0bf352aca60f7d24d8568be799d20bbbfa26"
     }
   ],
-  "inventory_sha256": "4efa2fd67c7ab3871eb733b8c2ca471c24b7da569411454cda88f2d3557d523d",
+  "inventory_sha256": "a36aa97b0ece17102dbe4b13d795dd571cd39152e9e2a2d904cc450d59a47f7e",
   "normative_matrix_sha256": "06b554270edb5657a736df83fb11901171d5d8a17b7a906550dc1c8319cfcb20",
   "operations": [
     {
@@ -18332,7 +18332,7 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/ai_sdk_0_1.rs",
-      "sha256": "697aba821b050bfe96e9ba049eeab919f26bbda197c5513cb1c1d4f3b36c99d0"
+      "sha256": "5dfba3723e62f9b966b78f64fe0e0af4080f3f48571ae340f3a1a060810756b4"
     },
     {
       "hash_mode": "utf8-lf",
@@ -18382,12 +18382,12 @@
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/bin/ailig-ai-graph.rs",
-      "sha256": "e8b0320b96c399f931962bcaefabab16c2f5d2094c8186cbeab2e1dbf4d44d8e"
+      "sha256": "071b01ae172a3d977b5b9596662370d5e72023bca3f206c303542b1c715d5831"
     },
     {
       "hash_mode": "utf8-lf",
       "path": "ailig/validator-rs/src/bin/ailig-ai-runner.rs",
-      "sha256": "e991a75ac0d60b275928eb2d4eac21a6bfd760be71e3b53da2101f2d24ba5e8f"
+      "sha256": "b6b3ba3d0cc94c66c71d168d19e21ee1e06c2635bb3681ab7123f10536801eb7"
     },
     {
       "hash_mode": "utf8-lf",
