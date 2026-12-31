@@ -45,3 +45,7 @@ casos do candidato nessa referência, em checkout descartável. A conformidade
 e as migrações entre módulos usam a versão atual, que inclui a correção dos
 linkers de `8da22cc`. Para reproduzir os quatro estudos, consulte o
 [workflow do piloto](../.github/workflows/ailig-benchmark-pilot.yml).
+
+## Retomada AI SDK
+
+Ler [plano SDK](../AILIG%20AI%20Integration%20SDK.md) e o adaptador `ailig/validator-rs/src/bin/ailig-ai-sdk.rs`. Validar compilação e testes antes de declarar SDK-1 aceito. Preservar gates e escopo somente leitura.
