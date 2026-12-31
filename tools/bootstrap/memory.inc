@@ -1370,20 +1370,6 @@ static struct borrowed_block *borrowed_block_at(struct borrowed_module *mod,
                                                const struct borrowed_path *p,unsigned i) {
     return (struct borrowed_block *)mod->block_owner.base+p->block_start+i;
 }
-static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,struct borrowed_path *p) {
-    if (!mod->count || mod->count>mod->capacity || p!=&mod->paths[mod->count-1] ||
-        p->blocks || mod->block_owner.bytes%sizeof(*p->blocks)) return NULL;
-    const struct ailig_word_region_v1 grants[]={
-        {mod->paths,mod->count*sizeof(*p),1,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.initial={mod->count,mod->block_used,
-        mod->block_owner.bytes/sizeof(*p->blocks)},.regions=grants,.region_count=2,
-        .fuel=128,.program_action=255,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&mod->block_owner,1);
-    if (got.status==3 || (!got.status && got.value==UINT64_MAX)) {mod->oom=1;return NULL;}
-    if (got.status || got.value!=mod->block_used+1u) return NULL;
-    mod->block_used=(unsigned)got.value;
-    return borrowed_block_at(mod,p,p->count-1);
-}
 static int borrowed_bind_arena(struct borrowed_module *mod) {
     if (!mod->count || mod->count!=mod->capacity || mod->count>PATH_SCHEMA_FUNCTIONS ||
         mod->block_used>mod->block_owner.bytes/sizeof(struct borrowed_block)) return 0;
@@ -1699,16 +1685,45 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length
 
 #endif
 
-static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path *p,node root,
 #ifdef AILIG_NATIVE_TEMP
+_Static_assert(offsetof(struct memory_hierarchy_row,second)==68 &&
+    offsetof(struct borrowed_path,name)==64 && offsetof(struct borrowed_block,name)==117120 &&
+    offsetof(struct borrowed_block,arity)==117924 && offsetof(struct borrowed_block,m.third)==112984,
+    "CIR arena projection ABI");
+static int borrowed_cir_arena(struct borrowed_module *mod,const struct memory_hierarchy_row *rows,uint64_t flags) {
+    if (mod->count || mod->block_used || mod->block_owner.base || !mod->capacity ||
+        mod->capacity>PATH_SCHEMA_FUNCTIONS) return 0;
+    const struct ailig_word_region_v1 regions[]={
+        {rows,mod->capacity*sizeof(*rows),1,0},{NULL,0,1,1},
+        {mod->paths,mod->capacity*sizeof(*mod->paths),1,1},{&mod->count,1,4,1},
+        {&mod->block_used,1,4,1},{&mod->unit,2,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mod->capacity,flags,[15]=2},
+        .regions=regions,.region_count=6,.fuel=160*(mod->capacity+1u),
+        .program_action=134,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&mod->block_owner,1);
+    if (got.status==3 || (!got.status && got.value==UINT64_MAX)) mod->oom=1;
+    return !got.status && got.value==1 && borrowed_bind_arena(mod);
+}
+
+static int borrowed_cir_blocks(struct borrowed_path *p,const struct memory_hierarchy_row *rows) {
+    const struct ailig_word_region_v1 regions[]={{rows,p->count*sizeof(*rows),1,0},
+        {NULL,0,1,1},{p->blocks,p->count*sizeof(*p->blocks),1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={p->count,[15]=3},.regions=regions,
+        .region_count=3,.fuel=160*(p->count+1u),.program_action=134,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value==1;
+}
+static int borrowed_decode_path(struct borrowed_path *p,node root,
                                 node bodies,const struct memory_hierarchy_row *body) {
     node blocks=memory_hierarchy_node(bodies,body->first);
     struct memory_hierarchy_row rows[PATH_FRAME_BLOCKS];
     memset(rows,0,sizeof rows);
     if (!body->second || body->second>PATH_FRAME_BLOCKS ||
         !memory_hierarchy_rows(blocks,rows,PATH_FRAME_BLOCKS,1) || cj_count(blocks)!=body->second) return 0;
-    memcpy(p->name,body->name,sizeof p->name);
+    if (p->count!=body->second || !borrowed_cir_blocks(p,rows)) return 0;
 #else
+static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path *p,node root,
                                 node body) {
     node blocks=member(body,"blocks");
     if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_FRAME_BLOCKS ||
@@ -1737,13 +1752,10 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
 #ifdef AILIG_NATIVE_TEMP
     for (unsigned index=0;index<body->second;index++) {
         const struct memory_hierarchy_row *row=&rows[index];
-        struct borrowed_block *b=borrowed_add_block(mod,p);
-        if (!b) return 0;
+        struct borrowed_block *b=&p->blocks[index];
         node params=memory_hierarchy_node(blocks,row->first),ops=memory_hierarchy_node(blocks,row->second),
              term=memory_hierarchy_node(blocks,row->third);
         if (!params || !ops || !term || row->arity<2) return 0;
-        memcpy(b->name,row->name,sizeof b->name);
-        b->arity=row->arity;b->m.third=b->arity==3;
 #else
     for (node n=blocks+1;n<cj_end(blocks);n=cj_next(n,cj_end(blocks))) {
         struct borrowed_block *b=borrowed_add_block(mod,p);
@@ -1813,7 +1825,6 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
 #ifdef AILIG_NATIVE_TEMP
     uint64_t state[10]={0};
     if (!memory_catalogue(desc,2,state)) return 0;
-    mod->unit=(unsigned)((state[1]>>1)&1);mod->boolean=(unsigned)((state[1]>>2)&1);
 #else
     for (node d=desc+1;d<cj_end(desc);d=cj_next(d,cj_end(desc))) {
         const char *type=str_field(member(d,"type"),"name");
@@ -1825,9 +1836,9 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
     struct memory_hierarchy_row rows[PATH_SCHEMA_FUNCTIONS];
     memset(rows,0,sizeof rows);
     if (!memory_hierarchy_rows(bodies,rows,PATH_SCHEMA_FUNCTIONS,0)) return 0;
-    for (unsigned i=0;i<mod->capacity;i++)
-        if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,bodies,&rows[i])) return 0;
-    return borrowed_bind_arena(mod);
+    if (!borrowed_cir_arena(mod,rows,state[1])) return 0;
+    for (unsigned i=0;i<mod->count;i++)
+        if (!borrowed_decode_path(&mod->paths[i],root,bodies,&rows[i])) return 0;
 #else
     for (node d=bodies+1;d<cj_end(bodies);d=cj_next(d,cj_end(bodies)))
         if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,d)) return 0;

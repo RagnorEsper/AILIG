@@ -2,7 +2,7 @@
 
 ## Retomada em main — 2026-12-31
 
-Consultar source_arena_oracle antes de modificar o plano 134. O caminho de fonte aloca a arena inteira e o caminho CIR ainda cresce por bloco.
+Consultar source_arena_oracle antes de modificar o plano 134. Os caminhos de fonte e CIR alocam a arena inteira. Conferir também cir_arena_oracle.
 
 Conferir borrowed_header_oracle e o modo de agendamento do plano 134 antes de migrar os eventos de função.
 

@@ -2,7 +2,7 @@
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
-Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. O adaptador ainda encaminha nomes, parâmetros, operandos e terminadores aos decodificadores.
+Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. O adaptador ainda encaminha parâmetros, operandos e terminadores aos decodificadores.
 
 O plano 244 verifica o limite de 1 MiB e rejeita NUL antes de reservar a cópia. O plano 244 entrega o comprimento e a contagem de linhas ao adaptador do plano 99 sem uma segunda contagem.
 
@@ -12,7 +12,7 @@ O plano 219 coordena a liberação dos quatro recursos temporários de freestand
 
 O plano 192 mantém o programa restante e a fase numa região de duas palavras. O host ainda executa as operações e gerencia os buffers.
 
-A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 148 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
+A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 151 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
 
 ## M10 em desenvolvimento
 

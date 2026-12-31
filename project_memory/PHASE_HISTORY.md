@@ -1,5 +1,7 @@
 # Histórico de fases
 
+A leitura CIR passou a reservar os blocos de todas as funções em uma única operação pelo plano 134. O teste direto cobre aridades inválidas, excesso de memória e intervalos com vários blocos.
+
 ## Linha principal e módulos de memória — 2026-12-31
 
 O plano 134 reserva a arena da fonte em uma operação e calcula os intervalos e contagens antes da materialização. Os testes cobrem 256 e 257 operações, função incompleta e excesso do orçamento de blocos.
