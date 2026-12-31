@@ -52,17 +52,52 @@ SOURCE
     printf '%s: %s valid modules, 1 cycle rejected\n' "$reader" "$#"
 }
 check_reader "$seed"
-for run in 1 2; do
+# Each child has its own shell state. Reap both, even when one fails.
+# A failed child must never be hidden by a successful sibling.
+pair() {
+    "$1" 1 &
+    first=$!
+    "$1" 2 &
+    second=$!
+    status=0
+    wait "$first" || status=$?
+    wait "$second" || status=$?
+    return "$status"
+}
+
+# Keep the largest generated tables in separate groups. New components
+# automatically join group 2. Each output path has exactly one writer.
+component_group() {
+    for name in $components; do
+        case "$name" in
+            graphplans|lifecycleplans|module) group=1 ;;
+            *) group=2 ;;
+        esac
+        [ "$group" = "$1" ] || continue
+        src=bootstrap/$name.ailig
+        if [ "$phase" = compile ]; then
+            "$previous" --cir "$src" > "$dir/$name.json"
+            "$previous" --asm-cir "$dir/$name.json" > "$dir/$name.s"
+        else
+            test "$("$dir/reader" --check-cir "$dir/$name.json")" = ok
+            "$dir/reader" --asm "$src" > "$dir/tmp/$name.s"
+            cmp "$dir/$name.s" "$dir/tmp/$name.s"
+        fi
+    done
+}
+
+build_chain() {
+    run=$1
     previous=$seed
     mkdir "$out/run$run"
     for stage in 2 3; do
         dir=$out/run$run/stage$stage
         mkdir "$dir" "$dir/tmp"
         export TMPDIR=$dir/tmp
+        phase=compile
+        pair component_group
+        # Preserve the original link order regardless of completion order.
         for name in $components; do
-            src=bootstrap/$name.ailig
-            "$previous" --cir "$src" > "$dir/$name.json"
-            "$previous" --asm-cir "$dir/$name.json" > "$dir/$name.s"
             cat "$dir/$name.s" >> "$dir/bootstrap.s"
         done
         cp "$host/graph_dispatch.S" "$dir/graph_dispatch.s"
@@ -72,18 +107,18 @@ for run in 1 2; do
         cc -DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -nostdlib -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
             "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
         check_reader "$dir/reader"
-        for name in $components; do
-            test "$("$dir/reader" --check-cir "$dir/$name.json")" = ok
-            "$dir/reader" --asm "bootstrap/$name.ailig" > "$dir/tmp/$name.s"
-            cmp "$dir/$name.s" "$dir/tmp/$name.s"
-        done
+        phase=verify
+        pair component_group
         (cd "$dir" && sha256sum *.json *.s bootstrap.o reader > SHA256SUMS)
-        if [ "$run:$stage" != 1:2 ]; then
-            cmp "$out/run1/stage2/SHA256SUMS" "$dir/SHA256SUMS"
-            cmp "$out/run1/stage2/reader" "$dir/reader"
-        fi
         sha256sum "$dir/reader"
         previous=$dir/reader
     done
+}
+
+pair build_chain
+# Compare only after both complete manifests have been published.
+for dir in "$out/run1/stage3" "$out/run2/stage2" "$out/run2/stage3"; do
+    cmp "$out/run1/stage2/SHA256SUMS" "$dir/SHA256SUMS"
+    cmp "$out/run1/stage2/reader" "$dir/reader"
 done
 echo "PASS: two clean runs, stages 2 and 3 identical"

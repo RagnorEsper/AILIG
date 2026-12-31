@@ -56,3 +56,9 @@ completa continua dependente da execução do CI no novo commit.
 Em `a6e8e27`, os demais 14 workflows passaram. O [job de armazenamento e escopos](https://github.com/RagnorEsper/AILIG/actions/runs/52879893336/job/163705761920) atingiu 60 minutos após o último registro de sucesso de `test_source_growth`. O log não identifica qual entrada estava em execução.
 
 A nova matriz separa os seis maiores componentes e agrupa os cinco restantes em uma sétima tarefa. Cada componente registra o nome antes da leitura. A suíte local completa continua disponível com `python -m unittest -v tools.bootstrap.test_storage tools.bootstrap.test_scopes`. A divisão preserva as comparações de tokens, CIR, assembly e execução isolada opcional. A aprovação exige o CI da revisão correspondente.
+
+## Reconstrução em diretórios independentes
+
+Na [execução de a6e8e27](https://github.com/RagnorEsper/AILIG/actions/runs/52879893336/job/163705761993), os dois leitores da primeira cadeia tiveram o mesmo SHA-256. O limite de quatro horas interrompeu a segunda. A revisão 64f2f25 aprovou os sete grupos de fontes, o armazenamento e a reprodução via Python.
+
+O script de reconstrução agora usa duas cadeias concorrentes. Cada estágio separa os componentes em dois grupos, escreve em arquivos exclusivos e concatena o assembly na ordem original. A etapa seguinte exige sucesso de ambos os grupos. A comparação dos manifestos e dos leitores ocorre após o término das duas cadeias. O limite de quatro horas e as verificações de saída foram mantidos. Consultar o CI do SHA candidato antes de promover.
