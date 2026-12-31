@@ -2,6 +2,8 @@
 
 ## Retomada em main — 2026-12-31
 
+Consultar os testes de transição do plano 192 em `tools/bootstrap/test_machine.c` antes de alterar o controle de publicação.
+
 Executar `sh tools/bootstrap/audit_host_closure.sh` e confrontar os callbacks comuns com os efeitos de `freestanding_process` em `memory.inc`. O plano 134 já encaminha salto, desvio e retorno ao plano 204.
 
 Retomar pela ponta atual de `main` e consultar o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) para o histórico da integração. Conferir os [planos 261 a 263](../bootstrap/native-module-semantics.txt). Inspecionar `borrowed_extract` e `borrowed_encode` em `tools/bootstrap/memory.inc` para migrar a aplicação dos eventos de linha e a finalização da saída. Usar o [fluxo de contribuição](../CONTRIBUTING.md) e conferir o CI do SHA candidato.

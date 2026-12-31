@@ -3024,17 +3024,20 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
-    int accepted=0,response=0,finalized=0;
+    int response=0,finalized=0;
 #endif
     if (!m || (path && !borrowed)) {temp_release(m,sizeof(*m));borrowed_release(borrowed,allocated);return -2;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
 #ifdef AILIG_NATIVE_TEMP
+    uint64_t state[]={program,0};
+    const struct ailig_word_region_v1 grants[]={{state,2,8,1}};
     /* AILIG controls effect admission, failure termination, and the
        publication gate; each host effect reports success or failure. */
     for (unsigned budget=0;budget<9;budget++) {
-        const struct ailig_word_plan_v1 plan={.initial={program,(uint64_t)(int64_t)response,accepted,output!=NULL},
+        const struct ailig_word_plan_v1 plan={.initial={0,(uint64_t)(int64_t)response,0,output!=NULL},
+            .regions=grants,.region_count=1,
             .fuel=64,.program_action=192,.step=ailig_graph_main};
         struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
         if (got.status || !got.value) {rc=-1;goto done;}
@@ -3109,7 +3112,8 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
             rc=0;
 #ifdef AILIG_NATIVE_TEMP
-            accepted=1;
+            discard_json(&canonical);
+            canonical=(struct json_buf){0};
 #endif
             break;
         case 12: if (path) borrowed_encode(&result,borrowed,0); else m4_encode(&result,m,0); break;
@@ -3119,11 +3123,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         default: rc=-1; goto effect_failure;
         }
 #ifdef AILIG_NATIVE_TEMP
-        if (action>=12) {
-            if (result.error) {rc=-2;goto effect_failure;}
-            accepted=2;
-        }
-        program>>=8;
+        if (action>=12 && result.error) {rc=-2;goto effect_failure;}
         continue;
 effect_failure:
         response=rc?rc:-1;

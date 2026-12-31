@@ -2,6 +2,8 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
+O cursor do plano 192 registra a próxima fase antes da execução do efeito. Em caso de erro, a resposta tem precedência e encerra o programa sem publicar o resultado. A máquina V1 verifica os limites em cada leitura e escrita.
+
 No plano 134 o byte superior representa o índice da operação em SRC_LET ou o seletor do plano 204 em terminadores. Os deslocamentos e comprimentos das linhas são preservados.
 
 O plano 262 recebe os hashes em posições de 65 bytes. O adaptador só publica os tipos quando o bloco inteiro foi resolvido. O plano 263 lê a arena imutável e produz uma sequência ordenada por função, incluindo o fechamento da fonte ou a inserção do hash do corpo CIR. O adaptador confere os índices antes de aplicar os efeitos. Os planos 193 e 92 continuam disponíveis para consultas individuais e comparação.

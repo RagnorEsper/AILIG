@@ -2,6 +2,8 @@
 
 ## Linha principal e módulos de memória — 2026-12-31
 
+O plano 192 passou a avançar a sequência e controlar a fase de publicação. O executor libera a representação canônica após a comparação.
+
 O plano 134 passou a selecionar o decodificador de terminadores do plano 204. O teste direto verifica o empacotamento e a preservação das posições das linhas.
 
 O fluxo passa a usar `main` e branches temporárias. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) concentra a integração da antiga linha de desenvolvimento. Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) migram a busca de tipos dos parâmetros e a ordem de emissão. O emissor reutiliza o índice da função de entrada validado pelo plano 259 no modo nativo. Os testes do plano 263 verificam também a rejeição de blocos com três saídas ou argumentos em excesso em qualquer uma das duas saídas. O plano 263 coordena também o fechamento de cada função e a inserção do hash do corpo CIR. A ligação ainda exige três funções do host C.
