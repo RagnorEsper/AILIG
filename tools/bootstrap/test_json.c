@@ -2042,7 +2042,20 @@ static int borrowed_schedule_oracle(void) {
         blocks[PATH_FRAME_BLOCKS-1].arity=4;
         got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
         if (got.status || got.value) ok=0;
-        blocks[PATH_FRAME_BLOCKS-1].arity=2;
+        struct borrowed_block *last=&blocks[PATH_FRAME_BLOCKS-1];
+        last->arity=2;
+        last->count=3;
+        got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if (got.status || got.value) ok=0;
+        last->count=2;
+        for (unsigned edge=0;edge<2;edge++) {
+            unsigned saved=last->edges[edge].arity;
+            last->edges[edge].arity=4;
+            got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+            if (got.status || got.value) ok=0;
+            last->edges[edge].arity=saved;
+        }
+        last->count=(PATH_FRAME_BLOCKS-1)%3;
     }
     free(blocks);
     if (!ok) fputs("invalid path schedule\n",stderr);

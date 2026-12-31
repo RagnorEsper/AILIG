@@ -2455,7 +2455,7 @@ static void borrowed_encode_args(struct json_buf *body,const struct borrowed_pat
 /* One schedule per path. Each row needs at most 32 requests including
    its cursor, optional header, three parameters and two three-port edges. */
 static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed_path *p,
-                                     int source,char hashes[][65]) {
+                                     int source,int entry,char hashes[][65]) {
     uint32_t requests[PATH_FRAME_BLOCKS*32];
     if (!p->count || p->count>PATH_FRAME_BLOCKS || !p->blocks) {body->error=-2;return;}
     const struct ailig_word_region_v1 grants[]={
@@ -2482,7 +2482,7 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
         const struct borrowed_edge *e=&b->edges[edge];
         switch(code) {
         case 21: case 22: {
-            const char *exported=!strcmp(p->name,"main") ? "true" : "false";
+            const char *exported=entry ? "true" : "false";
             if (code==22) emit_fnode(body,142,p->name,exported,m4_types[p->result_tag]);
             else emit_fnode(body,141,p->name,exported,m4_types[b->tags[1]],m4_types[p->result_tag]);
             break;
@@ -2523,14 +2523,14 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
 }
 #endif
 
-static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int source,char hashes[][65],const struct json_buf *api) {
+static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int entry,int source,char hashes[][65],const struct json_buf *api) {
     struct json_buf body={0};
 #ifdef AILIG_NATIVE_TEMP
-    borrowed_encode_schedule(&body,p,source,hashes);
+    borrowed_encode_schedule(&body,p,source,entry,hashes);
 #else
     const unsigned second=p->blocks[0].tags[1];
     if (source) {
-        const char *exported=!strcmp(p->name,"main") ? "true" : "false";
+        const char *exported=entry ? "true" : "false";
         if (p->blocks[0].arity==3) emit_fnode(&body,142,p->name,exported,m4_types[p->result_tag]);
         else emit_fnode(&body,141,p->name,exported,m4_types[second],m4_types[p->result_tag]);
     }
@@ -2684,7 +2684,7 @@ static void borrowed_encode(struct json_buf *out,const struct borrowed_module *m
     }
     for (unsigned i=0;i<mod->count;i++) {
         if (i && !source) emit_fnode(out,29);
-        borrowed_encode_path(out,&mod->paths[i],source,hashes,&api);
+        borrowed_encode_path(out,&mod->paths[i],i==mod->entry,source,hashes,&api);
     }
     if (!source) finish_document(out,DOC_MEMORY,NULL,&api);
     discard_json(&api);
