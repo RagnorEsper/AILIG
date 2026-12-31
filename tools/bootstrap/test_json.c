@@ -2029,6 +2029,29 @@ static int borrowed_descriptor_route_oracles(void) {
 #ifdef AILIG_NATIVE_TEMP
 /* Compare the path schedule with independent, per-block action 92.
    Exercise both document formats, every terminator and the last row. */
+static int borrowed_header_oracle(void) {
+    char data[72];
+    memset(data,'x',sizeof data);
+    memcpy(data,"module ",7);
+    for (unsigned n=0;n<=64;n++) for (unsigned flags=0;flags<4;flags++) {
+        struct borrowed_module mod={0};
+        struct source_row rows[]={{0,n+7,SRC_MODULE},{0,0,flags&1?SRC_UNIT:0},
+                                   {0,0,flags&2?SRC_BOOL:0}};
+        int ok=borrowed_schedule_rows(&mod,data,n+7,rows,3);
+        if (!n || n==64) {
+            if (ok) return 0;
+            continue;
+        }
+        if (!ok || memcmp(mod.module,data+7,n) || mod.module[n] ||
+            mod.unit!=(flags&1) || mod.boolean!=(flags>>1) ||
+            rows[0].kind || rows[1].kind || rows[2].kind ||
+            mod.count || mod.capacity || mod.entry || mod.block_owner.base) return 0;
+    }
+    struct borrowed_module mod={0};
+    struct source_row truncated={0,9,SRC_MODULE};
+    return !borrowed_schedule_rows(&mod,data,8,&truncated,1);
+}
+
 static int borrowed_row_decoder_oracle(void) {
     const unsigned events[]={SRC_JUMP,SRC_BRANCH,SRC_RETURN};
     const unsigned decoders[]={2,3,1};
@@ -3061,7 +3084,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
+    if (!borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
     if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }

@@ -2,6 +2,8 @@
 
 ## Decodificação e emissão de módulos — 2026-12-31
 
+O registrador 15 do plano 134 ativa a gravação do cabeçalho com permissões separadas para nome e indicadores. A arena permanece fora das regiões concedidas.
+
 O modo 3 do plano 244 usa a região 0 como destino V5 e a região 1 como entrada imutável. Apenas CR seguido por LF é removido. O comprimento inclui o LF final e exclui o NUL.
 
 O registrador 9 do plano 192 seleciona continuação (0), área escalar (1) ou módulo (2). A inicialização usa uma região V5 vazia. O cabeçalho de 128 bytes recebe a capacidade no deslocamento 68, limitada a 64 funções.

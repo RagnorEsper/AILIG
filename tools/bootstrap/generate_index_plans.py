@@ -2294,7 +2294,17 @@ def borrowed_source_schedule():
         p.set(tmp,event);p.set(out,decoder<<24);p.eq(kind,tmp,"term")
     p.set(out,0)
     p.jmp("write")
-    p.mark("plain");p.mov(out,kind);p.jmp("write")
+    # Register 15 opts into header materialization. The writable grants
+    # contain only the name and two flags, never the arena owner.
+    p.mark("plain");p.eq(off,z,"schedule");p.ne(off,one,"bad")
+    p.eq(kind,one,"module");p.set(tmp,3);p.eq(kind,tmp,"unit")
+    p.write(one,one,3);p.jmp("write")
+    p.mark("unit");p.write(z,one,3);p.jmp("write")
+    p.mark("module");p.inc(tmp,at,-1);p.read(k,tmp,0)
+    p.set(tmp,8);p.lt(k,tmp,"bad");p.set(tmp,70);p.lt(tmp,k,"bad")
+    p.inc(k,k,-7);p.inc(tmp,at,-2);p.read(tmp,tmp,0);p.inc(tmp,tmp,7)
+    p.op(24,a=tmp,b=z,c=k,imm=0x24);p.write(k,z,2);p.jmp("write")
+    p.mark("schedule");p.mov(out,kind);p.jmp("write")
     p.mark("function");p.ne(state,z,"bad");p.eq(f,capacity,"bad");p.set(tmp,256);p.rule(out,f,tmp,111)
     p.add(out,out,kind);p.inc(f,f);p.set(state,1);p.set(b,0);p.jmp("write")
     p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0);p.jmp("write")

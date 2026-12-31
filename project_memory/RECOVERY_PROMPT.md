@@ -2,6 +2,8 @@
 
 ## Retomada em main — 2026-12-31
 
+Conferir borrowed_header_oracle e o modo de agendamento do plano 134 antes de migrar os eventos de função.
+
 Usar normalized_source_oracles e o leitor portátil como referência ao integrar a normalização com o índice de linhas.
 
 Verificar workspace_oracles em test_json.c ao alterar o layout dos módulos ou os modos de inicialização do plano 192.

@@ -1572,23 +1572,24 @@ static int source_parameters(struct borrowed_block *b,const char *line) {
 /* The row owner is still private. Publish only after the AILIG schedule
    validates the entire path/block/operation cursor sequence. C binds
    the indexed owners and executes allocations, not parser transitions. */
-static int borrowed_extract(struct borrowed_module *mod,char *data,struct source_row *rows,unsigned count) {
-    const struct ailig_word_region_v1 regions[]={{rows,(size_t)count*3,4,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={count,mod->capacity},.regions=regions,.region_count=2,
-        .fuel=96*((uint64_t)count+1),.program_action=134,.step=ailig_graph_main};
+_Static_assert(offsetof(struct borrowed_module,boolean)==offsetof(struct borrowed_module,unit)+4,
+               "adjacent module flags");
+static int borrowed_schedule_rows(struct borrowed_module *mod,const char *data,size_t length,
+                                  struct source_row *rows,unsigned count) {
+    const struct ailig_word_region_v1 regions[]={{rows,(size_t)count*3,4,1},{NULL,0,1,1},
+        {mod->module,sizeof mod->module,1,1},{&mod->unit,2,4,1},{data,length,1,0}};
+    const struct ailig_word_plan_v1 plan={.initial={count,mod->capacity,[15]=1},.regions=regions,.region_count=5,
+        .fuel=160*((uint64_t)count+1),.program_action=134,.step=ailig_graph_main};
     struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
-    if (got.status || got.value!=1) return 0;
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&unused,1);
+    return !got.status && got.value==1;
+}
+static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {
+    if (!borrowed_schedule_rows(mod,data,length,rows,count)) return 0;
     for (unsigned row=0;row<count;row++) {
         unsigned request=rows[row].kind,event=request&255;
         if (!event) continue;
         const char *line=data+rows[row].start;
-        if (event==SRC_MODULE) {
-            if (!m4_copy(mod->module,64,line+7)) return 0;
-            continue;
-        }
-        if (event==SRC_UNIT) {mod->unit=1;continue;}
-        if (event==SRC_BOOL) {mod->boolean=1;continue;}
         unsigned f=(request>>8)&255,bi=(request>>16)&255,oi=request>>24;
         if (event==SRC_FN) {
             if (f!=mod->count || f>=mod->capacity) return 0;
@@ -1621,7 +1622,8 @@ static int borrowed_extract(struct borrowed_module *mod,char *data,struct source
     return borrowed_bind_arena(mod);
 }
 #else
-static int borrowed_extract(struct borrowed_module *mod,char *data,struct source_row *rows,unsigned count) {
+static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {
+    (void)length;
     struct borrowed_block *b=NULL;
     struct borrowed_path *p=NULL;
     unsigned row=0;
@@ -3129,7 +3131,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             if (!source_delimiters(copy,n,rows,row_count,0)) goto effect_failure;
 #endif
             if (!(action==4 ? r_extract(&projection,copy,rows,row_count) :
-                path ? borrowed_extract(borrowed,copy,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto effect_failure;
+                path ? borrowed_extract(borrowed,copy,n,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto effect_failure;
 #ifdef AILIG_NATIVE_TEMP
             if (!source_delimiters(copy,n,rows,row_count,1)) goto effect_failure;
 #else

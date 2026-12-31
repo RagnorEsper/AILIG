@@ -2,6 +2,8 @@
 
 ## Linha principal e módulos de memória — 2026-12-31
 
+O plano 134 aplica o nome do módulo e os indicadores unit e bool. Os testes cobrem 260 combinações de comprimento e indicadores, além de uma entrada truncada.
+
 O modo 3 do plano 244 normaliza a fonte em região própria. O teste direto cobre 1.364 sequências de um a cinco bytes com texto, CR, LF e NUL.
 
 O plano 192 inicializa o módulo ou a área escalar. A validação de cell_mark passou de 20 para 19 pontos de alocação. Registros dispensam ambas as áreas.

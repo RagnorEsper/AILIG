@@ -2,6 +2,8 @@
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
+Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O adaptador ainda aplica eventos de funções, blocos, operações e terminadores.
+
 O plano 244 verifica o limite de 1 MiB e rejeita NUL antes de reservar a cópia. O plano 244 entrega o comprimento e a contagem de linhas ao adaptador do plano 99 sem uma segunda contagem.
 
 O plano 192 cria a região de trabalho nativa. O plano 219 libera o mesmo descritor sem reconstruí-lo a partir do ponteiro.
