@@ -1742,13 +1742,15 @@ def borrowed_arena_partition():
     return p
 
 
-def compose_stage(p,plan,prefix,regions):
+def compose_stage(p,plan,prefix,regions,line_length=False):
     marks={}
     for label,pc in plan.labels.items():marks.setdefault(pc,[]).append(label)
     for pc,(op,d,a,b,c,imm,note) in enumerate(plan.code):
         for label in marks.get(pc,[]):p.mark(prefix+label)
         if op==14:
             p.mov(15,a);p.jmp(prefix+"exit");continue
+        if line_length and op==17 and imm==0:
+            p.set(d,8);p.read(d,d,5);continue
         if op in (7,8,17,19,20,22,23):imm=regions[imm]
         elif op==21:
             imm=(imm&65535)|(regions[(imm>>16)&15]<<16)|(regions[(imm>>20)&15]<<20)
@@ -3383,14 +3385,14 @@ def sha_digest_plan():
 
 def output_publication_plan():
     # Region0 = descriptor length/capacity (not the pointer).
-    # mode 0 preflight; 1 finish; 2 revoke after failed revalidation.
+    # mode 0 preflight; 1 final commit after all checks. Region 1 is read-only payload.
     # flags: data present, standalone, buffer present, borrowed, same
     # pointer, heap transfer. Actual pointers never become plan scalars.
     p=Plan()
     mode,flags,status,n,capacity,old,cap,limit,t,z,one,two,*_=range(16)
     p.set(z,0);p.set(one,1);p.set(two,2)
     p.read(old,z,0);p.read(cap,one,0)
-    p.eq(mode,two,"revoke");p.eq(mode,z,"ready");p.ne(mode,one,"bad")
+    p.eq(mode,z,"ready");p.ne(mode,one,"bad")
     p.eq(status,z,"ready");p.set(t,3);p.halt(t)
     p.mark("ready");p.ne(old,z,"bad");p.set(limit,67108865);p.lt(limit,cap,"bad")
     p.mask(t,flags,1);p.eq(cap,z,"empty")
@@ -3402,10 +3404,9 @@ def output_publication_plan():
     p.mask(t,flags,8);p.eq(t,z,"heap");p.eq(cap,z,"bad");p.ne(cap,capacity,"bad")
     p.mask(t,flags,16);p.eq(t,z,"bad");p.jmp("publish")
     p.mark("heap");p.ne(cap,z,"bad");p.mask(t,flags,32);p.eq(t,z,"bad")
-    p.mark("publish");p.write(z,n,0)
+    p.mark("publish");p.eq(n,z,"bad")
+    p.read(t,n,1);p.ne(t,z,"bad");p.write(z,n,0)
     p.mark("success");p.halt(one)
-    p.mark("revoke");p.eq(cap,z,"release");p.write(z,z,0);p.halt(one)
-    p.mark("release");p.halt(two)
     p.mark("bad");p.halt(z)
     return p
 
@@ -4537,7 +4538,7 @@ def cir_body_schedule_plan(retained=False):
 def token_pipeline_control_plan():
     # One effect/response transition, no storage or callbacks beyond
     # pure selector words. Low32 action: 1 decode, 2 module validation,
-    # 3 CIR emission, 4 CIR recheck, 5 finish, 6 discard and finish.
+    # 3 CIR emission, 4 CIR recheck, 5 finish, 6 reject private CIR.
     # Terminal high32 is the exact result (including cycle/reachability).
     p=Plan()
     phase,want,status,tmp,action,z,one,encoded,*_=range(16)
@@ -5115,7 +5116,7 @@ def memory_hierarchy_decode(block=False):
     return p
 
 
-def memory_source_terminator_decode():
+def memory_source_terminator_decode(arena=False):
     # Exact canonical row grammar. Source bytes only, direct fixed
     # result/condition/edge grants; no host substring scans or offsets.
     p=Plan()
@@ -5140,7 +5141,9 @@ def memory_source_terminator_decode():
         expect('{"source":"');quoted(name+"source",region,79)
         expect(',"type":"');quoted(name+"type",region,63,True);expect('}')
     def edge(name,offset,target):
-        p.set(base,offset);p.set(argc,0)
+        if arena:p.inc(base,13,117264+offset)
+        else:p.set(base,offset)
+        p.set(argc,0)
         p.mark(name+"args");p.eq(pos,n,"bad");p.read(byte,pos,0);p.set(want,93);p.eq(byte,want,name+"target")
         p.set(tmp,3);p.eq(argc,tmp,"bad");p.set(tmp,80);p.rule(dest,argc,tmp,111);p.add(dest,dest,base);p.inc(dest,dest,64)
         value(name+"arg",3);p.inc(argc,argc)
@@ -5149,16 +5152,72 @@ def memory_source_terminator_decode():
         p.mark(name+"target");expect('],"'+target+'":"');p.mov(dest,base);quoted(name+"targetvalue",3,63)
         p.inc(tmp,base,304);p.op(22,a=tmp,b=argc,imm=3)
     p.set(z,0);p.set(one,1);p.set(pos,0);p.count(n,0)
-    for region,size in ((1,80),(2,80),(3,648)):
+    for region,size in (() if arena else ((1,80),(2,80),(3,648))):
         p.count(tmp,region);p.set(want,size);p.ne(tmp,want,"bad")
     p.eq(mode,one,"return");p.set(tmp,2);p.eq(mode,tmp,"jump");p.set(tmp,3);p.ne(mode,tmp,"bad")
-    expect('branch {"condition":');p.set(dest,0);value("condition",2)
+    expect('branch {"condition":');p.inc(dest,13,117184) if arena else p.set(dest,0);value("condition",2)
     expect(',"false_arguments":[');edge("false",324,"false_target")
     expect(',"true_arguments":[');edge("true",0,"true_target");p.jmp("end")
     p.mark("jump");expect('jump {"arguments":[');edge("jump",0,"target");p.jmp("end")
-    p.mark("return");expect('return {"value":');p.set(dest,0);value("return",1)
+    p.mark("return");expect('return {"value":');p.inc(dest,13,256) if arena else p.set(dest,0);value("return",1)
     p.mark("end");expect('}');p.ne(pos,n,"bad");p.halt(mode)
     p.mark("bad");p.halt(z)
+    return p
+
+
+def source_effect_executor():
+    # 0 reusable line owner, 1 paths, 2 blocks, 3 scheduled triples,
+    # 4 source, 5 state (six operand offsets, cursor, operation base and line size).
+    p=Plan()
+    def save(slot,r):
+        p.set(14,slot);p.write(14,r,5)
+    def get(r,slot):
+        p.set(14,slot);p.read(r,14,5)
+    def stage(plan,prefix,regions):
+        # Logical line length replaces capacity in the embedded decoders.
+        compose_stage(p,plan,prefix,regions,line_length=True)
+    p.set(0,0);save(6,0)
+    p.mark("next");get(0,6);p.count(1,3);p.eq(0,1,"done")
+    p.read(2,0,3);p.inc(0,0);p.read(3,0,3);p.inc(0,0);p.read(4,0,3)
+    p.inc(0,0);save(6,0);p.set(5,0);p.eq(4,5,"next")
+    p.eq(3,5,"bad");p.add(6,2,3);p.count(7,4);p.lt(7,6,"bad")
+    save(8,3);p.inc(8,3,8);p.count(9,0);p.lt(9,8,"grow");p.jmp("copy")
+    p.mark("grow");p.op(16,a=8,imm=0)
+    p.mark("copy");p.op(24,a=2,b=5,c=3,imm=4)
+    p.set(8,8);p.op(23,a=3,b=5,c=8,imm=0)
+    p.mask(6,4,255);p.shr(7,4,8);p.mask(7,7,255)
+    p.set(8,184);p.rule(9,7,8,111);p.add(10,9,8);p.count(11,1);p.lt(11,10,"bad")
+    p.set(8,7);p.eq(6,8,"function")
+    p.shr(7,4,16);p.mask(7,7,255);p.inc(8,9,128);p.op(19,10,8,imm=1)
+    p.lt(7,10,"block");p.jmp("bad")
+    p.mark("block");p.inc(8,9,176);p.op(19,10,8,imm=1);p.add(7,7,10)
+    p.set(8,117944);p.rule(9,7,8,111);p.add(10,9,8);p.count(11,2);p.lt(11,10,"bad")
+    p.set(8,8);p.eq(6,8,"params");p.set(8,9);p.eq(6,8,"params")
+    p.shr(7,4,24);p.set(8,10);p.eq(6,8,"let")
+    for event,mode in ((11,2),(12,3),(13,1)):
+        p.set(8,event);p.ne(6,8,"skip"+str(event));p.set(0,mode);p.ne(7,0,"bad");p.jmp("term")
+        p.mark("skip"+str(event))
+    p.jmp("bad")
+    p.mark("function");p.set(0,1);p.inc(1,9,64);p.inc(2,9,144)
+    stage(source_header_plan(),"fn_",{0:0,1:1});p.jmp("next")
+    p.mark("params")
+    for r,offset in enumerate((117120,64,117912,117924,112984)):p.inc(r,9,offset)
+    stage(source_parameters_plan(),"params_",{0:0,1:2});p.jmp("next")
+    p.mark("let");p.inc(8,9,112976);p.op(19,10,8,imm=2);p.lt(7,10,"op");p.jmp("bad")
+    p.mark("op");p.set(8,440);p.rule(10,7,8,111);p.add(10,10,9);p.inc(1,10,336)
+    save(7,1);p.set(0,0);p.inc(2,1,64)
+    stage(source_header_plan(),"let_",{0:0,1:2})
+    get(9,7)
+    for slot,offset in enumerate((88,168,248,328,428,432)):
+        p.inc(8,9,offset);save(slot,8)
+    p.set(0,3);p.inc(1,9,64)
+    stage(source_operation_plan(),"op_",{0:0,1:2,2:5})
+    p.set(0,1);p.ne(15,0,"bad");p.jmp("next")
+    p.mark("term");p.mov(13,9);p.inc(8,9,117928);p.inc(7,0,-1);p.op(22,a=8,b=7,imm=2)
+    stage(memory_source_terminator_decode(True),"term_",{0:0,1:2,2:2,3:2})
+    p.jmp("next")
+    p.mark("done");p.set(0,0);p.op(16,a=0,imm=0);p.set(0,1);p.halt(0)
+    p.mark("bad");p.set(0,0);p.op(16,a=0,imm=0);p.halt(0)
     return p
 
 
@@ -5785,6 +5844,7 @@ def main():
         ("cirarrayprojectionplan",cir_array_projection_plan()),
         ("cirblockplan",cir_block_plan()),
         ("memorypathencode",cir_block_plan(True)),
+        ("sourceeffects",source_effect_executor()),
         ("cirencodeplan",cir_encode_plan()),
         ("ciritemplan",cir_item_plan()),
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),

@@ -1736,11 +1736,16 @@ static int sha_grant_oracles(void) {
 }
 
 static int output_publication_oracles(void) {
-    char bytes[16], other[16];
+    char bytes[16]={0}, other[16]={0};
     struct layout_output out={bytes,0,sizeof bytes};
     struct json_buf buf={.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
     if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15) return 0;
-    if (output_ready(&out) || output_publication(&out,NULL,2,0)!=1 || out.length || out.data!=bytes) return 0;
+    if (output_ready(&out)) return 0;
+    out.length=0;
+    bytes[15]=1;
+    if (output_finish(&out,&buf,0)!=-2 || out.length || out.data!=bytes) return 0;
+    bytes[15]=0;
+    if (output_finish(&out,&buf,-1)!=-1 || out.length || out.data!=bytes) return 0;
     for (unsigned mode=0;mode<8;mode++) {
         out=(struct layout_output){bytes,0,sizeof bytes};
         buf=(struct json_buf){.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
@@ -1758,9 +1763,8 @@ static int output_publication_oracles(void) {
     }
     out=(struct layout_output){0};
     buf=(struct json_buf){.data=bytes,.len=15,.cap=16,.heap_output=1};
-    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15 ||
-        output_publication(&out,NULL,2,0)!=2 || out.length!=15) return 0;
-    puts("Output publication: borrowed/heap, exact extent, invalid metadata, failure and revocation oracles");
+    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15) return 0;
+    puts("Output publication: borrowed/heap, exact extent, invalid metadata, failure and terminator oracles");
     return 1;
 }
 #endif
@@ -2098,6 +2102,42 @@ static int source_arena_oracle(void) {
         if (!ok) return 0;
     }
     return 1;
+}
+
+static int source_effect_oracle(void) {
+    const char *lines[]={
+        "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"ref\",\"u64\"],\"result\":\"u64\"}",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"},{\"name\":\"value\",\"type\":\"u64\"}]",
+        "let one:u64 = const.value {\"effects\":[],\"inputs\":[{\"literal\":1,\"name\":\"literal\",\"type\":\"u64\"}]}",
+        "return {\"value\":{\"source\":\"one:value\",\"type\":\"u64\"}}",
+        "endblock",
+        "end"
+    };
+    const unsigned kinds[]={SRC_FN,SRC_ENTRY,SRC_LET,SRC_RETURN,SRC_ENDBLOCK,SRC_END};
+    for (unsigned mode=2; ;mode--) {
+        char data[512];
+        struct source_row rows[6];
+        unsigned n=0;
+        for (unsigned i=0;i<6;i++) {
+            unsigned len=strlen(lines[i]);
+            if (n+len+1>sizeof data) return 0;
+            rows[i]=(struct source_row){n,len,kinds[i]};
+            memcpy(data+n,lines[i],len);
+            n+=len;
+            data[n++]='\n';
+        }
+        if (mode) rows[mode+1].length=3;
+        struct ailig_region_v1 workspace={0},index={0},source={0};
+        if (freestanding_workspace(&workspace,1,1)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        int ok=borrowed_extract(mod,data,n,rows,6);
+        if (mode) ok=!ok && !mod->oom;
+        else ok=ok && mod->count==1 && mod->block_used==1 &&
+            mod->paths[0].blocks && mod->paths[0].blocks[0].m.count==1 &&
+            mod->paths[0].blocks[0].m.ops[0].value==1;
+        freestanding_release(mod,&workspace,&index,&source);
+        if (!ok || !mode) return ok;
+    }
 }
 
 static int borrowed_header_oracle(void) {
@@ -3193,7 +3233,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!cir_arena_oracle() || !source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
+    if (!source_effect_oracle() || !cir_arena_oracle() || !source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
     if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }

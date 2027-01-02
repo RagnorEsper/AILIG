@@ -1528,20 +1528,6 @@ static int borrowed_cir_edge(struct borrowed_edge *e,node args,const char *targe
 #endif
 
 #ifdef AILIG_NATIVE_TEMP
-static int source_parameters(struct borrowed_block *b,const char *line) {
-    size_t n=strlen(line);
-    const struct ailig_word_region_v1 regions[]={{line,n,1,0},{b,sizeof(*b),1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={offsetof(struct borrowed_block,name),
-        offsetof(struct borrowed_block,m.param),offsetof(struct borrowed_block,tags),
-        offsetof(struct borrowed_block,arity),offsetof(struct borrowed_block,m.third)},
-        .regions=regions,.region_count=3,.fuel=32*(n+1),.program_action=130,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
-    return !got.status && got.value==1;
-}
-#endif
-
-#ifdef AILIG_NATIVE_TEMP
 /* The row owner is still private. Publish only after the AILIG schedule
    validates the entire path/block/operation cursor sequence. C binds
    the validated intervals after the plan allocates the full arena. */
@@ -1561,36 +1547,26 @@ static int borrowed_schedule_rows(struct borrowed_module *mod,const char *data,s
 }
 static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {
     if (!borrowed_schedule_rows(mod,data,length,rows,count) || !borrowed_bind_arena(mod)) return 0;
-    for (unsigned row=0;row<count;row++) {
-        unsigned request=rows[row].kind,event=request&255;
-        if (!event) continue;
-        const char *line=data+rows[row].start;
-        unsigned f=(request>>8)&255,bi=(request>>16)&255,oi=request>>24;
-        if (f>=mod->count) return 0;
-        struct borrowed_path *p=&mod->paths[f];
-        if (event==SRC_FN) {
-            if (!source_header(line,p,sizeof(*p),1,offsetof(struct borrowed_path,name),offsetof(struct borrowed_path,result_tag))) return 0;
-            continue;
-        }
-        if (bi>=p->count) return 0;
-        struct borrowed_block *b=&p->blocks[bi];
-        if (event==SRC_BLOCK || event==SRC_ENTRY) {
-            if (!source_parameters(b,line)) return 0;
-            continue;
-        }
-        if (event==SRC_LET) {
-            if (oi>=b->m.count || oi>=M4_MAX) return 0;
-            struct m4_op *v=&b->m.ops[oi];
-            if (!source_operation(&b->m,v,line,3)) return 0;
-        } else if (event==SRC_JUMP || event==SRC_BRANCH || event==SRC_RETURN) {
-            if (!oi || oi>3) return 0;
-            unsigned decoded=memory_source_terminator(line,rows[row].length,
-                oi,b->m.result,b->condition,b->edges);
-            if (!decoded) return 0;
-            b->count=decoded-1;
-        } else return 0;
-    }
-    return 1;
+    _Static_assert(offsetof(struct borrowed_block,m.param)==64 &&
+        offsetof(struct borrowed_block,m.result)==256 && offsetof(struct borrowed_block,m.ops)==336 &&
+        offsetof(struct borrowed_block,condition)==117184 && offsetof(struct borrowed_block,edges)==117264 &&
+        offsetof(struct borrowed_block,tags)==117912 && offsetof(struct borrowed_block,count)==117928 &&
+        sizeof(struct m4_op)==440 && offsetof(struct m4_op,opcode)==64 &&
+        offsetof(struct m4_op,x)==88 && offsetof(struct m4_op,y)==168 && offsetof(struct m4_op,z)==248 &&
+        offsetof(struct m4_op,callee)==328 && offsetof(struct m4_op,heap)==428 &&
+        offsetof(struct m4_op,value)==432,"plan 264 descriptor ABI");
+    uint64_t state[9]={0};
+    const struct ailig_word_region_v1 regions[]={{NULL,0,1,1},
+        {mod->paths,mod->count*sizeof(*mod->paths),1,1},
+        {mod->block_owner.base,mod->block_used*sizeof(struct borrowed_block),1,1},
+        {rows,(size_t)count*3,4,0},{data,length,1,0},{state,9,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=regions,.region_count=6,
+        .fuel=256+512*(uint64_t)count+192*(uint64_t)length,.program_action=264,.step=source_step};
+    struct ailig_region_v1 line={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1,ailig_temp_resize,&line,0);
+    if (ailig_region_resize_v1(&line,0,0,ailig_temp_resize)) __builtin_trap();
+    if (got.status==3) mod->oom=1;
+    return !got.status && got.value==1;
 }
 #else
 static int borrowed_extract(struct borrowed_module *mod,char *data,size_t length,struct source_row *rows,unsigned count) {
@@ -3050,7 +3026,7 @@ static uint64_t document_bytes_effect(const void *data,size_t length,const void 
 }
 #endif
 
-static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
+static int freestanding_process(int record, const char *data, size_t length, node root, struct json_buf *output) {
     struct m4 *m=NULL;
     struct borrowed_module *borrowed=NULL;
     int path;
@@ -3078,7 +3054,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
-    struct json_buf canonical={0}, result=output_buffer(output);
+    struct json_buf canonical={0}, result=output?*output:(struct json_buf){0};
     char *copy=NULL;
 #ifdef AILIG_NATIVE_TEMP
     struct ailig_region_v1 row_owner={0},source_owner={0};
@@ -3087,7 +3063,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
-    int response=0,finalized=0;
+    int response=0;
 #endif
     if (!record && (path ? !borrowed : !m)) {rc=-2;goto done;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
@@ -3106,11 +3082,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         if (got.status || !got.value) {rc=-1;goto done;}
         unsigned action=(uint32_t)got.value;
         if (action==17) {rc=(int32_t)(got.value>>32);goto done;}
-        if (action==16) {
-            rc=0;
-            if (output) {rc=output_finish(output,&result,rc);finalized=1;}
-            goto done;
-        }
+        if (action==16) {rc=0;goto done;}
 #else
     for (;program;program>>=8) {
         unsigned action=program&255;
@@ -3203,16 +3175,11 @@ effect_failure:
 #ifdef AILIG_NATIVE_TEMP
     rc=-1; /* Exhaustion before a terminal result is invalid. */
 #else
-    if (output && rc==0) {
-        if (result.error) rc=-2;
-        rc=output_finish(output,&result,rc);
-    }
+    if (output && !rc && result.error) rc=-2;
 #endif
 done:
     discard_json(&canonical);
-#ifdef AILIG_NATIVE_TEMP
-    if (output && !finalized) discard_json(&result);
-#endif
+    if (output) *output=result;
     if (borrowed && borrowed->oom) rc=-2;
 #ifdef AILIG_NATIVE_TEMP
     freestanding_release(borrowed,&workspace,&row_owner,&source_owner);
@@ -3226,9 +3193,12 @@ done:
 
 int layout_freestanding_source(const char *data, size_t length, struct layout_output *cir) {
     if (!data || !length || !output_ready(cir)) return -1;
+    struct json_buf pending=output_buffer(cir);
 #ifdef AILIG_NATIVE_TEMP
-    return freestanding_process(document_bytes_effect(data,length,"ailig 0.4",9,1,0)==1,data,length,NULL,cir);
+    int record=document_bytes_effect(data,length,"ailig 0.4",9,1,0)==1;
 #else
-    return freestanding_process(length>=9 && !memcmp(data,"ailig 0.4",9),data,length,NULL,cir);
+    int record=length>=9 && !memcmp(data,"ailig 0.4",9);
 #endif
+    int status=freestanding_process(record,data,length,NULL,cir?&pending:NULL);
+    return output_finish(cir,&pending,status);
 }

@@ -5,20 +5,29 @@
 #include <string.h>
 
 static size_t calls, fail_at, live;
+static const struct layout_output *observed;
+static const char *initial_data;
+
+/* Revalidation allocates after emission. Observe the caller's descriptor
+   during those allocations, including the failure that aborts the check. */
+static int fail_allocation(void) {
+    if (observed && (observed->length || observed->data!=initial_data)) abort();
+    return ++calls==fail_at;
+}
 void *__real_malloc(size_t);
 void *__real_calloc(size_t, size_t);
 void *__real_realloc(void *, size_t);
 void __real_free(void *);
 
 void *__wrap_malloc(size_t n) {
-    if (++calls==fail_at) return NULL;
+    if (fail_allocation()) return NULL;
     void *p=__real_malloc(n);
     live+=p!=NULL;
     return p;
 }
 
 void *__wrap_calloc(size_t n, size_t width) {
-    if (++calls==fail_at) return NULL;
+    if (fail_allocation()) return NULL;
     void *p=__real_calloc(n,width);
     live+=p!=NULL;
     return p;
@@ -26,7 +35,7 @@ void *__wrap_calloc(size_t n, size_t width) {
 
 void *__wrap_realloc(void *old, size_t n) {
     if (!n) abort();
-    if (++calls==fail_at) return NULL;
+    if (fail_allocation()) return NULL;
     int fresh=old==NULL;
     void *p=__real_realloc(old,n);
     live+=fresh && p!=NULL;
@@ -42,7 +51,7 @@ void __wrap_free(void *p) {
 #ifdef AILIG_NATIVE_TEMP
 void *__real_ailig_temp_resize(void *,size_t,size_t);
 void *__wrap_ailig_temp_resize(void *old,size_t used,size_t requested) {
-    if (requested && ++calls==fail_at) return NULL;
+    if (requested && fail_allocation()) return NULL;
     void *p=__real_ailig_temp_resize(old,used,requested);
     if (!old && p) ++live;
     if (old && !requested) {
@@ -320,6 +329,7 @@ static void check_token_owner(void) {
     unsigned char bytes[sizeof records+1];
     memcpy(bytes+1,records,sizeof records);
     struct layout_output cir={0};
+    observed=&cir;
     calls=fail_at=0;
     if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
         !cir.data || !cir.length || !calls) abort();
@@ -332,6 +342,22 @@ static void check_token_owner(void) {
             cir.data || cir.length || live) abort();
     }
     calls=fail_at=0;
+    char buffer[65536];
+    initial_data=buffer;
+    cir=(struct layout_output){buffer,0,sizeof buffer};
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
+        !cir.length || cir.data!=buffer || live || !calls) abort();
+    fail_at=calls;
+    calls=0;
+    cir.length=0;
+    if (!layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
+        cir.length || cir.data!=buffer || live) abort();
+    calls=fail_at=0;
+    if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir) ||
+        !cir.length || cir.data!=buffer || live) abort();
+    observed=NULL;
+    initial_data=NULL;
+    cir=(struct layout_output){0};
     bytes[1+(record_count-1)*16+4]=5; /* illegal EOF event in last record */
     if (layout_validate_tokens(source,sizeof(source)-1,bytes+1,record_count,&cir)!=-2 ||
         cir.data || cir.length || live) abort();

@@ -1,5 +1,9 @@
 # Histórico de fases
 
+Após 264, os três caminhos passaram a manter o descritor do chamador intacto até a decisão final. O plano 243 confere o terminador e a extensão antes de gravar o comprimento. Foram comparados 187 casos contra cada referência (portátil e nativa anterior). A ligação sem scopes.c continua falhando nas três entradas. O inventário M0 foi regenerado após a revisão do roadmap.
+
+Em 01/01/2027, o candidato 264 integrou a proposta de 010d5eb e removeu o despacho por linha do host nativo. Em 41 arquivos, 187 comparações de status, saída e erro coincidiram com cada referência (portátil e nativa anterior). Passaram as suítes de máquina, JSON nativa e portátil, os testes de falhas de alocação e a auditoria de geração. O objeto ainda importa três funções C. A reconstrução local reutilizou componentes validados e não comprova M10-E.
+
 O [PR #71](https://github.com/RagnorEsper/AILIG/pull/71) entrou em main após [25 verificações de bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/53045094290). A etapa seguinte agrupa as consultas de assinatura dos planos 196 e 197.
 
 A leitura CIR passou a reservar os blocos de todas as funções em uma única operação pelo plano 134. O teste direto cobre aridades inválidas, excesso de memória e intervalos com vários blocos.

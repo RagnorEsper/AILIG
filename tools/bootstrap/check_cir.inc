@@ -2006,7 +2006,7 @@ static uint64_t document_request(const struct cj_parser *p,unsigned want,uint64_
 
 /* The document continuation owns routing and the optional emission gate.
    Host bindings own parser/records lifetimes, released exactly once below. */
-static int native_process_cir(const char *data,size_t length,struct layout_output *assembly) {
+static int native_process_cir(const char *data,size_t length,struct json_buf *assembly) {
     struct cj_parser p={.src=data,.size=length};
     struct cir_check c={.retain_cfg=assembly!=NULL};
     int status=-1,response=0;
@@ -2042,16 +2042,8 @@ done:
     cj_release_nodes(&p);
     return p.limit?-2:status;
 }
-#endif
-
-/* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
-int layout_process_cir(const char *data, size_t length, struct layout_output *assembly) {
-    if (!output_ready(assembly)) return -1;
-    if (!data || !length) return -1;
-    if (length > CIR_LIMIT) return -2;
-#ifdef AILIG_NATIVE_TEMP
-    return native_process_cir(data,length,assembly);
 #else
+static int portable_process_cir(const char *data,size_t length,struct json_buf *assembly) {
     struct cj_parser p = {.src=data, .size=length, .strings=temp_resize(NULL,0,length)};
     if (!p.strings) return -2;
     memcpy(p.strings,data,length);
@@ -2079,9 +2071,22 @@ finished:
     cj_release_nodes(&p);
     temp_release(p.strings,length);
     return p.limit ? -2 : status;
-#endif
 }
+#endif
 
+/* Zero is valid, -1 is malformed or unsupported, -2 is a resource limit. */
+int layout_process_cir(const char *data, size_t length, struct layout_output *assembly) {
+    if (!output_ready(assembly)) return -1;
+    if (!data || !length) return -1;
+    if (length > CIR_LIMIT) return -2;
+    struct json_buf pending=output_buffer(assembly);
+#ifdef AILIG_NATIVE_TEMP
+    int status=native_process_cir(data,length,assembly?&pending:NULL);
+#else
+    int status=portable_process_cir(data,length,assembly?&pending:NULL);
+#endif
+    return output_finish(assembly,&pending,status);
+}
 
 int layout_check_cir(const char *data, size_t length) {
     return layout_process_cir(data,length,NULL);

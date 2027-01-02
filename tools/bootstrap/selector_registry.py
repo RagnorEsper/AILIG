@@ -180,12 +180,13 @@ SELECTORS = {
     261: "borrowedmodulesemantics",
     262: "memoryporttypes",
     263: "memorypathencode",
+    264: "sourceeffects",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
 
 def shard(action):
-    if action == 263: return SHARDS[1]
+    if action in (263,264): return SHARDS[1]
     if action == 262: return SHARDS[3]
     if action in (258,259,260,261): return SHARDS[0]
     return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3] if action < 218 else SHARDS[4]

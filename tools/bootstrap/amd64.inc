@@ -530,7 +530,7 @@ static int public_amd64(node entries,const char *name) {
     return a<cj_end(entries);
 }
 
-static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
+static int assembly_amd64(struct cir_check *c, struct json_buf *assembly) {
 #ifdef AILIG_NATIVE_TEMP
     struct cir_projection linked=c->linked,api=c->api;
     if (linked.object!=c->root || api.object!=project_at(&linked,2)) return -1;
@@ -569,7 +569,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
     int opened=cir_index_open(&idx,bodies,VS_BODY,7,4,1);
     if (opened!=1) return opened==-2?-2:-1;
 #endif
-    struct json_buf out = output_buffer(assembly);
+    struct json_buf out = *assembly;
     emit_amd64(&out,37);
     for (size_t id=0;!out.error && id<idx.count;id++) {
         struct cir_projection body=cir_index_row(&idx,id);
@@ -588,7 +588,7 @@ static int assembly_amd64(struct cir_check *c, struct layout_output *assembly) {
         cir_verified_body_release(c->cfg+id);
 #endif
     }
-    out.error=output_finish(assembly,&out,out.error);
+    *assembly=out;
 #ifndef AILIG_NATIVE_TEMP
     cir_index_close(&idx);
 #endif
