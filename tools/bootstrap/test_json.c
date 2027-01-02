@@ -2223,6 +2223,20 @@ static int borrowed_schedule_oracle(void) {
 
 /* Direct projection oracles: no canonical re-encoder can hide a
    missing/incorrect decoded field. */
+static uint64_t memory_function_query(node array,const char *query,unsigned action) {
+    if (!array_node(array) || !array->ordinal || !query || !*query ||
+        (action!=196 && action!=197)) return 0;
+    static const char bank[]="name\0type_sha256\0type\0result\0kind\0reference\0u64";
+    const struct cj_context *ctx=cj_context(array);
+    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},
+        {query,strlen(query)+1,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
+        .fuel=256+1024*(uint64_t)cj_span(array),.program_action=action,.step=memory_cir_step};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
+    return got.status?0:got.value;
+}
 static int memory_decode_oracles(void) {
     static const char *const valid[]={
         "[{\"id\":\"a\",\"inputs\":[{\"kind\":\"value\",\"source\":\"p:param\",\"type_sha256\":\"x\"}],\"op\":\"mem.load\"}]",
@@ -2273,7 +2287,17 @@ static int memory_decode_oracles(void) {
         node types=member(p.nodes,"types"),funcs=member(p.nodes,"functions");
         uint64_t state[10]={0},borrowed[10]={0},record[10]={0},len=0,found=memory_function_query(funcs,"main",196);
         struct m4 *m=calloc(1,sizeof *m);if(!m)return 0;
-        int ok=found && !strcmp(cj_text(funcs+found-1),"sig") && !memory_function_query(funcs,"absent",196) &&
+        struct ailig_region_v1 workspace={0},rows={0},source={0};
+        if (freestanding_workspace(&workspace,1,64)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        mod->count=64;
+        for (unsigned i=0;i<64;i++) strcpy(mod->paths[i].name,"main");
+        int batch=borrowed_cir_results(mod,funcs,types)==(b==0);
+        if (!b) for (unsigned i=0;i<64;i++) batch=batch && mod->paths[i].result_tag==M4_NUM;
+        strcpy(mod->paths[63].name,"absent");
+        batch=batch && !borrowed_cir_results(mod,funcs,types);
+        freestanding_release(mod,&workspace,&rows,&source);
+        int ok=batch && found && !strcmp(cj_text(funcs+found-1),"sig") && !memory_function_query(funcs,"absent",196) &&
             memory_function_query(types,"sig",197)==(b==0?M4_NUM:0) &&
             memory_catalogue(types,0,state) && state[1]==3 && state[2] && state[3]==1 &&
             cir_literal(types+state[4]-1,T_U32,&len) && len==4 &&

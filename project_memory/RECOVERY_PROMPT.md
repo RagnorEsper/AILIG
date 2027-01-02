@@ -1,5 +1,7 @@
 # Retomada
 
+Conferir borrowed_cir_results e memory_decode_oracles ao modificar os planos 196 e 197. Usar o PR #71 como referência validada com host C.
+
 ## Retomada em main — 2026-12-31
 
 Consultar source_arena_oracle antes de modificar o plano 134. Os caminhos de fonte e CIR alocam a arena inteira. Conferir também cir_arena_oracle.
