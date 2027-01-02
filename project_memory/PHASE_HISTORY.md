@@ -1,5 +1,7 @@
 # Histórico de fases
 
+O [PR #71](https://github.com/RagnorEsper/AILIG/pull/71) entrou em main após [25 verificações de bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/53045094290). A etapa seguinte agrupa as consultas de assinatura dos planos 196 e 197.
+
 A leitura CIR passou a reservar os blocos de todas as funções em uma única operação pelo plano 134. O teste direto cobre aridades inválidas, excesso de memória e intervalos com vários blocos.
 
 ## Linha principal e módulos de memória — 2026-12-31

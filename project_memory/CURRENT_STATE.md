@@ -1,5 +1,7 @@
 # Estado em 31/12/2026
 
+O bootstrap com host C passou no PR #71. O leitor de CIR passou a consultar os tipos de retorno em lote. A validação do lote é independente do aceite do PR #71.
+
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
 Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. O adaptador ainda encaminha parâmetros, operandos e terminadores aos decodificadores.

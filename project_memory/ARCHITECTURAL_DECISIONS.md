@@ -1,5 +1,7 @@
 # Decisões
 
+Nos planos 196 e 197 a região 5 vazia preserva a consulta individual. Em lote, a primeira posição contém o cursor e as demais guardam deslocamentos na mesma tabela de strings. Os resultados permanecem privados até a validação completa do módulo.
+
 ## Decodificação e emissão de módulos — 2026-12-31
 
 O plano 134 usa oito regiões V5. O primeiro percurso grava os intervalos privados das funções. O segundo lê os eventos compactados para contar as operações. O plano 256 verifica os intervalos antes de expor ponteiros. Na leitura CIR, os modos 2 e 3 do plano 134 recebem as linhas hierárquicas de 96 bytes. O modo 2 dimensiona a arena e grava intervalos e nomes das funções. O modo 3 grava os nomes e aridades dos blocos. O plano 255 permanece para os testes de crescimento.

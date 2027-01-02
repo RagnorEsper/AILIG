@@ -2,7 +2,7 @@
 
 ## Trabalho ativo
 
-Após a unificação da reserva de blocos em fonte e CIR, migrar o encaminhamento dos campos e terminadores e revisar as chamadas de consulta de assinaturas por função.
+Após agrupar a resolução das assinaturas, migrar o encaminhamento dos campos e terminadores e a aplicação dos literais.
 
 1. Concluir a biblioteca M10-B e a migração da extração e emissão de módulos. Após os planos 262 e 263, priorizar a materialização das linhas e a finalização do módulo após a emissão dos corpos. Conferir o [estado das três importações](CURRENT_STATE.md).
 2. Completar frontend M10-C e backend M10-D. Preservar diagnósticos, limites e equivalência dos artefatos.

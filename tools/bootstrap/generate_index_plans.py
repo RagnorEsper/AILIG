@@ -4866,14 +4866,27 @@ def memory_function_lookup(result=False):
         memory_member(p,name,keys[key],missing,obj,end,k,bound,at,text,tmp,event,total,z,one)
     def text_at():
         p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    p.set(z,0);p.set(one,1);p.set(found,0)
+    # Empty region 5 retains the single-query ABI. In batch mode it
+    # contains a one-based cursor followed by shared string offsets.
+    p.set(z,0);p.set(one,1);p.count(k,5);p.eq(k,z,"scan")
+    p.set(tmp,65);p.lt(tmp,k,"bad");p.eq(k,one,"bad")
+    p.inc(k,k,-1);p.set(tmp,184);p.rule(k,k,tmp,111);p.count(tmp,4);p.ne(tmp,k,"bad")
+    p.write(z,one,5)
+    p.mark("scan");p.set(found,0)
     p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
     p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff);p.set(item,1)
     p.mark("row");p.eq(outer,z,"done");p.lt(item,span,"extent");p.jmp("bad")
     p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
     p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
     p.mov(obj,item);member("type_sha256" if result else "name","key");text_at()
-    p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
+    p.count(k,5);p.eq(k,z,"single");p.read(k,z,5)
+    if result:
+        p.read(tmp,k,5);p.eq(tmp,z,"bad");p.pair(event,text,tmp,199,1,1)
+    else:
+        p.inc(k,k,-1);p.set(tmp,184);p.rule(k,k,tmp,111);p.inc(k,k,64)
+        p.pair(event,text,k,199,1,4)
+    p.jmp("match");p.mark("single");p.pair(event,text,z,199,1,4)
+    p.mark("match");p.mask(event,event,255);p.ne(event,one,"next")
     p.mov(obj,item)
     if result:
         member("type","type");member("result","result")
@@ -4888,7 +4901,16 @@ def memory_function_lookup(result=False):
     else:
         member("type_sha256","hash");text_at();p.inc(found,obj)
     p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("row")
-    p.mark("done");p.ne(item,span,"bad");p.halt(found)
+    p.mark("done");p.ne(item,span,"bad");p.count(bound,5);p.eq(bound,z,"scalar")
+    p.eq(found,z,"bad");p.read(k,z,5)
+    if result:
+        p.inc(at,k,-1);p.set(tmp,184);p.rule(at,at,tmp,111);p.inc(at,at,144)
+        p.op(22,a=at,b=found,imm=4)
+    else:
+        p.inc(obj,found,-1);p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32)
+        p.eq(text,z,"bad");p.write(k,text,5)
+    p.inc(k,k);p.write(z,k,5);p.ne(k,bound,"scan");p.halt(bound)
+    p.mark("scalar");p.halt(found)
     p.mark("bad");p.halt(z)
     return p
 

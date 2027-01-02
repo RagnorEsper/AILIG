@@ -246,20 +246,6 @@ static int m4_decode_operations(struct m4 *m,node ops,unsigned mode) {
 
 /* Resolve a function name and its result descriptor via two bounded
    AILIG array scans; a hash is a borrowed immutable parser string. */
-static uint64_t memory_function_query(node array,const char *query,unsigned action) {
-    if (!array_node(array) || !array->ordinal || !query || !*query ||
-        (action!=196 && action!=197)) return 0;
-    static const char bank[]="name\0type_sha256\0type\0result\0kind\0reference\0u64";
-    const struct cj_context *ctx=cj_context(array);
-    const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
-        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},
-        {query,strlen(query)+1,1,0},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
-        .fuel=256+1024*(uint64_t)cj_span(array),.program_action=action,.step=memory_cir_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
-    return got.status?0:got.value;
-}
 /* Shared immutable type catalogue used by all three CIR decoders. */
 static int memory_catalogue(node types,unsigned mode,uint64_t state[10]) {
     if (!array_node(types) || !types->ordinal || mode>2) return 0;
@@ -1714,7 +1700,30 @@ static int borrowed_cir_blocks(struct borrowed_path *p,const struct memory_hiera
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&unused,1);
     return !got.status && got.value==1;
 }
-static int borrowed_decode_path(struct borrowed_path *p,node root,
+_Static_assert(offsetof(struct borrowed_path,result_tag)==144,"signature result offset");
+static int borrowed_cir_results(struct borrowed_module *mod,node funcs,node desc) {
+    if (!array_node(funcs) || !array_node(desc) || !funcs->ordinal || !desc->ordinal ||
+        cj_context(funcs)!=cj_context(desc) || !mod->count || mod->count>mod->capacity ||
+        mod->count>PATH_SCHEMA_FUNCTIONS) return 0;
+    static const char bank[]="name\0type_sha256\0type\0result\0kind\0reference\0u64";
+    const struct cj_context *ctx=cj_context(funcs);
+    uint32_t slots[PATH_SCHEMA_FUNCTIONS+1]={0};
+    for (unsigned action=196;action<=197;action++) {
+        node array=action==196?funcs:desc;
+        const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
+            {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},
+            {mod->paths,mod->count*sizeof(*mod->paths),1,action==197},
+            {slots,mod->count+1,4,1},{NULL,0,1,1}};
+        const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=7,
+            .fuel=128+mod->count*(256+1024*(uint64_t)cj_span(array)),
+            .program_action=action,.step=memory_cir_step};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,64,ailig_temp_resize,&unused,6);
+        if (got.status || got.value!=mod->count+1u) return 0;
+    }
+    return 1;
+}
+static int borrowed_decode_path(struct borrowed_path *p,node desc,
                                 node bodies,const struct memory_hierarchy_row *body) {
     node blocks=memory_hierarchy_node(bodies,body->first);
     struct memory_hierarchy_row rows[PATH_FRAME_BLOCKS];
@@ -1729,14 +1738,9 @@ static int borrowed_decode_path(struct borrowed_module *mod,struct borrowed_path
     if (!array_node(blocks) || !cj_count(blocks) || cj_count(blocks)>PATH_FRAME_BLOCKS ||
         !m4_copy(p->name,64,str_field(body,"function"))) return 0;
 #endif
+#ifndef AILIG_NATIVE_TEMP
     node api=member(root,"interface"), funcs=member(api,"functions"), desc=member(api,"types");
     if (!array_node(funcs) || !array_node(desc)) return 0;
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t found=memory_function_query(funcs,p->name,196);
-    if (!found || found>cj_span(funcs)) return 0;
-    const char *hash=cj_text(funcs+found-1);
-    p->result_tag=(unsigned)memory_function_query(desc,hash,197);
-#else
     const char *hash=NULL;
     for (node f=funcs+1;f<cj_end(funcs);f=cj_next(f,cj_end(funcs)))
         if (!strcmp(str_field(f,"name"),p->name)) hash=str_field(f,"type_sha256");
@@ -1836,9 +1840,10 @@ static int borrowed_decode(struct borrowed_module *mod,node root) {
     struct memory_hierarchy_row rows[PATH_SCHEMA_FUNCTIONS];
     memset(rows,0,sizeof rows);
     if (!memory_hierarchy_rows(bodies,rows,PATH_SCHEMA_FUNCTIONS,0)) return 0;
-    if (!borrowed_cir_arena(mod,rows,state[1])) return 0;
+    if (!borrowed_cir_arena(mod,rows,state[1]) ||
+        !borrowed_cir_results(mod,member(member(root,"interface"),"functions"),desc)) return 0;
     for (unsigned i=0;i<mod->count;i++)
-        if (!borrowed_decode_path(&mod->paths[i],root,bodies,&rows[i])) return 0;
+        if (!borrowed_decode_path(&mod->paths[i],desc,bodies,&rows[i])) return 0;
 #else
     for (node d=bodies+1;d<cj_end(bodies);d=cj_next(d,cj_end(bodies)))
         if (!borrowed_decode_path(mod,&mod->paths[mod->count++],root,d)) return 0;
