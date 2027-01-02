@@ -2,6 +2,18 @@
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
+Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. O adaptador ainda encaminha parâmetros, operandos e terminadores aos decodificadores.
+
+O plano 244 verifica o limite de 1 MiB e rejeita NUL antes de reservar a cópia. O plano 244 entrega o comprimento e a contagem de linhas ao adaptador do plano 99 sem uma segunda contagem.
+
+O plano 192 cria a região de trabalho nativa. O plano 219 libera o mesmo descritor sem reconstruí-lo a partir do ponteiro.
+
+O plano 219 coordena a liberação dos quatro recursos temporários de freestanding_process. As três entradas do host permanecem necessárias.
+
+O plano 192 mantém o programa restante e a fase numa região de duas palavras. O host ainda executa as operações e gerencia os buffers.
+
+A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 151 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
+
 ## M10 em desenvolvimento
 
 M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-D já migradas. No [leitor nativo](../bootstrap/README.md), os planos 259, 261 e 258 cobrem assinaturas, semântica e proveniência. O [plano 261](../bootstrap/native-module-semantics.txt) cabe nas oito regiões V5.
@@ -12,7 +24,7 @@ M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-
 | `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
 | `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
 
-A próxima tarefa é migrar a decodificação e a emissão de módulos de memória. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
+Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A próxima etapa é migrar a aplicação dos eventos de extração e a coordenação da saída canônica. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 

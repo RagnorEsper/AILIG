@@ -34,3 +34,39 @@ validated storage helpers:
 The host link audit still reports layout_freestanding_source,
 layout_process_cir and layout_validate_tokens. Source/CIR decoding,
 canonical emission and runtime effects still require host bindings.
+
+M10 — parameter decoding and path encoding, selectors 262–263 — 2026-12-31
+
+262 resolves two or three parameter types in a single descriptor walk.
+The native adapter projects fixed 65-byte fields. A match consumes exactly
+64 bytes before the terminator. The plan retains the first supported type
+for each position, including repeated hashes. An unresolved field fails
+the whole request. Only a complete result is copied into the block.
+
+263 reads the immutable block arena for one function. It emits a cursor
+per block, the source header when requested and the ordered requests for
+parameters, operations and edges. Request 23 closes the source function.
+Requests 24–30 close the CIR blocks, mark the hash insertion point, emit
+the name and interface, then seal the body. Terminal requests only succeed
+at the end of the complete path. The adapter checks each cursor before
+applying effects. The 255-block bound and the original portable encoder
+remain in place. Host code still binds storage, applies formatting
+requests and seals documents. The three layout_* imports remain.
+
+Local Linux x86-64 checks against the 824859b implementation:
+* 176 existing selectors, 23546 matching instruction/boundary cases and
+  540 routing checks. CLI output and status matched on 187 cases across
+  41 sources. The arithmetic suite passed 90 comparisons, seven rejections
+  and 1152 AMD64 executions.
+* Native and portable JSON/CIR checks, V1–V6 machine tests, supported
+  composition through 64 functions and 128 blocks. Action 262 additionally
+  covers 80 parameter combinations and malformed, short and unknown fields.
+  Action 263 matched action 92 for four 255-block schedules and rejected
+  a malformed final block. Single-block cases with three parameters and
+  two three-argument edges check exact capacity (26 source or 29 CIR
+  requests) and a one-word shortage with a guard word.
+* Isolated M9 harnesses matched reader CIR and assembly byte for byte.
+  Selector 262 produced 750841 and 203092 bytes respectively. Selector
+  263 produced 382205 and 106827 bytes. These checks use the pinned M9
+  package with previously validated memory helpers. Full reconstruction
+  of this candidate is tracked separately by CI.

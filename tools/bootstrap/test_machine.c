@@ -1669,8 +1669,8 @@ static int source_header_route_oracles(void) {
 static int borrowed_source_schedule_oracles(void) {
     uint32_t rows[3*1024]={0};
     const unsigned events[]={1,3,6,7,8,10,10,12,14,9,13,14,15,7,8,10,11,14,15};
-    const uint32_t expected[]={1,3,6,7,8,10,0x0100000a,12,0,0x00010009,0x0001000d,0,0,
-        0x00000107,0x00000108,0x0000010a,0x0000010b,0,0};
+    const uint32_t expected[]={1,3,6,7,8,10,0x0100000a,0x0300000c,0,0x00010009,0x0101000d,0,0,
+        0x00000107,0x00000108,0x0000010a,0x0200010b,0,0};
     unsigned count=sizeof events/sizeof *events;
     struct ailig_word_region_v1 regions[]={{rows,3*count,4,1},{NULL,0,4,1}};
     struct ailig_word_plan_v1 plan={.initial={count,2},.regions=regions,.region_count=2,
@@ -2351,9 +2351,11 @@ static int document_control_oracles(void) {
     for (unsigned flags=0;flags<8;flags++) {
         unsigned want=flags>>2,accepted=0;
         uint64_t program=ailig_module_main(863,flags,0),remaining=program;
+        uint64_t cursor[]={program,0};
+        const struct ailig_word_region_v1 grants[]={{cursor,2,8,1}};
         for (unsigned i=0;i<6;i++) {
             unsigned effect=sequences[flags][i];
-            struct ailig_word_plan_v1 p={.initial={remaining,0,accepted,want},
+            struct ailig_word_plan_v1 p={.initial={0,0,0,want},.regions=grants,.region_count=1,
                 .fuel=64,.program_action=192,.step=ailig_graph_main};
             struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
             if (got.status || got.value!=(effect?effect:16)) return 382;
@@ -2366,6 +2368,7 @@ static int document_control_oracles(void) {
             if (effect==11) accepted=1;
             if (effect>=12) accepted=2;
             remaining>>=8;
+            if (cursor[0]!=remaining || cursor[1]!=accepted) return 385;
         }
     }
     for(unsigned want=0;want<2;want++) for(unsigned state=0;state<=3;state++) {
@@ -2376,7 +2379,9 @@ static int document_control_oracles(void) {
                 else if(effect<=11 && !state) expected=effect;
                 else if(effect>=12 && effect<=15 && state==1 && want) expected=effect;
             }
-            const struct ailig_word_plan_v1 p={.initial={effect,0,state,want},
+            uint64_t cursor[]={effect,state};
+            const struct ailig_word_region_v1 grants[]={{cursor,2,8,1}};
+            const struct ailig_word_plan_v1 p={.initial={0,0,0,want},.regions=grants,.region_count=1,
                 .fuel=64,.program_action=192,.step=ailig_graph_main};
             struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
             if(got.status || got.value!=expected) return 384;

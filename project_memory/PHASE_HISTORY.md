@@ -1,5 +1,25 @@
 # Histórico de fases
 
+A leitura CIR passou a reservar os blocos de todas as funções em uma única operação pelo plano 134. O teste direto cobre aridades inválidas, excesso de memória e intervalos com vários blocos.
+
+## Linha principal e módulos de memória — 2026-12-31
+
+O plano 134 reserva a arena da fonte em uma operação e calcula os intervalos e contagens antes da materialização. Os testes cobrem 256 e 257 operações, função incompleta e excesso do orçamento de blocos.
+
+O plano 134 aplica o nome do módulo e os indicadores unit e bool. Os testes cobrem 260 combinações de comprimento e indicadores, além de uma entrada truncada.
+
+O modo 3 do plano 244 normaliza a fonte em região própria. O teste direto cobre 1.364 sequências de um a cinco bytes com texto, CR, LF e NUL.
+
+O plano 192 inicializa o módulo ou a área escalar. A validação de cell_mark passou de 20 para 19 pontos de alocação. Registros dispensam ambas as áreas.
+
+O plano 219 libera em conjunto o índice de linhas, a fonte normalizada, a arena de blocos e o módulo. A validação de cell_mark cobre 20 falhas de alocação e uma nova tentativa.
+
+O plano 192 passou a avançar a sequência e controlar a fase de publicação. O executor libera a representação canônica após a comparação.
+
+O plano 134 passou a selecionar o decodificador de terminadores do plano 204. O teste direto verifica o empacotamento e a preservação das posições das linhas.
+
+O fluxo passa a usar `main` e branches temporárias. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) concentra a integração da antiga linha de desenvolvimento. Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) migram a busca de tipos dos parâmetros e a ordem de emissão. O emissor reutiliza o índice da função de entrada validado pelo plano 259 no modo nativo. Os testes do plano 263 verificam também a rejeição de blocos com três saídas ou argumentos em excesso em qualquer uma das duas saídas. O plano 263 coordena também o fechamento de cada função e a inserção do hash do corpo CIR. A ligação ainda exige três funções do host C.
+
 ## Organização em 30/12/2026
 
 A revisão das 72 branches identificou [68 pontas incorporadas](BRANCHES_2026-12-30.md). O PR #68 centraliza a integração. Os índices de trabalho passaram a registrar somente a orientação vigente.

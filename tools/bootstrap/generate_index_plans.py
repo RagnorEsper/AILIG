@@ -1242,7 +1242,7 @@ def cir_encode_plan():
     return p
 
 
-def cir_block_plan():
+def cir_block_plan(path=False):
     # source, first-block flag, arity, edge count, true arity, false arity.
     # Packed requests: index = parameter/edge argument; extra = edge.
     p=Plan()
@@ -1250,11 +1250,30 @@ def cir_block_plan():
     def emit(c,extra=z):
         p.set(code,c);p.op(9,packed,i,code,extra,85);p.write(out,packed,1);p.inc(out,out)
     p.set(z,0);p.set(one,1);p.set(two,2);p.set(out,0);p.set(i,0)
+    if path:
+        # In path mode first is a zero-based block index. The plan reads
+        # immutable block rows directly and emits a cursor before each row.
+        p.set(first,0);p.count(limit,0);p.eq(limit,z,"bad")
+        p.set(tmp,117944*255);p.lt(tmp,limit,"bad")
+        p.mark("block");p.set(tmp,117944);p.rule(edge,first,tmp,111)
+        p.inc(tmp,edge,117944);p.count(limit,0);p.lt(limit,tmp,"bad")
+        for offset,register in ((117924,arity),(117928,edges),(117568,yes),(117892,no)):
+            p.inc(tmp,edge,offset);p.op(19,register,tmp,imm=0)
+        p.set(tmp,3);p.lt(arity,two,"bad");p.lt(tmp,arity,"bad")
+        p.lt(two,edges,"bad");p.eq(edges,z,"valid")
+        p.lt(tmp,yes,"bad");p.eq(edges,one,"valid");p.lt(tmp,no,"bad")
+        p.mark("valid");p.mov(i,first);emit(20);p.set(i,0)
+        p.ne(first,z,"begin");p.eq(source,z,"begin");p.eq(arity,two,"short")
+        emit(22);p.jmp("begin");p.mark("short");emit(21)
+        p.mark("begin")
     p.eq(source,z,"cir");emit(1)
     p.mark("srcparam");p.eq(i,arity,"srcend");p.eq(i,z,"srcvalue");emit(19)
     p.mark("srcvalue");emit(2);p.inc(i,i);p.jmp("srcparam")
     p.mark("srcend");emit(3);p.jmp("ops")
-    p.mark("cir");p.eq(first,z,"later");emit(4);p.jmp("ops")
+    p.mark("cir")
+    if path:p.ne(first,z,"later")
+    else:p.eq(first,z,"later")
+    emit(4);p.jmp("ops")
     p.mark("later");emit(5)
     p.mark("ops");emit(6);p.ne(source,z,"term");emit(7);p.set(i,0)
     p.mark("param");p.eq(i,arity,"term");emit(8);p.inc(i,i);p.jmp("param")
@@ -1269,7 +1288,16 @@ def cir_block_plan():
     p.mark("trueend");emit(14,edge);p.jmp("done")
     p.mark("jumpend");emit(16,edge);p.jmp("done")
     p.mark("return");emit(17)
-    p.mark("done");p.inc(out,out);p.halt(out)
+    p.mark("done")
+    if path:
+        p.inc(first,first);p.set(tmp,117944);p.rule(edge,first,tmp,111)
+        p.count(limit,0);p.ne(edge,limit,"block")
+        # Close source or seal the complete CIR body exactly once.
+        p.set(i,0);p.eq(source,z,"seal");emit(23);p.jmp("finished")
+        p.mark("seal")
+        for request in range(24,31):emit(request)
+        p.mark("finished")
+    p.inc(out,out);p.halt(out)
     p.mark("bad");p.halt(z)
     return p
 
@@ -2253,6 +2281,38 @@ def borrowed_source_schedule():
     n,capacity,i,at,kind,f,b,op,state,out,tmp,k,z,one,two,off=range(16)
     p.set(z,0);p.set(one,1);p.set(two,2);p.set(i,0);p.set(at,2)
     p.set(f,0);p.set(b,0);p.set(op,0);p.set(state,0)
+    # CIR modes: hierarchy rows (0), arena owner (1), descriptors (2).
+    # Module mode also publishes function count, block count and type flags.
+    p.lt(one,off,"cir");p.jmp("source")
+    p.mark("cir");p.eq(n,z,"bad");p.set(tmp,96);p.rule(tmp,n,tmp,111)
+    p.count(k,0);p.ne(tmp,k,"bad");p.set(at,0);p.set(f,0);p.set(b,0)
+    p.eq(off,two,"module_rows");p.set(tmp,3);p.ne(off,tmp,"bad")
+    p.set(tmp,255);p.lt(tmp,n,"bad");p.set(tmp,117944);p.rule(tmp,n,tmp,111)
+    p.count(k,2);p.ne(tmp,k,"bad")
+    p.mark("block_row");p.inc(tmp,at,76);p.op(19,k,tmp,imm=0)
+    p.lt(k,two,"bad");p.set(tmp,3);p.lt(tmp,k,"bad")
+    p.inc(tmp,f,117924);p.op(22,a=tmp,b=k,imm=2)
+    p.sub(k,k,two);p.inc(tmp,f,112984);p.op(22,a=tmp,b=k,imm=2)
+    p.inc(tmp,f,117120);p.set(op,64);p.op(24,a=at,b=tmp,c=op,imm=32)
+    p.inc(at,at,96);p.inc(f,f,117944);p.inc(i,i);p.ne(i,n,"block_row");p.halt(one)
+    p.mark("module_rows");p.set(tmp,64);p.lt(tmp,n,"bad")
+    p.count(tmp,1);p.ne(tmp,z,"bad");p.set(tmp,184);p.rule(tmp,n,tmp,111)
+    p.count(k,2);p.ne(tmp,k,"bad")
+    p.mark("function_row");p.inc(tmp,at,68);p.op(19,k,tmp,imm=0)
+    p.eq(k,z,"bad");p.set(tmp,255);p.lt(tmp,k,"bad")
+    p.inc(tmp,f,128);p.op(22,a=tmp,b=k,imm=2)
+    p.inc(tmp,f,176);p.op(22,a=tmp,b=b,imm=2)
+    p.add(b,b,k);p.set(tmp,1137);p.lt(tmp,b,"budget")
+    p.inc(tmp,f,64);p.set(op,64);p.op(24,a=at,b=tmp,c=op,imm=32)
+    p.inc(at,at,96);p.inc(f,f,184);p.inc(i,i);p.ne(i,n,"function_row")
+    p.set(tmp,117944);p.rule(tmp,b,tmp,111);p.op(16,a=tmp,imm=1)
+    p.shr(tmp,capacity,1);p.mask(tmp,tmp,1);p.write(z,tmp,5)
+    p.shr(tmp,capacity,2);p.mask(tmp,tmp,1);p.write(one,tmp,5)
+    p.write(z,n,3);p.write(z,b,4);p.halt(one)
+    p.mark("source")
+    # off=0 schedules only. Otherwise off is one plus the arena cursor.
+    p.eq(off,z,"row");p.ne(off,one,"bad");p.set(tmp,64);p.lt(tmp,capacity,"bad")
+    p.count(tmp,1);p.ne(tmp,z,"bad")
     p.mark("row");p.eq(i,n,"finish");p.read(kind,at,0);p.set(out,0)
     # module, unit, bool have no path or block.
     p.eq(kind,one,"plain");p.set(tmp,3);p.eq(kind,tmp,"plain");p.set(tmp,6);p.eq(kind,tmp,"plain")
@@ -2261,12 +2321,31 @@ def borrowed_source_schedule():
     p.ne(state,two,"write")
     p.set(tmp,14);p.eq(kind,tmp,"endblock")
     p.set(tmp,10);p.eq(kind,tmp,"operation")
-    p.set(tmp,11);p.eq(kind,tmp,"term");p.set(tmp,12);p.eq(kind,tmp,"term");p.set(tmp,13);p.eq(kind,tmp,"term")
+    # The high byte of a terminator selects the decoder in plan 204.
+    for event,decoder in ((11,2),(12,3),(13,1)):
+        p.set(tmp,event);p.set(out,decoder<<24);p.eq(kind,tmp,"term")
+    p.set(out,0)
     p.jmp("write")
-    p.mark("plain");p.mov(out,kind);p.jmp("write")
+    # Register 15 opts into header materialization. The writable grants
+    # contain only the name and two flags, never the arena owner.
+    p.mark("plain");p.eq(off,z,"schedule")
+    p.eq(kind,one,"module");p.set(tmp,3);p.eq(kind,tmp,"unit")
+    p.write(one,one,3);p.jmp("write")
+    p.mark("unit");p.write(z,one,3);p.jmp("write")
+    p.mark("module");p.inc(tmp,at,-1);p.read(k,tmp,0)
+    p.set(tmp,8);p.lt(k,tmp,"bad");p.set(tmp,70);p.lt(tmp,k,"bad")
+    p.inc(k,k,-7);p.inc(tmp,at,-2);p.read(tmp,tmp,0);p.inc(tmp,tmp,7)
+    p.op(24,a=tmp,b=z,c=k,imm=0x24);p.write(k,z,2);p.jmp("write")
+    p.mark("schedule");p.mov(out,kind);p.jmp("write")
     p.mark("function");p.ne(state,z,"bad");p.eq(f,capacity,"bad");p.set(tmp,256);p.rule(out,f,tmp,111)
     p.add(out,out,kind);p.inc(f,f);p.set(state,1);p.set(b,0);p.jmp("write")
-    p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0);p.jmp("write")
+    p.mark("endfunc");p.ne(state,one,"bad");p.eq(b,z,"bad");p.set(state,0)
+    p.eq(off,z,"write")
+    # Each completed function owns a consecutive interval in region 1.
+    p.inc(k,f,-1);p.set(tmp,184);p.rule(k,k,tmp,111)
+    p.inc(k,k,128);p.op(22,a=k,b=b,imm=5)
+    p.inc(k,k,48);p.inc(tmp,off,-1);p.op(22,a=k,b=tmp,imm=5)
+    p.add(off,off,b);p.set(tmp,1138);p.lt(tmp,off,"budget");p.jmp("write")
     p.mark("block");p.ne(state,one,"bad");p.set(tmp,255);p.eq(b,tmp,"bad")
     p.set(state,2);p.set(op,0);p.set(tmp,65536);p.rule(out,b,tmp,111);p.inc(b,b);p.jmp("path")
     p.mark("operation");p.set(tmp,256);p.eq(op,tmp,"bad")
@@ -2275,7 +2354,22 @@ def borrowed_source_schedule():
     p.mark("path");p.inc(k,f,-1);p.set(tmp,256);p.rule(k,k,tmp,111);p.add(out,out,k);p.add(out,out,kind);p.jmp("write")
     p.mark("endblock");p.set(state,1)
     p.mark("write");p.write(at,out,0);p.inc(at,at,3);p.inc(i,i);p.jmp("row")
-    p.mark("finish");p.ne(state,z,"bad");p.ne(f,capacity,"bad");p.halt(one)
+    p.mark("finish");p.ne(state,z,"bad");p.ne(f,capacity,"bad")
+    p.eq(off,z,"done");p.eq(f,z,"done")
+    p.inc(off,off,-1);p.set(tmp,117944);p.rule(k,off,tmp,111)
+    p.op(16,a=k,imm=1)
+    # Replay only the packed event words. Each LET carries a zero-based
+    # ordinal, including 255 for the last legal operation.
+    p.set(i,0);p.set(at,2);p.set(b,0);p.set(op,0)
+    p.mark("replay");p.eq(i,n,"publish");p.read(out,at,0);p.mask(kind,out,255)
+    p.set(tmp,8);p.eq(kind,tmp,"open");p.set(tmp,9);p.eq(kind,tmp,"open")
+    p.set(tmp,10);p.ne(kind,tmp,"next");p.eq(b,z,"bad")
+    p.shr(op,out,24);p.inc(op,op);p.op(22,a=k,b=op,imm=1);p.jmp("next")
+    p.mark("open");p.set(tmp,117944);p.rule(k,b,tmp,111);p.inc(k,k,112976);p.inc(b,b)
+    p.mark("next");p.inc(at,at,3);p.inc(i,i);p.jmp("replay")
+    p.mark("publish");p.ne(b,off,"bad");p.write(z,f,6);p.write(z,off,7)
+    p.mark("done");p.halt(one)
+    p.mark("budget");p.set(tmp,-1);p.halt(tmp)
     p.mark("bad");p.halt(z)
     return p
 
@@ -3322,7 +3416,23 @@ def document_bytes_plan():
     p=Plan()
     mode,n,cap,w,t,z,one,two,*_=range(16)
     p.set(z,0);p.set(one,1);p.set(two,2);p.count(cap,0)
-    p.eq(mode,two,"tail");p.count(n,1);p.eq(mode,z,"exact")
+    # Mode 3 owns region 0. Check source before allocation so embedded
+    # NULs have the same failure priority as in the portable reader.
+    size,i,cr,lf,rows=8,9,10,11,12
+    p.set(t,3);p.ne(mode,t,"fixed");p.ne(cap,z,"bad")
+    p.count(size,1);p.set(t,1048576);p.lt(t,size,"bad");p.eq(size,z,"bad")
+    p.set(i,0);p.mark("check");p.read(w,i,1);p.eq(w,z,"bad")
+    p.inc(i,i);p.ne(i,size,"check")
+    p.inc(cap,size,2);p.op(16,a=cap,imm=0)
+    p.set(i,0);p.set(n,0);p.set(cr,13);p.set(lf,10);p.set(rows,0)
+    p.mark("copy");p.read(w,i,1);p.inc(i,i)
+    p.ne(w,cr,"emit");p.eq(i,size,"emit");p.read(t,i,1);p.eq(t,lf,"copy")
+    p.mark("emit");p.write(n,w,0);p.inc(n,n)
+    p.ne(w,lf,"advance");p.inc(rows,rows)
+    p.mark("advance");p.ne(i,size,"copy");p.eq(w,lf,"complete")
+    p.write(n,lf,0);p.inc(n,n);p.inc(rows,rows)
+    p.mark("complete");p.write(n,z,0);p.rule(t,n,rows,24);p.halt(t)
+    p.mark("fixed");p.eq(mode,two,"tail");p.count(n,1);p.eq(mode,z,"exact")
     p.ne(mode,one,"bad");p.lt(cap,n,"bad");p.jmp("compare")
     p.mark("exact");p.ne(cap,n,"bad")
     p.mark("compare");p.op(25,d=w,a=z,b=z,c=n,imm=0x10);p.halt(w)
@@ -4511,12 +4621,30 @@ def freestanding_control_plan():
     # the canonical equality effect has succeeded. No pointer in state.
     p=Plan()
     program,status,accepted,want,z,one,action,encoded,tmp,*_=range(16)
-    p.set(z,0);p.set(one,1);p.set(tmp,2);p.lt(tmp,accepted,"bad");p.lt(one,want,"bad")
+    # Register 9 selects initialization on V5. Region 0 is a fresh byte
+    # owner. A zeroed header holds a little-endian capacity at offset 68.
+    mode,functions,scalar=9,10,11
+    p.set(z,0);p.eq(mode,z,"resume")
+    p.count(tmp,0);p.ne(tmp,z,"bad")
+    p.set(one,1);p.eq(mode,one,"scalar")
+    p.set(tmp,2);p.ne(mode,tmp,"bad");p.eq(functions,z,"bad")
+    p.set(tmp,64);p.lt(tmp,functions,"bad")
+    p.set(tmp,184);p.rule(encoded,functions,tmp,111);p.inc(encoded,encoded,128)
+    p.op(16,a=encoded,imm=0);p.set(tmp,68);p.write(tmp,functions,0);p.halt(one)
+    p.mark("scalar");p.ne(functions,z,"bad");p.eq(scalar,z,"bad")
+    p.set(tmp,131072);p.lt(tmp,scalar,"bad");p.op(16,a=scalar,imm=0);p.halt(one)
+    p.mark("resume")
+    # Region 0 holds remaining effects and the phase pending acknowledgement.
+    p.set(z,0);p.set(one,1)
+    p.read(program,z,0);p.read(accepted,one,0)
+    p.set(tmp,2);p.lt(tmp,accepted,"bad");p.lt(one,want,"bad")
     p.ne(status,z,"failure");p.eq(program,z,"finish")
     p.mask(action,program,255);p.eq(action,z,"bad")
     p.set(tmp,15);p.lt(tmp,action,"bad");p.set(tmp,11)
-    p.lt(tmp,action,"publish_effect");p.ne(accepted,z,"bad");p.halt(action)
-    p.mark("publish_effect");p.ne(accepted,one,"bad");p.eq(want,z,"bad");p.halt(action)
+    p.lt(tmp,action,"publish_effect");p.ne(accepted,z,"bad")
+    p.ne(action,tmp,"advance");p.set(accepted,1);p.jmp("advance")
+    p.mark("publish_effect");p.ne(accepted,one,"bad");p.eq(want,z,"bad");p.set(accepted,2)
+    p.mark("advance");p.shr(program,program,8);p.write(z,program,0);p.write(one,accepted,0);p.halt(action)
     p.mark("finish");p.add(tmp,one,want);p.ne(accepted,tmp,"invalid")
     p.set(action,16);p.halt(action)
     p.mark("invalid");p.set(status,-1)
@@ -4546,13 +4674,23 @@ def memory_member(p, name, key_offset, missing, obj, end, k, bound, at, text, tm
     p.mark(name+"found");p.mov(obj,k)
 
 
-def memory_hash_resolver():
+def memory_hash_resolver(batch=False):
     # Regions: type descriptor array nodes, text arena, raw source,
     # literal bank, requested NUL-terminated hash, spare owned slot.
-    # The plan traverses and resolves the entire matching descriptor.
+    # Batch mode binds 2..3 consecutive 65-byte hashes, private u32 tags
+    # in region 5 and spare slot 6. Register 15 retains the hash offset
+    # across type classification. Only successful plans publish tags.
     p=Plan()
-    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,*_=range(16)
-    p.set(z,0);p.set(one,1);p.count(tmp,4);p.set(text,65);p.ne(tmp,text,"bad")
+    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,digest=range(16)
+    p.set(z,0);p.set(one,1)
+    if batch:
+        p.count(k,5);p.set(tmp,2);p.lt(k,tmp,"bad");p.set(tmp,3);p.lt(tmp,k,"bad")
+        p.set(tmp,65);p.rule(bound,k,tmp,111);p.count(tmp,4);p.ne(tmp,bound,"bad")
+        p.set(at,64);p.set(total,0)
+        p.mark("clear");p.read(tmp,at,4);p.ne(tmp,z,"bad");p.write(total,z,5)
+        p.inc(at,at,65);p.inc(total,total);p.lt(total,k,"clear")
+    else:
+        p.count(tmp,4);p.set(text,65);p.ne(tmp,text,"bad")
     p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
     p.set(tmp,2);p.read(outer,tmp,0);p.mask(outer,outer,0xffffffff);p.set(item,1)
     p.mark("descriptor");p.eq(outer,z,"bad");p.lt(item,span,"extent");p.jmp("bad")
@@ -4562,7 +4700,10 @@ def memory_hash_resolver():
     # Bank: type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference\0
     memory_member(p,"hash",0,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
     p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
+    if batch:
+        p.mov(digest,text)
+    else:
+        p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
     p.mov(obj,item)
     memory_member(p,"type",12,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
     p.mov(candidate,obj)
@@ -4580,9 +4721,22 @@ def memory_hash_resolver():
     p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
     p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"reference")
     p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("descriptor")
-    p.mark("number");p.halt(one)
-    p.mark("boolean");p.set(tmp,7);p.halt(tmp)
-    p.mark("reference");p.set(tmp,2);p.halt(tmp)
+    if batch:
+        p.mark("number");p.set(candidate,1);p.jmp("ports")
+        p.mark("boolean");p.set(candidate,7);p.jmp("ports")
+        p.mark("reference");p.set(candidate,2)
+        p.mark("ports");p.count(bound,5);p.set(k,0);p.set(at,0);p.set(total,0)
+        p.mark("port");p.read(tmp,k,5);p.ne(tmp,z,"resolved")
+        # Pair must consume exactly 64 bytes and terminate at both NULs.
+        p.pair(event,digest,at,199,1,4);p.set(tmp,(64<<8)|1);p.ne(event,tmp,"advance")
+        p.write(k,candidate,5)
+        p.mark("resolved");p.inc(total,total)
+        p.mark("advance");p.inc(at,at,65);p.inc(k,k);p.lt(k,bound,"port")
+        p.ne(total,bound,"next");p.halt(one)
+    else:
+        p.mark("number");p.halt(one)
+        p.mark("boolean");p.set(tmp,7);p.halt(tmp)
+        p.mark("reference");p.set(tmp,2);p.halt(tmp)
     p.mark("bad");p.halt(z)
     return p
 
@@ -5608,6 +5762,7 @@ def main():
         ("bytecheckplan",byte_check_plan()),
         ("cirarrayprojectionplan",cir_array_projection_plan()),
         ("cirblockplan",cir_block_plan()),
+        ("memorypathencode",cir_block_plan(True)),
         ("cirencodeplan",cir_encode_plan()),
         ("ciritemplan",cir_item_plan()),
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),
@@ -5664,6 +5819,7 @@ def main():
         ("cirdocumentprojected",cir_document_control_plan(True)),
         ("freestandingcontrol",freestanding_control_plan()),
         ("memoryhashresolver",memory_hash_resolver()),
+        ("memoryporttypes",memory_hash_resolver(True)),
         ("memorycirroute",memory_cir_route()),
         ("memoryoperationsdecode",memory_operations_decode()),
         ("memoryfunctionlookup",memory_function_lookup()),

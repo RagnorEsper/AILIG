@@ -1660,7 +1660,33 @@ static int interface_decisions(void) {
 }
 
 #ifdef AILIG_NATIVE_TEMP
+static int normalized_source_oracles(void) {
+    const char alphabet[]={'x','\r','\n',0};
+    for (unsigned len=1;len<=5;len++) for (unsigned bits=0;bits<(1u<<(2*len));bits++) {
+        char input[5],expected[7];
+        for (unsigned i=0;i<len;i++) input[i]=alphabet[(bits>>(2*i))&3];
+        struct ailig_region_v1 owner={0};
+        unsigned lines=0;
+        int got=normalize_source(input,len,&lines,&owner);
+        if (memchr(input,0,len)) {
+            if (got!=-1 || owner.base || owner.bytes) return 0;
+            continue;
+        }
+        unsigned n=0;
+        for (unsigned i=0;i<len;i++)
+            if (input[i]!='\r' || i+1==len || input[i+1]!='\n') expected[n++]=input[i];
+        if (!n || expected[n-1]!='\n') expected[n++]='\n';
+        expected[n]=0;
+        unsigned count=0;
+        for (unsigned i=0;i<n;i++) count+=expected[i]==10;
+        int ok=lines==count && got==(int)n && owner.bytes==len+2 && !memcmp(owner.base,expected,n+1);
+        if (ailig_region_resize_v1(&owner,0,0,ailig_temp_resize) || !ok) return 0;
+    }
+    return 1;
+}
+
 static int document_byte_oracles(void) {
+    if (!normalized_source_oracles()) return 0;
     char a[]="ailig 0.4\n", b[]="ailig 0.4";
     for (size_t n=0;n<=sizeof a;n++) for(size_t m=0;m<=sizeof b;m++) {
         unsigned eq=n==m && !memcmp(a,b,n);
@@ -1962,6 +1988,29 @@ static int borrowed_descriptor_route_oracles(void) {
             if(ok) for(unsigned j=0;j<4;j++) if(borrowed_hash_tag(p.nodes,h[j])!=tags[j]) ok=0;
             int expected=bodies>1 || blocks>1 || b==1 || (a==1 && op>=1 && op<=3);
 #ifdef AILIG_NATIVE_TEMP
+            if(ok && op==0 && bodies==1 && blocks==1) {
+                node catalogue=member(member(p.nodes,"interface"),"types");
+                for(unsigned c=0;c<5;c++) {
+                    char hashes[3][65];
+                    memcpy(hashes[0],h[a],65);memcpy(hashes[1],h[b],65);
+                    memcpy(hashes[2],h[c%4],65);
+                    unsigned n=c==4?2:3, out[3]={99,99,99};
+                    int valid=tags[a] && tags[b] && (n==2 || tags[c]);
+                    if(borrowed_port_types(catalogue,hashes,n,out)!=valid ||
+                       out[0]!=(valid?tags[a]:99) || out[1]!=(valid?tags[b]:99) ||
+                       out[2]!=(valid && n==3?tags[c]:99)) ok=0;
+                    /* Missing terminator, short and unknown hashes must never
+                       expose partial results from an earlier parameter. */
+                    unsigned untouched[3]={99,99,99};
+                    hashes[1][64]='x';
+                    if(borrowed_port_types(catalogue,hashes,n,untouched)) ok=0;
+                    hashes[1][64]=0;hashes[1][63]=0;
+                    if(borrowed_port_types(catalogue,hashes,n,untouched)) ok=0;
+                    hashes[1][63]='z';
+                    if(borrowed_port_types(catalogue,hashes,n,untouched) ||
+                       untouched[0]!=99 || untouched[1]!=99 || untouched[2]!=99) ok=0;
+                }
+            }
             if(ok && memory_cir_route(p.nodes)!=(2*bodies+(unsigned)expected)) ok=0;
 #else
             if(ok && borrowed_route(src,p.size,p.nodes)!=expected) ok=0;
@@ -1978,6 +2027,200 @@ static int borrowed_descriptor_route_oracles(void) {
 }
 
 #ifdef AILIG_NATIVE_TEMP
+/* Compare the path schedule with independent, per-block action 92.
+   Exercise both document formats, every terminator and the last row. */
+static int cir_arena_oracle(void) {
+    for (unsigned mode=0;mode<5;mode++) {
+        struct ailig_region_v1 workspace={0},index={0},source={0};
+        unsigned n=mode==3?5:2;
+        if (freestanding_workspace(&workspace,1,n)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        struct memory_hierarchy_row rows[5]={0};
+        for (unsigned i=0;i<n;i++) {
+            rows[i].second=mode==3?(i==4?118:255):i+1;
+            rows[i].name[0]=(char)('a'+i);
+        }
+        if (mode==1) rows[1].second=0;
+        if (mode==2) rows[1].second=256;
+        int ok=borrowed_cir_arena(mod,rows,6);
+        if (mode>=1 && mode<=3) {
+            ok=!ok && !mod->count && !mod->block_used && !mod->block_owner.base &&
+                mod->oom==(mode==3);
+        } else {
+            struct borrowed_path *p=&mod->paths[1];
+            rows[0].arity=2;rows[1].arity=mode==4?4:3;
+            ok=ok && mod->block_used==3 && mod->unit && mod->boolean &&
+                mod->block_owner.bytes==3*sizeof(struct borrowed_block) &&
+                !strcmp(p->name,"b") && p->count==2 && p->block_start==1 &&
+                borrowed_cir_blocks(p,rows)==(mode==0);
+            if (!mode) ok=ok && !strcmp(p->blocks[0].name,"a") &&
+                p->blocks[0].arity==2 && !p->blocks[0].m.third &&
+                p->blocks[1].arity==3 && p->blocks[1].m.third==1;
+        }
+        freestanding_release(mod,&workspace,&index,&source);
+        if (!ok) return 0;
+    }
+    return 1;
+}
+
+static int source_arena_oracle(void) {
+    for (unsigned mode=0;mode<4;mode++) {
+        struct ailig_region_v1 workspace={0},index={0},source={0};
+        unsigned functions=mode==3?5:2;
+        if (freestanding_workspace(&workspace,1,functions)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        struct source_row rows[2400]={0};
+        unsigned n=0;
+        for (unsigned f=0;f<functions;f++) {
+            rows[n++].kind=SRC_FN;
+            unsigned blocks=mode==3?(f==4?118:255):f+1;
+            for (unsigned j=0;j<blocks;j++) {
+                rows[n++].kind=j?SRC_BLOCK:SRC_ENTRY;
+                unsigned ops=mode==3?0:(!f?256+(mode==1):j);
+                for (unsigned k=0;k<ops;k++) rows[n++].kind=SRC_LET;
+                rows[n++].kind=SRC_ENDBLOCK;
+            }
+            rows[n++].kind=SRC_END;
+        }
+        int ok=borrowed_schedule_rows(mod,"",0,rows,n-(mode==2));
+        if (mode) {
+            ok=!ok && !mod->count && !mod->block_used && !mod->block_owner.base &&
+                mod->oom==(mode==3);
+        } else {
+            ok=ok && mod->count==2 && mod->block_used==3 &&
+                mod->block_owner.bytes==3*sizeof(struct borrowed_block) &&
+                !mod->paths[0].blocks && !mod->paths[1].blocks &&
+                mod->paths[1].block_start==1 && borrowed_bind_arena(mod) &&
+                mod->paths[0].blocks[0].m.count==256 &&
+                mod->paths[1].blocks[0].m.count==0 && mod->paths[1].blocks[1].m.count==1;
+        }
+        freestanding_release(mod,&workspace,&index,&source);
+        if (!ok) return 0;
+    }
+    return 1;
+}
+
+static int borrowed_header_oracle(void) {
+    char data[72];
+    memset(data,'x',sizeof data);
+    memcpy(data,"module ",7);
+    for (unsigned n=0;n<=64;n++) for (unsigned flags=0;flags<4;flags++) {
+        struct borrowed_module mod={0};
+        struct source_row rows[]={{0,n+7,SRC_MODULE},{0,0,flags&1?SRC_UNIT:0},
+                                   {0,0,flags&2?SRC_BOOL:0}};
+        int ok=borrowed_schedule_rows(&mod,data,n+7,rows,3);
+        if (!n || n==64) {
+            if (ok) return 0;
+            continue;
+        }
+        if (!ok || memcmp(mod.module,data+7,n) || mod.module[n] ||
+            mod.unit!=(flags&1) || mod.boolean!=(flags>>1) ||
+            rows[0].kind || rows[1].kind || rows[2].kind ||
+            mod.count || mod.capacity || mod.entry || mod.block_owner.base) return 0;
+    }
+    struct borrowed_module mod={0};
+    struct source_row truncated={0,9,SRC_MODULE};
+    return !borrowed_schedule_rows(&mod,data,8,&truncated,1);
+}
+
+static int borrowed_row_decoder_oracle(void) {
+    const unsigned events[]={SRC_JUMP,SRC_BRANCH,SRC_RETURN};
+    const unsigned decoders[]={2,3,1};
+    for (unsigned i=0;i<3;i++) {
+        struct source_row rows[]={{0,1,SRC_FN},{2,3,SRC_ENTRY},{6,1,SRC_LET},
+            {8,2,SRC_LET},{11,4,events[i]},{16,1,SRC_ENDBLOCK},{18,1,SRC_END}};
+        const struct ailig_word_region_v1 regions[]={{rows,21,4,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={7,1},.regions=regions,.region_count=2,
+            .fuel=768,.program_action=134,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+        if (got.status || got.value!=1 || rows[3].kind!=(SRC_LET|(1u<<24)) ||
+            rows[4].kind!=(events[i]|(decoders[i]<<24)) || rows[4].start!=11 ||
+            rows[4].length!=4 || rows[5].kind || rows[6].kind) return 0;
+    }
+    return 1;
+}
+
+static int borrowed_schedule_oracle(void) {
+    struct borrowed_block *blocks=calloc(PATH_FRAME_BLOCKS,sizeof(*blocks));
+    uint32_t words[PATH_FRAME_BLOCKS*32];
+    if (!blocks) return 0;
+    for (unsigned j=0;j<PATH_FRAME_BLOCKS;j++) {
+        blocks[j].arity=2+j%2;
+        blocks[j].count=j%3;
+        blocks[j].edges[0].arity=2+(j/2)%2;
+        blocks[j].edges[1].arity=2+(j/4)%2;
+    }
+    int ok=1;
+    for (unsigned mode=0;ok && mode<4;mode++) {
+        unsigned source=mode&1;
+        blocks[0].arity=2+(mode>>1);
+        const struct ailig_word_region_v1 grants[]={
+            {blocks,PATH_FRAME_BLOCKS*sizeof(*blocks),1,0},{words,PATH_FRAME_BLOCKS*32,4,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={source},.regions=grants,.region_count=3,
+            .fuel=64+512*PATH_FRAME_BLOCKS,.program_action=263,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        ok=!got.status && got.value>1 && got.value<=PATH_FRAME_BLOCKS*32+1;
+        size_t at=0;
+        for (unsigned j=0;ok && j<PATH_FRAME_BLOCKS;j++) {
+            const struct borrowed_block *b=&blocks[j];
+            uint64_t expected[40];
+            const struct ailig_word_region_v1 old[]={{NULL,0,8,0},{expected,40,8,1}};
+            const struct ailig_word_plan_v1 single={.initial={source,!j,b->arity,b->count,
+                b->edges[0].arity,b->edges[1].arity},.regions=old,.region_count=2,
+                .fuel=512,.program_action=92,.step=ailig_graph_main};
+            struct ailig_native_result_v1 ref=ailig_word_machine_v1(&single);
+            ok=!ref.status && ref.value && ref.value<=41 && at<got.value-1 && words[at++]==(20u|(j<<8));
+            if (ok && source && !j) ok=at<got.value-1 && words[at++]==19u+b->arity;
+            for (unsigned i=0;ok && i+1<ref.value;i++)
+                ok=at<got.value-1 && words[at++]==expected[i];
+        }
+        for (unsigned code=source?23:24;ok && code<=(source?23u:30u);code++)
+            ok=at<got.value-1 && words[at++]==code;
+        if (at+1!=got.value) ok=0;
+        blocks[PATH_FRAME_BLOCKS-1].arity=4;
+        got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if (got.status || got.value) ok=0;
+        struct borrowed_block *last=&blocks[PATH_FRAME_BLOCKS-1];
+        last->arity=2;
+        last->count=3;
+        got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if (got.status || got.value) ok=0;
+        last->count=2;
+        for (unsigned edge=0;edge<2;edge++) {
+            unsigned saved=last->edges[edge].arity;
+            last->edges[edge].arity=4;
+            got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+            if (got.status || got.value) ok=0;
+            last->edges[edge].arity=saved;
+        }
+        last->count=(PATH_FRAME_BLOCKS-1)%3;
+    }
+    /* The single largest row must also fit its entire trailer. */
+    blocks[0].arity=3;
+    blocks[0].count=2;
+    blocks[0].edges[0].arity=blocks[0].edges[1].arity=3;
+    for (unsigned source=0;ok && source<2;source++) {
+        unsigned n=source?26:29;
+        struct ailig_word_region_v1 grants[]={
+            {blocks,sizeof(*blocks),1,0},{words,n,4,1},{NULL,0,4,1}};
+        const struct ailig_word_plan_v1 plan={.initial={source},.regions=grants,.region_count=3,
+            .fuel=576,.program_action=263,.step=ailig_graph_main};
+        struct ailig_region_v1 unused={0};
+        words[n]=UINT32_MAX;
+        struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        ok=!got.status && got.value==n+1 && words[n-1]==(source?23u:30u) && words[n]==UINT32_MAX;
+        grants[1].count=n-1;
+        words[n-1]=UINT32_MAX;
+        got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        if ((!got.status && got.value) || words[n-1]!=UINT32_MAX) ok=0;
+    }
+    free(blocks);
+    if (!ok) fputs("invalid path schedule\n",stderr);
+    return ok;
+}
+
 /* Direct projection oracles: no canonical re-encoder can hide a
    missing/incorrect decoded field. */
 static int memory_decode_oracles(void) {
@@ -2528,6 +2771,41 @@ static void *arena_fail_resize(void *p,size_t old,size_t size) {
     return NULL;
 }
 
+static int workspace_oracles(void) {
+    for (unsigned n=0;n<=PATH_SCHEMA_FUNCTIONS+1;n++) {
+        struct ailig_region_v1 workspace={0},rows={0},source={0};
+        int status=freestanding_workspace(&workspace,1,n);
+        if (!n || n>PATH_SCHEMA_FUNCTIONS) {
+            if (!status || workspace.base || workspace.bytes) return 0;
+            continue;
+        }
+        struct borrowed_module *mod=workspace.base;
+        if (status || !mod || mod->capacity!=n || mod->count || mod->block_owner.base ||
+            mod->paths[n-1].blocks || mod->paths[n-1].count) return 0;
+        freestanding_release(mod,&workspace,&rows,&source);
+        if (workspace.base || workspace.bytes) return 0;
+    }
+    struct ailig_region_v1 workspace={0},rows={0},source={0};
+    if (!freestanding_workspace(&workspace,0,1) || workspace.base ||
+        freestanding_workspace(&workspace,0,0) || workspace.bytes!=sizeof(struct m4)) return 0;
+    freestanding_release(NULL,&workspace,&rows,&source);
+    return !workspace.base && !workspace.bytes;
+}
+
+static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,struct borrowed_path *p) {
+    if (!mod->count || mod->count>mod->capacity || p!=&mod->paths[mod->count-1] ||
+        p->blocks || mod->block_owner.bytes%sizeof(*p->blocks)) return NULL;
+    const struct ailig_word_region_v1 grants[]={
+        {mod->paths,mod->count*sizeof(*p),1,1},{NULL,0,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={mod->count,mod->block_used,
+        mod->block_owner.bytes/sizeof(*p->blocks)},.regions=grants,.region_count=2,
+        .fuel=128,.program_action=255,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&mod->block_owner,1);
+    if (got.status==3 || (!got.status && got.value==UINT64_MAX)) {mod->oom=1;return NULL;}
+    if (got.status || got.value!=mod->block_used+1u) return NULL;
+    mod->block_used=(unsigned)got.value;
+    return borrowed_block_at(mod,p,p->count-1);
+}
 static int borrowed_module_arena_oracles(void) {
     const unsigned extents[]={1,2,5,9,17,33};
     enum { N=sizeof extents/sizeof *extents, MAX=512 };
@@ -2891,7 +3169,8 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
+    if (!cir_arena_oracle() || !source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
+    if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
 #ifdef AILIG_NATIVE_TEMP

@@ -353,10 +353,8 @@ static int source_delimiters(char *s,size_t n,const struct source_row *rows,unsi
     struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
     return !got.status && got.value==1;
 }
-static int source_rows(const char *s,size_t n,struct ailig_region_v1 *owner) {
-    uint64_t rows=source_match(s,n,"\n",1,1);
-    if (!rows || rows==1) return -1;
-    rows--;
+static int source_rows(const char *s,size_t n,size_t rows,struct ailig_region_v1 *owner) {
+    if (!rows || rows>n) return -1;
     const struct ailig_word_region_v1 regions[]={{s,n,1,0},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={
         .initial={rows},.regions=regions,.region_count=2,

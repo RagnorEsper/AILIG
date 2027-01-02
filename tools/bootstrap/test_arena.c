@@ -338,7 +338,7 @@ static int check_source_plans(void) {
     const char rows[]="module sample\ntype array = {}\nblock entry = []\nlet value:u64 = const.value {}\nreturn {}\nendblock\nend\nunknown\n\n";
     const unsigned kinds[]={1,2,8,10,13,14,15,0,0};
     struct ailig_region_v1 owner={0};
-    if (source_rows(rows,sizeof rows-1,&owner) || owner.bytes!=sizeof kinds/sizeof *kinds*sizeof(struct source_row)) return 0;
+    if (source_rows(rows,sizeof rows-1,sizeof kinds/sizeof *kinds,&owner) || owner.bytes!=sizeof kinds/sizeof *kinds*sizeof(struct source_row)) return 0;
     const struct source_row *got=owner.base;
     size_t at=0;
     int valid=1;

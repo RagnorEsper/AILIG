@@ -75,6 +75,11 @@ end
                 # Exercise the same fault points once per linked backend.
                 with self.subTest(backend=backend, fixture="shared"):
                     subprocess.run([root / "ownership", "--shared"], check=True, timeout=300)
+                if backend == "native":
+                    with self.subTest(backend=backend, fixture="validation-only"):
+                        subprocess.run([root / "ownership", "--validate",
+                                        native.ROOT / "bootstrap/storage/cell_mark.ailig"],
+                                       check=True, timeout=180)
                 with self.subTest(backend=backend, fixture="scalar-call-edge"):
                     subprocess.run([root / "ownership", "--cir", scalar_cir], check=True, timeout=180)
                 for fixture in ("bootstrap/storage/slot_write.ailig", "bootstrap/storage/slot_read.ailig",
