@@ -1,6 +1,55 @@
 # Auditoria do bootstrap em Linux x86-64
 
-## Atualização após o PR #74
+## Ciclo de recursos e ordenação após o PR #75
+
+Base [2ab92ae](https://github.com/RagnorEsper/AILIG/commit/2ab92aeb0088c01d8b4a0017873416eb3e0f3aee). A ligação direta do objeto reconstruído a partir do M9 fixado ainda termina com código 1. A entrada Linux tem quatro referências a três símbolos externos.
+
+| Alcance com o mesmo compilador | Base | Candidato |
+| --- | ---: | ---: |
+| Funções C distintas | 291 | 282 |
+| Compartilhadas pelas três entradas | 134 | 120 |
+| `layout_freestanding_source` | 135 | 122 |
+| `layout_process_cir` | 234 | 221 |
+| `layout_validate_tokens` | 290 | 280 |
+| Callbacks C em `.step` | 0 | 0 |
+
+As linhas de alcance se sobrepõem. O total inclui as funções de vínculo restantes. Ele varia conforme o compilador e as decisões de otimização. O critério final continua sendo a ligação direta e a reprodução sem C.
+
+### Trabalho executado por AILIG
+
+- O plano 192 deriva a próxima solicitação da regra 863. Para fonte, classifica, normaliza, indexa e restaura os delimitadores. Para CIR de memória, lê diretamente as funções, blocos, parâmetros, tipos e operações. Compara tamanho, terminador e bytes antes de permitir a emissão. Encerra também a tentativa interrompida.
+- O plano 135 grava os quinze fragmentos e os cinco campos de resumo no destino pendente. Os corpos usam o intervalo da própria saída. Uma falha de crescimento preserva o descritor. O modo de descarte só libera uma região própria. O plano 243 conserva o controle de publicação.
+- O plano 265 ordena e elimina duplicatas no conjunto de até dez descritores selados de memória ou registros. O 266 usa intercalação estável para chaves de tamanho variável no caminho escalar. O caminho nativo deixou de chamar comparadores C para tipos e blocos.
+
+| Chamada do plano 192 | Regiões fixas | Regiões próprias |
+| --- | --- | --- |
+| Modo 5, primeira leitura de CIR de memória | 0 estado, 1 documento, 3 strings, 4 nós, 5 e 6 vazias, 7 banco de chaves | 2 área de trabalho |
+| Modo 3, fonte, registro ou retomada | 0 estado, 1 documento | 2 área de trabalho, 3 texto, 4 linhas, 5 blocos, 6 bytes canônicos |
+| Modo 4, encerramento após interrupção | 0 estado, 1 documento | Mesmas posições do modo 3, com o que sobreviveu à falha |
+
+O estado contém fase, opções da chamada, extensão, quantidade de linhas, rota e tamanho da estrutura escalar. A entrada de CIR não empresta nós durante a liberação. O índice de linhas é descartado após a extração. A representação canônica é liberada antes de gerar a saída solicitada.
+
+### Evidência local em Linux x86-64
+
+Duas construções independentes em diretórios novos, com o mesmo conjunto de entradas M9, produziram objetos e leitores idênticos no primeiro estágio hospedado.
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `bootstrap.o` | `4a0d7042c0a296b173701a09ab04bfc2f7b9c2abe6aadd9aaa2c0a43a5e109b1` |
+| `reader` | `e2ecd5efaff7e3fd653d41242ac1ff702ee7bd1747f941fcb72f52a10b61d7c7` |
+
+- Os 11 componentes foram validados. Em 46 arquivos e suas variações, 684 comparações de código de saída, saída padrão e erro coincidiram com a base. Os casos incluem CRLF, ausência de LF final, NUL e truncamento.
+- Passaram os testes de memória, registros, diagnósticos, limites dos buffers, tokens, AMD64, sondagem do leitor e memória binária. A última suíte inclui 90 comparações, sete rejeições e 1.152 execuções AMD64. A auditoria de composição cobriu 25 exemplos em cinco modos e casos negativos.
+- As verificações específicas incluem 320 combinações de metadados, 72 ciclos com fonte ou CIR, quatro interrupções por alocação ou combustível, 1.025 chaves, descarte repetido, destino emprestado e retomada após falha. A versão inicial da ordenação recusava bytes em V2. O teste AMD64 reproduziu o erro e passou após a troca para V3.
+- O [job de grafos da base](https://github.com/RagnorEsper/AILIG/actions/runs/53261876460/job/164942551319) foi cancelado após o prazo de 15 minutos. O candidato reserva 35 minutos para essa suíte, mantendo os testes e os prazos das outras suítes.
+
+### Barreira para a ligação direta
+
+O controle de recursos saiu do laço de `freestanding_process`, mas o [executor](../tools/bootstrap/memory.inc) ainda resolve os efeitos tipados 1–10 e 12–15. O efeito 11 já é interno. A estrutura `borrowed_path` guarda tanto `block_start` quanto uma vista `blocks` criada por `borrowed_bind_arena`. A primeira chamada de CIR já utiliza oito regiões. O plano semântico 261 vincula sete, incluindo assinaturas, metadados, tipos e os caminhos do módulo. A composição direta das duas listas ultrapassa a ABI.
+
+A próxima etapa deve retirar as vistas persistentes de blocos. Passar apenas índices validados entre fases e vincular as regiões necessárias a cada uma, como no modo 5. Cobrir a movimentação física da arena, o encerramento antecipado e o caminho que entra por CIR. O hospedeiro também mantém a conversão de argumentos dos modelos de emissão, a validação de tokens e o executor externo de CIR. As reconstruções completas em duas cadeias e a reprodução por terceiros continuam como critérios de aceite.
+
+## Registro anterior após o PR #74
 
 O novo candidato elimina os 20 callbacks de regra escritos em C e a função `sha_no_resize`. Os três símbolos de entrada continuam necessários. A prova direta em Linux x86-64 terminou com código 1 e quatro referências indefinidas. A chamada de CIR aparece duas vezes.
 
@@ -40,11 +89,11 @@ sh tools/bootstrap/audit_host.sh ./m10/stage1/bootstrap.o ./proof
 
 Sem a opção `--stage1-only`, o script de M9 mantém a reprodução completa. A opção curta serve para diagnóstico. A auditoria de ligação exige sucesso independente para fechar M10-E.
 
-### Limite estrutural ainda observado
+### Limite estrutural observado no PR #75
 
 O plano 192 agenda o trabalho, mas o laço de `freestanding_process` em [memory.inc](../tools/bootstrap/memory.inc) ainda executa os efeitos 1 a 15. Os efeitos 2 e 4 normalizam e indexam a fonte e materializam descritores. Os efeitos 7 a 10 constroem a representação canônica. O efeito 11 compara os bytes. Os efeitos 12 a 15 emitem CIR ou assembly. A execução precisa do documento, das regiões temporárias e dos buffers de saída. Uma regra pura recebe apenas três palavras além do identificador. Não pode adotar os ponteiros mantidos em `json_buf` e `borrowed_module`. Os planos 134 e 219 ainda gerenciam a arena e a liberação parcial por chamadas separadas.
 
-O próximo corte deve representar a montagem de um corpo com offsets e comprimentos, conservar o dono entre as etapas de 263 e 243 e testar falha parcial, reentrada e liberação única. Só retirar a entrada de fonte depois que o mesmo ciclo funcionar para documentos recebidos por CIR. `cir_effect_step` continua sendo uma chamada C direta. Ela não é um callback de `.step`. A prioridade é migrar os efeitos pendentes e a propriedade das regiões, sem criar outra família de callbacks.
+Naquele ponto, o corte proposto era representar a montagem de um corpo com offsets e comprimentos, conservar o dono entre as etapas de 263 e 243 e testar falha parcial, reentrada e liberação única. Só retirar a entrada de fonte depois que o mesmo ciclo funcionar para documentos recebidos por CIR. `cir_effect_step` continua sendo uma chamada C direta. Ela não é um callback de `.step`. A prioridade é migrar os efeitos pendentes e a propriedade das regiões, sem criar outra família de callbacks.
 
 ## Registro histórico anterior à migração
 

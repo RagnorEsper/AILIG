@@ -1,5 +1,9 @@
 # Decisões
 
+Reutilizar regiões por fase. No modo 5 do plano 192, as posições 3 e 4 contêm strings e nós somente para leitura. O banco ocupa a posição 7. Só a posição 2 pode crescer. A chamada seguinte retira essas vistas, permite cinco donos e usa o mesmo estado de seis palavras. Em falha de instrução, retomar apenas o encerramento com combustível reservado. O efeito 11 compara os bytes dentro do plano.
+
+Emitir cada corpo no destino pendente e guardar o início como deslocamento. O plano 135 pode realocar a região durante a inserção do resumo. O plano 265 usa um único conjunto de descritores selados e até dez índices. Para a quantidade variável de assinaturas e blocos, o plano 266 intercala índices de intervalos de bytes e mantém a ordem das chaves iguais. V3 permite leitura de bytes e libera o espaço temporário na saída normal e em erro. O código portátil continua como referência independente.
+
 Resolver a família de cada regra antes de emitir as instruções. A ligação estática identifica o módulo de destino. AILIG trata os campos e o resultado. Planos sem propriedade de memória usam `ailig_word_machine_fixed` com as verificações da máquina existente. Reservar V5 e V6 com provedor para chamadas que precisam de regiões próprias. Preservar a distinção entre o despacho de regras puras e a execução dos efeitos do compilador.
 
 Separar reconstrução hospedada e prova sem C. A primeira mantém os oráculos e a semente M9. A segunda usa apenas as fontes necessárias após a semente, remonta o objeto e falha se faltar uma entrada. Redução de símbolos e paridade funcional são evidências complementares. A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra os critérios e os limites.

@@ -51,14 +51,23 @@ int main(void) {
     emit_input(&b,"%s",FMT_TAIL_INPUT(0,input,0));
     if (b.error || b.len!=3+sizeof input-1 || memcmp(b.data,"pre",3) ||
         strcmp(b.data+3,input) || live!=1) return 9;
+    struct ailig_region_v1 before=b.owner;
+    size_t next;
+    fail_next=1;
+    if (native_output_edit(&b,b.len,NULL,b.cap,0,&next) || !b.error || fail_next ||
+        live!=1 || memcmp(&b.owner,&before,sizeof before) || strcmp(b.data+3,input)) return 14;
     discard_json(&b);
-    if (live) return 10;
+    if (live || b.data || b.cap || b.len || b.owner.generation!=before.generation+1) return 10;
+    discard_json(&b);
+    if (live || b.owner.generation!=before.generation+1) return 15;
     char fixed[8]="pre";
     b=(struct json_buf){.data=fixed,.len=3,.cap=sizeof fixed,.borrowed=1};
     emit_input(&b,"%s",FMT_TAIL_INPUT(0,"abcd",0));
     if (b.error || b.len!=7 || strcmp(fixed,"preabcd")) return 11;
     emit_input(&b,"%s",FMT_TAIL_INPUT(0,"x",0));
     if (!b.error || b.len!=7 || strcmp(fixed,"preabcd") || live) return 12;
+    discard_json(&b);
+    if (b.data!=fixed || b.cap!=sizeof fixed || b.len!=7 || strcmp(fixed,"preabcd")) return 16;
     b=(struct json_buf){0};fail_next=1;
     emit_input(&b,"%s",FMT_TAIL_INPUT(0,"x",0));
     if (!b.error || b.data || live || fail_next) return 13;

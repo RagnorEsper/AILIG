@@ -2,7 +2,14 @@
 
 Começar pela [auditoria atualizada](AUDITORIA_HOST_2027_01_02.md). Os 20 callbacks de passo foram removidos. Verificar `NativeTests.test_native_plan_bindings`, os dois geradores com `--check`, a CI do SHA e a ligação direta usando assembly e objeto do mesmo estágio. Usar `from_m9.sh --stage1-only` com os dois diretórios antes da opção para diagnóstico. A prova completa exige duas reconstruções e comparação dos estágios 2 e 3.
 
-## Retomada após o plano 264 — 2027-01-02
+## Retomada após os planos 265 e 266 — 02/01/2027
+
+1. Confira o [estado](CURRENT_STATE.md) e o resultado do SHA em análise. Refaça `audit_host_closure.sh --detail` e a ligação direta. Referência local de 282 funções, 120 compartilhadas e três importações.
+2. Leia `freestanding_lifetime`, `memory_document_route`, `interface_types_plan` e `canonical_order_plan`. O modo 5 de 192 usa as oito regiões apenas na primeira chamada de CIR de memória. Na interrupção use o modo 4 com o conjunto de sete regiões da retomada. Os formatos antigos de 192 ficam como oráculos.
+3. Comece por `borrowed_bind_arena`, `borrowed_decode_path`, `borrowed_check` e os consumidores de `p->blocks`. Faça com que a próxima fase receba índices validados, inclusive depois de uma realocação. O módulo e a arena de blocos já têm donos distintos. Preserve os contratos dos planos 256 e 261.
+4. Valide `freestanding_lifetime_oracles`, `borrowed_descriptor_route_oracles`, `packed_interface_oracles`, `canonical_order_oracles` e os testes de falha de alocação. A ordenação lê bytes e precisa de V3. Compare as duas rotas de entrada, a referência portátil e as saídas AMD64.
+
+## Testes dos planos anteriores
 
 Consultar source_arena_oracle antes de modificar o plano 134. Os caminhos de fonte e CIR alocam a arena inteira. Conferir também cir_arena_oracle.
 

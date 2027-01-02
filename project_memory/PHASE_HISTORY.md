@@ -1,5 +1,7 @@
 # Histórico de fases
 
+Em 02/01/2027, após 2ab92ae, o plano 192 assumiu o ciclo dos recursos de fonte e CIR, a classificação sobre o índice do parser e a comparação canônica. O plano 135 incorporou o descarte e a escrita direta. Os planos 265 e 266 substituíram as comparações indiretas em C na ordenação de tipos e blocos. A [auditoria](AUDITORIA_HOST_2027_01_02.md) passou de 291 para 282 funções alcançáveis e de 134 para 120 compartilhadas, com as três entradas remanescentes.
+
 Em 02/01/2027, após c623b11, 20 callbacks C foram substituídos por regras puras nos quatro módulos AILIG. O plano manual 23 também foi corrigido. O modo de regiões fixas retirou permissões de alocação desnecessárias, inclusive no SHA e nas saídas emprestadas. A [auditoria](AUDITORIA_HOST_2027_01_02.md) registrou queda de 313 para 291 funções, primeiro estágio reproduzido com o M9 fixado e falha de ligação nas três entradas do host.
 
 Em 02/01/2027, a [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) reproduziu a aceitação indevida de um objeto misturado com C e a sobrevivência de um filho após o prazo do shell. A ligação direta passou a remontar a entrada sem cc e o teste das duas cadeias passou a aplicar o prazo ao grupo. O leitor hospedado permaneceu idêntico. A ligação sem C ainda falha em três símbolos.

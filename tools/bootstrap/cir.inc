@@ -15,20 +15,40 @@
 
 enum { CIR_LIMIT = 64 * 1024 * 1024 };
 struct json_buf {
-    char *data;
-    size_t len, cap;
-    int error, borrowed, heap_output;
 #ifdef AILIG_NATIVE_TEMP
-    uint64_t generation;
+    /* On the native ABI the byte view shares the actual V5 descriptor.
+       An externally lent span is always a fixed grant, never an owner. */
+    union {
+        struct ailig_region_v1 owner;
+        struct { char *data; size_t cap; };
+    };
+#else
+    char *data;
+    size_t cap;
 #endif
+    size_t len;
+    int error, borrowed, heap_output;
 };
+#ifdef AILIG_NATIVE_TEMP
+_Static_assert(offsetof(struct json_buf,data)==offsetof(struct ailig_region_v1,base) &&
+               offsetof(struct json_buf,cap)==offsetof(struct ailig_region_v1,bytes) &&
+               sizeof(size_t)==sizeof(uint64_t),"native output descriptor ABI");
+enum { OUTPUT_DISCARD=7, OUTPUT_FRAGMENT=8 };
+static int native_output_edit(struct json_buf *,size_t,const char *,size_t,unsigned,size_t *);
+#endif
 
 static void discard_json(struct json_buf *b) {
     if (b->borrowed) return;
+#ifdef AILIG_NATIVE_TEMP
+    size_t ignored;
+    if (b->data && !native_output_edit(b,0,NULL,0,OUTPUT_DISCARD,&ignored)) __builtin_trap();
+    b->len=0;
+#else
 #ifndef AILIG_STANDALONE
     if (b->heap_output) { free(b->data); return; }
 #endif
     temp_release(b->data,b->cap);
+#endif
 }
 
 #ifdef AILIG_NATIVE_TEMP
@@ -99,28 +119,26 @@ static void *output_heap_resize(void *data,size_t old,size_t requested) {
     return realloc(data,requested);
 }
 #endif
-/* The same AILIG plan drives fixed borrowed output and a resumable
-   private owner. The native adapter supplies authority and reflects the
-   returned owner even on failure; no raw alias survives a resize. */
+/* The same plan edits fixed output and the resumable private owner.
+   No copy of a raw pointer survives V5 adoption or a failed resize. */
 static int native_output_edit(struct json_buf *b,size_t pos,const char *data,size_t more,
                               unsigned edit,size_t *next) {
-    if (b->error) return 0;
-    if (b->len>CIR_LIMIT || more>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {b->error=-2;return 0;}
-    struct ailig_region_v1 owner={0};
+    if (edit!=OUTPUT_DISCARD) {
+        if (b->error) return 0;
+        if (b->len>CIR_LIMIT || more>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {b->error=-2;return 0;}
+    }
     struct ailig_word_region_v1 regions[]={{data,edit?more:0,1,0},{NULL,0,1,1}};
     if (b->borrowed) regions[1]=(struct ailig_word_region_v1){b->data,b->cap,1,1};
-    else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
     ailig_resize_grant_v1 provider=ailig_temp_resize;
 #ifndef AILIG_STANDALONE
     if (b->heap_output) provider=output_heap_resize;
 #endif
     const struct ailig_word_plan_v1 plan={.initial={b->len,pos,more,edit,!b->borrowed},
-        .regions=regions,.region_count=2,.fuel=128+(edit?b->len+more:0),
+        .regions=regions,.region_count=2,.fuel=edit==OUTPUT_DISCARD?32:(edit==OUTPUT_FRAGMENT?4096:edit>=2?1024:128)+(edit?b->len+more:0),
         .program_action=135,.step=ailig_graph_main};
     struct ailig_native_result_v1 got=b->borrowed
         ? ailig_word_machine_fixed(&plan)
-        : ailig_word_machine_v5(&plan,2,provider,&owner,1);
-    if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
+        : ailig_word_machine_v5(&plan,2,provider,&b->owner,1);
     if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return 0;}
     *next=(size_t)got.value-1;
     return 1;
@@ -136,12 +154,10 @@ static void emit_input(struct json_buf *b,const char *fmt,struct format_input in
     struct format_arguments bound;
     if (!prepare_format(fmt,&schedule) || !bind_format(&schedule,input,&bound)) {b->error=-2;return;}
     if (b->len>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {release_format(&bound);b->error=-2;return;}
-    struct ailig_region_v1 owner={0};
     struct ailig_word_region_v1 regions[]={{schedule.words,schedule.used,8,0},
         {fmt,strlen(fmt),1,0},{bound.bytes,bound.size,1,0},{bound.spans,bound.count*2,8,0},
         {NULL,0,1,1}};
     if (b->borrowed) regions[4]=(struct ailig_word_region_v1){b->data,b->cap,1,1};
-    else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
     ailig_resize_grant_v1 provider=ailig_temp_resize;
 #ifndef AILIG_STANDALONE
     if (b->heap_output) provider=output_heap_resize;
@@ -152,8 +168,7 @@ static void emit_input(struct json_buf *b,const char *fmt,struct format_input in
         .program_action=154,.step=ailig_graph_main};
     struct ailig_native_result_v1 got=b->borrowed
         ? ailig_word_machine_fixed(&plan)
-        : ailig_word_machine_v5(&plan,16,provider,&owner,4);
-    if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
+        : ailig_word_machine_v5(&plan,16,provider,&b->owner,4);
     release_format(&bound);
     if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return;}
     b->len=(size_t)got.value-1;
@@ -228,39 +243,25 @@ static void append_json(struct json_buf *b, const struct json_buf *item) {
 /* Hash the unsigned object, then insert the field at its sorted position. */
 enum hash_member { HASH_LINKED, HASH_MEMORY_MODULE, HASH_TYPE, HASH_MODULE, HASH_BODY };
 
-static void seal(struct json_buf *b, size_t pos, enum hash_member field, char hex[65]) {
+static void seal(struct json_buf *b, size_t begin, size_t pos, enum hash_member field, char hex[65]) {
     if (b->error) return;
     uint64_t tail=ailig_module_main(223,b->len,pos);
-    if (!tail || !b->data) { b->error=-2; return; }
-    sha256_hex(b->data, b->len, hex);
-    char member[96];
-#ifdef AILIG_NATIVE_TEMP
-    size_t n=0;
-    for (unsigned i=0;i<4;i++) {
-        uint64_t chunk=ailig_module_main(391,field,i);
-        if (!chunk) break;
-        const char *bytes=(const char *)&chunk;
-        const char *zero=memchr(bytes,0,8);
-        size_t take=zero?(size_t)(zero-bytes):8;
-        memcpy(member+n,bytes,take);
-        n+=take;
-        if (zero) break;
+    if (!tail || !b->data || begin>pos || pos>b->len || b->len>=b->cap) {
+        b->error=-2;return;
     }
-    if (!n || n>sizeof(member)-65) { b->error=-2; return; }
-    memcpy(member+n,hex,64);
-    n+=64;
-    member[n++]='"';
+    /* A body can start inside the final document. Keep offsets, never a
+       pointer into the buffer across an insertion that can move it. */
+    sha256_hex(b->data+begin,b->len-begin,hex);
+    size_t next;
+#ifdef AILIG_NATIVE_TEMP
+    if (!native_output_edit(b,pos,hex,64,2u+(unsigned)field,&next)) return;
 #else
+    char member[96];
     static const char *const keys[]={"linked_sha256","memory_module_sha256",
                                      "type_sha256","module_sha256","body_sha256"};
     if ((unsigned)field>=sizeof keys/sizeof *keys) { b->error=-2; return; }
     int n = render(member, sizeof(member), ",\"%s\":\"%s\"", keys[field], hex);
     if (n < 0 || (size_t)n >= sizeof(member)) { b->error = -2; return; }
-#endif
-    size_t next;
-#ifdef AILIG_NATIVE_TEMP
-    if (!native_output_edit(b,pos,member,n,1,&next)) return;
-#else
     if (!reserve_json(b, n, &next)) return;
     memmove(b->data + pos + n, b->data + pos, (size_t)tail);
     memcpy(b->data + pos, member, n);
@@ -273,21 +274,8 @@ enum document_kind { DOC_SCALAR=1, DOC_RECORD, DOC_MEMORY };
 /* Shared canonical fragments. Hosted builds preserve literal reference bytes. */
 static void emit_fragment(struct json_buf *b,unsigned id) {
 #ifdef AILIG_NATIVE_TEMP
-    char text[128];
-    size_t n=0;
-    for (unsigned i=0;i<16;i++) {
-        uint64_t word=ailig_module_main(447,id,i);
-        if (!word) break;
-        const char *bytes=(const char *)&word;
-        const char *zero=memchr(bytes,0,8);
-        size_t take=zero?(size_t)(zero-bytes):8;
-        memcpy(text+n,bytes,take);
-        n+=take;
-        if (zero) break;
-    }
-    if (!n) { b->error=-2; return; }
     size_t next;
-    if (!native_output_edit(b,b->len,text,n,1,&next)) return;
+    if (!native_output_edit(b,id,NULL,0,OUTPUT_FRAGMENT,&next)) return;
     b->len=next;
 #else
     static const char *const fragments[]={
@@ -334,10 +322,10 @@ static void finish_document(struct json_buf *out, enum document_kind kind,
             size_t pos=out->len;
             if (steps==6) {
                 emit_fragment(out,3);
-                seal(out,pos,HASH_LINKED,digest);
+                seal(out,0,pos,HASH_LINKED,digest);
             } else if (steps==7) {
                 emit_fragment(out,4);
-                seal(out,pos,HASH_MEMORY_MODULE,digest);
+                seal(out,0,pos,HASH_MEMORY_MODULE,digest);
             } else out->error=-2;
             return;
         }
@@ -350,6 +338,17 @@ static void finish_document(struct json_buf *out, enum document_kind kind,
 typedef const struct input_token *tok;
 #define TEXT(t) (int)token_length(t), (t)->text
 struct cir_type { char hash[65]; struct json_buf json; };
+#ifdef AILIG_NATIVE_TEMP
+static int key_span(struct json_buf *keys,struct order_entry *item,const char *text,
+                    size_t size,size_t payload) {
+    size_t next;
+    item->span=keys->len|((uint64_t)size<<32);
+    item->payload=payload;
+    if (!native_output_edit(keys,keys->len,text,size,1,&next)) return 0;
+    keys->len=next;
+    return 1;
+}
+#else
 struct cir_block { tok name; size_t start; };
 
 static int by_hash(const void *a, const void *b) {
@@ -362,6 +361,8 @@ static int by_name(const void *a, const void *b) {
     int order = memcmp(x->text, y->text, token_length(x) < token_length(y) ? token_length(x) : token_length(y));
     return order ? order : (int)token_length(x) - (int)token_length(y);
 }
+
+#endif
 
 static unsigned serial_token(tok t) {
     uint64_t meta=((uint64_t)token_event(t)<<32)|token_length(t);
@@ -519,7 +520,7 @@ static void type_begin(struct json_buf *b, enum document_kind kind) {
 static void type_end(struct cir_type *type) {
     emit_node(&type->json,1);
     if (!type->json.error)
-        seal(&type->json, type->json.len - 1, HASH_TYPE, type->hash);
+        seal(&type->json, 0, type->json.len - 1, HASH_TYPE, type->hash);
 }
 
 /* Bounded plans are computed in AILIG before any pointer arithmetic. */
@@ -790,6 +791,27 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
     if (!profile) { api->error=-2; return; }
     size_t insert=api->len;
     emit_fragment(api,kind==DOC_SCALAR?7:8);
+#ifdef AILIG_NATIVE_TEMP
+    struct order_entry *order=table_new(count,sizeof(*order));
+    struct json_buf keys={0};
+    if (!order) {api->error=-2;return;}
+    for (size_t i=0;i<count && !api->error;i++) {
+        const struct cir_type *type=types[i];
+        if (type->json.error) api->error=type->json.error;
+        else if (!key_span(&keys,order+i,type->hash,strlen(type->hash),i)) api->error=-2;
+    }
+    if (!api->error && !canonical_order(keys.data,keys.len,order,count)) api->error=-2;
+    discard_json(&keys);
+    for (size_t i=0;i<count && !api->error;i++) {
+        unsigned slot=(uint32_t)order[i].result,action=order[i].result>>32;
+        if (slot>=count) {api->error=-2;break;}
+        if (!action) continue;
+        if (action==2) emit_node(api,3);
+        else if (action!=1) {api->error=-2;break;}
+        append_json(api,&types[slot]->json);
+    }
+    temp_release(order,count*sizeof(*order));
+#else
     cir_sort(types,count,sizeof(*types),by_hash);
     const char *previous=NULL;
     for (size_t i=0;i<count && !api->error;i++) {
@@ -804,12 +826,13 @@ static void finish_interface(struct json_buf *api, enum document_kind kind,
         append_json(api,&type->json);
         previous=type->hash;
     }
+#endif
     emit_fragment(api,9);
     char digest[65];
-    seal(api,insert,HASH_MODULE,digest);
+    seal(api,0,insert,HASH_MODULE,digest);
 }
 
-static void finish_body(struct json_buf *body, enum document_kind kind,
+static void finish_body(struct json_buf *body, size_t begin, enum document_kind kind,
                         tok name, const struct json_buf *api) {
     uint64_t plan=ailig_module_main(239,kind,0);
     size_t insert=body->len;
@@ -825,7 +848,7 @@ static void finish_body(struct json_buf *body, enum document_kind kind,
         emit_fragment(body,14);
     else { body->error=-2; return; }
     char digest[65];
-    seal(body,insert,HASH_BODY,digest);
+    seal(body,begin,insert,HASH_BODY,digest);
 }
 
 static int emit_interface(const struct layout *l, tok module, struct cir_type *types,
@@ -881,19 +904,39 @@ static void emit_body(struct json_buf *body, const struct layout *l, size_t star
         if (i==SIZE_MAX) { body->error=-1; return; }
         ++n;
     }
+#ifdef AILIG_NATIVE_TEMP
+    struct order_entry *blocks=table_new(n,sizeof(*blocks));
+    if (!blocks) {body->error=-2;return;}
+    struct json_buf keys={0};
+    size_t j=0;
+    for (size_t i=start+1;i<stop;i=serial_next(l,i,stop,0)) {
+        tok t=l->rows[i].tokens+1;
+        if (!key_span(&keys,blocks+j++,t->text,token_length(t),i)) {body->error=-2;break;}
+    }
+    if (!body->error && !canonical_order(keys.data,keys.len,blocks,n)) body->error=-2;
+    discard_json(&keys);
+#else
     struct cir_block *blocks = table_new(n, sizeof(*blocks));
     if (!blocks) { body->error = -2; return; }
     size_t j = 0;
     for (size_t i=start+1;i<stop;i=serial_next(l,i,stop,0))
         blocks[j++] = (struct cir_block){l->rows[i].tokens + 1, i};
     cir_sort(blocks, n, sizeof(*blocks), by_name);
+#endif
+    size_t begin=body->len;
     emit_node(body,37);
     for (size_t i = 0; i < n && !body->error; ++i) {
-        if (list_item(body,2,i,65)) emit_block(body,l,blocks[i].start,types);
+#ifdef AILIG_NATIVE_TEMP
+        size_t row=(uint32_t)blocks[i].result;
+        if (row<=start || row>=stop) {body->error=-2;break;}
+#else
+        size_t row=blocks[i].start;
+#endif
+        if (list_item(body,2,i,65)) emit_block(body,l,row,types);
     }
     temp_release(blocks,(n)*sizeof(*blocks));
     emit_node(body,19);
-    finish_body(body,DOC_SCALAR,name,interface);
+    finish_body(body,begin,DOC_SCALAR,name,interface);
 }
 
 /* This subset has no string literals. Require safe, printable ASCII before
@@ -969,10 +1012,14 @@ static int emit_scalar_cir(const struct layout *l, const char *name, size_t leng
     for (size_t i=0,j=0;i<l->used && !linked.error;j++) {
         size_t next=serial_next(l,i,l->used,1);
         if (next==SIZE_MAX) { linked.error=-1; break; }
+#ifdef AILIG_NATIVE_TEMP
+        if (list_item(&linked,3,j,65)) emit_body(&linked,l,i,types,&interface);
+#else
         struct json_buf body={0};
         emit_body(&body,l,i,types,&interface);
         if (list_item(&linked,3,j,65)) append_json(&linked,&body);
         discard_json(&body);
+#endif
         i=next;
     }
     finish_document(&linked,DOC_SCALAR,&entries,&interface);

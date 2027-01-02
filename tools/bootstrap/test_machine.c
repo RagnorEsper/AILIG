@@ -1936,6 +1936,248 @@ static int multi_owner_oracles(void) {
     return 0;
 }
 
+/* Exercise the production V6 path without any of the old C effects.
+   The fixture supplies only effect results and the canonical byte span. */
+static int freestanding_lifetime_oracles(void) {
+    const char raw[]="a\r\nbb",normalized[]="a\nbb\n";
+    const char doc[]="{\"bodies\":[{},{}]}",strings[]="\0bodies";
+    const char bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference\0"
+        "op\0const.value\0mem.alloc\0mem.free\0bodies\0blocks\0parameters\0operations\0interface\0types";
+    const uint32_t nodes[]={0,0,18,5,1,1, 1,1,8,1,0,2, 10,0,7,3,2,3,
+                            11,0,2,1,0,4, 14,0,2,1,0,5};
+    const unsigned expected[][4]={{2,5,7,12},{4,6,9,14},{1,5,8,13},{3,6,10,15}};
+    for (unsigned flags=0;flags<8;flags++) for (unsigned fault=0;fault<9;fault++) {
+        uint64_t state[6]={0};
+        const int memory_cir=(flags&3)==2;
+        size_t length=memory_cir?sizeof doc-1:5;
+        struct ailig_region_v1 owners[8]={{0}};
+        const struct ailig_word_region_v1 grants[]={{state,6,8,1},{memory_cir?doc:raw,length,1,0},
+            {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 p={.initial={flags,0,1024,[9]=3},.regions=grants,
+            .region_count=7,.fuel=8192,.program_action=192,.step=ailig_graph_main};
+        reset_provider(0);
+        struct ailig_native_result_v1 g;
+        if (memory_cir) {
+            const struct ailig_word_region_v1 input[]={grants[0],grants[1],grants[2],
+                {strings,sizeof strings,1,0},{nodes,15,8,0},grants[5],grants[6],{bank,sizeof bank,1,0}};
+            struct ailig_word_plan_v1 first=p;
+            first.initial[9]=5;first.regions=input;first.region_count=8;
+            g=ailig_word_machine_v6(&first,4,resize_provider,owners);
+        } else g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (g.status || g.value!=expected[flags&3][0] || state[0]!=1) return 420;
+        if (owners[2].bytes!=((flags&1)?0:memory_cir?496:1024)) return 421;
+        if (flags&2) {
+            if (owners[3].base || owners[4].base) return 422;
+        } else {
+            const uint32_t *row=owners[4].base;
+            if (state[2]!=5 || state[3]!=2 || owners[4].bytes!=24 ||
+                memcmp(owners[3].base,"a\0bb\0",6) || row[0] || row[1]!=1 ||
+                row[3]!=2 || row[4]!=2) return 423;
+        }
+        if (ailig_region_resize_v1(&owners[5],19,1,resize_provider)) return 424;
+        g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (g.status || g.value!=expected[flags&3][1] || owners[4].base ||
+            (!(flags&2) && memcmp(owners[3].base,normalized,6))) return 425;
+        g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (g.status || g.value!=expected[flags&3][2]) return 426;
+        if (ailig_region_resize_v1(&owners[6],length+1,1,resize_provider)) return 427;
+        char *bytes=owners[6].base;
+        memcpy(bytes,memory_cir?doc:(flags&2)?raw:normalized,length+1);
+        p.initial[4]=length;
+        if (fault==1) bytes[1]^=1;         /* same length, different bytes */
+        if (fault==2) bytes[length]=1;          /* no terminator */
+        if (fault==3) p.initial[4]=length-1;      /* truncated length */
+        if (fault==4) p.initial[5]=1;      /* encoding failure */
+        if (fault==5) p.initial[7]=1;      /* nested owner failed */
+        if (fault==6) p.initial[3]=(uint64_t)-3;
+        if (fault==7) p.initial[0]^=4;     /* changed output request */
+        if (fault==8) p.initial[9]=4;      /* cancellation */
+        g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (!fault && (flags&4)) {
+            if (g.status || g.value!=expected[flags&3][3] || owners[6].base) return 428;
+            g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        }
+        int want=fault==6?-3:(fault==4 || fault==5)?-2:-1;
+        uint64_t result=fault?(17|((uint64_t)(uint32_t)want<<32)):16;
+        if (g.status || g.value!=result || active || state[0]!=5 || allocations!=releases) return 429;
+        for (unsigned i=2;i<7;i++) if (owners[i].base || owners[i].bytes) return 430;
+    }
+    /* A VM allocation failure returns partial owners. Cancellation must
+       work with a fresh fuel budget and no extra allocation. */
+    for (unsigned fail=1;fail<=4;fail++) {
+        uint64_t state[6]={0};
+        struct ailig_region_v1 owners[7]={{0}};
+        const struct ailig_word_region_v1 grants[]={{state,6,8,1},{raw,5,1,0},
+            {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
+        struct ailig_word_plan_v1 p={.initial={0,0,1024,[9]=3},.regions=grants,
+            .region_count=7,.fuel=8192,.program_action=192,.step=ailig_graph_main};
+        reset_provider(fail);
+        if (fail==4) p.fuel=1;
+        struct ailig_native_result_v1 g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (g.status!=(fail==4?1:3) || (fail<=3 && active!=fail-1)) return 431;
+        p.initial[3]=(uint64_t)-2;p.initial[9]=4;p.fuel=64;
+        g=ailig_word_machine_v6(&p,124,resize_provider,owners);
+        if (g.status || g.value!=(17|((uint64_t)(uint32_t)-2<<32)) || active) return 432;
+    }
+    puts("PASS: 72 source/CIR lifetime cases plus 4 allocation and fuel failures");
+    return 0;
+}
+
+static int canonical_order_oracles(void) {
+    /* Prefixes and ties across an odd number of runs. Check the entire
+       permutation independently, including positions of empty keys. */
+    enum { N=1025 };
+    uint64_t keys[N][3];
+    char bytes[N][16];
+    unsigned seen[N]={0};
+    for (unsigned i=0;i<N;i++) {
+        unsigned len=i%11;
+        memset(bytes[i],'a',len);
+        if (len) bytes[i][len-1]=(char)('a'+(i*7)%5);
+        bytes[i][len]=0;
+        keys[i][0]=sizeof bytes[i]*i+((uint64_t)len<<32);
+        keys[i][1]=i;
+        keys[i][2]=UINT64_MAX;
+    }
+    const struct ailig_word_region_v1 grants[]={{bytes,sizeof bytes,1,0},
+        {keys,3*N,8,1},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={N},.regions=grants,.region_count=3,
+        .fuel=128+2048*N+512*sizeof bytes,.program_action=266,.step=ailig_graph_main};
+    struct ailig_region_v1 scratch={0};
+    reset_provider(1);
+    struct ailig_native_result_v1 g=ailig_word_machine_v3(&plan,4,resize_provider,&scratch,2);
+    if (g.status!=3 || active || scratch.base || keys[0][2]!=UINT64_MAX) return 446;
+    uint64_t saved=keys[N-1][0];
+    keys[N-1][0]=sizeof bytes+(UINT64_C(1)<<32);
+    g=ailig_word_machine_v3(&plan,4,resize_provider,&scratch,2);
+    if (g.status || g.value || active || scratch.base || keys[0][2]!=UINT64_MAX) return 447;
+    keys[N-1][0]=saved;
+    g=ailig_word_machine_v3(&plan,4,resize_provider,&scratch,2);
+    if (g.status || g.value!=1 || active || scratch.base || releases!=2) return 448;
+    unsigned last=0,unique=0;
+    for (unsigned i=0;i<N;i++) {
+        unsigned j=(uint32_t)keys[i][2];
+        if (j>=N || seen[j]++) return 449;
+        int cmp=i?strcmp(bytes[last],bytes[j]):-1;
+        if (cmp>0 || (!cmp && last>=j)) return 450;
+        unsigned action=!cmp || !bytes[j][0] ? 0 : unique ? 2 : 1;
+        if (keys[i][2]>>32!=action) return 451;
+        if (action) unique++;
+        last=j;
+    }
+    puts("PASS: 1025 ordered keys, prefix, empty, stable ties, invalid span, failed allocation and retry");
+    return 0;
+}
+
+static int packed_interface_oracles(void) {
+    /* All hashes share 63 digits. Sorting must inspect the very last
+       digit, retain the first occurrence and copy the complete slice. */
+    const char *keys="9270138465";
+    for (unsigned duplicate=0;duplicate<=1;duplicate++) {
+        char arena[1024],expected[1024]="[",entry[10][96]={{0}};
+        uint64_t offsets[11]={0},order[10];
+        for (unsigned i=0;i<10;i++) {
+            unsigned key=(unsigned)(keys[i]-'0') % (duplicate ? 4u : 10u);
+            int n=snprintf(arena+offsets[i],sizeof arena-offsets[i],"{%u:\"%064u\"}",i,key);
+            if (n!=70) return 438;
+            if (!entry[key][0]) strcpy(entry[key],arena+offsets[i]);
+            offsets[i+1]=offsets[i]+n;
+        }
+        for (unsigned i=0;i<(duplicate?4u:10u);i++) {
+            if (i) strcat(expected,",");
+            strcat(expected,entry[i]);
+        }
+        const struct ailig_word_region_v1 grants[]={{arena,offsets[10],1,0},
+            {NULL,0,1,1},{offsets,11,8,0},{order,10,8,1}};
+        const struct ailig_word_plan_v1 plan={.initial={1},.regions=grants,.region_count=4,
+            .fuel=65536+sizeof arena,.program_action=265,.step=ailig_graph_main};
+        struct ailig_region_v1 owner={0};
+        reset_provider(2);
+        if (ailig_region_resize_v1(&owner,2,1,resize_provider)) return 439;
+        strcpy(owner.base,"[");
+        struct ailig_region_v1 before=owner;
+        offsets[4]=offsets[3];
+        struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,2,resize_provider,&owner,1);
+        if (r.status || r.value || allocations!=1 || memcmp(&owner,&before,sizeof owner)) return 440;
+        offsets[4]=280;
+        r=ailig_word_machine_v5(&plan,2,resize_provider,&owner,1);
+        if (r.status!=3 || memcmp(&owner,&before,sizeof owner) || strcmp(owner.base,"[")) return 441;
+        r=ailig_word_machine_v5(&plan,2,resize_provider,&owner,1);
+        if (r.status || r.value!=strlen(expected)+1 || strcmp(owner.base,expected) ||
+            owner.generation!=before.generation+1 || allocations!=3 || peak!=1) return 442;
+        if (ailig_region_resize_v1(&owner,0,0,resize_provider) || active) return 443;
+    }
+    puts("PASS: packed interface order, duplicates, invalid offsets, failed growth and retry");
+    return 0;
+}
+
+static int fragment_oracles(void) {
+    static const char *const fragments[]={
+        "],\"entrypoints\":[",
+        "\"main\"",
+        "],\"interface\":",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-linked-module/0.3\"}",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-memory-module/0.4\",\"statics\":[]}",
+        "{\"profile\":\"pure\",\"read_only\":true,\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",
+        "{\"profile\":\"freestanding\",\"read_only\":true,\"schema\":\"ailig.language-type-descriptor/0.3\",\"type\":",
+        ",\"profile\":\"pure\",\"read_only\":true,\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",
+        ",\"profile\":\"freestanding\",\"read_only\":true,\"schema\":\"ailig.typed-module-interface/0.3\",\"types\":[",
+        "]}",
+        ",\"entry_block\":\"entry\",\"function\":\"",
+        "main",
+        "\",\"interface\":",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-memory-function-body/0.4\"}",
+        ",\"read_only\":true,\"schema\":\"ailig.structured-function-body/0.3\"}",
+    };
+    for (unsigned i=0;i<=15;i++) {
+        char bytes[144]="X";
+        size_t n=i<15?strlen(fragments[i]):0;
+        struct ailig_word_region_v1 grants[]={{NULL,0,1,0},{bytes,n+1,1,1}};
+        const struct ailig_word_plan_v1 p={.initial={1,i,0,8,0},.regions=grants,
+            .region_count=2,.fuel=4096,.program_action=135,.step=ailig_graph_main};
+        struct ailig_native_result_v1 r=ailig_word_machine_fixed(&p);
+        if (r.status || r.value || strcmp(bytes,"X")) return 444;
+        if (i==15) break;
+        grants[1].count++;
+        r=ailig_word_machine_fixed(&p);
+        if (r.status || r.value!=n+2 || *bytes!='X' || strcmp(bytes+1,fragments[i])) return 445;
+    }
+    puts("PASS: 15 fragments at exact capacity and one byte short, unknown ID rejected");
+    return 0;
+}
+
+static int seal_range_oracles(void) {
+    static const char *keys[]={"linked_sha256","memory_module_sha256","type_sha256",
+                              "module_sha256","body_sha256"};
+    char hex[65],expected[128],out[128];
+    memset(hex,'d',64);hex[64]=0;
+    for (unsigned field=0;field<5;field++) {
+        int len=snprintf(expected,sizeof expected,"raw{0,\"%s\":\"%s\"}",keys[field],hex);
+        if (len<0 || (size_t)len>=sizeof expected) return 433;
+        struct ailig_word_region_v1 grants[]={{hex,64,1,0},{out,(size_t)len,1,1}};
+        struct ailig_word_plan_v1 p={.initial={6,5,64,2+field,0},.regions=grants,
+            .region_count=2,.fuel=1100,.program_action=135,.step=ailig_graph_main};
+        strcpy(out,"raw{0}");
+        struct ailig_native_result_v1 g=ailig_word_machine_fixed(&p);
+        if (g.status || g.value || strcmp(out,"raw{0}")) return 434;
+        grants[1].count++;
+        g=ailig_word_machine_fixed(&p);
+        if (g.status || g.value!=(uint64_t)len+1 || strcmp(out,expected)) return 435;
+    }
+    /* Neither a mode nor a flag can turn a fixed output span into an owner. */
+    struct ailig_word_region_v1 fixed[]={{NULL,0,1,0},{out,sizeof out,1,1}};
+    struct ailig_word_plan_v1 discard={.initial={6,0,0,7,0},.regions=fixed,
+        .region_count=2,.fuel=32,.program_action=135,.step=ailig_graph_main};
+    strcpy(out,"raw{0}");
+    struct ailig_native_result_v1 g=ailig_word_machine_fixed(&discard);
+    if (g.status || g.value || strcmp(out,"raw{0}")) return 436;
+    discard.initial[4]=1;
+    g=ailig_word_machine_fixed(&discard);
+    if (!g.status || strcmp(out,"raw{0}")) return 437;
+    puts("PASS: five canonical keys at exact capacity and one byte short");
+    return 0;
+}
+
 static int output_edit_oracles(void) {
     struct ailig_region_v1 out={0};
     const char text[]="abcd";
@@ -2712,6 +2954,11 @@ int main(int argc,char **argv) {
     if (!status) status=multi_owner_oracles();
     if (!status) status=byte_equality_oracles();
     if (!status) status=output_edit_oracles();
+    if (!status) status=fragment_oracles();
+    if (!status) status=canonical_order_oracles();
+    if (!status) status=packed_interface_oracles();
+    if (!status) status=seal_range_oracles();
+    if (!status) status=freestanding_lifetime_oracles();
     if (!status) status=json_text_arena_oracles();
     if (!status) status=source_projection_oracles();
     if (!status) status=compact_descriptor_oracles();

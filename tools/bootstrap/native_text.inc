@@ -1,48 +1,16 @@
 /* Internal formats only. Templates are constants from the CIR and AMD64
    emitters. Input bytes are never interpreted as a format string. */
-static void exchange_bytes(char *a,char *b,size_t width) {
-    for (size_t i=0;i<width;i++) {
-        char tmp=a[i];
-        a[i]=b[i];
-        b[i]=tmp;
-    }
-}
+struct order_entry { uint64_t span, payload, result; };
+_Static_assert(sizeof(struct order_entry)==24,"canonical order ABI");
 
-typedef int (*cir_compare)(const void *,const void *);
-
-static void sift(char *base,size_t count,size_t width,size_t parent,cir_compare compare) {
-    for (;;) {
-        size_t child=ailig_module_main(303,parent,count);
-        if (child>=count) return;
-        char *root=base+parent*width, *left=base+child*width;
-        unsigned flags=compare(left,root)>0;
-        if (child+1<count) {
-            char *right=left+width;
-            flags|=(unsigned)(compare(right,root)>0)<<1;
-            flags|=(unsigned)(compare(right,left)>0)<<2;
-        }
-        child=ailig_module_main(359,child,flags);
-        if (child>=count) return;
-        exchange_bytes(base+parent*width,base+child*width,width);
-        parent=child;
-    }
-}
-
-/* In-place max heap, bounded stack even on reverse-sorted names. */
-static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) {
-    char *base=items;
-    /* The high word is the live heap size. A decrease extracts the root. */
-    uint64_t cursor=UINT64_MAX;
-    for (;;) {
-        uint64_t step=ailig_module_main(327,count,cursor);
-        if (!step) return;
-        if (step==UINT64_MAX) __builtin_trap();
-        size_t live=step>>32;
-        cursor=(uint32_t)step;
-        if (live<count) exchange_bytes(base,base+live*width,width);
-        sift(base,live,width,cursor,compare);
-        count=live;
-    }
+static int canonical_order(const void *text,size_t bytes,struct order_entry *items,size_t n) {
+    const struct ailig_word_region_v1 grants[]={{text,bytes,1,0},{items,3*n,8,1},{NULL,0,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={n},.regions=grants,.region_count=3,
+        .fuel=128+2048*n+512*bytes,.program_action=266,.step=ailig_graph_main};
+    /* V3 permits the read-only byte span. HALT releases the scratch. */
+    struct ailig_region_v1 scratch={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&scratch,2);
+    return !got.status && got.value==1;
 }
 
 /* The C adapter is limited to binding explicit argument descriptors. Parsing,
@@ -313,22 +281,3 @@ static __attribute__((unused)) size_t source_numbers(const char *s,unsigned coun
 /* Region ownership is transferred by AILIG only on full completion. */
 struct source_row { uint32_t start,length,kind; };
 _Static_assert(sizeof(struct source_row)==12,"source row grant");
-static int source_delimiters(char *s,size_t n,const struct source_row *rows,unsigned count,int restore) {
-    const struct ailig_word_region_v1 regions[]={{s,n,1,1},{rows,3*(size_t)count,4,0}};
-    const struct ailig_word_plan_v1 plan={.initial={count,n,restore},.regions=regions,.region_count=2,
-        .fuel=32*(n+1),.program_action=123,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
-    return !got.status && got.value==1;
-}
-static int source_rows(const char *s,size_t n,size_t rows,struct ailig_region_v1 *owner) {
-    if (!rows || rows>n) return -1;
-    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={
-        .initial={rows},.regions=regions,.region_count=2,
-        .fuel=32*(n+1)+128*rows+256,.program_action=99,.step=ailig_graph_main
-    };
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,owner,1);
-    if (r.status==3) return -2;
-    if (r.status || r.value!=rows+1 || owner->bytes!=12*rows) return -1;
-    return 0;
-}

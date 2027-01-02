@@ -2,6 +2,8 @@
 
 ## Atualização de 02/01/2027
 
+O plano 192 conduz a vida dos recursos em V6. A entrada de CIR de memória usa oito regiões na classificação. A retomada usa sete. A igualdade canônica precede a emissão. O plano 135 trabalha com deslocamentos na saída pendente. Os planos 265 e 266 ordenam, respectivamente, tipos freestanding e chaves escalares ou nomes de blocos. A referência portátil conserva as operações anteriores. Consulte a [auditoria](../project_memory/AUDITORIA_HOST_2027_01_02.md) para reproduzir o diagnóstico das três importações C.
+
 Os planos usam a mesma ligação estática para buscar instruções e executar regras. Os módulos `module`, `declaration`, `flow` e `value` exportam `rules`. O [registro](../tools/bootstrap/selector_registry.py) resolve as ações locais antes da emissão. O plano manual 23 também usa os novos identificadores. O modo fixo da máquina não recebe alocador. Continuam três importações C no leitor. Consulte a [auditoria e a reprodução](../project_memory/AUDITORIA_HOST_2027_01_02.md) para os limites desta etapa.
 
 ## M10 em desenvolvimento — 2026-12-31
