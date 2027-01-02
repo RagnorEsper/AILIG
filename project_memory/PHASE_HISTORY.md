@@ -1,5 +1,7 @@
 # Histórico de fases
 
+Em 02/01/2027, a [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) reproduziu a aceitação indevida de um objeto misturado com C e a sobrevivência de um filho após o prazo do shell. A ligação direta passou a remontar a entrada sem cc e o teste das duas cadeias passou a aplicar o prazo ao grupo. O leitor hospedado permaneceu idêntico. A ligação sem C ainda falha em três símbolos.
+
 Após 264, os três caminhos passaram a manter o descritor do chamador intacto até a decisão final. O plano 243 confere o terminador e a extensão antes de gravar o comprimento. Foram comparados 187 casos contra cada referência (portátil e nativa anterior). A ligação sem scopes.c continua falhando nas três entradas. O inventário M0 foi regenerado após a revisão do roadmap.
 
 Em 01/01/2027, o candidato 264 integrou a proposta de 010d5eb e removeu o despacho por linha do host nativo. Em 41 arquivos, 187 comparações de status, saída e erro coincidiram com cada referência (portátil e nativa anterior). Passaram as suítes de máquina, JSON nativa e portátil, os testes de falhas de alocação e a auditoria de geração. O objeto ainda importa três funções C. A reconstrução local reutilizou componentes validados e não comprova M10-E.

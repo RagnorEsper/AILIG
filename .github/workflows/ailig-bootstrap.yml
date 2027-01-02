@@ -12,6 +12,10 @@ on:
       - '.github/workflows/ailig-bootstrap.yml'
 permissions:
   contents: read
+# Retire superseded revisions only within this PR.
+concurrency:
+  group: ailig-bootstrap-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   bootstrap:
     strategy:

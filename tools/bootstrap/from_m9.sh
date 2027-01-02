@@ -11,6 +11,11 @@ mkdir "$root"
 sh tools/bootstrap/snapshot_sources.sh "$root/source"
 cd "$root/source"
 test "$(cat "$inputs/package.sha256")" = a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439
+# A self-consistent directory alone does not establish which M9 outputs were used.
+cmp bootstrap/m9-inputs.sha256 "$inputs/SHA256SUMS" || {
+    echo "input manifest differs from bootstrap/m9-inputs.sha256" >&2
+    exit 2
+}
 (cd "$inputs" && sha256sum -c SHA256SUMS)
 sha256sum -c "$inputs/sources.sha256"
 host=tools/bootstrap

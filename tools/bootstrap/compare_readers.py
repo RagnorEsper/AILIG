@@ -10,13 +10,21 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def component_sources():
+    # Includes generated plan partitions as well as the original six modules.
+    paths = sorted((ROOT / "bootstrap").glob("*.ailig"))
+    if not paths:
+        raise FileNotFoundError("no bootstrap sources found")
+    return paths
+
+
 def compare(readers, mode, data, case, valid=True, added_sha_exports=False, added_permute=False, reject=False):
     results = []
     for reader in readers:
         # Large bootstrap modules can exceed 15 s under concurrent clean rebuilds.
         # Still fail on timeout; keep the tighter limit for small negative cases.
         run = subprocess.run([reader, mode], input=data, capture_output=True,
-                             timeout=120 if len(data)>65536 else 15)
+                             timeout=1800 if len(data)>65536 else 15)
         if run.returncode < 0 or (valid and run.returncode != 0) or (reject and run.returncode != 1):
             raise SystemExit(f"{reader} {case} {mode} exited {run.returncode}: {run.stderr[:200]!r}")
         results.append((run.stdout, run.stderr, run.returncode))
@@ -187,9 +195,9 @@ def main():
         fixtures = [p for p in fixtures if p.stem != "cell_mark"]
     if args.legacy_bytes or args.legacy_storage or args.legacy_add or args.legacy_copy or args.legacy_replace or args.legacy_call or args.legacy_return:
         fixtures = [p for p in fixtures if p.stem not in {"word_read", "word_read8", "span_read", "span_write"}]
-    components = ("lexeme", "declaration", "module", "value", "graph", "flow")
-    sources = fixtures + [ROOT / f"bootstrap/{name}.ailig" for name in components]
+    sources = fixtures + component_sources()
     for path in sources:
+        print(f"Checking {path.name}", flush=True)
         data = path.read_bytes()
         compare(readers, "--validate", data, path)
         cir = compare(readers, "--cir", data, path)

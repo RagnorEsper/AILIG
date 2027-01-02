@@ -1,8 +1,10 @@
 """Compare verified M9 and five native readers on memory ABI requirements.
 
 Run with -I -S, the M9 package and a completed from_m9.sh directory.
+With --stage1-only, probe the first reader without claiming clean-chain coverage.
 Exit 1 for a missing capability, 2 for a broken control or infrastructure.
 """
+import argparse
 import hashlib
 from pathlib import Path
 import subprocess
@@ -13,7 +15,7 @@ import zipfile
 DIGEST = "a05e6f03120328b1a7595fcf3bff577662966e3a4b8a4b5e8173137072c0b439"
 
 
-def audit(package, build, tmp, readers_only=False):
+def audit(package, build, tmp, readers_only=False, stage1_only=False):
     if hashlib.sha256(package.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("unexpected M9 Linux package")
     with zipfile.ZipFile(package) as z:
@@ -25,13 +27,18 @@ def audit(package, build, tmp, readers_only=False):
     readers = [build / "stage1/reader"] + [
         build / "build" / run / stage / "reader"
         for run in ("run1", "run2") for stage in ("stage2", "stage3")]
+    if stage1_only:
+        readers = readers[:1]
+        print("Stage 1 only. Reproduction not checked.")
     fixtures = Path(__file__).resolve().parent / "fixtures"
+    storage = sorted((fixtures.parents[2] / "bootstrap/storage").glob("*.ailig"))
+    if not storage:
+        raise ValueError("missing storage sources")
     control = tmp / "examples/m4_stack_u64.ailig"
     native_missing = m9_missing = False
     for src in [control, *(fixtures / (name + ".ailig") for name in
                             ("borrowed_cell", "indexed_buffer", "local_buffer")),
-                *(fixtures.parents[2] / "bootstrap/storage" / (name + ".ailig") for name in
-                  ("cell8_read", "cell8_write", "cell32_read", "cell32_write", "cell_add", "cell_copy", "cell_replace", "cell_start", "cell_mark", "word_read", "word_read8", "span_read", "span_write"))]:
+                *storage]:
         source = src.read_bytes()
         raw = canonical_bytes(g_memory_0_4.compile(source.decode("utf-8")))
         print(src.stem, "M9 CIR", hashlib.sha256(raw).hexdigest())
@@ -48,6 +55,7 @@ def audit(package, build, tmp, readers_only=False):
         else:
             subprocess.run(["as", "--64", "-o", tmp / "probe.o", "-"], input=asm, check=True)
             print("M9 assembled", len(asm))
+        expected_asm = asm
         for mode, data in (("--validate", source), ("--cir", source), ("--check-cir", raw),
                            ("--asm", source), ("--asm-cir", raw)):
             accepted = 0
@@ -58,8 +66,9 @@ def audit(package, build, tmp, readers_only=False):
                     continue
                 run.check_returncode()
                 if mode.startswith("--asm"):
-                    if not run.stdout or (asm is not None and run.stdout != asm):
+                    if not run.stdout or (expected_asm is not None and run.stdout != expected_asm):
                         raise ValueError(f"{reader} {mode}: incorrect assembly")
+                    expected_asm = run.stdout
                     subprocess.run(["as", "--64", "-o", tmp / "native.o", "-"],
                                    input=run.stdout, check=True)
                 elif run.stdout != (raw if mode == "--cir" else b"ok\n"):
@@ -72,13 +81,18 @@ def audit(package, build, tmp, readers_only=False):
 
 
 if __name__ == "__main__":
-    readers_only = sys.argv[3:] == ["--readers-only"]
-    if not sys.flags.isolated or not sys.flags.no_site or (len(sys.argv) != 3 and not readers_only):
-        print("use python -I -S tools/bootstrap/audit_buffers.py PACKAGE.zip BUILD [--readers-only]", file=sys.stderr)
-        sys.exit(2)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path)
+    parser.add_argument("build", type=Path)
+    parser.add_argument("--readers-only", action="store_true")
+    parser.add_argument("--stage1-only", action="store_true")
+    args = parser.parse_args()
+    if not sys.flags.isolated or not sys.flags.no_site:
+        parser.error("use python -I -S")
     try:
         with tempfile.TemporaryDirectory() as directory:
-            sys.exit(audit(Path(sys.argv[1]), Path(sys.argv[2]).resolve(), Path(directory), readers_only))
+            sys.exit(audit(args.package, args.build.resolve(), Path(directory),
+                           args.readers_only, args.stage1_only))
     except Exception as exc:
         print("audit failed:", exc, file=sys.stderr)
         sys.exit(2)

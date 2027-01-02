@@ -51,7 +51,7 @@ def assembly(name, linked):
     return "\n".join(lines) + "\n"
 
 
-def build(directory, reader=None):
+def build(directory, reader=None, *, keep_assembly=False):
     if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise RuntimeError("bootstrap requires Linux x86-64")
     inputs = {}
@@ -98,9 +98,12 @@ def build(directory, reader=None):
         cir[name] = hashlib.sha256(encoded).hexdigest()
         asm[name] = hashlib.sha256(code).hexdigest()
         parts.append(code.replace(b"ailig_entry", f"ailig_{name}".encode()))
+    code = b"".join(parts)
+    if keep_assembly:
+        (directory / "bootstrap.s").write_bytes(code)
     lib = directory / "bootstrap.so"
     subprocess.run(["as", "--64", "-o", directory / "bootstrap.o", "-"],
-                   input=b"".join(parts), check=True)
+                   input=code, check=True)
     subprocess.run(["ld", "-shared", "--build-id=none", "-z", "noexecstack", "-z", "defs",
                     "-o", lib, directory / "bootstrap.o"], check=True)
     runtime = directory / "scopes.so"

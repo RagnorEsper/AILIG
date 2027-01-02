@@ -1,5 +1,5 @@
 #!/bin/sh
-# Append the thirteen memory functions in fixed order after the six pure components.
+# Append the seventeen memory functions in fixed order after the eleven pure components.
 set -eu
 reader=$1
 dir=$2

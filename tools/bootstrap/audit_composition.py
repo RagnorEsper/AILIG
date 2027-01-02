@@ -161,6 +161,22 @@ def check(reader, supported_only=False):
     fixtures = [*sorted((ROOT / "tools/bootstrap/fixtures/gaps").glob("*.ailig")),
                 ROOT / "bootstrap/storage/cell_copy.ailig", ROOT / "bootstrap/storage/cell_replace.ailig", ROOT / "bootstrap/storage/cell_start.ailig", ROOT / "bootstrap/storage/cell_mark.ailig"]
     for source in fixtures:
+        # Cycles are deliberately invalid under the frozen memory schema.
+        if source.stem == "borrowed_cycle":
+            data = source.read_bytes()
+            try:
+                g_memory_0_4.compile(data.decode())
+            except ValidationError as exc:
+                if "block graph must be acyclic" not in str(exc):
+                    raise
+            else:
+                raise AssertionError("cyclic fixture accepted by reference")
+            for mode in ("--validate", "--cir", "--asm"):
+                rejected = run(reader, mode, data)
+                if rejected.returncode != 1 or (mode != "--validate" and rejected.stdout):
+                    raise AssertionError(f"cyclic fixture not rejected cleanly: {mode}")
+            print("PASS: borrowed_cycle rejected by reference and three source modes")
+            continue
         if supported_only and source.stem not in supported:
             continue
         data = source.read_bytes()

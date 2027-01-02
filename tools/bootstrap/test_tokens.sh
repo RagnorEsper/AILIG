@@ -5,7 +5,7 @@ obj=$1
 reference=$2
 out=$3
 mkdir "$out"
-cc -DTOKEN_ONLY -c tools/bootstrap/linux_host.S -o "$out/entry.o"
+as --64 --defsym .Ltokens=1 --defsym .Lstandalone=1 tools/bootstrap/linux_runtime.inc -o "$out/entry.o"
 ld -static -z noexecstack -o "$out/tokens" "$out/entry.o" "$obj"
 nm -u "$out/tokens" > "$out/imports"
 test ! -s "$out/imports"

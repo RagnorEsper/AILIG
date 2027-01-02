@@ -1,6 +1,7 @@
 """Run the same functional cases against native recognizers."""
 from pathlib import Path
 import platform
+import shutil
 import signal
 import subprocess
 import sys
@@ -10,14 +11,58 @@ from unittest.mock import patch
 
 from ailig import g_memory_0_4
 from ailig.backends.x86_64_scalar_0_1 import _assembly, canonical_bytes
-from tools.bootstrap import native, test_body, test_flow, test_graph, test_module, test_scan, test_signature
+from tools.bootstrap import native
 from tools.bootstrap.lower import compile_tokens
 from tools.bootstrap.replay import replay
+
+
+def check_direct_link(test, root):
+    # Start only from the emitted assembly and its matching object. Make
+    # accidental cc/cpp, Python or Rust dependencies visible even on CI.
+    stage = root / "direct stage"
+    stage.mkdir()
+    for suffix in ("s", "o"):
+        shutil.copyfile(root / f"bootstrap.{suffix}", stage / f"bootstrap.{suffix}")
+    tools = root / "bin"
+    tools.mkdir()
+    for tool in ("as", "ld", "mkdir", "dirname", "cat", "cmp", "nm", "grep"):
+        (tools / tool).symlink_to(shutil.which(tool))
+
+    def audit(obj, out):
+        return subprocess.run(["/bin/sh", "tools/bootstrap/audit_host.sh", obj, out],
+                              cwd=native.ROOT, env={"PATH": str(tools)}, timeout=90,
+                              capture_output=True, text=True)
+
+    obj = stage / "bootstrap.o"
+    report = root / "direct audit"
+    result = audit(obj, report)
+    test.assertIn(result.returncode, (0, 1), result.stderr)
+    imports = {line.split()[-1] for line in (report / "imports").read_text().splitlines()}
+    # New imports are regressions. Passing this baseline with remaining
+    # imports must never certify independence.
+    test.assertLessEqual(imports, {"layout_validate_tokens", "layout_process_cir",
+                                   "layout_freestanding_source"})
+    test.assertEqual(result.returncode, int(bool(imports)), result.stderr)
+    print("Direct link, remaining imports:", sorted(imports), flush=True)
+    extra = root / "extra.o"
+    mixed = stage / "mixed.o"
+    subprocess.run(["cc", "-c", "-x", "c", "-", "-o", extra], check=True,
+                   input=b"int extra_host_code(void) { return 1; }")
+    subprocess.run(["ld", "-r", "-o", mixed, obj, extra], check=True)
+    contaminated = audit(mixed, root / "mixed audit")
+    test.assertEqual(contaminated.returncode, 2)
+    test.assertIn("object differs from stage assembly", contaminated.stderr)
 
 
 class NativeTests(unittest.TestCase):
     @unittest.skipUnless(platform.system() == "Linux", "uses GNU cp and sha256sum")
     def test_bootstrap_source_snapshot(self):
+        from tools.bootstrap.compare_readers import component_sources
+        from tools.bootstrap.prepare_m9 import DIGEST, EXPORTS
+        self.assertEqual({path.stem for path in component_sources()}, set(native.COMPONENTS))
+        self.assertEqual(set(EXPORTS), set(native.COMPONENTS))
+        subprocess.run([sys.executable, "tools/bootstrap/generate_index_plans.py", "--check"],
+                       cwd=native.ROOT, check=True, timeout=60)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             first=root/"first"
@@ -25,6 +70,23 @@ class NativeTests(unittest.TestCase):
             script="tools/bootstrap/snapshot_sources.sh"
             subprocess.run(["sh",script,first],cwd=native.ROOT,check=True)
             subprocess.run(["sh",script,second],cwd=first,check=True)
+            direct = root / "direct"
+            subprocess.run(["sh", script, direct, "--no-c"], cwd=first, check=True)
+            paths = {p.name for p in (direct / "tools/bootstrap").iterdir()}
+            self.assertEqual(paths, {"linux_runtime.inc", "graph_dispatch.S", "audit_host.sh",
+                                     "compile_storage.sh", "snapshot_sources.sh", "rebuild.sh"})
+            # A self-consistent input directory cannot replace the pinned manifest.
+            wrong = root / "wrong"
+            wrong.mkdir()
+            hashes = (first / "bootstrap/m9-inputs.sha256").read_text().splitlines()
+            (wrong / "package.sha256").write_text(DIGEST + "\n")
+            (wrong / "SHA256SUMS").write_text(next(h for h in hashes if h.endswith("  package.sha256"))+"\n")
+            subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=wrong, check=True)
+            reject = subprocess.run(["sh", "tools/bootstrap/from_m9.sh", wrong, root / "reject"],
+                                    cwd=first, capture_output=True, timeout=15)
+            self.assertEqual(reject.returncode, 2)
+            self.assertIn(b"m9-inputs.sha256", reject.stdout + reject.stderr)
+            self.assertFalse((root / "reject/tmp").exists())
             component=Path("bootstrap/layoutplans.ailig")
             expected=(second/component).read_bytes()
             self.assertEqual(expected,(native.ROOT/component).read_bytes())
@@ -115,7 +177,8 @@ end
         from tools.bootstrap.storage import link
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            native.build(root)
+            native.build(root, keep_assembly=True)
+            check_direct_link(self, root)
             link(root,root/"reader")
             check(root/"reader",root/"bootstrap.o")
 
@@ -154,9 +217,10 @@ class CleanChainTests(unittest.TestCase):
             prepare(fixtures)
             out = root / "clean builds"
             command = ["sh", "tools/bootstrap/rebuild.sh", seed, out]
-            # The complete two-chain gate includes plan-based JSON parsing
-            # of each bootstrap component. Keep a finite functional deadline.
-            subprocess.run(command, cwd=native.ROOT, check=True, timeout=4*60*60)
+            # A Python timeout kills just the shell. GNU timeout also signals
+            # the two chains and their compilation groups on deadline.
+            subprocess.run(["timeout", "--kill-after=30s", "4h", *command],
+                           cwd=native.ROOT, check=True)
             subprocess.run(["sh", "tools/bootstrap/test_tokens.sh",
                             out / "run1/stage2/bootstrap.o", seed, root / "raw"],
                            cwd=native.ROOT, check=True, timeout=30)
@@ -194,6 +258,7 @@ class CleanChainTests(unittest.TestCase):
 
 class RecognizerTests(unittest.TestCase):
     def test_native_cases(self):
+        from tools.bootstrap import test_body, test_flow, test_graph, test_module, test_scan, test_signature
         with tempfile.TemporaryDirectory() as directory:
             lib, _ = native.build(Path(directory))
             module = native.recognizer(lib)

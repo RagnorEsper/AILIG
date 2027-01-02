@@ -407,7 +407,7 @@ dos testes dos dois runtimes. A CI executa a reprodução comum.
 **Limite do M10.** O perfil pure 0.3 rejeita ciclos no fluxo e nas chamadas.
 As interfaces dos seis reconhecedores recebem apenas escalares e não oferecem ao compilador
 um fluxo de arquivos nem armazenamento redimensionável. A leitura e o armazenamento de tokens já têm suporte nativo. A busca de símbolos e a pilha de travessia também têm suporte nativo.
-O bootstrap atual cobre seis reconhecedores e usa um controlador C.
+O bootstrap atual inclui seis reconhecedores, cinco partições de planos e 17 auxiliares de armazenamento. Ainda usa um controlador C.
 Ainda é preciso ampliar a cobertura da linguagem e dos diagnósticos,
 portar o controlador para AILIG e verificar o compilador completo.
 
@@ -422,7 +422,7 @@ sh tools/bootstrap/rebuild.sh ./stage1 ./build-m10
 ```
 
 O [script](../tools/bootstrap/rebuild.sh) inicia duas séries em diretórios
-separados. Em cada série, o estágio 1 gera CIR e assembly dos seis fontes.
+separados. Em cada série, o estágio 1 gera CIR e assembly dos onze componentes.
 O montador cria o objeto e o GCC compila e liga o controlador C. O estágio 2
 repete o processo para gerar o estágio 3. Cada leitor aceita os seis módulos,
 rejeita uma chamada recursiva e, após a reconstrução, verifica a CIR e compara
@@ -446,7 +446,7 @@ sh tools/bootstrap/from_m9.sh m9inputs ./build-m10
 sh tools/bootstrap/test_amd64.sh ./build-m10/stage1/reader probes ./exec-amd64
 ```
 
-Com entradas confiáveis, a VM monta os seis componentes escalares. O [leitor temporário](#tabela-de-tipos-em-ailig) acrescenta duas funções de memória antes da ligação do estágio 1.
+Com entradas confiáveis, a VM monta os onze componentes escalares. O [leitor temporário](#tabela-de-tipos-em-ailig) acrescenta 17 funções de memória antes da ligação do estágio 1.
 As duas séries comparam CIR, assembly, objeto e executáveis dos estágios
 1 a 3. A igualdade vale para o subconjunto de bootstrap com a mesma
 cadeia GNU. O evento 37 de declaration verifica operações de bool, u32 e
@@ -455,7 +455,14 @@ o quadro de pilha e a localização dos argumentos System V.
 
 ### Host Linux e autonomia
 
-O [host Linux](../tools/bootstrap/linux_host.S) entra por _start e chama main
+A [auditoria de dependências](../project_memory/AUDITORIA_HOST_2027_01_02.md)
+distingue a ligação hospedada da ligação direta. Para a segunda, conservar
+bootstrap.s ao lado de bootstrap.o. O teste remonta o objeto e usa as e ld
+diretamente. O modo `rebuild.sh STAGE1 NOVO_DIRETORIO --no-c` exige
+essa ligação após a semente em ambas as cadeias. Ainda falha nos três
+símbolos do host. O caminho hospedado permanece disponível sem a opção.
+
+O [runtime Linux](../tools/bootstrap/linux_runtime.inc) entra por _start e chama main
 sem CRT no executável completo. Usa open, read, close, write, mmap e munmap.
 Ações 7, 15, 23 e 31 de module reconhecem comandos e calculam capacidades.
 A entrada aceita 1 MiB de fonte ou 64 MiB de CIR e lê um byte extra para
@@ -904,8 +911,9 @@ sh tools/bootstrap/audit_host.sh ./build-m10/stage1/bootstrap.o ./audit-host
 ```
 
 A primeira auditoria verifica o pacote antes de importá-lo, compila os
-quatro exemplos em CIR, tenta emitir e montar assembly e consulta os cinco
-leitores em quatro modos. O código 0 significa suporte nas rotas testadas,
+quatro exemplos e todos os auxiliares de armazenamento em CIR, tenta emitir
+e montar assembly e consulta os cinco leitores em cinco modos. A opção
+`--stage1-only` limita a prova ao estágio 1. O código 0 significa suporte nas rotas testadas,
 1 indica capacidade ausente e 2 indica falha de infraestrutura ou do
 controle. Nenhum código gerado por esses exemplos é executado.
 Veja [o registro da execução](native-buffer-audit.txt).
