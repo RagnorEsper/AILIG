@@ -43,12 +43,11 @@ static uint64_t output_publication(struct layout_output *out,const struct json_b
     if (buf) flags|=(4u*!!buf->data)|(8u*!!buf->borrowed)|
         (16u*(out->data==buf->data))|(32u*!!buf->heap_output);
     const struct ailig_word_region_v1 grants[]={{&out->length,2,8,mode!=0},
-        {buf?buf->data:NULL,buf && buf->data?buf->cap:0,1,0},{NULL,0,8,1}};
+        {buf?buf->data:NULL,buf && buf->data?buf->cap:0,1,0}};
     const struct ailig_word_plan_v1 plan={.initial={mode,flags,(uint64_t)(int64_t)status,
-        buf?buf->len:0,buf?buf->cap:0},.regions=grants,.region_count=3,
+        buf?buf->len:0,buf?buf->cap:0},.regions=grants,.region_count=2,
         .fuel=80,.program_action=243,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return got.status?0:got.value;
 }
 #endif
@@ -93,10 +92,6 @@ static int output_finish(struct layout_output *out, struct json_buf *buf, int st
 }
 
 #ifdef AILIG_NATIVE_TEMP
-static uint64_t output_edit_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==23 || action==215) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 #ifndef AILIG_STANDALONE
 static void *output_heap_resize(void *data,size_t old,size_t requested) {
     (void)old;
@@ -112,18 +107,19 @@ static int native_output_edit(struct json_buf *b,size_t pos,const char *data,siz
     if (b->error) return 0;
     if (b->len>CIR_LIMIT || more>CIR_LIMIT || b->cap>CIR_LIMIT+1u) {b->error=-2;return 0;}
     struct ailig_region_v1 owner={0};
-    struct ailig_word_region_v1 regions[]={{data,edit?more:0,1,0},{NULL,0,1,1},{NULL,0,1,1}};
-    unsigned slot=1;
-    if (b->borrowed) {regions[1]=(struct ailig_word_region_v1){b->data,b->cap,1,1};slot=2;}
+    struct ailig_word_region_v1 regions[]={{data,edit?more:0,1,0},{NULL,0,1,1}};
+    if (b->borrowed) regions[1]=(struct ailig_word_region_v1){b->data,b->cap,1,1};
     else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
     ailig_resize_grant_v1 provider=ailig_temp_resize;
 #ifndef AILIG_STANDALONE
     if (b->heap_output) provider=output_heap_resize;
 #endif
     const struct ailig_word_plan_v1 plan={.initial={b->len,pos,more,edit,!b->borrowed},
-        .regions=regions,.region_count=slot+1,.fuel=128+(edit?b->len+more:0),
-        .program_action=135,.step=output_edit_step};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1u<<slot,provider,&owner,slot);
+        .regions=regions,.region_count=2,.fuel=128+(edit?b->len+more:0),
+        .program_action=135,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=b->borrowed
+        ? ailig_word_machine_fixed(&plan)
+        : ailig_word_machine_v5(&plan,2,provider,&owner,1);
     if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
     if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return 0;}
     *next=(size_t)got.value-1;
@@ -143,19 +139,20 @@ static void emit_input(struct json_buf *b,const char *fmt,struct format_input in
     struct ailig_region_v1 owner={0};
     struct ailig_word_region_v1 regions[]={{schedule.words,schedule.used,8,0},
         {fmt,strlen(fmt),1,0},{bound.bytes,bound.size,1,0},{bound.spans,bound.count*2,8,0},
-        {NULL,0,1,1},{NULL,0,1,1}};
-    unsigned slot=4;
-    if (b->borrowed) {regions[4]=(struct ailig_word_region_v1){b->data,b->cap,1,1};slot=5;}
+        {NULL,0,1,1}};
+    if (b->borrowed) regions[4]=(struct ailig_word_region_v1){b->data,b->cap,1,1};
     else owner=(struct ailig_region_v1){b->data,b->cap,b->generation,0};
     ailig_resize_grant_v1 provider=ailig_temp_resize;
 #ifndef AILIG_STANDALONE
     if (b->heap_output) provider=output_heap_resize;
 #endif
     const struct ailig_word_plan_v1 plan={.initial={b->len,!b->borrowed},
-        .regions=regions,.region_count=slot+1,
+        .regions=regions,.region_count=5,
         .fuel=256+96*(uint64_t)schedule.used+bound.size+strlen(fmt),
-        .program_action=154,.step=format_step};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1u<<slot,provider,&owner,slot);
+        .program_action=154,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=b->borrowed
+        ? ailig_word_machine_fixed(&plan)
+        : ailig_word_machine_v5(&plan,16,provider,&owner,4);
     if (!b->borrowed) {b->data=owner.base;b->cap=owner.bytes;b->generation=owner.generation;}
     release_format(&bound);
     if (got.status || !got.value || got.value>CIR_LIMIT+1u) {b->error=-2;return;}
@@ -921,12 +918,11 @@ static int safe_text(tok t) {
 static int native_emission_preflight(const struct layout *l,tok module,unsigned *mask) {
     const struct ailig_word_region_v1 grants[]={
         {l->native_records,16*l->native_count,1,0},{l->native_source,l->native_size,1,0},
-        {module->text,token_length(module),1,0},{NULL,0,8,1}};
+        {module->text,token_length(module),1,0}};
     const struct ailig_word_plan_v1 p={.initial={l->native_count},.regions=grants,
-        .region_count=4,.fuel=128+64*l->native_count+16*l->native_size,
-        .program_action=65,.step=token_plan_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&p,8,ailig_temp_resize,&unused,3);
+        .region_count=3,.fuel=128+64*l->native_count+16*l->native_size,
+        .program_action=65,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&p);
     if (r.status || !r.value || r.value>8) return -1;
     *mask=(unsigned)r.value-1;
     return 0;

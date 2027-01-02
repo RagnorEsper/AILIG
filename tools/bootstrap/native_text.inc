@@ -47,25 +47,12 @@ static void cir_sort(void *items,size_t count,size_t width,cir_compare compare) 
 
 /* The C adapter is limited to binding explicit argument descriptors. Parsing,
    bank expansion, number grouping and clipping are word-machine plans. */
-static uint64_t format_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    switch (action) {
-    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153: case 154: case 155:
-        return ailig_graph_main(action,a,b,c);
-    case 23: case 215: case 335: case 343: case 367: case 527:
-        return ailig_module_main(action,a,b);
-    case 147:
-        if (a==471 || a==511 || a==727 || a==791) return ailig_module_main(a,b,c);
-        return 0;
-    default: return UINT64_MAX;
-    }
-}
 
 static const char *native_text_bank(unsigned bank,unsigned id,char *dst,size_t cap) {
-    const struct ailig_word_region_v1 grants[]={{dst,cap,1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={bank,id},.regions=grants,.region_count=2,
-        .fuel=64+16*(uint64_t)cap,.program_action=146,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+    const struct ailig_word_region_v1 grants[]={{dst,cap,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={bank,id},.regions=grants,.region_count=1,
+        .fuel=64+16*(uint64_t)cap,.program_action=146,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value && got.value<=cap ? dst : NULL;
 }
 
@@ -78,22 +65,20 @@ static int prepare_format(const char *fmt,struct format_schedule *schedule) {
     size_t n=strlen(fmt);
     if (n>NATIVE_FORMAT_MAX) return 0;
     const struct ailig_word_region_v1 grants[]={{fmt,n,1,0},
-        {schedule->words,sizeof schedule->words/sizeof *schedule->words,8,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
-        .fuel=64+64*(uint64_t)n,.program_action=145,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        {schedule->words,sizeof schedule->words/sizeof *schedule->words,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=2,
+        .fuel=64+64*(uint64_t)n,.program_action=145,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value>grants[1].count+1 || (got.value-1)%3) return 0;
     schedule->used=(size_t)got.value-1;
     return 1;
 }
 
 static size_t number_text(char bytes[24],uint64_t number,unsigned base,unsigned width) {
-    const struct ailig_word_region_v1 grants[]={{bytes,24,1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={number,base,width},.regions=grants,.region_count=2,
-        .fuel=512,.program_action=148,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+    const struct ailig_word_region_v1 grants[]={{bytes,24,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={number,base,width},.regions=grants,.region_count=1,
+        .fuel=512,.program_action=148,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value && got.value<=25 ? (size_t)got.value-1 : 0;
 }
 
@@ -175,11 +160,10 @@ static int bind_format(const struct format_schedule *schedule,struct format_inpu
     if (input.count>NATIVE_FORMAT_MAX || (input.count && !input.args)) return 0;
     for (size_t i=0;i<input.count;i++) tags[i]=input.args[i].kind;
     const struct ailig_word_region_v1 typed_grants[]={{schedule->words,schedule->used,8,0},
-        {tags,input.count,8,0},{requests,3*NATIVE_ARGUMENT_MAX,8,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 typed_plan={.regions=typed_grants,.region_count=4,
-        .fuel=64+32*(uint64_t)schedule->used,.program_action=155,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&typed_plan,8,ailig_temp_resize,&unused,3);
+        {tags,input.count,8,0},{requests,3*NATIVE_ARGUMENT_MAX,8,1}};
+    const struct ailig_word_plan_v1 typed_plan={.regions=typed_grants,.region_count=3,
+        .fuel=64+32*(uint64_t)schedule->used,.program_action=155,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&typed_plan);
     if (got.status || !got.value || got.value>3*NATIVE_ARGUMENT_MAX+1 || (got.value-1)%3) return 0;
     size_t count=(size_t)(got.value-1)/3;
     for (size_t i=0;i<count;i++) {
@@ -206,10 +190,10 @@ static int bind_format(const struct format_schedule *schedule,struct format_inpu
         } else return 0;
     }
     const struct ailig_word_region_v1 grants[]={{lengths,count,8,0},
-        {bound->spans,count*2,8,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
-        .fuel=64+32*(uint64_t)count,.program_action=152,.step=format_step};
-    got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        {bound->spans,count*2,8,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=2,
+        .fuel=64+32*(uint64_t)count,.program_action=152,.step=ailig_graph_main};
+    got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value>134217729) return 0;
     bound->count=count;bound->size=(size_t)got.value-1;
     bound->bytes=bound->size<=sizeof bound->inline_bytes ? bound->inline_bytes :
@@ -229,11 +213,10 @@ static int render_bound(char *dst,size_t cap,const char *fmt,
                         const struct format_schedule *schedule,const struct format_arguments *bound) {
     const struct ailig_word_region_v1 grants[]={{schedule->words,schedule->used,8,0},
         {fmt,strlen(fmt),1,0},{bound->bytes,bound->size,1,0},{bound->spans,bound->count*2,8,0},
-        {dst,cap,1,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
-        .fuel=128+48*(uint64_t)schedule->used+(uint64_t)cap,.program_action=153,.step=format_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,32,ailig_temp_resize,&unused,5);
+        {dst,cap,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
+        .fuel=128+48*(uint64_t)schedule->used+(uint64_t)cap,.program_action=153,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value>INT32_MAX+UINT64_C(1)) return -1;
     return (int)(got.value-1);
 }
@@ -257,26 +240,16 @@ extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
 extern uint64_t ailig_declaration_body(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t);
 extern void *ailig_temp_resize(void *,size_t,size_t);
 
-static uint64_t source_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    switch(action) {
-    case 94: case 95: case 96: case 99: case 100: case 111: case 124: case 125: case 126: case 131: case 264: return ailig_graph_main(action,a,b,c);
-    case 319: case 351: case 375: case 383: return ailig_module_main(action,a,b);
-    case 97: return ailig_declaration_body(47,3,a,b,0); /* T_U64 */
-    case 98: return ailig_declaration_body(49,a,b,0,0);
-    default: return UINT64_MAX;
-    }
-}
 
 /* Return completed assignments, including a valid partial prefix. C
    applies only the granted offset/length pairs to the varargs destinations. */
 /* Input spans are computed by action 94. V4 copies and terminates each
    field under a separate exact writable byte grant. */
 static int source_copy_field(const char *s,size_t n,size_t at,size_t len,char *out) {
-    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{out,len+1,1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={at,len},.regions=regions,.region_count=3,
+    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{out,len+1,1,1}};
+    const struct ailig_word_plan_v1 plan={.initial={at,len},.regions=regions,.region_count=2,
         .fuel=32*(len+1),.program_action=122,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value==1;
 }
 static __attribute__((unused)) int scan_fields(const char *s,const char *fmt,...) {
@@ -284,14 +257,12 @@ static __attribute__((unused)) int scan_fields(const char *s,const char *fmt,...
     if (n>UINT32_MAX-1 || f>UINT32_MAX-1) return 0;
     uint32_t spans[32];
     const struct ailig_word_region_v1 regions[]={
-        {s,n+1,1,0},{fmt,f+1,1,0},{spans,32,4,1},{NULL,0,4,1}
-    };
+        {s,n+1,1,0},{fmt,f+1,1,0},{spans,32,4,1}};
     const struct ailig_word_plan_v1 plan={
-        .regions=regions,.region_count=4,.fuel=32*(n+f+2)+256,
-        .program_action=94,.step=source_step
+        .regions=regions,.region_count=3,.fuel=32*(n+f+2)+256,
+        .program_action=94,.step=ailig_graph_main
     };
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     if (r.status || !r.value || r.value>17) return 0;
     unsigned assigned=(unsigned)r.value-1;
     va_list args;
@@ -309,13 +280,12 @@ static __attribute__((unused)) int scan_fields(const char *s,const char *fmt,...
 /* Exact, explicitly bounded search/count; no terminator is needed. */
 static uint64_t source_match(const char *s,size_t n,const char *key,size_t k,unsigned count) {
     if (n>134217728 || k>134217728) return 0;
-    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{key,k,1,0},{NULL,0,4,1}};
+    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{key,k,1,0}};
     const struct ailig_word_plan_v1 plan={
-        .initial={count},.regions=regions,.region_count=3,
-        .fuel=32*(n+1)*(1+(k+7)/8)+256,.program_action=95,.step=source_step
+        .initial={count},.regions=regions,.region_count=2,
+        .fuel=32*(n+1)*(1+(k+7)/8)+256,.program_action=95,.step=ailig_graph_main
     };
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     return r.status ? 0 : r.value;
 }
 
@@ -331,14 +301,12 @@ static __attribute__((unused)) char *source_char(const char *s,int c) {
 static __attribute__((unused)) size_t source_numbers(const char *s,unsigned count,uint64_t *values) {
     size_t n=strlen(s);
     const struct ailig_word_region_v1 regions[]={
-        {s,n+1,1,0},{values,count ? count : 1,8,1},{NULL,0,4,1}
-    };
+        {s,n+1,1,0},{values,count ? count : 1,8,1}};
     const struct ailig_word_plan_v1 plan={
-        .initial={count},.regions=regions,.region_count=3,
-        .fuel=32*(n+1)+256,.program_action=96,.step=source_step
+        .initial={count},.regions=regions,.region_count=2,
+        .fuel=32*(n+1)+256,.program_action=96,.step=ailig_graph_main
     };
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     return r.status || r.value>n+1 ? 0 : (size_t)r.value;
 }
 
@@ -346,11 +314,10 @@ static __attribute__((unused)) size_t source_numbers(const char *s,unsigned coun
 struct source_row { uint32_t start,length,kind; };
 _Static_assert(sizeof(struct source_row)==12,"source row grant");
 static int source_delimiters(char *s,size_t n,const struct source_row *rows,unsigned count,int restore) {
-    const struct ailig_word_region_v1 regions[]={{s,n,1,1},{rows,3*(size_t)count,4,0},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={count,n,restore},.regions=regions,.region_count=3,
+    const struct ailig_word_region_v1 regions[]={{s,n,1,1},{rows,3*(size_t)count,4,0}};
+    const struct ailig_word_plan_v1 plan={.initial={count,n,restore},.regions=regions,.region_count=2,
         .fuel=32*(n+1),.program_action=123,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value==1;
 }
 static int source_rows(const char *s,size_t n,size_t rows,struct ailig_region_v1 *owner) {
@@ -358,7 +325,7 @@ static int source_rows(const char *s,size_t n,size_t rows,struct ailig_region_v1
     const struct ailig_word_region_v1 regions[]={{s,n,1,0},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={
         .initial={rows},.regions=regions,.region_count=2,
-        .fuel=32*(n+1)+128*rows+256,.program_action=99,.step=source_step
+        .fuel=32*(n+1)+128*rows+256,.program_action=99,.step=ailig_graph_main
     };
     struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,owner,1);
     if (r.status==3) return -2;

@@ -150,6 +150,22 @@ fn radix(b:u64,p:u64) -> u64
     let error:u64 = 255
     return error
 end
+export fn rules(action:u64,first:u64,second:u64,third:u64) -> u64
+  block entry(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2300
+    let match:bool = u64.eq action id
+    branch match then use2300(first,second,third) else invalid()
+  block use2300(first:u64,second:u64,third:u64)
+    let mask:u64 = 15
+    let bits:u32 = 4
+    let capacity:u64 = u64.shr second bits
+    let kind:u64 = u64.and second mask
+    let result:u64 = call main first capacity kind third
+    return result
+  block invalid()
+    let result:u64 = 18446744073709551615
+    return result
+end
 fn sextet(b:u64) -> u64
   block entry(b:u64)
     let start:u64 = 65

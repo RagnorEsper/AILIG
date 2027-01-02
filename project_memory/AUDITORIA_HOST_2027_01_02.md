@@ -1,8 +1,56 @@
 # Auditoria do bootstrap em Linux x86-64
 
+## Atualização após o PR #74
+
+O novo candidato elimina os 20 callbacks de regra escritos em C e a função `sha_no_resize`. Os três símbolos de entrada continuam necessários. A prova direta em Linux x86-64 terminou com código 1 e quatro referências indefinidas. A chamada de CIR aparece duas vezes.
+
+| Medida com GCC 14.2 e GNU ld 2.44 | Base c623b11 | Candidato |
+| --- | ---: | ---: |
+| Funções C distintas alcançáveis | 313 | 291 |
+| Compartilhadas pelas três entradas | 150 | 134 |
+| `layout_freestanding_source` | 151 | 135 |
+| `layout_process_cir` | 256 | 234 |
+| `layout_validate_tokens` | 312 | 290 |
+| Callbacks C em `.step` | 20 | 0 |
+
+A redução de 22 funções inclui os 20 seletores, `body_reference` e `sha_no_resize`. O compilador pode mudar a contagem. Os 123 inicializadores ativos de `.step` referenciam `ailig_graph_main`. A entrada estática em assembly seleciona o símbolo. As decisões, a validação dos campos, o tratamento de referência ausente e a ordem dos argumentos ficam em AILIG.
+
+### Regras e regiões
+
+O montador resolve `RULE` e os 16 bits inferiores de `PAIR_PREFIX` por plano. As regiões nos bits superiores ficam intactas. Os identificadores locais 38, 45, 48, 111 e 900 têm usos distintos. Os planos gerados usam [selector_registry.py](../tools/bootstrap/selector_registry.py). O plano 23 fica em [graph.ailig](../bootstrap/graph.ailig) e usa 1623 e 1631 para as ações 599 e 607. A comparação local entre o objeto anterior e o novo percorreu 25.382 palavras de 179 seletores gerados e cinco planos manuais. Mudaram 375 operandos de regra. Foram exercitados os 85 destinos, incluindo os que compartilham código. As 161 combinações distintas dos 20 callbacks antigos coincidiram em 35.098 comparações com valores extremos e amostras determinísticas. O repositório mantém testes de fronteira sem reintroduzir os seletores antigos.
+
+A máquina aceita uma execução com regiões fixas, sem máscara de propriedade, provedor de memória ou descritor de publicação. Os contratos V1 a V6 permanecem. Há 98 pontos de chamada no código, dos quais 87 estão ativos no leitor standalone após o pré-processamento. A saída emprestada usa regiões fixas nos planos 135 e 154. O texto de JSON no plano 136 usa V5 apenas quando precisa de alocação própria. Os planos com donos reais continuam recebendo a capacidade de redimensionar. A comparação de bytes do plano 244 usa duas regiões fixas. A normalização do mesmo plano mantém V5.
+
+### Evidência do candidato
+
+O pacote M9 Linux do [run 50195304738](https://github.com/RagnorEsper/AILIG/actions/runs/50195304738), artefato 17181427249, passou na verificação do SHA-256 fixado. O manifesto foi gerado com esse ZIP. Duas reconstruções do primeiro estágio hospedado coincidiram. O objeto ficou em `7631bce68399762bdf417552b4fd009222f4e15c327c6bb0490f5767e6389c9e` e o leitor em `f0e9dbfdddf2ea4a99fa91ce04526cea37d8cf36665e06c441b3407b0fdea8dc`.
+
+Os 11 componentes passaram em validação nativa. Antes da última restrição dos dois caminhos de saída emprestada, o leitor reproduziu o CIR e o assembly de declaration, flow, value, graph e module, com igualdade byte a byte ao M9. A versão final passou nos testes da máquina, JSON portátil e nativo, formato, reuso de projeções, tokens, diagnósticos, memória, registros, buffers e AMD64. As comparações binárias cobriram 90 casos de CLI, sete rejeições e 1.152 execuções. A prova dos estágios 2 e 3 do candidato completo continua pendente.
+
+Para reproduzir o primeiro estágio e localizar os símbolos pendentes, use o ZIP interno do artefato e diretórios novos.
+
+```sh
+python -I -S tools/bootstrap/prepare_m9.py "$M9_ZIP" ./inputs
+cmp bootstrap/m9-inputs.sha256 ./inputs/SHA256SUMS
+sh tools/bootstrap/from_m9.sh ./inputs ./m10 --stage1-only
+sh tools/bootstrap/audit_host_closure.sh --detail
+python -m unittest tools.bootstrap.test_native.NativeTests
+sh tools/bootstrap/audit_host.sh ./m10/stage1/bootstrap.o ./proof
+```
+
+Sem a opção `--stage1-only`, o script de M9 mantém a reprodução completa. A opção curta serve para diagnóstico. A auditoria de ligação exige sucesso independente para fechar M10-E.
+
+### Limite estrutural ainda observado
+
+O plano 192 agenda o trabalho, mas o laço de `freestanding_process` em [memory.inc](../tools/bootstrap/memory.inc) ainda executa os efeitos 1 a 15. Os efeitos 2 e 4 normalizam e indexam a fonte e materializam descritores. Os efeitos 7 a 10 constroem a representação canônica. O efeito 11 compara os bytes. Os efeitos 12 a 15 emitem CIR ou assembly. A execução precisa do documento, das regiões temporárias e dos buffers de saída. Uma regra pura recebe apenas três palavras além do identificador. Não pode adotar os ponteiros mantidos em `json_buf` e `borrowed_module`. Os planos 134 e 219 ainda gerenciam a arena e a liberação parcial por chamadas separadas.
+
+O próximo corte deve representar a montagem de um corpo com offsets e comprimentos, conservar o dono entre as etapas de 263 e 243 e testar falha parcial, reentrada e liberação única. Só retirar a entrada de fonte depois que o mesmo ciclo funcionar para documentos recebidos por CIR. `cir_effect_step` continua sendo uma chamada C direta. Ela não é um callback de `.step`. A prioridade é migrar os efeitos pendentes e a propriedade das regiões, sem criar outra família de callbacks.
+
+## Registro histórico anterior à migração
+
 Revisão de referência [f6776d7](https://github.com/RagnorEsper/AILIG/commit/f6776d7917c14e7a6de2963136a7fc3dd0f178c6), PR #73. As [25 verificações de bootstrap](https://github.com/RagnorEsper/AILIG/actions/runs/53232069297) passaram com host C. As mudanças de auditoria têm sua própria revisão. M10-E continua aberto.
 
-## O que ainda puxa C
+### Alcance original
 
 O leitor completo é estático. Ele não tem seção dinâmica ou símbolos indefinidos. Mesmo assim, a ligação incorporou código de `scopes.c` e dos arquivos que ele inclui. A entrada Linux faz quatro chamadas para três funções distintas. O processamento de CIR atende tanto entrada direta quanto a saída intermediária de uma compilação.
 
@@ -18,7 +66,7 @@ O levantamento com GCC 14.2, GNU ld 2.44 e inlining desativado encontrou 313 fun
 
 A contagem de callbacks considera os inicializadores nomeados de `.step` da compilação nativa, cruzados com os símbolos C realmente retidos. Não inclui provedores de memória, como `sha_no_resize`. O número de ação sozinho não identifica a regra. Por exemplo, 900 seleciona funções distintas em `sha_plan_step` e `cir_name_step`. Uma migração deve preservar a família, a ordem dos argumentos, o resultado e os erros. Os 20 callbacks não são 20 novas importações.
 
-## Ferramentas, processos e limites
+### Ferramentas, processos e limites da base
 
 | Origem | Observação e consequência |
 | --- | --- |
@@ -32,7 +80,7 @@ A contagem de callbacks considera os inicializadores nomeados de `.step` da comp
 
 O ambiente não permitiu rastreamento por ptrace. Fontes, objetos e chamadas de sistema foram inspecionados estaticamente. Com diretório vazio, entrada padrão e PATH sem ferramentas, os cinco modos funcionaram sobre exemplos escalar, memória e registro. Não apareceu necessidade de abrir Python ou Rust nesses caminhos. Esse teste não substitui isolamento integral ou rastreamento de todas as execuções.
 
-## Evidências e limites dos testes
+### Evidências e limites dos testes da base
 
 - O manifesto preparado de novo com o pacote M9 coincidiu com o versionado. O estágio 1 hospedado foi reproduzido. O objeto e o leitor permaneceram idênticos após separar a montagem direta do invólucro do pré-processador.
 - SHA-256 de bootstrap.o igual a `1c057eb094e2b821c9b95193cb3e2b1bcc43bba2a42f068c1b66990b6f62de5a`.
@@ -42,10 +90,10 @@ O ambiente não permitiu rastreamento por ptrace. Fontes, objetos e chamadas de 
 - O leitor de tokens montado sem cc preservou os 15 resultados e o binário. Ele não valida módulos. A suíte de memória passou em 90 comparações de CLI, sete rejeições e 1.152 execuções AMD64. A auditoria de composição completou 25 casos positivos em cinco modos. Agora exige que a referência e o nativo rejeitem o ciclo intencional. Também passaram os limites de 255 blocos e 64 funções, o caso de junção com 74 blocos, as provas de memória, os diagnósticos e os testes de runtime.
 - O comparador ampliado descobre os 11 componentes. A comparação integral de todos eles em dois leitores novos continua a ser executada na qualificação, separada dos ensaios acima.
 
-## Rota para remover o host
+### Rota original para remover o host
 
 1. Migrar primeiro as rotinas compartilhadas de saída e a propriedade de regiões. Compor a montagem de corpos do plano 263 com o fechamento 243. Usar V6 quando houver vários donos, com deslocamentos verificados, limpeza em falha e nova tentativa. V6 conserva o teto de oito regiões. Doze inicializadores nativos já pedem oito. Agrupar dados por arena antes de propor alteração de ABI.
-2. Substituir as famílias de callbacks puros por regras AILIG com contratos explícitos. Começar pelos 14 compartilhados. Medir a remoção por referências retidas. Preservar o limite de combustível e o grafo acíclico das versões 0.3 e 0.4. Usar os planos de repetição limitada já existentes e só propor mudança de linguagem se faltar uma operação comprovadamente indispensável.
+2. **Concluído no candidato atual.** Substituir as famílias de callbacks puros por regras AILIG com contratos explícitos. Começar pelos 14 compartilhados. Medir a remoção por referências retidas. Preservar o limite de combustível e o grafo acíclico das versões 0.3 e 0.4. Usar os planos de repetição limitada já existentes e só propor mudança de linguagem se faltar uma operação comprovadamente indispensável.
 3. Transferir os efeitos e o estado de `freestanding_process` ao plano 192. O plano 264 já percorre as linhas. Cobrir fonte e entrada de CIR que compartilham o executor. Eliminar a primeira chamada externa quando o caminho completo passar sem o host.
 4. Migrar o parser, a propriedade do documento, a validação e a emissão de CIR que restarem sob 237. Em seguida, encerrar a cadeia de tokens sob 190, inclusive a revalidação privada. Conferir as duas chamadas de CIR em assembly e as referências internas de tokens.
 5. A cada retirada, reduzir a lista permitida na CI e verificar ambos os perfis de saída e as rejeições. Manter a referência portátil fora da ligação candidata. Descartar qualquer solução que simplesmente mova o executor para uma biblioteca, outro processo ou um trecho de assembly.

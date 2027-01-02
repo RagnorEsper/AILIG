@@ -141,9 +141,14 @@ struct ailig_native_result_v1 ailig_word_machine_v5(
    EQUAL_BYTES(25) returns 1/0 in d for two checked byte intervals
    (offsets a,b; count c; region IDs imm low/high nibbles). No writes;
    zero length permits end offsets. Charges one fuel unit per byte
-   regardless of equality. Invalid ranges or fuel fail closed. V6 only. */
+   regardless of equality. Invalid ranges or fuel fail closed. V6 and fixed. */
 struct ailig_native_result_v1 ailig_word_machine_v6(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,
     struct ailig_region_v1 *);
+
+/* Fixed grants only. Same interval, fuel, byte and word checks as V6.
+   No provider, owner, adoption or output descriptor. RESIZE and PUBLISH
+   are invalid even for an empty grant. The V1..V6 contracts are unchanged. */
+struct ailig_native_result_v1 ailig_word_machine_fixed(const struct ailig_word_plan_v1 *);
 
 #endif

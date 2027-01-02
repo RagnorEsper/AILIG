@@ -161,7 +161,7 @@ fn ciramd64localschedule016(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 23
     let v:bool = u64.lt pc k
-    let x:u64 = 3191160904201
+    let x:u64 = 7589207415305
     let y:u64 = 206159192074
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -1361,7 +1361,7 @@ fn cirargumentsplan160(pc:u64) -> u64
     let k:u64 = 175
     let v:bool = u64.lt pc k
     let x:u64 = 25769831951
-    let y:u64 = 193289100297
+    let y:u64 = 9028036828169
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -1948,7 +1948,7 @@ fn cirargumentsplan272(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 287
     let v:bool = u64.lt pc k
-    let x:u64 = 3191160889097
+    let x:u64 = 7589207400201
     let y:u64 = 1241245548557
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -1974,7 +1974,7 @@ fn cirargumentsplan288(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 289
     let v:bool = u64.lt pc k
-    let x:u64 = 3259880365833
+    let x:u64 = 7657926876937
     let y:u64 = 18446744069414587905
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -2407,7 +2407,7 @@ fn cirblockframeplan048(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 53
     let v:bool = u64.lt pc k
-    let x:u64 = 3191161041673
+    let x:u64 = 7589207552777
     let y:u64 = 18446744069414587137
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -2449,7 +2449,7 @@ fn cirblockframeplan048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 3191161041673
+    let x:u64 = 7589207552777
     let y:u64 = 18446744069414587137
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -2909,7 +2909,7 @@ fn cirdocumentcontrol016(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 25
     let v:bool = u64.lt pc k
-    let x:u64 = 3637837575945
+    let x:u64 = 8035884087049
     let y:u64 = 146029178890
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -3970,7 +3970,7 @@ fn cirexportsplan048(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 53
     let v:bool = u64.lt pc k
-    let x:u64 = 184697850377
+    let x:u64 = 9023740545545
     let y:u64 = 296353701898
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -5208,7 +5208,7 @@ fn cirmixedreciperows080(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 89
     let v:bool = u64.lt pc k
-    let x:u64 = 9289494570699029
+    let x:u64 = 9293892617210133
     let y:u64 = 34359777797
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -5591,7 +5591,7 @@ fn cirmnemonicplan016(pc:u64) -> u64
     let k:u64 = 29
     let v:bool = u64.lt pc k
     let x:u64 = 18695
-    let y:u64 = 3672197655049
+    let y:u64 = 8070244166153
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 31
@@ -5930,7 +5930,7 @@ fn cirnameclassplan016(pc:u64) -> u64
     let k:u64 = 23
     let v:bool = u64.lt pc k
     let x:u64 = 41991
-    let y:u64 = 197574014473
+    let y:u64 = 9032321742345
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 28
@@ -5959,7 +5959,7 @@ fn cirnameclassplan016(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 29
     let v:bool = u64.lt pc k
-    let x:u64 = 206158902793
+    let x:u64 = 9036611663369
     let y:u64 = 24590
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -6008,7 +6008,7 @@ fn cirnameclassplan032(pc:u64) -> u64
     let k:u64 = 37
     let v:bool = u64.lt pc k
     let x:u64 = 4295128340
-    let y:u64 = 163214276105
+    let y:u64 = 9019436840457
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 39
@@ -6050,7 +6050,7 @@ fn cirnameclassplan032(pc:u64) -> u64
     let k:u64 = 47
     let v:bool = u64.lt pc k
     let x:u64 = 619540
-    let y:u64 = 193274852873
+    let y:u64 = 9028022580745
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -6485,7 +6485,7 @@ fn cirnamedportsplan048(pc:u64) -> u64
     let k:u64 = 63
     let v:bool = u64.lt pc k
     let x:u64 = 4294998791
-    let y:u64 = 622771288585
+    let y:u64 = 5012227865097
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -7474,7 +7474,7 @@ fn cirobjectarrayplan048(pc:u64) -> u64
     let k:u64 = 63
     let v:bool = u64.lt pc k
     let x:u64 = 558346518538
-    let y:u64 = 9289494570838805
+    let y:u64 = 9293892617349909
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -7751,7 +7751,7 @@ fn cirobjectarrayplan112(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 113
     let v:bool = u64.lt pc k
-    let x:u64 = 622771289097
+    let x:u64 = 5012227865609
     let y:u64 = 4294970625
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -7774,7 +7774,7 @@ fn cirobjectarrayplan112(pc:u64) -> u64
     let k:u64 = 119
     let v:bool = u64.lt pc k
     let x:u64 = 528281849866
-    let y:u64 = 4785723144833813
+    let y:u64 = 4790121191344917
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 124
@@ -7995,7 +7995,7 @@ fn cirparameterscopeplan016(pc:u64) -> u64
     let k:u64 = 23
     let v:bool = u64.lt pc k
     let x:u64 = 111669940234
-    let y:u64 = 3191160907273
+    let y:u64 = 7589207418377
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 28
@@ -8558,7 +8558,7 @@ fn cirrecipepreflight048(pc:u64) -> u64
     let k:u64 = 57
     let v:bool = u64.lt pc k
     let x:u64 = 8589987079
-    let y:u64 = 622771297801
+    let y:u64 = 5012227874313
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 59
@@ -8726,7 +8726,7 @@ fn cirrecipepreflight080(pc:u64) -> u64
     let k:u64 = 89
     let v:bool = u64.lt pc k
     let x:u64 = 8589987335
-    let y:u64 = 197585197577
+    let y:u64 = 9032332925449
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 91
@@ -8796,7 +8796,7 @@ fn cirrecipepreflight096(pc:u64) -> u64
     let k:u64 = 103
     let v:bool = u64.lt pc k
     let x:u64 = 18446744069414623494
-    let y:u64 = 3431679503113
+    let y:u64 = 7829726014217
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 108
@@ -8874,7 +8874,7 @@ fn cirrecipepreflight112(pc:u64) -> u64
     let k:u64 = 117
     let v:bool = u64.lt pc k
     let x:u64 = 21475618824
-    let y:u64 = 3328600288009
+    let y:u64 = 7726646799113
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 119
@@ -9536,7 +9536,7 @@ fn cirrecipepreflight240(pc:u64) -> u64
     let k:u64 = 243
     let v:bool = u64.lt pc k
     let x:u64 = 3073
-    let y:u64 = 206159272457
+    let y:u64 = 9036612033033
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 246
@@ -9545,7 +9545,7 @@ fn cirrecipepreflight240(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 245
     let v:bool = u64.lt pc k
-    let x:u64 = 3466038782729
+    let x:u64 = 7864085293833
     let y:u64 = 18446744069414587393
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -9636,7 +9636,7 @@ fn cirrecipepreflight256(pc:u64) -> u64
     let k:u64 = 263
     let v:bool = u64.lt pc k
     let x:u64 = 3073
-    let y:u64 = 3225521269513
+    let y:u64 = 7623567780617
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 268
@@ -10046,7 +10046,7 @@ fn cirreferencelookupplan000(pc:u64) -> u64
     let k:u64 = 11
     let v:bool = u64.lt pc k
     let x:u64 = 842516
-    let y:u64 = 193274274057
+    let y:u64 = 9028022001929
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 14
@@ -10968,7 +10968,7 @@ fn cirscalarliteral048(pc:u64) -> u64
     let k:u64 = 63
     let v:bool = u64.lt pc k
     let x:u64 = 296353177610
-    let y:u64 = 682909894153
+    let y:u64 = 9096750827017
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -10994,7 +10994,7 @@ fn cirscalarliteral064(pc:u64) -> u64
     let k:u64 = 65
     let v:bool = u64.lt pc k
     let x:u64 = 674310610954
-    let y:u64 = 420907489545
+    let y:u64 = 9066676656393
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 67
@@ -12605,7 +12605,7 @@ fn cirscalaroperands176(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 187
     let v:bool = u64.lt pc k
-    let x:u64 = 193289100297
+    let x:u64 = 9028036828169
     let y:u64 = 4295020038
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -13453,7 +13453,7 @@ fn cirschemaprojectionplan032(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 33
     let v:bool = u64.lt pc k
-    let x:u64 = 9289494570419477
+    let x:u64 = 9293892616930581
     let y:u64 = 34359760389
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -14102,7 +14102,7 @@ fn cirsignaturetypesplan080(pc:u64) -> u64
     let k:u64 = 91
     let v:bool = u64.lt pc k
     let x:u64 = 433791699969
-    let y:u64 = 163219028233
+    let y:u64 = 9019441592585
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 94
@@ -14942,7 +14942,7 @@ fn cirverifiedframe016(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 25
     let v:bool = u64.lt pc k
-    let x:u64 = 3191160976137
+    let x:u64 = 7589207487241
     let y:u64 = 18446744069414585857
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -14994,7 +14994,7 @@ fn cirverifiedframe032(pc:u64) -> u64
     let v:bool = u64.lt pc k
     branch v then blrl(pc) else blrr(pc)
   block blrl(pc:u64)
-    let w:u64 = 3191160976137
+    let w:u64 = 7589207487241
     return w
   block blrr(pc:u64)
     let k:u64 = 36
@@ -16325,7 +16325,7 @@ fn memorycirroute048(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 59
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128558148885
+    let x:u64 = 13797526604659989
     let y:u64 = 1095216717062
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -16467,7 +16467,7 @@ fn memorycirroute080(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 85
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128558148885
+    let x:u64 = 13797526604659989
     let y:u64 = 1095216717062
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -16487,7 +16487,7 @@ fn memorycirroute080(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 89
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128558148885
+    let x:u64 = 13797526604659989
     let y:u64 = 1095216717062
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -16503,7 +16503,7 @@ fn memorycirroute080(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 93
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128558148885
+    let x:u64 = 13797526604659989
     let y:u64 = 1095216717062
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -17014,7 +17014,7 @@ fn memoryhashresolver048(pc:u64) -> u64
     let k:u64 = 53
     let v:bool = u64.lt pc k
     let x:u64 = 2049
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 55
@@ -17139,7 +17139,7 @@ fn memoryhashresolver064(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 79
     let v:bool = u64.lt pc k
-    let x:u64 = 18296728185501973
+    let x:u64 = 18301126232013077
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -17301,7 +17301,7 @@ fn memoryhashresolver096(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 109
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -17544,7 +17544,7 @@ fn memoryhashresolver144(pc:u64) -> u64
     let k:u64 = 155
     let v:bool = u64.lt pc k
     let x:u64 = 73014446081
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 158
@@ -17686,7 +17686,7 @@ fn memoryhashresolver176(pc:u64) -> u64
     let k:u64 = 181
     let v:bool = u64.lt pc k
     let x:u64 = 146028890113
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 183
@@ -17706,7 +17706,7 @@ fn memoryhashresolver176(pc:u64) -> u64
     let k:u64 = 185
     let v:bool = u64.lt pc k
     let x:u64 = 163208759297
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 187
@@ -17860,7 +17860,7 @@ fn memoryhashresolver208(pc:u64) -> u64
     let k:u64 = 215
     let v:bool = u64.lt pc k
     let x:u64 = 94489282561
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 220
@@ -18006,7 +18006,7 @@ fn memoryhashresolver240(pc:u64) -> u64
     let k:u64 = 241
     let v:bool = u64.lt pc k
     let x:u64 = 184683595777
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 243
@@ -18148,7 +18148,7 @@ fn memoryhashresolver256(pc:u64) -> u64
     let k:u64 = 271
     let v:bool = u64.lt pc k
     let x:u64 = 115964119041
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -18394,7 +18394,7 @@ fn memoryhashresolver304(pc:u64) -> u64
     let k:u64 = 317
     let v:bool = u64.lt pc k
     let x:u64 = 73014446081
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 319
@@ -18532,7 +18532,7 @@ fn memoryhashresolver336(pc:u64) -> u64
     let k:u64 = 343
     let v:bool = u64.lt pc k
     let x:u64 = 146028890113
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 348
@@ -18883,7 +18883,7 @@ fn recordcsrappend032(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 47
     let v:bool = u64.lt pc k
-    let x:u64 = 1163936594441
+    let x:u64 = 5561983105545
     let y:u64 = 210454114316
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -19365,7 +19365,7 @@ fn recorddeclarationappend032(pc:u64) -> u64
     let k:u64 = 39
     let v:bool = u64.lt pc k
     let x:u64 = 193273528333
-    let y:u64 = 1163936594697
+    let y:u64 = 5561983105801
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 44
@@ -19562,7 +19562,7 @@ fn recorddeclarationappend064(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 77
     let v:bool = u64.lt pc k
-    let x:u64 = 2297807709961
+    let x:u64 = 6695854221065
     let y:u64 = 18446744069414586625
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -19616,7 +19616,7 @@ fn recorddeclarationappend080(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 87
     let v:bool = u64.lt pc k
-    let x:u64 = 1163936528649
+    let x:u64 = 5561983039753
     let y:u64 = 382252740620
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -20033,7 +20033,7 @@ fn recordfullpublication032(pc:u64) -> u64
     let k:u64 = 39
     let v:bool = u64.lt pc k
     let x:u64 = 193273528333
-    let y:u64 = 1163936594697
+    let y:u64 = 5561983105801
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 44
@@ -20220,7 +20220,7 @@ fn recordfullpublication064(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 75
     let v:bool = u64.lt pc k
-    let x:u64 = 2297807709961
+    let x:u64 = 6695854221065
     let y:u64 = 18446744069414586625
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -20278,7 +20278,7 @@ fn recordfullpublication080(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 85
     let v:bool = u64.lt pc k
-    let x:u64 = 1163936528649
+    let x:u64 = 5561983039753
     let y:u64 = 373662806028
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -20873,7 +20873,7 @@ fn recordfullpublication192(pc:u64) -> u64
     let k:u64 = 199
     let v:bool = u64.lt pc k
     let x:u64 = 4294970383
-    let y:u64 = 1163936928777
+    let y:u64 = 5561983439881
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 204
@@ -21410,7 +21410,7 @@ fn recordparameterappend032(pc:u64) -> u64
     let k:u64 = 39
     let v:bool = u64.lt pc k
     let x:u64 = 193273528333
-    let y:u64 = 1163936594697
+    let y:u64 = 5561983105801
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 44
@@ -21594,7 +21594,7 @@ fn recordsignatureappend000(pc:u64) -> u64
     let k:u64 = 11
     let v:bool = u64.lt pc k
     let x:u64 = 150324088844
-    let y:u64 = 2297807709961
+    let y:u64 = 6695854221065
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 14
@@ -21652,7 +21652,7 @@ fn recordsignatureappend016(pc:u64) -> u64
     let k:u64 = 21
     let v:bool = u64.lt pc k
     let x:u64 = 115964117005
-    let y:u64 = 1163936528649
+    let y:u64 = 5561983039753
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 23
@@ -21892,7 +21892,7 @@ fn scopegrowinsert016(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 23
     let v:bool = u64.lt pc k
-    let x:u64 = 1163936928777
+    let x:u64 = 5561983439881
     let y:u64 = 322123350028
     branch v then left(x) else right(y)
   block br(pc:u64)

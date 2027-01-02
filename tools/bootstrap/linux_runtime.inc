@@ -1154,6 +1154,17 @@ ailig_word_machine_v1:
     xor %ecx,%ecx
     jmp .LwmEntry
 .size ailig_word_machine_v1,.-ailig_word_machine_v1
+# Fixed grants use the existing machine with no allocation capability.
+# Mode 6 has the V6 byte instructions, no owner descriptors or provider.
+.globl ailig_word_machine_fixed
+.hidden ailig_word_machine_fixed
+.type ailig_word_machine_fixed,@function
+ailig_word_machine_fixed:
+    xor %esi,%esi
+    xor %edx,%edx
+    mov $6,%ecx
+    jmp .LwmEntry
+.size ailig_word_machine_fixed,.-ailig_word_machine_fixed
 .globl ailig_word_machine_v2
 .hidden ailig_word_machine_v2
 .type ailig_word_machine_v2,@function
@@ -1203,6 +1214,8 @@ ailig_word_machine_v6:
     # 752 publish flag; 760 inclusive end of output descriptor span.
     movq $0,736(%rsp)
     movq $0,752(%rsp)
+    cmp $6,%ecx
+    je .LwmEntryArgs
     cmp $2,%ecx
     jb .LwmEntryArgs
     mov %r9,736(%rsp)
@@ -1236,6 +1249,8 @@ ailig_word_machine_v6:
     cmpq $0,168(%rsp)
     je .LwmBad
 .LwmMaskOK:
+    cmpq $6,184(%rsp)
+    je .LwmPreControl
     cmpq $2,184(%rsp)
     jb .LwmPreControl
     cmpq $5,184(%rsp)
@@ -1297,8 +1312,8 @@ ailig_word_machine_v6:
     dec %rax
     add %r14,%rax
     jc .LwmBad
-    cmpq $2,184(%rsp)
-    jb .LwmRegionStart
+    cmpq $0,736(%rsp)
+    je .LwmRegionStart
     mov 736(%rsp),%r9
     mov 760(%rsp),%r10
     cmp %r14,%r10
@@ -1430,8 +1445,8 @@ ailig_word_machine_v6:
     cmp %r9,%rax
     jae .LwmBad
 .LwmFrameOK:
-    cmpq $2,184(%rsp)
-    jb .LwmInputOutOK
+    cmpq $0,736(%rsp)
+    je .LwmInputOutOK
     mov 736(%rsp),%rax
     cmp %rax,%r10
     jb .LwmResumeInput
@@ -1745,7 +1760,7 @@ ailig_word_machine_v6:
     cmp $24,%eax
     je .LwmMoveBytes
     cmpq $5,184(%rsp)
-    jne .LwmBad
+    jb .LwmBad
     cmp $25,%eax
     je .LwmEqualBytes
     jmp .LwmBad
@@ -2237,7 +2252,7 @@ ailig_word_machine_v6:
     jmp .LwmStep
 .LwmPublish:
     cmpq $5,184(%rsp)
-    je .LwmBad
+    jae .LwmBad
     cmp 744(%rsp),%rdx
     jne .LwmBad
     shl $5,%rdx
@@ -2259,6 +2274,8 @@ ailig_word_machine_v6:
     mov %rax,192(%rsp)
     mov %rdx,200(%rsp)
     cmpq $0,216(%rsp)
+    je .LwmRestore
+    cmpq $0,160(%rsp)
     je .LwmRestore
     cmpq $5,184(%rsp)
     je .LwmMultiReturn

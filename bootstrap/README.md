@@ -1,5 +1,9 @@
 # Reconhecimento incremental de lexemas
 
+## Atualização de 02/01/2027
+
+Os planos usam a mesma ligação estática para buscar instruções e executar regras. Os módulos `module`, `declaration`, `flow` e `value` exportam `rules`. O [registro](../tools/bootstrap/selector_registry.py) resolve as ações locais antes da emissão. O plano manual 23 também usa os novos identificadores. O modo fixo da máquina não recebe alocador. Continuam três importações C no leitor. Consulte a [auditoria e a reprodução](../project_memory/AUDITORIA_HOST_2027_01_02.md) para os limites desta etapa.
+
 ## M10 em desenvolvimento — 2026-12-31
 
 O [plano modular 261](native-module-semantics.txt) resolveu o limite

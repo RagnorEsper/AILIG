@@ -4,7 +4,11 @@
 set -eu
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
 umask 022
-test "$#" = 2 || exit 2
+case "$#:${3-}" in
+    2:) stage1_only=0 ;;
+    3:--stage1-only) stage1_only=1 ;;
+    *) exit 2 ;;
+esac
 case "$1" in /*) inputs=$1 ;; *) inputs=$PWD/$1 ;; esac
 case "$2" in /*) root=$2 ;; *) root=$PWD/$2 ;; esac
 mkdir "$root"
@@ -37,6 +41,10 @@ as --64 -o "$root/stage1/bootstrap.o" - < "$root/stage1/bootstrap.s"
 cc -DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -nostdlib -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
    "$host/linux_host.S" "$host/scopes.c" "$root/stage1/bootstrap.o" -o "$root/stage1/reader"
 sha256sum "$root/stage1/reader"
+if [ "$stage1_only" = 1 ]; then
+    echo "Hosted stage 1 only. No self-rebuild or no-C claim."
+    exit 0
+fi
 sh "$host/rebuild.sh" "$root/stage1/reader" "$root/build"
 for run in run1 run2; do
     for stage in stage2 stage3; do

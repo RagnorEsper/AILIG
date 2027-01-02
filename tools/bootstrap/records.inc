@@ -65,23 +65,22 @@ _Static_assert(sizeof(struct r_field)==84 && offsetof(struct r_field,type)==32 &
 static int r_extract(struct projection *p,char *text,const struct source_row *rows,unsigned count) {
     if (count<6) return 0;
     size_t n=(size_t)rows[count-1].start+rows[count-1].length+1;
-    struct ailig_region_v1 unused={0};
     const struct ailig_word_region_v1 sig[]={
-        {text+rows[3].start,rows[3].length,1,0},{p,sizeof *p,1,1},{NULL,0,4,1}};
+        {text+rows[3].start,rows[3].length,1,0},{p,sizeof *p,1,1}};
     const struct ailig_word_plan_v1 first={
         .initial={offsetof(struct projection,param),offsetof(struct projection,in),
             offsetof(struct projection,out),offsetof(struct projection,in.count),
             offsetof(struct projection,out.count),sizeof(struct r_field)},
-        .regions=sig,.region_count=3,.fuel=64*(rows[3].length+1),
+        .regions=sig,.region_count=2,.fuel=64*(rows[3].length+1),
         .program_action=137,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&first,4,ailig_temp_resize,&unused,2);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&first);
     if (got.status || got.value!=1) return 0;
     const struct ailig_word_region_v1 values[]={
-        {text,n,1,0},{rows,(size_t)count*3,4,0},{p,sizeof *p,1,1},{NULL,0,4,1}};
+        {text,n,1,0},{rows,(size_t)count*3,4,0},{p,sizeof *p,1,1}};
     const struct ailig_word_plan_v1 second={
-        .initial={count},.regions=values,.region_count=4,.fuel=64*(n+1),
+        .initial={count},.regions=values,.region_count=3,.fuel=64*(n+1),
         .program_action=138,.step=ailig_graph_main};
-    got=ailig_word_machine_v4(&second,8,ailig_temp_resize,&unused,3);
+    got=ailig_word_machine_fixed(&second);
     return !got.status && got.value==1;
 }
 #endif
@@ -92,11 +91,10 @@ static int r_decode_fields(struct r_layout *r, node type) {
 #ifdef AILIG_NATIVE_TEMP
     const struct cj_context *ctx=cj_context(fields);
     const struct ailig_word_region_v1 grants[]={{fields,3*(size_t)cj_span(fields),8,0},
-        {ctx->strings,ctx->size,1,0},{r,sizeof *r,1,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,
+        {ctx->strings,ctx->size,1,0},{r,sizeof *r,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,.fuel=8192,
         .program_action=150,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value==1;
 #else
     for (unsigned i=0;i<cj_count(fields);i++) {
@@ -133,11 +131,10 @@ static int r_decode(struct projection *p, node root) {
     if (!array_node(ops) || !cj_span(ops)) return 0;
     const struct cj_context *ctx=cj_context(ops);
     const struct ailig_word_region_v1 grants[]={{ops,3*(size_t)cj_span(ops),8,0},
-        {ctx->strings,ctx->size,1,0},{p,sizeof *p,1,1},{NULL,0,1,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,
+        {ctx->strings,ctx->size,1,0},{p,sizeof *p,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,.fuel=8192,
         .program_action=151,.step=ailig_graph_main};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value==1;
 #else
     node block=m4_item(member(m4_item(member(root,"bodies"),0),"blocks"),0);
@@ -187,22 +184,12 @@ static int r_layout_check(struct r_layout *r, struct projection *p, int output) 
 }
 
 #else
-static uint64_t record_layout_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==143 || action==111) return ailig_graph_main(action,a,b,c);
-    if (action==113) return ailig_module_main(887,a,b);
-    if (action==114) return ailig_declaration_body(36,a,a,b,0);
-    if (action==115) return ailig_declaration_body(52,a,0,0,0);
-    if (action==144) return ailig_module_main(143,a,b);
-    if (action==151 || action==199) return ailig_module_main(action,a,b);
-    return UINT64_MAX;
-}
 static int r_layout_check(struct r_layout *r,struct projection *p,int output) {
     if (r!=(output ? &p->out : &p->in)) return 0;
-    const struct ailig_word_region_v1 grants[]={{p,sizeof *p,1,1},{NULL,0,4,1}};
+    const struct ailig_word_region_v1 grants[]={{p,sizeof *p,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={output ? offsetof(struct projection,out) : offsetof(struct projection,in)},
-        .regions=grants,.region_count=2,.fuel=65536,.program_action=143,.step=record_layout_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,2,ailig_temp_resize,&unused,1);
+        .regions=grants,.region_count=1,.fuel=65536,.program_action=143,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     return !got.status && got.value==1;
 }
 #endif

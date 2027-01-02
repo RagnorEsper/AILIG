@@ -24,6 +24,78 @@ static uint64_t step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
     if (action==99) return a<32 ? program[a] : 0;
     return a+b+c+action;
 }
+extern uint64_t ailig_flow_main(uint64_t,uint64_t,uint64_t,uint64_t);
+extern uint64_t ailig_module_shapermute(uint64_t,uint64_t,uint64_t);
+
+/* The fixed path cannot resize, publish, alias a writable span or
+   accidentally fall back to the ownership rules of V6. */
+static int fixed_grants(void) {
+    uint8_t a[8]={0},b[8]={7,0,0,0,0,0,0,0};
+    struct ailig_word_region_v1 grants[]={{a,sizeof a,1,1},{b,sizeof b,1,0},{NULL,0,1,1}};
+    struct ailig_word_plan_v1 p={.initial={0,7,8},.regions=grants,.region_count=3,
+        .fuel=11,.program_action=99,.step=step};
+    program[0]=INS(8,0,0,1,0,0);
+    program[1]=INS(25,3,0,0,2,0x10);
+    program[2]=INS(14,0,3,0,0,0);
+    struct ailig_native_result_v1 g=ailig_word_machine_fixed(&p);
+    if (g.status || g.value!=1 || memcmp(a,b,sizeof a)) return 401;
+    p.fuel--;
+    g=ailig_word_machine_fixed(&p);
+    if (g.status!=1 || g.value) return 402;
+    p.fuel++;
+    grants[1].base=a;
+    calls=0;
+    if (ailig_word_machine_fixed(&p).status!=2 || calls) return 403;
+    grants[1].base=b;
+    program[0]=INS(8,0,0,1,0,1);
+    if (ailig_word_machine_fixed(&p).status!=2) return 404;
+    for (unsigned slot=0;slot<3;slot++) {
+        program[0]=INS(16,0,1,0,0,slot);
+        if (ailig_word_machine_fixed(&p).status!=2) return 405;
+        program[0]=INS(18,0,1,0,0,slot);
+        if (ailig_word_machine_fixed(&p).status!=2) return 406;
+    }
+    program[0]=INS(14,0,1,0,0,0);
+    if (ailig_word_machine_v6(&p,0,NULL,NULL).status!=2) return 407;
+    p.regions=NULL;p.region_count=0;
+    g=ailig_word_machine_fixed(&p);
+    if (g.status || g.value!=7) return 408;
+    puts("PASS: fixed grants, no provider, bounds, overlap, fuel and transfer refusal");
+    return 0;
+}
+
+/* Check word-level rules independently of the plan assembler. In particular,
+   the original local IDs 38, 45, 48, 111 and 900 had multiple meanings. */
+static int fixed_rules(void) {
+    static const uint64_t values[]={0,1,3,7,15,16,255,256,471,511,727,791,0xffff,0x10000,
+        0xfffffff,0x10000000,UINT32_MAX,1ull<<32,UINT64_MAX};
+    for (unsigned i=0;i<sizeof values/sizeof *values;i++)
+    for (unsigned j=0;j<sizeof values/sizeof *values;j++) {
+        uint64_t a=values[i],b=values[j],c=(i+j)%2;
+        uint64_t pack=(a>15 || (b>UINT32_MAX && b!=UINT64_MAX))
+            ? UINT64_MAX : (c<<36)|((uint64_t)(uint32_t)b<<4)|a;
+        if (ailig_graph_main(2106,a,b,c)!=pack) return 409;
+        if (ailig_graph_main(2106,0,0,a)!=(a>0xfffffff?UINT64_MAX:a<<36)) return 410;
+        uint64_t ref=(uint32_t)(pack>>4);
+        if (ref==UINT32_MAX) ref=UINT64_MAX;
+        if (ailig_graph_main(2107,pack,a,b)!=ailig_declaration_body(pack&15,ref,pack>>36,a,b)) return 411;
+        if (ailig_graph_main(2201,pack,a,b)!=ailig_flow_main(pack&15,ref,a,b)) return 412;
+        if (ailig_graph_main(2300,a,b,c)!=ailig_value_main(a,b>>4,b&15,c)) return 413;
+        if (ailig_graph_main(2100,a,b,c)!=ailig_declaration_body(38,a,b,0,c) ||
+            ailig_graph_main(2102,a,b,c)!=ailig_declaration_body(45,a,b,c,0) ||
+            ailig_graph_main(2104,a,b,c)!=ailig_declaration_body(48,a,b,c,0) ||
+            ailig_graph_main(2125,a,b,c)!=ailig_declaration_body(32,(uint32_t)a,a>>32,b,c)) return 414;
+        if (ailig_graph_main(2000,a,b,c)!=ailig_module_main(a,b,c) ||
+            ailig_graph_main(1135,a,b,c)!=ailig_module_main(111,a,b)) return 415;
+        uint64_t text=(a==471 || a==511 || a==727 || a==791)?ailig_module_main(a,b,c):0;
+        if (ailig_graph_main(2001,a,b,c)!=text) return 416;
+        if (ailig_graph_main(2004,a,b,c)!=ailig_module_shapermute(a,c,b) ||
+            ailig_graph_main(2122,a,b,c)!=ailig_declaration_body(37,1819242338,a,b,c)) return 417;
+    }
+    puts("PASS: fixed rule routes, overloaded local actions, packed fields and sentinel boundaries");
+    return 0;
+}
+
 static int machine(void) {
     uint32_t input[]={7,11}, output[2]={0,0};
     uint64_t wide[]={0,0};
@@ -398,13 +470,6 @@ static int pair_machine(void) {
     return 0;
 }
 
-static uint64_t token_step(uint64_t a,uint64_t b,uint64_t c,uint64_t d) {
-    if (a==45) return ailig_module_main(b,c,d);
-    if (a==48) return ailig_declaration_body(32,(uint32_t)b,b>>32,c,d);
-    if (a==50) return ailig_declaration_signature(b,c,d);
-    if (a==54) return ailig_value_main(b,c>>4,c&15,d);
-    return a==599 || a==607 || a==615 ? ailig_module_main(a,b,c) : ailig_graph_main(a,b,c,d);
-}
 static void put_word(uint8_t *p,uint32_t word) {
     for (unsigned i=0;i<4;i++) p[i]=(uint8_t)(word>>(8*i));
 }
@@ -428,7 +493,7 @@ static int token_materialization(void) {
         expected[4*start+3]=4*n;
         struct ailig_word_region_v1 r[]={{raw,n*16,1,0},{NULL,0,4,1}};
         struct ailig_word_plan_v1 p={.initial={0,n,1024},.regions=r,.region_count=2,
-                             .fuel=64+48*n,.program_action=23,.step=token_step};
+                             .fuel=64+48*n,.program_action=23,.step=ailig_graph_main};
         struct ailig_region_v1 out={0};
         reset_provider(0);
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
@@ -515,7 +580,7 @@ static int row_materialization(void) {
         struct ailig_word_region_v1 r[]={{index,4*i,4,0},{src,offset,1,0},
                                       {rows,4*count,4,1},{NULL,0,4,1}};
         struct ailig_word_plan_v1 p={.initial={i,count+3},.regions=r,.region_count=4,
-            .fuel=256+96*(count+3),.program_action=39,.step=token_step};
+            .fuel=256+96*(count+3),.program_action=39,.step=ailig_graph_main};
         struct ailig_region_v1 out={0};
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,8,resize_provider,&out,3);
         if (got.status || got.value!=open+1 || memcmp(rows,expected,16*count)) return 92;
@@ -532,13 +597,13 @@ static int row_materialization(void) {
         const struct ailig_word_region_v1 meta_grants[]={{index,4*i,4,0},{src,offset,1,0},
             {rows,4*count,4,0},{meta,3*count,8,1},{NULL,0,4,1}};
         struct ailig_word_plan_v1 meta_plan={.initial={count},.regions=meta_grants,.region_count=5,
-            .fuel=8192,.program_action=40,.step=token_step};
+            .fuel=8192,.program_action=40,.step=ailig_graph_main};
         got=ailig_word_machine_v3(&meta_plan,16,resize_provider,&out,4);
         if(got.status || got.value!=1)return 285;
         const struct ailig_word_region_v1 owned_grants[]={{raw+1,16*i,1,0},{src,offset,1,0},
             {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{&summary,1,8,1}};
         struct ailig_word_plan_v1 owned_plan={.initial={i,offset},.regions=owned_grants,.region_count=6,
-            .fuel=512+240*i+8*offset,.program_action=218,.step=token_step};
+            .fuel=512+240*i+8*offset,.program_action=218,.step=ailig_graph_main};
         struct ailig_region_v1 owners[6]={0};
         reset_provider(0);got=ailig_word_machine_v6(&owned_plan,28,resize_provider,owners);
         if(got.status || got.value!=1 || summary!=((uint64_t)(open+1)<<32|bodybytes) ||
@@ -551,7 +616,7 @@ static int row_materialization(void) {
         }
         const struct ailig_word_region_v1 release_grants[]={{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
         const struct ailig_word_plan_v1 release_plan={.regions=release_grants,.region_count=4,.fuel=16,
-            .program_action=219,.step=token_step};
+            .program_action=219,.step=ailig_graph_main};
         struct ailig_region_v1 release[4]={owners[2],owners[3],owners[4],{0}};
         got=ailig_word_machine_v6(&release_plan,15,resize_provider,release);
         if(got.status || got.value!=1 || active)return 287;
@@ -604,7 +669,7 @@ static int semantic_metadata(void) {
     struct ailig_word_region_v1 r[]={{index,used*4,4,0},{source,offset,1,0},
         {rows,32,4,0},{meta,24,8,1},{NULL,0,4,1}};
     struct ailig_word_plan_v1 p={.initial={8},.regions=r,.region_count=5,
-        .fuel=4096,.program_action=40,.step=token_step};
+        .fuel=4096,.program_action=40,.step=ailig_graph_main};
     struct ailig_region_v1 out={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,16,resize_provider,&out,4);
     if (got.status || got.value!=1 || memcmp(meta,expected,sizeof meta)) return 101;
@@ -631,13 +696,13 @@ static int semantic_events(void) {
         expected[1]=UINT32_MAX-1;
         struct ailig_word_region_v1 r[]={{meta,60,8,0},{NULL,0,4,1}};
         struct ailig_word_plan_v1 p={.initial={start,stop,stop+1},.regions=r,.region_count=2,
-            .fuel=4096,.program_action=41,.step=token_step};
+            .fuel=4096,.program_action=41,.step=ailig_graph_main};
         struct ailig_region_v1 out={0};
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
         if (got.status || got.value!=((uint64_t)(returns+1)<<32|n)) return 102;
         struct ailig_word_region_v1 fill[]={{meta,60,8,0},{output,4*n,4,1},{NULL,0,4,1}};
         struct ailig_word_plan_v1 f={.initial={start,returns ? stop : stop-1,n,returns},
-            .regions=fill,.region_count=3,.fuel=4096,.program_action=42,.step=token_step};
+            .regions=fill,.region_count=3,.fuel=4096,.program_action=42,.step=ailig_graph_main};
         got=ailig_word_machine_v3(&f,4,resize_provider,&out,2);
         if (got.status || got.value!=n) return 103;
         for (unsigned i=0;i<n;i++) if (output[4*i]!=expected[i]) return 104;
@@ -699,7 +764,7 @@ static int semantic_schedules(void) {
         unsigned n=schedule_oracle(meta,base,count,function,expected);
         struct ailig_word_region_v1 r[]={{meta,3*128,8,0},{NULL,0,4,1}};
         struct ailig_word_plan_v1 p={.initial={base,count,function},.regions=r,.region_count=2,
-            .fuel=64+64*count,.program_action=44,.step=token_step};
+            .fuel=64+64*count,.program_action=44,.step=ailig_graph_main};
         struct ailig_region_v1 out={0};reset_provider(0);
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&out,1);
         if (got.status || got.value!=n || out.bytes!=4*(count+1) ||
@@ -726,7 +791,7 @@ static int signature_plans(void) {
         }
         struct ailig_word_region_v1 sig[]={{raw,count*16,1,0},{source,used,1,0},{NULL,0,8,1}};
         struct ailig_word_plan_v1 p={.initial={[0]=count,[1]=block,[2]=2,[13]=16},
-            .regions=sig,.region_count=3,.fuel=8192,.program_action=51,.step=token_step};
+            .regions=sig,.region_count=3,.fuel=8192,.program_action=51,.step=ailig_graph_main};
         struct ailig_region_v1 desc={0},params={0};reset_provider(0);
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,4,resize_provider,&desc,2);
         const uint64_t expect_desc[]={3,2,64*16+4,3,3,7};
@@ -735,7 +800,7 @@ static int signature_plans(void) {
         struct ailig_word_region_v1 fill[]={{desc.base,desc.bytes/8,8,0},
             {raw,count*16,1,0},{source,used,1,0},{NULL,0,8,1}};
         struct ailig_word_plan_v1 f={.initial={2},.regions=fill,.region_count=4,
-            .fuel=1024,.program_action=52,.step=token_step};
+            .fuel=1024,.program_action=52,.step=ailig_graph_main};
         got=ailig_word_machine_v3(&f,8,resize_provider,&params,3);
         uint8_t expected[224]={0};
         put_word(expected,64*16+4);put_word(expected+8,len);memcpy(expected+12,name,len);
@@ -772,7 +837,7 @@ static int signature_plans(void) {
         size_t n=strlen(literal[i]);
         struct ailig_word_region_v1 grants[]={{literal[i],n,1,0},{NULL,0,8,1}};
         struct ailig_word_plan_v1 p={.initial={tags[i],n},.regions=grants,
-            .region_count=2,.fuel=128,.program_action=53,.step=token_step};
+            .region_count=2,.fuel=128,.program_action=53,.step=ailig_graph_main};
         struct ailig_region_v1 unused={0};reset_provider(0);
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&p,2,resize_provider,&unused,1);
         if (got.status || got.value!=(i%2==0) || active || !empty_owner(&unused)) return 110;
@@ -1207,17 +1272,6 @@ static int cir_encoding_plans(void) {
     return 0;
 }
 /* Independent fixed type-table and layout oracles, including rejection. */
-static uint64_t semantic_profile_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    switch (action) {
-    case 106: return ailig_declaration_body(55,a,b,0,0);
-    case 107: return ailig_declaration_body(57,a,b,0,c);
-    case 108: return ailig_declaration_body(58,a,0,0,0);
-    case 109: return ailig_declaration_body(35,a,b&255,b>>8,c);
-    case 113: return ailig_module_main(887,a,b);
-    case 114: return ailig_declaration_body(36,a,a,b,0);
-    default: return ailig_graph_main(action,a,b,c);
-    }
-}
 static uint64_t profile_meta(unsigned k,unsigned r,unsigned a,unsigned b) {
     return k|((uint64_t)r<<8)|((uint64_t)a<<16)|((uint64_t)b<<32);
 }
@@ -1225,7 +1279,7 @@ static int memory_semantic_plans(void) {
     uint64_t meta[5],types[8]={0};
     struct ailig_word_region_v1 grants[]={{meta,4,8,0},{types,8,8,1}};
     struct ailig_word_plan_v1 p={.initial={4,2,1,8<<8,0,4},.regions=grants,
-        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+        .region_count=2,.fuel=2048,.program_action=101,.step=ailig_graph_main};
     meta[0]=profile_meta(1,0,0,65535);meta[1]=profile_meta(2,0,2,1);
     meta[2]=profile_meta(3,0,2,65535);meta[3]=profile_meta(4,0,2,65535);
     /* Source order: borrow, store, load, release. */
@@ -1237,7 +1291,7 @@ static int memory_semantic_plans(void) {
     meta[0]=profile_meta(1,1,0,65535);meta[1]=profile_meta(5,2,1,2);
     meta[2]=profile_meta(3,0,3,65535);meta[3]=profile_meta(4,3,2,65535);
     p=(struct ailig_word_plan_v1){.initial={4,2,1,(8<<8)|1,32,4},.regions=grants,
-        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+        .region_count=2,.fuel=2048,.program_action=101,.step=ailig_graph_main};
     const uint64_t array[]={1,1,4,4,1,3};
     got=ailig_word_machine_v1(&p);
     if (got.status || got.value!=1 || memcmp(types,array,sizeof array)) return 132;
@@ -1246,7 +1300,7 @@ static int memory_semantic_plans(void) {
     meta[0]=profile_meta(19,0,1,0);meta[1]=profile_meta(18,0,2,65535);
     meta[2]=profile_meta(2,0,3,4);meta[3]=profile_meta(14,0,4,65535);
     p=(struct ailig_word_plan_v1){.initial={4,3,3,6},.regions=grants,
-        .region_count=2,.fuel=2048,.program_action=102,.step=semantic_profile_step};
+        .region_count=2,.fuel=2048,.program_action=102,.step=ailig_graph_main};
     const uint64_t span[]={5,1,1,2,8,3,1};
     got=ailig_word_machine_v1(&p);
     if (got.status || got.value!=1 || memcmp(types,span,sizeof span)) return 134;
@@ -1279,7 +1333,7 @@ static int memory_semantic_plans(void) {
     meta[2]=profile_meta(6,4,3,1);
     grants[0].count=3;
     p=(struct ailig_word_plan_v1){.initial={3,2,5,8<<8,32,4},.regions=grants,
-        .region_count=2,.fuel=2048,.program_action=101,.step=semantic_profile_step};
+        .region_count=2,.fuel=2048,.program_action=101,.step=ailig_graph_main};
     const uint64_t borrowed[]={5,1,2,1,1};
     got=ailig_word_machine_v1(&p);
     if (got.status || got.value!=1 || memcmp(types,borrowed,sizeof borrowed)) return 143;
@@ -1288,7 +1342,7 @@ static int memory_semantic_plans(void) {
     uint32_t fields[]={0x0101,0x0808,0x0202},offsets[5],expected[]={0,8,16,24,8};
     const struct ailig_word_region_v1 record[]={{fields,3,4,0},{offsets,5,4,1}};
     p=(struct ailig_word_plan_v1){.initial={3,0},.regions=record,.region_count=2,
-        .fuel=1024,.program_action=112,.step=semantic_profile_step};
+        .fuel=1024,.program_action=112,.step=ailig_graph_main};
     got=ailig_word_machine_v1(&p);
     if (got.status || got.value!=1 || memcmp(offsets,expected,sizeof expected)) return 140;
     fields[0]=0x0201;got=ailig_word_machine_v1(&p);
@@ -1309,7 +1363,7 @@ static int borrowed_type_oracles(void) {
     uint32_t ordinals[6]={0};
     struct ailig_word_region_v1 regions[]={{metadata,12,8,0},{types,8,8,1},{ordinals,6,4,1}};
     struct ailig_word_plan_v1 plan={.initial={6,2,1,1,1},.regions=regions,.region_count=3,
-        .fuel=2048,.program_action=115,.step=semantic_profile_step};
+        .fuel=2048,.program_action=115,.step=ailig_graph_main};
     struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
     if (got.status || got.value!=515 || memcmp(types,expected,sizeof expected) || ordinals[1]!=1) return 145;
     plan.initial[3]=5;got=ailig_word_machine_v1(&plan);
@@ -1523,11 +1577,6 @@ static int byte_write_v4_oracles(void) {
     return 0;
 }
 
-static uint64_t source_descriptor_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==97) return ailig_declaration_body(47,3,a,b,0);
-    if (action==98) return ailig_declaration_body(49,a,b,0,0);
-    return ailig_graph_main(action,a,b,c);
-}
 static int source_operand_oracles(void) {
     /* Layout independent of struct m4_op: deliberately unaligned fields. */
     uint8_t descriptor[400]={0};
@@ -1537,7 +1586,7 @@ static int source_operand_oracles(void) {
     struct ailig_word_region_v1 grants[]={{call,strlen(call),1,0},{descriptor,sizeof descriptor,1,1},
         {offsets,6,4,0},{NULL,0,4,1}};
     struct ailig_word_plan_v1 plan={.initial={3,1},.regions=grants,.region_count=4,
-        .fuel=8192,.program_action=124,.step=source_descriptor_step};
+        .fuel=8192,.program_action=124,.step=ailig_graph_main};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v4(&plan,8,resize_provider,&unused,3);
     if (got.status || got.value!=1 || strcmp((char *)descriptor+33,"param:left") ||
@@ -1887,16 +1936,12 @@ static int multi_owner_oracles(void) {
     return 0;
 }
 
-static uint64_t output_edit_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==23 || action==215) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 static int output_edit_oracles(void) {
     struct ailig_region_v1 out={0};
     const char text[]="abcd";
     struct ailig_word_region_v1 grants[]={{text,4,1,0},{NULL,0,1,1}};
     struct ailig_word_plan_v1 plan={.initial={0,0,4,1,1},.regions=grants,.region_count=2,
-        .fuel=1024,.program_action=135,.step=output_edit_oracle_step};
+        .fuel=1024,.program_action=135,.step=ailig_graph_main};
     reset_provider(0);
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,resize_provider,&out,1);
     if (got.status || got.value!=5 || out.bytes!=257 || strcmp(out.base,"abcd")) return 231;
@@ -1911,7 +1956,7 @@ static int output_edit_oracles(void) {
     char fixed[8]="abcd";
     struct ailig_word_region_v1 borrowed[]={{"XY",2,1,0},{fixed,sizeof fixed,1,1},{NULL,0,1,1}};
     plan=(struct ailig_word_plan_v1){.initial={4,2,2,1,0},.regions=borrowed,.region_count=3,.fuel=1024,
-        .program_action=135,.step=output_edit_oracle_step};out=(struct ailig_region_v1){0};
+        .program_action=135,.step=ailig_graph_main};out=(struct ailig_region_v1){0};
     got=ailig_word_machine_v5(&plan,4,resize_provider,&out,2);
     if (got.status || got.value!=7 || strcmp(fixed,"abXYcd")) return 235;
     plan.initial[0]=6;plan.initial[1]=2;
@@ -2014,20 +2059,6 @@ static int source_projection_oracles(void) {
     if (got.status || got.value) return 247;
     return 0;
 }
-static uint64_t direct_record_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==143 || action==111) return ailig_graph_main(action,a,b,c);
-    if (action==113) return ailig_module_main(887,a,b);
-    if (action==114) return ailig_declaration_body(36,a,a,b,0);
-    if (action==115) return ailig_declaration_body(52,a,0,0,0);
-    if (action==144) return ailig_module_main(143,a,b);
-    if (action==151 || action==199) return ailig_module_main(action,a,b);
-    return UINT64_MAX;
-}
-static uint64_t direct_name_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==144) return ailig_graph_main(action,a,b,c);
-    if (action==145) return ailig_module_main(143,a,b);
-    return UINT64_MAX;
-}
 static int compact_descriptor_oracles(void) {
     /* root span 7, three children with spans 2, 3, 1. No C node layout. */
     uint64_t nodes[21]={0};
@@ -2072,7 +2103,7 @@ static int compact_descriptor_oracles(void) {
     strcpy((char*)d+96,"res");d[800]=d[1484]=2;
     const struct ailig_word_region_v1 record[]={{d,1496,1,1},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.initial={128},.regions=record,.region_count=2,
-        .fuel=65536,.program_action=143,.step=direct_record_step};
+        .fuel=65536,.program_action=143,.step=ailig_graph_main};
     got=ailig_word_machine_v4(&plan,2,resize_provider,&unused,1);
     if (got.status || got.value!=1 || d[200]!=1 || d[284]!=8 || d[288]!=8 ||
         d[804]!=16 || d[808]!=8) return 252;
@@ -2089,7 +2120,7 @@ static int compact_descriptor_oracles(void) {
     const char *names_to_check[]={"native.copy","native-copy","name_1","1name","","a/b","A"};
     struct ailig_word_region_v1 name_grants[]={{NULL,0,1,0},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.regions=name_grants,.region_count=2,
-        .fuel=1024,.program_action=144,.step=direct_name_step};
+        .fuel=1024,.program_action=144,.step=ailig_graph_main};
     for (unsigned mode=0;mode<2;mode++) for (unsigned i=0;i<7;i++) {
         name_grants[0].base=names_to_check[i];name_grants[0].count=strlen(names_to_check[i]);
         plan.initial[0]=mode;
@@ -2099,23 +2130,13 @@ static int compact_descriptor_oracles(void) {
     }
     return 0;
 }
-static uint64_t format_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    switch (action) {
-    case 24: case 111: case 145: case 146: case 148: case 149: case 152: case 153: case 154: case 155:
-        return ailig_graph_main(action,a,b,c);
-    case 23: case 215: case 335: case 343: case 367: case 527:
-        return ailig_module_main(action,a,b);
-    case 147: return ailig_module_main(a,b,c);
-    default: return UINT64_MAX;
-    }
-}
 static int format_oracles(void) {
     struct ailig_region_v1 unused={0};
     char target[513],expected[513];
     const unsigned banks[]={471,511,727},caps[]={129,513,129},ids[]={38,256,45};
     struct ailig_word_region_v1 grants[]={{target,0,1,1},{NULL,0,4,1}};
     struct ailig_word_plan_v1 plan={.regions=grants,.region_count=2,
-        .fuel=16384,.program_action=146,.step=format_oracle_step};
+        .fuel=16384,.program_action=146,.step=ailig_graph_main};
     for (unsigned b=0;b<3;b++) for (unsigned id=0;id<ids[b];id++) {
         unsigned n=0;
         for (unsigned w=0;w<(caps[b]-1)/8;w++) {
@@ -2131,7 +2152,7 @@ static int format_oracles(void) {
     }
     const uint64_t values[]={0,1,9,10,255,99999999,100000000,UINT32_MAX,UINT64_C(4294967296),UINT64_MAX};
     plan=(struct ailig_word_plan_v1){.regions=grants,.region_count=2,.fuel=1024,
-        .program_action=148,.step=format_oracle_step};grants[0].count=24;
+        .program_action=148,.step=ailig_graph_main};grants[0].count=24;
     for (unsigned b=10;b<=16;b+=6) for (unsigned width=0;width<=8;width+=4) for (unsigned i=0;i<10;i++) {
         plan.initial[0]=values[i];plan.initial[1]=b;plan.initial[2]=width;
         int n=snprintf(expected,sizeof expected,b==10?"%0*llu":"%0*llx",(int)width,(unsigned long long)values[i]);
@@ -2142,7 +2163,7 @@ static int format_oracles(void) {
     uint64_t schedule[64]={0};
     struct ailig_word_region_v1 requests[]={{fmt,sizeof fmt-1,1,0},{schedule,64,8,1},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.regions=requests,.region_count=3,.fuel=8192,
-        .program_action=145,.step=format_oracle_step};
+        .program_action=145,.step=ailig_graph_main};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,resize_provider,&unused,2);
     if (got.status || got.value!=28 || schedule[0] || schedule[1] || schedule[2]!=2 ||
         ((schedule[3]>>8)&255)!=4 || schedule[6] || schedule[7]!=6 || schedule[8]!=1 ||
@@ -2157,7 +2178,7 @@ static int format_oracles(void) {
     const char piece[]="abc";
     struct ailig_word_region_v1 append[]={{piece,3,1,0},{target,0,1,1},{NULL,0,1,1}};
     plan=(struct ailig_word_plan_v1){.initial={2},.regions=append,.region_count=3,.fuel=1024,
-        .program_action=149,.step=format_oracle_step};
+        .program_action=149,.step=ailig_graph_main};
     for (unsigned cap=0;cap<=8;cap++) {
         memset(target,0x5a,sizeof target);append[1].count=cap;
         got=ailig_word_machine_v5(&plan,4,resize_provider,&unused,2);
@@ -2171,7 +2192,7 @@ static int format_oracles(void) {
     uint64_t lengths[]={8,3,2},spans[6]={0};
     struct ailig_word_region_v1 bind[]={{lengths,3,8,0},{spans,6,8,1},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.regions=bind,.region_count=3,.fuel=1024,
-        .program_action=152,.step=format_oracle_step};
+        .program_action=152,.step=ailig_graph_main};
     got=ailig_word_machine_v3(&plan,4,resize_provider,&unused,2);
     const uint64_t packed[]={0,8,8,3,11,2};
     if (got.status || got.value!=14 || memcmp(spans,packed,sizeof packed)) return 257;
@@ -2182,14 +2203,14 @@ static int format_oracles(void) {
     /* Restore the schedule after the negative format tests. */
     requests[0]=(struct ailig_word_region_v1){fmt,sizeof fmt-1,1,0};
     plan=(struct ailig_word_plan_v1){.regions=requests,.region_count=3,.fuel=8192,
-        .program_action=145,.step=format_oracle_step};
+        .program_action=145,.step=ailig_graph_main};
     got=ailig_word_machine_v3(&plan,4,resize_provider,&unused,2);
     if (got.status || got.value!=28) return 259;
     const char arena[]="00000012abcff",wanted[]="ab00000012:%:abc:ff!";
     struct ailig_word_region_v1 join[]={{schedule,27,8,0},{fmt,sizeof fmt-1,1,0},
         {arena,sizeof arena-1,1,0},{spans,6,8,0},{target+1,0,1,1},{NULL,0,1,1}};
     plan=(struct ailig_word_plan_v1){.regions=join,.region_count=6,.fuel=8192,
-        .program_action=153,.step=format_oracle_step};
+        .program_action=153,.step=ailig_graph_main};
     for (unsigned cap=0;cap<=sizeof wanted+2;cap++) {
         memset(target,0x5a,sizeof target);join[4].count=cap;
         got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
@@ -2212,7 +2233,7 @@ static int format_oracles(void) {
     struct ailig_word_region_v1 typed[]={{schedule,27,8,0},{tags,4,8,0},
         {effects,9,8,1},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.regions=typed,.region_count=4,.fuel=4096,
-        .program_action=155,.step=format_oracle_step};
+        .program_action=155,.step=ailig_graph_main};
     got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
     if (got.status || got.value!=10 || effects[0]!=schedule[3] || effects[1]!=0 ||
         effects[2]!=UINT64_MAX || effects[3]!=schedule[15] || effects[4]!=2 ||
@@ -2232,7 +2253,7 @@ static int format_oracles(void) {
        insufficient borrowed capacity, malformed tail, resumed owner. */
     join[0].count=27;join[4]=(struct ailig_word_region_v1){target+1,sizeof wanted+3,1,1};
     plan=(struct ailig_word_plan_v1){.initial={3,0},.regions=join,.region_count=6,.fuel=8192,
-        .program_action=154,.step=format_oracle_step};
+        .program_action=154,.step=ailig_graph_main};
     memset(target,0x5a,sizeof target);memcpy(target+1,"pre",4);
     got=ailig_word_machine_v5(&plan,32,resize_provider,&unused,5);
     if (got.status || got.value!=sizeof wanted+3 || memcmp(target+1,"pre",3) ||
@@ -2308,15 +2329,6 @@ static int record_cir_materialization_oracles(void) {
     if (got.status || got.value) return 253;
     return 0;
 }
-static uint64_t cir_array_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==159) return ailig_declaration_body(47,a,b,c,0);
-    if (action==98) return ailig_declaration_body(49,a,b,0,0);
-    return ailig_graph_main(action,a,b,c);
-}
-static uint64_t document_oracle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==847) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 
 static int document_control_oracles(void) {
     for (unsigned want=0;want<2;want++) for (unsigned phase=0;phase<=6;phase++)
@@ -2338,7 +2350,7 @@ static int document_control_oracles(void) {
             }
             if (phase==3 || phase==4 || (phase==5 && want)) {action=6;result=status;}
             struct ailig_word_plan_v1 p={.initial={phase,want,(uint64_t)(int64_t)status,flags},
-                .fuel=128,.program_action=191,.step=document_oracle_step};
+                .fuel=128,.program_action=191,.step=ailig_graph_main};
             struct ailig_native_result_v1 got=ailig_word_machine_v1(&p);
             if (got.status || got.value!=(action|((uint64_t)(uint32_t)result<<32))) return 381;
         }
@@ -2481,7 +2493,7 @@ static int cir_array_oracles(void) {
     struct ailig_word_region_v1 num[]={{raw,sizeof raw-1,1,0},{numbers,9,8,0},
         {values,2,8,1},{NULL,0,4,1}};
     plan=(struct ailig_word_plan_v1){.initial={3,1},.regions=num,.region_count=4,.fuel=4096,
-        .program_action=157,.step=cir_array_oracle_step};
+        .program_action=157,.step=ailig_graph_main};
     got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
     if (got.status || got.value!=1 || values[0]!=12 || values[1]!=34) return 279;
     numbers[6]=7;got=ailig_word_machine_v3(&plan,8,resize_provider,&unused,3);
@@ -2512,9 +2524,6 @@ static int cir_array_oracles(void) {
     if (got.status || got.value) return 284;
     return 0;
 }
-static uint64_t record_lifecycle_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    return action==271 ? ailig_module_main(action,a,b) : ailig_graph_main(action,a,b,c);
-}
 
 static int record_lifecycle_oracles(void) {
     /* Independent linear-probe reference across every supported name width.
@@ -2524,7 +2533,7 @@ static int record_lifecycle_oracles(void) {
         memset(dense,0xa5,sizeof dense);memset(expect,0xa5,sizeof expect);
         struct ailig_region_v1 unused={0};
         struct ailig_word_region_v1 grants[]={{dense,sizeof dense,1,1},{buckets,16,4,1},{key,0,1,0},{NULL,0,1,1}};
-        struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,.program_action=222,.step=record_lifecycle_step};
+        struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,.fuel=8192,.program_action=222,.step=ailig_graph_main};
         for (unsigned i=0;i<9;i++) {
             unsigned n=1+(trial+i*7)%96;uint64_t value=trial*100+i;
             for (unsigned j=0;j<n;j++) key[j]=(uint8_t)(i+j*13);
@@ -2549,7 +2558,7 @@ static int record_lifecycle_oracles(void) {
         uint32_t ids[]={1,4};uint64_t state[2]={0};
         struct ailig_word_region_v1 grants[]={{ids,2,4,0},{NULL,0,1,1},{state,2,8,1},{NULL,0,1,1}};
         struct ailig_region_v1 owners[4]={{0}};
-        struct ailig_word_plan_v1 plan={.initial={5,2,0},.regions=grants,.region_count=4,.fuel=1024,.program_action=223,.step=record_lifecycle_step};
+        struct ailig_word_plan_v1 plan={.initial={5,2,0},.regions=grants,.region_count=4,.fuel=1024,.program_action=223,.step=ailig_graph_main};
         struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,10,resize_provider,owners);
         if (fail) {
             if (got.status!=3||state[0]||state[1]) return 288;
@@ -2568,7 +2577,7 @@ static int record_lifecycle_oracles(void) {
     reset_provider(1);
     struct ailig_word_region_v1 grant={NULL,0,1,1};
     struct ailig_region_v1 owner={0};
-    struct ailig_word_plan_v1 plan={.regions=&grant,.region_count=1,.fuel=128,.program_action=224,.step=record_lifecycle_step};
+    struct ailig_word_plan_v1 plan={.regions=&grant,.region_count=1,.fuel=128,.program_action=224,.step=ailig_graph_main};
     plan.initial[2]=41;
     for (unsigned i=0;i<41;i++) {
         plan.initial[0]=i;plan.initial[1]=40-i;
@@ -2586,10 +2595,6 @@ static int record_lifecycle_oracles(void) {
     return 0;
 }
 
-static uint64_t collective_scope_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==271 || action==743) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 
 static int collective_scope_oracles(void) {
     /* Cross-check full materialized slots and the independent FNV
@@ -2606,7 +2611,7 @@ static int collective_scope_oracles(void) {
             reset_provider(fail);
             struct ailig_word_region_v1 grants[]={{params,112*trial,1,0},{NULL,0,1,1},{NULL,0,1,1}};
             struct ailig_word_plan_v1 plan={.initial={trial,mode,24},.regions=grants,.region_count=3,
-                .fuel=100000,.program_action=225,.step=collective_scope_step};
+                .fuel=100000,.program_action=225,.step=ailig_graph_main};
             struct ailig_region_v1 owners[3]={{0}};
             struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,6,resize_provider,owners);
             if (fail) {
@@ -2647,7 +2652,7 @@ static int collective_scope_oracles(void) {
             struct ailig_word_region_v1 grants[]={{rows,16,8,0},{nodes,9,8,0},{strings,sizeof strings,1,0},
                 {NULL,0,1,1},{NULL,0,1,1},{parameter,reserved?112:0,1,0},{pb,reserved?8:0,4,0}};
             struct ailig_word_plan_v1 plan={.initial={2},.regions=grants,.region_count=7,
-                .fuel=100000,.program_action=226,.step=collective_scope_step};
+                .fuel=100000,.program_action=226,.step=ailig_graph_main};
             struct ailig_region_v1 owners[7]={{0}};
             struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,24,resize_provider,owners);
             if (fail) {
@@ -2672,6 +2677,8 @@ static int collective_scope_oracles(void) {
 int main(int argc,char **argv) {
     if (argc==2) return provider_trap((unsigned)atoi(argv[1]));
     int status=machine();
+    if (!status) status=fixed_grants();
+    if (!status) status=fixed_rules();
     if (!status) status=dynamic_machine();
     if (!status) status=transfer();
     if (!status) status=prefix_machine();

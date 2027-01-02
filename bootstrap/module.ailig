@@ -95,7 +95,7 @@ end
 
 fn amd64export(field:u64,index:u64) -> u64
   block entry(field:u64,index:u64)
-    let count:u64 = 17
+    let count:u64 = 21
     let stride:u64 = 5
     let known:bool = u64.lt field count
     let bounded:bool = u64.lt index stride
@@ -120,7 +120,14 @@ fn amd64export(field:u64,index:u64) -> u64
   block select2(key:u64)
     let bound:u64 = 60
     let small:bool = u64.lt key bound
-    branch small then group2(key) else group3(key)
+    branch small then group2(key) else select3(key)
+  block select3(key:u64)
+    let bound:u64 = 85
+    let small:bool = u64.lt key bound
+    branch small then group3(key) else group4(key)
+  block group4(key:u64)
+    let result:u64 = call amd64exportgroup4 key
+    return result
   block group2(key:u64)
     let result:u64 = call amd64exportgroup2 key
     return result
@@ -482,6 +489,102 @@ fn amd64exportgroup3(key:u64) -> u64
     return zero
 end
 
+fn amd64exportgroup4(key:u64) -> u64
+  block entry(key:u64)
+    let id:u64 = 85
+    let match:bool = u64.eq key id
+    branch match then value85() else next1(key)
+  block value85()
+    let result:u64 = 111516500389741
+    return result
+  block next1(key:u64)
+    let id:u64 = 87
+    let match:bool = u64.eq key id
+    branch match then value87() else next2(key)
+  block value87()
+    let result:u64 = 495622845810
+    return result
+  block next2(key:u64)
+    let id:u64 = 89
+    let match:bool = u64.eq key id
+    branch match then value89() else next3(key)
+  block value89()
+    let result:u64 = 260
+    return result
+  block next3(key:u64)
+    let id:u64 = 90
+    let match:bool = u64.eq key id
+    branch match then value90() else next4(key)
+  block value90()
+    let result:u64 = 8386109743896421732
+    return result
+  block next4(key:u64)
+    let id:u64 = 91
+    let match:bool = u64.eq key id
+    branch match then value91() else next5(key)
+  block value91()
+    let result:u64 = 7237481
+    return result
+  block next5(key:u64)
+    let id:u64 = 92
+    let match:bool = u64.eq key id
+    branch match then value92() else next6(key)
+  block value92()
+    let result:u64 = 495622845810
+    return result
+  block next6(key:u64)
+    let id:u64 = 94
+    let match:bool = u64.eq key id
+    branch match then value94() else next7(key)
+  block value94()
+    let result:u64 = 260
+    return result
+  block next7(key:u64)
+    let id:u64 = 95
+    let match:bool = u64.eq key id
+    branch match then value95() else next8(key)
+  block value95()
+    let result:u64 = 2003790950
+    return result
+  block next8(key:u64)
+    let id:u64 = 97
+    let match:bool = u64.eq key id
+    branch match then value97() else next9(key)
+  block value97()
+    let result:u64 = 495622845810
+    return result
+  block next9(key:u64)
+    let id:u64 = 99
+    let match:bool = u64.eq key id
+    branch match then value99() else next10(key)
+  block value99()
+    let result:u64 = 260
+    return result
+  block next10(key:u64)
+    let id:u64 = 100
+    let match:bool = u64.eq key id
+    branch match then value100() else next11(key)
+  block value100()
+    let result:u64 = 435761734006
+    return result
+  block next11(key:u64)
+    let id:u64 = 102
+    let match:bool = u64.eq key id
+    branch match then value102() else next12(key)
+  block value102()
+    let result:u64 = 495622845810
+    return result
+  block next12(key:u64)
+    let id:u64 = 104
+    let match:bool = u64.eq key id
+    branch match then value104() else zero()
+  block value104()
+    let result:u64 = 260
+    return result
+  block zero()
+    let result:u64 = 0
+    return result
+end
 fn amd64incoming(a_frame:u64,b_index:u64) -> u64
   block entry(a_frame:u64,b_index:u64)
     let max:u64 = 33554440
@@ -12598,6 +12701,71 @@ fn rowlinkplan(flags:u64,open:u64) -> u64
     return invalid
 end
 
+export fn rules(action:u64,first:u64,second:u64,third:u64) -> u64
+  block entry(action:u64,first:u64,second:u64,third:u64)
+    let limit:u64 = 2000
+    let direct:bool = u64.lt action limit
+    branch direct then invoke(action,first,second) else check2000(action,first,second,third)
+  block invoke(action:u64,first:u64,second:u64)
+    let base:u64 = 1024
+    let code:u64 = u64.sub.wrapping action base
+    let result:u64 = call main code first second
+    return result
+  block check2000(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2000
+    let match:bool = u64.eq action id
+    branch match then use2000(first,second,third) else check2001(action,first,second,third)
+  block use2000(first:u64,second:u64,third:u64)
+    let result:u64 = call main first second third
+    return result
+  block check2001(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2001
+    let match:bool = u64.eq action id
+    branch match then use2001(first,second,third) else check2002(action,first,second,third)
+  block use2001(first:u64,second:u64,third:u64)
+    let bankfirst:u64 = 471
+    let banksecond:u64 = 511
+    let bankthird:u64 = 727
+    let bankfourth:u64 = 791
+    let x:bool = u64.eq first bankfirst
+    let y:bool = u64.eq first banksecond
+    let z:bool = u64.eq first bankthird
+    let w:bool = u64.eq first bankfourth
+    let left:bool = call logicalor x y
+    let right:bool = call logicalor z w
+    let ok:bool = call logicalor left right
+    branch ok then bank(first,second,third) else reject()
+  block reject()
+    let result:u64 = 0
+    return result
+  block bank(first:u64,second:u64,third:u64)
+    let result:u64 = call main first second third
+    return result
+  block check2002(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2002
+    let match:bool = u64.eq action id
+    branch match then use2002(first,second,third) else check2003(action,first,second,third)
+  block use2002(first:u64,second:u64,third:u64)
+    let result:u64 = call shaschedule first second
+    return result
+  block check2003(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2003
+    let match:bool = u64.eq action id
+    branch match then use2003(first,second,third) else check2004(action,first,second,third)
+  block use2003(first:u64,second:u64,third:u64)
+    let result:u64 = call shafeed first second
+    return result
+  block check2004(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2004
+    let match:bool = u64.eq action id
+    branch match then use2004(first,second,third) else invalid()
+  block use2004(first:u64,second:u64,third:u64)
+    let result:u64 = call shapermute first third second
+    return result
+  block invalid()
+    let result:u64 = 18446744073709551615
+    return result
+end
 fn safetext(byte:u64,event:u64) -> u64
   block entry(byte:u64,event:u64)
     let min:u64 = 33
