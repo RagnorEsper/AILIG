@@ -41,3 +41,21 @@ Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipo
 
 Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 [retomada](RECOVERY_PROMPT.md) para verificar uma nova revisão.
+
+## Diagnóstico arquitetural (2027-01-01)
+
+As três dependências C restantes (`layout_freestanding_source`, `layout_validate_tokens`, `layout_process_cir`) persistem porque o host ainda controla:
+
+1. O loop principal de efeitos (`freestanding_process`).
+2. A aplicação dos eventos de linha em `borrowed_extract` (SRC_FN, SRC_BLOCK, SRC_LET, terminadores).
+3. A coordenação final de codificação e selagem em `borrowed_encode` + `output_finish`.
+
+A estratégia de planos individuais (196/197, 262, 263, etc.) reduziu decisões pontuais, mas o C continua como orquestrador de estado e recursos. Isso cria risco de migração incremental indefinida sem eliminar a dependência estrutural.
+
+**Próximo incremento concreto:** Plano 264 — aplicação nativa de eventos de extração (migrar o corpo de `borrowed_extract` para AILIG, mantendo o adaptador C apenas para materialização de regiões e verificação de limites).
+
+Auditoria atual (audit_host_closure.sh):
+- layout_validate_tokens: 314
+- layout_process_cir: 257
+- layout_freestanding_source: 152
+- shared: 151

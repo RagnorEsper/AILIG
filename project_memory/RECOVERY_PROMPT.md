@@ -44,3 +44,11 @@ commit e confira a CI do próprio candidato.
 Para a próxima migração, comparar aceitação, rejeições e bytes emitidos contra a referência. Auditar os objetos ligados antes de remover qualquer importação da lista. As duas cadeias limpas do M10-E e a reprodução externa são verificações separadas.
 
 Registrar resultados por revisão no histórico. Substituir instruções superadas neste arquivo e atualizar somente os índices afetados.
+
+## Próxima migração (após PR #72)
+
+Inspecionar `borrowed_extract` em tools/bootstrap/memory.inc.
+O próximo plano sugerido é 264: aplicação nativa dos eventos de linha
+(SRC_FN / SRC_BLOCK / SRC_LET / terminadores) usando regiões já alocadas
+pelo plano 134/192. Manter comparação diferencial contra a referência
+portátil antes de remover qualquer chamada C restante no caminho de extração.
