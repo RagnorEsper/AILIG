@@ -809,9 +809,57 @@ static int m4_check(struct m4 *m,uint64_t *types) {
 #endif
 
 /* Hash and sort the distinct descriptors for a single exported main. */
+#ifdef AILIG_NATIVE_TEMP
+/* Offsets survive growth. The interface borrows the sealed bytes only
+   after the last type has been committed. */
+struct sealed_types {
+    struct json_buf bytes;
+    uint64_t offsets[11];
+    char hash[10][65];
+};
+static void finish_packed_type(struct sealed_types *types,unsigned index) {
+    struct json_buf *b=&types->bytes;
+    emit_node(b,1);
+    if (b->error) return;
+    seal(b,types->offsets[index],b->len-1,HASH_TYPE,types->hash[index]);
+    if (!b->error) types->offsets[index+1]=b->len;
+}
+static void finish_packed_interface(struct json_buf *api,const struct sealed_types *types,unsigned count) {
+    size_t insert=api->len;
+    emit_fragment(api,8);
+    if (api->error) return;
+    uint64_t order[10];
+    const struct ailig_word_region_v1 grants[]={{types->bytes.data,types->bytes.len,1,0},
+        {NULL,0,1,1},{types->offsets,count+1,8,0},{order,10,8,1}};
+    const struct ailig_word_plan_v1 plan={.initial={api->len},.regions=grants,.region_count=4,
+        .fuel=65536+types->bytes.len,.program_action=265,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&api->owner,1);
+    if (got.status || !got.value || got.value>api->cap) {api->error=-2;return;}
+    api->len=(size_t)got.value-1;
+    emit_fragment(api,9);
+    char digest[65];
+    seal(api,0,insert,HASH_MODULE,digest);
+}
+#endif
+
 static void freestanding_api(struct json_buf *api, enum document_kind kind,
                              const char *module, char hashes[][65],
                              const char *const *descriptors, unsigned count) {
+#ifdef AILIG_NATIVE_TEMP
+    struct sealed_types types={0};
+    if (!count || count>7) {api->error=-2;return;}
+    for (unsigned i=0;i<count;i++) {
+        type_begin(&types.bytes,kind);
+        emit_fnode(&types.bytes,78,descriptors[i]);
+        finish_packed_type(&types,i);
+        if (types.bytes.error) {api->error=types.bytes.error;goto done;}
+        memcpy(hashes[i],types.hash[i],65);
+    }
+    emit_fnode(api,77,hashes[0],module);
+    finish_packed_interface(api,&types,count);
+done:
+    discard_json(&types.bytes);
+#else
     struct cir_type types[7]={0};
     const struct cir_type *sorted[7];
     if (!count || count>7) { api->error=-2; return; }
@@ -827,6 +875,7 @@ static void freestanding_api(struct json_buf *api, enum document_kind kind,
     finish_interface(api,kind,sorted,count);
 done:
     for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
+#endif
 }
 
 #ifndef AILIG_NATIVE_TEMP
@@ -955,7 +1004,7 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
     char array[128], buf[256], fn[512], hashes[9][65]={{0}}, ordered[6][65]={{0}};
     const char *byte="{\"kind\":\"primitive\",\"name\":\"u8\"}";
     const char *ref="{\"access\":\"unique\",\"kind\":\"reference\",\"region\":\"local\",\"target\":{\"kind\":\"primitive\",\"name\":\"u8\"}}";
-    struct json_buf api={0}, body={0};
+    struct json_buf api={0};
     int b;
     if (m->span) b=render_fnode(buf,sizeof buf,150);
     else {
@@ -965,64 +1014,81 @@ static void byte_encode(struct json_buf *out,const struct m4 *m,int source) {
     int f=b<0 || (size_t)b>=sizeof buf ? -1 : render_fnode(fn,sizeof fn,74,buf,m->third ? "," M4_U : "");
     if (f<0 || (size_t)f>=sizeof fn) {out->error=-2;return;}
     const char *buffer=m->span ? "span" : "buf";
+#ifdef AILIG_NATIVE_TEMP
+    if (!source) emit_fnode(out,8);
+    struct json_buf *body=out;
+#else
+    struct json_buf local={0}, *body=&local;
+#endif
+    size_t begin=body->len;
     const char *names[9]={NULL,"u64","ref","unit",NULL,buffer,NULL,NULL,"u8"};
     if (source) {
-        emit_fnode(&body,73,m->module);
-        if (m->span) {emit_fnode(&body,151,ref,buf);emit_fnode(&body,152,M4_U);}
-        else {emit_fnode(&body,71,buf);emit_fnode(&body,80,ref,"u64",M4_U);}
-        emit_fnode(&body,148,byte);
-        if (m->unit) emit_fnode(&body,69);
-        emit_fnode(&body,68,buffer,m->third ? ",\"u64\"" : "");
-        emit_fnode(&body,67,m->param[0],buffer,m->param[1]);
-        if (m->third) emit_fnode(&body,66,m->param[2]);
-        emit_fnode(&body,65);
+        emit_fnode(body,73,m->module);
+        if (m->span) {emit_fnode(body,151,ref,buf);emit_fnode(body,152,M4_U);}
+        else {emit_fnode(body,71,buf);emit_fnode(body,80,ref,"u64",M4_U);}
+        emit_fnode(body,148,byte);
+        if (m->unit) emit_fnode(body,69);
+        emit_fnode(body,68,buffer,m->third ? ",\"u64\"" : "");
+        emit_fnode(body,67,m->param[0],buffer,m->param[1]);
+        if (m->third) emit_fnode(body,66,m->param[2]);
+        emit_fnode(body,65);
     } else {
         const char *descriptors[]={fn,M4_U,ref,buf,byte,M4_V};
         freestanding_api(&api,DOC_MEMORY,m->module,ordered,descriptors,5+m->unit);
         const unsigned ids[]={0,M4_NUM,M4_REF,M4_BUF,M4_BYTE,M4_UNIT};
         for (unsigned i=1;i<5+m->unit;i++) {memcpy(hashes[ids[i]],ordered[i],65);names[ids[i]]=hashes[ids[i]];}
-        emit_fnode(&body,13);
+        emit_fnode(body,13);
     }
 #ifdef AILIG_NATIVE_TEMP
-    memory_encode_ops(&body,m,source,hashes,"u64",m->span ? 2 : 1);
+    memory_encode_ops(body,m,source,hashes,"u64",m->span ? 2 : 1);
 #else
     const char *key=source ? "type" : "type_sha256";
     for (unsigned i=0;i<m->count;i++) {
         const struct m4_op *v=&m->ops[i];
         unsigned tag=v->kind==M4_INDEX ? M4_REF : v->kind==3 || v->kind==M4_NARROW ? M4_BYTE : v->kind==2 ? M4_UNIT : M4_NUM;
-        if (source) emit_fnode(&body,64,v->id,m4_types[tag],v->opcode);
-        else if (i) emit_fnode(&body,29);
-        emit_fnode(&body,63,"",(v->kind==3 || v->kind==2 || (m->span && v->kind==M4_INDEX)) ? M4_EFFECT : "\"effects\":[],");
-        if (!source) emit_fnode(&body,62,v->id);
-        if (v->kind==M4_CONST) emit_fnode(&body,146,(unsigned long long)v->value,key,names[M4_NUM]);
+        if (source) emit_fnode(body,64,v->id,m4_types[tag],v->opcode);
+        else if (i) emit_fnode(body,29);
+        emit_fnode(body,63,"",(v->kind==3 || v->kind==2 || (m->span && v->kind==M4_INDEX)) ? M4_EFFECT : "\"effects\":[],");
+        if (!source) emit_fnode(body,62,v->id);
+        if (v->kind==M4_CONST) emit_fnode(body,146,(unsigned long long)v->value,key,names[M4_NUM]);
         else {
             unsigned left=v->kind==3 || v->kind==2 ? M4_REF : v->kind==M4_WIDEN ? M4_BYTE : v->kind==M4_LENGTH ? M4_BUF : M4_NUM;
             const char *port=v->kind==3 || v->kind==2 ? "reference" : v->kind==M4_WIDEN || v->kind==M4_NARROW ? "value" : v->kind==M4_INDEX ? "index" : v->kind==M4_LENGTH ? "slice" : "left";
-            emit_fnode(&body,58,port,v->x,key,names[left]);
-            if (v->kind==M4_INDEX) emit_fnode(&body,57,m->span ? "slice" : "reference",v->y,key,names[M4_BUF]);
-            else if (v->kind==2) emit_fnode(&body,57,"value",v->y,key,names[M4_BYTE]);
+            emit_fnode(body,58,port,v->x,key,names[left]);
+            if (v->kind==M4_INDEX) emit_fnode(body,57,m->span ? "slice" : "reference",v->y,key,names[M4_BUF]);
+            else if (v->kind==2) emit_fnode(body,57,"value",v->y,key,names[M4_BYTE]);
             else if (v->kind==M4_ADD || v->kind==M4_MUL || v->kind==M4_OR || memory_binary(v->kind))
-                emit_fnode(&body,57,"right",v->y,key,names[M4_NUM]);
-            emit_fnode(&body,56);
+                emit_fnode(body,57,"right",v->y,key,names[M4_NUM]);
+            emit_fnode(body,56);
         }
-        if (!source) emit_fnode(&body,55,v->opcode,names[tag]);
-        emit_fnode(&body,54,"",source ? "\n" : "");
+        if (!source) emit_fnode(body,55,v->opcode,names[tag]);
+        emit_fnode(body,54,"",source ? "\n" : "");
     }
 #endif
-    if (source) {emit_fnode(&body,53,m->result); *out=body; return;}
-    emit_fnode(&body,52);
-    emit_fnode(&body,51,"",m->param[0],names[M4_BUF]);
-    for (unsigned i=1;i<2+m->third;i++) emit_fnode(&body,51,",",m->param[i],names[M4_NUM]);
-    emit_fnode(&body,50,m->result,names[M4_NUM]);
-    finish_body(&body,DOC_MEMORY,NULL,&api);
-    emit_fnode(out,8); append_json(out,&body); finish_document(out,DOC_MEMORY,NULL,&api);
-    discard_json(&body); discard_json(&api);
+    if (source) {
+        emit_fnode(body,53,m->result);
+#ifndef AILIG_NATIVE_TEMP
+        *out=*body;
+#endif
+        return;
+    }
+    emit_fnode(body,52);
+    emit_fnode(body,51,"",m->param[0],names[M4_BUF]);
+    for (unsigned i=1;i<2+m->third;i++) emit_fnode(body,51,",",m->param[i],names[M4_NUM]);
+    emit_fnode(body,50,m->result,names[M4_NUM]);
+    finish_body(body,begin,DOC_MEMORY,NULL,&api);
+#ifndef AILIG_NATIVE_TEMP
+    emit_fnode(out,8);append_json(out,body);
+    discard_json(body);
+#endif
+    finish_document(out,DOC_MEMORY,NULL,&api);
+    discard_json(&api);
 }
 
 static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     if (m->bytes) {byte_encode(out,m,source);return;}
     char hashes[8][65]={{0}};
-    struct json_buf api={0}, body={0};
+    struct json_buf api={0};
     char array[128], buf[256], fn[512], primitive[64], reference[128];
     const char *scalar=m->width==8 ? "u64" : m->width==4 ? "u32" : "u8";
     int na=render_fnode(array,sizeof array,76,m->length);
@@ -1037,47 +1103,57 @@ static void m4_encode(struct json_buf *out, const struct m4 *m, int source) {
     int nf=m->width==8 ? render_fnode(fn,sizeof fn,74,arg,m->third ? "," M4_U : "") :
         render_fnode(fn,sizeof fn,79,reference,primitive,primitive);
     if (nf<0 || (size_t)nf>=sizeof fn) { out->error=-2; return; }
+#ifdef AILIG_NATIVE_TEMP
+    if (!source) emit_fnode(out,8);
+    struct json_buf *body=out;
+#else
+    struct json_buf local={0}, *body=&local;
+#endif
+    size_t begin=body->len;
     if (source) {
-        emit_fnode(&body,73,m->module);
-        if (m->array) emit_fnode(&body,72,array);
-        if (m->length) emit_fnode(&body,71,buf);
-        if (m->width==8) emit_fnode(&body,70);
-        else emit_fnode(&body,80,reference,scalar,primitive);
-        if (m->unit && !m->array) emit_fnode(&body,69);
+        emit_fnode(body,73,m->module);
+        if (m->array) emit_fnode(body,72,array);
+        if (m->length) emit_fnode(body,71,buf);
+        if (m->width==8) emit_fnode(body,70);
+        else emit_fnode(body,80,reference,scalar,primitive);
+        if (m->unit && !m->array) emit_fnode(body,69);
         if (m->width==8) {
-            emit_fnode(&body,68,m4_types[m->parameter],m->third ? ",\"u64\"" : "");
-            emit_fnode(&body,67,m->param[0],m4_types[m->parameter],m->param[1]);
+            emit_fnode(body,68,m4_types[m->parameter],m->third ? ",\"u64\"" : "");
+            emit_fnode(body,67,m->param[0],m4_types[m->parameter],m->param[1]);
         } else {
-            emit_fnode(&body,81,scalar,scalar);
-            emit_fnode(&body,82,m->param[0],m->param[1],scalar);
+            emit_fnode(body,81,scalar,scalar);
+            emit_fnode(body,82,m->param[0],m->param[1],scalar);
         }
-        if (m->third) emit_fnode(&body,66,m->param[2]);
-        emit_fnode(&body,65);
+        if (m->third) emit_fnode(body,66,m->param[2]);
+        emit_fnode(body,65);
     } else {
         /* Duplicate descriptors are collapsed by freestanding_api. */
         const char *descriptors[]={fn,primitive,reference,m->unit ? M4_V : primitive,primitive,
                                    m->length ? buf : primitive,m->array ? array : primitive};
         freestanding_api(&api,DOC_MEMORY,m->module,hashes,descriptors,7);
-        emit_fnode(&body,13);
+        emit_fnode(body,13);
     }
-    m4_encode_ops(&body,m,source,hashes,scalar);
+    m4_encode_ops(body,m,source,hashes,scalar);
     const char *num=source ? scalar : hashes[M4_NUM];
     if (source) {
-        if (m->width==8) emit_fnode(&body,53,m->result);
-        else emit_fnode(&body,83,m->result,scalar);
-        *out=body;
+        if (m->width==8) emit_fnode(body,53,m->result);
+        else emit_fnode(body,83,m->result,scalar);
+#ifndef AILIG_NATIVE_TEMP
+        *out=*body;
+#endif
         return;
     }
-    emit_fnode(&body,52);
+    emit_fnode(body,52);
     for (unsigned i=0;i<2+m->third;i++)
-        emit_fnode(&body,51,i ? "," : "",
+        emit_fnode(body,51,i ? "," : "",
              m->param[i],i ? num : hashes[m->parameter]);
-    emit_fnode(&body,50,m->result,num);
-    finish_body(&body,DOC_MEMORY,NULL,&api);
-    emit_fnode(out,8);
-    append_json(out,&body);
+    emit_fnode(body,50,m->result,num);
+    finish_body(body,begin,DOC_MEMORY,NULL,&api);
+#ifndef AILIG_NATIVE_TEMP
+    emit_fnode(out,8);append_json(out,body);
+    discard_json(body);
+#endif
     finish_document(out,DOC_MEMORY,NULL,&api);
-    discard_json(&body);
     discard_json(&api);
 }
 
@@ -1345,27 +1421,7 @@ static struct borrowed_block *borrowed_add_block(struct borrowed_module *mod,str
 #ifdef AILIG_NATIVE_TEMP
 _Static_assert(sizeof(struct borrowed_module)==128 && offsetof(struct borrowed_module,capacity)==68 &&
                PATH_SCHEMA_FUNCTIONS==64 && sizeof(struct m4)<=131072,"workspace ABI");
-static int freestanding_workspace(struct ailig_region_v1 *owner,int path,unsigned functions) {
-    const struct ailig_word_region_v1 grant={NULL,0,1,1};
-    const struct ailig_word_plan_v1 plan={.initial={[9]=path?2:1,[10]=functions,[11]=sizeof(struct m4)},
-        .regions=&grant,.region_count=1,.fuel=64,.program_action=192,.step=ailig_graph_main};
-    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
-    if (r.status || r.value!=1 || !owner->base) return -2;
-    if (!path) return owner->bytes==sizeof(struct m4)?0:-2;
-    if (owner->bytes!=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path)) return -2;
-    return ((struct borrowed_module *)owner->base)->capacity==functions?0:-2;
-}
-/* Transfer all owners before freeing the module that contains block_owner.
-   No path or source-row pointers may be read after this call. */
-static void freestanding_release(struct borrowed_module *mod,struct ailig_region_v1 *workspace,
-                                 struct ailig_region_v1 *rows,struct ailig_region_v1 *source) {
-    struct ailig_region_v1 blocks={0};
-    if (mod) {
-        blocks=mod->block_owner;
-        mod->block_owner=(struct ailig_region_v1){0};
-    }
-    release_owned_four(rows,source,&blocks,workspace);
-}
+
 #else
 static void borrowed_release(struct borrowed_module *mod,size_t allocated) {
     if (mod) for (unsigned i=0;i<mod->count;i++)
@@ -1381,20 +1437,9 @@ static unsigned borrowed_tag(const char *name) {
 }
 #endif
 #ifdef AILIG_NATIVE_TEMP
+static const char memory_route_bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference\0"
+        "op\0const.value\0mem.alloc\0mem.free\0bodies\0blocks\0parameters\0operations\0interface\0types";
 static const char memory_type_bank[]="type_sha256\0type\0name\0kind\0target\0u64\0bool\0reference";
-static unsigned borrowed_hash_tag(node root,const char *hash) {
-    node desc=member(member(root,"interface"),"types");
-    if (!array_node(desc) || !desc->ordinal || strlen(hash)!=64) return 0;
-    const struct cj_context *ctx=cj_context(desc);
-    const struct ailig_word_region_v1 grants[]={{desc,3*(size_t)cj_span(desc),8,0},
-        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},
-        {memory_type_bank,sizeof memory_type_bank,1,0},{hash,65,1,0}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
-        .fuel=256+1024*(uint64_t)cj_span(desc),.program_action=193,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
-    return got.status?0:(unsigned)got.value;
-}
-
 /* Resolve all parameter tags in one descriptor walk. The machine's output
    is private until every requested hash has been resolved. */
 static int borrowed_port_types(node desc,const char hashes[][65],unsigned count,unsigned *tags) {
@@ -2385,6 +2430,7 @@ static void borrowed_encode_args(struct json_buf *body,const struct borrowed_pat
    and the final trailer (29 requests at most in CIR, 26 in source). */
 static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed_path *p,
                                      int source,int entry,char hashes[][65],const struct json_buf *api) {
+    const size_t begin=body->len;
     uint32_t requests[PATH_FRAME_BLOCKS*32];
     if (!p->count || p->count>PATH_FRAME_BLOCKS || !p->blocks) {body->error=-2;return;}
     const struct ailig_word_region_v1 grants[]={
@@ -2425,7 +2471,7 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
         case 29: emit_fragment(body,13);break;
         case 30:
             if (source || !insert || next!=p->count || k+2!=r.value) {body->error=-2;return;}
-            seal(body,insert,HASH_BODY,digest);
+            seal(body,begin,insert,HASH_BODY,digest);
             return;
         case 21: case 22: {
             const char *exported=entry ? "true" : "false";
@@ -2470,10 +2516,10 @@ static void borrowed_encode_schedule(struct json_buf *body,const struct borrowed
 #endif
 
 static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path *p,int entry,int source,char hashes[][65],const struct json_buf *api) {
-    struct json_buf body={0};
 #ifdef AILIG_NATIVE_TEMP
-    borrowed_encode_schedule(&body,p,source,entry,hashes,api);
+    borrowed_encode_schedule(out,p,source,entry,hashes,api);
 #else
+    struct json_buf body={0};
     const unsigned second=p->blocks[0].tags[1];
     if (source) {
         const char *exported=entry ? "true" : "false";
@@ -2523,11 +2569,11 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
         append_json(&body,api);
         emit_fragment(&body,13);
         char digest[65];
-        seal(&body,insert,HASH_BODY,digest);
+        seal(&body,0,insert,HASH_BODY,digest);
     }
-#endif
     append_json(out,&body);
     discard_json(&body);
+#endif
 }
 
 #ifdef AILIG_NATIVE_TEMP
@@ -2535,8 +2581,7 @@ static void borrowed_encode_path(struct json_buf *out,const struct borrowed_path
    The adapter only builds/hash-seals each requested descriptor. */
 static void borrowed_interface(struct json_buf *api,const struct borrowed_module *mod,char hashes[][65]) {
     uint32_t meta[PATH_SCHEMA_FUNCTIONS],descriptors[10],functions[PATH_SCHEMA_FUNCTIONS],map[6]={0};
-    struct cir_type types[10]={0};
-    const struct cir_type *sorted[10];
+    struct sealed_types types={0};
     for (unsigned i=0;i<mod->count;i++) {
         const struct borrowed_path *p=&mod->paths[i];
         meta[i]=p->blocks[0].arity|(p->blocks[0].tags[1]<<8)|(p->result_tag<<16);
@@ -2552,30 +2597,29 @@ static void borrowed_interface(struct json_buf *api,const struct borrowed_module
     const char *const primitive[]={NULL,M4_U,M4_R,M4_V,NULL,NULL,NULL,M4_B};
     for (unsigned i=0;i<count;i++) {
         unsigned d=descriptors[i];
-        struct cir_type *t=&types[i];
-        sorted[i]=t;type_begin(&t->json,DOC_MEMORY);
+        type_begin(&types.bytes,DOC_MEMORY);
         if (d<8 && primitive[d]) {
-            emit_fnode(&t->json,78,primitive[d]);
-            type_end(t);memcpy(hashes[d],t->hash,65);
+            emit_fnode(&types.bytes,78,primitive[d]);
         } else if (d>=8 && d<14) {
             unsigned shape=(d-8)/2,returns=(d-8)%2;
             const char *result=returns ? M4_R : M4_U;
-            if (shape==2) emit_fnode(&t->json,140,M4_R,M4_R,M4_U,result);
-            else emit_fnode(&t->json,79,M4_R,shape==1 ? M4_R : M4_U,result);
-            type_end(t);
+            if (shape==2) emit_fnode(&types.bytes,140,M4_R,M4_R,M4_U,result);
+            else emit_fnode(&types.bytes,79,M4_R,shape==1 ? M4_R : M4_U,result);
         } else {api->error=-2;goto done;}
-        if (t->json.error) {api->error=t->json.error;goto done;}
+        finish_packed_type(&types,i);
+        if (types.bytes.error) {api->error=types.bytes.error;goto done;}
+        if (d<8) memcpy(hashes[d],types.hash[i],65);
     }
     emit_fnode(api,124);
     for (unsigned i=0;i<mod->count;i++) {
         unsigned slot=functions[i]&255;
         if (slot>=count || (functions[i]>>8)>1) {api->error=-2;goto done;}
-        emit_fnode(api,125,i ? "," : "",functions[i]>>8 ? "true" : "false",mod->paths[i].name,types[slot].hash);
+        emit_fnode(api,125,i ? "," : "",functions[i]>>8 ? "true" : "false",mod->paths[i].name,types.hash[slot]);
     }
     emit_fnode(api,126,mod->module);
-    finish_interface(api,DOC_MEMORY,sorted,count);
+    finish_packed_interface(api,&types,count);
 done:
-    for (unsigned i=0;i<count;i++) discard_json(&types[i].json);
+    discard_json(&types.bytes);
 }
 #endif
 
@@ -2837,43 +2881,7 @@ static unsigned borrowed_functions(const char *data,size_t length,node root) {
 
 #endif
 
-#ifdef AILIG_NATIVE_TEMP
-/* Packed result: function count in high bits, borrowed route in bit 0.
-   One bounded scan replaces up to eight separate scans of original text. */
-static uint64_t source_route(const char *data,size_t length) {
-    const struct ailig_word_region_v1 regions[]={{data,length,1,0}};
-    const struct ailig_word_plan_v1 plan={.regions=regions,.region_count=1,
-        .fuel=160*(length+1),.program_action=133,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
-    return got.status ? UINT64_MAX : got.value;
-}
-#endif
-
-#ifdef AILIG_NATIVE_TEMP
-static uint64_t memory_cir_route(node root) {
-    node bodies=member(root,"bodies"),blocks=NULL,ops=NULL;
-    unsigned functions=array_node(bodies)?cj_count(bodies):0,count=0,tag0=0,tag1=0;
-    if (functions<=1) {
-        blocks=member(m4_item(bodies,0),"blocks");count=array_node(blocks)?cj_count(blocks):0;
-        if (count<=1) {
-            node block=m4_item(blocks,0),params=member(block,"parameters");
-            tag1=borrowed_hash_tag(root,str_field(m4_item(params,1),"type_sha256"));
-            tag0=borrowed_hash_tag(root,str_field(m4_item(params,0),"type_sha256"));
-            ops=member(block,"operations");
-            if (!array_node(ops)) ops=NULL;
-        }
-    }
-    static const char bank[]="op\0const.value\0mem.alloc\0mem.free";
-    const struct cj_context *ctx=cj_context(root);
-    const struct ailig_word_region_v1 grants[]={{ops,ops?3*(size_t)cj_span(ops):0,8,0},
-        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0}};
-    const struct ailig_word_plan_v1 plan={.initial={functions,count,tag0,tag1},
-        .regions=grants,.region_count=4,.fuel=256+(ops?512*(uint64_t)cj_span(ops):0),
-        .program_action=194,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
-    return got.status?UINT64_MAX:got.value;
-}
-#else
+#ifndef AILIG_NATIVE_TEMP
 static int borrowed_route(const char *data,size_t length,node root) {
     if (borrowed_functions(data,length,root)>1) return 1;
     if (root) {
@@ -2906,17 +2914,7 @@ static int borrowed_route(const char *data,size_t length,node root) {
 
 #ifdef AILIG_NATIVE_TEMP
 _Static_assert(MAX_ITEMS==1048576,"source limit must match plan 244");
-static int normalize_source(const char *data,size_t length,unsigned *rows,struct ailig_region_v1 *owner) {
-    const struct ailig_word_region_v1 grants[]={{NULL,0,1,1},{data,length,1,0}};
-    const struct ailig_word_plan_v1 plan={.initial={3},.regions=grants,.region_count=2,
-        .fuel=128+24*(uint64_t)length,.program_action=244,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
-    if (got.status==3) return -2;
-    uint32_t n=(uint32_t)got.value,count=(uint32_t)(got.value>>32);
-    if (got.status || !count || count>n || n>=owner->bytes || !owner->base) return -1;
-    *rows=count;
-    return (int)n;
-}
+
 
 static uint64_t document_bytes_effect(const void *data,size_t length,const void *expected,
                                      size_t extent,unsigned mode,size_t written) {
@@ -2934,23 +2932,19 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     struct m4 *m=NULL;
     struct borrowed_module *borrowed=NULL;
     int path;
-    unsigned functions;
 #ifdef AILIG_NATIVE_TEMP
-    uint64_t route=record?0:root?memory_cir_route(root):source_route(data,length);
-    if (route==UINT64_MAX) return -1;
-    path=(int)(route&1);functions=path?(unsigned)(route>>1):0;
+    /* Only the first CIR step sees the parser views. Slots 3 and 4 are
+       exclusively source owners during normal execution. */
+    const unsigned flags=(unsigned)!!record | (2u*(root!=NULL)) | (4u*(output!=NULL));
+    uint64_t state[6]={0};
+    struct ailig_region_v1 owners[8]={{0}};
+    const struct ailig_word_region_v1 grants[]={
+        {state,6,8,1},{data,length,1,0},{NULL,0,1,1},{NULL,0,1,1},
+        {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1}};
 #else
     path=!record && borrowed_route(data,length,root);
-    functions=path ? borrowed_functions(data,length,root) : 0;
-#endif
+    unsigned functions=path ? borrowed_functions(data,length,root) : 0;
     if (path && (!functions || functions>PATH_SCHEMA_FUNCTIONS)) return -1;
-#ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 workspace={0};
-    if (!record && !freestanding_workspace(&workspace,path,functions)) {
-        if (path) borrowed=workspace.base;
-        else m=workspace.base;
-    }
-#else
     size_t allocated=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path);
     if (path) borrowed=table_new(1,allocated);
     else if (!record) m=table_new(1,sizeof(*m));
@@ -2959,35 +2953,65 @@ static int freestanding_process(int record, const char *data, size_t length, nod
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
     struct json_buf canonical={0}, result=output?*output:(struct json_buf){0};
-    char *copy=NULL;
-#ifdef AILIG_NATIVE_TEMP
-    struct ailig_region_v1 row_owner={0},source_owner={0};
-#else
-    size_t copy_size=0;
-#endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
     int response=0;
-#endif
+    /* Only the remaining typed effects borrow the V6 owners. Relinquish
+       all views before stepping, including the descriptor nested in the
+       workspace. After a failed instruction the VM returns partial owners
+       and mode 4 closes them without executing another compiler effect. */
+    for (unsigned pass=0;pass<6;pass++) {
+        unsigned oom=borrowed && borrowed->oom;
+        if (borrowed) {
+            owners[5]=borrowed->block_owner;
+            borrowed->block_owner=(struct ailig_region_v1){0};
+            borrowed=NULL;
+        }
+        m=NULL;
+        owners[6]=canonical.owner;
+        struct ailig_word_plan_v1 plan={
+            .initial={flags,0,sizeof(struct m4),(uint64_t)(int64_t)response,canonical.len,
+                canonical.error!=0,result.error!=0,oom,[9]=3},
+            .regions=grants,.region_count=7,.fuel=1024+384*(uint64_t)length,
+            .program_action=192,.step=ailig_graph_main};
+        canonical=(struct json_buf){0};
+        struct ailig_native_result_v1 got={0};
+        if (!pass && root && !record) {
+            const struct cj_context *ctx=cj_context(root);
+            const struct ailig_word_region_v1 input[]={grants[0],grants[1],grants[2],
+                {ctx->strings,ctx->size,1,0},{root,3*(size_t)cj_span(root),8,0},
+                grants[5],grants[6],{memory_route_bank,sizeof memory_route_bank,1,0}};
+            struct ailig_word_plan_v1 first=plan;
+            first.regions=input;
+            first.region_count=8;
+            first.initial[9]=5;
+            got=ailig_word_machine_v6(&first,4,ailig_temp_resize,owners);
+        } else if (pass<5) got=ailig_word_machine_v6(&plan,124,ailig_temp_resize,owners);
+        if (got.status || !got.value) {
+            plan.initial[3]=got.status==3 ? (uint64_t)-2 : (uint64_t)-1;
+            plan.initial[9]=4;
+            plan.fuel=64;
+            got=ailig_word_machine_v6(&plan,124,ailig_temp_resize,owners);
+            if (got.status || (uint32_t)got.value!=17) __builtin_trap();
+        }
+        unsigned action=(uint32_t)got.value;
+        if (action==16 || action==17) {
+            rc=action==16 ? 0 : (int32_t)(got.value>>32);
+            break;
+        }
+        path=(int)state[4];
+        if (path) {
+            borrowed=owners[2].base;
+            borrowed->block_owner=owners[5];
+            owners[5]=(struct ailig_region_v1){0};
+        } else m=owners[2].base;
+#else
+    size_t copy_size=0;
+    char *copy=NULL;
     if (!record && (path ? !borrowed : !m)) {rc=-2;goto done;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
                                        (2u*(root!=NULL)) | (4u*(output!=NULL)),0);
     if (program==UINT64_MAX) goto done;
-#ifdef AILIG_NATIVE_TEMP
-    uint64_t state[]={program,0};
-    const struct ailig_word_region_v1 grants[]={{state,2,8,1}};
-    /* AILIG controls effect admission, failure termination, and the
-       publication gate; each host effect reports success or failure. */
-    for (unsigned budget=0;budget<9;budget++) {
-        const struct ailig_word_plan_v1 plan={.initial={0,(uint64_t)(int64_t)response,0,output!=NULL},
-            .regions=grants,.region_count=1,
-            .fuel=64,.program_action=192,.step=ailig_graph_main};
-        struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
-        if (got.status || !got.value) {rc=-1;goto done;}
-        unsigned action=(uint32_t)got.value;
-        if (action==17) {rc=(int32_t)(got.value>>32);goto done;}
-        if (action==16) {rc=0;goto done;}
-#else
     for (;program;program>>=8) {
         unsigned action=program&255;
 #endif
@@ -2996,11 +3020,10 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 3: if (!r_decode(&projection,root)) goto effect_failure; break;
         case 2: case 4: {
 #ifdef AILIG_NATIVE_TEMP
-            unsigned lines=0;
-            int normalized=normalize_source(data,length,&lines,&source_owner);
-            if (normalized<0) {rc=normalized;goto effect_failure;}
-            size_t n=(size_t)normalized;
-            copy=source_owner.base;
+            char *copy=owners[3].base;
+            size_t n=state[2];
+            struct source_row *rows=owners[4].base;
+            unsigned row_count=(unsigned)state[3];
 #else
             if (length>MAX_ITEMS || memchr(data,0,length)) goto effect_failure;
             copy_size=length+2;
@@ -3012,24 +3035,16 @@ static int freestanding_process(int record, const char *data, size_t length, nod
             size_t n=(size_t)normalized.written;
             if (!n || copy[n-1]!='\n') {ailig_span_write((uint8_t *)copy,copy_size,n,'\n');n++;}
             ailig_span_write((uint8_t *)copy,copy_size,n,0);
-#endif
             struct source_row *rows=NULL;
             unsigned row_count=0;
-#ifdef AILIG_NATIVE_TEMP
-            int indexed=source_rows(copy,n,lines,&row_owner);
-            if (indexed) {rc=indexed;goto effect_failure;}
-            rows=row_owner.base;row_count=(unsigned)(row_owner.bytes/sizeof *rows);
-            if (!source_delimiters(copy,n,rows,row_count,0)) goto effect_failure;
 #endif
             if (!(action==4 ? r_extract(&projection,copy,rows,row_count) :
                 path ? borrowed_extract(borrowed,copy,n,rows,row_count) : m4_extract(m,copy,rows,row_count))) goto effect_failure;
-#ifdef AILIG_NATIVE_TEMP
-            if (!source_delimiters(copy,n,rows,row_count,1)) goto effect_failure;
-#else
+#ifndef AILIG_NATIVE_TEMP
             for (size_t i=0;i<n;i++) if (!copy[i]) copy[i]='\n';
-#endif
             data=copy;
             length=n;
+#endif
             break;
         }
         case 5:
@@ -3045,19 +3060,13 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         case 8: if (path) borrowed_encode(&canonical,borrowed,0); else m4_encode(&canonical,m,0); break;
         case 9: r_source(&canonical,&projection); break;
         case 10: r_cir(&canonical,&projection); break;
+#ifndef AILIG_NATIVE_TEMP
         case 11:
             if (canonical.error) { rc=-2; goto effect_failure; }
-#ifdef AILIG_NATIVE_TEMP
-            if (!document_bytes_effect(data,length,canonical.data,canonical.len,0,0)) goto effect_failure;
-#else
             if (canonical.len!=length || memcmp(canonical.data,data,length)) goto effect_failure;
-#endif
             rc=0;
-#ifdef AILIG_NATIVE_TEMP
-            discard_json(&canonical);
-            canonical=(struct json_buf){0};
-#endif
             break;
+#endif
         case 12: if (path) borrowed_encode(&result,borrowed,0); else m4_encode(&result,m,0); break;
         case 13: if (path) borrowed_assembly(&result,borrowed); else m4_assembly(&result,m); break;
         case 14: r_cir(&result,&projection); break;
@@ -3065,7 +3074,6 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         default: rc=-1; goto effect_failure;
         }
 #ifdef AILIG_NATIVE_TEMP
-        if (action>=12 && result.error) {rc=-2;goto effect_failure;}
         continue;
 effect_failure:
         response=rc?rc:-1;
@@ -3076,22 +3084,16 @@ effect_failure:
         goto done;
 #endif
     }
-#ifdef AILIG_NATIVE_TEMP
-    rc=-1; /* Exhaustion before a terminal result is invalid. */
-#else
+#ifndef AILIG_NATIVE_TEMP
     if (output && !rc && result.error) rc=-2;
-#endif
 done:
     discard_json(&canonical);
-    if (output) *output=result;
     if (borrowed && borrowed->oom) rc=-2;
-#ifdef AILIG_NATIVE_TEMP
-    freestanding_release(borrowed,&workspace,&row_owner,&source_owner);
-#else
     temp_release(copy,copy_size);
     borrowed_release(borrowed,allocated);
     temp_release(m,sizeof(*m));
 #endif
+    if (output) *output=result;
     return rc;
 }
 

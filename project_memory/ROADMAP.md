@@ -2,11 +2,11 @@
 
 ## Trabalho ativo
 
-A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra a remoção dos 20 callbacks C e a separação de regiões fixas e próprias. Manter zero callbacks C em `.step`. A prioridade passa aos efeitos de saída e ao estado de 192, 237 e 190. O leitor com C continua necessário.
+A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra 282 funções C e três entradas externas. O plano 192 controla os recursos, a comparação e a decisão de emitir. O próximo marco é retirar a dependência de ponteiros nativos dos efeitos tipados. Manter zero callbacks C em `.step`.
 
-1. O plano 264 substitui o laço de extração de fonte. Preservar a referência portátil e verificar paridade a cada troca de executor.
-2. O plano 243 autoriza a publicação final de fonte, tokens e CIR. Concluir M10-B transferindo a construção, o crescimento e o descarte dos buffers da emissão para regiões próprias em AILIG. Integrar o plano 263 ao descritor de saída e preservar a liberação única em falha.
-3. M10-C · Transferir o ciclo de efeitos de freestanding_process (192) para AILIG, incluindo estado, recursos e encerramento. Retirar layout_freestanding_source e verificar também a leitura de memória via CIR.
+1. Preservar a paridade do plano 264 de extração de fonte com o decodificador de CIR. Validar os índices de funções e blocos em ambas as entradas, inclusive no limite de 64 funções.
+2. M10-B · Os planos 135, 265 e 266 já controlam edição, descarte, ordenação e consolidação de tipos. Transferir os argumentos ainda montados por `emit_fnode` e os efeitos do plano 263 para intervalos da arena. Preservar a publicação por 243, a liberação única e o destino emprestado.
+3. M10-C · Substituir as vistas persistentes de `borrowed_path.blocks` por deslocamentos verificados. Separar as regiões requeridas por decodificação, semântica e emissão como no modo 5 de 192. Integrar os efeitos 1–10 e 12–15 por fase, incluindo registros. Retirar `layout_freestanding_source` quando a ligação e os testes de fonte e CIR comprovarem a independência.
 4. M10-D · Compor leitura, validação e emissão CIR em torno do plano 237. Transferir o estado de native_process_cir e retirar layout_process_cir. Fechar M10-C com os tokens (190), cuja revalidação usa CIR, e retirar layout_validate_tokens. Verificar diagnósticos e bytes em ambas as entradas.
 5. Em cada etapa substituir um ciclo completo, sem criar um adaptador C por evento. Registrar regiões V5 e V6, limites, propriedade e transições. Auditar chamadas indiretas e símbolos com audit_host_closure.sh e audit_host.sh. Exigir que a ligação nativa dispense os executores C, inclusive por callbacks ou assembly intermediário. Ver [estado](CURRENT_STATE.md).
 6. Executar M10-E em Linux x86-64 usando rebuild.sh com --no-c após a semente, com duas cadeias limpas, comparação dos estágios 2 e 3 e auditoria de dependências. Seguir os [critérios de aceite](../AILIG_RESEARCH_AND_ROADMAP.md#m10--compilador-em-ailig-e-bootstrap-reproduzível--em-desenvolvimento).

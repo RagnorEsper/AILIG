@@ -60,6 +60,27 @@ static void temp_release(void *p,size_t size) {
 #include "native_text.inc"
 #include "sha256.h"
 
+/* Isolated 99/123 fixtures. The native reader composes both under 192. */
+static int source_delimiters(char *s,size_t n,const struct source_row *rows,unsigned count,int restore) {
+    const struct ailig_word_region_v1 regions[]={{s,n,1,1},{rows,3*(size_t)count,4,0}};
+    const struct ailig_word_plan_v1 plan={.initial={count,n,restore},.regions=regions,.region_count=2,
+        .fuel=32*(n+1),.program_action=123,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
+    return !got.status && got.value==1;
+}
+static int source_rows(const char *s,size_t n,size_t rows,struct ailig_region_v1 *owner) {
+    if (!rows || rows>n) return -1;
+    const struct ailig_word_region_v1 regions[]={{s,n,1,0},{NULL,0,4,1}};
+    const struct ailig_word_plan_v1 plan={
+        .initial={rows},.regions=regions,.region_count=2,
+        .fuel=32*(n+1)+128*rows+256,.program_action=99,.step=ailig_graph_main
+    };
+    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,owner,1);
+    if (r.status==3) return -2;
+    if (r.status || r.value!=rows+1 || owner->bytes!=12*rows) return -1;
+    return 0;
+}
+
 static int cmp_unsigned(const void *a,const void *b) {
     unsigned x=*(const unsigned *)a,y=*(const unsigned *)b;
     return (x>y)-(x<y);
@@ -355,9 +376,20 @@ static int check_text(void) {
     unsigned a[257], b[257];
     for (size_t n=0;n<=257;n++) {
         for (size_t i=0;i<n;i++) a[i]=b[i]=(unsigned)((n-i)%23);
-        cir_sort(a,n,sizeof(*a),cmp_unsigned);
+        unsigned char keys[257];
+        struct order_entry order[257];
+        for (size_t i=0;i<n;i++) {
+            keys[i]=(unsigned char)a[i];
+            order[i]=(struct order_entry){i | (UINT64_C(1)<<32),i,0};
+        }
+        if (!canonical_order(keys,n,order,n)) return 0;
         qsort(b,n,sizeof(*b),cmp_unsigned);
-        if (memcmp(a,b,n*sizeof(*a))) return 0;
+        for (size_t i=0;i<n;i++) {
+            unsigned j=(uint32_t)order[i].result;
+            unsigned action=!i ? 1 : b[i]==b[i-1] ? 0 : 2;
+            if (j>=n || a[j]!=b[i] || (order[i].result>>32)!=action ||
+                (!action && j<=(uint32_t)order[i-1].result)) return 0;
+        }
     }
     char x[96],y[96];
     sha256_hex("abc",3,x);

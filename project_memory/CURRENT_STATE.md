@@ -1,20 +1,16 @@
 # Estado em 02/01/2027
 
-O candidato posterior ao PR #74 eliminou os 20 callbacks C de regra. A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra 291 funções C alcançáveis e 134 compartilhadas. A execução fixa dispensa provedor e descritor de publicação. As três entradas externas continuam necessárias. O M9 fixado reproduziu o primeiro estágio hospedado. A ligação direta ainda retorna 1. Os estágios 2 e 3 e a reprodução independente do candidato seguem pendentes.
+O candidato após o [PR #75](https://github.com/RagnorEsper/AILIG/pull/75) transfere o ciclo de recursos do plano 192, a comparação canônica e a ordenação de tipos e blocos para AILIG. A [auditoria](AUDITORIA_HOST_2027_01_02.md) mediu 282 funções C alcançáveis, das quais 120 são compartilhadas. Nenhum callback de regra em `.step` voltou a usar C. As três entradas externas ainda são necessárias. Duas construções hospedadas a partir do M9 fixado produziram o mesmo primeiro estágio. A ligação direta retorna 1. A prova sem C e a reprodução por terceiros continuam pendentes.
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
 Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. Em fonte, o plano 264 aplica os eventos agendados pelo plano 134. O caminho CIR ainda tem controle próprio.
 
-O plano 244 verifica o limite de 1 MiB e rejeita NUL antes de reservar a cópia. O plano 244 entrega o comprimento e a contagem de linhas ao adaptador do plano 99 sem uma segunda contagem.
+O plano 192 compõe a classificação de fonte, normalização, índice de linhas e restauração de delimitadores. Para CIR de memória, decide a rota diretamente nos nós e nas strings do parser. O estado tem seis palavras. O programa de efeitos vem da regra 863. O plano autoriza a emissão após igualdade exata e encerra as cinco regiões próprias. O plano 219 continua em outros contextos e nos testes de referência.
 
-O plano 192 cria a região de trabalho nativa. O plano 219 libera o mesmo descritor sem reconstruí-lo a partir do ponteiro.
+O plano 135 escreve fragmentos e campos de resumo, preserva o dono durante crescimento e libera buffers próprios. Os corpos são selados por intervalo no destino. O plano 265 ordena até dez tipos da interface freestanding e o 266 ordena as chaves de tipos escalares e blocos por intercalação estável. O plano 243 controla a publicação.
 
-O plano 219 coordena a liberação dos quatro recursos temporários de freestanding_process. As três entradas do host permanecem necessárias.
-
-O plano 192 mantém o programa restante e a fase numa região de duas palavras. O host ainda executa as operações e gerencia os buffers.
-
-A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 134 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
+O próximo obstáculo está no despacho dos efeitos tipados. `borrowed_bind_arena` materializa ponteiros em `borrowed_path.blocks` após validar os índices. A extração, a verificação e a emissão ainda os consomem. O plano 261 utiliza sete regiões próprias da etapa semântica. A integração requer conservar deslocamentos entre fases e trocar as vistas de cada etapa.
 
 ## M10 em desenvolvimento
 
@@ -26,7 +22,7 @@ M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-
 | `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
 | `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
 
-Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A saída passa pelo plano 243 após a última verificação. A montagem e a liberação física dos buffers continuam no host. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
+Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A saída passa pelo plano 243 após a última verificação. A seleção de argumentos tipados, parte da emissão e o vínculo dos endereços físicos continuam no host. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 

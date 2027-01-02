@@ -181,12 +181,14 @@ SELECTORS = {
     262: "memoryporttypes",
     263: "memorypathencode",
     264: "sourceeffects",
+    265: "interfacetypes",
+    266: "canonicalorder",
 }
 
 SHARDS = ("graphplans", "layoutplans", "controlplans", "decodeplans", "lifecycleplans")
 
 def shard(action):
-    if action in (263,264): return SHARDS[1]
+    if action in (263,264,265,266): return SHARDS[1]
     if action == 262: return SHARDS[3]
     if action in (258,259,260,261): return SHARDS[0]
     return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3] if action < 218 else SHARDS[4]
@@ -199,8 +201,8 @@ def shard(action):
 MODULE_BASE = 1024
 MODULE_ACTIONS = {
     23, 119, 127, 151, 183, 191, 199, 207, 215, 271, 319, 335, 343, 351,
-    367, 375, 383, 407, 415, 439, 455, 463, 527, 535, 559, 599, 607, 615,
-    743, 751, 759, 775, 799, 807, 815, 823, 831, 847, 855,
+    367, 375, 383, 391, 447, 407, 415, 439, 455, 463, 527, 535, 559, 599, 607, 615,
+    743, 751, 759, 775, 799, 807, 815, 823, 831, 847, 855, 863,
 }
 MODULE_ALIASES = {
     68: 0, 69: 503, 70: 663, 71: 719, 113: 887, 144: 143, 145: 143,

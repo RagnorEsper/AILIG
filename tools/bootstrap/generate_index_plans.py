@@ -1417,14 +1417,17 @@ def source_number_plan():
     return p
 
 
-def source_index_plan():
+def source_index_plan(byte_rows=False):
     # Exact line count (including terminating LF), normalized byte grant,
     # and an owned u32 tuple array {start,length,kind}. Publish only after
     # the entire byte grant and expected line count have been consumed.
     p=Plan()
     rows,n,pos,start,index,out,byte,length,first,second,width,tmp,z,one,eight,lf=range(16)
-    p.count(n,0);p.set(z,0);p.set(one,1);p.set(eight,8);p.set(lf,10)
-    p.times3(tmp,rows,width);p.op(16,a=tmp,imm=1)
+    if not byte_rows:p.count(n,0)
+    p.set(z,0);p.set(one,1);p.set(eight,8);p.set(lf,10)
+    p.times3(tmp,rows,width)
+    if byte_rows:p.add(tmp,tmp,tmp);p.add(tmp,tmp,tmp)
+    p.op(16,a=tmp,imm=1)
     p.set(pos,0);p.set(start,0);p.set(index,0);p.set(out,0)
     p.mark("byte");p.eq(pos,n,"done");p.read(byte,pos,0)
     p.ne(byte,lf,"next");p.sub(length,pos,start);p.set(first,0);p.set(second,0)
@@ -1435,10 +1438,17 @@ def source_index_plan():
     p.mark("second");p.mov(width,eight)
     p.mark("tail");p.prefix(second,tmp,width,0)
     p.mark("classify");p.op(9,byte,first,length,second,100)
-    p.write(out,start,1);p.inc(out,out);p.write(out,length,1);p.inc(out,out);p.write(out,byte,1);p.inc(out,out)
+    if byte_rows:
+        for reg in (start,length,byte):
+            p.op(22,a=out,b=reg,imm=1);p.inc(out,out,4)
+        p.write(pos,z,0)
+    else:
+        p.write(out,start,1);p.inc(out,out);p.write(out,length,1);p.inc(out,out);p.write(out,byte,1);p.inc(out,out)
     p.inc(index,index);p.inc(start,pos)
     p.mark("next");p.inc(pos,pos);p.jmp("byte")
-    p.mark("done");p.ne(start,n,"bad");p.ne(index,rows,"bad");p.inc(index,index);p.op(18,a=index,imm=1)
+    p.mark("done");p.ne(start,n,"bad");p.ne(index,rows,"bad");p.inc(index,index)
+    if byte_rows:p.halt(index)
+    else:p.op(18,a=index,imm=1)
     p.mark("bad");p.halt(z)
     return p
 
@@ -1742,7 +1752,7 @@ def borrowed_arena_partition():
     return p
 
 
-def compose_stage(p,plan,prefix,regions,line_length=False):
+def compose_stage(p,plan,prefix,regions,line_length=False,*,failure="bad",owned=False):
     marks={}
     for label,pc in plan.labels.items():marks.setdefault(pc,[]).append(label)
     for pc,(op,d,a,b,c,imm,note) in enumerate(plan.code):
@@ -1751,13 +1761,14 @@ def compose_stage(p,plan,prefix,regions,line_length=False):
             p.mov(15,a);p.jmp(prefix+"exit");continue
         if line_length and op==17 and imm==0:
             p.set(d,8);p.read(d,d,5);continue
-        if op in (7,8,17,19,20,22,23):imm=regions[imm]
+        if op in (7,8,17,19,20,22,23) or (owned and op==16):imm=regions[imm]
         elif op==21:
             imm=(imm&65535)|(regions[(imm>>16)&15]<<16)|(regions[(imm>>20)&15]<<20)
         elif op in (16,18,24,25):raise ValueError("unsupported block stage instruction")
         elif isinstance(imm,str):imm=prefix+imm
         p.op(op,d,a,b,c,imm,note)
-    p.mark(prefix+"exit");p.set(14,0);p.eq(15,14,"bad")
+    p.mark(prefix+"exit")
+    if failure is not None:p.set(14,0);p.eq(15,14,failure)
 
 
 def borrowed_module_semantics():
@@ -2376,27 +2387,155 @@ def borrowed_source_schedule():
     return p
 
 
+def canonical_order_plan():
+    # Stable bottom-up merge on byte spans, never on host pointer values.
+    # 0 key bytes, 1 triples (offset | length<<32, payload, result),
+    # 2 temporary V3 owner with two runs of n indices. The result carries
+    # the sorted payload and a high word of 0 duplicate/empty, 1 first,
+    # 2 later. Ties keep input order even across an odd final run.
+    p=Plan()
+    n,width,base,left,right,mid,end,dest,i,j,a,b,x,y,t,z=range(16)
+    p.set(z,0);p.set(t,1048576);p.lt(t,n,"bad");p.times3(t,n,x);p.count(x,1);p.ne(t,x,"bad")
+    p.eq(n,z,"ok");p.count(end,0);p.add(t,n,n);p.op(16,a=t,imm=2)
+    p.set(i,0);p.mark("init");p.times3(a,i,t);p.read(b,a,1)
+    p.mask(x,b,0xffffffff);p.shr(y,b,32);p.add(x,x,y);p.lt(end,x,"bad")
+    p.inc(a,a);p.read(x,a,1);p.shr(x,x,32);p.ne(x,z,"bad")
+    p.write(i,i,2);p.inc(i,i);p.lt(i,n,"init")
+    p.set(width,1)
+    p.mark("pass");p.lt(width,n,"begin");p.jmp("ordered")
+    p.mark("begin");p.set(base,0)
+    p.mark("run");p.mov(left,base);p.mov(dest,base);p.add(mid,base,width)
+    p.lt(mid,n,"split");p.mov(mid,n)
+    p.mark("split");p.mov(right,mid);p.add(end,mid,width);p.lt(end,n,"merge");p.mov(end,n)
+    p.mark("merge");p.eq(dest,end,"merged");p.eq(left,mid,"right");p.eq(right,end,"left")
+    p.read(i,left,2);p.read(j,right,2)
+    for ordinal,offset,limit in ((i,a,x),(j,b,y)):
+        p.times3(t,ordinal,offset);p.read(t,t,1);p.mask(offset,t,0xffffffff)
+        p.shr(limit,t,32);p.add(limit,offset,limit)
+    p.mark("compare");p.eq(a,x,"left");p.eq(b,y,"right")
+    p.read(i,a,0);p.read(j,b,0);p.lt(i,j,"left");p.lt(j,i,"right")
+    p.inc(a,a);p.inc(b,b);p.jmp("compare")
+    p.mark("left");p.read(i,left,2);p.inc(left,left);p.jmp("put")
+    p.mark("right");p.read(i,right,2);p.inc(right,right)
+    p.mark("put");p.add(t,n,dest);p.write(t,i,2);p.inc(dest,dest);p.jmp("merge")
+    p.mark("merged");p.mov(base,end);p.lt(base,n,"run");p.set(i,0)
+    p.mark("copy");p.add(t,n,i);p.read(x,t,2);p.write(i,x,2)
+    p.inc(i,i);p.lt(i,n,"copy");p.add(width,width,width);p.jmp("pass")
+    # Classify adjacent keys once. No comparison callback or duplicated
+    # key collection in the host, and no read beyond an empty span.
+    p.mark("ordered");p.set(i,0);p.set(mid,0);p.set(end,0)
+    p.mark("result");p.read(j,i,2);p.times3(base,j,t);p.read(t,base,1)
+    p.mask(left,t,0xffffffff);p.shr(right,t,32);p.set(width,0);p.eq(right,z,"write")
+    p.eq(end,z,"first");p.ne(right,end,"later");p.set(a,0)
+    p.mark("equal");p.add(x,mid,a);p.add(y,left,a);p.read(x,x,0);p.read(y,y,0)
+    p.ne(x,y,"later");p.inc(a,a);p.lt(a,right,"equal");p.jmp("write")
+    p.mark("first");p.set(width,1);p.jmp("remember")
+    p.mark("later");p.set(width,2)
+    p.mark("remember");p.mov(mid,left);p.mov(end,right)
+    p.mark("write");p.inc(base,base);p.read(t,base,1);p.rule(t,t,width,24)
+    p.times3(dest,i,x);p.inc(dest,dest,2);p.write(dest,t,1);p.inc(i,i);p.lt(i,n,"result")
+    p.mark("ok");p.set(t,1);p.halt(t)
+    p.mark("bad");p.halt(z)
+    return p
+
+
+def interface_types_plan():
+    # Freestanding types are sealed consecutively in region 0. Region 2
+    # holds count+1 boundaries. Sort at most ten indices in scratch 3
+    # without retaining a pointer into the arena. Region 1 is the API.
+    p=Plan()
+    length,count,used,i,j,a,b,x,y,t,u,total,cap,extent,z,one=range(16)
+    p.set(z,0);p.set(one,1);p.count(count,2);p.set(t,2);p.lt(count,t,"bad")
+    p.inc(count,count,-1);p.set(t,10);p.lt(t,count,"bad");p.count(t,3);p.lt(t,count,"bad")
+    p.count(extent,0);p.set(t,67108864);p.lt(t,extent,"bad")
+    p.count(cap,1);p.inc(t,t);p.lt(t,cap,"bad");p.lt(length,cap,"prefix");p.jmp("bad")
+    p.mark("prefix");p.read(t,length,1);p.ne(t,z,"bad");p.read(t,z,2);p.ne(t,z,"bad")
+    p.read(t,count,2);p.ne(t,extent,"bad");p.set(i,0);p.set(used,0);p.set(total,0)
+    # End-relative digest of a sealed type immediately precedes '"}'.
+    p.mark("item");p.read(a,i,2);p.inc(t,i);p.read(b,t,2);p.lt(extent,b,"bad")
+    p.inc(t,a,68);p.lt(b,t,"bad");p.inc(t,b,-1);p.read(t,t,0);p.set(u,125);p.ne(t,u,"bad")
+    for delta in (-2,-67):
+        p.inc(t,b,delta);p.read(t,t,0);p.set(u,34);p.ne(t,u,"bad")
+    p.set(j,0)
+    p.mark("find");p.eq(j,used,"unique");p.read(t,j,3);p.inc(t,t);p.read(y,t,2)
+    p.inc(y,y,-66);p.inc(x,b,-66);p.inc(t,b,-2)
+    p.mark("compare");p.read(u,x,0);p.read(extent,y,0);p.lt(u,extent,"unique")
+    p.lt(extent,u,"later");p.inc(x,x);p.inc(y,y);p.lt(x,t,"compare");p.jmp("next")
+    p.mark("later");p.inc(j,j);p.jmp("find")
+    p.mark("unique");p.sub(t,b,a);p.add(total,total,t);p.mov(x,used)
+    p.mark("shift");p.eq(x,j,"store");p.inc(y,x,-1);p.read(t,y,3);p.write(x,t,3)
+    p.mov(x,y);p.jmp("shift")
+    p.mark("store");p.write(j,i,3);p.inc(used,used)
+    p.mark("next");p.count(extent,0);p.inc(i,i);p.lt(i,count,"item")
+    # Measure the exact result, including commas, before resizing once.
+    p.add(total,total,used);p.inc(total,total,-1);p.add(extent,length,total)
+    p.set(t,67108864);p.lt(t,extent,"bad");p.lt(extent,cap,"emit")
+    p.rule(cap,length,total,23);p.lt(cap,extent,"bad");p.lt(t,cap,"bad")
+    p.inc(cap,cap);p.op(16,a=cap,imm=1)
+    p.mark("emit");p.set(i,0)
+    p.mark("copy");p.read(j,i,3);p.read(a,j,2);p.inc(j,j);p.read(b,j,2)
+    p.eq(i,z,"bytes");p.set(t,44);p.write(length,t,1);p.inc(length,length)
+    p.mark("bytes");p.sub(t,b,a);p.op(24,a=a,b=length,c=t,imm=0x10);p.add(length,length,t)
+    p.inc(i,i);p.lt(i,used,"copy");p.ne(length,extent,"bad")
+    p.write(length,z,1);p.inc(length,length);p.halt(length)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def output_edit_plan():
-    # len,pos,more,mode (0 reserve,1 insert), grow permission.
+    # len,pos,more,mode (0 reserve, 1 insert, 2..6 seal, 7 discard, 8 fragment), grow permission.
+    # Sealing reads a 64-byte digest. Measure the complete member before
+    # growth or shifting, then write the field from AILIG's key bank.
     # region0 input span (empty on reserve), region1 destination
     # (fixed writable or adopted owner). Same policy for both modes.
     p=Plan()
     length,pos,more,mode,owned,cap,state,next_,tmp,tail,dest,z,one,sixteen,limit,n=range(16)
     p.set(z,0);p.set(one,1);p.set(sixteen,65536);p.set(limit,67108864)
-    p.count(cap,1);p.lt(length,pos,"bad");p.lt(limit,length,"bad");p.lt(limit,more,"bad")
+    p.set(tmp,7);p.eq(mode,tmp,"discard")
+    p.count(cap,1);p.lt(limit,length,"bad");p.lt(limit,more,"bad")
     p.inc(tmp,limit);p.lt(tmp,cap,"bad")
-    p.eq(mode,z,"policy");p.ne(mode,one,"bad");p.count(n,0);p.ne(n,more,"bad")
+    # A fragment has no input span. Position carries its bank index.
+    p.set(tmp,8);p.eq(mode,tmp,"fragment_size");p.lt(length,pos,"bad")
+    p.eq(mode,z,"policy");p.count(n,0);p.ne(n,more,"bad");p.eq(mode,one,"policy")
+    p.set(tmp,6);p.lt(tmp,mode,"bad");p.set(tmp,64);p.ne(more,tmp,"bad")
+    p.inc(state,mode,-2);p.set(n,0);p.set(more,65)
+    p.mark("key");p.rule(tail,state,n,391);p.eq(tail,z,"measured")
+    p.mark("key_byte");p.mask(tmp,tail,255);p.eq(tmp,z,"measured");p.inc(more,more)
+    p.shr(tail,tail,8);p.ne(tail,z,"key_byte");p.inc(n,n);p.set(tmp,4);p.lt(n,tmp,"key")
+    p.mark("measured");p.set(tmp,65);p.eq(more,tmp,"bad");p.set(tmp,96);p.lt(tmp,more,"bad");p.jmp("policy")
+    p.mark("fragment_size");p.ne(more,z,"bad");p.count(tmp,0);p.ne(tmp,z,"bad")
+    p.set(tmp,14);p.lt(tmp,pos,"bad");p.set(n,0)
+    p.mark("measure_word");p.rule(tail,pos,n,447)
+    p.mark("measure_byte");p.mask(tmp,tail,255);p.eq(tmp,z,"sized");p.inc(more,more)
+    p.shr(tail,tail,8);p.ne(tail,z,"measure_byte");p.inc(n,n);p.set(tmp,16);p.lt(n,tmp,"measure_word")
+    p.mark("sized");p.eq(more,z,"bad")
     p.mark("policy");p.rule(state,cap,sixteen,111);p.rule(state,state,sixteen,111);p.add(state,state,length)
     p.rule(state,state,more,215);p.set(tmp,-1);p.eq(state,tmp,"bad");p.mask(next_,state,0xffffffff)
     p.shr(state,state,32);p.eq(state,z,"edit");p.eq(owned,z,"bad")
     p.rule(cap,length,more,23);p.lt(cap,next_,"bad");p.lt(limit,cap,"bad")
     p.inc(cap,cap);p.op(16,a=cap,imm=1)
-    p.mark("edit");p.eq(mode,z,"done")
-    p.sub(tail,length,pos);p.add(dest,pos,more)
+    p.mark("edit");p.eq(mode,z,"done");p.set(tmp,8);p.ne(mode,tmp,"insert")
+    p.set(n,0)
+    p.mark("fragment_word");p.rule(tail,pos,n,447)
+    p.mark("fragment_byte");p.mask(tmp,tail,255);p.eq(tmp,z,"bad");p.write(length,tmp,1)
+    p.inc(length,length);p.eq(length,next_,"terminate");p.shr(tail,tail,8)
+    p.ne(tail,z,"fragment_byte");p.inc(n,n);p.jmp("fragment_word")
+    p.mark("insert");p.sub(tail,length,pos);p.add(dest,pos,more)
     p.op(24,a=pos,b=dest,c=tail,imm=0x11)
-    p.op(24,a=z,b=pos,c=more,imm=0x10)
-    p.write(next_,z,1)
+    p.eq(mode,one,"copy")
+    p.inc(state,mode,-2);p.set(n,0)
+    p.mark("field");p.rule(tail,state,n,391);p.eq(tail,z,"digest")
+    p.mark("field_byte");p.mask(tmp,tail,255);p.eq(tmp,z,"digest")
+    p.write(pos,tmp,1);p.inc(pos,pos);p.shr(tail,tail,8);p.ne(tail,z,"field_byte")
+    p.inc(n,n);p.set(tmp,4);p.lt(n,tmp,"field")
+    p.mark("digest");p.set(more,64);p.inc(tmp,dest,-1);p.set(tail,34);p.write(tmp,tail,1)
+    p.mark("copy");p.op(24,a=z,b=pos,c=more,imm=0x10)
+    p.mark("terminate");p.write(next_,z,1)
     p.mark("done");p.inc(next_,next_);p.halt(next_)
+    # Disposal is independent of the last committed length. A failed
+    # append can leave an adopted owner with only a partial payload.
+    p.mark("discard");p.ne(owned,one,"bad");p.ne(more,z,"bad");p.ne(pos,z,"bad")
+    p.count(n,0);p.ne(n,z,"bad");p.op(16,a=z,imm=1);p.halt(one)
     p.mark("bad");p.halt(z)
     return p
 
@@ -3411,7 +3550,7 @@ def output_publication_plan():
     return p
 
 
-def document_bytes_plan():
+def document_bytes_plan(normalize_only=False):
     # Mode 0: exact canonical equality; mode 1: prefix recognition.
     # Mode 2: checked newline/NUL completion of a normalized source grant.
     p=Plan()
@@ -3433,6 +3572,9 @@ def document_bytes_plan():
     p.mark("advance");p.ne(i,size,"copy");p.eq(w,lf,"complete")
     p.write(n,lf,0);p.inc(n,n);p.inc(rows,rows)
     p.mark("complete");p.write(n,z,0);p.rule(t,n,rows,24);p.halt(t)
+    if normalize_only:
+        p.mark("fixed");p.mark("bad");p.halt(z)
+        return p
     p.mark("fixed");p.eq(mode,two,"tail");p.count(n,1);p.eq(mode,z,"exact")
     p.ne(mode,one,"bad");p.lt(cap,n,"bad");p.jmp("compare")
     p.mark("exact");p.ne(cap,n,"bad")
@@ -4616,6 +4758,106 @@ def cir_document_control_plan(projected=False):
     return p
 
 
+def freestanding_lifetime(p):
+    # Production modes of 192. V6 grants 0 state, 1 immutable document,
+    # 2 workspace, 3 normalized text, 4 packed rows, 5 block arena,
+    # 6 canonical encoding. Slots 2..6 are exclusive retained byte owners.
+    # State words: phase, original flags, length, row count, path, scalar size.
+    flags,route,scalar,status,size,encoding,output,oom,phase,mode,program,tmp,at,t,z,one=range(16)
+    def load(d,i):
+        p.set(at,i);p.read(d,at,0)
+    def save(r,i):
+        p.set(at,i);p.write(at,r,0)
+    def constants():
+        p.set(z,0);p.set(one,1)
+    def request(shift,next_phase):
+        # Schedule bytes come from module rule 863, never from mutable state.
+        load(flags,1);p.rule(program,flags,z,863)
+        p.shr(program,program,shift);p.mask(program,program,255)
+        p.set(phase,next_phase);save(phase,0);p.halt(program)
+
+    p.mark("lifetime");constants();p.set(t,4);p.eq(mode,t,"cancel")
+    p.set(t,5);p.eq(mode,t,"cir_input")
+    p.set(t,3);p.ne(mode,t,"reject")
+    p.count(t,0);p.set(tmp,6);p.ne(t,tmp,"reject")
+    p.ne(oom,z,"allocation");p.ne(status,z,"failed_lifetime")
+    p.set(tmp,7);p.lt(tmp,flags,"reject");load(phase,0)
+    p.eq(phase,z,"begin")
+    load(t,1);p.ne(t,flags,"reject")
+    p.eq(phase,one,"extracted");p.set(t,2);p.eq(phase,t,"checked")
+    p.set(t,3);p.eq(phase,t,"encoded");p.set(t,4);p.ne(phase,t,"reject")
+    p.mask(t,flags,4);p.eq(t,z,"reject");p.ne(output,z,"allocation");p.jmp("success")
+
+    p.mark("begin")
+    for slot in range(2,7):
+        p.count(t,slot);p.ne(t,z,"reject")
+    save(flags,1);save(scalar,5);save(z,3);save(z,4)
+    p.count(t,1);p.eq(t,z,"reject");save(t,2)
+    p.mask(tmp,flags,1);p.ne(tmp,z,"workspace_done")
+    p.mask(tmp,flags,2);p.ne(tmp,z,"reject")
+    p.set(tmp,1048576);p.lt(tmp,t,"reject")
+    compose_stage(p,source_route_plan(),"scan_",{0:1},failure=None)
+    p.mov(route,15);constants();p.jmp("route")
+    # During the first memory-CIR step only the workspace is resizable.
+    # Reuse source-only slots for strings and nodes. No fixed grant is
+    # closed on a rejected route. The caller resumes cancellation on V6.
+    p.mark("cir_input");p.count(t,0);p.set(tmp,6);p.ne(t,tmp,"no_route")
+    load(t,0);p.ne(t,z,"no_route");p.count(t,2);p.ne(t,z,"no_route")
+    p.set(tmp,6);p.lt(tmp,flags,"no_route");p.mask(t,flags,3);p.set(tmp,2);p.ne(t,tmp,"no_route")
+    p.eq(scalar,z,"no_route");p.set(tmp,131072);p.lt(tmp,scalar,"no_route")
+    p.ne(status,z,"no_route");p.ne(oom,z,"no_route");save(flags,1);save(scalar,5)
+    compose_stage(p,memory_document_route(),"document_",{0:4,1:3,2:1,3:7,4:0},failure="no_route")
+    p.mov(route,15);constants();p.count(t,1);save(t,2);save(z,3);p.jmp("route")
+    p.mark("no_route");p.set(t,0);p.halt(t)
+    p.mark("route");p.mask(t,route,1);save(t,4);p.eq(t,z,"new_scalar")
+    p.shr(route,route,1);p.eq(route,z,"reject");p.set(t,64);p.lt(t,route,"reject")
+    p.set(t,184);p.rule(tmp,route,t,111);p.inc(tmp,tmp,128);p.op(16,a=tmp,imm=2)
+    p.set(t,68);p.op(22,a=t,b=route,imm=2);p.jmp("workspace_done")
+    p.mark("new_scalar");load(scalar,5);p.eq(scalar,z,"reject")
+    p.set(t,131072);p.lt(t,scalar,"reject");p.op(16,a=scalar,imm=2)
+    p.mark("workspace_done");load(flags,1);p.mask(t,flags,2);p.ne(t,z,"first_effect")
+    # Share the exact same parser rules as 244/99. The byte-row version
+    # writes checked LE32 values and consumes LF while indexing each row.
+    p.set(0,3)
+    compose_stage(p,document_bytes_plan(normalize_only=True),"normalize_",{0:3,1:1},failure="reject",owned=True)
+    p.mask(1,15,0xffffffff);p.shr(0,15,32);save(1,2);save(0,3)
+    compose_stage(p,source_index_plan(byte_rows=True),"index_",{0:3,1:4},failure="reject",owned=True)
+    constants()
+    p.mark("first_effect");request(0,1)
+
+    p.mark("extracted");p.mask(t,flags,2);p.ne(t,z,"validate")
+    # Some legacy extractors split tokens in place. Restore every NUL
+    # before canonical comparison, excluding the trailing sentinel.
+    load(1,2);p.set(0,0);p.set(2,1)
+    compose_stage(p,source_delimiter_plan(),"restore_",{0:3,1:4},failure="reject")
+    constants();p.op(16,a=z,imm=4)
+    p.mark("validate");request(8,2)
+    p.mark("checked");request(16,3)
+
+    # Effect 11 and the publication gate are internal. Do not issue an
+    # emission request until exact equality, length and NUL all hold.
+    p.mark("encoded");p.ne(encoding,z,"allocation");load(t,2);p.ne(t,size,"reject")
+    p.count(tmp,6);p.lt(size,tmp,"terminator");p.jmp("reject")
+    p.mark("terminator");p.read(tmp,size,6);p.ne(tmp,z,"reject")
+    p.mask(t,flags,2);p.eq(t,z,"compare_text")
+    p.op(25,d=tmp,a=z,b=z,c=size,imm=0x61);p.jmp("equal")
+    p.mark("compare_text");p.op(25,d=tmp,a=z,b=z,c=size,imm=0x63)
+    p.mark("equal");p.ne(tmp,one,"reject")
+    p.op(16,a=z,imm=6);p.mask(t,flags,4);p.eq(t,z,"success");request(32,4)
+
+    # Cancellation also works after a provider failure or fuel exhaustion
+    # before initialization completed. Release the workspace last.
+    p.mark("cancel");p.eq(status,z,"reject");p.jmp("failed_lifetime")
+    p.mark("allocation");p.set(status,-2);p.jmp("failed_lifetime")
+    p.mark("reject");p.set(status,-1)
+    p.mark("failed_lifetime");p.set(tmp,17);p.mask(status,status,0xffffffff)
+    p.rule(tmp,tmp,status,24);p.jmp("close")
+    p.mark("success");p.set(tmp,16)
+    p.mark("close");p.set(z,0)
+    for slot in (6,4,3,5,2):p.op(16,a=z,imm=slot)
+    p.set(phase,5);save(phase,0);p.halt(tmp)
+
+
 def freestanding_control_plan():
     # Consume the existing schema-specific packed effect schedule.
     # Carry exact failure result; authorize final publication only after
@@ -4625,6 +4867,8 @@ def freestanding_control_plan():
     # Register 9 selects initialization on V5. Region 0 is a fresh byte
     # owner. A zeroed header holds a little-endian capacity at offset 68.
     mode,functions,scalar=9,10,11
+    # Modes 0..2 remain independently testable with V1/V5 grants.
+    p.set(12,2);p.lt(12,mode,"lifetime")
     p.set(z,0);p.eq(mode,z,"resume")
     p.count(tmp,0);p.ne(tmp,z,"bad")
     p.set(one,1);p.eq(mode,one,"scalar")
@@ -4651,6 +4895,7 @@ def freestanding_control_plan():
     p.mark("invalid");p.set(status,-1)
     p.mark("failure");p.set(action,17);p.mask(status,status,0xffffffff);p.rule(encoded,action,status,24);p.halt(encoded)
     p.mark("bad");p.halt(z)
+    freestanding_lifetime(p)
     return p
 
 
@@ -4673,6 +4918,25 @@ def memory_member(p, name, key_offset, missing, obj, end, k, bound, at, text, tm
     p.eq(event,one,name+"found");p.set(text,3);p.ne(event,text,missing)
     p.add(k,k,tmp);p.inc(total,total,-1);p.jmp(name+"field")
     p.mark(name+"found");p.mov(obj,k)
+
+
+def memory_type_fields(p,item,obj,end,k,bound,at,text,tmp,event,total,candidate,z,one):
+    p.mov(obj,item)
+    memory_member(p,"type",12,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.mov(candidate,obj)
+    memory_member(p,"name",17,"kind",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"kind")
+    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"number")
+    p.set(tmp,38);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"boolean")
+    p.mark("kind");p.mov(obj,candidate)
+    memory_member(p,"kind",22,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.set(tmp,43);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.ne(event,one,"next")
+    p.mov(obj,candidate)
+    memory_member(p,"target",27,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    memory_member(p,"targetname",17,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
+    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"reference")
 
 
 def memory_hash_resolver(batch=False):
@@ -4705,22 +4969,7 @@ def memory_hash_resolver(batch=False):
         p.mov(digest,text)
     else:
         p.pair(event,text,z,199,1,4);p.mask(event,event,255);p.ne(event,one,"next")
-    p.mov(obj,item)
-    memory_member(p,"type",12,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
-    p.mov(candidate,obj)
-    memory_member(p,"name",17,"kind",obj,end,k,bound,at,text,tmp,event,total,z,one)
-    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"kind")
-    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"number")
-    p.set(tmp,38);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"boolean")
-    p.mark("kind");p.mov(obj,candidate)
-    memory_member(p,"kind",22,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
-    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    p.set(tmp,43);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.ne(event,one,"next")
-    p.mov(obj,candidate)
-    memory_member(p,"target",27,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
-    memory_member(p,"targetname",17,"next",obj,end,k,bound,at,text,tmp,event,total,z,one)
-    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    p.set(tmp,34);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"reference")
+    memory_type_fields(p,item,obj,end,k,bound,at,text,tmp,event,total,candidate,z,one)
     p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("descriptor")
     if batch:
         p.mark("number");p.set(candidate,1);p.jmp("ports")
@@ -4742,6 +4991,90 @@ def memory_hash_resolver(batch=False):
     return p
 
 
+def memory_route_operations(p,tag0,item,span,at,tmp,end,z,obj,k,bound,text,event,blocks,one,base=0):
+    p.mark("operation");p.eq(tag0,z,"plain");p.lt(item,span,"extent_op");p.jmp("bad")
+    p.mark("extent_op");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
+    p.mov(obj,item)
+    # Bank: op\0const.value\0mem.alloc\0mem.free\0
+    memory_member(p,"op",base,"next_op",obj,end,k,bound,at,text,tmp,event,blocks,z,one)
+    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next_op")
+    for offset in (3,15,25):
+        p.set(tmp,base+offset);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"borrowed")
+    p.mark("next_op");p.mov(item,end);p.inc(tag0,tag0,-1);p.jmp("operation")
+
+
+def memory_document_route():
+    # Immutable root, decoded strings, original bytes and literal bank.
+    # State words 2..4 are scratch until the first request. No pointer is
+    # retained, including when a read or the workspace allocation fails.
+    p=Plan()
+    span,item,end,obj,k,bound,at,text,tmp,event,total,candidate,z,one,outer,digest=range(16)
+    offsets={};offset=0
+    for key in ("type_sha256","type","name","kind","target","u64","bool","reference",
+                "op","const.value","mem.alloc","mem.free","bodies","blocks","parameters",
+                "operations","interface","types"):
+        offsets[key]=offset;offset+=len(key)+1
+    def member(key,label=None,missing="bad"):
+        memory_member(p,label or key,offsets[key],missing,obj,end,k,bound,at,text,tmp,event,total,z,one)
+    def array(missing="bad"):
+        p.times3(at,obj,tmp);p.read(text,at,0);p.mask(text,text,0xffffffff)
+        p.read(tmp,text,2);p.set(event,91);p.ne(tmp,event,missing)
+        p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32);p.eq(tmp,z,missing)
+        p.add(span,obj,tmp);p.lt(end,span,missing);p.mov(end,span)
+        p.inc(at,at);p.read(outer,at,0);p.mask(outer,outer,0xffffffff);p.inc(item,obj)
+    def first():
+        p.eq(outer,z,"bad");p.mov(obj,item);p.sub(tmp,end,obj);p.lt(tmp,one,"bad")
+    def save(index,r):
+        p.set(at,index);p.write(at,r,4)
+    def load(r,index):
+        p.set(at,index);p.read(r,at,4)
+    def root():
+        p.read(end,one,0);p.shr(end,end,32);p.set(obj,0)
+    p.set(z,0);p.set(one,1);root();p.times3(tmp,end,at);p.count(at,0);p.ne(tmp,at,"bad")
+    member("bodies");array();first()
+    p.set(tmp,64);p.lt(tmp,outer,"bad");p.lt(one,outer,"many")
+    member("blocks");array();first();p.lt(one,outer,"borrowed")
+    save(4,obj)
+    member("parameters",missing="plain");array("plain");p.eq(outer,z,"plain")
+    save(2,z);save(3,z)
+    for i in range(2):
+        p.mov(obj,item)
+        member("type_sha256","param"+str(i),"after"+str(i))
+        p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);save(2+i,text)
+        p.mark("after"+str(i))
+        if not i:
+            p.eq(outer,one,"interface_root")
+            p.times3(at,item,tmp);p.inc(at,at);p.read(tmp,at,0);p.shr(tmp,tmp,32)
+            p.eq(tmp,z,"bad");p.add(item,item,tmp);p.lt(item,end,"param1");p.jmp("bad");p.mark("param1")
+    p.mark("interface_root");root();member("interface",missing="plain")
+    member("types",missing="plain");array("plain")
+    # Exact 64-byte hashes. A second reference selects the borrowed path.
+    # A first reference needs one of the three operation names as well.
+    p.mark("descriptor");p.eq(outer,z,"finish_types");p.lt(item,span,"extent");p.jmp("bad")
+    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
+    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad");p.mov(obj,item)
+    member("type_sha256","hash","next")
+    p.times3(at,obj,tmp);p.read(digest,at,0);p.shr(digest,digest,32);p.eq(digest,z,"next")
+    memory_type_fields(p,item,obj,end,k,bound,at,text,tmp,event,total,candidate,z,one)
+    p.mark("number");p.mark("boolean");p.mark("next");p.mov(item,end);p.inc(outer,outer,-1);p.jmp("descriptor")
+    p.mark("reference")
+    for index,target in ((3,"borrowed"),(2,"operations_root")):
+        load(text,index);p.eq(text,z,"skip"+str(index));p.set(tmp,-1);p.eq(text,tmp,"skip"+str(index))
+        p.pair(event,digest,text,199,1,1);p.set(tmp,(64<<8)|1);p.eq(event,tmp,target)
+        p.mark("skip"+str(index))
+    p.jmp("next")
+    p.mark("finish_types");load(tmp,2);p.set(text,-1);p.ne(tmp,text,"plain");p.jmp("scan_ops")
+    p.mark("operations_root");p.set(tmp,-1);save(2,tmp);p.jmp("next")
+    p.mark("scan_ops");root();load(obj,4);member("operations",missing="plain");array("plain")
+    memory_route_operations(p,outer,item,span,at,tmp,end,z,obj,k,bound,text,event,total,one,offsets["op"])
+    p.mark("plain");p.set(tmp,2);p.halt(tmp)
+    p.mark("many");p.add(tmp,outer,outer);p.inc(tmp,tmp);p.halt(tmp)
+    p.mark("borrowed");p.set(tmp,3);p.halt(tmp)
+    p.mark("bad");p.halt(z)
+    return p
+
+
 def memory_cir_route():
     # Initial metadata (function/block counts, parameter tags), optional
     # operations array. Return function count*2 + borrowed route bit.
@@ -4755,16 +5088,7 @@ def memory_cir_route():
     p.count(tmp,0);p.eq(tmp,z,"plain")
     p.read(span,one,0);p.shr(span,span,32);p.times3(tmp,span,at);p.count(at,0);p.ne(tmp,at,"bad")
     p.set(tmp,2);p.read(tag0,tmp,0);p.mask(tag0,tag0,0xffffffff);p.set(item,1)
-    p.mark("operation");p.eq(tag0,z,"plain");p.lt(item,span,"extent");p.jmp("bad")
-    p.mark("extent");p.times3(at,item,tmp);p.inc(at,at);p.read(end,at,0);p.shr(end,end,32)
-    p.eq(end,z,"bad");p.add(end,end,item);p.lt(span,end,"bad")
-    p.mov(obj,item)
-    # Bank: op\0const.value\0mem.alloc\0mem.free\0
-    memory_member(p,"op",0,"next",obj,end,k,bound,at,text,tmp,event,blocks,z,one)
-    p.times3(at,obj,tmp);p.read(text,at,0);p.shr(text,text,32);p.eq(text,z,"next")
-    for offset in (3,15,25):
-        p.set(tmp,offset);p.pair(event,text,tmp,199,1,3);p.mask(event,event,255);p.eq(event,one,"borrowed")
-    p.mark("next");p.mov(item,end);p.inc(tag0,tag0,-1);p.jmp("operation")
+    memory_route_operations(p,tag0,item,span,at,tmp,end,z,obj,k,bound,text,event,blocks,one)
     p.mark("plain");p.halt(functions)
     p.mark("borrowed");p.inc(functions,functions);p.halt(functions)
     p.mark("bad");p.set(tmp,-1);p.halt(tmp)
@@ -5851,6 +6175,8 @@ def main():
         ("cirblockplan",cir_block_plan()),
         ("memorypathencode",cir_block_plan(True)),
         ("sourceeffects",source_effect_executor()),
+        ("interfacetypes",interface_types_plan()),
+        ("canonicalorder",canonical_order_plan()),
         ("cirencodeplan",cir_encode_plan()),
         ("ciritemplan",cir_item_plan()),
         ("cirnumericmaterializeplan",cir_numeric_materialize_plan()),

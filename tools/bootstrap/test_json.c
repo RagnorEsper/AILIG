@@ -4,6 +4,98 @@
 #include <stdio.h>
 
 #ifdef AILIG_NATIVE_TEMP
+/* Former scalar queries kept as independent oracles for the fused route. */
+static unsigned borrowed_hash_tag(node root,const char *hash) {
+    node desc=member(member(root,"interface"),"types");
+    if (!array_node(desc) || !desc->ordinal || strlen(hash)!=64) return 0;
+    const struct cj_context *ctx=cj_context(desc);
+    const struct ailig_word_region_v1 grants[]={{desc,3*(size_t)cj_span(desc),8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},
+        {memory_type_bank,sizeof memory_type_bank,1,0},{hash,65,1,0}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
+        .fuel=256+1024*(uint64_t)cj_span(desc),.program_action=193,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
+    return got.status?0:(unsigned)got.value;
+}
+
+static uint64_t memory_cir_route(node root) {
+    node bodies=member(root,"bodies"),blocks=NULL,ops=NULL;
+    unsigned functions=array_node(bodies)?cj_count(bodies):0,count=0,tag0=0,tag1=0;
+    if (functions<=1) {
+        blocks=member(m4_item(bodies,0),"blocks");count=array_node(blocks)?cj_count(blocks):0;
+        if (count<=1) {
+            node block=m4_item(blocks,0),params=member(block,"parameters");
+            tag1=borrowed_hash_tag(root,str_field(m4_item(params,1),"type_sha256"));
+            tag0=borrowed_hash_tag(root,str_field(m4_item(params,0),"type_sha256"));
+            ops=member(block,"operations");
+            if (!array_node(ops)) ops=NULL;
+        }
+    }
+    static const char bank[]="op\0const.value\0mem.alloc\0mem.free";
+    const struct cj_context *ctx=cj_context(root);
+    const struct ailig_word_region_v1 grants[]={{ops,ops?3*(size_t)cj_span(ops):0,8,0},
+        {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0}};
+    const struct ailig_word_plan_v1 plan={.initial={functions,count,tag0,tag1},
+        .regions=grants,.region_count=4,.fuel=256+(ops?512*(uint64_t)cj_span(ops):0),
+        .program_action=194,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
+    return got.status?UINT64_MAX:got.value;
+}
+
+static int check_cir_workspace(node root,unsigned functions,unsigned path) {
+    const struct cj_context *ctx=cj_context(root);
+    uint64_t state[6]={0};
+    const struct ailig_word_region_v1 grants[]={{state,6,8,1},{ctx->src,ctx->size,1,0},
+        {NULL,0,1,1},{ctx->strings,ctx->size,1,0},{root,3*(size_t)cj_span(root),8,0},
+        {NULL,0,1,1},{NULL,0,1,1},{memory_route_bank,sizeof memory_route_bank,1,0}};
+    struct ailig_region_v1 owners[8]={{0}};
+    const struct ailig_word_plan_v1 plan={.initial={2,0,sizeof(struct m4),[9]=5},
+        .regions=grants,.region_count=8,.fuel=1024+384*ctx->size,
+        .program_action=192,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_v6(&plan,4,ailig_temp_resize,owners);
+    int ok=!r.status && r.value==1 && state[0]==1 && state[2]==ctx->size && !state[3] &&
+           state[4]==path && owners[2].base && (path ?
+           owners[2].bytes==sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path) &&
+           ((struct borrowed_module *)owners[2].base)->capacity==functions :
+           owners[2].bytes==sizeof(struct m4));
+    if (ailig_region_resize_v1(&owners[2],0,0,ailig_temp_resize)) return 0;
+    return ok;
+}
+
+/* Isolated V5 fixtures for the descriptor tests. Production uses V6. */
+static int freestanding_workspace(struct ailig_region_v1 *owner,int path,unsigned functions) {
+    const struct ailig_word_region_v1 grant={NULL,0,1,1};
+    const struct ailig_word_plan_v1 plan={.initial={[9]=path?2:1,[10]=functions,[11]=sizeof(struct m4)},
+        .regions=&grant,.region_count=1,.fuel=64,.program_action=192,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
+    if (r.status || r.value!=1 || !owner->base) return -2;
+    if (!path) return owner->bytes==sizeof(struct m4)?0:-2;
+    if (owner->bytes!=sizeof(struct borrowed_module)+functions*sizeof(struct borrowed_path)) return -2;
+    return ((struct borrowed_module *)owner->base)->capacity==functions?0:-2;
+}
+/* Transfer all owners before freeing the module that contains block_owner.
+   No path or source-row pointers may be read after this call. */
+static void freestanding_release(struct borrowed_module *mod,struct ailig_region_v1 *workspace,
+                                 struct ailig_region_v1 *rows,struct ailig_region_v1 *source) {
+    struct ailig_region_v1 blocks={0};
+    if (mod) {
+        blocks=mod->block_owner;
+        mod->block_owner=(struct ailig_region_v1){0};
+    }
+    release_owned_four(rows,source,&blocks,workspace);
+}
+static int normalize_source(const char *data,size_t length,unsigned *rows,struct ailig_region_v1 *owner) {
+    const struct ailig_word_region_v1 grants[]={{NULL,0,1,1},{data,length,1,0}};
+    const struct ailig_word_plan_v1 plan={.initial={3},.regions=grants,.region_count=2,
+        .fuel=128+24*(uint64_t)length,.program_action=244,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1,ailig_temp_resize,owner,0);
+    if (got.status==3) return -2;
+    uint32_t n=(uint32_t)got.value,count=(uint32_t)(got.value>>32);
+    if (got.status || !count || count>n || n>=owner->bytes || !owner->base) return -1;
+    *rows=count;
+    return (int)n;
+}
+
 /* Synthetic fixture formatting only; production native paths use banks. */
 #define emit(b,...) emit_input((b),FMT_HEAD(__VA_ARGS__,0),FMT_TAIL_INPUT(__VA_ARGS__,0))
 #endif
@@ -1803,7 +1895,7 @@ static int document_decisions(void) {
     append_json(&b,&empty);
     emit(&b,"{}");
     char hex[65];
-    seal(&b,3,HASH_BODY,hex);
+    seal(&b,0,3,HASH_BODY,hex);
     int ok=b.error==-2 && b.len==2 && !strcmp(b.data,"{}");
     discard_json(&b);
     return ok;
@@ -2015,7 +2107,8 @@ static int borrowed_descriptor_route_oracles(void) {
                        untouched[0]!=99 || untouched[1]!=99 || untouched[2]!=99) ok=0;
                 }
             }
-            if(ok && memory_cir_route(p.nodes)!=(2*bodies+(unsigned)expected)) ok=0;
+            if(ok && (memory_cir_route(p.nodes)!=(2*bodies+(unsigned)expected) ||
+                      !check_cir_workspace(p.nodes,bodies,expected))) ok=0;
 #else
             if(ok && borrowed_route(src,p.size,p.nodes)!=expected) ok=0;
 #endif

@@ -226,7 +226,7 @@ static void r_source(struct json_buf *b, const struct projection *p) {
 }
 
 static void r_cir(struct json_buf *out, const struct projection *p) {
-    struct json_buf types[7]={{0}}, api={0}, body={0};
+    struct json_buf types[7]={0}, api={0}, body={0};
     char hash[7][65]={{0}};
     const char *descriptors[7];
     unsigned ids[R_FIELDS], n=3;
@@ -262,7 +262,7 @@ static void r_cir(struct json_buf *out, const struct projection *p) {
     }
     emit_fnode(&body,9,
          hash[2],p->param,hash[1],p->result,hash[2]);
-    finish_body(&body,DOC_RECORD,NULL,&api);
+    finish_body(&body,0,DOC_RECORD,NULL,&api);
     emit_fnode(out,8);
     append_json(out,&body);
     finish_document(out,DOC_RECORD,NULL,&api);
@@ -338,7 +338,8 @@ static void r_source(struct json_buf *b,const struct projection *p) {
 }
 
 static void r_cir(struct json_buf *out,const struct projection *p) {
-    struct json_buf types[7]={{0}},api={0},body={0};
+    struct json_buf types={0},api={0};
+    size_t offsets[7]={0},next;
     char hash[7][65]={{0}};
     const char *descriptors[7];
     uint32_t widths[R_FIELDS],ids[R_FIELDS]={0};
@@ -346,46 +347,59 @@ static void r_cir(struct json_buf *out,const struct projection *p) {
     for (unsigned i=0;i<p->in.count;i++) widths[i]=p->in.fields[i].bytes;
     size_t n=r_schedule(3,p->in.count,p->out.count,widths,ids,requests);
     if (!n) {out->error=-2;return;}
-    r_fields(&types[1],&p->in,0);r_fields(&types[2],&p->out,0);
-    if (types[1].error || types[2].error) {out->error=-2;goto done;}
-    emit_fnode(&types[0],15,types[1].data,types[2].data);
-    for (size_t j=0;j<n-1 && !body.error && !out->error;j++) {
+    /* Raw descriptors share a NUL-separated arena. The format binder
+       snapshots both input strings before growing the same destination. */
+    r_fields(&types,&p->in,0);
+    if (!native_output_edit(&types,types.len,"",1,1,&next)) goto failed;
+    offsets[2]=types.len=next;
+    r_fields(&types,&p->out,0);
+    if (!native_output_edit(&types,types.len,"",1,1,&next)) goto failed;
+    offsets[0]=types.len=next;
+    emit_fnode(&types,15,types.data,types.data+offsets[2]);
+    emit_fnode(out,8);
+    size_t begin=out->len;
+    for (size_t j=0;j<n-1 && !out->error;j++) {
         unsigned code=requests[j]&255,i=(requests[j]>>8)&65535,extra=requests[j]>>24;
         switch(code) {
         case 16:
             if (i>=p->in.count || extra<3 || extra>=7) {out->error=-2;break;}
-            emit_fnode(&types[extra],14,p->in.fields[i].type);break;
+            if (!native_output_edit(&types,types.len,"",1,1,&next)) goto failed;
+            offsets[extra]=types.len=next;
+            emit_fnode(&types,14,p->in.fields[i].type);break;
         case 17:
             if (extra<3 || extra>7) {out->error=-2;break;}
             for (unsigned t=0;t<extra;t++) {
-                if (types[t].error || !types[t].data) {out->error=-2;goto done;}
-                descriptors[t]=types[t].data;
+                if (types.error || offsets[t]>=types.len || (t!=1 && !offsets[t])) goto failed;
+                descriptors[t]=types.data+offsets[t];
             }
             freestanding_api(&api,DOC_RECORD,p->module,hash,descriptors,extra);break;
-        case 18: emit_fnode(&body,13);break;
+        case 18: emit_fnode(out,13);break;
         case 19: {
             if (i>=p->in.count || ids[i]>=7) {out->error=-2;break;}
             const struct r_field *f=&p->in.fields[i];
-            emit_fnode(&body,12,f->value,p->param,hash[1],hash[ids[i]],f->name);break;
+            emit_fnode(out,12,f->value,p->param,hash[1],hash[ids[i]],f->name);break;
         }
-        case 20: emit_fnode(&body,11,p->result);break;
+        case 20: emit_fnode(out,11,p->result);break;
         case 21: {
             if (i>=p->out.count) {out->error=-2;break;}
             const struct r_field *f=&p->out.fields[i];
             if (f->index>=p->in.count || ids[f->index]>=7) {out->error=-2;break;}
-            emit_fnode(&body,10,i ? "," : "",f->name,f->value,hash[ids[f->index]]);break;
+            emit_fnode(out,10,i ? "," : "",f->name,f->value,hash[ids[f->index]]);break;
         }
-        case 22: emit_fnode(&body,9,hash[2],p->param,hash[1],p->result,hash[2]);break;
+        case 22: emit_fnode(out,9,hash[2],p->param,hash[1],p->result,hash[2]);break;
         default: out->error=-2;break;
         }
     }
     if (!out->error) {
-        finish_body(&body,DOC_RECORD,NULL,&api);emit_fnode(out,8);
-        append_json(out,&body);finish_document(out,DOC_RECORD,NULL,&api);
+        finish_body(out,begin,DOC_RECORD,NULL,&api);
+        finish_document(out,DOC_RECORD,NULL,&api);
     }
+    goto done;
+failed:
+    out->error=-2;
 done:
-    for (unsigned i=0;i<7;i++) discard_json(&types[i]);
-    discard_json(&api);discard_json(&body);
+    discard_json(&types);
+    discard_json(&api);
 }
 #endif
 
