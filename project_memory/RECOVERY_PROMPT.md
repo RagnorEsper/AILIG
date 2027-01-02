@@ -20,7 +20,7 @@ Executar `sh tools/bootstrap/audit_host_closure.sh` e confrontar os callbacks co
 
 Conferir a revisão e a CI antes de retomar. Confirmar que a ação 264 existe em selector_registry.py. Ela já aplica SRC_FN, SRC_ENTRY, SRC_BLOCK, SRC_LET e terminadores após agendamento (134) e vinculação (256). Comparar com o leitor portátil, incluindo linhas truncadas, falhas de alocação e nova tentativa.
 
-Seguir o [roteiro estrutural](ROADMAP.md). Rastrear o descritor de saída de borrowed_encode até output_finish e os efeitos de freestanding_process. Transferir a decisão de publicar ou liberar ao estado em AILIG. Conferir separadamente os executores de check_cir.inc e scopes.c. Seguir o [fluxo de contribuição](../CONTRIBUTING.md).
+Seguir o [roteiro estrutural](ROADMAP.md). O plano 243 já verifica a saída privada no encerramento. Executar test_output com --shared para verificar a ausência de publicação durante a revalidação. Migrar a montagem em borrowed_encode e a propriedade dos buffers ainda criados por output_buffer e liberados por discard_json. A máquina V5 só aceita regras puras e um provedor de memória. Cada efeito que manipula ponteiros ainda precisa de representação por regiões e deslocamentos. Conferir separadamente os executores de check_cir.inc e scopes.c. Seguir o [fluxo de contribuição](../CONTRIBUTING.md).
 
 M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
 

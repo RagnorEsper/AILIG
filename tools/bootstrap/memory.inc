@@ -3026,7 +3026,7 @@ static uint64_t document_bytes_effect(const void *data,size_t length,const void 
 }
 #endif
 
-static int freestanding_process(int record, const char *data, size_t length, node root, struct layout_output *output) {
+static int freestanding_process(int record, const char *data, size_t length, node root, struct json_buf *output) {
     struct m4 *m=NULL;
     struct borrowed_module *borrowed=NULL;
     int path;
@@ -3054,7 +3054,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
     struct projection projection={0};
     uint64_t types[M4_MAX+2]={0};
-    struct json_buf canonical={0}, result=output_buffer(output);
+    struct json_buf canonical={0}, result=output?*output:(struct json_buf){0};
     char *copy=NULL;
 #ifdef AILIG_NATIVE_TEMP
     struct ailig_region_v1 row_owner={0},source_owner={0};
@@ -3063,7 +3063,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
 #endif
     int rc=-1;
 #ifdef AILIG_NATIVE_TEMP
-    int response=0,finalized=0;
+    int response=0;
 #endif
     if (!record && (path ? !borrowed : !m)) {rc=-2;goto done;}
     uint64_t program=ailig_module_main(863,(unsigned)!!record |
@@ -3082,11 +3082,7 @@ static int freestanding_process(int record, const char *data, size_t length, nod
         if (got.status || !got.value) {rc=-1;goto done;}
         unsigned action=(uint32_t)got.value;
         if (action==17) {rc=(int32_t)(got.value>>32);goto done;}
-        if (action==16) {
-            rc=0;
-            if (output) {rc=output_finish(output,&result,rc);finalized=1;}
-            goto done;
-        }
+        if (action==16) {rc=0;goto done;}
 #else
     for (;program;program>>=8) {
         unsigned action=program&255;
@@ -3179,16 +3175,11 @@ effect_failure:
 #ifdef AILIG_NATIVE_TEMP
     rc=-1; /* Exhaustion before a terminal result is invalid. */
 #else
-    if (output && rc==0) {
-        if (result.error) rc=-2;
-        rc=output_finish(output,&result,rc);
-    }
+    if (output && !rc && result.error) rc=-2;
 #endif
 done:
     discard_json(&canonical);
-#ifdef AILIG_NATIVE_TEMP
-    if (output && !finalized) discard_json(&result);
-#endif
+    if (output) *output=result;
     if (borrowed && borrowed->oom) rc=-2;
 #ifdef AILIG_NATIVE_TEMP
     freestanding_release(borrowed,&workspace,&row_owner,&source_owner);
@@ -3202,9 +3193,12 @@ done:
 
 int layout_freestanding_source(const char *data, size_t length, struct layout_output *cir) {
     if (!data || !length || !output_ready(cir)) return -1;
+    struct json_buf pending=output_buffer(cir);
 #ifdef AILIG_NATIVE_TEMP
-    return freestanding_process(document_bytes_effect(data,length,"ailig 0.4",9,1,0)==1,data,length,NULL,cir);
+    int record=document_bytes_effect(data,length,"ailig 0.4",9,1,0)==1;
 #else
-    return freestanding_process(length>=9 && !memcmp(data,"ailig 0.4",9),data,length,NULL,cir);
+    int record=length>=9 && !memcmp(data,"ailig 0.4",9);
 #endif
+    int status=freestanding_process(record,data,length,NULL,cir?&pending:NULL);
+    return output_finish(cir,&pending,status);
 }

@@ -1854,12 +1854,13 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
     if (!source || !records || !ailig_module_main(591,size,count)) return -2;
     struct layout *l = layout_new();
     if (!l) return -2;
+    struct json_buf pending=output_buffer(cir);
     struct input_token name={0};
 #ifdef AILIG_NATIVE_TEMP
     int result=-1,response=0;
     uint64_t phase=0;
     /* The AILIG continuation owns successor selection, error mapping
-       and whether a published output must be revoked. Host effects
+       and whether the private CIR can be committed. Host effects
        remain typed entry points; cleanup always runs below. */
     for (unsigned budget=0;budget<5;budget++) {
         const struct ailig_word_plan_v1 plan={.initial={phase,cir!=NULL,(uint64_t)(int64_t)response},
@@ -1870,14 +1871,9 @@ int layout_validate_tokens(const unsigned char *source, uint32_t size,
         switch (phase) {
         case 1: response=decode_rows_native(l,source,size,records,count,&name);break;
         case 2: response=layout_module(l);break;
-        case 3: response=layout_cir(l,name.text,token_length(&name),cir);break;
-        case 4: response=layout_check_cir(cir->data,cir->length);break;
-        case 6: {
-            uint64_t revoke=output_publication(cir,NULL,2,0);
-            if (revoke==2) layout_output_release(cir);
-            else if (revoke!=1) {result=-2;goto done;}
-            }
-            /* fall through */
+        case 3: response=emit_scalar_cir(l,name.text,token_length(&name),&pending);break;
+        case 4: response=layout_check_cir(pending.data,pending.len);break;
+        case 6:
         case 5: result=(int32_t)(got.value>>32);goto done;
         default: goto done;
         }
@@ -1887,16 +1883,10 @@ done:
     int rc = decode_rows(l, source, size, records, count, &name);
     int result = rc == 1 ? layout_module(l) : (rc == 0 ? -1 : -2);
     if (!result && cir) {
-        result = layout_cir(l, name.text, token_length(&name), cir);
-        if (!result) {
-            result = layout_check_cir(cir->data, cir->length);
-            if (result) {
-                if (cir->capacity) cir->length=0;
-                else layout_output_release(cir);
-            }
-        }
+        result = emit_scalar_cir(l,name.text,token_length(&name),&pending);
+        if (!result) result=layout_check_cir(pending.data,pending.len);
     }
 #endif
     layout_free(l);
-    return result;
+    return output_finish(cir,&pending,result);
 }

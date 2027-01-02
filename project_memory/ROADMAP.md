@@ -3,7 +3,7 @@
 ## Trabalho ativo
 
 1. O plano 264 substitui o laço de extração de fonte. Preservar a referência portátil e verificar paridade a cada troca de executor.
-2. Concluir M10-B e migrar a saída compartilhada. Integrar o plano 263 ao descritor de saída, com tamanho, capacidade, proprietário e erro explícitos. Publicar somente após sucesso completo. Liberar uma única vez em falha e testar nova tentativa.
+2. O plano 243 autoriza a publicação final de fonte, tokens e CIR. Concluir M10-B transferindo a construção, o crescimento e o descarte dos buffers da emissão para regiões próprias em AILIG. Integrar o plano 263 ao descritor de saída e preservar a liberação única em falha.
 3. M10-C · Transferir o ciclo de efeitos de freestanding_process (192) para AILIG, incluindo estado, recursos e encerramento. Retirar layout_freestanding_source. Migrar separadamente o consumo e os erros dos tokens (190) e retirar layout_validate_tokens.
 4. M10-D · Compor leitura, validação e emissão CIR em torno do plano 237. Transferir o estado de native_process_cir e retirar layout_process_cir. Verificar diagnósticos e bytes em ambas as entradas.
 5. Em cada etapa substituir um ciclo completo, sem criar um adaptador C por evento. Registrar regiões V5, limites, propriedade e transições. Auditar chamadas indiretas e símbolos com audit_host_closure.sh e audit_host.sh. Exigir que a ligação nativa dispense os executores C, inclusive por callbacks ou assembly intermediário. Ver [estado](CURRENT_STATE.md).

@@ -1,5 +1,7 @@
 # Decisões
 
+A revalidação lê o CIR privado antes de expor o comprimento ou transferir o ponteiro. O plano 243 usa uma região de metadados e uma região somente de leitura para o conteúdo. O chamador pode emprestar memória, cujos bytes continuam indefinidos em caso de erro. O descritor do chamador permanece intacto em falha. O modo de revogação foi retirado.
+
 O plano 264 compõe 129, 130, 124 e 204. As seis regiões V5 representam linha temporária, funções, blocos, agenda, fonte e estado. A agenda e a fonte são somente leitura. AILIG controla o cursor e o espaço da linha. O host garante a limpeza residual em interrupções. Manter a implementação portátil como referência diferencial e avaliar o avanço pelos ciclos de controle removidos e pelos símbolos restantes.
 
 Nos planos 196 e 197 a região 5 vazia preserva a consulta individual. Em lote, a primeira posição contém o cursor e as demais guardam deslocamentos na mesma tabela de strings. Os resultados permanecem privados até a validação completa do módulo.

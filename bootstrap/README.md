@@ -3073,7 +3073,7 @@ O plano 189 publica por V3 a sequência completa de efeitos de corpo
 (declarar portas, validar assinatura de entrada, validar blocos, fechar
 grafo) e de módulo ligado (validar corpos, fechar grafo). O plano 190
 controla a progressão token → decode → módulo → CIR → revalidação,
-incluindo mapeamento de falhas e revogação da saída. C executa os
+incluindo mapeamento de falhas e descarte antes da publicação. C executa os
 efeitos tipados e conserva as responsabilidades de aquisição/liberação
 dos donos; a implementação portátil continua independente. A lista
 de controle possui custo de memória adicional proporcional ao número
@@ -3499,7 +3499,7 @@ são uma concessão fixa; o adaptador apenas liga regiões e despacha
 primitivas escalares AILIG já compiladas, sem laços SHA em C. A versão
 portátil mantém o SHA em C como referência independente. O plano de
 publicação controla a validade dos metadados e escreve o comprimento
-dos resultados, inclusive revogação. O plano de bytes controla igualdade
+dos resultados somente após sucesso. O plano 243 usa a máquina V3 para conferir o terminador NUL em uma região de leitura. A saída permanece privada durante a revalidação do CIR. O plano de bytes controla igualdade
 canônica, reconhecimento do prefixo de registro e a extensão newline/NUL
 com preflight. Ponteiros e liberação física da memória ainda são
 responsabilidade do adaptador. A geração das instruções é verificável,

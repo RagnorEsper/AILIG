@@ -3385,14 +3385,14 @@ def sha_digest_plan():
 
 def output_publication_plan():
     # Region0 = descriptor length/capacity (not the pointer).
-    # mode 0 preflight; 1 finish; 2 revoke after failed revalidation.
+    # mode 0 preflight; 1 final commit after all checks. Region 1 is read-only payload.
     # flags: data present, standalone, buffer present, borrowed, same
     # pointer, heap transfer. Actual pointers never become plan scalars.
     p=Plan()
     mode,flags,status,n,capacity,old,cap,limit,t,z,one,two,*_=range(16)
     p.set(z,0);p.set(one,1);p.set(two,2)
     p.read(old,z,0);p.read(cap,one,0)
-    p.eq(mode,two,"revoke");p.eq(mode,z,"ready");p.ne(mode,one,"bad")
+    p.eq(mode,z,"ready");p.ne(mode,one,"bad")
     p.eq(status,z,"ready");p.set(t,3);p.halt(t)
     p.mark("ready");p.ne(old,z,"bad");p.set(limit,67108865);p.lt(limit,cap,"bad")
     p.mask(t,flags,1);p.eq(cap,z,"empty")
@@ -3404,10 +3404,9 @@ def output_publication_plan():
     p.mask(t,flags,8);p.eq(t,z,"heap");p.eq(cap,z,"bad");p.ne(cap,capacity,"bad")
     p.mask(t,flags,16);p.eq(t,z,"bad");p.jmp("publish")
     p.mark("heap");p.ne(cap,z,"bad");p.mask(t,flags,32);p.eq(t,z,"bad")
-    p.mark("publish");p.write(z,n,0)
+    p.mark("publish");p.eq(n,z,"bad")
+    p.read(t,n,1);p.ne(t,z,"bad");p.write(z,n,0)
     p.mark("success");p.halt(one)
-    p.mark("revoke");p.eq(cap,z,"release");p.write(z,z,0);p.halt(one)
-    p.mark("release");p.halt(two)
     p.mark("bad");p.halt(z)
     return p
 
@@ -4539,7 +4538,7 @@ def cir_body_schedule_plan(retained=False):
 def token_pipeline_control_plan():
     # One effect/response transition, no storage or callbacks beyond
     # pure selector words. Low32 action: 1 decode, 2 module validation,
-    # 3 CIR emission, 4 CIR recheck, 5 finish, 6 discard and finish.
+    # 3 CIR emission, 4 CIR recheck, 5 finish, 6 reject private CIR.
     # Terminal high32 is the exact result (including cycle/reachability).
     p=Plan()
     phase,want,status,tmp,action,z,one,encoded,*_=range(16)

@@ -42,11 +42,13 @@ static uint64_t output_publication(struct layout_output *out,const struct json_b
 #endif
     if (buf) flags|=(4u*!!buf->data)|(8u*!!buf->borrowed)|
         (16u*(out->data==buf->data))|(32u*!!buf->heap_output);
-    const struct ailig_word_region_v1 grants[]={{&out->length,2,8,mode!=0}};
+    const struct ailig_word_region_v1 grants[]={{&out->length,2,8,mode!=0},
+        {buf?buf->data:NULL,buf && buf->data?buf->cap:0,1,0},{NULL,0,8,1}};
     const struct ailig_word_plan_v1 plan={.initial={mode,flags,(uint64_t)(int64_t)status,
-        buf?buf->len:0,buf?buf->cap:0},.regions=grants,.region_count=1,
-        .fuel=64,.program_action=243,.step=ailig_graph_main};
-    struct ailig_native_result_v1 got=ailig_word_machine_v1(&plan);
+        buf?buf->len:0,buf?buf->cap:0},.regions=grants,.region_count=3,
+        .fuel=80,.program_action=243,.step=ailig_graph_main};
+    struct ailig_region_v1 unused={0};
+    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
     return got.status?0:got.value;
 }
 #endif
@@ -73,6 +75,7 @@ static struct json_buf output_buffer(const struct layout_output *out) {
 }
 
 static int output_finish(struct layout_output *out, struct json_buf *buf, int status) {
+    if (!out) return status;
 #ifdef AILIG_NATIVE_TEMP
     uint64_t decision=output_publication(out,buf,1,status);
     if (decision==1) out->data=buf->data;
@@ -941,9 +944,8 @@ static int native_collect_scalars(unsigned mask,struct cir_type *types) {
 }
 #endif
 
-int layout_cir(const struct layout *l, const char *name, size_t length, struct layout_output *output) {
-    if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !output ||
-        !output_ready(output)) return -1;
+static int emit_scalar_cir(const struct layout *l, const char *name, size_t length, struct json_buf *pending) {
+    if (!l || !l->validated || !name || !length || length > NAME_LIMIT || !pending) return -1;
     struct input_token module = {1, length, name};
 #ifdef AILIG_NATIVE_TEMP
     unsigned mask=0;
@@ -958,7 +960,7 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
                 if (!safe_text(l->rows[i].tokens + j)) return -1;
     }
     struct cir_type types[3] = {0};
-    struct json_buf interface = {0}, entries = {0}, linked = output_buffer(output);
+    struct json_buf interface = {0}, entries = {0}, linked = *pending;
     int status;
 #ifdef AILIG_NATIVE_TEMP
     if (l->row_meta && l->native_records) status=native_collect_scalars(mask,types);
@@ -980,11 +982,18 @@ int layout_cir(const struct layout *l, const char *name, size_t length, struct l
     finish_document(&linked,DOC_SCALAR,&entries,&interface);
     status = linked.error;
 done:
-    status=output_finish(output,&linked,status);
+    *pending=linked;
     for (size_t i = 0; i < 3; ++i) discard_json(&types[i].json);
     discard_json(&interface);
     discard_json(&entries);
     return status;
+}
+
+int layout_cir(const struct layout *l, const char *name, size_t length, struct layout_output *output) {
+    if (!output || !output_ready(output)) return -1;
+    struct json_buf pending=output_buffer(output);
+    int status=emit_scalar_cir(l,name,length,&pending);
+    return output_finish(output,&pending,status);
 }
 
 void layout_output_release(struct layout_output *output) {

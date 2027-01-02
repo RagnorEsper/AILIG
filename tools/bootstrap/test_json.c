@@ -1736,11 +1736,16 @@ static int sha_grant_oracles(void) {
 }
 
 static int output_publication_oracles(void) {
-    char bytes[16], other[16];
+    char bytes[16]={0}, other[16]={0};
     struct layout_output out={bytes,0,sizeof bytes};
     struct json_buf buf={.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
     if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15) return 0;
-    if (output_ready(&out) || output_publication(&out,NULL,2,0)!=1 || out.length || out.data!=bytes) return 0;
+    if (output_ready(&out)) return 0;
+    out.length=0;
+    bytes[15]=1;
+    if (output_finish(&out,&buf,0)!=-2 || out.length || out.data!=bytes) return 0;
+    bytes[15]=0;
+    if (output_finish(&out,&buf,-1)!=-1 || out.length || out.data!=bytes) return 0;
     for (unsigned mode=0;mode<8;mode++) {
         out=(struct layout_output){bytes,0,sizeof bytes};
         buf=(struct json_buf){.data=bytes,.len=15,.cap=sizeof bytes,.borrowed=1};
@@ -1758,9 +1763,8 @@ static int output_publication_oracles(void) {
     }
     out=(struct layout_output){0};
     buf=(struct json_buf){.data=bytes,.len=15,.cap=16,.heap_output=1};
-    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15 ||
-        output_publication(&out,NULL,2,0)!=2 || out.length!=15) return 0;
-    puts("Output publication: borrowed/heap, exact extent, invalid metadata, failure and revocation oracles");
+    if (!output_ready(&out) || output_publication(&out,&buf,1,0)!=1 || out.length!=15) return 0;
+    puts("Output publication: borrowed/heap, exact extent, invalid metadata, failure and terminator oracles");
     return 1;
 }
 #endif

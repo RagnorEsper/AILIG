@@ -26,7 +26,7 @@ M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-
 | `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
 | `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
 
-Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A próxima etapa é migrar o controle da saída canônica e seu ciclo de vida. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
+Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A saída passa pelo plano 243 após a última verificação. A montagem e a liberação física dos buffers continuam no host. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 
@@ -54,5 +54,6 @@ Funções alcançáveis segundo `sh tools/bootstrap/audit_host_closure.sh`, com 
 | --- | ---: | ---: | ---: | ---: |
 | Base do diagnóstico | 314 | 257 | 152 | 151 |
 | Candidato 264 | 313 | 256 | 151 | 150 |
+| Publicação adiada | 312 | 256 | 151 | 150 |
 
 A contagem estática inclui caminhos compartilhados. A retirada de uma importação exige verificar os símbolos e a execução do artefato ligado.
