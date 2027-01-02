@@ -1,5 +1,7 @@
 # Decisões
 
+Separar reconstrução hospedada e prova sem C. A primeira mantém os oráculos e a semente M9. A segunda usa apenas as fontes necessárias após a semente, remonta o objeto e falha se faltar uma entrada. Redução de símbolos e paridade funcional são evidências complementares. A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra os critérios e os limites.
+
 A revalidação lê o CIR privado antes de expor o comprimento ou transferir o ponteiro. O plano 243 usa uma região de metadados e uma região somente de leitura para o conteúdo. O chamador pode emprestar memória, cujos bytes continuam indefinidos em caso de erro. O descritor do chamador permanece intacto em falha. O modo de revogação foi retirado.
 
 O plano 264 compõe 129, 130, 124 e 204. As seis regiões V5 representam linha temporária, funções, blocos, agenda, fonte e estado. A agenda e a fonte são somente leitura. AILIG controla o cursor e o espaço da linha. O host garante a limpeza residual em interrupções. Manter a implementação portátil como referência diferencial e avaliar o avanço pelos ciclos de controle removidos e pelos símbolos restantes.

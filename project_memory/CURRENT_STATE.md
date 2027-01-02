@@ -1,6 +1,6 @@
-# Estado em 01/01/2027
+# Estado em 02/01/2027
 
-O bootstrap com host C passou no PR #71. O leitor de CIR passou a consultar os tipos de retorno em lote. A validação do lote é independente do aceite do PR #71.
+Passaram as 25 verificações de bootstrap com host C de f6776d7 no PR #73. A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) encontrou 313 funções C distintas, 20 callbacks de passo e três importações ainda pendentes. A remontagem direta rejeita objetos pré-ligados divergentes. O caminho --no-c continua bloqueado na ligação.
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
@@ -14,7 +14,7 @@ O plano 219 coordena a liberação dos quatro recursos temporários de freestand
 
 O plano 192 mantém o programa restante e a fase numa região de duas palavras. O host ainda executa as operações e gerencia os buffers.
 
-A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 151 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
+A [auditoria de alcance](../tools/bootstrap/audit_host_closure.sh) identificou 150 funções C compartilhadas pelas três entradas com GCC 14.2. O total inclui referências por ponteiro e depende do compilador. O teste de ligação sem C continua em `audit_host.sh`.
 
 ## M10 em desenvolvimento
 

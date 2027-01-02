@@ -123,7 +123,8 @@ def replay(isolated=False):
     host = {str(p.relative_to(ROOT)): checksum(p) for p in [
         ROOT / "ailig/g_structured_parser_0_3.py", ROOT / "ailig/backends/x86_64_scalar_0_1.py",
         *(ROOT / "tools/bootstrap" / f"{name}.py" for name in ("driver", "native", "lower", "static", "replay", "storage", "scopes")),
-        ROOT / "tools/bootstrap/compile_storage.sh", ROOT / "tools/bootstrap/linux_host.S", ROOT / "tools/bootstrap/scopes.c",
+        ROOT / "tools/bootstrap/compile_storage.sh", ROOT / "tools/bootstrap/linux_host.S", ROOT / "tools/bootstrap/linux_runtime.inc",
+        ROOT / "tools/bootstrap/runtime_abi.h", ROOT / "tools/bootstrap/scopes.c",
         ROOT / "tools/bootstrap/storage_abi.h", ROOT / "tools/bootstrap/freestanding_formats.h", ROOT / "tools/bootstrap/output.h", ROOT / "tools/bootstrap/native_text.inc", ROOT / "tools/bootstrap/cir.inc", ROOT / "tools/bootstrap/check_cir.inc", ROOT / "tools/bootstrap/cir_validation_text.h", ROOT / "tools/bootstrap/sha256.h",
         ROOT / "tools/bootstrap/amd64.inc", ROOT / "tools/bootstrap/amd64_formats.h", ROOT / "tools/bootstrap/memory.inc", ROOT / "tools/bootstrap/records.inc"
     ]}

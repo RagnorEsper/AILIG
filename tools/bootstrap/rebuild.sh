@@ -1,27 +1,37 @@
 #!/bin/sh
-# Rebuild the bootstrap recognizers and their static C host twice.
+# Rebuild twice. --no-c excludes the C host after the trusted seed.
 # Run from the repository root with a trusted stage-1 ELF and a fresh output path.
 set -eu
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
 umask 022
-if [ "$#" -ne 2 ] || [ ! -f "$1" ] || [ ! -x "$1" ]; then
-    echo "usage: sh tools/bootstrap/rebuild.sh STAGE1 NEW_DIRECTORY" >&2
+case "$#:${3-}" in
+    2:) mode=hosted ;;
+    3:--no-c) mode=direct ;;
+    *) echo "usage: sh tools/bootstrap/rebuild.sh STAGE1 NEW_DIRECTORY [--no-c]" >&2; exit 2 ;;
+esac
+if [ ! -f "$1" ] || [ ! -x "$1" ]; then
+    echo "usage: sh tools/bootstrap/rebuild.sh STAGE1 NEW_DIRECTORY [--no-c]" >&2
     exit 2
 fi
 [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] || exit 2
 case "$1" in /*) seed=$1 ;; *) seed=$PWD/$1 ;; esac
 case "$2" in /*) out=$2 ;; *) out=$PWD/$2 ;; esac
 mkdir "$out"
-sh tools/bootstrap/snapshot_sources.sh "$out/source"
+if [ "$mode" = direct ]; then
+    sh tools/bootstrap/snapshot_sources.sh "$out/source" --no-c
+else
+    sh tools/bootstrap/snapshot_sources.sh "$out/source"
+fi
 cd "$out/source"
 host=tools/bootstrap
 components="lexeme declaration value flow graph graphplans layoutplans controlplans decodeplans lifecycleplans module"
 {
-    sha256sum "$seed" "$host/compile_storage.sh" bootstrap/storage/slot_read.ailig bootstrap/storage/slot_write.ailig bootstrap/storage/cell_read.ailig bootstrap/storage/cell_write.ailig bootstrap/storage/cell8_read.ailig bootstrap/storage/cell8_write.ailig bootstrap/storage/cell32_read.ailig bootstrap/storage/cell32_write.ailig bootstrap/storage/cell_add.ailig bootstrap/storage/cell_copy.ailig bootstrap/storage/cell_replace.ailig bootstrap/storage/cell_start.ailig bootstrap/storage/cell_mark.ailig bootstrap/storage/word_read.ailig bootstrap/storage/word_read8.ailig bootstrap/storage/span_read.ailig bootstrap/storage/span_write.ailig
-    sha256sum "$host"/rebuild.sh "$host"/linux_host.S "$host"/scopes.c "$host"/sha256.h \
-        "$host"/graph_dispatch.S "$host"/selector_registry.py "$host"/storage_abi.h "$host"/runtime_abi.h "$host"/freestanding_formats.h "$host"/output.h "$host"/native_text.inc "$host"/cir.inc "$host"/check_cir.inc "$host"/amd64.inc "$host"/memory.inc "$host"/records.inc
-    for name in $components; do sha256sum "bootstrap/$name.ailig"; done
-    for tool in cc as ld; do
+    echo "link mode: $mode"
+    sha256sum "$seed"
+    cat source-inputs.sha256
+    tools="as ld"
+    if [ "$mode" = hosted ]; then tools="$tools cc"; fi
+    for tool in $tools; do
         sha256sum "$(command -v "$tool")"
         "$tool" --version | head -n 1
     done
@@ -104,8 +114,13 @@ build_chain() {
         cat "$dir/graph_dispatch.s" >> "$dir/bootstrap.s"
         sh "$host/compile_storage.sh" "$previous" "$dir"
         as --64 -o "$dir/bootstrap.o" - < "$dir/bootstrap.s"
-        cc -DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -nostdlib -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
-            "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
+        if [ "$mode" = direct ]; then
+            sh "$host/audit_host.sh" "$dir/bootstrap.o" "$dir/audit"
+            cp "$dir/audit/reader" "$dir/reader"
+        else
+            cc -DAILIG_NATIVE_TEMP -DAILIG_STANDALONE -ffreestanding -fno-stack-protector -nostdlib -std=c11 -Wall -Wextra -Werror -O2 -static -Wl,-z,noexecstack -Wl,--build-id=none \
+                "$host/linux_host.S" "$host/scopes.c" "$dir/bootstrap.o" -o "$dir/reader"
+        fi
         check_reader "$dir/reader"
         phase=verify
         pair component_group
@@ -121,4 +136,4 @@ for dir in "$out/run1/stage3" "$out/run2/stage2" "$out/run2/stage3"; do
     cmp "$out/run1/stage2/SHA256SUMS" "$dir/SHA256SUMS"
     cmp "$out/run1/stage2/reader" "$dir/reader"
 done
-echo "PASS: two clean runs, stages 2 and 3 identical"
+echo "PASS: two clean runs, stages 2 and 3 identical ($mode)"
