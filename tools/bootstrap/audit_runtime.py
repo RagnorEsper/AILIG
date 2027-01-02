@@ -100,7 +100,7 @@ def check(reader, obj):
         subprocess.run(["cc","-DAILIG_NATIVE_TEMP","-D_GNU_SOURCE","-std=c11","-O2",
                         "-Wall","-Wextra","-Werror",ROOT/"tools/bootstrap/test_verified_reuse.c",
                         ROOT/"tools/bootstrap/scopes.c",root/"host.o",obj,
-                        "-Wl,--wrap=ailig_word_machine_v3,--wrap=ailig_word_machine_v5,--wrap=ailig_word_machine_v6",
+                        "-Wl,--wrap=ailig_word_machine_v3,--wrap=ailig_word_machine_v5,--wrap=ailig_word_machine_v6,--wrap=ailig_word_machine_fixed",
                         "-o",root/"reuse"],check=True)
         subprocess.run([root/"reuse",root/"reuse.json"],check=True,timeout=30)
         for mode in ("1","2","3","4","5"):

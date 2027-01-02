@@ -14,32 +14,14 @@ static inline uint64_t sha_pair(uint32_t lo,uint32_t hi) {
 #include "runtime_abi.h"
 extern uint64_t ailig_graph_main(uint64_t,uint64_t,uint64_t,uint64_t);
 
-static uint64_t sha_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    switch (action) {
-    case 399: return ailig_module_shaschedule(a,b);
-    case 431: return ailig_module_shafeed(a,b);
-    case 900: return ailig_module_shapermute(a,c,b);
-    case 335: case 407: case 415: case 439: case 455: case 463:
-        return ailig_module_main(action,a,b);
-    default: return ailig_graph_main(action,a,b,c);
-    }
-}
-
-/* No allocation is requested by this plan. The provider is present solely
-   because V4 requires one; all working regions are fixed stack grants. */
-static void *sha_no_resize(void *p,size_t o,size_t n) {
-    (void)p;(void)o;(void)n;return NULL;
-}
-
 static struct ailig_native_result_v1 sha_plan_run(const char *data,size_t first,
         const char *tail,size_t second,uint64_t *words,size_t count,
         char *out,size_t extent,uint64_t fuel) {
     const struct ailig_word_region_v1 grants[]={{data,first,1,0},{tail,second,1,0},
-        {words,count,8,1},{out,extent,1,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=5,
-        .fuel=fuel,.program_action=242,.step=sha_plan_step};
-    struct ailig_region_v1 unused={0};
-    return ailig_word_machine_v4(&plan,16,sha_no_resize,&unused,4);
+        {words,count,8,1},{out,extent,1,1}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=4,
+        .fuel=fuel,.program_action=242,.step=ailig_graph_main};
+    return ailig_word_machine_fixed(&plan);
 }
 
 static void sha256_parts(const char *data,size_t first,const char *tail,size_t second,

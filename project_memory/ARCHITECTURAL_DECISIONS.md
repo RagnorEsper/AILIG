@@ -1,5 +1,7 @@
 # Decisões
 
+Resolver a família de cada regra antes de emitir as instruções. A ligação estática identifica o módulo de destino. AILIG trata os campos e o resultado. Planos sem propriedade de memória usam `ailig_word_machine_fixed` com as verificações da máquina existente. Reservar V5 e V6 com provedor para chamadas que precisam de regiões próprias. Preservar a distinção entre o despacho de regras puras e a execução dos efeitos do compilador.
+
 Separar reconstrução hospedada e prova sem C. A primeira mantém os oráculos e a semente M9. A segunda usa apenas as fontes necessárias após a semente, remonta o objeto e falha se faltar uma entrada. Redução de símbolos e paridade funcional são evidências complementares. A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra os critérios e os limites.
 
 A revalidação lê o CIR privado antes de expor o comprimento ou transferir o ponteiro. O plano 243 usa uma região de metadados e uma região somente de leitura para o conteúdo. O chamador pode emprestar memória, cujos bytes continuam indefinidos em caso de erro. O descritor do chamador permanece intacto em falha. O modo de revogação foi retirado.

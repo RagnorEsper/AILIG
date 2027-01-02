@@ -593,7 +593,7 @@ fn borrowededgerows016(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 27
     let v:bool = u64.lt pc k
-    let x:u64 = 4504454326704917
+    let x:u64 = 4508852373216021
     let y:u64 = 1095216708358
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -1796,7 +1796,7 @@ fn borrowedsemanticmetadata016(pc:u64) -> u64
     let k:u64 = 25
     let v:bool = u64.lt pc k
     let x:u64 = 3073
-    let y:u64 = 13511653581436181
+    let y:u64 = 13516051627947285
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 27
@@ -1812,7 +1812,7 @@ fn borrowedsemanticmetadata016(pc:u64) -> u64
     let k:u64 = 29
     let v:bool = u64.lt pc k
     let x:u64 = 51539610625
-    let y:u64 = 13511653581436181
+    let y:u64 = 13516051627947285
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 31
@@ -1943,7 +1943,7 @@ fn borrowedsemanticmetadata048(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 53
     let v:bool = u64.lt pc k
-    let x:u64 = 1292785710345
+    let x:u64 = 9101036254473
     let y:u64 = 270582939661
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -1969,7 +1969,7 @@ fn borrowedsemanticmetadata048(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 59
     let v:bool = u64.lt pc k
-    let x:u64 = 1288490743049
+    let x:u64 = 8310762272009
     let y:u64 = 270582939661
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -1985,7 +1985,7 @@ fn borrowedsemanticmetadata048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 1297081136393
+    let x:u64 = 8345122469129
     let y:u64 = 794569822218
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -2270,7 +2270,7 @@ fn borrowedsemanticmetadata112(pc:u64) -> u64
     let k:u64 = 115
     let v:bool = u64.lt pc k
     let x:u64 = 476742220809
-    let y:u64 = 4504454326695189
+    let y:u64 = 4508852373206293
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 118
@@ -4024,8 +4024,8 @@ fn memoryasmarguments112(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 113
     let v:bool = u64.lt pc k
-    let x:u64 = 1309979324937
-    let y:u64 = 1314260986633
+    let x:u64 = 9105344967177
+    let y:u64 = 8276402973449
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 115
@@ -4245,7 +4245,7 @@ fn memoryasmarguments144(pc:u64) -> u64
     let k:u64 = 157
     let v:bool = u64.lt pc k
     let x:u64 = 449795
-    let y:u64 = 1318569262601
+    let y:u64 = 9109639937545
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 159
@@ -5495,7 +5495,7 @@ fn memoryblockdecode048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -5857,7 +5857,7 @@ fn memoryblockdecode128(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 129
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -6229,7 +6229,7 @@ fn memoryblockdecode192(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 201
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -6613,7 +6613,7 @@ fn memoryblockdecode272(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 273
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -7234,7 +7234,7 @@ fn memorybodydecode048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -7596,7 +7596,7 @@ fn memorybodydecode128(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 129
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -8022,7 +8022,7 @@ fn memoryencodeshapes016(pc:u64) -> u64
     let k:u64 = 21
     let v:bool = u64.lt pc k
     let x:u64 = 167504220172
-    let y:u64 = 1305670150153
+    let y:u64 = 6627134629897
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 23
@@ -8583,7 +8583,7 @@ fn memoryfunctionlayout032(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 39
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -8829,7 +8829,7 @@ fn memoryfunctionlayout080(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 85
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -8955,7 +8955,7 @@ fn memoryfunctionlayout096(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 111
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -8987,7 +8987,7 @@ fn memoryfunctionlayout112(pc:u64) -> u64
   block bllr(pc:u64)
     let k:u64 = 115
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block blr(pc:u64)
@@ -9003,7 +9003,7 @@ fn memoryfunctionlayout112(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 119
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -9202,7 +9202,7 @@ fn memoryfunctionlayout144(pc:u64) -> u64
     let k:u64 = 157
     let v:bool = u64.lt pc k
     let x:u64 = 98784249345
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 159
@@ -9521,7 +9521,7 @@ fn memoryfunctionlayout208(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 217
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -9659,7 +9659,7 @@ fn memoryfunctionlayout240(pc:u64) -> u64
   block bllr(pc:u64)
     let k:u64 = 243
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block blr(pc:u64)
@@ -9675,7 +9675,7 @@ fn memoryfunctionlayout240(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 247
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -9838,7 +9838,7 @@ fn memoryfunctionlayout272(pc:u64) -> u64
     let k:u64 = 277
     let v:bool = u64.lt pc k
     let x:u64 = 193273529857
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 279
@@ -10080,7 +10080,7 @@ fn memoryfunctionlayout320(pc:u64) -> u64
     let k:u64 = 323
     let v:bool = u64.lt pc k
     let x:u64 = 30064772609
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 326
@@ -10210,7 +10210,7 @@ fn memoryfunctionlayout336(pc:u64) -> u64
     let k:u64 = 349
     let v:bool = u64.lt pc k
     let x:u64 = 85899347457
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 351
@@ -10415,7 +10415,7 @@ fn memoryfunctionlayout384(pc:u64) -> u64
   block bllr(pc:u64)
     let k:u64 = 387
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block blr(pc:u64)
@@ -10668,7 +10668,7 @@ fn memoryfunctionlayout432(pc:u64) -> u64
     let k:u64 = 435
     let v:bool = u64.lt pc k
     let x:u64 = 146028889601
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 438
@@ -10798,7 +10798,7 @@ fn memoryfunctionlayout448(pc:u64) -> u64
     let k:u64 = 461
     let v:bool = u64.lt pc k
     let x:u64 = 300647712257
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 463
@@ -10966,7 +10966,7 @@ fn memoryfunctionlayout480(pc:u64) -> u64
     let k:u64 = 493
     let v:bool = u64.lt pc k
     let x:u64 = 193273529857
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 495
@@ -11208,7 +11208,7 @@ fn memoryfunctionlayout528(pc:u64) -> u64
     let k:u64 = 539
     let v:bool = u64.lt pc k
     let x:u64 = 30064772609
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 542
@@ -11352,7 +11352,7 @@ fn memoryfunctionlayout560(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 566
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -11809,7 +11809,7 @@ fn memoryfunctionlookup048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -11977,7 +11977,7 @@ fn memoryfunctionlookup080(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 95
     let v:bool = u64.lt pc k
-    let x:u64 = 18296728184977685
+    let x:u64 = 18301126231488789
     let y:u64 = 416611827725
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -12003,7 +12003,7 @@ fn memoryfunctionlookup096(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 97
     let v:bool = u64.lt pc k
-    let x:u64 = 18296728185501973
+    let x:u64 = 18301126232013077
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -12145,7 +12145,7 @@ fn memoryfunctionlookup112(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 127
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -12879,7 +12879,7 @@ fn memoryfunctionresult048(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 63
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -13041,13 +13041,13 @@ fn memoryfunctionresult080(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 93
     let v:bool = u64.lt pc k
-    let x:u64 = 4785929303128341
+    let x:u64 = 4790327349639445
     let y:u64 = 408021893133
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 95
     let v:bool = u64.lt pc k
-    let x:u64 = 18296728185501973
+    let x:u64 = 18301126232013077
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -13209,7 +13209,7 @@ fn memoryfunctionresult112(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 125
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -13451,7 +13451,7 @@ fn memoryfunctionresult160(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 171
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -13698,7 +13698,7 @@ fn memoryfunctionresult208(pc:u64) -> u64
     let k:u64 = 217
     let v:bool = u64.lt pc k
     let x:u64 = 124554053633
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 219
@@ -13836,7 +13836,7 @@ fn memoryfunctionresult240(pc:u64) -> u64
     let k:u64 = 243
     let v:bool = u64.lt pc k
     let x:u64 = 146028890113
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 246
@@ -13998,7 +13998,7 @@ fn memoryfunctionresult272(pc:u64) -> u64
     let k:u64 = 273
     let v:bool = u64.lt pc k
     let x:u64 = 2049
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 275
@@ -14124,7 +14124,7 @@ fn memoryfunctionresult288(pc:u64) -> u64
     let k:u64 = 299
     let v:bool = u64.lt pc k
     let x:u64 = 188978563073
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 302
@@ -14884,7 +14884,7 @@ fn memoryoperationsdecode064(pc:u64) -> u64
     let k:u64 = 65
     let v:bool = u64.lt pc k
     let x:u64 = 2049
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 67
@@ -15235,7 +15235,7 @@ fn memoryoperationsdecode128(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 133
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -15477,7 +15477,7 @@ fn memoryoperationsdecode176(pc:u64) -> u64
   block bllr(pc:u64)
     let k:u64 = 179
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block blr(pc:u64)
@@ -15507,7 +15507,7 @@ fn memoryoperationsdecode176(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 185
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -15524,7 +15524,7 @@ fn memoryoperationsdecode176(pc:u64) -> u64
     let k:u64 = 189
     let v:bool = u64.lt pc k
     let x:u64 = 176093661185
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 191
@@ -15556,7 +15556,7 @@ fn memoryoperationsdecode192(pc:u64) -> u64
     let k:u64 = 193
     let v:bool = u64.lt pc k
     let x:u64 = 227633268737
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 195
@@ -15572,7 +15572,7 @@ fn memoryoperationsdecode192(pc:u64) -> u64
     let k:u64 = 197
     let v:bool = u64.lt pc k
     let x:u64 = 270582941697
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 199
@@ -15739,7 +15739,7 @@ fn memoryoperationsdecode224(pc:u64) -> u64
   block blrl(pc:u64)
     let k:u64 = 229
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block blrr(pc:u64)
@@ -15865,7 +15865,7 @@ fn memoryoperationsdecode240(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 255
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -16034,7 +16034,7 @@ fn memoryoperationsdecode272(pc:u64) -> u64
     let k:u64 = 287
     let v:bool = u64.lt pc k
     let x:u64 = 55834576897
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -16417,7 +16417,7 @@ fn memoryoperationsdecode352(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 359
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -16748,7 +16748,7 @@ fn memoryoperationsdecode416(pc:u64) -> u64
     let k:u64 = 421
     let v:bool = u64.lt pc k
     let x:u64 = 120259086337
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 423
@@ -17042,7 +17042,7 @@ fn memoryoperationsdecode464(pc:u64) -> u64
     let k:u64 = 479
     let v:bool = u64.lt pc k
     let x:u64 = 25769805825
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -18078,7 +18078,7 @@ fn memoryporttypes064(pc:u64) -> u64
     let k:u64 = 67
     let v:bool = u64.lt pc k
     let x:u64 = 2049
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 70
@@ -18359,7 +18359,7 @@ fn memoryporttypes112(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 121
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -18598,7 +18598,7 @@ fn memoryporttypes160(pc:u64) -> u64
     let k:u64 = 167
     let v:bool = u64.lt pc k
     let x:u64 = 73014446081
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 172
@@ -18744,7 +18744,7 @@ fn memoryporttypes192(pc:u64) -> u64
     let k:u64 = 193
     let v:bool = u64.lt pc k
     let x:u64 = 146028890113
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 195
@@ -18760,7 +18760,7 @@ fn memoryporttypes192(pc:u64) -> u64
     let k:u64 = 197
     let v:bool = u64.lt pc k
     let x:u64 = 163208759297
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 199
@@ -18918,7 +18918,7 @@ fn memoryporttypes224(pc:u64) -> u64
     let k:u64 = 227
     let v:bool = u64.lt pc k
     let x:u64 = 94489282561
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 230
@@ -19048,7 +19048,7 @@ fn memoryporttypes240(pc:u64) -> u64
     let k:u64 = 253
     let v:bool = u64.lt pc k
     let x:u64 = 184683595777
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 255
@@ -19206,7 +19206,7 @@ fn memoryporttypes272(pc:u64) -> u64
     let k:u64 = 283
     let v:bool = u64.lt pc k
     let x:u64 = 115964119041
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 286
@@ -19452,7 +19452,7 @@ fn memoryporttypes320(pc:u64) -> u64
     let k:u64 = 329
     let v:bool = u64.lt pc k
     let x:u64 = 73014446081
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brlr(pc:u64)
     let k:u64 = 331
@@ -19590,7 +19590,7 @@ fn memoryporttypes352(pc:u64) -> u64
     let k:u64 = 355
     let v:bool = u64.lt pc k
     let x:u64 = 146028890113
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 358
@@ -19681,7 +19681,7 @@ fn memoryporttypes368(pc:u64) -> u64
     let k:u64 = 372
     let v:bool = u64.lt pc k
     let x:u64 = 1614908522507
-    let y:u64 = 18296728185141525
+    let y:u64 = 18301126231652629
     branch v then left(x) else right(y)
   block blrr(pc:u64)
     let k:u64 = 374
@@ -20745,8 +20745,8 @@ fn memoryscalarmetadata048(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 61
     let v:bool = u64.lt pc k
-    let x:u64 = 1292785711625
-    let y:u64 = 1301375265545
+    let x:u64 = 9101036255753
+    let y:u64 = 8173322939145
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 63
@@ -20799,7 +20799,7 @@ fn memoryscalarmetadata064(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 71
     let v:bool = u64.lt pc k
-    let x:u64 = 1288490744329
+    let x:u64 = 8310762273289
     let y:u64 = 25769806849
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -25888,7 +25888,7 @@ fn memorysymbolresolution016(pc:u64) -> u64
     let k:u64 = 27
     let v:bool = u64.lt pc k
     let x:u64 = 150324752394
-    let y:u64 = 622770700041
+    let y:u64 = 5012227276553
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 30
@@ -27035,7 +27035,7 @@ fn memoryterminatordecode032(pc:u64) -> u64
     let k:u64 = 45
     let v:bool = u64.lt pc k
     let x:u64 = 1537
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 47
@@ -27173,7 +27173,7 @@ fn memoryterminatordecode064(pc:u64) -> u64
     let k:u64 = 71
     let v:bool = u64.lt pc k
     let x:u64 = 21474838017
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 76
@@ -27193,7 +27193,7 @@ fn memoryterminatordecode064(pc:u64) -> u64
     let k:u64 = 75
     let v:bool = u64.lt pc k
     let x:u64 = 51539609089
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block brr(pc:u64)
     let k:u64 = 78
@@ -27209,7 +27209,7 @@ fn memoryterminatordecode064(pc:u64) -> u64
     let k:u64 = 79
     let v:bool = u64.lt pc k
     let x:u64 = 73014445569
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block left(w:u64)
     return w
@@ -27376,7 +27376,7 @@ fn memoryterminatordecode096(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 111
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -27622,7 +27622,7 @@ fn memoryterminatordecode144(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 157
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -27990,7 +27990,7 @@ fn memoryterminatordecode224(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 225
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -28242,7 +28242,7 @@ fn memoryterminatordecode272(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 273
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -28468,7 +28468,7 @@ fn memoryterminatordecode304(pc:u64) -> u64
   block brrr(pc:u64)
     let k:u64 = 319
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block left(w:u64)
@@ -28831,7 +28831,7 @@ fn memoryterminatordecode384(pc:u64) -> u64
     let k:u64 = 385
     let v:bool = u64.lt pc k
     let x:u64 = 274877908481
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block bllr(pc:u64)
     let k:u64 = 387
@@ -29089,7 +29089,7 @@ fn memoryterminatordecode432(pc:u64) -> u64
     let k:u64 = 435
     let v:bool = u64.lt pc k
     let x:u64 = 390842025473
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block blr(pc:u64)
     let k:u64 = 438
@@ -29454,7 +29454,7 @@ fn memoryterminatordecode496(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 505
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -29693,7 +29693,7 @@ fn memoryterminatordecode544(pc:u64) -> u64
     let k:u64 = 551
     let v:bool = u64.lt pc k
     let x:u64 = 231928235521
-    let y:u64 = 13793128557729557
+    let y:u64 = 13797526604240661
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 556
@@ -29944,7 +29944,7 @@ fn memoryterminatordecode592(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 599
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557729557
+    let x:u64 = 13797526604240661
     let y:u64 = 1095216690950
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -30880,7 +30880,7 @@ fn memorytypecatalogue048(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 61
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -31133,7 +31133,7 @@ fn memorytypecatalogue096(pc:u64) -> u64
     let k:u64 = 109
     let v:bool = u64.lt pc k
     let x:u64 = 21474838529
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block brrr(pc:u64)
     let k:u64 = 111
@@ -31271,7 +31271,7 @@ fn memorytypecatalogue128(pc:u64) -> u64
     let k:u64 = 135
     let v:bool = u64.lt pc k
     let x:u64 = 64424511489
-    let y:u64 = 13793128557869333
+    let y:u64 = 13797526604380437
     branch v then left(x) else right(y)
   block br(pc:u64)
     let k:u64 = 140
@@ -31300,7 +31300,7 @@ fn memorytypecatalogue128(pc:u64) -> u64
   block brrl(pc:u64)
     let k:u64 = 141
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brrr(pc:u64)
@@ -31332,7 +31332,7 @@ fn memorytypecatalogue144(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 145
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -31536,7 +31536,7 @@ fn memorytypecatalogue176(pc:u64) -> u64
   block brll(pc:u64)
     let k:u64 = 185
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brlr(pc:u64)
@@ -31774,7 +31774,7 @@ fn memorytypecatalogue224(pc:u64) -> u64
   block blrr(pc:u64)
     let k:u64 = 231
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block br(pc:u64)
@@ -32088,7 +32088,7 @@ fn memorytypecatalogue288(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 289
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)
@@ -32214,7 +32214,7 @@ fn memorytypecatalogue304(pc:u64) -> u64
   block brlr(pc:u64)
     let k:u64 = 315
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block brr(pc:u64)
@@ -32256,7 +32256,7 @@ fn memorytypecatalogue320(pc:u64) -> u64
   block blll(pc:u64)
     let k:u64 = 321
     let v:bool = u64.lt pc k
-    let x:u64 = 13793128557869333
+    let x:u64 = 13797526604380437
     let y:u64 = 1095216699654
     branch v then left(x) else right(y)
   block bllr(pc:u64)

@@ -1318,7 +1318,7 @@ static int projected_document_routes(void) {
         struct cj_parser p={.src=raw,.size=strlen(raw)};
         if (!cj_parse(&p,0) || p.pos!=p.size) {fprintf(stderr,"doc parse flags=%u\n",flags);return 0;}
         for (unsigned want=0;want<2;want++) {
-            struct ailig_word_plan_v1 old={.initial={1,want,1,flags},.fuel=128,.program_action=191,.step=document_step};
+            struct ailig_word_plan_v1 old={.initial={1,want,1,flags},.fuel=128,.program_action=191,.step=ailig_graph_main};
             struct ailig_native_result_v1 expected=ailig_word_machine_v1(&old);
             uint64_t actual=document_request(&p,want,1,1);
             if (expected.status || actual!=expected.value) {
@@ -1341,7 +1341,7 @@ static int projected_document_routes(void) {
         unsigned flags=(unsigned)matches_id(str_field(p.nodes,"schema"),VS_MEMORY_SCHEMA) |
             (2u*(unsigned)matches_id(str_field(member(p.nodes,"interface"),"profile"),VS_FREESTANDING)) |
             (4u*(unsigned)(p.has_null!=0));
-        struct ailig_word_plan_v1 old={.initial={1,1,1,flags},.fuel=128,.program_action=191,.step=document_step};
+        struct ailig_word_plan_v1 old={.initial={1,1,1,flags},.fuel=128,.program_action=191,.step=ailig_graph_main};
         struct ailig_native_result_v1 expected=ailig_word_machine_v1(&old);
         uint64_t actual=document_request(&p,1,1,1);
         if (expected.status || actual!=expected.value) {
@@ -1615,7 +1615,7 @@ static int amd64_verified_call_schedules(void) {
         const struct ailig_word_region_v1 grants[]={{count?plans:NULL,3*count,8,1},
             {count?slots:NULL,14*count,8,1},{available?edges:NULL,available,4,0},{NULL,0,4,1}};
         const struct ailig_word_plan_v1 plan={.initial={count,base,7},
-            .regions=grants,.region_count=4,.fuel=128+128*count,.program_action=181,.step=cir_name_step};
+            .regions=grants,.region_count=4,.fuel=128+128*count,.program_action=181,.step=ailig_graph_main};
         struct ailig_region_v1 unused={0};
         struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
         uint64_t want=v<2 || v==7?edge_count+1:0;
@@ -2272,7 +2272,7 @@ static uint64_t memory_function_query(node array,const char *query,unsigned acti
         {ctx->strings,ctx->size,1,0},{ctx->src,ctx->size,1,0},{bank,sizeof bank,1,0},
         {query,strlen(query)+1,1,0},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=6,
-        .fuel=256+1024*(uint64_t)cj_span(array),.program_action=action,.step=memory_cir_step};
+        .fuel=256+1024*(uint64_t)cj_span(array),.program_action=action,.step=ailig_graph_main};
     struct ailig_region_v1 unused={0};
     struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,32,ailig_temp_resize,&unused,5);
     return got.status?0:got.value;
@@ -2552,7 +2552,7 @@ static int memory_decode_oracles(void) {
         struct ailig_word_plan_v1 prior={.initial={4,profile,0,8,0,2},.regions=old_regions,
             .region_count=2,.fuel=4096,.program_action=87,.step=ailig_graph_main};
         struct ailig_word_plan_v1 next=prior;next.initial[15]=48;next.regions=direct;
-        next.region_count=3;next.program_action=217;next.step=memory_emission_step;
+        next.region_count=3;next.program_action=217;next.step=ailig_graph_main;
         struct ailig_region_v1 unused={0};
         struct ailig_native_result_v1 x=ailig_word_machine_v1(&prior),
             y=ailig_word_machine_v5(&next,4,ailig_temp_resize,&unused,2);

@@ -190,3 +190,69 @@ def shard(action):
     if action == 262: return SHARDS[3]
     if action in (258,259,260,261): return SHARDS[0]
     return SHARDS[0] if action < 100 else SHARDS[1] if action < 160 else SHARDS[2] if action < 195 else SHARDS[3] if action < 218 else SHARDS[4]
+
+
+# Pure RULE and PAIR_PREFIX targets. Only the assembler sees local rule
+# numbers. The machine has one fixed address space for fetch and evaluation.
+# A module.main call uses 1024 + its actual action. Other targets have a
+# stable ID even when an underlying body code or a shard changes.
+MODULE_BASE = 1024
+MODULE_ACTIONS = {
+    23, 119, 127, 151, 183, 191, 199, 207, 215, 271, 319, 335, 343, 351,
+    367, 375, 383, 407, 415, 439, 455, 463, 527, 535, 559, 599, 607, 615,
+    743, 751, 759, 775, 799, 807, 815, 823, 831, 847, 855,
+}
+MODULE_ALIASES = {
+    68: 0, 69: 503, 70: 663, 71: 719, 113: 887, 144: 143, 145: 143,
+    300: 911, 302: 919, 303: 879, 304: 519, 306: 903,
+}
+GRAPH_RULES = {
+    24, 26, 27, 30, 31, 32, 34, 37, 38, 47, 49, 74, 75, 77, 78, 80, 81,
+    84, 85, 88, 91, 100, 103, 104, 105, 111, 125, 126, 131, 132,
+}
+# The remaining rules unpack values inside the owning AILIG module.
+SPECIAL = {
+    147: 2001, 399: 2002, 431: 2003,
+    43: 2101, 45: 2102, 46: 2103, 48: 2104, 50: 2105, 55: 2106,
+    56: 2107, 58: 2108, 59: 2109, 97: 2110, 98: 2111, 106: 2112,
+    107: 2113, 108: 2114, 109: 2115, 114: 2116, 115: 2117, 159: 2118,
+    301: 2119, 305: 2120, 307: 2121, 900: 2122, 901: 2123, 902: 2124,
+    63: 2200, 64: 2201, 54: 2300,
+}
+# Resolve overloaded local numbers at assembly time, before execution.
+OVERRIDES = {
+    ("jsonplan", 111): MODULE_BASE + 111,
+    ("scheduleplan", 45): 2000,
+    ("shadigestplan", 900): 2004,
+    ("cirnameclassplan", 38): 2100,
+    ("cirsignaturetypesplan", 38): 2100,
+    ("cirsignaturetypesowned", 38): 2100,
+    ("eventsize", 48): 2125,
+    ("tokeneventowned", 48): 2125,
+}
+RULE_EXPORTS = {
+    "module": {MODULE_BASE + a for a in MODULE_ACTIONS | set(MODULE_ALIASES.values()) | {111}}
+              | set(range(2000, 2005)),
+    "declaration": set(range(2100, 2126)),
+    "flow": {2200, 2201},
+    "value": {2300},
+}
+
+
+def rule_word(name, op, immediate):
+    if op not in (9, 21):
+        return immediate
+    local = immediate & 65535 if op == 21 else immediate
+    if (name, local) in OVERRIDES:
+        target = OVERRIDES[name, local]
+    elif local in GRAPH_RULES:
+        return immediate
+    elif local in MODULE_ACTIONS or local in MODULE_ALIASES:
+        target = MODULE_BASE + MODULE_ALIASES.get(local, local)
+    elif local in SPECIAL:
+        target = SPECIAL[local]
+    else:
+        raise ValueError(f"{name}: unbound rule {local}")
+    if not any(target in ids for ids in RULE_EXPORTS.values()):
+        raise ValueError(f"{name}: missing AILIG target {target}")
+    return (immediate & ~65535) | target if op == 21 else target

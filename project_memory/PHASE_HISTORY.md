@@ -1,5 +1,7 @@
 # Histórico de fases
 
+Em 02/01/2027, após c623b11, 20 callbacks C foram substituídos por regras puras nos quatro módulos AILIG. O plano manual 23 também foi corrigido. O modo de regiões fixas retirou permissões de alocação desnecessárias, inclusive no SHA e nas saídas emprestadas. A [auditoria](AUDITORIA_HOST_2027_01_02.md) registrou queda de 313 para 291 funções, primeiro estágio reproduzido com o M9 fixado e falha de ligação nas três entradas do host.
+
 Em 02/01/2027, a [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) reproduziu a aceitação indevida de um objeto misturado com C e a sobrevivência de um filho após o prazo do shell. A ligação direta passou a remontar a entrada sem cc e o teste das duas cadeias passou a aplicar o prazo ao grupo. O leitor hospedado permaneceu idêntico. A ligação sem C ainda falha em três símbolos.
 
 Após 264, os três caminhos passaram a manter o descritor do chamador intacto até a decisão final. O plano 243 confere o terminador e a extensão antes de gravar o comprimento. Foram comparados 187 casos contra cada referência (portátil e nativa anterior). A ligação sem scopes.c continua falhando nas três entradas. O inventário M0 foi regenerado após a revisão do roadmap.

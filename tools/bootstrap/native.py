@@ -15,10 +15,10 @@ from tools.bootstrap import driver
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = {
-    "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5},
-    "value": {"main": 4}, "flow": {"main": 4}, "graph": {"core": 4},
+    "lexeme": {"scan": 3}, "declaration": {"signature": 3, "body": 5, "rules": 4},
+    "value": {"main": 4, "rules": 4}, "flow": {"main": 4, "rules": 4}, "graph": {"core": 4},
     "graphplans": {"main": 4}, "layoutplans": {"main": 4}, "controlplans": {"main": 4}, "decodeplans": {"main": 4}, "lifecycleplans": {"main": 4},
-    "module": {"main": 3, "normalizebyte": 2, "shafeed": 2, "shapermute": 3, "sharound": 5, "shaschedule": 2},
+    "module": {"main": 3, "rules": 4, "normalizebyte": 2, "shafeed": 2, "shapermute": 3, "sharound": 5, "shaschedule": 2},
 }
 
 
@@ -28,7 +28,7 @@ def assembly(name, linked):
     functions = {f["name"]: types[f["type_sha256"]] for f in interface["functions"]}
     u64 = {"kind": "primitive", "name": "u64"}
     for entry, count in COMPONENTS[name].items():
-        if name == "module" and entry != "main" and entry not in linked["entrypoints"]:
+        if (entry == "rules" or (name == "module" and entry != "main")) and entry not in linked["entrypoints"]:
             continue
         sig = functions[entry]
         if (entry not in linked["entrypoints"] or sig["parameters"] != [u64]*count

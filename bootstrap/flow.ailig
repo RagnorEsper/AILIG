@@ -209,3 +209,36 @@ export fn main(event:u64,expected:u64,state:u64,word:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+export fn rules(action:u64,first:u64,second:u64,third:u64) -> u64
+  block entry(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2200
+    let match:bool = u64.eq action id
+    branch match then use2200(first,second,third) else check2201(action,first,second,third)
+  block use2200(first:u64,second:u64,third:u64)
+    let n32:u64 = 32
+    let zero:u64 = 0
+    let result:u64 = call main n32 first second zero
+    return result
+  block check2201(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2201
+    let match:bool = u64.eq action id
+    branch match then use2201(first,second,third) else invalid()
+  block use2201(first:u64,second:u64,third:u64)
+    let tagmask:u64 = 15
+    let event:u64 = u64.and first tagmask
+    let shift:u32 = 4
+    let rest:u64 = u64.shr first shift
+    let mask:u64 = 4294967295
+    let expected:u64 = u64.and rest mask
+    let absent:bool = u64.eq expected mask
+    branch absent then missing(event,first,second,third) else apply(event,expected,first,second,third)
+  block missing(event:u64,first:u64,second:u64,third:u64)
+    let none:u64 = 18446744073709551615
+    jump apply(event,none,first,second,third)
+  block apply(event:u64,expected:u64,first:u64,second:u64,third:u64)
+    let result:u64 = call main event expected second third
+    return result
+  block invalid()
+    let result:u64 = 18446744073709551615
+    return result
+end

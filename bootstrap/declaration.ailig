@@ -2482,6 +2482,287 @@ fn primitive(w:u64) -> u64
     let error:u64 = 18446744073709551615
     return error
 end
+export fn rules(action:u64,first:u64,second:u64,third:u64) -> u64
+  block entry(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2100
+    let match:bool = u64.eq action id
+    branch match then use2100(first,second,third) else check2101(action,first,second,third)
+  block use2100(first:u64,second:u64,third:u64)
+    let n38:u64 = 38
+    let zero:u64 = 0
+    let result:u64 = call body n38 first second zero third
+    return result
+  block check2101(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2101
+    let match:bool = u64.eq action id
+    branch match then use2101(first,second,third) else check2102(action,first,second,third)
+  block use2101(first:u64,second:u64,third:u64)
+    let n43:u64 = 43
+    let zero:u64 = 0
+    let result:u64 = call body n43 first second third zero
+    return result
+  block check2102(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2102
+    let match:bool = u64.eq action id
+    branch match then use2102(first,second,third) else check2103(action,first,second,third)
+  block use2102(first:u64,second:u64,third:u64)
+    let n45:u64 = 45
+    let zero:u64 = 0
+    let result:u64 = call body n45 first second third zero
+    return result
+  block check2103(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2103
+    let match:bool = u64.eq action id
+    branch match then use2103(first,second,third) else check2104(action,first,second,third)
+  block use2103(first:u64,second:u64,third:u64)
+    let n46:u64 = 46
+    let zero:u64 = 0
+    let result:u64 = call body n46 first second third zero
+    return result
+  block check2104(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2104
+    let match:bool = u64.eq action id
+    branch match then use2104(first,second,third) else check2105(action,first,second,third)
+  block use2104(first:u64,second:u64,third:u64)
+    let n48:u64 = 48
+    let zero:u64 = 0
+    let result:u64 = call body n48 first second third zero
+    return result
+  block check2105(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2105
+    let match:bool = u64.eq action id
+    branch match then use2105(first,second,third) else check2106(action,first,second,third)
+  block use2105(first:u64,second:u64,third:u64)
+    let result:u64 = call signature first second third
+    return result
+  block check2106(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2106
+    let match:bool = u64.eq action id
+    branch match then use2106(first,second,third) else check2107(action,first,second,third)
+  block use2106(first:u64,second:u64,third:u64)
+    let maxevent:u64 = 15
+    let maxref:u64 = 4294967295
+    let maxout:u64 = 268435455
+    let none:u64 = 18446744073709551615
+    let badevent:bool = u64.lt maxevent first
+    let badout:bool = u64.lt maxout third
+    let badfields:bool = call logicalor badevent badout
+    let big:bool = u64.lt maxref second
+    let absent:bool = u64.eq second none
+    let present:bool = call logicalnot absent
+    let badref:bool = call logicaland big present
+    let bad:bool = call logicalor badfields badref
+    branch bad then invalid() else pack(first,second,third)
+  block pack(first:u64,second:u64,third:u64)
+    let mask:u64 = 4294967295
+    let four:u32 = 4
+    let bits:u32 = 36
+    let expected:u64 = u64.and second mask
+    let mid:u64 = u64.shl expected four
+    let hi:u64 = u64.shl third bits
+    let rest:u64 = u64.or hi mid
+    let result:u64 = u64.or rest first
+    return result
+  block check2107(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2107
+    let match:bool = u64.eq action id
+    branch match then use2107(first,second,third) else check2108(action,first,second,third)
+  block use2107(first:u64,second:u64,third:u64)
+    let tagmask:u64 = 15
+    let event:u64 = u64.and first tagmask
+    let shift:u32 = 4
+    let rest:u64 = u64.shr first shift
+    let mask:u64 = 4294967295
+    let expected:u64 = u64.and rest mask
+    let absent:bool = u64.eq expected mask
+    branch absent then missing(event,first,second,third) else apply(event,expected,first,second,third)
+  block missing(event:u64,first:u64,second:u64,third:u64)
+    let none:u64 = 18446744073709551615
+    jump apply(event,none,first,second,third)
+  block apply(event:u64,expected:u64,first:u64,second:u64,third:u64)
+    let bits:u32 = 36
+    let output:u64 = u64.shr first bits
+    let result:u64 = call body event expected output second third
+    return result
+  block check2108(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2108
+    let match:bool = u64.eq action id
+    branch match then use2108(first,second,third) else check2109(action,first,second,third)
+  block use2108(first:u64,second:u64,third:u64)
+    let n34:u64 = 34
+    let zero:u64 = 0
+    let result:u64 = call body n34 first second third zero
+    return result
+  block check2109(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2109
+    let match:bool = u64.eq action id
+    branch match then use2109(first,second,third) else check2110(action,first,second,third)
+  block use2109(first:u64,second:u64,third:u64)
+    let n33:u64 = 33
+    let zero:u64 = 0
+    let result:u64 = call body n33 first second third zero
+    return result
+  block check2110(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2110
+    let match:bool = u64.eq action id
+    branch match then use2110(first,second,third) else check2111(action,first,second,third)
+  block use2110(first:u64,second:u64,third:u64)
+    let n47:u64 = 47
+    let n3:u64 = 3
+    let zero:u64 = 0
+    let result:u64 = call body n47 n3 first second zero
+    return result
+  block check2111(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2111
+    let match:bool = u64.eq action id
+    branch match then use2111(first,second,third) else check2112(action,first,second,third)
+  block use2111(first:u64,second:u64,third:u64)
+    let n49:u64 = 49
+    let zero:u64 = 0
+    let result:u64 = call body n49 first second zero zero
+    return result
+  block check2112(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2112
+    let match:bool = u64.eq action id
+    branch match then use2112(first,second,third) else check2113(action,first,second,third)
+  block use2112(first:u64,second:u64,third:u64)
+    let n55:u64 = 55
+    let zero:u64 = 0
+    let result:u64 = call body n55 first second zero zero
+    return result
+  block check2113(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2113
+    let match:bool = u64.eq action id
+    branch match then use2113(first,second,third) else check2114(action,first,second,third)
+  block use2113(first:u64,second:u64,third:u64)
+    let n57:u64 = 57
+    let zero:u64 = 0
+    let result:u64 = call body n57 first second zero third
+    return result
+  block check2114(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2114
+    let match:bool = u64.eq action id
+    branch match then use2114(first,second,third) else check2115(action,first,second,third)
+  block use2114(first:u64,second:u64,third:u64)
+    let n58:u64 = 58
+    let zero:u64 = 0
+    let result:u64 = call body n58 first zero zero zero
+    return result
+  block check2115(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2115
+    let match:bool = u64.eq action id
+    branch match then use2115(first,second,third) else check2116(action,first,second,third)
+  block use2115(first:u64,second:u64,third:u64)
+    let mask:u64 = 255
+    let bits:u32 = 8
+    let lo:u64 = u64.and second mask
+    let hi:u64 = u64.shr second bits
+    let n35:u64 = 35
+    let result:u64 = call body n35 first lo hi third
+    return result
+  block check2116(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2116
+    let match:bool = u64.eq action id
+    branch match then use2116(first,second,third) else check2117(action,first,second,third)
+  block use2116(first:u64,second:u64,third:u64)
+    let n36:u64 = 36
+    let zero:u64 = 0
+    let result:u64 = call body n36 first first second zero
+    return result
+  block check2117(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2117
+    let match:bool = u64.eq action id
+    branch match then use2117(first,second,third) else check2118(action,first,second,third)
+  block use2117(first:u64,second:u64,third:u64)
+    let n52:u64 = 52
+    let zero:u64 = 0
+    let result:u64 = call body n52 first zero zero zero
+    return result
+  block check2118(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2118
+    let match:bool = u64.eq action id
+    branch match then use2118(first,second,third) else check2119(action,first,second,third)
+  block use2118(first:u64,second:u64,third:u64)
+    let n47:u64 = 47
+    let zero:u64 = 0
+    let result:u64 = call body n47 first second third zero
+    return result
+  block check2119(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2119
+    let match:bool = u64.eq action id
+    branch match then use2119(first,second,third) else check2120(action,first,second,third)
+  block use2119(first:u64,second:u64,third:u64)
+    let n53:u64 = 53
+    let zero:u64 = 0
+    let result:u64 = call body n53 first second zero zero
+    return result
+  block check2120(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2120
+    let match:bool = u64.eq action id
+    branch match then use2120(first,second,third) else check2121(action,first,second,third)
+  block use2120(first:u64,second:u64,third:u64)
+    let mask:u64 = 65535
+    let bits:u32 = 16
+    let lo:u64 = u64.and third mask
+    let hi:u64 = u64.shr third bits
+    let n59:u64 = 59
+    let result:u64 = call body n59 first second lo hi
+    return result
+  block check2121(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2121
+    let match:bool = u64.eq action id
+    branch match then use2121(first,second,third) else check2122(action,first,second,third)
+  block use2121(first:u64,second:u64,third:u64)
+    let mask:u64 = 65535
+    let bits:u32 = 16
+    let lo:u64 = u64.and third mask
+    let hi:u64 = u64.shr third bits
+    let n54:u64 = 54
+    let result:u64 = call body n54 first second lo hi
+    return result
+  block check2122(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2122
+    let match:bool = u64.eq action id
+    branch match then use2122(first,second,third) else check2123(action,first,second,third)
+  block use2122(first:u64,second:u64,third:u64)
+    let n37:u64 = 37
+    let n1819242338:u64 = 1819242338
+    let result:u64 = call body n37 n1819242338 first second third
+    return result
+  block check2123(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2123
+    let match:bool = u64.eq action id
+    branch match then use2123(first,second,third) else check2124(action,first,second,third)
+  block use2123(first:u64,second:u64,third:u64)
+    let n37:u64 = 37
+    let n3289973:u64 = 3289973
+    let result:u64 = call body n37 n3289973 first second third
+    return result
+  block check2124(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2124
+    let match:bool = u64.eq action id
+    branch match then use2124(first,second,third) else check2125(action,first,second,third)
+  block use2124(first:u64,second:u64,third:u64)
+    let n37:u64 = 37
+    let n3421813:u64 = 3421813
+    let result:u64 = call body n37 n3421813 first second third
+    return result
+  block check2125(action:u64,first:u64,second:u64,third:u64)
+    let id:u64 = 2125
+    let match:bool = u64.eq action id
+    branch match then use2125(first,second,third) else invalid()
+  block use2125(first:u64,second:u64,third:u64)
+    let mask:u64 = 4294967295
+    let bits:u32 = 32
+    let lo:u64 = u64.and first mask
+    let hi:u64 = u64.shr first bits
+    let n32:u64 = 32
+    let result:u64 = call body n32 lo hi second third
+    return result
+  block invalid()
+    let result:u64 = 18446744073709551615
+    return result
+end
 fn scalar(e:u64,p:u64,s:u64,w:u64) -> u64
   block entry(e:u64,p:u64,s:u64,w:u64)
     let mask:u64 = 240

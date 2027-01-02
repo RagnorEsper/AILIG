@@ -11,6 +11,11 @@ Frame = [node word index, control, previous key text offset or 0].
 import argparse
 from pathlib import Path
 
+if __package__:
+    from .selector_registry import rule_word
+else:
+    from selector_registry import rule_word
+
 ROOT = Path(__file__).resolve().parents[2]
 START = "# BEGIN GENERATED JSON PLAN\n"
 END = "# END GENERATED JSON PLAN\n"
@@ -141,6 +146,7 @@ def render(code,labels,name,start,end):
     def word(i):
         op,d,a,b,c,imm,_=code[i]
         imm=labels[imm] if isinstance(imm,str) else imm
+        imm=rule_word(name,op,imm)
         if not -(1<<31) <= imm <= 0xffffffff:
             raise ValueError(f"{name}: instruction {i} immediate outside 32-bit encoding: {imm}")
         return op | d<<8 | a<<12 | b<<16 | c<<20 | (imm&0xffffffff)<<32

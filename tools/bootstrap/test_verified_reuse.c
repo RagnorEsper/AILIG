@@ -18,6 +18,11 @@ struct ailig_native_result_v1 __wrap_ailig_word_machine_v##V( \
 }
 REUSE_WRAP(3)
 REUSE_WRAP(5)
+struct ailig_native_result_v1 __real_ailig_word_machine_fixed(const struct ailig_word_plan_v1 *);
+struct ailig_native_result_v1 __wrap_ailig_word_machine_fixed(const struct ailig_word_plan_v1 *p) {
+    if (p && p->program_action<256) ++calls[p->program_action];
+    return __real_ailig_word_machine_fixed(p);
+}
 struct ailig_native_result_v1 __real_ailig_word_machine_v6(
     const struct ailig_word_plan_v1 *,uint64_t,ailig_resize_grant_v1,struct ailig_region_v1 *);
 struct ailig_native_result_v1 __wrap_ailig_word_machine_v6(

@@ -55,12 +55,39 @@ def check_direct_link(test, root):
 
 
 class NativeTests(unittest.TestCase):
+    @unittest.skipUnless(platform.system() == "Linux", "uses GNU object tools")
+    def test_native_plan_bindings(self):
+        import re
+        from tools.bootstrap.selector_registry import rule_word
+        # Compare the compiled reachability report as well as the generator.
+        # A symbol count is compiler dependent. A C rule callback is a regression.
+        report = subprocess.check_output(
+            ["sh", "tools/bootstrap/audit_host_closure.sh", "--detail"],
+            cwd=native.ROOT, text=True, timeout=90)
+        roots = re.findall(r"^(layout_\w+) [0-9]+$", report, re.M)
+        if roots:
+            counts = re.findall(r"^.*: ([0-9]+) C step callbacks$", report, re.M)
+            self.assertEqual(len(counts), len(roots) + 1)
+            self.assertEqual(set(counts), {"0"})
+        else:
+            self.assertEqual(report.count("absent in C"), 3)
+        self.assertNotRegex(report, r"(?m)^\s*\d+ sha_no_resize$")
+        self.assertEqual(rule_word("jsonplan", 9, 111), 1135)
+        self.assertEqual(rule_word("sourceeffects", 9, 111), 111)
+        self.assertEqual(rule_word("shadigestplan", 9, 900), 2004)
+        self.assertEqual(rule_word("cirscalareffectverified", 9, 900), 2122)
+        self.assertEqual(rule_word("fieldplan", 21, 0x210000 | 199), 0x210000 | 1223)
+        self.assertEqual(rule_word("fieldplan", 1, 199), 199)
+        with self.assertRaises(ValueError):
+            rule_word("fieldplan", 9, 65535)
+
     @unittest.skipUnless(platform.system() == "Linux", "uses GNU cp and sha256sum")
     def test_bootstrap_source_snapshot(self):
         from tools.bootstrap.compare_readers import component_sources
         from tools.bootstrap.prepare_m9 import DIGEST, EXPORTS
         self.assertEqual({path.stem for path in component_sources()}, set(native.COMPONENTS))
-        self.assertEqual(set(EXPORTS), set(native.COMPONENTS))
+        self.assertEqual({name: set(entries) for name, entries in EXPORTS.items()},
+                         {name: set(entries) for name, entries in native.COMPONENTS.items()})
         subprocess.run([sys.executable, "tools/bootstrap/generate_index_plans.py", "--check"],
                        cwd=native.ROOT, check=True, timeout=60)
         with tempfile.TemporaryDirectory() as tmp:
@@ -87,6 +114,15 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(reject.returncode, 2)
             self.assertIn(b"m9-inputs.sha256", reject.stdout + reject.stderr)
             self.assertFalse((root / "reject/tmp").exists())
+            # Stage-only diagnostics must enforce the same pinned manifest.
+            for option in ("--stage1-only", "--unknown"):
+                bad = root / option
+                run = subprocess.run(["sh", "tools/bootstrap/from_m9.sh", wrong, bad, option],
+                                     cwd=first, capture_output=True, timeout=15)
+                self.assertEqual(run.returncode, 2)
+                if option == "--stage1-only":
+                    self.assertIn(b"m9-inputs.sha256", run.stderr)
+                self.assertFalse((bad / "tmp").exists())
             component=Path("bootstrap/layoutplans.ailig")
             expected=(second/component).read_bytes()
             self.assertEqual(expected,(native.ROOT/component).read_bytes())

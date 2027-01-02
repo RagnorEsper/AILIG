@@ -5,7 +5,7 @@ struct bootstrap_export {
     unsigned argc,optional;
 };
 
-enum { AMD64_EXPORTS=17 };
+enum { AMD64_EXPORTS=21 };
 static int export_amd64(unsigned index,struct bootstrap_export *e) {
     if (index>=AMD64_EXPORTS) return 0;
 #ifdef AILIG_NATIVE_TEMP
@@ -25,7 +25,9 @@ static int export_amd64(unsigned index,struct bootstrap_export *e) {
         {"value","main",4,0}, {"flow","main",4,0}, {"graph","core",4,0}, {"module","main",3,0},
         {"module","shafeed",2,1}, {"module","shapermute",3,1}, {"module","sharound",5,1},
         {"module","shaschedule",2,1}, {"module","normalizebyte",2,1},
-        {"graphplans","main",4,0}, {"layoutplans","main",4,0}, {"controlplans","main",4,0}, {"decodeplans","main",4,0}, {"lifecycleplans","main",4,0}
+        {"graphplans","main",4,0}, {"layoutplans","main",4,0}, {"controlplans","main",4,0}, {"decodeplans","main",4,0}, {"lifecycleplans","main",4,0},
+        {"module","rules",4,1}, {"declaration","rules",4,1},
+        {"flow","rules",4,1}, {"value","rules",4,1}
     };
     *e=exports[index];
 #endif
@@ -288,11 +290,10 @@ static int amd64_verified_targets(struct frame_amd64 *f,size_t row,uint64_t prog
     if (!cfg || cfg->vertices>MAX_ITEMS || cfg->edge_count>MAX_ITEMS ||
         cfg->edge_count>cfg->edges.bytes/sizeof(uint32_t)) return 0;
     const struct ailig_word_region_v1 grants[]={{cfg->offsets,cfg->vertices+1,4,0},
-        {cfg->edges.base,cfg->edge_count,4,0},{f->targets,2,4,1},{NULL,0,4,1}};
+        {cfg->edges.base,cfg->edge_count,4,0},{f->targets,2,4,1}};
     const struct ailig_word_plan_v1 plan={.initial={cfg->vertices,row,program},
-        .regions=grants,.region_count=4,.fuel=256,.program_action=185,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+        .regions=grants,.region_count=3,.fuel=256,.program_action=185,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value>3) return 0;
     f->target_cursor=0;f->target_count=got.value-1;return 1;
 }
@@ -301,11 +302,10 @@ static int amd64_verified_frame(const struct cir_array_index *idx,uint32_t *base
     if (!idx->count || idx->width!=4 || !bases) return -1;
     node array=idx->array;
     const struct ailig_word_region_v1 grants[]={{array,3*(size_t)cj_span(array),8,0},
-        {idx->rows,5*idx->count,8,0},{bases,idx->count,4,1},{NULL,0,4,1}};
-    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=4,
-        .fuel=128+64*(uint64_t)idx->count,.program_action=184,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+        {idx->rows,5*idx->count,8,0},{bases,idx->count,4,1}};
+    const struct ailig_word_plan_v1 plan={.initial={idx->count},.regions=grants,.region_count=3,
+        .fuel=128+64*(uint64_t)idx->count,.program_action=184,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value>UINT32_MAX+UINT64_C(1)) return -1;
     *offset=got.value-1;return 1;
 }
@@ -320,12 +320,11 @@ static int amd64_local_schedule(struct frame_amd64 *f,struct records *functions,
     size_t remaining=f->call_end-f->call_cursor;
     const struct ailig_word_region_v1 grants[]={{recipes->plans,3*recipes->count,8,1},
         {f->values->slots,14*recipes->count,8,1},
-        {remaining?functions->edges+f->call_cursor:NULL,remaining,4,0},{NULL,0,4,1}};
+        {remaining?functions->edges+f->call_cursor:NULL,remaining,4,0}};
     const struct ailig_word_plan_v1 plan={.initial={recipes->count,base,records_count(functions)},
-        .regions=grants,.region_count=4,.fuel=128+128*(uint64_t)recipes->count,
-        .program_action=181,.step=cir_name_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 got=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+        .regions=grants,.region_count=3,.fuel=128+128*(uint64_t)recipes->count,
+        .program_action=181,.step=ailig_graph_main};
+    struct ailig_native_result_v1 got=ailig_word_machine_fixed(&plan);
     if (got.status || !got.value || got.value-1>remaining) return -1;
     f->call_cursor+=(size_t)got.value-1;
     return 1;

@@ -208,12 +208,11 @@ extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
 static uint64_t scope_lookup(struct scope *s,const char *name,size_t n) {
     const struct ailig_word_region_v1 grants[]={
         {s->slots,s->used*sizeof(struct slot),1,0},{s->buckets,2*s->capacity,4,0},
-        {name,n,1,0},{NULL,0,4,1}};
-    struct ailig_region_v1 unused={0};
+        {name,n,1,0}};
     const struct ailig_word_plan_v1 plan={.initial={s->used,n},
-        .regions=grants,.region_count=4,.fuel=1024+(uint64_t)s->capacity*512,
+        .regions=grants,.region_count=3,.fuel=1024+(uint64_t)s->capacity*512,
         .program_action=33,.step=ailig_graph_main};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,8,ailig_temp_resize,&unused,3);
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     if (r.status || !(uint32_t)r.value || (uint32_t)r.value>2*s->capacity || r.value>>32>s->used)
         __builtin_trap();
     return r.value;
@@ -221,12 +220,11 @@ static uint64_t scope_lookup(struct scope *s,const char *name,size_t n) {
 
 static int scope_try_insert(struct scope *s,const char *name,size_t n,uint64_t value) {
     const struct ailig_word_region_v1 grants[]={
-        {s->slots,s->capacity*sizeof(*s->slots),1,1},{s->buckets,2*s->capacity,4,1},{name,n,1,0},{NULL,0,1,1}};
-    struct ailig_region_v1 unused={0};
+        {s->slots,s->capacity*sizeof(*s->slots),1,1},{s->buckets,2*s->capacity,4,1},{name,n,1,0}};
     const struct ailig_word_plan_v1 plan={.initial={s->used,n,value},
-        .regions=grants,.region_count=4,.fuel=2048+(uint64_t)s->capacity*512,
+        .regions=grants,.region_count=3,.fuel=2048+(uint64_t)s->capacity*512,
         .program_action=222,.step=ailig_graph_main};
-    struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,8,ailig_temp_resize,&unused,3);
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     if (r.status || !r.value || r.value>3) return -1;
     if (r.value==1) ailig_cell_add(&s->used,1);
     return (int)r.value;
@@ -262,17 +260,13 @@ static struct slot *find(struct scope *s, const char *name, size_t n) {
 extern uint64_t ailig_graph_main(uint64_t, uint64_t, uint64_t, uint64_t);
 
 #ifdef AILIG_NATIVE_TEMP
-static uint64_t scope_growth_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==271) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 
 static int scope_grow_insert(struct scope *s,const char *name,size_t n,uint64_t value) {
     const struct ailig_word_region_v1 grants[]={{s->slots,s->used*sizeof(*s->slots),1,0},
         {name,n,1,0},{NULL,0,1,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={s->used,s->capacity,value,n},
         .regions=grants,.region_count=4,.fuel=4096+(s->used+1)*(2048+64*(uint64_t)s->capacity),
-        .program_action=187,.step=scope_growth_step};
+        .program_action=187,.step=ailig_graph_main};
     struct ailig_region_v1 owners[4]={{0}};
     struct ailig_native_result_v1 got=ailig_word_machine_v6(&plan,12,ailig_temp_resize,owners);
     if (got.status || !got.value) {
@@ -563,10 +557,6 @@ void records_free(struct records *r) {
 #ifdef AILIG_NATIVE_TEMP
 _Static_assert(sizeof(struct signature)==16 && sizeof(struct parameter)==112 &&
                offsetof(struct parameter,length)==8,"declaration arena ABI");
-static uint64_t records_arena_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==271 || action==535) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 
 /* Each arena is staged beyond its logical prefix. Only a successful
    name insertion publishes the row; a provider failure leaves existing
@@ -596,7 +586,7 @@ static int records_native_put(struct records *r,const char *name,size_t len,uint
     const struct ailig_word_plan_v1 append={.initial={r->params_used,count,r->params_capacity,inside,source},
         .regions=grants,.region_count=8,
         .fuel=8192+160*(uint64_t)count+(n==ids->capacity?(n+1)*(2048+64*(uint64_t)n):128*(uint64_t)ids->capacity),
-        .program_action=188,.step=records_arena_step};
+        .program_action=188,.step=ailig_graph_main};
     struct ailig_region_v1 owners[8]={{0},r->parameter_owner,r->signature_owner};
     r->params=NULL;r->items=NULL;
     r->parameter_owner=(struct ailig_region_v1){0};
@@ -686,10 +676,6 @@ int records_get(struct records *r, const char *name, size_t len, uint64_t *resul
    Native AILIG owns the offset allocation, validated append, growth and
    cursor transition. C supplies disjoint region grants and owns lifetime. */
 #ifdef AILIG_NATIVE_TEMP
-static uint64_t records_csr_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==271) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
 
 static int records_native_update(struct records *r,size_t from,
                                   const uint32_t *ids,size_t n,unsigned mode) {
@@ -699,7 +685,7 @@ static int records_native_update(struct records *r,size_t from,
     const struct ailig_word_region_v1 grants[]={{ids,n,4,0},{NULL,0,1,1},
         {state,2,8,1},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={vertices,from,mode},.regions=grants,.region_count=4,
-        .fuel=512+24*(uint64_t)vertices+32*(uint64_t)n,.program_action=223,.step=records_csr_step};
+        .fuel=512+24*(uint64_t)vertices+32*(uint64_t)n,.program_action=223,.step=ailig_graph_main};
     struct ailig_region_v1 owners[4]={{0},r->offset_owner,{0},r->edge_owner};
     r->offsets=NULL;r->edges=NULL;
     r->offset_owner=r->edge_owner=(struct ailig_region_v1){0};
@@ -991,39 +977,6 @@ static int decode_rows(struct layout *l, const unsigned char *source, uint32_t s
 
 
 #ifdef AILIG_NATIVE_TEMP
-/* Dispatch shares exactly the scalar validation rules used by the portable
-   decoder. All iteration, line grouping and offset writes are in AILIG. */
-extern uint64_t ailig_declaration_body(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
-extern uint64_t ailig_declaration_signature(uint64_t, uint64_t, uint64_t);
-extern uint64_t ailig_value_main(uint64_t, uint64_t, uint64_t, uint64_t);
-extern uint64_t ailig_flow_main(uint64_t, uint64_t, uint64_t, uint64_t);
-/* Only scalar packing/dispatch, no table access or semantic iteration. */
-static uint64_t body_reference(uint64_t packed) {
-    uint32_t ref=(uint32_t)(packed>>4);
-    return ref==UINT32_MAX ? UINT64_MAX : ref;
-}
-static uint64_t token_plan_step(uint64_t action,uint64_t a,uint64_t b,uint64_t c) {
-    if (action==55) {
-        if (a>15 || (b>UINT32_MAX && b!=UINT64_MAX) || c>0xfffffff) return UINT64_MAX;
-        return (c<<36)|((uint64_t)(uint32_t)b<<4)|a;
-    }
-    if (action==56) return ailig_declaration_body(a&15,body_reference(a),a>>36,b,c);
-    if (action==58) return ailig_declaration_body(34,a,b,c,0);
-    if (action==59) return ailig_declaration_body(33,a,b,c,0);
-    if (action==63) return ailig_flow_main(32,a,b,0);
-    if (action==64) return ailig_flow_main(a&15,body_reference(a),b,c);
-    if (action==68) return ailig_module_main(0,a,b);
-    if (action==69) return ailig_module_main(503,a,b);
-    if (action==70) return ailig_module_main(663,a,b);
-    if (action==71) return ailig_module_main(719,a,b);
-    if (action==50) return ailig_declaration_signature(a,b,c);
-    if (action==54) return ailig_value_main(a,b>>4,b&15,c);
-    if (action==45) return ailig_module_main(a,b,c);
-    if (action==48) return ailig_declaration_body(32,(uint32_t)a,a>>32,b,c);
-    if (action==599 || action==607 || action==615) return ailig_module_main(action,a,b);
-    return ailig_graph_main(action,a,b,c);
-}
-
 /* Native static validation borrows the source for the lifetime of l.
    Transfer the offset index as a single owner. Convert each offset
    to a pointer view in place for legacy consumers, not a text copy.
@@ -1035,7 +988,7 @@ static int decode_rows_native(struct layout *l,const unsigned char *source,uint3
         {NULL,0,1,1},{NULL,0,1,1},{NULL,0,1,1},{&summary,1,8,1}};
     struct ailig_region_v1 owners[6]={0};
     const struct ailig_word_plan_v1 plan={.initial={count,size},.regions=grants,.region_count=6,
-        .fuel=512+(uint64_t)count*240+(uint64_t)size*8,.program_action=218,.step=token_plan_step};
+        .fuel=512+(uint64_t)count*240+(uint64_t)size*8,.program_action=218,.step=ailig_graph_main};
     struct ailig_native_result_v1 result=ailig_word_machine_v6(&plan,28,ailig_temp_resize,owners);
     /* Adopt even on failure, since V6 returns all partially created owners.
        No private row/token pointers are published until all stages accept. */
@@ -1093,7 +1046,7 @@ static int native_layout_events(struct layout *l,size_t start,struct token_row *
     const struct ailig_word_region_v1 grants[]={{l->row_meta,3*l->used,8,0},{NULL,0,1,1}};
     const struct ailig_word_plan_v1 plan={.initial={start,stop,l->used},
         .regions=grants,.region_count=2,.fuel=128+64*(stop>start ? stop-start : 0)+24*(uint64_t)l->tokens,
-        .program_action=220,.step=token_plan_step};
+        .program_action=220,.step=ailig_graph_main};
     /* No raw event aliases survive a possible owner resize. */
     l->events=NULL;l->event_capacity=0;
     struct ailig_native_result_v1 result=ailig_word_machine_v5(&plan,2,ailig_temp_resize,&l->event_owner,1);
@@ -1210,11 +1163,10 @@ static int native_flow(const struct token_row *term,struct scope *symbols,
             {t?t->text:NULL,t?token_length(t):0,1,0},
             {targets->items,2*targets->ids->used,8,0},
             {targets->params,14*targets->params_used,8,0},
-            {ctx,11,8,1},{NULL,0,8,1}};
+            {ctx,11,8,1}};
         const struct ailig_word_plan_v1 plan={.initial={t?token_event(t):5,t?token_length(t):0,count},
-            .regions=grants,.region_count=5,.fuel=256,.program_action=62,.step=token_plan_step};
-        struct ailig_region_v1 unused={0};
-        struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,16,ailig_temp_resize,&unused,4);
+            .regions=grants,.region_count=4,.fuel=256,.program_action=62,.step=ailig_graph_main};
+        struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
         if (r.status || !r.value) return 0;
         if (r.value==SEM_ACCEPT) {
             if (!ctx[5] || ctx[5]>2) return 0;
@@ -1296,7 +1248,7 @@ static int native_declare(const struct layout *l,size_t row,struct records *tabl
     const struct ailig_word_plan_v1 plan={.initial={[0]=count,[1]=block!=0,
         [2]=MAX_ITEMS-table->params_used,[13]=16*name_index},
         .regions=grants,.region_count=4,.fuel=512+count*320+l->native_size*32,
-        .program_action=221,.step=token_plan_step};
+        .program_action=221,.step=ailig_graph_main};
     struct ailig_native_result_v1 r=ailig_word_machine_v5(&plan,12,ailig_temp_resize,&params,3);
     int status=0;
     if (r.status) { status=r.status==3 ? -2 : 0; goto done; }
@@ -1403,12 +1355,11 @@ static int valid_payload(uint64_t tag, const struct input_token *payload) {
     if (kind >= 3) return !payload;
     if (!payload || token_length(payload) < 2) return 0;
 #ifdef AILIG_NATIVE_TEMP
-    const struct ailig_word_region_v1 grants[]={{payload->text,token_length(payload),1,0},{NULL,0,8,1}};
+    const struct ailig_word_region_v1 grants[]={{payload->text,token_length(payload),1,0}};
     const struct ailig_word_plan_v1 plan={.initial={tag,token_length(payload)},
-        .regions=grants,.region_count=2,.fuel=64+8*(uint64_t)token_length(payload),
-        .program_action=53,.step=token_plan_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+        .regions=grants,.region_count=1,.fuel=64+8*(uint64_t)token_length(payload),
+        .program_action=53,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     return !r.status && r.value==1;
 #else
     for (size_t i = 1; i + 1 < token_length(payload); ++i) {
@@ -1423,12 +1374,11 @@ static int valid_payload(uint64_t tag, const struct input_token *payload) {
    occupy two extra bytes in the reference argument (e.g. saturating). */
 static uint64_t operation_steps(const struct input_token *t, uint64_t output, uint64_t state) {
 #ifdef AILIG_NATIVE_TEMP
-    const struct ailig_word_region_v1 grants[]={{t->text,token_length(t),1,0},{NULL,0,8,1}};
+    const struct ailig_word_region_v1 grants[]={{t->text,token_length(t),1,0}};
     const struct ailig_word_plan_v1 plan={.initial={token_length(t),output,state},
-        .regions=grants,.region_count=2,.fuel=128+32*(uint64_t)token_length(t),
-        .program_action=57,.step=token_plan_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,&unused,1);
+        .regions=grants,.region_count=1,.fuel=128+32*(uint64_t)token_length(t),
+        .program_action=57,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     return r.status ? UINT64_MAX : r.value;
 #else
     uint64_t stage = 11, low = 0, high = 0;
@@ -1463,7 +1413,7 @@ static int pending_call_append(struct pending_calls *calls,uint64_t target,size_
 #ifdef AILIG_NATIVE_TEMP
     const struct ailig_word_region_v1 grant={NULL,0,1,1};
     const struct ailig_word_plan_v1 plan={.initial={calls->count,target,vertices},.regions=&grant,
-        .region_count=1,.fuel=128,.program_action=224,.step=records_csr_step};
+        .region_count=1,.fuel=128,.program_action=224,.step=ailig_graph_main};
     calls->ids=NULL;
     struct ailig_native_result_v1 got=ailig_word_machine_v5(&plan,1,ailig_temp_resize,&calls->owner,0);
     calls->ids=calls->owner.base;calls->capacity=calls->owner.bytes/sizeof(*calls->ids);
@@ -1510,14 +1460,13 @@ static int native_block(const struct token_row *body,const struct token_row *edg
             {expected.table->params,14*expected.table->params_used,8,0},
             {functions->items,2*functions->ids->used,8,0},
             {functions->params,14*functions->params_used,8,0},
-            {ctx,BODY_WORDS,8,1},{NULL,0,8,1}};
+            {ctx,BODY_WORDS,8,1}};
         const struct ailig_word_plan_v1 plan={
             .initial={t?token_event(t):5,t?token_length(t):0,count,row_count(edge)!=0},
-            .regions=grants,.region_count=7,
+            .regions=grants,.region_count=6,
             .fuel=512+48*(uint64_t)(t?token_length(t):0)+32*(uint64_t)(prev?token_length(prev):0),
-            .program_action=60,.step=token_plan_step};
-        struct ailig_region_v1 unused={0};
-        struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,64,ailig_temp_resize,&unused,6);
+            .program_action=60,.step=ailig_graph_main};
+        struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
         if (r.status || !r.value) return 0;
         if (r.value==SEM_ACCEPT) return 1;
         if (r.value==SEM_ADVANCE) continue;
@@ -1661,7 +1610,7 @@ static int layout_schedule(const struct layout *l,size_t base,size_t count,unsig
     const struct ailig_word_region_v1 grants[]={
         {l->row_meta,3*l->used,8,0},{NULL,0,4,1}};
     const struct ailig_word_plan_v1 plan={.initial={base,count,function},
-        .regions=grants,.region_count=2,.fuel=64+count*64,.program_action=44,.step=token_plan_step};
+        .regions=grants,.region_count=2,.fuel=64+count*64,.program_action=44,.step=ailig_graph_main};
     struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,2,ailig_temp_resize,owner,1);
     if (r.status) return r.status==3 ? -2 : -1;
     if (!r.value || r.value>count+1 || owner->bytes!=(count+1)*4) return -1;
@@ -1759,12 +1708,11 @@ static int ordered_names(const struct input_token *prev, const struct input_toke
 #ifdef AILIG_NATIVE_TEMP
     const struct ailig_word_region_v1 grants[]={
         {prev?prev->text:NULL,prev?token_length(prev):0,1,0},
-        {name->text,token_length(name),1,0},{NULL,0,8,1}};
-    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=3,
+        {name->text,token_length(name),1,0}};
+    const struct ailig_word_plan_v1 plan={.regions=grants,.region_count=2,
         .fuel=64+32*(uint64_t)(token_length(name)+(prev?token_length(prev):0)),
-        .program_action=67,.step=token_plan_step};
-    struct ailig_region_v1 unused={0};
-    struct ailig_native_result_v1 r=ailig_word_machine_v3(&plan,4,ailig_temp_resize,&unused,2);
+        .program_action=67,.step=ailig_graph_main};
+    struct ailig_native_result_v1 r=ailig_word_machine_fixed(&plan);
     return !r.status && r.value==1;
 #else
     size_t n = prev ? token_length(prev) : 0;

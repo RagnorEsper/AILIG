@@ -1,6 +1,6 @@
 # Retomada
 
-Começar pela [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md). A base f6776d7 passou na CI com C. Comparar as famílias de callbacks retidas pelo modo --detail e testar a ligação com bootstrap.o e bootstrap.s do mesmo estágio. Não declarar autonomia pelo resultado de nm no leitor hospedado.
+Começar pela [auditoria atualizada](AUDITORIA_HOST_2027_01_02.md). Os 20 callbacks de passo foram removidos. Verificar `NativeTests.test_native_plan_bindings`, os dois geradores com `--check`, a CI do SHA e a ligação direta usando assembly e objeto do mesmo estágio. Usar `from_m9.sh --stage1-only` com os dois diretórios antes da opção para diagnóstico. A prova completa exige duas reconstruções e comparação dos estágios 2 e 3.
 
 ## Retomada após o plano 264 — 2027-01-02
 
@@ -16,7 +16,7 @@ Validar a liberação de recursos com o teste de propriedade em modo --validate 
 
 Consultar os testes de transição do plano 192 em `tools/bootstrap/test_machine.c` antes de alterar o controle de publicação.
 
-Executar `sh tools/bootstrap/audit_host_closure.sh --detail` e confrontar os callbacks comuns com os efeitos de `freestanding_process` em `memory.inc`. O plano 134 já encaminha salto, desvio e retorno ao plano 204.
+Executar `sh tools/bootstrap/audit_host_closure.sh --detail` e conferir zero callbacks C de regra e revisar os efeitos de `freestanding_process` em `memory.inc`. O plano 134 já encaminha salto, desvio e retorno ao plano 204.
 
 Conferir a revisão e a CI antes de retomar. Confirmar que a ação 264 existe em selector_registry.py. Ela já aplica SRC_FN, SRC_ENTRY, SRC_BLOCK, SRC_LET e terminadores após agendamento (134) e vinculação (256). Comparar com o leitor portátil, incluindo linhas truncadas, falhas de alocação e nova tentativa.
 

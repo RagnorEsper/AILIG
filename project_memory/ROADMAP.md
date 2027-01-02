@@ -2,7 +2,7 @@
 
 ## Trabalho ativo
 
-Seguir a [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md). Os 256 nomes alcançáveis pela entrada CIR também aparecem em tokens. Priorizar os 14 callbacks de passo comuns e os donos de buffers antes de remover entradas públicas.
+A [auditoria de dependências](AUDITORIA_HOST_2027_01_02.md) registra a remoção dos 20 callbacks C e a separação de regiões fixas e próprias. Manter zero callbacks C em `.step`. A prioridade passa aos efeitos de saída e ao estado de 192, 237 e 190. O leitor com C continua necessário.
 
 1. O plano 264 substitui o laço de extração de fonte. Preservar a referência portátil e verificar paridade a cada troca de executor.
 2. O plano 243 autoriza a publicação final de fonte, tokens e CIR. Concluir M10-B transferindo a construção, o crescimento e o descarte dos buffers da emissão para regiões próprias em AILIG. Integrar o plano 263 ao descritor de saída e preservar a liberação única em falha.
