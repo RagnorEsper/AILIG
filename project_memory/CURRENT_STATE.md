@@ -1,10 +1,10 @@
-# Estado em 31/12/2026
+# Estado em 01/01/2027
 
 O bootstrap com host C passou no PR #71. O leitor de CIR passou a consultar os tipos de retorno em lote. A validação do lote é independente do aceite do PR #71.
 
 A linha de desenvolvimento é `main`. O [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) reúne os PRs #45 a #67. Consulte os resultados do CI associados ao SHA em análise. O [registro de integração](INTEGRATION_2026-12-30.md) descreve a base anterior.
 
-Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. O adaptador ainda encaminha parâmetros, operandos e terminadores aos decodificadores.
+Na extração nativa, o plano 134 consome os eventos de cabeçalho do módulo. O plano 134 também calcula os intervalos das funções, aloca os blocos e conta operações. Na leitura CIR, o plano dimensiona a arena inteira e grava nomes, aridades e indicadores. Em fonte, o plano 264 aplica os eventos agendados pelo plano 134. O caminho CIR ainda tem controle próprio.
 
 O plano 244 verifica o limite de 1 MiB e rejeita NUL antes de reservar a cópia. O plano 244 entrega o comprimento e a contagem de linhas ao adaptador do plano 99 sem uma segunda contagem.
 
@@ -26,7 +26,7 @@ M10-A concluído no Linux x86-64. M10-B em andamento, com partes de M10-C e M10-
 | `layout_validate_tokens` | Concluir a validação do fluxo de tokens |
 | `layout_process_cir` | Concluir a leitura, validação e emissão a partir de CIR |
 
-Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A próxima etapa é migrar a aplicação dos eventos de extração e a coordenação da saída canônica. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
+Os [planos 262 e 263](../bootstrap/native-module-semantics.txt) resolvem os tipos dos parâmetros por bloco e a sequência de emissão até o fechamento de cada função em fonte e CIR. A próxima etapa é migrar o controle da saída canônica e seu ciclo de vida. O aceite depende de reconstruções completas, auditoria da ligação e reprodução externa. Ver [retomada](RECOVERY_PROMPT.md) e [prioridades](ROADMAP.md).
 
 ## Limites das evidências
 
@@ -44,18 +44,15 @@ Consulte o [histórico](PHASE_HISTORY.md) para resultados por etapa e a
 
 ## Diagnóstico arquitetural (2027-01-01)
 
-As três dependências C restantes (`layout_freestanding_source`, `layout_validate_tokens`, `layout_process_cir`) persistem porque o host ainda controla:
+A revisão de 010d5eb identificou o risco de manter o estado e os recursos em C ao criar adaptadores por efeito. O plano 264 remove o laço por linha de `borrowed_extract` no caminho nativo. O C ainda prepara as regiões, trata falhas e garante a limpeza. O plano 263 cobre a sequência de emissão, mas `borrowed_encode` e `output_finish` ainda participam do fechamento e da publicação.
 
-1. O loop principal de efeitos (`freestanding_process`).
-2. A aplicação dos eventos de linha em `borrowed_extract` (SRC_FN, SRC_BLOCK, SRC_LET, terminadores).
-3. A coordenação final de codificação e selagem em `borrowed_encode` + `output_finish`.
+Cada entrada possui controle próprio. A extração é parte de `freestanding_process` (192). Tokens passam por `layout_validate_tokens` (190), e CIR por `native_process_cir` com o plano 237. Migrar a extração isoladamente mantém as três importações.
 
-A estratégia de planos individuais (196/197, 262, 263, etc.) reduziu decisões pontuais, mas o C continua como orquestrador de estado e recursos. Isso cria risco de migração incremental indefinida sem eliminar a dependência estrutural.
+Funções alcançáveis segundo `sh tools/bootstrap/audit_host_closure.sh`, com sobreposição entre entradas
 
-**Próximo incremento concreto:** Plano 264 — aplicação nativa de eventos de extração (migrar o corpo de `borrowed_extract` para AILIG, mantendo o adaptador C apenas para materialização de regiões e verificação de limites).
+| Revisão | Tokens | CIR | Fonte | Comuns |
+| --- | ---: | ---: | ---: | ---: |
+| Base do diagnóstico | 314 | 257 | 152 | 151 |
+| Candidato 264 | 313 | 256 | 151 | 150 |
 
-Auditoria atual (audit_host_closure.sh):
-- layout_validate_tokens: 314
-- layout_process_cir: 257
-- layout_freestanding_source: 152
-- shared: 151
+A contagem estática inclui caminhos compartilhados. A retirada de uma importação exige verificar os símbolos e a execução do artefato ligado.

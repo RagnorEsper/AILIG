@@ -2,11 +2,11 @@
 
 Conferir borrowed_cir_results e memory_decode_oracles ao modificar os planos 196 e 197. Usar o PR #71 como referência validada com host C.
 
-## Retomada em main — 2026-12-31
+## Retomada após o plano 264 — 2027-01-01
 
 Consultar source_arena_oracle antes de modificar o plano 134. Os caminhos de fonte e CIR alocam a arena inteira. Conferir também cir_arena_oracle.
 
-Conferir borrowed_header_oracle e o modo de agendamento do plano 134 antes de migrar os eventos de função.
+Conferir borrowed_header_oracle e o modo de agendamento do plano 134 junto com source_effect_oracle ao alterar os eventos de função.
 
 Usar normalized_source_oracles e o leitor portátil como referência ao integrar a normalização com o índice de linhas.
 
@@ -18,7 +18,9 @@ Consultar os testes de transição do plano 192 em `tools/bootstrap/test_machine
 
 Executar `sh tools/bootstrap/audit_host_closure.sh` e confrontar os callbacks comuns com os efeitos de `freestanding_process` em `memory.inc`. O plano 134 já encaminha salto, desvio e retorno ao plano 204.
 
-Retomar pela ponta atual de `main` e consultar o [PR #68](https://github.com/RagnorEsper/AILIG/pull/68) para o histórico da integração. Conferir os [planos 261 a 263](../bootstrap/native-module-semantics.txt). Inspecionar `borrowed_extract` e `borrowed_encode` em `tools/bootstrap/memory.inc` para migrar a aplicação dos eventos de linha e a finalização da saída. Usar o [fluxo de contribuição](../CONTRIBUTING.md) e conferir o CI do SHA candidato.
+Conferir a revisão e a CI antes de retomar. Confirmar que a ação 264 existe em selector_registry.py. Ela já aplica SRC_FN, SRC_ENTRY, SRC_BLOCK, SRC_LET e terminadores após agendamento (134) e vinculação (256). Comparar com o leitor portátil, incluindo linhas truncadas, falhas de alocação e nova tentativa.
+
+Seguir o [roteiro estrutural](ROADMAP.md). Rastrear o descritor de saída de borrowed_encode até output_finish e os efeitos de freestanding_process. Transferir a decisão de publicar ou liberar ao estado em AILIG. Conferir separadamente os executores de check_cir.inc e scopes.c. Seguir o [fluxo de contribuição](../CONTRIBUTING.md).
 
 M10 segue aberto com três imports C. Ver [integração e CI](INTEGRATION_2026-12-30.md) e [evidência funcional](../bootstrap/native-module-semantics.txt).
 
@@ -44,11 +46,3 @@ commit e confira a CI do próprio candidato.
 Para a próxima migração, comparar aceitação, rejeições e bytes emitidos contra a referência. Auditar os objetos ligados antes de remover qualquer importação da lista. As duas cadeias limpas do M10-E e a reprodução externa são verificações separadas.
 
 Registrar resultados por revisão no histórico. Substituir instruções superadas neste arquivo e atualizar somente os índices afetados.
-
-## Próxima migração (após PR #72)
-
-Inspecionar `borrowed_extract` em tools/bootstrap/memory.inc.
-O próximo plano sugerido é 264: aplicação nativa dos eventos de linha
-(SRC_FN / SRC_BLOCK / SRC_LET / terminadores) usando regiões já alocadas
-pelo plano 134/192. Manter comparação diferencial contra a referência
-portátil antes de remover qualquer chamada C restante no caminho de extração.

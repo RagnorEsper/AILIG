@@ -432,7 +432,7 @@ permanecem na trilha de autonomia, com as dependências descritas abaixo.
 
 O primeiro alvo é Linux x86-64. Preservar a distribuição M9 verificada como
 semente, com origem, versão, dependências e hash. A [reconstrução parcial](bootstrap/README.md#reconstrução-parcial-em-linux-x86-64)
-abrange seis componentes escalares e duas funções de memória. A reprodução
+abrange 11 componentes e o módulo de armazenamento. O [roteiro estrutural](project_memory/ROADMAP.md) separa a extração de fonte (264) da migração dos executores de fonte, tokens e CIR. A reprodução
 deste subconjunto ainda usa um host C. O compilador completo depende de Python.
 
 | Etapa | Entrega e critério de saída |

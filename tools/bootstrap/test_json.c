@@ -2100,6 +2100,42 @@ static int source_arena_oracle(void) {
     return 1;
 }
 
+static int source_effect_oracle(void) {
+    const char *lines[]={
+        "fn main = {\"effects\":[\"memory\"],\"entry\":\"entry\",\"export\":true,\"parameters\":[\"ref\",\"u64\"],\"result\":\"u64\"}",
+        "block entry = [{\"name\":\"cell\",\"type\":\"ref\"},{\"name\":\"value\",\"type\":\"u64\"}]",
+        "let one:u64 = const.value {\"effects\":[],\"inputs\":[{\"literal\":1,\"name\":\"literal\",\"type\":\"u64\"}]}",
+        "return {\"value\":{\"source\":\"one:value\",\"type\":\"u64\"}}",
+        "endblock",
+        "end"
+    };
+    const unsigned kinds[]={SRC_FN,SRC_ENTRY,SRC_LET,SRC_RETURN,SRC_ENDBLOCK,SRC_END};
+    for (unsigned mode=2; ;mode--) {
+        char data[512];
+        struct source_row rows[6];
+        unsigned n=0;
+        for (unsigned i=0;i<6;i++) {
+            unsigned len=strlen(lines[i]);
+            if (n+len+1>sizeof data) return 0;
+            rows[i]=(struct source_row){n,len,kinds[i]};
+            memcpy(data+n,lines[i],len);
+            n+=len;
+            data[n++]='\n';
+        }
+        if (mode) rows[mode+1].length=3;
+        struct ailig_region_v1 workspace={0},index={0},source={0};
+        if (freestanding_workspace(&workspace,1,1)) return 0;
+        struct borrowed_module *mod=workspace.base;
+        int ok=borrowed_extract(mod,data,n,rows,6);
+        if (mode) ok=!ok && !mod->oom;
+        else ok=ok && mod->count==1 && mod->block_used==1 &&
+            mod->paths[0].blocks && mod->paths[0].blocks[0].m.count==1 &&
+            mod->paths[0].blocks[0].m.ops[0].value==1;
+        freestanding_release(mod,&workspace,&index,&source);
+        if (!ok || !mode) return ok;
+    }
+}
+
 static int borrowed_header_oracle(void) {
     char data[72];
     memset(data,'x',sizeof data);
@@ -3193,7 +3229,7 @@ int main(int argc, char **argv) {
         return 1;
     if (!borrowed_descriptor_route_oracles()) return 1;
 #ifdef AILIG_NATIVE_TEMP
-    if (!cir_arena_oracle() || !source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
+    if (!source_effect_oracle() || !cir_arena_oracle() || !source_arena_oracle() || !borrowed_header_oracle() || !borrowed_row_decoder_oracle() || !borrowed_schedule_oracle()) return 1;
     if (!workspace_oracles() || !memory_decode_oracles() || !borrowed_module_semantic_oracles() || !borrowed_module_oracles() || !borrowed_module_arena_oracles() || !borrowed_module_arena_limits() || !borrowed_repeat_oracles() || !borrowed_loan_repeat_oracles() || !borrowed_path_provenance_oracles() || !borrowed_path_topology_oracles()) return 1;
 #endif
     if (!freestanding_plans()) { fputs("invalid freestanding plans\n",stderr); return 1; }
